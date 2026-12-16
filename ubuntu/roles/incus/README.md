@@ -178,9 +178,9 @@ check of a drop needs an open twin, as a drop proves nothing where nothing liste
 
 ### What reaches it
 
-The ingress ACL allows the tailnet's range to each guest's two addresses, and the host's bridge
-address on TCP 22 alone, for an ssh jump. It allows the slot address on any port, for Caddy's
-proxy. Each NIC drops the rest, and a guest's replies pass. What Docker's bridges on the host
+The ingress ACL allows the tailnet's range to each guest's two addresses. It allows the host's
+bridge address to the bridge's subnet, for Caddy's proxy, and to a routed address on TCP 22, for an
+ssh jump. Each NIC drops the rest, and a guest's replies pass. What Docker's bridges on the host
 forward into the guests drops, as Docker masquerades a container as the bridge's own address.
 
 ### ufw

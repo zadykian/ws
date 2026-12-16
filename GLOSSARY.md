@@ -249,12 +249,11 @@ server of the Mac holds.
 
 **Slot address**:
 The host's own address in its slot, `10.99.H.B`, B the last byte of the bridge's address, which no
-guest takes. The host answers its names under `NAME.WS_DOMAIN` there
-([names](ubuntu/roles/names/README.md)).
+guest takes.
 
 **DNS token**:
-The Cloudflare token by which Caddy writes the record that Let's Encrypt asks of a host's
-certificate, the input `WS_DNS_TOKEN` ([caddy](ubuntu/roles/caddy/README.md#the-token)).
+The Cloudflare token by which Caddy writes the host's public record, and the one that Let's Encrypt
+asks of its certificate: the input `WS_DNS_TOKEN` ([caddy](ubuntu/roles/caddy/README.md#the-token)).
 
 **ws's directory**:
 `/etc/ws` on both sides, root's: the files that ws writes for the machine, such as git's config.

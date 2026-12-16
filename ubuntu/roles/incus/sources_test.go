@@ -78,7 +78,7 @@ func TestSourcesTableFiltersIncusBridgeAlone(t *testing.T) {
 const dockerDrop = `iifname { "docker0", "br-*" } oifname "` + BridgeName + `" ct state != { established, related } drop`
 
 // Docker accepts its bridges' forwards before ufw and masquerades them out of incusbr0 as the
-// bridge's address, which ws-ingress allows on TCP 22. So the table drops a container's new
+// bridge's address, which ws-ingress allows on every port. So the table drops a container's new
 // connection into the bridge, and a spoofed 100.64.0.0/10 source with it.
 func TestGuestOutDropsWhatDockerForwardsIntoTheBridge(t *testing.T) {
 	for name, yml := range map[string]string{"no guest": "WS_INCUS_GUESTS: []\n", "two guests": sourcesGuests} {

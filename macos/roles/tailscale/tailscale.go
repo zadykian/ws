@@ -19,9 +19,9 @@ import (
 type App struct{ M effect.Machine }
 
 // Plan returns the change that sets the node's routes and DNS, or none where they are set. The
-// node must accept the hosts' routes, and the tailnet's DNS, whose split entries send each host's
-// .internal names to the host: no ws command turns either off. It fails where the app is missing,
-// not running or logged out.
+// node must accept the hosts' routes and the tailnet's DNS, whose split entries send the VPN's
+// names to the host that relays it. No ws command turns either off. It fails where the app is
+// missing, not running or logged out.
 func (a App) Plan(ctx context.Context) ([]resource.Change, error) {
 	if info, err := a.M.Stat(tscli.CLI); errors.Is(err, fs.ErrNotExist) || (err == nil && info.Mode&0o111 == 0) {
 		return nil, fmt.Errorf("%s is missing: run ws macos setup", tscli.CLI)

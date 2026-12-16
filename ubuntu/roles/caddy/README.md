@@ -3,17 +3,17 @@
 The `caddy` role serves a guest's dev server to the tailnet over HTTPS, at
 `https://PORT-MACHINE.HOST.DOMAIN`, with a certificate of Let's Encrypt's. Caddy ends TLS on the
 host and passes each request to `MACHINE.incus:PORT`. HOST is the host's name, `/etc/hostname`, and
-DOMAIN is `WS_DOMAIN`. The [names](../names/README.md) role answers the names.
+DOMAIN is `WS_DOMAIN`. The role also keeps the host's names in public DNS.
 
 ## Use
 
 ### The sites
 
-Caddy listens on the host's slot address alone, `10.99.H.B` on TCP 443, with one certificate for
-every name of `*.HOST.DOMAIN`. ufw lets it in from `tailscale0` alone, so no guest reaches
-Caddy. Caddy asks Incus's dnsmasq on the bridge for `MACHINE.incus`, and sends from the slot
-address, which the [ingress ACL](../incus/README.md#what-reaches-it) lets reach every guest's
-port.
+Caddy listens on TCP 443 of every address, with one certificate for every name of
+`*.HOST.DOMAIN`. ufw lets it in by `tailscale0` alone, so no guest and no device of the LAN
+reaches Caddy. Caddy asks Incus's dnsmasq on the bridge for `MACHINE.incus`, and sends from the
+bridge address, which the [ingress ACL](../incus/README.md#what-reaches-it) lets reach every
+guest's port.
 
 - `PORT-MACHINE`, as `8080-main`, passes to that guest's port. A dev server there binds every
   address, or the guest's own, and allows the name as its host: Vite's `allowedHosts`, for one.
@@ -63,8 +63,8 @@ serves a trial, as CI's: no device trusts what it signs.
 ### The token
 
 Let's Encrypt signs a wildcard by a DNS record alone. Caddy writes that record, under
-`_acme-challenge`, by a Cloudflare token, the host's secret input `WS_DNS_TOKEN`
-([Secret inputs](../frame/README.md#secret-inputs)). The token holds two permissions on the one
+`_acme-challenge`, and [the host's own](#the-record) by a Cloudflare token, the host's secret input
+`WS_DNS_TOKEN` ([Secret inputs](../frame/README.md#secret-inputs)). The token holds two permissions on the one
 zone `WS_DOMAIN`: Zone.DNS:Edit writes the records, and Zone.Zone:Read finds the zone by its name.
 Every host takes the one token, so a host that leaks it lets its reader change any record of the
 domain. The runbook makes the token and rotates it
@@ -79,6 +79,22 @@ secrets. A run under the secrets refuses an empty token before it changes anythi
 sealed token goes later, as at the keys' reset, the unit's condition keeps a start of Caddy from
 failing.
 
+### The record
+
+Caddy's module `dynamic_dns` keeps the host's one public record, the A of `*.HOST` in the zone
+`WS_DOMAIN`, at the IPv4 address of `tailscale0`. So a device of the tailnet finds the host's names
+by any resolver, with no entry in Tailscale's console, and no other device reaches that address.
+
+- Before the host joins the tailnet, the module finds no address. It writes nothing, logs the miss
+  and looks again, at first after 5 seconds, then at 5 minutes at most.
+- It then looks each 30 minutes, so a new enrollment's address reaches the record by itself.
+- It writes an address once, and takes a write that Cloudflare refused as done. The next write
+  comes with another address or at a restart: run `systemctl restart caddy`.
+- A router whose resolver drops private addresses from answers hides the record from the devices
+  that ask it.
+- The wildcard covers the names under `HOST.DOMAIN`, and not that name itself.
+- Nothing deletes the record. Once a host is renamed or retired, delete its `*.HOST` at Cloudflare.
+
 ### The certificate
 
 Caddy asks for the certificate as it starts, and the first takes a minute or two, while the record
@@ -86,15 +102,28 @@ reaches the zone's nameservers. Caddy renews it once a third of its life is left
 certificate, its key and the ACME account's in `/var/lib/caddy`. No port of the host opens to the
 internet for it.
 
-`ws ubuntu host caddy check` asks Caddy at the slot address for the certificate, and exits 1 where
-it serves none, one of other names, or one with under 10 days left. It checks no chain, so a host
-on staging passes. The doctor's check `caddy` runs it ([doctor](../doctor/README.md)). A host with
-no token sealed passes, as Caddy is off.
+### The check
+
+`ws ubuntu host caddy check` fails where a device could not open the host's sites, and prints a
+line for each fault. The doctor's check `caddy` runs it ([doctor](../doctor/README.md)).
+
+- It asks Caddy on loopback for the certificate. It wants the host's zone alone, and 10 days left.
+  It checks no chain, so a host on staging passes.
+- It asks the host's resolver for a name of the zone, and wants the address of `tailscale0`. A
+  resolver may keep an answer of no such name for half an hour, so the check may fail that long
+  after the first write.
+- A host with no token sealed passes, as Caddy is off. One with no tailnet address has no record,
+  and passes too.
 
 ## Limits
 
+- HOST must be one DNS label of lower case: letters, digits and dashes, with no dash at either
+  end. The plan fails another name, and an empty one. Rename such a host by
+  `hostnamectl hostname NAME`. The host's secrets' profile, `fnox.HOSTNAME.toml`, goes by the name
+  too, so rename it in the secrets' repository.
 - Each certificate stands in the public logs of Certificate Transparency, so anyone may read the
-  names of the hosts. The wildcard keeps the guests' names out.
+  names of the hosts. The wildcard keeps the guests' names out. The public record shows each host's
+  tailnet address too, which answers the tailnet alone.
 - Let's Encrypt signs at most five certificates a week for the same names. No backup holds
   `/var/lib/caddy`, so a host rebuilt more often than that waits with no certificate.
 - Caddy prints a malformed token whole as it fails to start. Its unit drops that line from the

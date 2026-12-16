@@ -22,7 +22,7 @@ func defaultDomain() Domain {
 }
 
 // check refuses a name that is no public domain in lower case, as it reaches Caddy's site and
-// dnsmasq's flags. The Caddyfile holds the directory with no quotes, so a URL that Go would escape,
+// the public record. The Caddyfile holds the directory with no quotes, so a URL that Go would escape,
 // for a blank, a quote or a brace, is refused too.
 func (d Domain) check() error {
 	if !check.Name(d.Name) || !strings.Contains(d.Name, ".") || d.Name != strings.ToLower(d.Name) {

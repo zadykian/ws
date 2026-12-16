@@ -31,8 +31,7 @@ where a check that it `depends` on did not pass.
 | `disks-pool` | disks | the pool `ws` lost a device, or holds a data error |
 | `disks-space` | disks | root, or the pool's space outside the reservations, keeps less free than its floor |
 | `disks-snapshots` | disks | a guest of the list holds no snapshot under two days old, and is older |
-| `names` | names | the host answers not its names under `HOST.DOMAIN` on its slot address |
-| `caddy` | caddy | a token is sealed, and Caddy serves no certificate of `HOST.DOMAIN`, or one that ends within 10 days |
+| `caddy` | caddy | a token is sealed, and Caddy serves no certificate of `HOST.DOMAIN`, or one that ends within 10 days, or the public record gives another address than `tailscale0`'s |
 
 ### Reading a fail
 
@@ -40,9 +39,9 @@ mise discards a check's output, so a fail shows its hint alone. The hint names t
 says what fails, which you run by hand:
 
 - `ws unit active`, in `/opt/ws/ubuntu/host`, names each unit that is not active.
-- `ws ubuntu host tailscale check`, `ws ubuntu host guests check`, `ws ubuntu host names check`,
-  `ws ubuntu host caddy check`, `ws ubuntu host ikeward status` and `ws ubuntu host disks smart`,
-  `space` and `snapshots` print a line for each problem.
+- `ws ubuntu host tailscale check`, `ws ubuntu host guests check`, `ws ubuntu host caddy check`,
+  `ws ubuntu host ikeward status` and `ws ubuntu host disks smart`, `space` and `snapshots` print
+  a line for each problem.
 - `zpool status -v ws` shows the pool's devices and the files that hold an error.
 - `systemctl list-units --state=failed` lists the failed units. `systemctl reset-failed UNIT`
   clears one that you mended.

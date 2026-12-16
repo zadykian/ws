@@ -1,13 +1,14 @@
 #!/bin/bash
-# The host job's cases of Caddy, as root on the host after the names' cases. The runner is slot 2,
-# so Caddy listens on 10.99.2.1 (ubuntu/roles/caddy/README.md#the-sites). CI joins no tailnet, so
-# the host asks it, as a device of the tailnet would, by the name of the host's zone.
+# The host job's cases of Caddy, as root on the host after the slot's. A device of
+# the tailnet asks Caddy at the host's tailnet address. CI joins no tailnet, so the host asks it on
+# loopback, by the same names of its zone (ubuntu/roles/caddy/README.md#the-sites).
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh
 . "$(dirname "$0")/case-checks.sh"
 
-at=10.99.2.1
+at=127.0.0.1
+bridge=10.100.0.1
 zone=$(cat /etc/hostname).zadykian.work
 roots=$(dirname "$0")/le-staging-roots.pem
 trap 'incus exec main -- systemctl stop ci-http.service || true' EXIT
@@ -20,7 +21,7 @@ built() {
         grep -qx dynamic_dns <<<"$modules" && [ "$(dpkg-divert --truename /usr/bin/caddy)" = /usr/bin/caddy.deb ] &&
         [ -x /usr/bin/caddy.deb ]
 }
-# status NAME [PATH] prints the HTTP status of https://NAME.ZONE/PATH at the slot address, under
+# status NAME [PATH] prints the HTTP status of https://NAME.ZONE/PATH on loopback, under
 # staging's roots alone. An error of TLS or of the connection prints 000.
 status() {
     curl --silent --output /dev/null --write-out '%{http_code}' --max-time 10 \
@@ -64,6 +65,14 @@ token_kept_out() {
         ! grep -qF -f "$token" "/proc/$(systemctl show -P MainPID caddy.service)/environ" &&
         ! grep -rqF -f "$token" /etc/caddy /var/lib/caddy
 }
+# no_record holds where the runner has no tailnet address, so that Caddy's module looked for one in
+# vain and wrote no record to the domain's real zone.
+no_record() {
+    local log
+    [ -z "$(ip -4 -o addr show dev tailscale0 2>/dev/null)" ] || return 1
+    log=$(journalctl --unit caddy.service --no-pager -o cat)
+    grep -qF 'initial IP lookup failed' <<<"$log" && ! grep -qF 'updating DNS record' <<<"$log"
+}
 page() { [ "$(status 8080-main)" = 200 ]; }
 first_page() { waits 30 page || gives 200 8080-main; }
 # SigNoz's route passes its name to the UI's port, which serves SigNoz's API too.
@@ -83,27 +92,28 @@ foreign_refused() {
     [ "$(asked same-site cors empty)" = 403 ] && [ "$(asked cross-site no-cors empty)" = 403 ] &&
         [ "$(asked cross-site navigate document)" = 200 ] && [ "$(asked same-origin cors empty)" = 200 ]
 }
-# listens holds where Caddy listens on the slot address's 443 and its admin port alone, and no UDP.
+# listens holds where Caddy listens on every address's 443 and its admin port alone, and no UDP.
 listens() {
-    [ "$(ss -Hlntp | awk '/"caddy"/ { print $4 }' | sort | tr '\n' ' ')" = "10.99.2.1:443 127.0.0.1:2019 " ] &&
+    [ "$(ss -Hlntp | awk '/"caddy"/ { print $4 }' | LC_ALL=C sort | tr '\n' ' ')" = "*:443 127.0.0.1:2019 " ] &&
         ! ss -Hlnup | grep -qF '"caddy"'
 }
-# https_rule holds where one rule of ufw lets HTTPS in on tailscale0, and to the slot address.
+# https_rule holds where one rule of ufw names port 443, and lets it in on tailscale0 alone.
 https_rule() {
     local rules
-    rules=$(ufw show added | grep -E 'in on tailscale0 .*port 443( |$)') || return 1
-    [ "$(wc -l <<<"$rules")" = 1 ] && grep -qF "in on tailscale0 to $at port 443 proto tcp " <<<"$rules"
+    rules=$(ufw show added | grep -E '(^ufw allow| port) 443([ /]|$)') || return 1
+    [ "$(wc -l <<<"$rules")" = 1 ] && grep -qF "ufw allow in on tailscale0 to any port 443 proto tcp " <<<"$rules"
 }
-# main_refused holds where main reaches the host but opens no TCP 443 at the slot address. A TLS
+# main_refused holds where the host opens TCP 443 at the bridge address, and main does not. A TLS
 # probe would fail at Caddy's handshake too, as a URL of an address sends no name.
 main_refused() {
-    incus exec main -- true && ! incus exec main -- timeout 5 bash -c "exec 3<>/dev/tcp/$at/443"
+    local open="exec 3<>/dev/tcp/$bridge/443"
+    timeout 5 bash -c "$open" && incus exec main -- true && ! incus exec main -- timeout 5 bash -c "$open"
 }
 # main_no_ui holds where main's request for SigNoz's UI by its name, with no check of the
 # certificate, gets no answer.
 main_no_ui() {
     incus exec main -- true && ! incus exec main -- curl --silent --insecure --output /dev/null --max-time 5 \
-        --resolve "signoz.$zone:443:$at" "https://signoz.$zone/$readyz"
+        --resolve "signoz.$zone:443:$bridge" "https://signoz.$zone/$readyz"
 }
 
 must "caddy is ws's build, with its DNS modules, beside the package's" built
@@ -111,13 +121,14 @@ must "the second setup started Caddy, which the boot starts too" \
     bash -c "systemctl is-active --quiet caddy.service && systemctl is-enabled --quiet caddy.service"
 must "Caddy gets the certificate of the host's zone from Let's Encrypt's staging" certificate
 must "Caddy's journal, environment and files hold no DNS token" token_kept_out
+must "Caddy writes no public record, as the runner holds no tailnet address" no_record
 must "main serves a page on its port 8080" serving
 must "Caddy passes 8080-main to main's port 8080, under staging's root" first_page
 must "a name of no machine gives 502" gives 502 8080-nomachine
 must "a name of the zone with no port gives 404" gives 404 www
 must "Caddy passes signoz.HOST.DOMAIN to SigNoz's UI, under staging's root" ui_ready
 must "Caddy refuses another site's page a request to SigNoz's UI" foreign_refused
-must "Caddy listens on the slot address's TCP 443 and its admin port alone" listens
-must "ufw lets HTTPS in from the tailnet to the slot address alone" https_rule
+must "Caddy listens on TCP 443 of every address and its admin port alone" listens
+must "ufw lets HTTPS in from the tailnet alone" https_rule
 must "main does not reach Caddy" main_refused
 must "main does not reach SigNoz's UI by its name" main_no_ui

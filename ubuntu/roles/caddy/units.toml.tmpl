@@ -1,8 +1,6 @@
 # The package starts Caddy with its own Caddyfile, a page on :80 of every address: it stays off
-# until the service below sets it up. Caddy binds the slot address, which the names role puts on
-# its link.
+# until the service below sets it up.
 [deb.caddy]
-after = "service/names"
 package = "caddy"
 version = "2.11.9"
 url = "https://github.com/caddyserver/caddy/releases/download/v{version}/caddy_{version}_linux_{arch}.deb"
@@ -47,7 +45,8 @@ path = "/etc/caddy/Caddyfile"
 template = "files/Caddyfile.tmpl"
 check = ["/usr/bin/caddy", "adapt", "--config", "{}", "--adapter", "caddyfile"]
 
-# ufw lets HTTPS in from the tailnet to the slot address alone, so no guest reaches Caddy.
+# Caddy listens on every address, and ufw lets HTTPS in by tailscale0 alone, so no guest and no
+# device of the LAN reaches it.
 [state.caddy-ufw]
 after = "service/caddy"
 when = { side = "host" }
@@ -55,5 +54,5 @@ when = { side = "host" }
 [state.caddy-ufw.ufw]
 comment = "caddy: HTTPS from the tailnet"
 rules = [
-  { action = "allow", proto = "tcp", to = "{{ .Incus.SlotAddress }}", to_port = "443", from = "0.0.0.0/0", from_port = "any", dir = "in", interface = "tailscale0" },
+  { action = "allow", proto = "tcp", to_port = "443", dir = "in", interface = "tailscale0" },
 ]

@@ -55,9 +55,10 @@ table bridge ws_sources {
     }
 }
 
-# Docker masquerades a container as the bridge's address, which ws-ingress lets reach TCP 22, so a
-# new connection from its bridges into incusbr0 drops. The bridge reaches a floor by ikeward0 alone,
-# as a LAN in a floor has the more specific route. A guest's ACL, ufw and Docker decide the rest.
+# Docker masquerades a container as the bridge's address, which ws-ingress lets reach every port of
+# the guests, so a new connection from its bridges into incusbr0 drops. The bridge reaches a floor by
+# ikeward0 alone, as a LAN in a floor has the more specific route. A guest's ACL, ufw and Docker
+# decide the rest.
 table ip ws_guest_out {
     chain forward {
         type filter hook forward priority -300; policy accept;

@@ -6,10 +6,10 @@
 "ws:service/caddy" = "in-sync"
 "ws:state/caddy-ufw" = "in-sync"
 
-# A renewal that fails logs alone, weeks before the certificate ends. So the doctor asks Caddy for
-# it, as a device would.
+# A renewal that fails logs alone, weeks before the certificate ends, as does a refused write of the
+# public record. So the doctor asks for both, as a device would.
 [doctor.checks.caddy]
-description = "Caddy serves the certificate of HOST.DOMAIN, with 10 days left or more"
+description = "Caddy serves the certificate of HOST.DOMAIN, with 10 days left or more, and the public record gives the tailnet address"
 run = "/usr/local/bin/ws ubuntu host caddy check"
 hint = "ws ubuntu host caddy check says what is wrong; journalctl -u caddy says why, and a start that fails there with no reason holds a malformed WS_DNS_TOKEN"
 timeout = "20s"

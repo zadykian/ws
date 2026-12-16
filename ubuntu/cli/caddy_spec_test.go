@@ -25,11 +25,14 @@ const (
 	caddyLoads = "sh -c readlink -f /usr/bin/caddy && echo token"
 )
 
-// caddyMachine is namesMachine with the token sealed, whose caddy takes the new Caddyfile and runs
-// the binary in place with that token.
+// caddyMachine is a host of slot 9, on the default bridge 10.100.0.1/24, named name. Its token is
+// sealed, and its caddy takes the new Caddyfile and runs the binary in place with that token.
 func caddyMachine(name string) *effecttest.Machine {
-	m := namesMachine(name)
-	m.Dirs["/etc/caddy"] = 0o755
+	m := effecttest.NewMachine()
+	m.Files["/etc/hostname"] = []byte(name + "\n")
+	for _, d := range []string{"/etc", "/etc/systemd", "/etc/systemd/system", "/etc/caddy"} {
+		m.Dirs[d] = 0o755
+	}
 	m.Files[caddySealed] = []byte("sealed")
 	m.Results["/usr/bin/caddy adapt --config "+caddyfile+".ws-check --adapter caddyfile"] = effecttest.Result{}
 	for _, line := range []string{caddyRuns, caddyLoads} {
@@ -53,10 +56,8 @@ func TestCaddyRunsOnTheHostAlone(t *testing.T) {
 	}
 }
 
-// Caddy binds the slot address, which the names role puts on its link. The run that seals the token
-// starts Caddy with it.
-func TestCaddyUnitsRunAfterTheNamesInTheirOrder(t *testing.T) {
-	before(t, "service/names", caddyUnits...)
+// The run that seals the token starts Caddy with it.
+func TestCaddyUnitsRunInTheirOrder(t *testing.T) {
 	for i := 1; i < len(caddyUnits); i++ {
 		before(t, caddyUnits[i-1], caddyUnits[i])
 	}
@@ -70,15 +71,15 @@ func TestCaddyIsBuiltByWssCommand(t *testing.T) {
 	}
 }
 
-func TestCaddyLetsHTTPSInFromTheTailnetToTheSlotAddressAlone(t *testing.T) {
+func TestCaddyLetsHTTPSInFromTheTailnetAlone(t *testing.T) {
 	got, err := planned(t, hostSpecs(t, effecttest.NewMachine()), "state/caddy-ufw")
-	want := []string{"ufw allow in on tailscale0 from any to 10.99.0.1 port 443 proto tcp"}
+	want := []string{"ufw allow in on tailscale0 from any to any port 443 proto tcp"}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("plan = %q, %v, want %q", got, err, want)
 	}
 }
 
-func TestCaddyServesTheHostsZoneOnTheSlotAddress(t *testing.T) {
+func TestCaddyServesTheHostsZone(t *testing.T) {
 	m := caddyMachine("runner-1")
 	units := slotUnits(t, m)
 	if got := applyUnit(t, units, "service/caddy"); len(got) == 0 {
@@ -86,11 +87,13 @@ func TestCaddyServesTheHostsZoneOnTheSlotAddress(t *testing.T) {
 	}
 	text := string(m.Files[caddyfile])
 	for _, line := range []string{
-		"\tauto_https disable_redirects\n", "\tdefault_bind 10.99.9.1\n",
+		"\tauto_https disable_redirects\n",
 		"\tacme_ca https://acme-v02.api.letsencrypt.org/directory\n",
 		"\tacme_dns cloudflare {file./run/credentials/caddy.service/ws-dns-token}\n",
-		"\n*.runner-1.zadykian.work {\n", "\tbind 10.99.9.1\n",
-		"\t\treverse_proxy {re.split.2}.incus:{re.split.1} {\n", "\t\t\t\tresolvers 10.100.0.1\n", "\t\t\t\tlocal_address 10.99.9.1\n",
+		"\tdynamic_dns {\n\t\tprovider cloudflare {file./run/credentials/caddy.service/ws-dns-token}\n" +
+			"\t\tdomains {\n\t\t\tzadykian.work *.runner-1\n\t\t}\n\t\tip_source interface tailscale0\n\t\tversions ipv4\n\t}\n",
+		"\n*.runner-1.zadykian.work {\n",
+		"\t\treverse_proxy {re.split.2}.incus:{re.split.1} {\n", "\t\t\t\tresolvers 10.100.0.1\n",
 	} {
 		if !strings.Contains(text, line) {
 			t.Errorf("%s lacks %q:\n%s", caddyfile, line, text)
@@ -191,14 +194,21 @@ func TestCaddyImportsTheRolesRoutesBeforeTheSplit(t *testing.T) {
 	}
 }
 
+// The host's name reaches the Caddyfile and the public record. So a name that is no DNS label fails
+// the plan, as an empty one does.
 func TestCaddyRefusesAHostsNameThatIsNoLabel(t *testing.T) {
-	m := caddyMachine("Bad_Name")
-	units := slotUnits(t, m)
-	i := slices.IndexFunc(units, func(u kind.Unit) bool { return u.Name == "service/caddy" })
-	if _, err := units[i].Step.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "no DNS label of lower case") {
-		t.Errorf("plan = %v, want the name refused", err)
-	}
-	if _, ok := m.Files[caddyfile]; ok {
-		t.Error("the Caddyfile was written")
+	for name, want := range map[string]string{
+		"Bad_Name": `/etc/hostname holds "Bad_Name", no DNS label of lower case: rename the host with hostnamectl`,
+		"":         "/etc/hostname is empty",
+	} {
+		m := caddyMachine(name)
+		units := slotUnits(t, m)
+		i := slices.IndexFunc(units, func(u kind.Unit) bool { return u.Name == "service/caddy" })
+		if _, err := units[i].Step.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: plan = %v, want %q", name, err, want)
+		}
+		if _, ok := m.Files[caddyfile]; ok {
+			t.Errorf("%q: the Caddyfile was written", name)
+		}
 	}
 }
