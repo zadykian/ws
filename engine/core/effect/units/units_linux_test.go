@@ -26,6 +26,8 @@ func TestUnitState(t *testing.T) {
 		{"static", unit("inactive"), effect.UnitState{Enabled: true}},
 		{"disabled", unit("failed"), effect.UnitState{Failed: true}},
 		{"masked", unit("activating"), effect.UnitState{}},
+		{"enabled", unit("reloading"), effect.UnitState{Enabled: true, Active: true}},
+		{"enabled", unit("refreshing"), effect.UnitState{Enabled: true, Active: true}},
 	} {
 		if got := unitState(tt.file, tt.units, "a.service"); got != tt.want {
 			t.Errorf("unitState(%q, %v) = %+v, want %+v", tt.file, tt.units, got, tt.want)
