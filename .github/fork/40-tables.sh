@@ -56,10 +56,12 @@ must "the plan is empty beside the running fork" host_plan
 must "Incus stops the fork alone" call incus stop --force "$name"
 must "owned4 loses the fork at the stop that Incus made" waits 30 lacks "$element" bridge ws_sources owned4
 must "the service's file loses it too" unfiled "$element"
-# Only the Stopped hooks unset the address, which no reconcile does: so the event's line was read.
-# Their unset follows the tables' drop, so the check waits, and reads the address at each try.
-addressless() { test -z "$(incus config device get "$1" eth0 ipv4.address)"; }
-must "the event's hooks unset the fork's address" waits 30 addressless "$name"
 must "the plan is empty after the stop" host_plan
+# The stop's hooks run on after the set's loss, so the address is read past the plan.
+kept() { test "$(incus config device get "$1" eth0 ipv4.address)" = "$addr"; }
+must "the stopped fork keeps its address" kept "$name"
+must "the fork starts again" boot incus exec main -- /usr/local/bin/ws ubuntu guest fork start "$name"
+must "the started fork keeps its address" kept "$name"
+must "the fork reaches the resolver from it again" incus exec "$name" -- nc -z -w 5 -s "$addr" "$resolver" 53
 drop t1
 must "the plan is empty after the removal" host_plan

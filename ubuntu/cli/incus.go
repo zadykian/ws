@@ -65,7 +65,8 @@ func incusACL(p enginecli.Env) *cobra.Command {
 func incusIngress(p enginecli.Env) *cobra.Command {
 	return procedure("ingress", "make the ingress ACL of the guests",
 		"It lets the tailnet's range reach each listed guest, and the host reach the whole subnet on every port. "+
-			"Each NIC drops the rest. It refuses a changed address of a guest that Incus holds.",
+			"Each NIC drops the rest. It refuses a changed address of a guest that Incus holds, "+
+			"and an address that a fork or another instance holds.",
 		func(ctx context.Context, _ effect.Out) ([]resource.Resource, error) {
 			h, err := placedHost(ctx, p.Machine)
 			if err != nil {

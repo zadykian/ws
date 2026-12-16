@@ -20,14 +20,15 @@ const (
 
 // IngressACL lets the host's bridge address reach the bridge's subnet on every port. The rule names
 // no guest, so it holds for a fork too. The tailnet's range reaches each listed guest, and no fork.
-// Each NIC's default for ingress is drop, so the ACL holds allows alone. It fails where a held
-// guest's address changed, as the ACL would cut the guest off before Guests refuses it.
+// Each NIC's default for ingress is drop, so the ACL holds allows alone. It refuses the
+// addresses that Guests refuses, as the ACL would cut a moved guest off, and open a fork that holds
+// a guest's address to the tailnet.
 func IngressACL(ctx context.Context, m effect.Machine, in values.Incus) (object.Object, error) {
 	held, err := Instances(ctx, m)
 	if err != nil {
 		return object.Object{}, err
 	}
-	if err := refuseMovedGuests(held, in.Guests); err != nil {
+	if err := refuseAddresses(held, in.Guests); err != nil {
 		return object.Object{}, err
 	}
 	rules := []any{map[string]any{
