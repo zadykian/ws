@@ -93,6 +93,10 @@ systemd-creds seals it as `/etc/credstore.encrypted/ws-dns-token`, and systemd o
 alone, as a file that its config names by path. The run of setup that seals a new token restarts
 Caddy.
 
+Who reaches Caddy's admin API can load a config that reads the token. So the API is no port of
+loopback's, the default, but the socket `/run/caddy/admin.sock`, which Caddy's own user and
+root alone open. `systemctl reload caddy` asks it there.
+
 Until a token is sealed, Caddy stays off, as after a new host's first setup, which runs with no
 secrets. A run under the secrets refuses an empty token before it changes anything. Where the
 sealed token goes later, as at the keys' reset, the unit's condition keeps a start of Caddy from

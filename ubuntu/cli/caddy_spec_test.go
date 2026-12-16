@@ -87,6 +87,7 @@ func TestCaddyServesTheHostsZone(t *testing.T) {
 	}
 	text := string(m.Files[caddyfile])
 	for _, line := range []string{
+		"\n\tadmin unix//run/caddy/admin.sock|0600\n",
 		"\tauto_https disable_redirects\n",
 		"\tacme_ca https://acme-v02.api.letsencrypt.org/directory\n",
 		"\tacme_dns cloudflare {file./run/credentials/caddy.service/ws-dns-token}\n",
@@ -104,7 +105,7 @@ func TestCaddyServesTheHostsZone(t *testing.T) {
 	}
 	for _, line := range []string{
 		"\nConditionPathExists=" + caddySealed + "\n", "\nLoadCredentialEncrypted=ws-dns-token\n",
-		"\nLogFilterPatterns=~API token .* appears invalid\n",
+		"\nLogFilterPatterns=~API token .* appears invalid\n", "\nRuntimeDirectory=caddy\n",
 	} {
 		if dropIn := string(m.Files[caddyDropIn]); !strings.Contains(dropIn, line) {
 			t.Errorf("%s lacks %q:\n%s", caddyDropIn, line, dropIn)
