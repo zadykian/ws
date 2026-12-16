@@ -74,6 +74,27 @@ func TestABridgeThatHoldsItsKeysIsLeftAlone(t *testing.T) {
 	}
 }
 
+// joined is oneBridge with the instances lab and lab-1 on it, the second as Incus names one of
+// another project.
+var joined = strings.Replace(oneBridge, `["/1.0/profiles/ws"]`,
+	`["/1.0/profiles/ws","/1.0/instances/lab","/1.0/instances/lab-1?project=x"]`, 1)
+
+func TestABridgeMovesNotUnderAnInstance(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Results[netList] = effecttest.Result{Out: []byte(joined)}
+	if changes, err := Bridge(m, bridgeValues).Plan(context.Background()); err != nil || len(changes) != 0 {
+		t.Errorf("at the held address: changes = %v, err = %v, want none", changes, err)
+	}
+	moved := bridgeValues
+	moved.Slot = 4
+	want := "holds 10.99.0.1/24, not WS_SLOT's 10.99.4.1/24, and these instances join it: lab, lab-1. " +
+		"Set the old WS_SLOT, or take each guest out of WS_INCUS_GUESTS and run ws ubuntu host guests remove, which removes its forks too"
+	if _, err := Bridge(m, moved).Plan(context.Background()); err == nil || !strings.HasSuffix(err.Error(), want) {
+		t.Errorf("at another slot: err = %v, want %q", err, want)
+	}
+}
+
+// A bridge that the profile alone names moves: no guest stands on it.
 func TestABridgeOnAnotherSubnetIsEdited(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[netList] = effecttest.Result{Out: []byte(oneBridge)}
