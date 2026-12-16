@@ -83,6 +83,7 @@ say what each input holds:
 | `WS_VPN_SSWAN`, `WS_VPN_PASSWORD` | [ikeward](../ikeward/README.md#the-profiles-inputs) |
 | `WS_VPN_DNS`, `WS_VPN_DOMAINS`, `WS_VPN_FLOORS` | [ikeward](../ikeward/README.md#the-vpns-values) |
 | `WS_TAILSCALE_AUTHKEY` | [tailscale](../tailscale/README.md#the-input) |
+| `WS_DNS_TOKEN`, which every host needs | [caddy](../caddy/README.md#the-token) |
 | `WS_TELEGRAM_TOKEN`, `WS_TELEGRAM_CHAT` | [notify](../notify/README.md#the-inputs) |
 
 #### References

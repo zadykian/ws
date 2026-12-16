@@ -31,7 +31,7 @@ type answers func(name string, qtype uint16) reply
 // dnsmasq answers as ws-names.service does for the host box at 10.99.2.1. It gives an A in the zone,
 // an empty answer to the zone's other queries, and a refusal outside it.
 func dnsmasq(name string, qtype uint16) reply {
-	if name != "box.internal." && !strings.HasSuffix(name, ".box.internal.") {
+	if name != "box.example.com." && !strings.HasSuffix(name, ".box.example.com.") {
 		return reply{rcode: rcodeRefused}
 	}
 	if qtype == typeA {
@@ -109,7 +109,7 @@ func answer(q []byte, a answers) []byte {
 
 func check(t *testing.T, a answers) []string {
 	t.Helper()
-	return Check(t.Context(), "box", netip.MustParseAddr("10.99.2.1"), serve(t, a), 300*time.Millisecond)
+	return Check(t.Context(), "box.example.com", netip.MustParseAddr("10.99.2.1"), serve(t, a), 300*time.Millisecond)
 }
 
 func TestCheckPassesDnsmasqsAnswers(t *testing.T) {
@@ -137,23 +137,23 @@ func TestCheckSaysWhatDiffers(t *testing.T) {
 		want string
 	}{
 		"another address": {func(name string, qtype uint16) reply {
-			if name == "box.internal." && qtype == typeA {
+			if name == "box.example.com." && qtype == typeA {
 				return reply{addrs: []netip.Addr{netip.MustParseAddr("10.99.2.9")}}
 			}
 			return dnsmasq(name, qtype)
-		}, "the A of box.internal is [10.99.2.9], not 10.99.2.1"},
+		}, "the A of box.example.com is [10.99.2.9], not 10.99.2.1"},
 		"no name under the zone": {func(name string, qtype uint16) reply {
-			if name == Probe+".box.internal." {
+			if name == Probe+".box.example.com." {
 				return reply{rcode: rcodeRefused}
 			}
 			return dnsmasq(name, qtype)
-		}, "the A of " + Probe + ".box.internal at 127.0.0.1:"},
+		}, "the A of " + Probe + ".box.example.com at 127.0.0.1:"},
 		"an AAAA": {func(name string, qtype uint16) reply {
-			if qtype == typeAAAA && name == "box.internal." {
+			if qtype == typeAAAA && name == "box.example.com." {
 				return reply{addrs: []netip.Addr{netip.MustParseAddr("fd00::1")}}
 			}
 			return dnsmasq(name, qtype)
-		}, "the AAAA of box.internal is [fd00::1], not empty"},
+		}, "the AAAA of box.example.com is [fd00::1], not empty"},
 		"a refused AAAA, as with no --local": {func(name string, qtype uint16) reply {
 			if qtype == typeAAAA {
 				return reply{rcode: rcodeRefused}
@@ -165,7 +165,7 @@ func TestCheckSaysWhatDiffers(t *testing.T) {
 				return reply{addrs: []netip.Addr{netip.MustParseAddr("140.82.112.3")}}
 			}
 			return dnsmasq(name, qtype)
-		}, "github.com, outside box.internal, gives [140.82.112.3]: the host forwards"},
+		}, "github.com, outside box.example.com, gives [140.82.112.3]: the host forwards"},
 		"no answer": {func(string, uint16) reply { return reply{drop: true} }, "i/o timeout"},
 	} {
 		got := check(t, tc.a)

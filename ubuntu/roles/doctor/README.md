@@ -31,7 +31,7 @@ where a check that it `depends` on did not pass.
 | `disks-pool` | disks | the pool `ws` lost a device, or holds a data error |
 | `disks-space` | disks | root, or the pool's space outside the reservations, keeps less free than its floor |
 | `disks-snapshots` | disks | a guest of the list holds no snapshot under two days old, and is older |
-| `names` | names | the host answers not its names under `HOST.internal` on its slot address |
+| `names` | names | the host answers not its names under `HOST.DOMAIN` on its slot address |
 
 ### Reading a fail
 

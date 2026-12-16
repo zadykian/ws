@@ -2,7 +2,7 @@
 [bootstrap.packages]
 "ws:deb/caddy" = "in-sync"
 "ws:state/caddy-build" = "in-sync"
-"ws:state/caddy-root" = "in-sync"
+"ws:credential/ws-dns-token" = "in-sync"
 "ws:service/caddy" = "in-sync"
 "ws:state/caddy-ufw" = "in-sync"
 

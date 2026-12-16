@@ -84,10 +84,10 @@ The maintainer takes these steps once for the tailnet, and the last three for ea
 5. On the Mac, run `ws macos servers enroll --server NAME`, whose setup under the secrets joins
    the host to the tailnet.
 6. On the console's DNS page, add a nameserver, Custom, at the host's slot address `10.99.H.B`,
-   restricted to the domain `NAME.internal` ([names](roles/names/README.md#the-address)). Keep
+   restricted to the domain `NAME.WS_DOMAIN` ([names](roles/names/README.md#the-address)). Keep
    the global nameservers empty, and Override DNS servers off, so a device's other lookups stay
    its own. A renamed host or a moved slot address takes its entry anew. On the Mac,
-   `ws macos servers list` then shows the address under `NAMES`. The one host that runs the
+   `dscacheutil -q host -a name NAME.WS_DOMAIN` then prints the address. The one host that runs the
    VPN, whose values set `WS_VPN: true` ([The fleet's VPN](roles/ikeward/README.md#the-fleets-vpn)),
    takes two steps more ([The relay](roles/ikeward/README.md#the-relay)): approve its
    `WS_VPN_FLOORS`, and send its `WS_VPN_DOMAINS` to its `WS_VPN_DNS`.
@@ -110,30 +110,29 @@ The maintainer takes these steps once for the tailnet, and the last three for ea
    /ip nat-pmp interfaces add interface=bridge type=internal
    ```
 
-### The host's root
+### The DNS token
 
-A device trusts the host's sites once it trusts the host's root
-([caddy](roles/caddy/README.md#the-root)). On the Mac, for each host:
+A host asks Let's Encrypt for its certificate by a DNS record, which Caddy writes by a Cloudflare
+token ([caddy](roles/caddy/README.md#the-token)). Make it once, for every host:
 
-1. Run `ssh host.NAME ws ubuntu host ca > NAME.mobileconfig`, and open the file. Install it in
-   System Settings, under General, Device Management.
-2. In Keychain Access, search for `NAME.internal`, open its root, and set Trust to Always Trust.
-3. To trust it on the iPad, AirDrop the file there, and install it in Settings, under General, VPN
-   & Device Management. Then turn on its full trust in Settings, under General, About,
-   Certificate Trust Settings.
+1. Add the domain, `WS_DOMAIN`, to Cloudflare as a zone, and set the zone's nameservers at the
+   domain's registrar.
+2. On the profile's API Tokens page, create a custom token with the permissions Zone.DNS:Edit and
+   Zone.Zone:Read, on that one zone. It shows once.
+3. On the Mac, run `ws macos secrets init` again, so that `fnox.toml` declares `WS_DNS_TOKEN`.
+4. Set the token as `WS_DNS_TOKEN`, by steps 4 to 6 of
+   [The secrets](../macos/runbook.md#the-secrets). A host's run then seals it and starts Caddy.
 
-A new root of the host, as after [the keys' reset](#the-keys-reset), takes these steps anew. Its
-profile replaces the old one where installed, as both carry the host's name. A renamed host's old
-profile stays: remove it on each device, under Device Management.
+To rotate it, take steps 2 and 4 anew, and delete the old token once each host took the new one.
 
 ### A guest's dev server
 
-A device of the tailnet that trusts [the host's root](#the-hosts-root) opens a guest's port as
-`https://PORT-MACHINE.HOST.internal` ([caddy](roles/caddy/README.md#the-sites)):
+A device of the tailnet opens a guest's port as `https://PORT-MACHINE.HOST.DOMAIN`, DOMAIN being
+`WS_DOMAIN` ([caddy](roles/caddy/README.md#the-sites)):
 
 1. Bind the server to every address, as `vite --host` does, or publish its container's port on
    `0.0.0.0` ([docker](roles/docker/README.md#published-ports)).
-2. Allow the host's names as its host: Vite's `server.allowedHosts: ['.HOST.internal']`, for one.
+2. Allow the host's names as its host: Vite's `server.allowedHosts: ['.HOST.DOMAIN']`, for one.
 
 ### The SSH keys
 
@@ -234,17 +233,15 @@ on a host with a TPM:
 After a TPM is turned on, off or cleared, or the host has a new board, the host's keys fail to
 open, and setup fails on them. Then make every key anew:
 
-1. Remove `/var/lib/ws/keys`, `/var/lib/ws/secrets-key`, `/var/lib/ws/secrets`,
-   `/etc/credstore.encrypted/ws-*`, `/etc/credstore.encrypted/caddy-root-key` and
-   `/etc/caddy/ws-root.crt`.
+1. Remove `/var/lib/ws/keys`, `/var/lib/ws/secrets-key`, `/var/lib/ws/secrets`
+   and `/etc/credstore.encrypted/ws-*`. Caddy stays up on the token it holds until it restarts.
 2. Run `ws ubuntu host setup`, which makes each key and the secrets key again.
 3. On the Mac, run `ws macos secrets add NAME` where the host has a profile, which takes its new
    secrets key. Then run `ws macos servers enroll --server NAME`, which sends the fleet key that
    `/var/lib/ws/secrets-key` held, takes the new deploy key, and runs the setup with the secrets.
 4. Step 3's enroll added each guest's new signing key beside the old one: delete each old
    `GUEST@NAME` at <https://github.com/settings/keys>.
-5. Trust the host's new root on each device ([The host's root](#the-hosts-root)).
-6. On a host with a TPM, set lockoutAuth again ([The TPM's lockout](#the-tpms-lockout)): a clear
+5. On a host with a TPM, set lockoutAuth again ([The TPM's lockout](#the-tpms-lockout)): a clear
    or a new board leaves it unset.
 
 ### SigNoz's volume

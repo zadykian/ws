@@ -1,48 +1,34 @@
 {{- $host := root_file "/etc/hostname" }}
 {{- if not $host }}{{ fail "/etc/hostname is empty: set the host's name with hostnamectl" }}{{ end }}
 {{- if not (dns_label $host) }}{{ fail (printf "/etc/hostname holds %q, no DNS label of lower case: rename the host with hostnamectl, as the names page says" $host) }}{{ end }}
-{{- $at := .Incus.SlotAddress -}}
+{{- $at := .Incus.SlotAddress }}
+{{- $zone := printf "%s.%s" $host .Domain.Name -}}
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
 #
-# Caddy serves https://PORT-MACHINE.{{ $host }}.internal on the slot address alone, and passes it
-# to MACHINE.incus:PORT. One certificate under the host's root covers every name of the zone.
+# Caddy serves https://PORT-MACHINE.{{ $zone }} on the slot address alone, and passes it
+# to MACHINE.incus:PORT. One certificate covers every name of the zone.
 {
-	# The root is ws's, which each device trusts by hand: Caddy adds no root of its own to the
-	# host's trust, and opens no :80 for a redirect.
-	skip_install_trust
+	# Caddy opens no :80 for a redirect, as it proves the zone by a DNS record and asks no visitor.
 	auto_https disable_redirects
 	default_bind {{ $at }}
 	# ufw lets TCP 443 in alone, so Caddy offers no HTTP/3 over UDP.
 	servers {
 		protocols h1 h2
 	}
-	# Caddy signs an intermediate of its own under the root, and the site's certificate under that.
-	# The key's path stands whole: systemd gives a reload's command no $CREDENTIALS_DIRECTORY, and
-	# that command is the one that reads this file.
-	pki {
-		ca ws {
-			name "ws {{ $host }}.internal"
-			root {
-				cert /etc/caddy/ws-root.crt
-				key /run/credentials/caddy.service/caddy-root-key
-			}
-		}
-	}
+	acme_ca {{ .Domain.ACMEDirectory }}
+	# The token's path stands whole, as a placeholder takes no other within it. Caddy reads the file
+	# as it starts, so the token is in neither this file nor Caddy's environment.
+	acme_dns cloudflare {file./run/credentials/caddy.service/ws-dns-token}
 }
 
-*.{{ $host }}.internal {
+*.{{ $zone }} {
 	bind {{ $at }}
-	tls {
-		issuer internal {
-			ca ws
-		}
-	}
 	# A role's route serves a name of its own under the one certificate, as signoz's. So this file
 	# names no role, and the routes come before the split.
 	import /etc/caddy/routes.d/*.caddy
 	# The first label's digits before its first dash are the port, the rest the machine, whose name
 	# starts with a letter. So Incus's _gateway.incus, the bridge's own address, matches no name.
-	@split vars_regexp {labels.2} ^([0-9]+)-([a-z][a-z0-9-]*)$
+	@split vars_regexp {http.request.host} ^([0-9]+)-([a-z][a-z0-9-]*)[.]
 	# Incus's dnsmasq alone answers, and holds no wildcard: a name of no machine fails as a 502,
 	# never a service of the host's. The ingress ACL lets the slot address reach the guests.
 	handle @split {
@@ -54,6 +40,6 @@
 		}
 	}
 	handle {
-		respond "Name a guest's port as PORT-MACHINE.{{ $host }}.internal" 404
+		respond "Name a guest's port as PORT-MACHINE.{{ $zone }}" 404
 	}
 }

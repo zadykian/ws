@@ -1,8 +1,9 @@
 # names
 
 The `names` role gives a device of the tailnet the host's names. dnsmasq, as `ws-names.service`,
-answers each name under `HOST.internal` with the host's own address in its slot, where the host
-serves its sites, and refuses every other name. HOST is the host's name, `/etc/hostname`.
+answers each name under `HOST.DOMAIN` with the host's own address in its slot, where the host
+serves its sites, and refuses every other name. HOST is the host's name, `/etc/hostname`,
+and DOMAIN is `WS_DOMAIN` ([caddy](../caddy/README.md#the-domain)).
 
 ## Use
 
@@ -19,7 +20,7 @@ ufw lets UDP and TCP 53 in from `tailscale0` to that address alone, so no guest 
 
 ### The answers
 
-- An A query of `HOST.internal` or a name under it gives `10.99.H.B`, for 300 seconds.
+- An A query of `HOST.DOMAIN` or a name under it gives `10.99.H.B`, for 300 seconds.
 - AAAA and HTTPS queries of those names, which a browser sends beside each A, give an empty
   answer, not a refusal.
 - Every other name is refused: dnsmasq forwards nothing.
@@ -30,7 +31,7 @@ socket and logs nothing.
 ### The check
 
 `ws ubuntu host names check` asks the service at the slot address, as a device of the tailnet
-does. It wants the A of `HOST.internal` and of a name under it, no address for the AAAA, and none
+does. It wants the A of `HOST.DOMAIN` and of a name under it, no address for the AAAA, and none
 for a name outside the zone. It prints a line for each that differs, and exits 1 where any does.
 Go's resolver reads no TTL, and gives an empty answer as it gives a name not found, so the check
 reads less than the list above. The doctor's check `names` runs it ([doctor](../doctor/README.md)).
