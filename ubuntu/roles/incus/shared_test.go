@@ -13,7 +13,7 @@ func TestSharedVolumesAreMadeBeforeTheirGuest(t *testing.T) {
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
 	m.Results[volumeList] = effecttest.Result{Out: []byte("[]")}
-	steps, err := Guests(t.Context(), m, []values.Guest{resolvedWith(t, lab, "").WithHostSlot(3)}, release, &effecttest.Out{})
+	steps, err := Guests(t.Context(), m, []values.Guest{resolvedWith(t, lab, "")}, release, &effecttest.Out{})
 	if err != nil || len(steps) <= firstInstance {
 		t.Fatalf("steps = %d, err = %v", len(steps), err)
 	}

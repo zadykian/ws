@@ -20,9 +20,10 @@ const shortestPrefix = 8
 
 // Clear stops the run on a route that a program's networks would overlap, such as one a VPN keeps
 // in a table of its own. Pool is the range that the program takes its networks from. A route into
-// it counts, but for an on-link route of the main table, which the program avoids. Net is a network
-// that Interface alone routes: a route into it on another device counts. Hint says how to clear an
-// overlap. The routes are those of the moment, and a VPN that is down has none.
+// it counts, but for an on-link route of the main table, which the program avoids. A program that
+// takes Net alone leaves Pool zero. Net is a network that Interface alone routes: a route into it
+// on another device counts. Hint says how to clear an overlap. The routes are those of the moment,
+// and a VPN that is down has none.
 type Clear struct {
 	M         effect.Machine
 	Pool, Net netip.Prefix
@@ -54,11 +55,15 @@ func (c Clear) Plan(ctx context.Context) ([]resource.Change, error) {
 	if err != nil || len(found) == 0 {
 		return nil, err
 	}
-	return nil, fmt.Errorf("%s and %s would overlap these routes: %s. %s", c.Pool, c.Net, strings.Join(found, ", "), c.Hint)
+	takes := c.Net.String()
+	if c.Pool.IsValid() {
+		takes = c.Pool.String() + " and " + takes
+	}
+	return nil, fmt.Errorf("%s would overlap these routes: %s. %s", takes, strings.Join(found, ", "), c.Hint)
 }
 
 // overlaps returns, as text, the routes that Pool or Net would overlap. Routes of another type than
-// unicast do not count, nor do those shorter than shortestPrefix.
+// unicast do not count, nor do those shorter than shortestPrefix. No route overlaps the zero Pool.
 func (c Clear) overlaps(routes []entry) ([]string, error) {
 	pool, own := c.Pool.Masked(), c.Net.Masked()
 	var found []string

@@ -120,9 +120,7 @@ func (o Owned) Plan(ctx context.Context) ([]resource.Change, error) {
 func (o Owned) wanted() []string {
 	var want []string
 	for _, g := range o.Guests {
-		for _, src := range g.Sources() {
-			want = append(want, Element(src.Address, src.Port))
-		}
+		want = append(want, Element(g.Address, g.Port()))
 	}
 	return want
 }

@@ -121,15 +121,14 @@ func LoadHost(m effect.Machine, path string) (Host, error) {
 		return Host{}, err
 	}
 	if h.Ikeward.VPN {
-		vpn, err := readVPN(m, h)
+		vpn, err := readVPN(m)
 		if err != nil {
 			return Host{}, err
 		}
 		h.Ikeward.DNS, h.Ikeward.Domains, h.Ikeward.Floors = vpn.DNS, vpn.Domains, vpn.Floors
 	}
-	hostSlot := h.Incus.HostSlot()
 	for i, g := range h.Incus.Guests {
-		h.Incus.Guests[i] = g.WithHostSlot(hostSlot).Load(m)
+		h.Incus.Guests[i] = g.Load(m)
 	}
 	if err := h.vpnCheck(); err != nil {
 		return Host{}, err

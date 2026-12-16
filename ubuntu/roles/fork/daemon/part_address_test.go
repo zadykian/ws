@@ -17,8 +17,8 @@ import (
 // well.
 func startResults(t *testing.T, m *copying, addr string) {
 	t.Helper()
-	b := Instance{Name: "b", Status: "Running", ExpandedDevices: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.100.0.11"}}}
-	other := Instance{Name: "a-1", Status: "Stopped", ExpandedDevices: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.100.0.2"}}}
+	b := Instance{Name: "b", Status: "Running", ExpandedDevices: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.99.0.11"}}}
+	other := Instance{Name: "a-1", Status: "Stopped", ExpandedDevices: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.99.0.2"}}}
 	fork := Instance{Name: "a-2", Status: "Stopped", Profiles: []string{handles.ForkProfile},
 		Config: map[string]string{KeyID: "900007", KeyParent: "a"}, ExpandedDevices: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": addr}}}
 	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), b, other, fork)}
@@ -34,8 +34,8 @@ func TestStartGivesAFreeAddressOutsideTheList(t *testing.T) {
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = []Part{addressPart(svc)}
 	startResults(t, m, "")
-	svc.limits.Reserved = append(svc.limits.Reserved, netip.MustParseAddr("10.100.0.254"))
-	set := "incus config device set a-2 eth0 ipv4.address=10.100.0.253"
+	svc.limits.Reserved = append(svc.limits.Reserved, netip.MustParseAddr("10.99.0.254"))
+	set := "incus config device set a-2 eth0 ipv4.address=10.99.0.253"
 	m.Results[set] = effecttest.Result{}
 	if err := svc.Start(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
@@ -49,7 +49,7 @@ func TestStartGivesAFreeAddressOutsideTheList(t *testing.T) {
 func TestStartKeepsAHeldAddress(t *testing.T) {
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = []Part{addressPart(svc)}
-	startResults(t, m, "10.100.0.50")
+	startResults(t, m, "10.99.0.50")
 	if err := svc.Start(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TestStartKeepsAHeldAddress(t *testing.T) {
 func TestStopFreesIt(t *testing.T) {
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = []Part{addressPart(svc)}
-	startResults(t, m, "10.100.0.50")
+	startResults(t, m, "10.99.0.50")
 	if err := svc.Stop(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
 	}
@@ -76,21 +76,21 @@ func TestStopFreesIt(t *testing.T) {
 // A fork takes the highest free address. A host's run gives a new guest the lowest free from .10,
 // so a fork that starts between two of its units leaves that pick free.
 func TestFreeAddressTakesTheHighest(t *testing.T) {
-	bridge := netip.MustParsePrefix("10.100.0.1/24")
-	held := map[netip.Addr]bool{netip.MustParseAddr("10.100.0.1"): true, netip.MustParseAddr("10.100.0.254"): true}
-	if got, err := freeAddress(bridge, held); err != nil || got.String() != "10.100.0.253" {
-		t.Errorf("freeAddress = %v, %v, want 10.100.0.253", got, err)
+	bridge := netip.MustParsePrefix("10.99.0.1/24")
+	held := map[netip.Addr]bool{netip.MustParseAddr("10.99.0.1"): true, netip.MustParseAddr("10.99.0.254"): true}
+	if got, err := freeAddress(bridge, held); err != nil || got.String() != "10.99.0.253" {
+		t.Errorf("freeAddress = %v, %v, want 10.99.0.253", got, err)
 	}
 }
 
 // A bridge whose every address is held refuses the start, and names the way out.
 func TestFreeAddressOfAFullBridge(t *testing.T) {
-	bridge := netip.MustParsePrefix("10.100.0.1/30")
-	if _, err := freeAddress(bridge, map[netip.Addr]bool{netip.MustParseAddr("10.100.0.1"): true, netip.MustParseAddr("10.100.0.2"): true}); err == nil {
+	bridge := netip.MustParsePrefix("10.99.0.1/30")
+	if _, err := freeAddress(bridge, map[netip.Addr]bool{netip.MustParseAddr("10.99.0.1"): true, netip.MustParseAddr("10.99.0.2"): true}); err == nil {
 		t.Error("a full bridge gave an address")
 	}
-	if got, err := freeAddress(bridge, map[netip.Addr]bool{netip.MustParseAddr("10.100.0.1"): true}); err != nil || got.String() != "10.100.0.2" {
-		t.Errorf("freeAddress = %v, %v, want 10.100.0.2", got, err)
+	if got, err := freeAddress(bridge, map[netip.Addr]bool{netip.MustParseAddr("10.99.0.1"): true}); err != nil || got.String() != "10.99.0.2" {
+		t.Errorf("freeAddress = %v, %v, want 10.99.0.2", got, err)
 	}
 }
 
@@ -101,14 +101,14 @@ func TestAFailedStopOrStartFreesTheAddress(t *testing.T) {
 	failing := Part{Name: "failing", Stopped: func(context.Context, Fork) error { return errors.New("nft refused") }}
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = []Part{failing, addressPart(svc)}
-	startResults(t, m, "10.100.0.50")
+	startResults(t, m, "10.99.0.50")
 	if err := svc.Stop(t.Context(), forkOf); err == nil || called(m.Calls, unset) < 0 {
 		t.Errorf("Stop = %v, calls = %q, want its failure and the address freed", err, m.Calls)
 	}
 	svc, m, _ = lifecycleHost(t)
 	svc.Parts = []Part{addressPart(svc)}
 	startResults(t, m, "")
-	m.Results["incus config device set a-2 eth0 ipv4.address=10.100.0.254"] = effecttest.Result{}
+	m.Results["incus config device set a-2 eth0 ipv4.address=10.99.0.254"] = effecttest.Result{}
 	m.Results["incus start a-2"] = effecttest.Result{Err: effecttest.ExitError(1)}
 	if err := svc.Start(t.Context(), forkOf); err == nil || called(m.Calls, unset) < called(m.Calls, "run incus start a-2") {
 		t.Errorf("Start = %v, calls = %q, want its failure and the given address freed", err, m.Calls)

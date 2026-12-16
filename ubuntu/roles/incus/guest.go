@@ -6,9 +6,6 @@ import (
 	"path"
 	"slices"
 	"strconv"
-	"strings"
-
-	"go.yaml.in/yaml/v3"
 
 	"github.com/zadykian/ws/engine/core/check"
 	"github.com/zadykian/ws/engine/core/effect"
@@ -31,11 +28,10 @@ func guestKind(alias string) object.Kind {
 	}
 }
 
-// Guest is the instance of the guest g, with its id on the host and its address in the host's slot
-// as a route. Each of extra, the host's build cache and registry mirrors, adds a device, and a
-// mirror device that extra lacks is removed. Each device is whole, as a device of an instance
-// replaces the profile's. The seed is a key of the create alone. An instance with no profile ws is
-// no guest of ws's.
+// Guest is the instance of the guest g, with its id on the host. Each of extra, the host's build
+// cache and registry mirrors, adds a device, and a mirror device that extra lacks is removed. Each
+// device is whole, as a device of an instance replaces the profile's. The seed is a key of the
+// create alone. An instance with no profile ws is no guest of ws's.
 func Guest(m effect.Machine, g values.Guest, id int, gpu bool, alias string, extra ...handles.Handle) object.Object {
 	devices := map[string]any{"eth0": nicDevice(nicKeys(g)), "root": rootDevice(string(g.Disk)), "gpu": gpuDevice(gpu),
 		handles.DockerDevice:  dockerDevice(handles.DockerVolume(g.Name)),
@@ -58,7 +54,7 @@ func Guest(m effect.Machine, g values.Guest, id int, gpu bool, alias string, ext
 			"config":      map[string]any{"limits.cpu": limit(g.CPU > 0, strconv.Itoa(g.CPU)), "limits.memory": limit(g.Memory != "", g.Memory), handles.IDKey: strconv.Itoa(id)},
 			"devices":     devices,
 		},
-		First: map[string]any{"config": map[string]any{seedKey: seedNetwork(g), vendorKey: vendorData}},
+		First: map[string]any{"config": map[string]any{vendorKey: vendorData}},
 		Check: func(have map[string]any) error {
 			if profiles, _ := have["profiles"].([]any); !slices.Contains(profiles, any(ProfileName)) {
 				return fmt.Errorf("lacks the profile %s of ws's guests: remove or rename the instance", ProfileName)
@@ -76,9 +72,6 @@ func limit(set bool, value string) any {
 	}
 	return value
 }
-
-// seedKey is the instance's key that holds its network-config, which the image's template reads.
-const seedKey = "cloud-init.network-config"
 
 // vendorKey is the instance's key that holds its vendor-data, which the image's template reads.
 const vendorKey = "cloud-init.vendor-data"
@@ -109,23 +102,15 @@ func gpuDevice(on bool) any {
 	return map[string]any{"type": "gpu", "vendorid": nvidiaVendor}
 }
 
-// nicKeys are the NIC's own keys. Its address in the host's slot is a route, so Incus sends that
-// address to this NIC, where the tailnet's route for the guest delivers.
+// nicKeys are the NIC's own keys. Its address is the one that the bridge's DHCP leases the guest.
 func nicKeys(g values.Guest) map[string]any {
-	return map[string]any{"host_name": g.Port(), "ipv4.address": g.Address, "ipv4.routes": g.RoutedAddress() + "/32"}
-}
-
-// seedNetwork is the guest's network-config. It holds DHCP on eth0, which gives the NIC's address,
-// and its routed address. The tailnet's route ends on the host, which routes that address to the
-// guest. So the guest holds it as a host route.
-func seedNetwork(g values.Guest) string {
-	return fmt.Sprintf("version: 2\nethernets:\n  eth0:\n    dhcp4: true\n    addresses: [%s/32]\n", g.RoutedAddress())
+	return map[string]any{"host_name": g.Port(), "ipv4.address": g.Address}
 }
 
 // Guests returns the resources that settle each guest of the list, in order: its instance, its
 // start, and its setup by the host's ws, of version. The guests are the host's load's. It fails
 // where a guest's own values do not read, before it reads Incus. It fails too where a held guest's
-// seed names another address than its slot gives, before any instance is made or edited. A guest of
+// NIC holds another address than the list gives, before any instance is made or edited. A guest of
 // ws's that the list lacks gets a warning on out, and no deletion, and a new guest's picked address
 // a note. Each guest takes the extra handles as devices.
 func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, version string, out effect.Out, extra ...handles.Handle) ([]resource.Resource, error) {
@@ -145,7 +130,7 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, versio
 	if err != nil {
 		return nil, err
 	}
-	if err := refuseChangedSlots(held, guests); err != nil {
+	if err := refuseMovedGuests(held, guests); err != nil {
 		return nil, err
 	}
 	ids, err := guestIDs(held, guests)
@@ -175,42 +160,23 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, versio
 	return append(steps, BridgeACLsOff(m)), nil
 }
 
-// refuseChangedSlots fails where a guest of ws's that Incus holds has a seed that names another
-// routed address than its host's slot gives. The seed is the create's alone, so an edit of the
-// route would send the traffic to an address that the guest does not hold.
-func refuseChangedSlots(held []Instance, guests []values.Guest) error {
+// refuseMovedGuests fails where a guest of ws's that Incus holds has another address on its NIC than
+// the list gives. Incus would lease the new one at once, while the guest keeps its old lease for up
+// to an hour and reaches nothing.
+func refuseMovedGuests(held []Instance, guests []values.Guest) error {
 	for _, g := range guests {
 		for _, inst := range held {
 			if inst.Name != g.Name || !slices.Contains(inst.Profiles, ProfileName) {
 				continue
 			}
-			have, ok := seedAddress(inst.Config[seedKey])
-			if want := g.RoutedAddress(); ok && have != want {
-				return fmt.Errorf("guest %s holds %s, not WS_SLOT's %s: set the old WS_SLOT, "+
+			if have := inst.ExpandedDevices["eth0"]["ipv4.address"]; have != "" && have != g.Address {
+				return fmt.Errorf("guest %s holds %s, not the list's %s: write %s again, "+
 					"or take the guest out of WS_INCUS_GUESTS, run ws ubuntu host guests remove %s and list it again",
-					g.Name, have, want, g.Name)
+					g.Name, have, g.Address, have, g.Name)
 			}
 		}
 	}
 	return nil
-}
-
-// seedAddress reads the routed address off a guest's network-config, and whether it holds one.
-func seedAddress(seed string) (string, bool) {
-	var cfg struct {
-		Ethernets map[string]struct {
-			Addresses []string `yaml:"addresses"`
-		} `yaml:"ethernets"`
-	}
-	if yaml.Unmarshal([]byte(seed), &cfg) != nil {
-		return "", false
-	}
-	for _, addr := range cfg.Ethernets["eth0"].Addresses {
-		if ip, _, ok := strings.Cut(addr, "/"); ok {
-			return ip, true
-		}
-	}
-	return "", false
 }
 
 // guestValuesPath is where a guest reads its values, as a host does.

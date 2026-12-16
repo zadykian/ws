@@ -33,14 +33,14 @@ func TestAStoppedGuestIsStartedAndARunningOneIsLeftAlone(t *testing.T) {
 func TestInstancesReadTheDevicesAndThePID(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(`[{"name":"a","status":"Running",
-		"devices":{"fork-3":{"type":"disk"}},"expanded_devices":{"eth0":{"ipv4.address":"10.100.0.10"}},
+		"devices":{"fork-3":{"type":"disk"}},"expanded_devices":{"eth0":{"ipv4.address":"10.99.0.10"}},
 		"state":{"pid":4242}}]`)}
 	all, err := Instances(t.Context(), m)
 	if err != nil || len(all) != 1 {
 		t.Fatalf("all = %v, err = %v, want a", all, err)
 	}
 	a := all[0]
-	if a.Devices["fork-3"]["type"] != "disk" || a.ExpandedDevices["eth0"]["ipv4.address"] != "10.100.0.10" || a.State.PID != 4242 {
+	if a.Devices["fork-3"]["type"] != "disk" || a.ExpandedDevices["eth0"]["ipv4.address"] != "10.99.0.10" || a.State.PID != 4242 {
 		t.Errorf("a = %+v, want its disk, its address and the PID 4242", a)
 	}
 }

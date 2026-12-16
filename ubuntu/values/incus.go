@@ -7,22 +7,20 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/zadykian/ws/internal/cablenet"
 	"github.com/zadykian/ws/internal/slot"
 	"github.com/zadykian/ws/internal/tailnet"
 )
 
 // Incus is roles/incus's keys, which a host reads alone.
 type Incus struct {
-	// Slot is the host's slot: the host advertises its /24 to the tailnet, and each guest holds an
-	// address in it. It defaults to 0, as on the Mac: a second host of one Mac sets another.
+	// Slot is the host's slot, whose /24 is the guests' subnet: the bridge takes its .1, and the
+	// host advertises it to the tailnet. It defaults to 0, as on the Mac: a second host of one Mac
+	// sets another.
 	Slot int `yaml:"WS_SLOT"`
 	// PoolSource is the device that the ZFS pool takes whole: a partition, as
 	// /dev/disk/by-partuuid/ID, or a whole disk, as /dev/disk/by-id/ID. Empty, the pool takes
 	// ws-pool, the LVM volume that incus lvm makes in root's group.
 	PoolSource string `yaml:"WS_INCUS_POOL_SOURCE"`
-	// BridgeAddress is the bridge's address with its prefix length. Its subnet is the guests'.
-	BridgeAddress string `yaml:"WS_INCUS_BRIDGE_ADDRESS"`
 	// BridgeDNS are the resolvers that the bridge's DHCP hands to the guests.
 	BridgeDNS []string `yaml:"WS_INCUS_BRIDGE_DNS"`
 	// Guests are the guests that the host runs, each with its address and limits: main and review
@@ -54,20 +52,13 @@ func inPrivateRanges(subnet netip.Prefix) bool {
 // IsPrivate reports whether addr lies in one of PrivateRanges.
 func IsPrivate(addr netip.Addr) bool { return inPrivateRanges(netip.PrefixFrom(addr, 32)) }
 
-// BridgeSubnet is the bridge's subnet, as 10.100.0.0/24, which its address gives. A template reads
-// it, so a file names the range that the values set.
-func (i Incus) BridgeSubnet() string {
-	return netip.MustParsePrefix(i.BridgeAddress).Masked().String()
-}
+// BridgeSubnet is the guests' subnet, as text for a template: 10.99.H.0/24, the whole of the host's
+// slot.
+func (i Incus) BridgeSubnet() string { return i.HostSlot().Net().String() }
 
-// Sources are the addresses that the guests may send from, each with its port, in the guests'
-// order.
-func (i Incus) Sources() []Source {
-	var sources []Source
-	for _, g := range i.Guests {
-		sources = append(sources, g.Sources()...)
-	}
-	return sources
+// Bridge is the bridge's address in the host's slot, with the subnet's length: 10.99.H.1/24.
+func (i Incus) Bridge() netip.Prefix {
+	return netip.PrefixFrom(i.BridgeIP(), i.HostSlot().Net().Bits())
 }
 
 // HostSlot is the host's slot. The parse refuses a WS_SLOT out of range, so a parsed host's holds.
@@ -78,11 +69,7 @@ func (i Incus) HostSlot() slot.Slot {
 
 // BridgeIP is the bridge's own address, without its prefix length: what the host sends to a guest
 // from, and where Incus's dnsmasq answers the guests' names.
-func (i Incus) BridgeIP() netip.Addr { return netip.MustParsePrefix(i.BridgeAddress).Addr() }
-
-// SlotAddress is the host's own address in its slot, 10.99.H.B with B the last byte of the
-// bridge's address, which no guest takes.
-func (i Incus) SlotAddress() netip.Addr { return i.HostSlot().At(i.BridgeIP().As4()[3]) }
+func (i Incus) BridgeIP() netip.Addr { return i.HostSlot().At(1) }
 
 // OwnPoolText is "yes" where WS_INCUS_POOL_SOURCE is unset, so that the pool takes ws-pool beside
 // root, and empty where it names a device. A spec's `set` reads it, as a `set` cannot be negated.
@@ -93,12 +80,8 @@ func (i Incus) OwnPoolText() string {
 	return "yes"
 }
 
-// SlotRange is the range of the hosts' slots, which a guest may not claim as its source and no
-// guest's subnet may overlap.
-func (Incus) SlotRange() string { return slot.Range.String() }
-
 func defaultIncus() Incus {
-	return Incus{BridgeAddress: "10.100.0.1/24", BridgeDNS: []string{"9.9.9.9", "1.1.1.1"},
+	return Incus{BridgeDNS: []string{"9.9.9.9", "1.1.1.1"},
 		Guests: []Guest{Guest{Name: MainName}.withDefaults(), Guest{Name: ReviewName}.withDefaults()}}
 }
 
@@ -111,26 +94,6 @@ func (i Incus) check() error {
 	if i.PoolSource != "" && (!strings.HasPrefix(i.PoolSource, "/dev/") ||
 		strings.ContainsFunc(i.PoolSource, func(r rune) bool { return r <= ' ' || r == 0x7f })) {
 		return fmt.Errorf("WS_INCUS_POOL_SOURCE %q is not a device's path, as /dev/disk/by-partuuid/ID or /dev/disk/by-id/ID", i.PoolSource)
-	}
-	if problems := AddressProblems(i.BridgeAddress); len(problems) > 0 {
-		return errors.New("WS_INCUS_BRIDGE_ADDRESS: " + strings.Join(problems, " "))
-	}
-	parsed, err := netip.ParsePrefix(i.BridgeAddress)
-	if err != nil {
-		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %q is not an address with its prefix length, as 10.100.0.1/24: %w", i.BridgeAddress, err)
-	}
-	if last := parsed.Addr().As4()[3]; last == 0 || last == 255 {
-		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %s ends in .%d: its last byte is the host's in its slot, and a slot's .0 and .255 are no host's", i.BridgeAddress, last)
-	}
-	bridge := parsed.Masked()
-	if !inPrivateRanges(bridge) {
-		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %s is outside the private ranges", i.BridgeAddress)
-	}
-	if bridge.Overlaps(slot.Range) {
-		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %s overlaps %s, the hosts' slots", i.BridgeAddress, slot.Range)
-	}
-	if bridge.Overlaps(cablenet.Net) {
-		return fmt.Errorf("WS_INCUS_BRIDGE_ADDRESS %s overlaps %s, the cable's subnet", i.BridgeAddress, cablenet.Net)
 	}
 	if len(i.BridgeDNS) == 0 {
 		return errors.New("WS_INCUS_BRIDGE_DNS is empty: name a resolver, as 9.9.9.9")
@@ -152,5 +115,5 @@ func (i Incus) check() error {
 			return fmt.Errorf("WS_INCUS_BRIDGE_DNS holds the provider's address %s, which the guests' egress ACL drops: name another resolver", s)
 		}
 	}
-	return guestsCheck(i.Guests, parsed, i.SlotAddress())
+	return guestsCheck(i.Guests, i.Bridge())
 }

@@ -7,15 +7,10 @@
 [state.incus-acl]
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "acl"], check = ["{{ self }}", "ubuntu", "host", "incus", "acl", "--check"] }
 
-# The ingress ACL: the tailnet and the host allowed to reach each guest's addresses.
-[state.incus-ingress]
-after = "state/incus-acl"
-run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "ingress"], check = ["{{ self }}", "ubuntu", "host", "incus", "ingress", "--check"] }
-
 # Root's volume grown to 2B and ws-pool made in root's LVM group, before SigNoz's image takes its B
 # of root. Off where WS_INCUS_POOL_SOURCE names the pool's device: a cloud VM's volume, CI's loop.
 [state.incus-lvm]
-after = "state/incus-ingress"
+after = "state/incus-acl"
 when = { set = "{{ .Incus.OwnPoolText }}" }
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "lvm"], check = ["{{ self }}", "ubuntu", "host", "incus", "lvm", "--check"] }
 
@@ -36,14 +31,27 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "ashi
 after = "state/incus-ashift"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "pool"], check = ["{{ self }}", "ubuntu", "host", "incus", "pool", "--check"] }
 
-# The bridge incusbr0, at WS_INCUS_BRIDGE_ADDRESS. Each guest's NIC holds the ACLs, not the bridge.
-[state.incus-bridge]
+# A LAN or a VPN whose route the host's slot overlaps is refused before the bridge takes the subnet.
+# The routes are those of the moment: a VPN that is down has none.
+[state.incus-routes]
 after = "state/incus-pool"
+routes = { net = "{{ .Incus.BridgeSubnet }}", interface = "incusbr0", hint = "Set another WS_SLOT in the host's values, or take the host off that network." }
+
+# The bridge incusbr0, at .1 of the host's slot. Each guest's NIC holds the ACLs, not the bridge.
+[state.incus-bridge]
+after = "state/incus-routes"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "bridge"], check = ["{{ self }}", "ubuntu", "host", "incus", "bridge", "--check"] }
+
+# The ingress ACL: the tailnet allowed to reach each guest, and the host every guest and fork. After
+# the bridge, whose unit refuses a changed slot while an instance is on it, so that no allow moves
+# to the new slot first.
+[state.incus-ingress]
+after = "state/incus-bridge"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "ingress"], check = ["{{ self }}", "ubuntu", "host", "incus", "ingress", "--check"] }
 
 # The profile that each guest takes.
 [state.incus-profile]
-after = "state/incus-bridge"
+after = "state/incus-ingress"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "profile"], check = ["{{ self }}", "ubuntu", "host", "incus", "profile", "--check"] }
 
 # ufw lets the guests' DHCP in, routes what the guests send, which the egress ACL narrows, and
@@ -113,7 +121,7 @@ source = "files/incus-sources.service"
 after = "service/incus-sources"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "owned"], check = ["{{ self }}", "ubuntu", "host", "incus", "owned", "--check"] }
 
-# /etc/hosts, whole: each guest's name GUEST.HOST at its address in the host's slot, for an ssh jump
+# /etc/hosts, whole: each guest's name GUEST.HOST at its address, for an ssh jump
 # through the host. cloud-init's hosts template holds the same file, where the machine has one.
 # User data or vendor data may ask it to write /etc/hosts, and no setting of the machine's wins.
 [file.incus-cloud-hosts]

@@ -25,13 +25,12 @@ func copyArgs(t *testing.T) []string {
 }
 
 // The copy clones the running parent with no snapshot, on the fork's profile, with its own keys.
-// It drops the parent's address, its route in the host's slot, its seed and its vendor-data.
-func TestCopyFlagsDropTheParentsAddressRouteAndSeed(t *testing.T) {
+// It drops the parent's address and its vendor-data.
+func TestCopyFlagsDropTheParentsAddressAndVendorData(t *testing.T) {
 	args := strings.Join(copyArgs(t), "\x00")
 	for _, want := range []string{
 		"copy\x00a\x00a-2\x00--instance-only\x00-p\x00ws-fork",
-		"-d\x00eth0,ipv4.address=\x00", "-d\x00eth0,ipv4.routes=\x00", "-d\x00eth0,host_name=ws-f7\x00",
-		"-c\x00cloud-init.network-config=version: 2\nethernets:\n  eth0:\n    dhcp4: true\n\x00",
+		"-d\x00eth0,ipv4.address=\x00", "-d\x00eth0,host_name=ws-f7\x00",
 		"-c\x00cloud-init.vendor-data=#cloud-config\x00",
 		"-c\x00user.ws.uid=900007\x00", "-c\x00user.ws.parent=a\x00", "-c\x00user.ws.label=fix\x00",
 		"-c\x00user.ws.seq=0\x00", "-c\x00user.ws.born=\x00", `-c` + "\x00" + `user.ws.dirs=["/src"]` + "\x00",

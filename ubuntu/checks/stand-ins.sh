@@ -24,7 +24,7 @@ case "$*" in
     printf '%s\n' '2: enp5s0    inet 192.168.1.10/24 metric 100 brd 192.168.1.255 scope global dynamic enp5s0\       valid_lft 85841sec preferred_lft 85841sec'
     ;;
 "-4 -o addr show dev eth0 scope global")
-    printf '%s\n' '2: eth0    inet 10.100.0.10/24 metric 1024 brd 10.100.0.255 scope global dynamic eth0\       valid_lft 3591sec preferred_lft 3591sec'
+    printf '%s\n' '2: eth0    inet 10.99.0.10/24 metric 1024 brd 10.99.0.255 scope global dynamic eth0\       valid_lft 3591sec preferred_lft 3591sec'
     ;;
 "addr add "*" dev eth0") : >"$IP_STATE/added" ;;
 "addr del "*" dev eth0") rm -f "$IP_STATE/added" ;;

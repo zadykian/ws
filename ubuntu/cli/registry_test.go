@@ -84,7 +84,7 @@ func TestRegistryDatasetsTakeAShare(t *testing.T) {
 func TestRegistryDatasetsOfBytesPastThePoolAreRefused(t *testing.T) {
 	p := rootProcess()
 	m := p.Machine.(*effecttest.Machine)
-	m.Files[hostVars] = []byte("WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, disk: 6GiB, docker: 2GiB}\n" +
+	m.Files[hostVars] = []byte("WS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.0.10, disk: 6GiB, docker: 2GiB}\n" +
 		"WS_REGISTRY: {mirror: 1GiB, cache: 1GiB}\n")
 	m.Results[zpoolSize] = effecttest.Result{Out: []byte("10737418240\n")}
 	if status, _, stderr := runWs(p, "", "ubuntu", "host", "registry", "datasets", "--check"); status == 0 ||

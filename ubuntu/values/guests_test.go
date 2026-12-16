@@ -10,8 +10,8 @@ import (
 
 const twoGuests = `WS_SLOT: 9
 WS_INCUS_GUESTS:
-  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
-  - {name: build-b, address: 10.100.0.11, cpu: 2, memory: 4096MiB, disk: 1TiB, docker: 100GiB}
+  - {name: lab, address: 10.99.9.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
+  - {name: build-b, address: 10.99.9.11, cpu: 2, memory: 4096MiB, disk: 1TiB, docker: 100GiB}
 `
 
 func TestDefaultGuestsAreMainAndReview(t *testing.T) {
@@ -46,14 +46,14 @@ func TestParseHostTakesTheGuests(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Guest{Name: "build-b", Address: "10.100.0.11", CPU: 2, Memory: "4096MiB", Disk: "1TiB", Docker: "100GiB"}
+	want := Guest{Name: "build-b", Address: "10.99.9.11", CPU: 2, Memory: "4096MiB", Disk: "1TiB", Docker: "100GiB"}
 	if len(h.Incus.Guests) != 2 || h.Incus.Guests[1] != want {
 		t.Errorf("guests = %+v, want two, the second %+v", h.Incus.Guests, want)
 	}
 }
 
 func TestParseHostRefusesABadGuest(t *testing.T) {
-	good := "name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 90GiB"
+	good := "name: lab, address: 10.99.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 90GiB"
 	for name, tc := range map[string]struct{ guest, want string }{
 		"empty name":           {strings.Replace(good, "name: lab", "name: ''", 1), "name"},
 		"a capital":            {strings.Replace(good, "lab", "Lab", 1), "name"},
@@ -62,9 +62,10 @@ func TestParseHostRefusesABadGuest(t *testing.T) {
 		"a leading digit":      {strings.Replace(good, "lab", "1lab", 1), "name"},
 		"a trailing dash":      {strings.Replace(good, "lab", "lab-", 1), "name"},
 		"too long for its NIC": {strings.Replace(good, "lab", "abcdefghijklm", 1), "name"},
-		"outside the subnet":   {strings.Replace(good, "10.100.0.10", "10.100.1.10", 1), "not in the bridge's subnet"},
-		"the bridge's own":     {strings.Replace(good, "10.100.0.10", "10.100.0.1", 1), "the bridge's own"},
-		"the broadcast":        {strings.Replace(good, "10.100.0.10", "10.100.0.255", 1), "not a host's address"},
+		"in another slot":      {strings.Replace(good, "10.99.0.10", "10.99.1.10", 1), "not in the bridge's subnet 10.99.0.0/24"},
+		"the bridge's own":     {strings.Replace(good, "10.99.0.10", "10.99.0.1", 1), "the bridge's own"},
+		"the broadcast":        {strings.Replace(good, "10.99.0.10", "10.99.0.255", 1), "ends in .255"},
+		"the subnet's own":     {strings.Replace(good, "10.99.0.10", "10.99.0.0", 1), "ends in .0"},
 		"a negative CPU":       {strings.Replace(good, "cpu: 4", "cpu: -1", 1), "cpu"},
 		"a memory in bytes":    {strings.Replace(good, "8GiB", "8000", 1), "memory"},
 		"a disk in tenths":     {strings.Replace(good, "200GiB", "2.5%", 1), "disk"},
@@ -84,7 +85,7 @@ func TestParseHostRefusesABadGuest(t *testing.T) {
 // A guest named PARENT-N would take the name of a fork, its volume's and its directory.
 func TestGuestNamedLikeAForkIsRefused(t *testing.T) {
 	for name, refused := range map[string]bool{"a-2": true, "ci-10": true, "a-b": false, "a2": false} {
-		data := "WS_INCUS_GUESTS:\n  - {name: " + name + ", address: 10.100.0.10, cpu: 1, memory: 1GiB, disk: 1GiB, docker: 1GiB}\n"
+		data := "WS_INCUS_GUESTS:\n  - {name: " + name + ", address: 10.99.0.10, cpu: 1, memory: 1GiB, disk: 1GiB, docker: 1GiB}\n"
 		_, err := ParseHost([]byte(data))
 		if got := err != nil && strings.Contains(err.Error(), "a fork's name"); got != refused {
 			t.Errorf("the guest %s: ParseHost = %v, want refused %v", name, err, refused)
@@ -95,7 +96,7 @@ func TestGuestNamedLikeAForkIsRefused(t *testing.T) {
 // A guest named f and digits would take a fork's port name on the host, ws-fN.
 func TestGuestNamedLikeAForkPortIsRefused(t *testing.T) {
 	for name, refused := range map[string]bool{"f1": true, "f900": true, "f1x": false, "fx": false, "f": false} {
-		data := "WS_INCUS_GUESTS:\n  - {name: " + name + ", address: 10.100.0.10, cpu: 1, memory: 1GiB, disk: 1GiB, docker: 1GiB}\n"
+		data := "WS_INCUS_GUESTS:\n  - {name: " + name + ", address: 10.99.0.10, cpu: 1, memory: 1GiB, disk: 1GiB, docker: 1GiB}\n"
 		_, err := ParseHost([]byte(data))
 		if got := err != nil && strings.Contains(err.Error(), "fork's port"); got != refused {
 			t.Errorf("the guest %s: ParseHost = %v, want refused %v", name, err, refused)
@@ -106,7 +107,7 @@ func TestGuestNamedLikeAForkPortIsRefused(t *testing.T) {
 func TestParseHostRefusesTwoGuestsThatShareANameOrAnAddress(t *testing.T) {
 	for name, data := range map[string]string{
 		"a name":     strings.Replace(twoGuests, "build-b", "lab", 1),
-		"an address": strings.Replace(twoGuests, "10.100.0.11", "10.100.0.10", 1),
+		"an address": strings.Replace(twoGuests, "10.99.9.11", "10.99.9.10", 1),
 	} {
 		if _, err := ParseHost([]byte(data)); err == nil || !strings.Contains(err.Error(), "twice") {
 			t.Errorf("two guests with the same %s: ParseHost = %v, want it said twice", name, err)
@@ -173,29 +174,15 @@ func TestAGuestsKeysOfTheModeAreUnknown(t *testing.T) {
 	}
 }
 
-func TestParseHostRefusesGuestsWithOneLastByteOrAnEdgeOne(t *testing.T) {
-	bridge := "WS_INCUS_BRIDGE_ADDRESS: 10.100.0.1/16\nWS_SLOT: 9\n"
-	for name, tc := range map[string]struct{ guests, want string }{
-		"one last byte": {"  - {name: lab, address: 10.100.0.10, cpu: 1, memory: 1GiB, disk: 1GiB, docker: 100GiB}\n" +
-			"  - {name: build, address: 10.100.1.10, cpu: 1, memory: 1GiB, disk: 1GiB, docker: 100GiB}\n", "both end in .10"},
-		"last byte 0":   {"  - {name: lab, address: 10.100.1.0, cpu: 1, memory: 1GiB, disk: 1GiB, docker: 100GiB}\n", "ends in .0"},
-		"last byte 255": {"  - {name: lab, address: 10.100.1.255, cpu: 1, memory: 1GiB, disk: 1GiB, docker: 100GiB}\n", "ends in .255"},
-	} {
-		if _, err := ParseHost([]byte(bridge + "WS_INCUS_GUESTS:\n" + tc.guests)); err == nil || !strings.Contains(err.Error(), tc.want) {
-			t.Errorf("%s: ParseHost = %v, want %q", name, err, tc.want)
-		}
-	}
-}
-
-// Each reader of a loaded guest takes its routed address as set: the load refuses a host that
-// could leave one empty.
-func TestLoadHostRefusesWhatWouldLeaveAGuestNoRoutedAddress(t *testing.T) {
-	guest := "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n"
+// Each reader of a placed guest parses its address: the load refuses a host with one that does not
+// parse, and one whose slot gives no subnet.
+func TestLoadHostRefusesABadSlotOrAddress(t *testing.T) {
+	guest := "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.9.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n"
 	for name, tc := range map[string]struct{ data, want string }{
 		"a slot past the last":           {"WS_SLOT: 16\n" + guest, "WS_SLOT is 16"},
 		"a negative slot":                {"WS_SLOT: -1\n" + guest, "WS_SLOT is -1"},
-		"an address that does not parse": {"WS_SLOT: 9\n" + strings.Replace(guest, "10.100.0.10", "ten", 1), "is not an IPv4 address"},
-		"an IPv6 address":                {"WS_SLOT: 9\n" + strings.Replace(guest, "10.100.0.10", "fd00::10", 1), "is not an IPv4 address"},
+		"an address that does not parse": {"WS_SLOT: 9\n" + strings.Replace(guest, "10.99.9.10", "ten", 1), "is not an IPv4 address"},
+		"an IPv6 address":                {"WS_SLOT: 9\n" + strings.Replace(guest, "10.99.9.10", "fd00::10", 1), "is not an IPv4 address"},
 	} {
 		m := guestMachine(nil)
 		m.Files["/etc/ws/values.yml"] = []byte(tc.data)
@@ -205,28 +192,8 @@ func TestLoadHostRefusesWhatWouldLeaveAGuestNoRoutedAddress(t *testing.T) {
 	}
 }
 
-func TestAGuestHoldsAnAddressInTheHostsSlot(t *testing.T) {
-	m := guestMachine(nil)
-	m.Files["/etc/ws/values.yml"] = []byte(twoGuests)
-	h, err := LoadHost(m, "/etc/ws/values.yml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var routed []string
-	for _, g := range h.Incus.Guests {
-		routed = append(routed, g.RoutedAddress())
-	}
-	if !slices.Equal(routed, []string{"10.99.9.10", "10.99.9.11"}) {
-		t.Errorf("routed = %v, want the last bytes of the bridge addresses in slot 9", routed)
-	}
-	want := []Source{{"10.100.0.10", "ws-lab"}, {"10.99.9.10", "ws-lab"}}
-	if got := h.Incus.Guests[0].Sources(); !slices.Equal(got, want) {
-		t.Errorf("Sources = %v, want %v", got, want)
-	}
-}
-
 func TestAGuestOfANameAloneTakesItsDefaults(t *testing.T) {
-	h, err := ParseHost([]byte("WS_INCUS_GUESTS:\n  - {name: main, address: 10.100.0.10}\n  - {name: lab, address: 10.100.0.11, disk: 8GiB}\n"))
+	h, err := ParseHost([]byte("WS_INCUS_GUESTS:\n  - {name: main, address: 10.99.0.10}\n  - {name: lab, address: 10.99.0.11, disk: 8GiB}\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -240,7 +207,7 @@ func TestAGuestOfANameAloneTakesItsDefaults(t *testing.T) {
 }
 
 func TestDefaultsCountInTheSharesSum(t *testing.T) {
-	h, err := ParseHost([]byte("WS_INCUS_GUESTS:\n  - {name: main, address: 10.100.0.10}\n  - {name: lab, address: 10.100.0.11}\n"))
+	h, err := ParseHost([]byte("WS_INCUS_GUESTS:\n  - {name: main, address: 10.99.0.10}\n  - {name: lab, address: 10.99.0.11}\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -252,7 +219,7 @@ func TestDefaultsCountInTheSharesSum(t *testing.T) {
 	if sum != 60 {
 		t.Errorf("the shares sum to %d%%, want 25+10 for main, 10+5 for lab and 5+5 for the registry", sum)
 	}
-	data := "WS_INCUS_GUESTS:\n  - {name: main, address: 10.100.0.10, disk: 90%}\n"
+	data := "WS_INCUS_GUESTS:\n  - {name: main, address: 10.99.0.10, disk: 90%}\n"
 	if _, err := ParseHost([]byte(data)); err == nil || !strings.Contains(err.Error(), "give 110% of the pool") {
 		t.Errorf("ParseHost = %v, want main's 90%% beside its default 10%% and the registry's refused", err)
 	}

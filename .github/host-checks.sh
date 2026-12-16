@@ -172,8 +172,8 @@ must "a container's OTLP reaches the collector on the bridge address" "$(dirname
 # Incus holds the objects that the units made, each by the keys ws declares.
 must "Incus's pool is ZFS, on the loop device" \
     bash -c "incus storage show ws | grep -q 'driver: zfs' && incus storage show ws | grep -qF 'volatile.initial_source: $loop'"
-must "the bridge is managed, at its default address" \
-    bash -c "incus network show incusbr0 | grep -qE 'managed: true' && incus network get incusbr0 ipv4.address | grep -qx 10.100.0.1/24"
+must "the bridge is managed, at .1 of slot 2" \
+    bash -c "incus network show incusbr0 | grep -qE 'managed: true' && incus network get incusbr0 ipv4.address | grep -qx 10.99.2.1/24"
 "$(dirname "$0")/avahi-checks.sh"
 must "the bridge holds no ACL, as each NIC holds its own" bash -c "! incus network show incusbr0 | grep -q security.acls"
 must "the profile ws holds no proxy, as each guest holds its own" bash -c "! incus profile show ws | grep -q 'otlp:'"
@@ -195,7 +195,7 @@ must "the guest takes the profile ws and its NIC's port" \
 must "the guest has no /dev/incus" incus exec main -- test ! -e /dev/incus
 must "the guest's cloud-init finishes from its seed" \
     bash -c "timeout 300 incus exec main -- cloud-init status --wait | grep -qx 'status: done'"
-must "the guest's addresses are in the table of sources" bash -c "nft list set bridge ws_sources owned4 | grep -qF 10.100.0.10 && nft list set bridge ws_sources owned4 | grep -qF 10.99.2.10"
+must "the guest's address is in the table of sources" bash -c "nft list set bridge ws_sources owned4 | grep -qF 10.99.2.10"
 must "the guest holds its address in the host's slot" "$(dirname "$0")/slot-checks.sh"
 # main's ACLs, and what it may reach: the internet, but not the host or Azure's services.
 must "main reaches the internet alone" "$(dirname "$0")/egress-checks.sh"
@@ -286,7 +286,7 @@ must "main's agent lists its key in the guest" bash -c \
 must "main holds the host's .pub of its key" bash -c "incus exec main -- cat /root/.ssh/ws-sign.pub | cmp - $keydir/guests/main/sign.pub"
 must "the image made the guest's directory of handles" incus exec main -- test -d /var/lib/ws/handles
 must "ws lists main at .10 and review at .11, both running" bash -c "/usr/local/bin/ws ubuntu host guests list |
-    grep -cE '^(main[[:space:]]+10.100.0.10|review[[:space:]]+10.100.0.11)[[:space:]]+Running' | grep -qx 2"
+    grep -cE '^(main[[:space:]]+10.99.2.10|review[[:space:]]+10.99.2.11)[[:space:]]+Running' | grep -qx 2"
 "$(dirname "$0")/disks-checks.sh"
 "$(dirname "$0")/doctor-checks.sh"
 "$(dirname "$0")/ci-services-checks.sh" "$image"

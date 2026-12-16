@@ -7,7 +7,7 @@ import "testing"
 func TestStopPhaseChecksAndStamps(t *testing.T) {
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = []Part{guardPart(svc)}
-	startResults(t, m, "10.100.0.50")
+	startResults(t, m, "10.99.0.50")
 	if err := svc.Stop(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +30,7 @@ func TestRemovalKeepsNoAnswer(t *testing.T) {
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = []Part{guardPart(svc)}
 	copyResults(t, m)
-	startResults(t, m, "10.100.0.50")
+	startResults(t, m, "10.99.0.50")
 	if err := svc.Remove(t.Context(), forkOf, true); err != nil {
 		t.Fatal(err)
 	}

@@ -18,10 +18,10 @@ const firstInstance = 5
 func TestGuestsWriteTheTmpfilesLineOfEachGuest(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
-	held := strings.Replace(heldAtSlot1(), `{"name":"foreign","status":"Running","profiles":["default"]}`,
+	held := strings.Replace(heldLab(), `{"name":"foreign","status":"Running","profiles":["default"]}`,
 		`{"name":"old","status":"Running","profiles":["ws"],"config":{"user.ws.uid":"900003"}}`, 1)
 	m.Results[guestList] = effecttest.Result{Out: []byte(held)}
-	steps, err := Guests(t.Context(), m, guestsInSlot(t, 1), release, &effecttest.Out{})
+	steps, err := Guests(t.Context(), m, labAndOther(t), release, &effecttest.Out{})
 	if err != nil {
 		t.Fatal(err)
 	}
