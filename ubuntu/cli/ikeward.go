@@ -11,7 +11,6 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
-	"github.com/zadykian/ws/internal/ikewardinstall"
 	"github.com/zadykian/ws/ubuntu/roles/ikeward"
 	"github.com/zadykian/ws/ubuntu/values"
 )
@@ -30,9 +29,9 @@ func newIkewardValuesCmd(p enginecli.Env) *cobra.Command {
 		Use:   "values",
 		Short: "write the VPN's resolver, domains and floors from the run's secrets, before the bootstrap",
 		Long: "The host's secrets task runs it before the bootstrap, whose templates read " + values.VPNFile +
-			", the VPN's switch. It writes the file, root's alone, from " + ikewardinstall.DNSVar + ", " +
-			ikewardinstall.DomainsVar + " and " + ikewardinstall.FloorsVar + " where WS_VPN is true and " +
-			ikewardinstall.P12Var + " is set, removes it otherwise, and keeps it outside that run. It refuses " +
+			", the VPN's switch. It writes the file, root's alone, from " + ikeward.DNSVar + ", " +
+			ikeward.DomainsVar + " and " + ikeward.FloorsVar + " where WS_VPN is true and " +
+			ikeward.P12Var + " is set, removes it otherwise, and keeps it outside that run. It refuses " +
 			"a missing value, a resolver outside the floors, a floor over the host's networks or a value of " +
 			"the wrong form, and quotes none.",
 		Args: cobra.NoArgs,
@@ -77,7 +76,7 @@ func newIkewardStatusCmd(p enginecli.Env) *cobra.Command {
 				return err
 			}
 			var problems []string
-			if _, err := p.Machine.Run(c.Context(), ikewardinstall.Binary, "status"); err != nil {
+			if _, err := p.Machine.Run(c.Context(), ikeward.Binary, "status"); err != nil {
 				problems = append(problems, fmt.Sprintf("ikeward status failed: %v", err))
 			}
 			return verdict(c.OutOrStdout(), problems, "ikeward: the VPN is up")

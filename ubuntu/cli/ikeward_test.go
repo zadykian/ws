@@ -13,7 +13,7 @@ import (
 
 	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/internal/ikewardinstall"
+	"github.com/zadykian/ws/ubuntu/roles/ikeward"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -43,12 +43,12 @@ func exitCode(t *testing.T, code string) error {
 // ikewardProfile is the env of the secrets task's run, as the task's fnox sets the profile's
 // inputs.
 var ikewardProfile = map[string]string{"MISE_TASK_NAME": secretsTask,
-	ikewardinstall.P12Var: base64.StdEncoding.EncodeToString([]byte("p12")), ikewardinstall.SswanVar: "sswan", ikewardinstall.PasswordVar: ikewardPassword}
+	ikeward.P12Var: base64.StdEncoding.EncodeToString([]byte("p12")), ikeward.SswanVar: "sswan", ikeward.PasswordVar: ikewardPassword}
 
 // ikewardNoProfile is the env of the secrets task's run whose profile is empty, under a VPN's file
 // that an earlier run left.
 var ikewardNoProfile = map[string]string{"MISE_TASK_NAME": secretsTask,
-	ikewardinstall.P12Var: "", ikewardinstall.SswanVar: "", ikewardinstall.PasswordVar: ""}
+	ikeward.P12Var: "", ikeward.SswanVar: "", ikeward.PasswordVar: ""}
 
 // ikewardMachine is a host with ikeward's values.
 func ikewardMachine() *effecttest.Machine {

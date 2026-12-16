@@ -5,7 +5,6 @@ import (
 	"path"
 
 	"github.com/zadykian/ws/engine/core/effect"
-	"github.com/zadykian/ws/internal/ikewardinstall"
 )
 
 // runDir is root's alone. The profile's files take one fixed name there, as install names its own
@@ -25,8 +24,8 @@ type Profile struct {
 // InRun reports whether the run's env, by lookup, sets either file's variable, as a run of the
 // secrets task does.
 func InRun(lookup func(string) (string, bool)) bool {
-	_, p12Set := lookup(ikewardinstall.P12Var)
-	_, sswanSet := lookup(ikewardinstall.SswanVar)
+	_, p12Set := lookup(P12Var)
+	_, sswanSet := lookup(SswanVar)
 	return p12Set || sswanSet
 }
 
@@ -36,13 +35,13 @@ func ProfileFrom(lookup func(string) (string, bool)) (p Profile, set bool, err e
 	if !InRun(lookup) {
 		return Profile{}, false, nil
 	}
-	p12, _ := lookup(ikewardinstall.P12Var)
-	sswan, _ := lookup(ikewardinstall.SswanVar)
-	if p.P12, err = ikewardinstall.DecodeP12(p12); err != nil {
+	p12, _ := lookup(P12Var)
+	sswan, _ := lookup(SswanVar)
+	if p.P12, err = DecodeP12(p12); err != nil {
 		return Profile{}, true, err
 	}
 	p.Sswan = []byte(sswan)
-	p.Password, _ = lookup(ikewardinstall.PasswordVar)
+	p.Password, _ = lookup(PasswordVar)
 	return p, true, nil
 }
 

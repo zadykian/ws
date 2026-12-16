@@ -4,14 +4,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zadykian/ws/internal/ikewardinstall"
+	"github.com/zadykian/ws/ubuntu/roles/ikeward"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // vpnValues is the env of the secrets task's run with a .p12 and the VPN's plain values, made up.
 func vpnValues(dns, domains, floors string) map[string]string {
-	return map[string]string{"MISE_TASK_NAME": secretsTask, ikewardinstall.P12Var: "cDEy",
-		ikewardinstall.DNSVar: dns, ikewardinstall.DomainsVar: domains, ikewardinstall.FloorsVar: floors}
+	return map[string]string{"MISE_TASK_NAME": secretsTask, ikeward.P12Var: "cDEy",
+		ikeward.DNSVar: dns, ikeward.DomainsVar: domains, ikeward.FloorsVar: floors}
 }
 
 func TestIkewardValuesWritesTheFileRootsAlone(t *testing.T) {
@@ -40,11 +40,11 @@ func TestIkewardValuesWritesTheFileRootsAlone(t *testing.T) {
 // file, and empty values remove it, as does an empty .p12 with no error.
 func TestIkewardValuesPlansKeepsAndRemoves(t *testing.T) {
 	empty := vpnValues("", "", "")
-	empty[ikewardinstall.P12Var] = ""
+	empty[ikeward.P12Var] = ""
 	for name, env := range map[string]map[string]string{
 		"empty values": empty,
-		"no .p12": {"MISE_TASK_NAME": secretsTask, ikewardinstall.P12Var: " ", ikewardinstall.DNSVar: "10.20.0.53",
-			ikewardinstall.DomainsVar: "example.internal", ikewardinstall.FloorsVar: "10.20.0.0/16"},
+		"no .p12": {"MISE_TASK_NAME": secretsTask, ikeward.P12Var: " ", ikeward.DNSVar: "10.20.0.53",
+			ikeward.DomainsVar: "example.internal", ikeward.FloorsVar: "10.20.0.0/16"},
 	} {
 		m := ikewardMachine()
 		m.Files[hostVars] = []byte("---\n")
@@ -55,7 +55,7 @@ func TestIkewardValuesPlansKeepsAndRemoves(t *testing.T) {
 		if string(m.Files[values.VPNFile]) != was {
 			t.Errorf("%s: the plan changed the file", name)
 		}
-		if status, _, stderr := runIkeward(m, map[string]string{ikewardinstall.P12Var: ""}, "values"); status != 0 || string(m.Files[values.VPNFile]) != was {
+		if status, _, stderr := runIkeward(m, map[string]string{ikeward.P12Var: ""}, "values"); status != 0 || string(m.Files[values.VPNFile]) != was {
 			t.Errorf("%s: outside the task: status %d, stderr %q; want the file kept", name, status, stderr)
 		}
 		if status, _, stderr := runIkeward(m, env, "values"); status != 0 || stderr == "" {

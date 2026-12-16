@@ -8,11 +8,10 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/internal/ikewardinstall"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-const installArgs = binary + " install --p12 " + runDir + "/vpnclient.p12 --sswan " + runDir +
+const installArgs = Binary + " install --p12 " + runDir + "/vpnclient.p12 --sswan " + runDir +
 	"/vpnclient.sswan --dns 10.20.0.53 --domain=example.internal --floor=10.20.0.0/16"
 
 // good are a host's values with a VPN, which the values' check takes.
@@ -107,7 +106,7 @@ func TestPlanWithoutSecretsKeepsTheVPN(t *testing.T) {
 		!strings.Contains(out.Lines[0], "the VPN stays unchanged") {
 		t.Errorf("plan = %v, %v, said %q; want nothing and the reason", changes, err, out.Lines)
 	}
-	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.Contains(c, binary) }) || len(m.Inputs) != 0 {
+	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.Contains(c, Binary) }) || len(m.Inputs) != 0 {
 		t.Errorf("calls = %q, %d inputs; want no run of ikeward", m.Calls, len(m.Inputs))
 	}
 }
@@ -127,7 +126,7 @@ func TestReadyFailsOnAnEmptyProfile(t *testing.T) {
 		i := installOf(effecttest.NewMachine())
 		i.Profile = p
 		err := i.Ready()
-		if err == nil || !strings.Contains(err.Error(), ikewardinstall.P12Var+" or "+ikewardinstall.SswanVar+" is empty") {
+		if err == nil || !strings.Contains(err.Error(), P12Var+" or "+SswanVar+" is empty") {
 			t.Errorf("ready = %v, want the variables named", err)
 			continue
 		}
