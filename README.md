@@ -160,9 +160,9 @@ Secrets are never in this repository. Beside the steps above, these stay by hand
    GitHub's merge commit, as the
    [land](https://github.com/zadykian/toolkit/blob/main/skills/land/SKILL.md) skill says, with its
    commits signed.
-3. Read the run that its merge starts, which sets a host, a guest and a Mac up on CI's runners
-   ([Checks](.github/workflows/README.md)). Merges go on while that run is red. A run by hand is
-   the maintainer's call, and no agent starts one.
+3. Its merge starts a run that sets a host, a guest and a Mac up on CI's runners. A red one opens an
+   issue labelled `e2e` ([Checks](.github/workflows/README.md#use)), and merges go on. A run by hand
+   is the maintainer's call, and no agent starts one.
 
 ## Limits
 
