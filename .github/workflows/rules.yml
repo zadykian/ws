@@ -1,7 +1,7 @@
 name: rules
 
-# The checks of zadykian/toolkit against the rules of its skills. Each warns and its job passes, so
-# no ruleset requires it. Each action's README says what it checks:
+# The checks of zadykian/toolkit against the rules of its skills. Each only warns on what it finds.
+# The ruleset on main requires the job, so its name stays. Each action's README says what it checks:
 # https://github.com/zadykian/toolkit/tree/main/actions.
 
 on:

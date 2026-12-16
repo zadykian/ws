@@ -167,7 +167,8 @@ key is not `ws-author`'s, which reaches each repository a guest may push to. Set
 `rules.yml` runs the checks of
 [zadykian/toolkit](https://github.com/zadykian/toolkit/tree/main/actions) on each pull request: its
 commits, size, title, description and the terms it adds. `issues.yml` runs the toolkit's issue check
-as an issue opens or changes. Each warns and never blocks, so no ruleset requires it.
+as an issue opens or changes. Each only warns on what it finds. The ruleset on `main` still requires
+the job `rules`, so a run that breaks holds a merge.
 
 The workflows pin the toolkit's actions, and `.claude/settings.json` its marketplace, to one
 release. `.github/` holds that release's templates: the pull request template and the issue form.
