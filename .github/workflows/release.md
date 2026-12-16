@@ -78,9 +78,9 @@ caller, marked `!`, bumps y, and any other bumps z.
    git tag -s v0.2.0 && git push origin v0.2.0
    ```
 
-1. Watch `release.yml`, which checks the tag, runs `ci.yml` on it, builds, and publishes. A tag
-   that fails a job publishes nothing, and the ruleset keeps the tag: fix the branch, and tag the
-   next patch version.
+1. Watch `release.yml`, which checks the tag, runs `ci.yml` and `e2e.yml` on it, builds, and
+   publishes. A tag that fails a job publishes nothing, and the ruleset keeps the tag: fix the
+   branch, and tag the next patch version.
 
 `publish` checks the release's files and notes for the words of the secret `FORBIDDEN_WORDS`, as
 ws is public. It fails where one holds a word, and on an empty secret.

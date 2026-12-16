@@ -1,16 +1,20 @@
 # Checks
 
-CI tries each pull request as far as a runner can. `lint` runs the gates, and `host` sets a runner
-up as a host with a guest. `client` sets up a Mac, and `install` tries `install.sh` and
-`ws update`. `lint` runs on every pull request. `install` runs on each of a stack on `main`, and
-`host` and `client`, the longest, on its top one alone. So a pull request onto an integration
-branch takes `lint` alone: that branch's pull request to `main` runs the rest.
+CI tries ws as far as a runner can, in two workflows:
+
+- `ci.yml` runs `lint`, the gates, on every pull request, whatever its base, and on each push to
+  `main`.
+- `e2e.yml` runs after the merge: on each push to `main`, each night, on a release's tag and by
+  hand. Its `host` sets a runner up as a host with a guest, `client` sets up a Mac, and `install`
+  tries `install.sh` and `ws update`. They run on no pull request, as `host` can take most of an
+  hour.
 
 ## Use
 
 1. Run `make lint` before a push, as `lint` runs it ([The gates](../../.tools/README.md)).
-1. Open a stack as drafts, and mark each ready once linked: `host` and `client` start on
-   `ready_for_review`, as a draft's first event names no stack.
+1. Follow a merge's run of `e2e.yml` to its end. Merges go on while `main`'s run is red.
+1. Leave a run of `e2e.yml` by hand to the maintainer, who tries a branch by
+   `gh workflow run e2e.yml --ref BRANCH`. No agent starts one, and no landing waits for one.
 1. Read a failure in its step's log. A step of `host` that fails prints the system daemon's log, on
    the host and in `main`, the host's swap, and `main`'s first boot.
 1. Rerun a job that a mirror's 503 failed.
@@ -30,8 +34,7 @@ with the default guests, `main` and `review`, at their default sizes on a pool o
 `ws ubuntu host setup` by the tree's build twice, and `main`'s setup again by force, and setup's
 `--plan` must exit 0 after each. Its cases then check both sides:
 [host-checks.sh](../host-checks.sh) on the host, [guest-checks.sh](../guest-checks.sh) in `main`,
-and the scripts that each sources. A failed case fails the pull request, and `release.yml`'s call
-too.
+and the scripts that each sources. A failed case turns `main`'s run red, and stops a release.
 
 - A case is a `must` of [case-checks.sh](../case-checks.sh), and fails the job. A case waits on a
   service outside the runner only as a `try`, which warns alone.
@@ -90,7 +93,8 @@ overlay on a ZFS volume in an unprivileged guest, and the volume's IDs with no `
 ### The apt cache
 
 `host` takes apt's packages from GitHub's cache, the host's and `main`'s, as a source that is down
-fails the first setup. A push to `main` saves them, and a pull request saves none.
+fails the first setup. A push to `main` and a night save them. A release's call and a run by hand,
+`main`'s too, only read them.
 
 - A run of the versions the cache holds downloads none, so it proves none of setup's downloads.
 - A cached package is trusted by its name and size alone. A damaged one fails `main`'s apt with a
@@ -107,7 +111,7 @@ fails the first setup. A push to `main` saves them, and a pull request saves non
 and a later run must call no sudo.
 
 - Add a case as `.github/client/NN-NAME.sh`, numbered after the case whose state it needs, and
-  nothing in `ci.yml`. A case that works on a second server sets `conf_server` of
+  nothing in `e2e.yml`. A case that works on a second server sets `conf_server` of
   [client-conf.sh](../client-conf.sh), and sets it back to `ws`.
 - A case that compares a server's file with the lines it wrote lists no `WS_SLOT`, as
   `conf_write` adds `WS_SLOT: 0` where the lines hold none.
@@ -130,7 +134,7 @@ tree's build ([16-install.sh](../client/16-install.sh)).
 
 ## The release
 
-`release.yml` runs `ci.yml` on a tag before it publishes
+`release.yml` runs `ci.yml` and `e2e.yml` on a tag before it publishes
 ([Cutting a release](release.md#cutting-a-release)).
 
 ## The pins
@@ -147,7 +151,7 @@ from a write:
   touches one that holds no pin, and names the file. It closes the pull requests of the weeks
   before, and deletes each `pins/` branch left. Then it commits the diff on `main` through
   GitHub's API as the App `ws-upkeep`, with no author, so GitHub signs it. Its pull request on
-  `pins/YYYY-MM-DD` opens ready, so the long jobs run on it.
+  `pins/YYYY-MM-DD` opens ready, and `host` and `client` try the moved pins after its merge.
 
 The App's token, not the workflow's: a pull request that `github.token` opens starts no check. Its
 key is not `ws-author`'s, which reaches each repository a guest may push to. Set the App up once:
@@ -163,7 +167,8 @@ key is not `ws-author`'s, which reaches each repository a guest may push to. Set
 `rules.yml` runs the checks of
 [zadykian/toolkit](https://github.com/zadykian/toolkit/tree/main/actions) on each pull request: its
 commits, size, title, description and the terms it adds. `issues.yml` runs the toolkit's issue check
-as an issue opens or changes. Each warns and never blocks, so no ruleset requires it.
+as an issue opens or changes. Each only warns on what it finds. The ruleset on `main` still requires
+the job `rules`, so a run that breaks holds a merge.
 
 The workflows pin the toolkit's actions, and `.claude/settings.json` its marketplace, to one
 release. `.github/` holds that release's templates: the pull request template and the issue form.
