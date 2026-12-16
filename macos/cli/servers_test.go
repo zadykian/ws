@@ -41,7 +41,6 @@ func serversFixture() (*effecttest.Machine, func(...string) (int, string, string
 	withServerDirs(m)
 	m.Results[tailnetLine] = effecttest.Result{Out: nodesOf(
 		tailnet.Peer{HostName: "ws", Online: true, CurAddr: "198.51.100.7:41641"})}
-	m.Results["dscacheutil -q host -a name ws.internal"] = effecttest.Result{Out: []byte("name: ws.internal\nip_address: 10.99.0.1\n\n")}
 	return m, func(args ...string) (int, string, string) {
 		return runWs(p, append([]string{"macos", "servers", "list"}, args...)...)
 	}
@@ -50,9 +49,9 @@ func serversFixture() (*effecttest.Machine, func(...string) (int, string, string
 func TestServersListsEachServerWithItsTailnetLink(t *testing.T) {
 	_, run := serversFixture()
 	status, stdout, stderr := run()
-	want := "NAME  TARGET  SLOT  TAILNET  NAMES\n" +
-		"lab   cloud   1     offline  none\n" +
-		"ws    lan     0     direct   10.99.0.1\n"
+	want := "NAME  TARGET  SLOT  TAILNET\n" +
+		"lab   cloud   1     offline\n" +
+		"ws    lan     0     direct\n"
 	if status != 0 || stdout != want || stderr != "" {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want 0, %q", status, stdout, stderr, want)
 	}
@@ -76,7 +75,7 @@ func TestServersShowsARelayedAndAnOfflineNode(t *testing.T) {
 	m, run := serversFixture()
 	m.Results[tailnetLine] = effecttest.Result{Out: nodesOf(
 		tailnet.Peer{HostName: "ws", Online: true}, tailnet.Peer{HostName: "lab"})}
-	if _, stdout, _ := run(); !strings.Contains(stdout, "ws    lan     0     relayed  10.99.0.1\n") || !strings.Contains(stdout, "lab   cloud   1     offline  none\n") {
+	if _, stdout, _ := run(); !strings.Contains(stdout, "ws    lan     0     relayed\n") || !strings.Contains(stdout, "lab   cloud   1     offline\n") {
 		t.Errorf("stdout = %q, want ws relayed and lab offline", stdout)
 	}
 }
@@ -95,9 +94,8 @@ func TestServersOnAVMReadNoTailnetAndShowEachOffline(t *testing.T) {
 	m, run := serversFixture()
 	m.Results["sysctl -n kern.hv_vmm_present"] = effecttest.Result{Out: []byte("1\n")}
 	status, stdout, _ := run()
-	if status != 0 || strings.Count(stdout, "offline  -\n") != 2 || slices.Contains(m.Calls, "run "+tailnetLine) ||
-		slices.ContainsFunc(m.Calls, func(c string) bool { return strings.Contains(c, "dscacheutil") }) {
-		t.Errorf("status = %d, stdout = %q, calls %q; want both offline with no names, and no run of the app", status, stdout, m.Calls)
+	if status != 0 || strings.Count(stdout, "offline\n") != 2 || slices.Contains(m.Calls, "run "+tailnetLine) {
+		t.Errorf("status = %d, stdout = %q, calls %q; want both offline, and no run of the app", status, stdout, m.Calls)
 	}
 }
 
@@ -113,7 +111,7 @@ func TestServersNamesTheFileItRefuses(t *testing.T) {
 	m, run := serversFixture()
 	m.Files["/e/servers/lab/values.yml"] = []byte(values.Text("WS_TARGET", "moon"))
 	status, stdout, stderr := run()
-	if status != 1 || !strings.Contains(stdout, "lab   -       -     offline  none\n") || !strings.Contains(stdout, "ws    lan     0     direct") {
+	if status != 1 || !strings.Contains(stdout, "lab   -       -     offline\n") || !strings.Contains(stdout, "ws    lan     0     direct") {
 		t.Errorf("status = %d, stdout = %q; want 1 with every row, lab as -", status, stdout)
 	}
 	if !strings.Contains(stderr, "/e/servers/lab/values.yml") || !strings.Contains(stderr, "WS_TARGET") {
