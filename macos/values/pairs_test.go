@@ -6,6 +6,7 @@ import (
 )
 
 func TestPairs(t *testing.T) {
+	t.Parallel()
 	tests := []struct{ name, text, want string }{
 		{"port alone", Text("WS_REMOTE_SSH_PORT", "22"), "WS_REMOTE_SSH_PORT needs WS_REMOTE"},
 		{"cloud", Text("WS_TARGET", "cloud"), "WS_TARGET=cloud needs WS_REMOTE"},

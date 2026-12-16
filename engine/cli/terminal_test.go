@@ -7,6 +7,7 @@ import (
 )
 
 func TestAPipeIsNoTerminal(t *testing.T) {
+	t.Parallel()
 	r, w, err := os.Pipe()
 	if err != nil {
 		t.Fatal(err)
@@ -18,6 +19,7 @@ func TestAPipeIsNoTerminal(t *testing.T) {
 }
 
 func TestDevNullIsNoTerminal(t *testing.T) {
+	t.Parallel()
 	null, err := os.Open(os.DevNull)
 	if err != nil {
 		t.Fatal(err)
@@ -29,6 +31,7 @@ func TestDevNullIsNoTerminal(t *testing.T) {
 }
 
 func TestAPseudoTerminalIsATerminal(t *testing.T) {
+	t.Parallel()
 	pty, err := os.OpenFile("/dev/ptmx", os.O_RDWR|syscall.O_NOCTTY, 0)
 	if err != nil {
 		t.Skipf("no pseudo-terminal here: %v", err)

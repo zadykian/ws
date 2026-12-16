@@ -52,6 +52,7 @@ func realFiles(t *testing.T) map[string][]string {
 // So a bump moves every side that installs it, and one config, such as starship's, meets one
 // program.
 func TestEachToolSitsInOneRealFile(t *testing.T) {
+	t.Parallel()
 	for tool, files := range realFiles(t) {
 		if len(files) > 1 {
 			slices.Sort(files)

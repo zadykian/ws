@@ -37,6 +37,7 @@ func readStarship(t *testing.T) (string, starship) {
 // starship shows the name where SSH_CONNECTION is set alone by default, which neither a fork's shell
 // nor a Rex pane's has.
 func TestStarshipShowsTheHostOutsideSSH(t *testing.T) {
+	t.Parallel()
 	if _, c := readStarship(t); c.Hostname.SSHOnly == nil || *c.Hostname.SSHOnly {
 		t.Errorf("[hostname] ssh_only = %v, want false", c.Hostname.SSHOnly)
 	}
@@ -44,6 +45,7 @@ func TestStarshipShowsTheHostOutsideSSH(t *testing.T) {
 
 // Termius on the iPad has no Nerd Font, whose glyphs sit in Unicode's private use areas.
 func TestStarshipHoldsNoPrivateUseGlyph(t *testing.T) {
+	t.Parallel()
 	text, _ := readStarship(t)
 	for n, line := range strings.Split(text, "\n") {
 		for _, r := range line {
@@ -57,6 +59,7 @@ func TestStarshipHoldsNoPrivateUseGlyph(t *testing.T) {
 // The prompt shows the name, the directory, git's branch and state, and a long command's time. It
 // shows a failed command's code too, which starship's status module leaves out by default.
 func TestStarshipShowsTheIssuesModules(t *testing.T) {
+	t.Parallel()
 	text, c := readStarship(t)
 	for _, module := range []string{"hostname", "directory", "git_branch", "git_state", "cmd_duration", "status"} {
 		if !strings.Contains(c.Format, "$"+module) {

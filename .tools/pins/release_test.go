@@ -43,6 +43,7 @@ func imageTree(t *testing.T) string {
 }
 
 func TestMiseReleaseBumpsTheVersionAndEachSum(t *testing.T) {
+	t.Parallel()
 	root := writeTree(t, map[string]string{miseFile: fakeMiseFile})
 	rel := miseReleaseOf("2.0.0", "linux-x64", "macos-arm64")
 	tr := &tree{root: root, gh: newFakeGitHub(t, map[string]fakeRelease{"jdx/mise": rel}).client()}
@@ -59,6 +60,7 @@ func TestMiseReleaseBumpsTheVersionAndEachSum(t *testing.T) {
 }
 
 func TestMiseReleaseLeavesTheSameVersion(t *testing.T) {
+	t.Parallel()
 	root := writeTree(t, map[string]string{miseFile: fakeMiseFile})
 	tr := &tree{root: root, gh: newFakeGitHub(t, map[string]fakeRelease{"jdx/mise": {tag: "v1.0.0"}}).client()}
 	if err := tr.miseRelease(context.Background()); err != nil || readFile(t, filepath.Join(root, miseFile)) != fakeMiseFile {
@@ -67,6 +69,7 @@ func TestMiseReleaseLeavesTheSameVersion(t *testing.T) {
 }
 
 func TestMiseReleaseLeavesALatestOlderThanItsPin(t *testing.T) {
+	t.Parallel()
 	root := writeTree(t, map[string]string{miseFile: fakeMiseFile})
 	rel := miseReleaseOf("0.9.0", "linux-x64", "macos-arm64")
 	tr := &tree{root: root, gh: newFakeGitHub(t, map[string]fakeRelease{"jdx/mise": rel}).client()}
@@ -111,6 +114,7 @@ func imageServer(t *testing.T, dates []string, arches ...string) string {
 }
 
 func TestImageBumpsTheDateAndEachSum(t *testing.T) {
+	t.Parallel()
 	root := imageTree(t)
 	tr := &tree{root: root, gh: newGitHub("http://127.0.0.1:1", ""), images: imageServer(t, []string{"20000101", "20000301", "20000201"}, "amd64", "arm64")}
 	if err := tr.image(context.Background()); err != nil {
@@ -128,6 +132,7 @@ func TestImageBumpsTheDateAndEachSum(t *testing.T) {
 }
 
 func TestImageLeavesTheSameDate(t *testing.T) {
+	t.Parallel()
 	root := imageTree(t)
 	tr := &tree{root: root, gh: newGitHub("http://127.0.0.1:1", ""), images: imageServer(t, []string{"19991201", "20000101"})}
 	if err := tr.image(context.Background()); err != nil {
@@ -140,6 +145,7 @@ func TestImageLeavesTheSameDate(t *testing.T) {
 }
 
 func TestImageFailsOnAMissingSum(t *testing.T) {
+	t.Parallel()
 	root := imageTree(t)
 	tr := &tree{root: root, gh: newGitHub("http://127.0.0.1:1", ""), images: imageServer(t, []string{"20000301"}, "amd64")}
 	err := tr.image(context.Background())
@@ -152,6 +158,7 @@ func TestImageFailsOnAMissingSum(t *testing.T) {
 }
 
 func TestSignozIsNotedAlone(t *testing.T) {
+	t.Parallel()
 	root := writeTree(t, map[string]string{castingFile: fakeCastingFile})
 	tr := &tree{root: root, gh: newFakeGitHub(t, map[string]fakeRelease{"SigNoz/signoz": {tag: "v2.0.0"}}).client()}
 	if err := tr.signoz(context.Background()); err != nil {
@@ -166,6 +173,7 @@ func TestSignozIsNotedAlone(t *testing.T) {
 }
 
 func TestTreesGoPinsAreFound(t *testing.T) {
+	t.Parallel()
 	lines := strings.Split(readFile(t, filepath.Join(realRoot, miseFile)), "\n")
 	pins := findGoPins(lines, "var PinnedMise = ")
 	got := setup.MiseRelease{Version: goValue(lines[pins.strings["Version:"]]), Sums: map[string]string{}}

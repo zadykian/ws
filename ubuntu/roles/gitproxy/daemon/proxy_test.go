@@ -51,6 +51,7 @@ func do(h http.Handler, method, host, target, body string) *httptest.ResponseRec
 // the call's Host. The guest's Authorization never reaches the upstream, and the query and the
 // body pass as sent.
 func TestTheTokenGoesToGitHubsHostsAlone(t *testing.T) {
+	t.Parallel()
 	cases := []struct{ host, auth string }{
 		{"api.github.com", basicOf("x-access-token", testToken)},
 		{"github.com", basicOf("x-access-token", testToken)},
@@ -75,6 +76,7 @@ func TestTheTokenGoesToGitHubsHostsAlone(t *testing.T) {
 // A Host off the list gets 403 and no dial: loopback, a port, an Azure tenant's store, or a name
 // that only ends like GitHub's.
 func TestAHostOffTheListGets403(t *testing.T) {
+	t.Parallel()
 	for _, host := range []string{
 		"127.0.0.1", "localhost", "127.0.0.1:14381", "api.github.com:443", "evil.example",
 		"productionresultssa25.blob.core.windows.net", "productionresultssa200.blob.core.windows.net",
@@ -93,6 +95,7 @@ func TestAHostOffTheListGets403(t *testing.T) {
 // A redirect goes back to the guest as sent: the git proxy follows none, so the token never reaches
 // its target.
 func TestARedirectGoesBackAsSent(t *testing.T) {
+	t.Parallel()
 	u := newUpstream(t, func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "https://codeload.github.com/o/r/legacy.tar.gz/main", http.StatusFound)
 	})
@@ -107,6 +110,7 @@ func TestARedirectGoesBackAsSent(t *testing.T) {
 // A resolver that answers loopback or a private address gets no dial, and the guest a 502. The App
 // holds a token, so that the dial of the call itself is the one refused, not the mint's.
 func TestADeniedAddressGetsNoDial(t *testing.T) {
+	t.Parallel()
 	for _, addr := range []string{"127.0.0.1", "10.1.2.3", "192.168.1.1", "::1", "::ffff:127.0.0.1", "fd00::1"} {
 		u := newUpstream(t, ok)
 		var lines []string
@@ -123,6 +127,7 @@ func TestADeniedAddressGetsNoDial(t *testing.T) {
 // The loopback of git's leads /github.com/ and /gist.github.com/ to GitHub with the token, and
 // /KEY/ to that server with its own. Another key, or a guest with no servers, gets 404 and no dial.
 func TestTheLoopbackRoutesByItsPath(t *testing.T) {
+	t.Parallel()
 	servers, err := ParseServers([]byte("[\"https://git.example.org/group/\"]\ntoken = \"" + testGitToken + "\"\nusername = \"me\"\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -161,6 +166,7 @@ func TestTheLoopbackRoutesByItsPath(t *testing.T) {
 // The journal's line names the guest, the method, the host, the path and the status, and holds no
 // token, header or query.
 func TestTheJournalsLineHoldsNoSecret(t *testing.T) {
+	t.Parallel()
 	servers, err := ParseServers([]byte("[\"https://git.example.org\"]\ntoken = \"" + testGitToken + "\"\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -191,6 +197,7 @@ func TestTheJournalsLineHoldsNoSecret(t *testing.T) {
 // Any process of the guest opens git's port, so its socket takes git's loopback alone. GitHub's API
 // there gets 403 and no token, and the loopback's Host gets 403 on gh's socket.
 func TestEachSocketTakesItsOwnHostsAlone(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		h          func(*upstream, []Server, *[]string) http.Handler
 		host, name string
@@ -214,6 +221,7 @@ func TestEachSocketTakesItsOwnHostsAlone(t *testing.T) {
 // Where the mint fails, a call to GitHub gets 502 and goes nowhere, on both sockets, and the
 // journal holds the cause with no secret. With no App, a call goes with no token.
 func TestAFailedMintGets502AndNoAppGoesBare(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		h          func(*upstream, []Server, *[]string) http.Handler
 		host, path string

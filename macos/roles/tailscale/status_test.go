@@ -38,6 +38,7 @@ func statusOf(t *testing.T, peers ...tailnet.Peer) tailscale.Status {
 }
 
 func TestHostGivesTheFirstIPv4OfATaggedNodeOfThatName(t *testing.T) {
+	t.Parallel()
 	s := statusOf(t, peer("ws", tagged, true, hostAddr, direct))
 	n, ok := s.Host("ws")
 	if !ok || n.Addr != netip.MustParseAddr("100.64.0.7") || n.Link != tailscale.Direct {
@@ -46,6 +47,7 @@ func TestHostGivesTheFirstIPv4OfATaggedNodeOfThatName(t *testing.T) {
 }
 
 func TestHostFoldsTheCaseOfTheName(t *testing.T) {
+	t.Parallel()
 	s := statusOf(t, peer("WS", tagged, true, hostAddr, direct))
 	if _, ok := s.Host("ws"); !ok {
 		t.Error("Host(ws) finds no node called WS")
@@ -53,6 +55,7 @@ func TestHostFoldsTheCaseOfTheName(t *testing.T) {
 }
 
 func TestHostTakesNoUntaggedNodeNorAnotherTag(t *testing.T) {
+	t.Parallel()
 	s := statusOf(t,
 		peer("ws", nil, true, hostAddr, direct),
 		peer("ws", []string{"tag:other"}, true, []string{"100.64.0.8"}, direct))
@@ -62,6 +65,7 @@ func TestHostTakesNoUntaggedNodeNorAnotherTag(t *testing.T) {
 }
 
 func TestHostTakesTheOnlineNodeOfTwoWithOneName(t *testing.T) {
+	t.Parallel()
 	s := statusOf(t,
 		peer("ws", tagged, false, []string{"100.64.0.5"}, ""),
 		peer("ws", tagged, true, []string{"100.64.0.9"}, ""))
@@ -72,6 +76,7 @@ func TestHostTakesTheOnlineNodeOfTwoWithOneName(t *testing.T) {
 }
 
 func TestHostGivesAnOfflineNodesAddressWithTheLinkOffline(t *testing.T) {
+	t.Parallel()
 	s := statusOf(t, peer("ws", tagged, false, hostAddr, ""))
 	n, ok := s.Host("ws")
 	if !ok || n.Addr != netip.MustParseAddr("100.64.0.7") || n.Link != tailscale.Offline {
@@ -86,6 +91,7 @@ func seen(p tailnet.Peer, day int) tailnet.Peer {
 }
 
 func TestHostOfTwoOfflineNodesTakesTheOneSeenLast(t *testing.T) {
+	t.Parallel()
 	s := statusOf(t,
 		seen(peer("ws", tagged, false, []string{"100.64.0.5"}, ""), 1),
 		seen(peer("ws", tagged, false, []string{"100.64.0.9"}, ""), 5))
@@ -95,6 +101,7 @@ func TestHostOfTwoOfflineNodesTakesTheOneSeenLast(t *testing.T) {
 }
 
 func TestHostOfTwoOfflineNodesTakesTheLowerAddressWhereNoneOrBothTieOnLastSeen(t *testing.T) {
+	t.Parallel()
 	for name, nodes := range map[string][]tailnet.Peer{
 		"no last seen": {
 			peer("ws", tagged, false, []string{"100.64.0.9"}, ""), peer("ws", tagged, false, []string{"100.64.0.5"}, "")},
@@ -109,6 +116,7 @@ func TestHostOfTwoOfflineNodesTakesTheLowerAddressWhereNoneOrBothTieOnLastSeen(t
 
 // A node with no last seen was never seen, so a dated one is the later of the two.
 func TestHostOfTwoOfflineNodesTakesADatedOneOverNone(t *testing.T) {
+	t.Parallel()
 	s := statusOf(t,
 		peer("ws", tagged, false, []string{"100.64.0.5"}, ""),
 		seen(peer("ws", tagged, false, []string{"100.64.0.9"}, ""), 2))
@@ -118,6 +126,7 @@ func TestHostOfTwoOfflineNodesTakesADatedOneOverNone(t *testing.T) {
 }
 
 func TestHostTakesAnOnlineNodeOverOneSeenLater(t *testing.T) {
+	t.Parallel()
 	s := statusOf(t,
 		seen(peer("ws", tagged, false, []string{"100.64.0.5"}, ""), 9),
 		peer("ws", tagged, true, []string{"100.64.0.9"}, direct))
@@ -128,6 +137,7 @@ func TestHostTakesAnOnlineNodeOverOneSeenLater(t *testing.T) {
 
 // LastSeen ranks offline nodes alone: Tailscale lists it for an offline node.
 func TestHostOfTwoOnlineNodesTakesTheLowerAddressWhateverTheirLastSeen(t *testing.T) {
+	t.Parallel()
 	s := statusOf(t,
 		seen(peer("ws", tagged, true, []string{"100.64.0.9"}, direct), 9),
 		seen(peer("ws", tagged, true, []string{"100.64.0.5"}, direct), 1))
@@ -137,6 +147,7 @@ func TestHostOfTwoOnlineNodesTakesTheLowerAddressWhateverTheirLastSeen(t *testin
 }
 
 func TestHostSkipsANodeWithNoIPv4(t *testing.T) {
+	t.Parallel()
 	s := statusOf(t, peer("ws", tagged, true, []string{"fd7a:115c:a1e0::7"}, direct))
 	if n, ok := s.Host("ws"); ok {
 		t.Errorf("Host(ws) = %+v; want none, as ssh's file takes an IPv4 address", n)
@@ -144,6 +155,7 @@ func TestHostSkipsANodeWithNoIPv4(t *testing.T) {
 }
 
 func TestReadGivesNoHostWhereTheAppFailsOrPrintsNoJSON(t *testing.T) {
+	t.Parallel()
 	for name, r := range map[string]effecttest.Result{
 		"exit":      {Err: errors.New("exit status 1")},
 		"not JSON":  {Out: []byte("the extension is not allowed")},
@@ -161,6 +173,7 @@ func TestReadGivesNoHostWhereTheAppFailsOrPrintsNoJSON(t *testing.T) {
 }
 
 func TestLinkNamesTheState(t *testing.T) {
+	t.Parallel()
 	for l, want := range map[tailscale.Link]string{tailscale.Offline: "offline", tailscale.Direct: "direct", tailscale.Relayed: "relayed"} {
 		if l.String() != want {
 			t.Errorf("Link %d = %q; want %q", l, l.String(), want)
@@ -169,6 +182,7 @@ func TestLinkNamesTheState(t *testing.T) {
 }
 
 func TestReadRunsTheCommandLineAsTheUserAlone(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[tsclitest.Line("status", "--json")] = effecttest.Result{Out: tsclitest.StatusJSON(tailnet.Status{})}
 	tailscale.Read(t.Context(), m)
@@ -180,6 +194,7 @@ func TestReadRunsTheCommandLineAsTheUserAlone(t *testing.T) {
 
 // A VM's app has no extension allowed, so its command line would give no answer for its deadline.
 func TestReadOnAVMRunsNoCommandLineAndGivesNoHost(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["sysctl -n kern.hv_vmm_present"] = effecttest.Result{Out: []byte("1\n")}
 	m.Results[tsclitest.Line("status", "--json")] = effecttest.Result{Out: tsclitest.StatusJSON(tailnet.Status{

@@ -18,6 +18,7 @@ import (
 // review prune takes the guest's own forks of rounds alone. It removes a closed pull request's
 // fork with force and with its own forks, and leaves a busy one for the next run.
 func TestReviewPruneRemovesTheRoundsForksOfClosedPullRequests(t *testing.T) {
+	t.Parallel()
 	var mu sync.Mutex
 	var asked []wire.RemoveRequest
 	sock := wiretest.Serve(t, func(conn net.Conn, req wire.Request) {

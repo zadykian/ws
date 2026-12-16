@@ -11,6 +11,7 @@ import (
 )
 
 func TestMiserc(t *testing.T) {
+	t.Parallel()
 	var rc struct {
 		Env  []string            `toml:"env"`
 		Sets map[string][]string `toml:"env_sets"`
@@ -25,6 +26,7 @@ func TestMiserc(t *testing.T) {
 
 // Each side's miserc names its one env in the set.
 func TestMisercNamesTheSidesEnvAlone(t *testing.T) {
+	t.Parallel()
 	for _, side := range []string{"guest", "host", "macos"} {
 		var rc struct {
 			Sets map[string][]string `toml:"env_sets"`
@@ -39,6 +41,7 @@ func TestMisercNamesTheSidesEnvAlone(t *testing.T) {
 }
 
 func TestConfigTrustsTheTree(t *testing.T) {
+	t.Parallel()
 	var c struct {
 		Settings struct {
 			Trusted []string `toml:"trusted_config_paths"`
@@ -53,6 +56,7 @@ func TestConfigTrustsTheTree(t *testing.T) {
 }
 
 func TestSystemMiseWritesRootsFilesOnce(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	for _, r := range SystemMise(m, "guest") {
 		changes, err := r.Plan(context.Background())
@@ -74,6 +78,7 @@ func TestSystemMiseWritesRootsFilesOnce(t *testing.T) {
 }
 
 func TestSideEnvsReadsTheMiserc(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	envs, err := SideEnvs(m)
 	if err != nil || len(envs) != 0 {

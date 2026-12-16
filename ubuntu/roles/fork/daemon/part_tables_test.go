@@ -50,6 +50,7 @@ func setsFile(t *testing.T, m *effecttest.Machine) string {
 }
 
 func TestStartAddsTheElementAndWritesTheFile(t *testing.T) {
+	t.Parallel()
 	_, m, part := tablesHost(t, guestACLs, guestACLs, "Stopped")
 	if err := part.Starting(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
@@ -66,6 +67,7 @@ func TestStartAddsTheElementAndWritesTheFile(t *testing.T) {
 }
 
 func TestStopDestroysItAndRewritesTheFile(t *testing.T) {
+	t.Parallel()
 	_, m, part := tablesHost(t, guestACLs, guestACLs, "Running")
 	if err := part.Starting(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
@@ -85,6 +87,7 @@ func TestStopDestroysItAndRewritesTheFile(t *testing.T) {
 // A fork's NIC takes its root guest's ACLs as it starts, where the root's changed since the copy,
 // and loses its own where the root holds none.
 func TestForkTakesItsRootsACLs(t *testing.T) {
+	t.Parallel()
 	_, m, part := tablesHost(t, guestACLs, "", "Stopped")
 	set := "incus config device set a-2 eth0 security.acls=" + guestACLs
 	m.Results[set] = effecttest.Result{}
@@ -111,6 +114,7 @@ func TestForkTakesItsRootsACLs(t *testing.T) {
 // Reconcile writes the file from the running forks and adds them, and destroys what it kept of a
 // fork that no longer runs.
 func TestReconcileWritesTheFileFromTheRunningForks(t *testing.T) {
+	t.Parallel()
 	_, m, part := tablesHost(t, guestACLs, guestACLs, "Running")
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
@@ -135,6 +139,7 @@ func TestReconcileWritesTheFileFromTheRunningForks(t *testing.T) {
 // A fork that the service is starting keeps its members, which its Starting added before Incus
 // lists it as running.
 func TestReconcileKeepsAForkThatTheServiceStarts(t *testing.T) {
+	t.Parallel()
 	svc, m, part := tablesHost(t, "", "", "Stopped")
 	svc.events.begin("a-2", true)
 	if err := part.Reconcile(t.Context(), nil); err != nil {
@@ -146,6 +151,7 @@ func TestReconcileKeepsAForkThatTheServiceStarts(t *testing.T) {
 }
 
 func TestRootWalksUpToTheListedGuest(t *testing.T) {
+	t.Parallel()
 	tree := treeOf(t, family(t))
 	for name, want := range map[string]string{"a": "a", "a-1": "a", "a-1-1": "a", "b-1": "b", "gone": ""} {
 		if got, _ := tree.Root(name); got != want {
@@ -161,6 +167,7 @@ func TestRootWalksUpToTheListedGuest(t *testing.T) {
 // Reconcile gives a running fork its root's ACLs, as a host's run may have changed them since the
 // fork started, and adds its element of owned4 alone.
 func TestReconcileGivesARunningForkItsRootsACLs(t *testing.T) {
+	t.Parallel()
 	_, m, part := tablesHost(t, guestACLs, oldACLs, "Running")
 	set := "incus config device set a-2 eth0 security.acls=" + guestACLs
 	m.Results[set] = effecttest.Result{}
@@ -175,6 +182,7 @@ func TestReconcileGivesARunningForkItsRootsACLs(t *testing.T) {
 // A fork that the service started, and that stopped with no event, loses its members at the next
 // reconcile.
 func TestReconcileDestroysAStartedForkThatStopped(t *testing.T) {
+	t.Parallel()
 	svc, m, part := tablesHost(t, "", "", "Stopped")
 	m.Results["incus start a-2"] = effecttest.Result{}
 	m.Results["incus exec a-2 -- sh -c "+incusrole.ReadyScript] = effecttest.Result{}
@@ -205,6 +213,7 @@ func (l *listing) Run(ctx context.Context, name string, args ...string) ([]byte,
 
 // A stop's drop that comes while reconcile lists the instances is not undone by that list.
 func TestReconcileUndoesNoDropDuringItsList(t *testing.T) {
+	t.Parallel()
 	svc, m, part := tablesHost(t, "", "", "Running")
 	if err := part.Started(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
@@ -232,6 +241,7 @@ func TestReconcileUndoesNoDropDuringItsList(t *testing.T) {
 // An outside start of a fork that the service stopped finds no address, so it takes no member. The
 // later parts' Started still run, and the guard stamps the start, so no older clean answer holds.
 func TestOutsideStartWithNoAddressStillStamps(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	var logs []string
 	svc.Log = func(l string) { logs = append(logs, l) }
@@ -251,6 +261,7 @@ func TestOutsideStartWithNoAddressStillStamps(t *testing.T) {
 // A running fork deleted outside the service loses its member at the delete's event, as its
 // stop's event found it unlisted. No later fork then sends from its address by its old port.
 func TestOutsideDeleteDestroysTheForksMembers(t *testing.T) {
+	t.Parallel()
 	svc, m, part := tablesHost(t, guestACLs, guestACLs, "Running")
 	if err := part.Started(t.Context(), forkOf); err != nil {
 		t.Fatal(err)

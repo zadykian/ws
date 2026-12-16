@@ -48,6 +48,7 @@ func lines(text string) int { return strings.Count(text, "\n") }
 // internal/gitcfg's, and the address a port goes on is the values'. The role's page lists the
 // others' sources.
 func TestGuestRulesStateTheGuestsFacts(t *testing.T) {
+	t.Parallel()
 	const publish = "WS_DOCKER_PUBLISH_IP: 10.9.8.7\n"
 	for _, c := range []struct {
 		yml       string
@@ -76,6 +77,7 @@ func TestGuestRulesStateTheGuestsFacts(t *testing.T) {
 
 // A guest with no address of its own names the values' default.
 func TestGuestRulesNameTheDefaultAddress(t *testing.T) {
+	t.Parallel()
 	v, err := values.Parse(nil)
 	if err != nil {
 		t.Fatal(err)
@@ -88,6 +90,7 @@ func TestGuestRulesNameTheDefaultAddress(t *testing.T) {
 // The texts in testdata are ws-guest.md as a guest and the reviewer's guest get it at the default
 // address. Vale reads them, as it reads no template.
 func TestGuestRulesMatchTheirTexts(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct{ yml, text string }{
 		{"", "ws-guest.md"},
 		{"WS_REVIEW: {}\n", "ws-guest-review.md"},
@@ -105,6 +108,7 @@ func TestGuestRulesMatchTheirTexts(t *testing.T) {
 // claude loads ws.md and ws-guest.md into each session of a guest, so the two keep to the cap.
 // ws.md's last line names ws's repository, once a machine.
 func TestGuestRulesKeepToTheCap(t *testing.T) {
+	t.Parallel()
 	shared := sharedRules(t)
 	if last := shared[strings.LastIndex(strings.TrimSuffix(shared, "\n"), "\n")+1:]; !strings.Contains(last, "github.com/zadykian/ws") {
 		t.Errorf("ws.md's last line %q, want ws's repository", last)
@@ -119,6 +123,7 @@ func TestGuestRulesKeepToTheCap(t *testing.T) {
 // A fork's session loads the guest's two files, which its clone holds, and ws-fork.md, which the
 // fork service pushes. The three keep to the cap.
 func TestForkRulesKeepToTheCap(t *testing.T) {
+	t.Parallel()
 	fork, err := os.ReadFile(filepath.Join("..", "fork", "daemon", "ws-fork.md"))
 	if err != nil {
 		t.Fatal(err)

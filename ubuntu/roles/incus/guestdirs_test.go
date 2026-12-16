@@ -16,6 +16,7 @@ const firstInstance = 5
 // The file holds a line a guest of ws's, a stray too, as a stray keeps its sockets until its
 // removal.
 func TestGuestsWriteTheTmpfilesLineOfEachGuest(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	held := strings.Replace(heldAtSlot1(), `{"name":"foreign","status":"Running","profiles":["default"]}`,
@@ -47,6 +48,7 @@ func TestGuestsWriteTheTmpfilesLineOfEachGuest(t *testing.T) {
 }
 
 func TestDirsAreCreatedByTmpfilesWhereAModeOrAnOwnerDiffers(t *testing.T) {
+	t.Parallel()
 	dirs := Dirs{Guests: []GuestDir{{Name: "lab", ID: 900001}, {Name: "other", ID: 900002}}}
 	for _, tc := range []struct {
 		name  string
@@ -81,6 +83,7 @@ func TestDirsAreCreatedByTmpfilesWhereAModeOrAnOwnerDiffers(t *testing.T) {
 }
 
 func TestAMissingDirIsDue(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	changes, err := Dirs{M: m, Guests: []GuestDir{{Name: "lab", ID: 900001}}}.Plan(t.Context())
 	if err != nil || len(changes) != 1 {
@@ -89,6 +92,7 @@ func TestAMissingDirIsDue(t *testing.T) {
 }
 
 func TestRemoveDirTakesTheGuestsLineAndDirectoryAway(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[DirsConf] = []byte("# Written by github.com/zadykian/ws\nd /run/ws/guests/lab 0710 0 900001 -\nd /run/ws/guests/old 0710 0 900002 -\n")
 	m.Dirs["/run/ws/guests/old"] = 0o710
@@ -106,6 +110,7 @@ func TestRemoveDirTakesTheGuestsLineAndDirectoryAway(t *testing.T) {
 }
 
 func TestRemoveDirWithNoFileRemovesTheDirectoryAlone(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs["/run/ws/guests/old"] = 0o710
 	if err := RemoveDir(t.Context(), m, "old"); err != nil {

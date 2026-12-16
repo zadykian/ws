@@ -27,6 +27,7 @@ func loadErr(hostFile string, files map[string]string) error {
 // Every guest reaches the VPN, so no guest's file takes a switch for it. WS_IKEWARD_VIA_HOST fails
 // the guest's load as any unknown key does, and another guest keeps its values.
 func TestTheVPNsSwitchIsAnUnknownKey(t *testing.T) {
+	t.Parallel()
 	h := loadedHost(t, vpnHost, map[string]string{"lab": gpuLab + "WS_IKEWARD_VIA_HOST: true\n", "build": plainBuild})
 	if _, err := h.Incus.Guests[0].Own(); err == nil || !strings.Contains(err.Error(), "field WS_IKEWARD_VIA_HOST not found") {
 		t.Errorf("lab's own values = %v, want the key refused", err)
@@ -40,6 +41,7 @@ func TestTheVPNsSwitchIsAnUnknownKey(t *testing.T) {
 }
 
 func TestTheFloorsAreMaskedPrefixes(t *testing.T) {
+	t.Parallel()
 	h := loadedHost(t, strings.Replace(vpnHost, "[10.20.0.0/16]", "[10.20.1.0/16]", 1), nil)
 	if f := h.Ikeward.FloorPrefixes(); len(f) != 1 || f[0].String() != "10.20.0.0/16" {
 		t.Errorf("floors = %v", f)
@@ -50,6 +52,7 @@ func TestTheFloorsAreMaskedPrefixes(t *testing.T) {
 // refuses a floor over the host's own networks and a resolver outside every floor, quoting
 // neither. It refuses a VPN's file without one of its values, and the host's keys in a guest's file.
 func TestTheLoadRefusesWhatTheHostCannotGive(t *testing.T) {
+	t.Parallel()
 	floors := func(f string) string {
 		return strings.Replace(vpnHost, "[10.20.0.0/16]", f, 1)
 	}
@@ -92,6 +95,7 @@ func TestTheLoadRefusesWhatTheHostCannotGive(t *testing.T) {
 
 // The copy that the host pushes holds the resolver and the domains, which the guest's load takes.
 func TestTheGuestsCopyTakesTheResolver(t *testing.T) {
+	t.Parallel()
 	v, err := Parse([]byte(gpuLab + "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal, corp.example]\n"))
 	if err != nil || !v.Nvidia.GPU || v.Ikeward.DNS != "10.20.0.53" ||
 		strings.Join(v.Ikeward.Domains, ",") != "example.internal,corp.example" {
@@ -111,6 +115,7 @@ func TestTheGuestsCopyTakesTheResolver(t *testing.T) {
 // A host's own file holds no key of the VPN's values, under the inputs' name or ikeward's: each
 // names the secrets' input. A VPN's file without a resolver fails the load.
 func TestTheHostsFileRefusesTheVPNsValues(t *testing.T) {
+	t.Parallel()
 	for key, input := range map[string]string{
 		"WS_IKEWARD_DNS: 10.20.0.53": "WS_VPN_DNS", "WS_VPN_DOMAINS: [example.internal]": "WS_VPN_DOMAINS",
 		"WS_IKEWARD_FLOORS: [10.20.0.0/16]": "WS_VPN_FLOORS",
@@ -133,6 +138,7 @@ func TestTheHostsFileRefusesTheVPNsValues(t *testing.T) {
 // and the guest's load reads them back. A guest with no file takes the keys alone. A host whose VPN
 // is off pushes none.
 func TestEveryGuestsCopyTakesTheHostsResolver(t *testing.T) {
+	t.Parallel()
 	h := loadedHost(t, strings.Replace(vpnHost, "[example.internal]", "[example.internal, corp.example]", 1),
 		map[string]string{"lab": "---\n" + strings.TrimSuffix(gpuLab, "\n")})
 	want := "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal, corp.example]\n"
@@ -162,6 +168,7 @@ func TestEveryGuestsCopyTakesTheHostsResolver(t *testing.T) {
 // The host's resolver and domains reach a guest in each form of its own file that the values'
 // parser reads as one mapping.
 func TestTheKeysReachTheGuestWhateverTheFilesForm(t *testing.T) {
+	t.Parallel()
 	for name, own := range map[string]string{
 		"a block mapping":  "WS_NVIDIA_GPU: true\n",
 		"a flow mapping":   "{WS_NVIDIA_GPU: true}\n",
@@ -179,6 +186,7 @@ func TestTheKeysReachTheGuestWhateverTheFilesForm(t *testing.T) {
 // The host and the guest refuse a file of two YAML documents by its name. No load reads the
 // second, and the host's keys would land there.
 func TestAValuesFileIsOneDocument(t *testing.T) {
+	t.Parallel()
 	for name, own := range map[string]string{
 		"an empty second document": gpuLab + "---\n",
 		"a second document":        gpuLab + "---\nWS_BASE_TIMEZONE: UTC\n",

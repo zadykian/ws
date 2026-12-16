@@ -8,6 +8,7 @@ import (
 )
 
 func TestTheHostsTwoFilesRead(t *testing.T) {
+	t.Parallel()
 	r, err := secrets.RecipientOf([]byte(hostRecipient + "\n"))
 	if err != nil || r != hostRecipient {
 		t.Errorf("RecipientOf gives %q, %v, want %q", r, err, hostRecipient)
@@ -19,6 +20,7 @@ func TestTheHostsTwoFilesRead(t *testing.T) {
 }
 
 func TestTheHostsFilesOfAnotherFormAreRefused(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ pub, want string }{
 		{"", "secrets-key.pub holds no age recipient"},
 		{hostRecipient + "\n\n", "secrets-key.pub"},

@@ -10,6 +10,7 @@ import (
 )
 
 func TestCheckClones(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		repo, dest string
 		bad        bool
@@ -34,6 +35,7 @@ func TestCheckClones(t *testing.T) {
 }
 
 func TestClonesRunOnceAsRoot(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	a := account.Account{User: account.User{Name: "root", Home: "/root"}}
 	m.Results["env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin git -C /root clone -- https://h/a work/a"] = effecttest.Result{}

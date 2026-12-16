@@ -20,6 +20,7 @@ func redirecting(t *testing.T, location string, status int) string {
 }
 
 func TestLatest(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		location string
 		status   int
@@ -42,6 +43,7 @@ func TestLatest(t *testing.T) {
 }
 
 func TestLatestStaysAtTheRedirect(t *testing.T) {
+	t.Parallel()
 	// The tag's page is never fetched: a server that fails on it would fail latest otherwise.
 	calls := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -55,6 +57,7 @@ func TestLatestStaysAtTheRedirect(t *testing.T) {
 }
 
 func TestGet(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/file":
@@ -78,6 +81,7 @@ func TestGet(t *testing.T) {
 }
 
 func TestChecksum(t *testing.T) {
+	t.Parallel()
 	const sums = "aaa  ws-linux-amd64\nbbb *ws-darwin-arm64\nnot a line of sha256sum\n\n"
 	for name, want := range map[string]string{"ws-linux-amd64": "aaa", "ws-darwin-arm64": "bbb", "ws-linux-arm64": ""} {
 		if got, ok := checksum(sums, name); got != want || ok != (want != "") {

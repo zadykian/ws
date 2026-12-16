@@ -85,6 +85,7 @@ func lines(token, chat, api string) string {
 // The secrets task's plan shows the change that its run makes, never the token. An empty token
 // removes the file, and a run without the task plans nothing.
 func TestAPlanTakesTheRunsInputs(t *testing.T) {
+	t.Parallel()
 	old := "# header\n" + lines(token, chat, "https://api.telegram.org")
 	for _, c := range []struct {
 		name, file string
@@ -125,6 +126,7 @@ func TestAPlanTakesTheRunsInputs(t *testing.T) {
 // A run without the task keeps the file's token and chat, and takes the API's base from the values.
 // The file is root's alone.
 func TestARunKeepsTheFilesInputs(t *testing.T) {
+	t.Parallel()
 	m, e := hostEnv(t, "# by an older run\n"+lines(token, chat, "https://api.telegram.org"), "WS_NOTIFY_API: http://127.0.0.1:18080\n")
 	if _, err := step.Run(t.Context(), []step.Step{envUnit(t, e).Step}, e.Out, false); err != nil {
 		t.Fatal(err)
@@ -144,6 +146,7 @@ func TestARunKeepsTheFilesInputs(t *testing.T) {
 // The check takes a token of BotFather's form and a numeric chat, and refuses a file that lacks
 // either.
 func TestTheCheckWantsATokenAndAChat(t *testing.T) {
+	t.Parallel()
 	check := envCheck(t)
 	dir := t.TempDir()
 	for _, c := range []struct {

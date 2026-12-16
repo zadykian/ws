@@ -29,6 +29,7 @@ func runUnitAt(e cli.Env, runDir string, args ...string) (status int, stdout, st
 }
 
 func TestUnitReadWholePlanRunsInTheDirectoryTheSideNames(t *testing.T) {
+	t.Parallel()
 	e, _ := unitEnv(t, map[string]string{
 		"r/units.toml.tmpl": fileUnit("a", "/etc/a", ""), "r/a": "1\n",
 	})
@@ -46,6 +47,7 @@ func TestUnitReadWholePlanRunsInTheDirectoryTheSideNames(t *testing.T) {
 }
 
 func TestUnitVerifyRunsInTheDirectoryTheSideNames(t *testing.T) {
+	t.Parallel()
 	e, _ := unitEnv(t, map[string]string{
 		"r/units.toml.tmpl": fileUnit("a", "/etc/a", ""), "r/a": "1\n",
 	})

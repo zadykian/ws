@@ -12,6 +12,7 @@ import (
 )
 
 func TestMacLandsAChangeOfTheClone(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	mac := secretstest.New(effecttest.NewMachine(), map[string]string{"fnox.toml": "root = true\n"})
 	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: "ssh-ed25519 AAAA", ReadOnly: true}}
@@ -54,6 +55,7 @@ func TestMacLandsAChangeOfTheClone(t *testing.T) {
 }
 
 func TestMacAnswersFnoxGet(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	mac := secretstest.New(effecttest.NewMachine(), map[string]string{"fnox.toml": "root = true\n"})
 	c, err := secrets.Open(ctx, mac, secrets.Repo{Owner: "o", Name: "n"})

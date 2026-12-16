@@ -20,6 +20,7 @@ func (k *keyedLock) count() int {
 // A name's lock keeps a second caller of it waiting until the first unlocks, and no caller of
 // another name.
 func TestKeyedLockHoldsANameApart(t *testing.T) {
+	t.Parallel()
 	var k keyedLock
 	unlock := k.Lock("a-1")
 	took := make(chan func())
@@ -45,6 +46,7 @@ func TestKeyedLockHoldsANameApart(t *testing.T) {
 // A fork's lock and its lock of children go once the fork's exec and its removal end. So the
 // service keeps no lock of a fork that went.
 func TestExecWithRemoveLeavesNoLock(t *testing.T) {
+	t.Parallel()
 	h, _ := execHost(t, 8, func(context.Context, []string, effect.StreamSpec) (int, error) { return 0, nil })
 	h.svc.Parts = nil
 	h.m.Results["incus stop a-1-1"] = effecttest.Result{}

@@ -11,6 +11,7 @@ import (
 )
 
 func TestRunWithLeavesStepsOut(t *testing.T) {
+	t.Parallel()
 	x := []step.Change{change("x")}
 	var log []string
 	steps := []step.Step{
@@ -51,6 +52,7 @@ func TestRunWithLeavesStepsOut(t *testing.T) {
 }
 
 func TestRunWithLeaveOutPrintsLikeNone(t *testing.T) {
+	t.Parallel()
 	var log []string
 	out := &effecttest.Out{}
 	steps := []step.Step{&fake{name: "a", todo: []step.Change{change("x")}, log: &log}}
@@ -64,6 +66,7 @@ func TestRunWithLeaveOutPrintsLikeNone(t *testing.T) {
 }
 
 func TestRunWithCheckLeavesStepsOut(t *testing.T) {
+	t.Parallel()
 	var log []string
 	x := []step.Change{change("x")}
 	steps := []step.Step{
@@ -100,6 +103,7 @@ func TestRunWithCheckLeavesStepsOut(t *testing.T) {
 }
 
 func TestRunWithCountsNoChangeLeftOut(t *testing.T) {
+	t.Parallel()
 	x := []step.Change{change("x")}
 	for _, check := range []bool{false, true} {
 		var log []string
@@ -121,6 +125,7 @@ type observerFunc func(step.Event)
 func (f observerFunc) Observe(e step.Event) { f(e) }
 
 func TestALeftOutPlanThatFailsStopsNoRun(t *testing.T) {
+	t.Parallel()
 	var log []string
 	x := []step.Change{change("x")}
 	steps := []step.Step{
@@ -141,6 +146,7 @@ func TestALeftOutPlanThatFailsStopsNoRun(t *testing.T) {
 }
 
 func TestACutPlanStopsTheRunThoughItsStepIsLeftOut(t *testing.T) {
+	t.Parallel()
 	ctx, cut := context.WithCancel(context.Background())
 	cut()
 	var log []string

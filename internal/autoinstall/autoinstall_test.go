@@ -110,6 +110,7 @@ func checkFirewall(t *testing.T, script string, cloud bool) {
 }
 
 func TestUserDataFillsTheAnswers(t *testing.T) {
+	t.Parallel()
 	text, err := UserData(Release{tag, stubSum}, answersOf(hostValues))
 	if err != nil {
 		t.Fatal(err)
@@ -162,6 +163,7 @@ func TestUserDataFillsTheAnswers(t *testing.T) {
 }
 
 func TestCloudConfigTakesTheAnswersAtTheTop(t *testing.T) {
+	t.Parallel()
 	text, err := CloudConfig(Release{tag, stubSum}, answersOf(hostValues))
 	if err != nil {
 		t.Fatal(err)
@@ -185,6 +187,7 @@ func TestCloudConfigTakesTheAnswersAtTheTop(t *testing.T) {
 }
 
 func TestReleaseOfRefusesABuildOfNoRelease(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct{ version, sum string }{
 		{"devel", stubSum},
 		{"v0.13.1-0.20261212000000-abcdef012345", stubSum},
@@ -207,6 +210,7 @@ func TestReleaseOfRefusesABuildOfNoRelease(t *testing.T) {
 }
 
 func TestAnswersRefuseAnEmptyField(t *testing.T) {
+	t.Parallel()
 	for _, a := range []Answers{{"", "h", "v"}, {"n", "", "v"}, {"n", "h", ""}} {
 		if _, err := CloudConfig(Release{tag, stubSum}, a); err == nil {
 			t.Errorf("CloudConfig took %+v", a)
@@ -215,6 +219,7 @@ func TestAnswersRefuseAnEmptyField(t *testing.T) {
 }
 
 func TestValuesStayOneScalar(t *testing.T) {
+	t.Parallel()
 	values := "WS_REMOTE: a:b # not a comment\n\"quoted\" \\ back\n\ttab\n- item\nkey: {x: y}\n"
 	for _, write := range []func(Release, Answers) ([]byte, error){UserData, CloudConfig} {
 		text, err := write(Release{tag, stubSum}, answersOf(values))
@@ -242,6 +247,7 @@ func TestValuesStayOneScalar(t *testing.T) {
 // where WS_ANSWERS_DIR names a directory. They are user-data, an empty meta-data and cloud-config,
 // beside install.sh, which the script's stub curl serves.
 func TestWriteAnswers(t *testing.T) {
+	t.Parallel()
 	dir := os.Getenv("WS_ANSWERS_DIR")
 	if dir == "" {
 		t.Skip("WS_ANSWERS_DIR names no directory")

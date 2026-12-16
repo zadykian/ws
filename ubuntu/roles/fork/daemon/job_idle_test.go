@@ -55,6 +55,7 @@ func (h *idleHost) sweepAt(t *testing.T, d time.Duration) {
 func stops(calls []string) []string { return callsWith(calls, "run incus stop ") }
 
 func TestSweepBounds(t *testing.T) {
+	t.Parallel()
 	for idle, want := range map[time.Duration]time.Duration{
 		time.Minute: 15 * time.Second, 10 * time.Second: 5 * time.Second, time.Hour: time.Minute,
 	} {
@@ -67,6 +68,7 @@ func TestSweepBounds(t *testing.T) {
 // A fork that the service has not seen run counts its idle from the first sweep, so that a restart
 // gives each fork a full idle again.
 func TestRestartGivesAFullIdle(t *testing.T) {
+	t.Parallel()
 	h := newIdleHost(t)
 	h.sweepAt(t, 0)
 	h.sweepAt(t, 10*time.Minute)
@@ -81,6 +83,7 @@ func TestRestartGivesAFullIdle(t *testing.T) {
 
 // A clean fork with no forks of its own sits idle, so the sweep removes it.
 func TestIdleCleanForkIsRemoved(t *testing.T) {
+	t.Parallel()
 	h := newIdleHost(t)
 	h.sweepAt(t, 0)
 	h.sweepAt(t, time.Hour)
@@ -94,6 +97,7 @@ func TestIdleCleanForkIsRemoved(t *testing.T) {
 
 // A fork that holds work, or forks of its own, is stopped and stays.
 func TestIdleDirtyForkIsStopped(t *testing.T) {
+	t.Parallel()
 	h := newIdleHost(t)
 	h.sweepAt(t, 0)
 	h.sweepAt(t, time.Hour)
@@ -108,6 +112,7 @@ func TestIdleDirtyForkIsStopped(t *testing.T) {
 // A command that still runs, a detached one too, keeps the fork up and starts its idle again. A
 // Busy that fails counts as one.
 func TestDetachedScopeKeepsItUp(t *testing.T) {
+	t.Parallel()
 	h := newIdleHost(t)
 	h.busy["a-1"], h.busy["a-2"] = nil, errors.New("no answer")
 	listsAfter(h.m, "incus stop a-3", instanceList(t, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""),
@@ -127,6 +132,7 @@ func TestDetachedScopeKeepsItUp(t *testing.T) {
 
 // An exec's end starts the fork's idle again, as its command ran up to then.
 func TestOpenExecKeepsItUp(t *testing.T) {
+	t.Parallel()
 	var mu sync.Mutex
 	at := time.Date(2026, 12, 5, 13, 0, 0, 0, time.UTC)
 	end := at.Add(3 * time.Hour)
@@ -150,6 +156,7 @@ func TestOpenExecKeepsItUp(t *testing.T) {
 // A command that ends between two sweeps starts the idle from the last sweep that found it, not
 // from the fork's start.
 func TestIdleCountsFromTheLastLiveCommand(t *testing.T) {
+	t.Parallel()
 	h := newIdleHost(t)
 	h.busy["a-1"] = nil
 	h.sweepAt(t, 0)
@@ -169,6 +176,7 @@ func TestIdleCountsFromTheLastLiveCommand(t *testing.T) {
 // A sweep cut by the service's end during incus stop still stamps the stop, so that the prune
 // finds the fork checked.
 func TestIdleStopOutlivesTheService(t *testing.T) {
+	t.Parallel()
 	h := newIdleHost(t)
 	h.sweepAt(t, 0)
 	ctx, cancel := context.WithCancel(t.Context())
@@ -182,6 +190,7 @@ func TestIdleStopOutlivesTheService(t *testing.T) {
 
 // A fork whose stop fails leaves the sweep to go on with the rest, and the journal says why.
 func TestOneForksFailureLeavesTheSweep(t *testing.T) {
+	t.Parallel()
 	h := newIdleHost(t)
 	h.m.Results["incus stop a-3"] = effecttest.Result{Err: effecttest.ExitError(1)}
 	h.sweepAt(t, 0)
@@ -196,6 +205,7 @@ func TestOneForksFailureLeavesTheSweep(t *testing.T) {
 
 // An idle of 0 sweeps nothing.
 func TestNoIdleNoSweep(t *testing.T) {
+	t.Parallel()
 	h := newIdleHost(t)
 	h.svc.limits.Idle = 0
 	h.sweepAt(t, 0)
@@ -208,6 +218,7 @@ func TestNoIdleNoSweep(t *testing.T) {
 // An exec that comes during the guard's check, which may take minutes, keeps its fork running and
 // whole.
 func TestExecDuringTheCheckKeepsIt(t *testing.T) {
+	t.Parallel()
 	h := newIdleHost(t)
 	h.busy["a-3"] = nil
 	clean := h.svc.Clean
@@ -238,6 +249,7 @@ func (c *stopping) Run(ctx context.Context, name string, args ...string) ([]byte
 
 // A parent's idle stop holds its own locks alone, so that an exec or a create in a child goes on.
 func TestIdleStopLeavesTheChildFree(t *testing.T) {
+	t.Parallel()
 	h := newIdleHost(t)
 	h.busy["a-1"], h.busy["a-2"] = nil, nil
 	held := []string{}

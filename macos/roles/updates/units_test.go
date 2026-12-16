@@ -76,6 +76,7 @@ func exitOne() error {
 }
 
 func TestUpdatesUnitsChangeThroughSudoWhereTheChecksFail(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	softwareCheck, softwareRun := softwareLines()
 	m.Results[storeCheck], m.Results[softwareCheck] = effecttest.Result{Err: exitOne()}, effecttest.Result{Err: exitOne()}
@@ -99,6 +100,7 @@ func TestUpdatesUnitsChangeThroughSudoWhereTheChecksFail(t *testing.T) {
 }
 
 func TestUpdatesUnitsAskNoSudoWhereTheChecksHold(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	softwareCheck, _ := softwareLines()
 	m.Results[storeCheck], m.Results[softwareCheck] = effecttest.Result{}, effecttest.Result{}
@@ -123,14 +125,13 @@ func runCheck(t *testing.T, dir, script string, args ...string) bool {
 // fake writes the program name into dir, a script that prints out and exits with status.
 func fake(t *testing.T, dir, name, out string, status int) {
 	text := "#!/bin/sh\ncat <<'END'\n" + out + "END\nexit " + strconv.Itoa(status) + "\n"
-	if err := os.WriteFile(dir+"/"+name, []byte(text), 0o700); err != nil { //nolint:gosec // a script that the test runs
-		t.Fatal(err)
-	}
+	effecttest.WriteProgram(t, dir+"/"+name, text)
 }
 
 // TestStoreCheckReadsTheKey runs the check where defaults prints 0 for a false boolean, 1 for a
 // true one, and fails for a missing key.
 func TestStoreCheckReadsTheKey(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, out string
 		status    int
@@ -158,9 +159,7 @@ func fakeDefaults(t *testing.T, dir string, values []string) {
 	}
 	text := "#!/bin/sh\n[ \"$1\" = write ] && { echo \"$*\" >>" + dir + "/writes; exit 0; }\n" +
 		"[ \"$2\" = " + software + " ] || exit 1\ngrep \"^$3=\" " + dir + "/values | cut -d= -f2 | grep .\n"
-	if err := os.WriteFile(dir+"/defaults", []byte(text), 0o700); err != nil { //nolint:gosec // a script that the test runs
-		t.Fatal(err)
-	}
+	effecttest.WriteProgram(t, dir+"/defaults", text)
 }
 
 // heldKeys returns each key as the command leaves it, KEY=VALUE, as fakeDefaults reads values.
@@ -175,6 +174,7 @@ func heldKeys() []string {
 // TestSoftwareCheckReadsEachKey runs the check where the schedule is on and every key holds, and
 // where each key in turn reads otherwise or is missing.
 func TestSoftwareCheckReadsEachKey(t *testing.T) {
+	t.Parallel()
 	check, _ := softwareScripts()
 	held := heldKeys()
 	dir := t.TempDir()
@@ -201,6 +201,7 @@ func TestSoftwareCheckReadsEachKey(t *testing.T) {
 // its schedule in each wording, and where the read fails. softwareupdated deletes the plist's
 // AutomaticCheckEnabled after --schedule on, so the schedule's read alone shows it.
 func TestSoftwareCheckReadsTheSchedule(t *testing.T) {
+	t.Parallel()
 	check, _ := softwareScripts()
 	held := heldKeys()
 	for _, tc := range []struct {
@@ -227,13 +228,12 @@ func TestSoftwareCheckReadsTheSchedule(t *testing.T) {
 // TestSoftwareCommandWritesEachKey runs the command, and reads the schedule's switch first, then
 // each key's write as a boolean.
 func TestSoftwareCommandWritesEachKey(t *testing.T) {
+	t.Parallel()
 	_, run := softwareScripts()
 	dir := t.TempDir()
 	fakeDefaults(t, dir, nil)
 	text := "#!/bin/sh\necho \"softwareupdate $*\" >>" + dir + "/writes\n"
-	if err := os.WriteFile(dir+"/softwareupdate", []byte(text), 0o700); err != nil { //nolint:gosec // a script that the test runs
-		t.Fatal(err)
-	}
+	effecttest.WriteProgram(t, dir+"/softwareupdate", text)
 	if !runCheck(t, dir, run, "sh", software) {
 		t.Fatal("the command fails")
 	}

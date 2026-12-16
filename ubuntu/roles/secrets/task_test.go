@@ -12,6 +12,7 @@ import (
 // The caller's key, identity and config of fnox's take no part: the task's own config directory,
 // under its temporary one, is empty.
 func TestTaskClonesAndRunsTheBootstrapUnderFnox(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	f.env["FNOX_AGE_KEY"] = "AGE-SECRET-KEY-OF-THE-CALLER"
 	f.env["FNOX_AGE_IDENTITY"] = filepath.Join(f.root, "identity")
@@ -47,6 +48,7 @@ func TestTaskClonesAndRunsTheBootstrapUnderFnox(t *testing.T) {
 }
 
 func TestTaskPassesTheBootstrapsArgumentsAndStatus(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	f.env["FAKE_STATUS"] = "2"
 	if code, out := f.run("plan", "--detailed-exitcode"); code != 2 {
@@ -58,6 +60,7 @@ func TestTaskPassesTheBootstrapsArgumentsAndStatus(t *testing.T) {
 }
 
 func TestTaskFastForwardsTheClone(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	if code, out := f.run(); code != 0 {
 		t.Fatalf("the first run exits %d:\n%s", code, out)
@@ -70,6 +73,7 @@ func TestTaskFastForwardsTheClone(t *testing.T) {
 }
 
 func TestTaskRefusesAUserButRoot(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	f.env["FAKE_UID"] = "1000"
 	code, out := f.run()
@@ -84,6 +88,7 @@ func TestTaskRefusesAUserButRoot(t *testing.T) {
 
 // mise settings get locked prints false where MISE_LOCKED=0 or a tree without the setting says so.
 func TestTaskRefusesARunWhereMisesLockedSettingIsNotTrue(t *testing.T) {
+	t.Parallel()
 	for _, answer := range []string{"false", ""} {
 		f := newFixture(t)
 		f.env["FAKE_LOCKED"] = answer
@@ -96,6 +101,7 @@ func TestTaskRefusesARunWhereMisesLockedSettingIsNotTrue(t *testing.T) {
 }
 
 func TestTaskNamesEnrollWhereGitHubRefusesTheKey(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	f.env["WS_SECRETS_REPO"] = "git@github.com:o/r.git"
 	code, out := f.run()
@@ -115,6 +121,7 @@ func TestTaskNamesEnrollWhereGitHubRefusesTheKey(t *testing.T) {
 
 // A host with no profile runs the bootstrap on the shared values alone, by fnox with no -P.
 func TestTaskRunsTheSharedValuesWithoutAProfile(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	f.env["FAKE_HOST"] = "ws-b"
 	if code, out := f.run(); code != 0 {
@@ -137,6 +144,7 @@ func TestTaskRunsTheSharedValuesWithoutAProfile(t *testing.T) {
 
 // Where a profile stands, the secrets key may be no recipient of it yet, which add mends.
 func TestTaskNamesAddWhereTheSecretsKeyOpensNothing(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	f.env["FAKE_DECRYPT_PROFILE"] = "1"
 	code, out := f.run()
@@ -146,6 +154,7 @@ func TestTaskNamesAddWhereTheSecretsKeyOpensNothing(t *testing.T) {
 
 // With no profile, the shared values open by the fleet key alone, which enroll sends anew.
 func TestTaskNamesEnrollWhereTheFleetKeyDoesNotOpen(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	f.env["FAKE_OPEN_FLEET"] = "1"
 	code, out := f.run()

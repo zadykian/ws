@@ -9,6 +9,7 @@ import (
 )
 
 func TestParseRepoTakesGitHubsSSHURL(t *testing.T) {
+	t.Parallel()
 	for _, url := range []string{"git@github.com:o/n.git", "git@github.com:o/n"} {
 		r, err := secrets.ParseRepo(url)
 		if err != nil {
@@ -35,6 +36,7 @@ func TestParseRepoTakesGitHubsSSHURL(t *testing.T) {
 }
 
 func TestRepoOfReadsMiseTomlsEnv(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/opt/ws/mise.toml"] = []byte("[settings]\nuse_versions_host = false\n\n" +
 		"[env]\nWS_SECRETS_REPO = \"git@github.com:o/n.git\"\n")

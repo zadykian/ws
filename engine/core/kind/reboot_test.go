@@ -11,6 +11,7 @@ import (
 const rebootUnit = "reboot = { module = \"m\", package = \"m-driver\", hint = \"Until then, x waits.\" }\n"
 
 func TestRebootSaysWhileTheLoadedModuleDiffers(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, version, status, loaded, want string
 	}{
@@ -35,6 +36,7 @@ func TestRebootSaysWhileTheLoadedModuleDiffers(t *testing.T) {
 }
 
 func TestRebootRefusesBadFields(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	stateRefused(t, e, "reboot = { module = \"../x\", package = \"p\" }\n", `reboot: module "../x" is no kernel module's name`)
 	stateRefused(t, e, "reboot = { module = \"m\", package = \"-o\" }\n", `reboot: package "-o" is no package's name`)

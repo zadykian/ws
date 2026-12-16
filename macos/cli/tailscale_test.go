@@ -25,6 +25,7 @@ func tailscaleMac(backend, prefs string) (*effecttest.Machine, func(int) (int, s
 }
 
 func TestTailscaleCheckExitsByTheNodesState(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, backend, prefs string
 		want                 int
@@ -42,6 +43,7 @@ func TestTailscaleCheckExitsByTheNodesState(t *testing.T) {
 }
 
 func TestTailscaleSetSetsAndChecksNothingElse(t *testing.T) {
+	t.Parallel()
 	m, _ := tailscaleMac("Running", `{"RouteAll":false,"CorpDNS":false}`)
 	p := fakeProcess()
 	p.Machine = m
@@ -54,6 +56,7 @@ func TestTailscaleSetSetsAndChecksNothingElse(t *testing.T) {
 }
 
 func TestTailscaleRefusesRootAndRunsNothing(t *testing.T) {
+	t.Parallel()
 	m, run := tailscaleMac("Running", `{"RouteAll":true,"CorpDNS":true}`)
 	status, _, stderr := run(0)
 	if status != 1 || !strings.Contains(stderr, "not root") {

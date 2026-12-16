@@ -22,6 +22,7 @@ func runGroups(p cli.Env, args ...string) (status int, stdout, stderr string) {
 }
 
 func TestEveryCommandSetsArgs(t *testing.T) {
+	t.Parallel()
 	for _, root := range Roots(fakeProcess()) {
 		cli.Walk(root, func(c *cobra.Command) {
 			if c.Args == nil {
@@ -35,6 +36,7 @@ func TestEveryCommandSetsArgs(t *testing.T) {
 // one line, and a long help of 3 sentences at most. It caps the text and keeps no copy of it, as
 // a copy would change with each edit of the help.
 func TestEveryHelpKeepsItsCaps(t *testing.T) {
+	t.Parallel()
 	for _, root := range Roots(fakeProcess()) {
 		cli.Walk(root, func(c *cobra.Command) {
 			if short := strings.TrimSpace(c.Short); short == "" || strings.Contains(short, "\n") {
@@ -72,6 +74,7 @@ func sentences(text string) int {
 }
 
 func TestSentencesEndAtAStopOutsideCode(t *testing.T) {
+	t.Parallel()
 	for text, want := range map[string]int{
 		"":                                  0,
 		"Run it.":                           1,
@@ -88,6 +91,7 @@ func TestSentencesEndAtAStopOutsideCode(t *testing.T) {
 // TestNoApplyOrState checks that mise's bootstrap and its plan stand alone: no command of either
 // side reports the machine, or applies its units outside mise. Only ws update replaces ws.
 func TestNoApplyOrState(t *testing.T) {
+	t.Parallel()
 	p := fakeProcess()
 	cli.Walk(cli.Root(p, macosCmd(p), ubuntuCmd(p), unitCmd(p), updateCmd(p)), func(c *cobra.Command) {
 		gone := c.Name() == "apply" || c.Name() == "state" || c.Name() == "update"

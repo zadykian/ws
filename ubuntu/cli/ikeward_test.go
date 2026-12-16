@@ -103,6 +103,7 @@ func runIkeward(m *effecttest.Machine, env map[string]string, args ...string) (i
 }
 
 func TestIkewardInstallCheckRunsTheDryRun(t *testing.T) {
+	t.Parallel()
 	m := ikewardMachine()
 	m.Results[strings.TrimPrefix(ikewardInstall, "run ")+" --dry-run --exit-code"] = effecttest.Result{
 		Out: []byte("write /etc/x\n"), Err: exitCode(t, "4")}
@@ -119,6 +120,7 @@ func TestIkewardInstallCheckRunsTheDryRun(t *testing.T) {
 }
 
 func TestIkewardInstallWritesNoProfileAfter(t *testing.T) {
+	t.Parallel()
 	m := ikewardMachine()
 	m.Results[strings.TrimPrefix(ikewardInstall, "run ")+" --dry-run --exit-code"] = effecttest.Result{Err: exitCode(t, "4")}
 	m.Results[strings.TrimPrefix(ikewardInstall, "run ")+" --exit-code"] = effecttest.Result{}
@@ -138,6 +140,7 @@ func TestIkewardInstallWritesNoProfileAfter(t *testing.T) {
 }
 
 func TestIkewardInstallNeedsTheProfile(t *testing.T) {
+	t.Parallel()
 	m := ikewardMachine()
 	status, _, stderr := runIkeward(m, ikewardNoProfile, "install", "--check")
 	if status != 1 || !strings.Contains(stderr, "WS_VPN_P12 or WS_VPN_SSWAN is empty") {
@@ -159,6 +162,7 @@ func TestIkewardInstallNeedsTheProfile(t *testing.T) {
 }
 
 func TestIkewardCheckNeedsTheProfile(t *testing.T) {
+	t.Parallel()
 	m := ikewardMachine()
 	status, _, stderr := runIkeward(m, ikewardNoProfile, "check")
 	if status != 1 || !strings.Contains(stderr, "WS_VPN_P12 or WS_VPN_SSWAN is empty") {
@@ -179,6 +183,7 @@ func TestIkewardCheckNeedsTheProfile(t *testing.T) {
 // A run without the secrets key env leaves the VPN alone: install plans nothing and runs no
 // ikeward.
 func TestIkewardInstallWithoutTheSecretsKeepsTheVPN(t *testing.T) {
+	t.Parallel()
 	m := ikewardMachine()
 	status, _, stderr := runIkeward(m, nil, "install", "--check")
 	if status != 0 || !strings.Contains(stderr, "the VPN stays unchanged") {
@@ -190,6 +195,7 @@ func TestIkewardInstallWithoutTheSecretsKeepsTheVPN(t *testing.T) {
 }
 
 func TestIkewardWaitGivesUp(t *testing.T) {
+	t.Parallel()
 	m := ikewardMachine()
 	m.Results[ikewardBin+" status"] = effecttest.Result{Err: exitCode(t, "1")}
 	p := clitest.WithEnv(fakeProcess(), ikewardProfile)
@@ -210,6 +216,7 @@ func TestIkewardWaitGivesUp(t *testing.T) {
 }
 
 func TestIkewardWaitDoneWhereUp(t *testing.T) {
+	t.Parallel()
 	m := ikewardMachine()
 	m.Results[ikewardBin+" status"] = effecttest.Result{}
 	if status, _, stderr := runIkeward(m, nil, "wait"); status != 0 || stderr != "" {
@@ -220,6 +227,7 @@ func TestIkewardWaitDoneWhereUp(t *testing.T) {
 // The run state's check is due where the VPN is down in a run with the secrets. A run without them
 // installs no VPN, so there the check passes, and the run neither waits nor fails.
 func TestIkewardWaitCheckWantsTheSecrets(t *testing.T) {
+	t.Parallel()
 	m := ikewardMachine()
 	m.Results[ikewardBin+" status"] = effecttest.Result{Err: exitCode(t, "1")}
 	if status, _, stderr := runIkeward(m, ikewardProfile, "wait", "--check"); status != 1 || !strings.Contains(stderr, "to do: wait for the VPN") {
@@ -234,6 +242,7 @@ func TestIkewardWaitCheckWantsTheSecrets(t *testing.T) {
 // own. A shell's stale values in another run leave the VPN unchanged, and the check and the wait
 // pass.
 func TestIkewardOutsideTheTaskKeepsTheVPN(t *testing.T) {
+	t.Parallel()
 	for _, task := range []string{"", "bootstrap"} {
 		for _, inputs := range []map[string]string{ikewardProfile, ikewardNoProfile} {
 			env := maps.Clone(inputs)

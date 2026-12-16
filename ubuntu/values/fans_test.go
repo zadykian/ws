@@ -11,6 +11,7 @@ import (
 )
 
 func TestFansJSONOfTheDefaultsPassesTheDaemonsLoader(t *testing.T) {
+	t.Parallel()
 	text, err := DefaultHost().Fans.JSON()
 	if err != nil {
 		t.Fatal(err)
@@ -27,6 +28,7 @@ func TestFansJSONOfTheDefaultsPassesTheDaemonsLoader(t *testing.T) {
 // TestFansJSONIsTodaysText holds the file's form: two spaces of indent, and the names of its keys
 // level by level, which the daemon reads. A renamed JSON tag fails it.
 func TestFansJSONIsTodaysText(t *testing.T) {
+	t.Parallel()
 	text, err := DefaultHost().Fans.JSON()
 	if err != nil {
 		t.Fatal(err)
@@ -77,6 +79,7 @@ func TestFansJSONIsTodaysText(t *testing.T) {
 }
 
 func TestFansJSONSurvivesTheValuesFile(t *testing.T) {
+	t.Parallel()
 	f := DefaultHost().Fans
 	want, err := f.JSON()
 	if err != nil {
@@ -96,6 +99,7 @@ func TestFansJSONSurvivesTheValuesFile(t *testing.T) {
 }
 
 func TestFansJSONRefusesWhatTheLoaderRefuses(t *testing.T) {
+	t.Parallel()
 	for name, edit := range map[string]func(*Fans){
 		"a curve with no sensor":   func(f *Fans) { f.Curves[0].Sensor = "none" },
 		"a fan on a missing curve": func(f *Fans) { f.Controls[0].Curve = "none" },

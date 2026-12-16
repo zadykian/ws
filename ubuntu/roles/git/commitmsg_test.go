@@ -38,6 +38,7 @@ func commitMsg(t *testing.T, text, stripped string, noEditor bool) (ran []string
 }
 
 func TestCommitMsgAddsTheMacsTrailer(t *testing.T) {
+	t.Parallel()
 	// With no editor a line that starts as a comment is text, and git strips none.
 	if ran, _ := commitMsg(t, "#42 fix the fan curve\n", "", true); !slices.Equal(ran, []string{addTrailer()}) {
 		t.Errorf("with no editor ran %q, want the trailer's command alone", ran)
@@ -52,6 +53,7 @@ func TestCommitMsgAddsTheMacsTrailer(t *testing.T) {
 }
 
 func TestCommitMsgLeavesAnEmptyMessageAlone(t *testing.T) {
+	t.Parallel()
 	for _, text := range []string{"", " \n\t\r\n"} {
 		if ran, _ := commitMsg(t, text, "", true); len(ran) != 0 {
 			t.Errorf("with no editor, %q ran %q, want no command", text, ran)
@@ -65,6 +67,7 @@ func TestCommitMsgLeavesAnEmptyMessageAlone(t *testing.T) {
 }
 
 func TestCommitMsgFailsOnAMessageItCannotRead(t *testing.T) {
+	t.Parallel()
 	if err := git.CommitMsg(t.Context(), effecttest.NewMachine(), "msg", true); err == nil {
 		t.Error("a missing file passed")
 	}

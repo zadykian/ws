@@ -46,6 +46,7 @@ func load(t *testing.T) settings {
 // TestTheLanguageIndicatorIsAString holds the indicator's value to a string, the type that mise
 // compares with the one the Mac holds.
 func TestTheLanguageIndicatorIsAString(t *testing.T) {
+	t.Parallel()
 	got := load(t).Bootstrap.Settings.Macos.Defaults["NSGlobalDomain"]
 	if want := "dict{TSMLanguageIndicatorEnabled:string}"; shape(got) != want {
 		t.Errorf("NSGlobalDomain = %s, want %s", shape(got), want)
@@ -55,6 +56,7 @@ func TestTheLanguageIndicatorIsAString(t *testing.T) {
 // TestCapsLockIsControl holds the mapping to the current host's domain, where macOS keeps one
 // per keyboard, and its two codes to integers.
 func TestCapsLockIsControl(t *testing.T) {
+	t.Parallel()
 	const key = "com.apple.keyboard.modifiermapping.0-0-0"
 	for _, e := range load(t).Bootstrap.Settings.Macos.DefaultsEntries {
 		if e.Key != key {
@@ -93,6 +95,7 @@ func hotkeys(t *testing.T) map[string]entry {
 // into the dictionary, so the IDs that macOS adds stay, and a value that holds a key more or less
 // than this reads as different.
 func TestTheHotkeysThatStayOn(t *testing.T) {
+	t.Parallel()
 	const want = "dict{enabled:bool,value:dict{parameters:array[int,int,int],type:string}}"
 	stay := 0
 	for id, e := range hotkeys(t) {
@@ -113,6 +116,7 @@ func TestTheHotkeysThatStayOn(t *testing.T) {
 // boolean. That keeps the hotkey's value, so that it comes back on with the key it had, and an ID
 // that macOS lacks gets a dictionary with `enabled` alone.
 func TestTheHotkeysThatGoOff(t *testing.T) {
+	t.Parallel()
 	off := 0
 	for id, e := range hotkeys(t) {
 		switch {
@@ -160,6 +164,7 @@ func shape(value any) string {
 // TestTheInputSourcesAreTheLayoutsAlone holds the two arrays to their type. mise compares each
 // whole, by element, in order, and by type: an ID is an integer, as macOS stores it.
 func TestTheInputSourcesAreTheLayoutsAlone(t *testing.T) {
+	t.Parallel()
 	const layout = "dict{InputSourceKind:string,KeyboardLayout ID:int,KeyboardLayout Name:string}"
 	const method = "dict{Bundle ID:string,InputSourceKind:string}"
 	got := load(t).Bootstrap.Settings.Macos.Defaults

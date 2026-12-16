@@ -9,6 +9,7 @@ import (
 )
 
 func TestRunWithStopEndsTheRunBetweenSteps(t *testing.T) {
+	t.Parallel()
 	halted := errors.New("halted")
 	var log []string
 	j := &journal{}
@@ -37,6 +38,7 @@ func TestRunWithStopEndsTheRunBetweenSteps(t *testing.T) {
 }
 
 func TestRunWithStopBeforeTheFirstStepRunsNone(t *testing.T) {
+	t.Parallel()
 	halted := errors.New("halted")
 	var log []string
 	steps := []step.Step{&fake{name: "a", log: &log}}

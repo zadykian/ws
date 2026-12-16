@@ -12,6 +12,7 @@ const swapsFile = `Filename				Type		Size		Used		Priority
 `
 
 func TestSwapAreas(t *testing.T) {
+	t.Parallel()
 	got, err := swapAreas(swapsFile)
 	if err != nil {
 		t.Fatal(err)

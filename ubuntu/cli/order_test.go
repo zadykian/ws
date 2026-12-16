@@ -30,6 +30,7 @@ func beforeOn(t *testing.T, side, first string, then ...string) {
 // The collector's units run after signoz's units, so that SigNoz's retention is set before the
 // collector sends.
 func TestOtelcolRunsAfterSignoz(t *testing.T) {
+	t.Parallel()
 	before(t, "state/signoz-password", "deb/otelcol")
 	before(t, "state/signoz-sync", "deb/otelcol")
 	before(t, "deb/otelcol", "service/otelcol")
@@ -38,6 +39,7 @@ func TestOtelcolRunsAfterSignoz(t *testing.T) {
 // claude's units follow rustup by their after, and git's routes, which a marketplace's host may
 // need, by their names: a unit names one unit in its after.
 func TestClaudeRunsAfterGitsRoutes(t *testing.T) {
+	t.Parallel()
 	for _, first := range []string{"state/devtools-rustup", "state/git-routes"} {
 		beforeOn(t, "guest", first, "state/claude-install", "state/claude-plugins")
 	}
@@ -46,6 +48,7 @@ func TestClaudeRunsAfterGitsRoutes(t *testing.T) {
 // Rex's setup adds its hook to claude's settings. So it runs after each of claude's units that
 // writes the file, and a second run's plan finds the hook in place.
 func TestRexSkillRunsAfterClaudesSettings(t *testing.T) {
+	t.Parallel()
 	for _, first := range []string{"state/claude-settings", "state/claude-telemetry", "state/claude-plugins"} {
 		beforeOn(t, "guest", first, "state/rex-skill")
 	}
@@ -53,12 +56,14 @@ func TestRexSkillRunsAfterClaudesSettings(t *testing.T) {
 
 // The links into the tree's volume stand in ~/.claude, which the telemetry's write makes.
 func TestClaudeShareRunsAfterTelemetry(t *testing.T) {
+	t.Parallel()
 	beforeOn(t, "guest", "state/claude-telemetry", "state/claude-share")
 	beforeOn(t, "guest", "state/claude-share", "state/claude-plugins")
 }
 
 // The skills run after the share, so that the home they write into is the one the links stand in.
 func TestClaudeSkillRunsAfterTheShare(t *testing.T) {
+	t.Parallel()
 	for _, skill := range []string{"file/claude-skill-fork", "file/claude-skill-review-round", "file/claude-skill-review-ask"} {
 		beforeOn(t, "guest", "state/claude-share", skill)
 		beforeOn(t, "guest", skill, "state/claude-plugins")
@@ -69,6 +74,7 @@ func TestClaudeSkillRunsAfterTheShare(t *testing.T) {
 // host's collector starts after SigNoz's sync, so its chain holds it. A guest loads no unit of
 // SigNoz's, and its chain holds the .deb alone.
 func TestOtelcolWaitsOnSignozOnTheHost(t *testing.T) {
+	t.Parallel()
 	for side, v := range sideValues(t) {
 		e := kind.Env{M: effecttest.NewMachine(), U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Side: side, Self: selfPath}
 		chain, err := kind.Closure(loadSpecs(t, e), []string{"service/otelcol"})
@@ -84,28 +90,33 @@ func TestOtelcolWaitsOnSignozOnTheHost(t *testing.T) {
 
 // Root grows to 2B before SigNoz's image takes its B of root: the installer's root is too small.
 func TestLVMRunsBeforeSignozVolume(t *testing.T) {
+	t.Parallel()
 	before(t, "state/incus-lvm", "state/signoz-volume")
 }
 
 // ZFS's floor of ashift holds before the pool's create, as a pool's ashift is fixed for good.
 func TestAshiftRunsBeforeThePool(t *testing.T) {
+	t.Parallel()
 	before(t, "file/incus-zfs", "state/incus-ashift", "state/incus-pool")
 	before(t, "state/incus-ashift", "state/incus-pool")
 }
 
 // SigNoz's project runs on the system's daemon, which docker's units set up.
 func TestSignozRunsAfterDocker(t *testing.T) {
+	t.Parallel()
 	before(t, "service/docker", "compose/signoz")
 }
 
 // signoz's route goes in once Caddy runs, which imports it.
 func TestSignozRouteRunsAfterCaddy(t *testing.T) {
+	t.Parallel()
 	before(t, "service/caddy", "file/signoz-route")
 }
 
 // signoz's units run in order: the password, the volume and its mount, the project, then the
 // sync. ClickHouse's data sits on the mount, which the project starts after.
 func TestSignozUnitsRunInOrder(t *testing.T) {
+	t.Parallel()
 	before(t, "state/signoz-password", "state/signoz-volume")
 	before(t, "state/signoz-volume", "service/signoz-volume")
 	before(t, "service/signoz-volume", "compose/signoz")
@@ -114,12 +125,14 @@ func TestSignozUnitsRunInOrder(t *testing.T) {
 
 // The trim timer starts once SigNoz runs, as its first run asks ClickHouse.
 func TestSignozTrimTimerRunsAfterTheProject(t *testing.T) {
+	t.Parallel()
 	before(t, "compose/signoz", "service/signoz-trim")
 }
 
 // The admin's password for acng is a host's unit alone: a guest runs no acng. mise's packages make
 // the group and the service before any unit, so the unit's after names the git proxy's last unit.
 func TestAptCacheAuthIsTheHostsAlone(t *testing.T) {
+	t.Parallel()
 	for side, v := range sideValues(t) {
 		if has := slices.Contains(specLines(t, side, v), "state/aptcache-auth"); has != (side == "host") {
 			t.Errorf("the %s has state/aptcache-auth = %v", side, has)
@@ -131,6 +144,7 @@ func TestAptCacheAuthIsTheHostsAlone(t *testing.T) {
 // 0755, and a socket that came first would make it 0700 and shut each guest's proxy out. The
 // guests' sockets are ahead of incus's guests, whose apt calls them.
 func TestAptCacheSocketsRunAfterTheAgentsKeysAndBeforeTheGuests(t *testing.T) {
+	t.Parallel()
 	before(t, "state/sshagent-keys", "state/aptcache-auth", "file/aptcache-socket", "state/aptcache-guests")
 	before(t, "state/aptcache-auth", "file/aptcache-socket")
 	before(t, "file/aptcache-socket", "file/aptcache-service")
@@ -142,6 +156,7 @@ func TestAptCacheSocketsRunAfterTheAgentsKeysAndBeforeTheGuests(t *testing.T) {
 // The fork service's sockets are in the guests' directories, which incus's guests unit makes, and
 // the unit that syncs the listeners runs after the service.
 func TestForkRunsAfterIncusGuests(t *testing.T) {
+	t.Parallel()
 	before(t, "state/incus-guests", "service/fork")
 	before(t, "service/fork", "state/fork-sync")
 }
@@ -149,6 +164,7 @@ func TestForkRunsAfterIncusGuests(t *testing.T) {
 // The hosts file names the guests before they launch. cloud-init's template takes it first, so a
 // boot's own write of the file never undoes ws's.
 func TestHostsFileRunsAfterTheTableAndBeforeTheGuests(t *testing.T) {
+	t.Parallel()
 	before(t, "state/incus-owned", "file/incus-cloud-hosts", "file/incus-hosts")
 	before(t, "file/incus-cloud-hosts", "file/incus-hosts")
 	before(t, "file/incus-hosts", "state/incus-guests")

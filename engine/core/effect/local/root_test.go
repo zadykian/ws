@@ -14,6 +14,7 @@ import (
 )
 
 func TestOSMachineFiles(t *testing.T) {
+	t.Parallel()
 	m := local.OSMachine{Sudo: []string{"env"}, Owner: fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid())}
 	path := filepath.Join(t.TempDir(), "f")
 	if _, err := m.ReadFile(path); !errors.Is(err, fs.ErrNotExist) {
@@ -38,6 +39,7 @@ func TestOSMachineFiles(t *testing.T) {
 }
 
 func TestOSMachineRootFiles(t *testing.T) {
+	t.Parallel()
 	m := local.OSMachine{Sudo: []string{"env"}, Owner: fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid())}
 	dir := t.TempDir()
 	path := filepath.Join(dir, "f")
@@ -72,6 +74,7 @@ func TestOSMachineRootFiles(t *testing.T) {
 var userReader = local.OSMachine{Sudo: []string{"false"}, UserReads: true}
 
 func TestUserReadsStatsAsTheUser(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "f")
 	if err := os.WriteFile(path, []byte("text"), 0o600); err != nil {
 		t.Fatal(err)
@@ -91,6 +94,7 @@ func TestUserReadsStatsAsTheUser(t *testing.T) {
 }
 
 func TestUserReadsMissing(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if err := os.Symlink("nowhere", filepath.Join(dir, "dangling")); err != nil {
 		t.Fatal(err)
@@ -107,6 +111,7 @@ func TestUserReadsMissing(t *testing.T) {
 }
 
 func TestUserReadsRefusesUnreadable(t *testing.T) {
+	t.Parallel()
 	if os.Geteuid() == 0 {
 		t.Skip("root reads every file")
 	}
@@ -134,6 +139,7 @@ func TestUserReadsRefusesUnreadable(t *testing.T) {
 }
 
 func TestReadsGoThroughSudo(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "f")
 	if err := os.WriteFile(path, []byte("text"), 0o600); err != nil {
 		t.Fatal(err)
@@ -148,6 +154,7 @@ func TestReadsGoThroughSudo(t *testing.T) {
 }
 
 func TestUserReadsMatchTheShellsRootReads(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	file := filepath.Join(dir, "f")
 	if err := os.WriteFile(file, []byte("data"), 0o600); err != nil {

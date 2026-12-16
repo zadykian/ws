@@ -41,6 +41,7 @@ func mac(servers map[string]string) *effecttest.Machine {
 }
 
 func TestReadListsEachServer(t *testing.T) {
+	t.Parallel()
 	m := mac(map[string]string{
 		"ws":  values.Text("WS_SLOT", "0"),
 		"lab": values.Text("WS_SLOT", "1", "WS_TARGET", "cloud", "WS_REMOTE", "198.51.100.7", "WS_REMOTE_SSH_PORT", "22"),
@@ -59,6 +60,7 @@ func TestReadListsEachServer(t *testing.T) {
 }
 
 func TestReadRefusesAClash(t *testing.T) {
+	t.Parallel()
 	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "1"), "lab": values.Text("WS_SLOT", "1")})
 	if _, err := Read(t.Context(), m, env, "/p"); err == nil || !strings.Contains(err.Error(), "WS_SLOT=1") {
 		t.Errorf("read = %v, want the clash of the slot", err)
@@ -66,6 +68,7 @@ func TestReadRefusesAClash(t *testing.T) {
 }
 
 func TestReadRefusesABadValue(t *testing.T) {
+	t.Parallel()
 	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "99")})
 	if _, err := Read(t.Context(), m, env, "/p"); err == nil || !strings.Contains(err.Error(), "server ws") {
 		t.Errorf("read = %v, want server ws refused", err)
@@ -73,6 +76,7 @@ func TestReadRefusesABadValue(t *testing.T) {
 }
 
 func TestReadWithoutServers(t *testing.T) {
+	t.Parallel()
 	m := mac(nil)
 	delete(m.Dirs, "/etc/ws/servers")
 	f, err := Read(t.Context(), m, env, "/p")
@@ -101,6 +105,7 @@ func tailnetOf(m *effecttest.Machine, names ...string) {
 }
 
 func TestSSHFactsMatchSshcfg(t *testing.T) {
+	t.Parallel()
 	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "0")})
 	tailnetOf(m, "ws")
 	f, err := Read(t.Context(), m, env, "/p")
@@ -121,6 +126,7 @@ func TestSSHFactsMatchSshcfg(t *testing.T) {
 }
 
 func TestSSHFactsGiveEachHostItsOwnNode(t *testing.T) {
+	t.Parallel()
 	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "0"), "lab": values.Text("WS_SLOT", "1")})
 	tailnetOf(m, "lab", "ws")
 	f, err := Read(t.Context(), m, env, "/p")
@@ -136,6 +142,7 @@ func TestSSHFactsGiveEachHostItsOwnNode(t *testing.T) {
 
 // A VM never runs the app's command line, which gives no answer where no extension is allowed.
 func TestSSHFactsReadNoTailnetOnAVM(t *testing.T) {
+	t.Parallel()
 	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "0")})
 	m.Results["sysctl -n kern.hv_vmm_present"] = effecttest.Result{Out: []byte("1\n")}
 	tailnetOf(m, "ws")
@@ -147,6 +154,7 @@ func TestSSHFactsReadNoTailnetOnAVM(t *testing.T) {
 
 // With no node, as in CI or before the Mac's login, each host has its fallback alone.
 func TestSSHFactsWithNoNodeHoldTheFallbackAlone(t *testing.T) {
+	t.Parallel()
 	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "0")})
 	m.Results[statusLine] = effecttest.Result{Err: errors.New("exit status 1")}
 	f, err := Read(t.Context(), m, env, "/p")
@@ -156,6 +164,7 @@ func TestSSHFactsWithNoNodeHoldTheFallbackAlone(t *testing.T) {
 }
 
 func TestSSHFactsReachACloudVMAtItsRemoteAndPort(t *testing.T) {
+	t.Parallel()
 	m := mac(map[string]string{"box": values.Text("WS_TARGET", "cloud", "WS_REMOTE", "box.example.com", "WS_REMOTE_SSH_PORT", "2222")})
 	f, err := Read(t.Context(), m, env, "/p")
 	if want := "Host host.box\n    HostName box.example.com\n    Port 2222\n"; err != nil || !strings.Contains(f.SSH.Config, want) {
@@ -164,6 +173,7 @@ func TestSSHFactsReachACloudVMAtItsRemoteAndPort(t *testing.T) {
 }
 
 func TestSSHFactsRefuseAnOwnHost(t *testing.T) {
+	t.Parallel()
 	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "0")})
 	m.Files["/Users/v/.ssh/config"] = []byte("Host ws\n    User other\n")
 	if _, err := Read(t.Context(), m, env, "/p"); err == nil || !strings.Contains(err.Error(), "line 1 of ~/.ssh/config") {
@@ -172,6 +182,7 @@ func TestSSHFactsRefuseAnOwnHost(t *testing.T) {
 }
 
 func TestSSHFactsRefuseWhatSSHRefuses(t *testing.T) {
+	t.Parallel()
 	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "0")})
 	m.Results["ssh -T -G -F /tmp/x/new host.ws"] = effecttest.Result{Err: errors.New("exit status 255: bad line")}
 	if _, err := Read(t.Context(), m, env, "/p"); err == nil || !strings.Contains(err.Error(), "ssh refuses the config") {
@@ -180,6 +191,7 @@ func TestSSHFactsRefuseWhatSSHRefuses(t *testing.T) {
 }
 
 func TestGitFactsSignWithSewardsKey(t *testing.T) {
+	t.Parallel()
 	f, err := Read(t.Context(), mac(nil), env, "/p")
 	if err != nil {
 		t.Fatal(err)
@@ -196,6 +208,7 @@ func TestGitFactsSignWithSewardsKey(t *testing.T) {
 }
 
 func TestVMFactIsTheHypervisorBit(t *testing.T) {
+	t.Parallel()
 	for out, want := range map[string]bool{"1\n": true, "0\n": false, "": false} {
 		m := mac(nil)
 		m.Results["sysctl -n kern.hv_vmm_present"] = effecttest.Result{Out: []byte(out)}
@@ -209,6 +222,7 @@ func TestVMFactIsTheHypervisorBit(t *testing.T) {
 }
 
 func TestReadNeedsTheUser(t *testing.T) {
+	t.Parallel()
 	if _, err := Read(t.Context(), effecttest.NewMachine(), func(string) string { return "" }, "/p"); err == nil {
 		t.Error("read with no USER and HOME = nil, want a refusal")
 	}

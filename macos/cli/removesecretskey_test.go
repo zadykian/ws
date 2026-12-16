@@ -11,7 +11,7 @@ import (
 
 // A host that is down, or answers with no profile's name, leaves its label to the user. The fleet
 // takes a new key all the same, as the host may keep the old one.
-func TestRemoveOfAHostThatGivesNoHostnameLeavesTheSecretsByHand(t *testing.T) {
+func TestRemoveOfAHostThatGivesNoHostnameLeavesTheSecretsByHand(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	for _, res := range []effecttest.Result{
 		{Err: exec.Command("sh", "-c", "exit 255").Run()},
 		{Out: []byte("backup\n")},
@@ -33,7 +33,7 @@ func TestRemoveOfAHostThatGivesNoHostnameLeavesTheSecretsByHand(t *testing.T) {
 
 // A host that rebuilt its secrets key since add still has its label and deploy key dropped, by
 // hostname.
-func TestRemoveOfAHostDropsItsLabelWhateverSecretsKeyItHolds(t *testing.T) {
+func TestRemoveOfAHostDropsItsLabelWhateverSecretsKeyItHolds(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	p, mac := removeSecretsFixture(t, heldBy(olderRecipient))
 	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")

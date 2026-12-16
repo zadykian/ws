@@ -9,6 +9,7 @@ import (
 )
 
 func TestClientGivesUpOnAServerThatNeverAnswers(t *testing.T) {
+	t.Parallel()
 	release := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { <-release }))
 	defer srv.Close()
@@ -30,6 +31,7 @@ func TestClientGivesUpOnAServerThatNeverAnswers(t *testing.T) {
 }
 
 func TestClientShipsTheThirtySecondHeaderTimeout(t *testing.T) {
+	t.Parallel()
 	tr, ok := Client().Transport.(*http.Transport)
 	if !ok || tr != Transport {
 		t.Fatalf("Client().Transport = %T, want Transport", Client().Transport)
@@ -40,6 +42,7 @@ func TestClientShipsTheThirtySecondHeaderTimeout(t *testing.T) {
 }
 
 func TestClientFollowsHTTPSRedirectsAlone(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/file", http.StatusFound)
 	}))
@@ -58,6 +61,7 @@ func TestClientFollowsHTTPSRedirectsAlone(t *testing.T) {
 }
 
 func TestCheckRedirectStopsAfterTen(t *testing.T) {
+	t.Parallel()
 	req := httptest.NewRequest(http.MethodGet, "https://example.com/", nil)
 	if err := CheckRedirect(req, make([]*http.Request, 9)); err != nil {
 		t.Errorf("after 9 redirects: err = %v, want none", err)

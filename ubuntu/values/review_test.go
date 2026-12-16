@@ -8,6 +8,7 @@ import (
 
 // WS_REVIEW takes each knob's default where it names none, and keeps the one it names.
 func TestReviewTakesTheDefaults(t *testing.T) {
+	t.Parallel()
 	for in, want := range map[string]Review{
 		"WS_REVIEW: {}\n":             {Parallel: 5, Rounds: 5, Exchanges: 2},
 		"WS_REVIEW: {rounds: 3}\n":    {Parallel: 5, Rounds: 3, Exchanges: 2},
@@ -28,6 +29,7 @@ func TestReviewTakesTheDefaults(t *testing.T) {
 
 // WS_REVIEW refuses a knob below 1, a knob it lacks, and a value that is no mapping.
 func TestReviewRefusesWhatItCannotRun(t *testing.T) {
+	t.Parallel()
 	for in, want := range map[string]string{
 		"WS_REVIEW: {parallel: 0}\n":   "WS_REVIEW.parallel is 0: give 1 or more",
 		"WS_REVIEW: {rounds: -1}\n":    "WS_REVIEW.rounds is -1: give 1 or more",
@@ -45,6 +47,7 @@ func TestReviewRefusesWhatItCannotRun(t *testing.T) {
 // The guest whose own file takes WS_REVIEW is the reviewer's, and a host gives that key to one
 // guest at most.
 func TestTheHostTakesOneReviewGuest(t *testing.T) {
+	t.Parallel()
 	h := loadedHost(t, labAndBuild, map[string]string{"lab": plainBuild, "build": "WS_REVIEW: {parallel: 2}\n"})
 	g, ok := h.Incus.ReviewGuest()
 	if !ok || g.Name != "build" || g.Review() == nil || g.Review().Parallel != 2 || h.Incus.Guests[0].Review() != nil {
@@ -62,6 +65,7 @@ func TestTheHostTakesOneReviewGuest(t *testing.T) {
 // A guest whose own file does not read is no reviewer, and fails the host's load no more than
 // another key's would.
 func TestAGuestsBadReviewFileIsItsOwn(t *testing.T) {
+	t.Parallel()
 	h := loadedHost(t, labAndBuild, map[string]string{"lab": "WS_REVIEW: {parallel: 0}\n"})
 	if _, ok := h.Incus.ReviewGuest(); ok {
 		t.Error("a guest whose file did not read is the reviewer's")
@@ -74,6 +78,7 @@ func TestAGuestsBadReviewFileIsItsOwn(t *testing.T) {
 // The guest named review takes WS_REVIEW's defaults where its own file sets none, and its copy
 // takes the key so that the guest reads the same. A file's knobs push none, and null turns it off.
 func TestTheReviewGuestTakesWSReviewByDefault(t *testing.T) {
+	t.Parallel()
 	const host = "WS_INCUS_GUESTS:\n  - {name: main}\n  - {name: review}\n"
 	for name, tc := range map[string]struct {
 		file     *string
@@ -112,6 +117,7 @@ func TestTheReviewGuestTakesWSReviewByDefault(t *testing.T) {
 }
 
 func TestAnotherGuestTakesNoWSReview(t *testing.T) {
+	t.Parallel()
 	h := loadedHost(t, "WS_INCUS_GUESTS:\n  - {name: main}\n  - {name: lab}\n", nil)
 	if g, ok := h.Incus.ReviewGuest(); ok {
 		t.Errorf("ReviewGuest = %s, want none: no guest is named review", g.Name)
@@ -128,6 +134,7 @@ func TestAnotherGuestTakesNoWSReview(t *testing.T) {
 
 // The guest named review takes WS_REVIEW after the VPN's keys, on a host whose VPN is on.
 func TestTheReviewKeyFollowsTheVPNsKeys(t *testing.T) {
+	t.Parallel()
 	host := strings.Replace(vpnHost, "name: build,", "name: review,", 1)
 	h := loadedHost(t, host, map[string]string{"review": plainBuild})
 	want := "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n" + reviewKey

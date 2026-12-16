@@ -11,6 +11,7 @@ import (
 // The marketplaces of the values come after the toolkit's plugins, and an add that fails names
 // their key.
 func TestPluginsPartsAddTheValuesMarketplacesLast(t *testing.T) {
+	t.Parallel()
 	const add = "env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin " +
 		"env -u CLAUDE_CONFIG_DIR /root/.local/bin/claude plugin marketplace add --json acme/plugins"
 	var v values.Values

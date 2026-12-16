@@ -15,6 +15,7 @@ import (
 )
 
 func TestOSMachineRun(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	m := local.OSMachine{Sudo: []string{"env", "WS_TEST=1"}}
 	if out, err := m.Run(ctx, "echo", "hi"); err != nil || string(out) != "hi\n" {
@@ -31,7 +32,7 @@ func TestOSMachineRun(t *testing.T) {
 
 // A hook or a rebase's exec exports GIT_DIR and its kin. A command gets none of them, through sudo
 // or not, and keeps the rest of ws's environment.
-func TestOSMachineDropsTheVariablesThatNameARepository(t *testing.T) {
+func TestOSMachineDropsTheVariablesThatNameARepository(t *testing.T) { //nolint:paralleltest // it changes the environment of the process
 	for name, value := range map[string]string{"GIT_DIR": "/elsewhere/.git", "GIT_WORK_TREE": "/elsewhere",
 		"GIT_INDEX_FILE": "/elsewhere/.git/index", "GIT_COMMON_DIR": "/elsewhere/.git", "GIT_CONFIG_COUNT": "1",
 		"GIT_CONFIG_GLOBAL": "/dev/null", "WS_KEPT": "1"} {
@@ -62,6 +63,7 @@ func TestOSMachineDropsTheVariablesThatNameARepository(t *testing.T) {
 }
 
 func TestOSMachineRunShownAndPass(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	var stderr strings.Builder
 	m := local.OSMachine{Sudo: []string{"env", "WS_TEST=1"}, Stderr: &stderr}
@@ -84,6 +86,7 @@ func TestOSMachineRunShownAndPass(t *testing.T) {
 }
 
 func TestOSMachineStat(t *testing.T) {
+	t.Parallel()
 	m := local.OSMachine{}
 	dir := t.TempDir()
 	sub := filepath.Join(dir, "sub")
@@ -111,6 +114,7 @@ func TestOSMachineStat(t *testing.T) {
 // A link whose target fails to stat for another reason than a missing file, ENOTDIR or ELOOP here,
 // keeps its Link. Tests run as root, so EACCES cannot be staged.
 func TestOSMachineStatKeepsALinkItCannotFollow(t *testing.T) {
+	t.Parallel()
 	m := local.OSMachine{}
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "file"), nil, 0o600); err != nil {
@@ -128,6 +132,7 @@ func TestOSMachineStatKeepsALinkItCannotFollow(t *testing.T) {
 }
 
 func TestOSMachineReadDir(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "b"), nil, 0o600); err != nil {
 		t.Fatal(err)
@@ -138,6 +143,7 @@ func TestOSMachineReadDir(t *testing.T) {
 }
 
 func TestOSMachineMkdirChmod(t *testing.T) {
+	t.Parallel()
 	m := local.OSMachine{}
 	dir := filepath.Join(t.TempDir(), "d")
 	if err := m.Mkdir(dir, 0o700); err != nil {
@@ -152,6 +158,7 @@ func TestOSMachineMkdirChmod(t *testing.T) {
 }
 
 func TestOSMachineRunInput(t *testing.T) {
+	t.Parallel()
 	m := local.OSMachine{}
 	out, err := m.RunInput(context.Background(), []byte("echo $1\n"), "sh", "-s", "--", "ok")
 	if err != nil || string(out) != "ok\n" {
@@ -160,6 +167,7 @@ func TestOSMachineRunInput(t *testing.T) {
 }
 
 func TestOSMachinePassInput(t *testing.T) {
+	t.Parallel()
 	var stderr bytes.Buffer
 	m := local.OSMachine{Stderr: &stderr}
 	if err := m.PassInput(context.Background(), []byte("echo $1; echo err >&2\n"), "sh", "-s", "--", "ok"); err != nil {

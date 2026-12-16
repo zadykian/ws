@@ -64,6 +64,7 @@ func settle(m *effecttest.Machine, u *effecttest.Units, guests ...string) ([]str
 }
 
 func TestKeysMakesSealedKeysOnceWhereNoTPMIs(t *testing.T) {
+	t.Parallel()
 	m, u := keysMachine(false), &effecttest.Units{}
 	got, err := settle(m, u, "ci")
 	if err != nil {
@@ -110,6 +111,7 @@ func TestKeysMakesSealedKeysOnceWhereNoTPMIs(t *testing.T) {
 }
 
 func TestKeysMakesKeysInTheTPMWhereOneIs(t *testing.T) {
+	t.Parallel()
 	m, u := keysMachine(true), &effecttest.Units{}
 	got, err := settle(m, u, "ci")
 	if err != nil {
@@ -135,6 +137,7 @@ func TestKeysMakesKeysInTheTPMWhereOneIs(t *testing.T) {
 }
 
 func TestKeysReplacesALonePub(t *testing.T) {
+	t.Parallel()
 	m := keysMachine(true)
 	m.Files[ciDir+"/sign.pub"] = []byte("ecdsa-sha2-nistp256 AAAA old\n")
 	got, err := settle(m, &effecttest.Units{}, "ci")
@@ -149,6 +152,7 @@ func TestKeysReplacesALonePub(t *testing.T) {
 }
 
 func TestKeysRefusesAKeyOfTheOtherForm(t *testing.T) {
+	t.Parallel()
 	for tpm, file := range map[bool]string{false: ciDir + "/sign.tpm", true: ciDir + "/sign.cred"} {
 		m := keysMachine(tpm)
 		m.Files[file] = []byte("x")
@@ -163,6 +167,7 @@ func TestKeysRefusesAKeyOfTheOtherForm(t *testing.T) {
 }
 
 func TestKeysRefusesALinkAtAKeysPath(t *testing.T) {
+	t.Parallel()
 	// A link's own mode, 0777, never matches, and a change of its mode would reach its target.
 	for _, p := range []string{ciDir + "/sign.cred", ciDir + "/sign.pub"} {
 		m, u := keysMachine(false), &effecttest.Units{}
@@ -187,6 +192,7 @@ func TestKeysRefusesALinkAtAKeysPath(t *testing.T) {
 }
 
 func TestKeysSetsTheModesBack(t *testing.T) {
+	t.Parallel()
 	m, u := keysMachine(false), &effecttest.Units{}
 	if _, err := settle(m, u, "ci"); err != nil {
 		t.Fatal(err)
@@ -199,6 +205,7 @@ func TestKeysSetsTheModesBack(t *testing.T) {
 }
 
 func TestKeysWritesAMissingPubFromItsSeal(t *testing.T) {
+	t.Parallel()
 	m, u := keysMachine(false), &effecttest.Units{}
 	if _, err := settle(m, u, "ci"); err != nil {
 		t.Fatal(err)
@@ -216,6 +223,7 @@ func TestKeysWritesAMissingPubFromItsSeal(t *testing.T) {
 }
 
 func TestKeysRestartsARunningAgent(t *testing.T) {
+	t.Parallel()
 	// A new key restarts an agent that runs, as it loads its key once.
 	m := keysMachine(false)
 	u := &effecttest.Units{States: map[string]effect.UnitState{"ws-ssh-agent@ci.service": {Active: true}}}
@@ -230,6 +238,7 @@ func TestKeysRestartsARunningAgent(t *testing.T) {
 }
 
 func TestKeysNeedsTheGroupTSS(t *testing.T) {
+	t.Parallel()
 	m := keysMachine(false)
 	m.Files["/etc/group"] = []byte("root:x:0:\n")
 	if _, err := settle(m, &effecttest.Units{}, "ci"); err == nil || !strings.Contains(err.Error(), "the group tss is missing") {
@@ -238,6 +247,7 @@ func TestKeysNeedsTheGroupTSS(t *testing.T) {
 }
 
 func TestKeysMakesTheDirectoryAboveTheKeys(t *testing.T) {
+	t.Parallel()
 	m := keysMachine(false)
 	delete(m.Dirs, "/var/lib/ws")
 	got, err := settle(m, &effecttest.Units{}, "ci")

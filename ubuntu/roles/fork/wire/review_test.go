@@ -6,6 +6,7 @@ import (
 )
 
 func TestParsePRTakesGitHubsForms(t *testing.T) {
+	t.Parallel()
 	pr, err := ParsePR("Acme-1/w.s_x-y#42")
 	if err != nil || pr != (PR{Owner: "Acme-1", Repo: "w.s_x-y", Number: 42}) || pr.String() != "Acme-1/w.s_x-y#42" || pr.Key() != "acme-1/w.s_x-y#42" {
 		t.Errorf("ParsePR = %+v, %v", pr, err)

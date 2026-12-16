@@ -32,6 +32,7 @@ func planShared(m *effecttest.Machine) ([]resource.Change, error) {
 }
 
 func TestShareLinksProjectsAndLogin(t *testing.T) {
+	t.Parallel()
 	m := sharedMachine()
 	changes, err := planShared(m)
 	if err != nil || len(changes) != 2 {
@@ -48,6 +49,7 @@ func TestShareLinksProjectsAndLogin(t *testing.T) {
 }
 
 func TestShareMakesTheVolumesProjectsDirectoryOnce(t *testing.T) {
+	t.Parallel()
 	m := sharedMachine()
 	delete(m.Dirs, volumeDir+"/projects")
 	changes, err := planShared(m)
@@ -61,6 +63,7 @@ func TestShareMakesTheVolumesProjectsDirectoryOnce(t *testing.T) {
 }
 
 func TestShareReplacesAnEmptyProjectsDirectory(t *testing.T) {
+	t.Parallel()
 	m := sharedMachine()
 	m.Dirs[projectsOf] = 0o700
 	m.Results["rmdir -- "+projectsOf] = effecttest.Result{}
@@ -77,6 +80,7 @@ func TestShareReplacesAnEmptyProjectsDirectory(t *testing.T) {
 }
 
 func TestShareRefusesProjectsThatHoldFiles(t *testing.T) {
+	t.Parallel()
 	m := sharedMachine()
 	m.Dirs[projectsOf] = 0o700
 	m.Files[projectsOf+"/-root-x/a.jsonl"], m.Dirs[projectsOf+"/-root-x"] = []byte("{}"), 0o700
@@ -90,6 +94,7 @@ func TestShareRefusesProjectsThatHoldFiles(t *testing.T) {
 }
 
 func TestShareRepointsAnotherLink(t *testing.T) {
+	t.Parallel()
 	m := sharedMachine()
 	m.Links[projectsOf], m.Links[loginOf] = "/elsewhere", sharedLogin
 	changes, err := planShared(m)
@@ -100,6 +105,7 @@ func TestShareRepointsAnotherLink(t *testing.T) {
 
 // A fork's root writes the volume, and the guest's links would follow what it left there.
 func TestShareRefusesALinkOrAnotherKindOnTheVolume(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		path string
 		set  func(m *effecttest.Machine)
@@ -125,6 +131,7 @@ func TestShareRefusesALinkOrAnotherKindOnTheVolume(t *testing.T) {
 
 // A directory with no mount stands on the guest's own disk, which no fork shares.
 func TestShareFailsWithoutTheVolume(t *testing.T) {
+	t.Parallel()
 	m := sharedMachine()
 	m.Files[mountinfo] = []byte(rootMount)
 	if _, err := planShared(m); err == nil || !strings.Contains(err.Error(), "ws ubuntu host setup") {
@@ -133,6 +140,7 @@ func TestShareFailsWithoutTheVolume(t *testing.T) {
 }
 
 func TestShareLoginFile(t *testing.T) {
+	t.Parallel()
 	m := sharedMachine()
 	m.Files[loginOf] = []byte("a made-up login")
 	m.Results["mv --no-clobber --no-target-directory -- "+loginOf+" "+sharedLogin] = effecttest.Result{}
@@ -150,6 +158,7 @@ func TestShareLoginFile(t *testing.T) {
 }
 
 func TestShareRefusesALoginFileWhereTheVolumeHoldsOne(t *testing.T) {
+	t.Parallel()
 	m := sharedMachine()
 	m.Files[loginOf], m.Files[sharedLogin] = []byte("a made-up login"), []byte("another")
 	if _, err := planShared(m); err == nil || !strings.Contains(err.Error(), loginOf+" holds a login and so does "+sharedLogin) {
@@ -158,6 +167,7 @@ func TestShareRefusesALoginFileWhereTheVolumeHoldsOne(t *testing.T) {
 }
 
 func TestShareLoginFileStaysWhereMvLeavesIt(t *testing.T) {
+	t.Parallel()
 	m := sharedMachine()
 	m.Files[loginOf] = []byte("a made-up login")
 	m.Results["mv --no-clobber --no-target-directory -- "+loginOf+" "+sharedLogin] = effecttest.Result{}
@@ -171,6 +181,7 @@ func TestShareLoginFileStaysWhereMvLeavesIt(t *testing.T) {
 }
 
 func TestShareSecondRunPlansNothing(t *testing.T) {
+	t.Parallel()
 	m := sharedMachine()
 	m.Links[projectsOf], m.Links[loginOf] = volumeDir+"/projects", sharedLogin
 	if changes, err := planShared(m); err != nil || len(changes) != 0 {

@@ -3,6 +3,7 @@ package devtools
 import "testing"
 
 func TestServerPathsNameEachServer(t *testing.T) {
+	t.Parallel()
 	paths := ServerPaths("/srv/x")
 	if len(paths) != 7 {
 		t.Fatalf("%d paths: %v", len(paths), paths)
@@ -19,6 +20,7 @@ func TestServerPathsNameEachServer(t *testing.T) {
 }
 
 func TestPathsFollowTheHome(t *testing.T) {
+	t.Parallel()
 	if got, want := Roslyn("/srv/x"), "/srv/x/.dotnet/tools/roslyn-language-server"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}

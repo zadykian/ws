@@ -21,6 +21,7 @@ func withBin(m *effecttest.Machine) {
 }
 
 func TestFileLinkPlansTheLink(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	withBin(m)
 	units := loadOne(t, e, linkSpec(""), nil)
@@ -36,6 +37,7 @@ func TestFileLinkPlansTheLink(t *testing.T) {
 }
 
 func TestFileLinkAgainChangesNothing(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	withBin(m)
 	m.Links["/usr/local/bin/x"] = "/opt/t/x"
@@ -45,6 +47,7 @@ func TestFileLinkAgainChangesNothing(t *testing.T) {
 }
 
 func TestFileLinkRepointsAWrongLink(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	withBin(m)
 	m.Links["/usr/local/bin/x"] = "/opt/old/x"
@@ -61,6 +64,7 @@ func TestFileLinkRepointsAWrongLink(t *testing.T) {
 }
 
 func TestFileLinkMakesItsParents(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	if err := run(t, e, loadOne(t, e, linkSpec(""), nil)); err != nil {
 		t.Fatal(err)
@@ -76,6 +80,7 @@ func TestFileLinkMakesItsParents(t *testing.T) {
 }
 
 func TestFileLinkTakesNoContent(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	alone := "a link takes a path, a target, after and when alone"
 	for extra, want := range map[string]string{

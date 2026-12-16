@@ -16,6 +16,7 @@ import (
 
 // The host's sshd and its fail2ban are the guest's, and it holds the units of both.
 func TestHostHoldsSecuritysUnits(t *testing.T) {
+	t.Parallel()
 	host := hostSpecs(t, effecttest.NewMachine())
 	for _, name := range []string{"guard/security-keys", "service/security-sshd"} {
 		if _, ok := host[name]; !ok {
@@ -36,6 +37,7 @@ func madeUpKey(t *testing.T, seed byte) (line, fingerprint string) {
 // A host keeps its guests' secrets, so the Mac's key alone logs in as its root: the guard fails a
 // second key, and an unset WS_SECURITY_MAC_KEY_FINGERPRINT.
 func TestHostGuardLetsTheMacsKeyAlone(t *testing.T) {
+	t.Parallel()
 	mac, macPrint := madeUpKey(t, 1)
 	ipad, _ := madeUpKey(t, 2)
 	for name, c := range map[string]struct{ value, keys, want string }{

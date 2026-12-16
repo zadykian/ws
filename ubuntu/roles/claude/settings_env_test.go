@@ -39,6 +39,7 @@ func written(t *testing.T, m *effecttest.Machine) map[string]any {
 // The two units write the file in turn: each keeps the other's keys, whichever wrote it first. A
 // second run of both changes nothing.
 func TestSettingsAndTelemetryKeepEachOthersKeys(t *testing.T) {
+	t.Parallel()
 	v := values.Default()
 	for name, first := range map[string]bool{"settings first": true, "telemetry first": false} {
 		m := settingsMachine()

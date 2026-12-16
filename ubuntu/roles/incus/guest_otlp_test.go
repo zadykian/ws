@@ -17,6 +17,7 @@ const otlpJSON = `"otlp":{"type":"proxy","bind":"instance","listen":"unix:/var/l
 // The guest's collector reaches the host's collector by a socket that only otelcol-contrib opens.
 // Its proxy runs as the guest's id, never as the host's root.
 func TestAGuestsProxyToSigNozRunsAsItsID(t *testing.T) {
+	t.Parallel()
 	devices := launchedDevices(t, lab, 900002)
 	want := map[string]string{
 		"type": "proxy", "bind": "instance", "listen": "unix:/var/lib/ws/handles/otlp.sock", "connect": "tcp:" + handles.GuestsIntake,
@@ -30,6 +31,7 @@ func TestAGuestsProxyToSigNozRunsAsItsID(t *testing.T) {
 // A proxy that lost its drop of privilege would run as the host's root. One that lost its mode
 // would open the socket to every process of the guest. Either is edited back.
 func TestAProxyThatLostItsPrivilegeDropOrItsModeIsEdited(t *testing.T) {
+	t.Parallel()
 	lost := `"otlp":{"type":"proxy","bind":"instance","listen":"unix:/var/lib/ws/handles/otlp.sock","connect":"tcp:127.0.0.1:4319","uid":"800","gid":"800","mode":"0644"}`
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(strings.Replace(heldGuest, otlpJSON, lost, 1))}
@@ -46,6 +48,7 @@ func TestAProxyThatLostItsPrivilegeDropOrItsModeIsEdited(t *testing.T) {
 // A device that still connects to SigNoz's intake, past the host's collector, is edited to the
 // collector's receiver of the guests.
 func TestADeviceToSigNozsIntakeIsEditedToTheCollector(t *testing.T) {
+	t.Parallel()
 	past := strings.Replace(otlpJSON, handles.GuestsIntake, values.SignozIntake, 1)
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(strings.Replace(heldGuest, otlpJSON, past, 1))}

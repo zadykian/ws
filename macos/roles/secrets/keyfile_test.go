@@ -12,6 +12,7 @@ import (
 const keyFile = "/h/.config/fnox/age.txt"
 
 func TestKeyFileFollowsFnox(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		env  map[string]string
 		want string
@@ -34,6 +35,7 @@ func TestKeyFileFollowsFnox(t *testing.T) {
 }
 
 func TestKeepStubAddsItOnce(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs["/h/.config/fnox"] = 0o700
 	m.Files[keyFile] = []byte("# the user's\nAGE-PLUGIN-YUBIKEY-1OLD")
@@ -65,6 +67,7 @@ func written(call string) bool {
 }
 
 func TestKeepStubMakesTheDirectory700(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs["/h"] = 0o755
 	if _, err := secrets.KeepStub(m, keyFile, stubText); err != nil {
@@ -81,6 +84,7 @@ func TestKeepStubMakesTheDirectory700(t *testing.T) {
 }
 
 func TestKeepStubRefusesAnSSHKeyFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[keyFile] = []byte("-----BEGIN OPENSSH PRIVATE KEY-----\n")
 	if _, err := secrets.KeepStub(m, keyFile, stubText); err == nil || !strings.Contains(err.Error(), "SSH") {
@@ -92,6 +96,7 @@ func TestKeepStubRefusesAnSSHKeyFile(t *testing.T) {
 }
 
 func TestKeepStubRefusesAStubWithoutItsLine(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	if _, err := secrets.KeepStub(m, keyFile, "# no stub\n"); err == nil {
 		t.Error("KeepStub takes an identity file without a stub line")
@@ -102,6 +107,7 @@ func TestKeepStubRefusesAStubWithoutItsLine(t *testing.T) {
 }
 
 func TestFnoxEnvPutsUsrLocalBinFirst(t *testing.T) {
+	t.Parallel()
 	env := map[string]string{"PATH": "/usr/bin:/bin"}
 	got := secrets.FnoxEnv(func(k string) string { return env[k] }, keyFile)
 	want := []string{"PATH=/usr/local/bin:/usr/bin:/bin", "FNOX_AGE_KEY_FILE=" + keyFile}
@@ -114,6 +120,7 @@ func TestFnoxEnvPutsUsrLocalBinFirst(t *testing.T) {
 }
 
 func TestPluginPathPutsThePinnedPluginFirstOnce(t *testing.T) {
+	t.Parallel()
 	for list, want := range map[string]string{
 		"/opt/homebrew/bin:/usr/bin":                "/usr/local/bin:/opt/homebrew/bin:/usr/bin",
 		"/usr/local/bin:/opt/homebrew/bin:/usr/bin": "/usr/local/bin:/opt/homebrew/bin:/usr/bin",

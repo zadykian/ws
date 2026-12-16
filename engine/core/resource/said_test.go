@@ -15,6 +15,7 @@ type kindly struct{ change }
 func (kindly) Kind() step.ChangeKind { return step.Restart }
 
 func TestSaidSaysEachHeadlineOnceApplied(t *testing.T) {
+	t.Parallel()
 	var log []string
 	out := &effecttest.Out{}
 	boom := errors.New("boom")
@@ -32,6 +33,7 @@ func TestSaidSaysEachHeadlineOnceApplied(t *testing.T) {
 }
 
 func TestSaidKeepsAChangesKind(t *testing.T) {
+	t.Parallel()
 	var log []string
 	changes, _ := resource.Said{Out: &effecttest.Out{}, Part: part{kindly{change{"k", &log, nil}}}}.Plan(context.Background())
 	if step.KindOf(changes[0]) != step.Restart {
@@ -56,6 +58,7 @@ type excerptedChange struct{ change }
 func (excerptedChange) Excerpt() string { return "an excerpt" }
 
 func TestSaidRefusesAChangeWithAMarkerItWouldDrop(t *testing.T) {
+	t.Parallel()
 	var log []string
 	c := change{"m", &log, nil}
 	for name, marked := range map[string]resource.Change{
@@ -70,6 +73,7 @@ func TestSaidRefusesAChangeWithAMarkerItWouldDrop(t *testing.T) {
 }
 
 func TestSaidStillSaysAnUnmarkedChange(t *testing.T) {
+	t.Parallel()
 	var log []string
 	out := &effecttest.Out{}
 	changes, err := resource.Said{Out: out, Part: part{change{"plain", &log, nil}}}.Plan(context.Background())

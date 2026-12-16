@@ -110,6 +110,7 @@ func lookup(c *cobra.Command, name string, short bool) *pflag.Flag {
 // of commands, with its flags and its count of arguments. So a renamed command or flag leaves no
 // step wrong. A flag outside a ws command, as fnox's, is no ws one.
 func TestPagesRunCommandsThatExist(t *testing.T) {
+	t.Parallel()
 	roots := Roots(fakeProcess())
 	for _, page := range guidePages {
 		text, err := os.ReadFile(page) //nolint:gosec // the pages of this tree
@@ -129,6 +130,7 @@ func TestPagesRunCommandsThatExist(t *testing.T) {
 }
 
 func TestPageCommandsReadSpansAndBlocks(t *testing.T) {
+	t.Parallel()
 	text := "Run `ws macos servers enroll --server\n   NAME`, then `ssh NAME` and `ws`.\n\n" +
 		"   ```sh\n   ws ubuntu host setup --plan\n   ssh host.NAME\n   ```\n\nAnd `ws unit list`.\n"
 	want := [][]string{
@@ -142,6 +144,7 @@ func TestPageCommandsReadSpansAndBlocks(t *testing.T) {
 }
 
 func TestPageCommandFailsOnWhatTheTreeLacks(t *testing.T) {
+	t.Parallel()
 	roots := Roots(fakeProcess())
 	for line, fails := range map[string]bool{
 		"macos servers add NAME --target cloud --address ADDRESS --pool-source DEV": false,

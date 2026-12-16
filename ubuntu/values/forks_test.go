@@ -7,6 +7,7 @@ import (
 )
 
 func TestForksDefaults(t *testing.T) {
+	t.Parallel()
 	h, err := ParseHost(nil)
 	if err != nil {
 		t.Fatal(err)
@@ -22,6 +23,7 @@ func TestForksDefaults(t *testing.T) {
 
 // A file names the bounds it changes, and the others keep their defaults.
 func TestForksFromTheFile(t *testing.T) {
+	t.Parallel()
 	h, err := ParseHost([]byte("WS_FORKS:\n  running: 4\n  total: 6\n  idle: 1m\n  keep: 12h\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -33,6 +35,7 @@ func TestForksFromTheFile(t *testing.T) {
 }
 
 func TestForksRefuseBounds(t *testing.T) {
+	t.Parallel()
 	for in, want := range map[string]string{
 		"{running: 300}":                   "running takes 0 up to total",
 		"{running: -1}":                    "running takes 0 up to total",
@@ -56,12 +59,14 @@ func TestForksRefuseBounds(t *testing.T) {
 
 // Running 0 is the way off: the service refuses each new fork and answers the rest.
 func TestForksRunningZeroPasses(t *testing.T) {
+	t.Parallel()
 	if _, err := ParseHost([]byte("WS_FORKS: {running: 0}\n")); err != nil {
 		t.Error(err)
 	}
 }
 
 func TestHostRefusesAnUnknownForksKey(t *testing.T) {
+	t.Parallel()
 	if _, err := ParseHost([]byte("WS_FORKS: {limit: 4}\n")); err == nil || !strings.Contains(err.Error(), "limit") {
 		t.Errorf("ParseHost = %v, want the key refused", err)
 	}

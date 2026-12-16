@@ -22,6 +22,7 @@ func clearOf(routes string) (route.Clear, *effecttest.Machine) {
 }
 
 func TestClearRefusesAnOverlap(t *testing.T) {
+	t.Parallel()
 	for routes, want := range map[string]string{
 		`[{"dst":"10.0.0.0/8","dev":"eth0"}]`:                    "10.0.0.0/8 dev eth0 table main",
 		`[{"dst":"10.1.5.0/24","dev":"tailscale0","table":"7"}]`: "10.1.5.0/24 dev tailscale0 table 7",
@@ -37,6 +38,7 @@ func TestClearRefusesAnOverlap(t *testing.T) {
 }
 
 func TestClearPassesOwnDeviceAndNoOverlap(t *testing.T) {
+	t.Parallel()
 	c, _ := clearOf(`[{"dst":"default","dev":"eth0"},` +
 		`{"dst":"172.17.0.0/16","dev":"docker0","scope":"link"},` +
 		`{"dst":"10.1.2.0/24","dev":"eth1","scope":"link"},` +
@@ -50,6 +52,7 @@ func TestClearPassesOwnDeviceAndNoOverlap(t *testing.T) {
 }
 
 func TestClearFailsWithoutTheRoutes(t *testing.T) {
+	t.Parallel()
 	c, m := clearOf("")
 	m.Results[ipRoutes] = effecttest.Result{Err: errors.New("ip: not found")}
 	if _, err := c.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "read the routes") {
@@ -73,6 +76,7 @@ func addr(held ...string) route.Addr {
 }
 
 func TestAddrRefusesAMissingAddress(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		held []string
 		want string
@@ -92,6 +96,7 @@ func TestAddrRefusesAMissingAddress(t *testing.T) {
 }
 
 func TestAddrPassesTheWantedAddress(t *testing.T) {
+	t.Parallel()
 	a := addr("10.0.0.1/8", "172.17.0.1/16")
 	if changes, err := a.Plan(t.Context()); err != nil || changes != nil {
 		t.Errorf("Plan = %v, %v; want none", changes, err)

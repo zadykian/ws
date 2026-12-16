@@ -42,6 +42,7 @@ func (s statFails) Stat(path string) (effect.Info, error) {
 }
 
 func TestWhenWirelessHoldsWhereALinkIsWireless(t *testing.T) {
+	t.Parallel()
 	m := sysfsNet([]string{"enp5s0", "lo"}, "wlp4s0")
 	if got, _ := planGated(t, m, `{ wireless = "yes" }`); got == nil {
 		t.Error("wlp4s0 is wireless: plan = none, want the file")
@@ -53,6 +54,7 @@ func TestWhenWirelessHoldsWhereALinkIsWireless(t *testing.T) {
 }
 
 func TestWhenWirelessIsOffWithNoWirelessLink(t *testing.T) {
+	t.Parallel()
 	for name, m := range map[string]*effecttest.Machine{
 		"wired links alone": sysfsNet([]string{"enp5s0", "lo"}),
 		"no sysfs":          effecttest.NewMachine(),
@@ -68,6 +70,7 @@ func TestWhenWirelessIsOffWithNoWirelessLink(t *testing.T) {
 }
 
 func TestWhenWirelessRefusesAnotherWant(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for _, want := range []string{"no", "wlan0", "!no"} {
 		_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": gatedFile(`{ wireless = "` + want + `" }`), "r/a": "x"}))
@@ -79,6 +82,7 @@ func TestWhenWirelessRefusesAnotherWant(t *testing.T) {
 
 // Linux's stat below bonding_masters fails with ENOTDIR, which names no link, not a fault.
 func TestWirelessLinksListsTheWirelessOnesAlone(t *testing.T) {
+	t.Parallel()
 	m := sysfsNet([]string{"enp5s0", "lo"}, "wlx0a", "wlp4s0")
 	notDir := statFails{m, map[string]error{netDevices + "/bonding_masters/wireless": syscall.ENOTDIR}}
 	links, err := WirelessLinks(notDir)
@@ -88,6 +92,7 @@ func TestWirelessLinksListsTheWirelessOnesAlone(t *testing.T) {
 }
 
 func TestWirelessLinksFailsOnAnotherError(t *testing.T) {
+	t.Parallel()
 	m := statFails{sysfsNet([]string{"enp5s0"}), map[string]error{netDevices + "/enp5s0/wireless": syscall.EACCES}}
 	if links, err := WirelessLinks(m); err == nil || !strings.Contains(err.Error(), "enp5s0/wireless") {
 		t.Errorf("links = %q, err = %v; want the stat's error", links, err)

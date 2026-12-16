@@ -36,6 +36,7 @@ func inSlot(name string, last int, s slot.Slot) values.Guest {
 // The slot address reaches the bridge's subnet on every port, as Caddy dials a guest's server from
 // it. The rule names no guest, so a fork takes it too, and it stands with no guest.
 func TestTheSlotAddressReachesEveryPortOfTheBridgesSubnet(t *testing.T) {
+	t.Parallel()
 	body := ingressBody(t, values.Incus{BridgeAddress: "10.100.0.1/24", Slot: 2})
 	want := "    - action: allow\n      description: " + slotDescription + "\n      destination: 10.100.0.0/24\n" +
 		"      source: 10.99.2.1\n      state: enabled\n"
@@ -47,6 +48,7 @@ func TestTheSlotAddressReachesEveryPortOfTheBridgesSubnet(t *testing.T) {
 // A guest in the host's slot takes the tailnet's allow to both its addresses, and the host's allow
 // to its ssh.
 func TestAGuestInTheHostsSlotIsReachedByTheTailnetAndTheHostsSSH(t *testing.T) {
+	t.Parallel()
 	body := ingressBody(t, values.Incus{BridgeAddress: "10.100.0.1/24", Guests: []values.Guest{inSlot("lab", 10, 2)}})
 	for _, want := range []string{"source: 100.64.0.0/10", "source: 10.100.0.1\n", "destination: 10.100.0.10,10.99.2.10\n", "protocol: tcp", "destination_port: \"22\""} {
 		if !strings.Contains(body, want) {
@@ -60,6 +62,7 @@ func TestAGuestInTheHostsSlotIsReachedByTheTailnetAndTheHostsSSH(t *testing.T) {
 
 // The tailnet's range is the one source but the host's two addresses: no allow names a peer's.
 func TestTheIngressACLNamesNoPeer(t *testing.T) {
+	t.Parallel()
 	body := ingressBody(t, values.Incus{BridgeAddress: "10.100.0.1/24", Guests: []values.Guest{inSlot("lab", 10, 2), inSlot("other", 11, 2)}})
 	if n := strings.Count(body, "action: allow"); n != 5 {
 		t.Errorf("the ACL has %d allows, want 2 a guest and the slot address's:\n%s", n, body)

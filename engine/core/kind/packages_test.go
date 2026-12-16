@@ -22,6 +22,7 @@ func loadPackages(t *testing.T, m *effecttest.Machine, tmpl string) []Unit {
 }
 
 func TestPackagesInstallsTheNamesOfItsTemplate(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Packages = effecttest.Packages{"aa": {Version: "1", Status: "ii"}}
 	m.Results[aptUpdate] = effecttest.Result{}
@@ -39,6 +40,7 @@ func TestPackagesInstallsTheNamesOfItsTemplate(t *testing.T) {
 }
 
 func TestPackagesFollowAnInstalledVersion(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Packages = effecttest.Packages{"linux-image-generic": {Version: "7.0.0-10.10", Status: "ii"}}
 	units := loadPackages(t, m, `{{with installed_version "linux-image-generic"}}m-generic={{.}}{{end}}
@@ -54,6 +56,7 @@ func TestPackagesFollowAnInstalledVersion(t *testing.T) {
 }
 
 func TestPackagesRefusesABadName(t *testing.T) {
+	t.Parallel()
 	for _, bad := range []string{"-o x", "a/b", "A", "a=", "a=1 2;b", "foo-", "foo=1-"} {
 		m := effecttest.NewMachine()
 		m.Packages = effecttest.Packages{}
@@ -65,6 +68,7 @@ func TestPackagesRefusesABadName(t *testing.T) {
 }
 
 func TestPackagesNamingNoneIsInSync(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	units := loadPackages(t, m, "{{if false}}aa{{end}}\n")
 	if got := headlines(t, units[0].Step); got != nil || len(m.Calls) != 0 {
@@ -73,6 +77,7 @@ func TestPackagesNamingNoneIsInSync(t *testing.T) {
 }
 
 func TestPackagesRefusesFieldsNoPlanTakes(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for spec, want := range map[string]string{
 		"[packages.a]\n":                      "packages take a template",
@@ -88,6 +93,7 @@ func TestPackagesRefusesFieldsNoPlanTakes(t *testing.T) {
 const simulatedUnit = packagesUnit + "simulate = true\n"
 
 func TestPackagesSimulateChecksEachName(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["apt-get install -s a1 b2"] = effecttest.Result{}
 	units := loadOne(t, Env{M: m, Out: &effecttest.Out{}}, simulatedUnit, map[string]string{"a.tmpl": "a1\nb2\n"})
@@ -100,6 +106,7 @@ func TestPackagesSimulateChecksEachName(t *testing.T) {
 }
 
 func TestPackagesSimulateFailsOnAMissingName(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["apt-get install -s a1"] = effecttest.Result{Err: errors.New("E: Unable to locate package a1")}
 	units := loadOne(t, Env{M: m, Out: &effecttest.Out{}}, simulatedUnit, map[string]string{"a.tmpl": "a1\n"})
@@ -109,6 +116,7 @@ func TestPackagesSimulateFailsOnAMissingName(t *testing.T) {
 }
 
 func TestPackagesSimulateRefusesABadName(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	units := loadOne(t, Env{M: m, Out: &effecttest.Out{}}, simulatedUnit, map[string]string{"a.tmpl": "a1 -o x\n"})
 	if _, err := units[0].Step.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "no package's name") || len(m.Calls) != 0 {

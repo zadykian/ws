@@ -40,6 +40,7 @@ func runSides(e cli.Env, sides []cli.UnitSide, args ...string) (status int, stdo
 }
 
 func TestUnitFillsASpecWithTheSidesValues(t *testing.T) {
+	t.Parallel()
 	specs := map[string]string{"r/units.toml.tmpl": "[file.a]\npath = \"/etc/{{ .Side }}\"\nsource = \"a\"\n", "r/a": "1\n"}
 	for _, side := range []string{"guest", "host"} {
 		e, sides := twoSides(t, side, specs)
@@ -50,6 +51,7 @@ func TestUnitFillsASpecWithTheSidesValues(t *testing.T) {
 }
 
 func TestUnitInNoRunDirectoryNamesThem(t *testing.T) {
+	t.Parallel()
 	e, sides := twoSides(t, "", map[string]string{"r/units.toml.tmpl": fileUnit("a", "/etc/a", ""), "r/a": "1\n"})
 	dirs := sides[0].RunDir + " or " + sides[1].RunDir
 	if status, _, stderr := runSides(e, sides, "list"); status != 1 || !strings.Contains(stderr, "no side's run directory: run mise in "+dirs) {
@@ -58,6 +60,7 @@ func TestUnitInNoRunDirectoryNamesThem(t *testing.T) {
 }
 
 func TestUnitReadWholePlanInNoRunDirectoryFailsEachUnit(t *testing.T) {
+	t.Parallel()
 	e, sides := twoSides(t, "", map[string]string{"r/units.toml.tmpl": fileUnit("a", "/etc/a", ""), "r/a": "1\n"})
 	dirs := sides[0].RunDir + " or " + sides[1].RunDir
 	want := "file/a\tfails: mise runs in " + e.Pwd + ", which is no side's run directory: run mise in " + dirs + "\n"

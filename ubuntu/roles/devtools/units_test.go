@@ -66,6 +66,7 @@ func readMise(t *testing.T, name string) miseConfig {
 
 // Each source pins its key by one or more fingerprints, each in the form that mise's apt reads.
 func TestDevtoolsSourcesPinTheirKeys(t *testing.T) {
+	t.Parallel()
 	want := map[string]source{
 		"charm": {URIs: "https://repo.charm.sh/apt/", Suites: "*", Components: "*",
 			Key: "https://repo.charm.sh/apt/gpg.key"},
@@ -97,6 +98,7 @@ func TestDevtoolsSourcesPinTheirKeys(t *testing.T) {
 
 // The unattended-upgrades pattern names the origin, the suite and the host of gh's source.
 func TestGHUpgradesAllowTheRepository(t *testing.T) {
+	t.Parallel()
 	gh := readConfig(t).Bootstrap.Apt.Sources["github-cli"]
 	u, err := url.Parse(gh.URIs)
 	if err != nil {
@@ -113,6 +115,7 @@ func TestGHUpgradesAllowTheRepository(t *testing.T) {
 }
 
 func TestDevtoolsPackagesAreTodays(t *testing.T) {
+	t.Parallel()
 	want := []string{"apt:gh", "apt:glow", "apt:libicu78",
 		"apt:libasound2t64", "apt:libatk-bridge2.0-0t64", "apt:libatk1.0-0t64", "apt:libcairo2",
 		"apt:libcups2t64", "apt:libgbm1", "apt:libnspr4", "apt:libnss3", "apt:libpango-1.0-0",

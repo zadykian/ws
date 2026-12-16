@@ -30,6 +30,7 @@ func verifyEnv(t *testing.T, specs string) (status int, stdout, stderr, runDir s
 }
 
 func TestVerifyPassesWithEveryUnit(t *testing.T) {
+	t.Parallel()
 	status, stdout, stderr, _ := verifyEnv(t, fileUnit("a", "/etc/a", "")+fileUnit("b", "/etc/b", ""))
 	if status != 0 || stdout != "ws units: none missing\n" || stderr != "" {
 		t.Errorf("status = %d, stdout = %q, stderr = %q", status, stdout, stderr)
@@ -37,6 +38,7 @@ func TestVerifyPassesWithEveryUnit(t *testing.T) {
 }
 
 func TestVerifyNamesAMissingUnit(t *testing.T) {
+	t.Parallel()
 	status, stdout, stderr, runDir := verifyEnv(t, fileUnit("a", "/etc/a", "")+fileUnit("c", "/etc/c", ""))
 	if status != 1 || stdout != "" || !strings.Contains(stderr, "mise's plan lacks ws:file/c:") ||
 		!strings.Contains(stderr, "or run mise in "+runDir) {
@@ -45,6 +47,7 @@ func TestVerifyNamesAMissingUnit(t *testing.T) {
 }
 
 func TestVerifyFailsWithoutTheWsManager(t *testing.T) {
+	t.Parallel()
 	for name, out := range map[string]string{
 		"no plugin":  "{}\n",
 		"not loaded": `{"ws": {"available": false, "packages": [{"package": "file/a"}]}}`,
@@ -60,6 +63,7 @@ func TestVerifyFailsWithoutTheWsManager(t *testing.T) {
 }
 
 func TestVerifyFailsWithoutMise(t *testing.T) {
+	t.Parallel()
 	e, m := unitEnv(t, nil)
 	m.Results[miseStatus] = effecttest.Result{Err: fmt.Errorf("[mise]: %w", exec.ErrNotFound)}
 	if status, _, stderr := runUnit(e, "verify"); status != 1 || !strings.Contains(stderr, "mise is not on PATH") {
@@ -68,6 +72,7 @@ func TestVerifyFailsWithoutMise(t *testing.T) {
 }
 
 func TestVerifyFailsWhereEnvFindsNoMise(t *testing.T) {
+	t.Parallel()
 	e, m := unitEnv(t, nil)
 	m.Results[miseStatus] = effecttest.Result{Err: exit127(t)}
 	if status, _, stderr := runUnit(e, "verify"); status != 1 || !strings.Contains(stderr, "mise is not on PATH") {
@@ -86,6 +91,7 @@ func exit127(t *testing.T) error {
 }
 
 func TestVerifyFailsWhereMiseFails(t *testing.T) {
+	t.Parallel()
 	e, m := unitEnv(t, nil)
 	m.Results[miseStatus] = effecttest.Result{Err: errors.New("exit status 1")}
 	if status, _, stderr := runUnit(e, "verify"); status != 1 || !strings.Contains(stderr, "reading mise's packages") {

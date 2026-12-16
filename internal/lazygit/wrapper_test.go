@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
 // The title's escapes: the stack's push and pop, and OSC 2.
@@ -70,9 +72,7 @@ func run(t *testing.T, w wrapped) (out string, code int) {
 	t.Helper()
 	bin := t.TempDir()
 	write := func(path, body string) {
-		if err := os.WriteFile(path, []byte("#!/bin/sh\n"+body), 0o755); err != nil { //nolint:gosec // a test's stub runs
-			t.Fatal(err)
-		}
+		effecttest.WriteProgram(t, path, "#!/bin/sh\n"+body)
 	}
 	stub := filepath.Join(bin, "lazygit")
 	write(stub, w.lazygit+"\necho \"lazygit $*\"\nexit 3\n")
@@ -123,6 +123,7 @@ func watchers(t *testing.T) []string {
 }
 
 func TestTheWrapperPassesAPipeThrough(t *testing.T) {
+	t.Parallel()
 	out, code := run(t, wrapped{dir: t.TempDir()})
 	if out != "lazygit a b c\n" || code != 3 {
 		t.Errorf("out %q, exit %d", out, code)
@@ -130,6 +131,7 @@ func TestTheWrapperPassesAPipeThrough(t *testing.T) {
 }
 
 func TestTheWrapperNamesTheRepositoryAndBranch(t *testing.T) {
+	t.Parallel()
 	dir := repository(t, filepath.Join(t.TempDir(), "ws"))
 	out, code := run(t, wrapped{dir: dir, terminal: true})
 	if want := push + osc("ws: main") + "lazygit a b c\n" + pop; out != want {
@@ -141,6 +143,7 @@ func TestTheWrapperNamesTheRepositoryAndBranch(t *testing.T) {
 }
 
 func TestTheWrapperFollowsACheckout(t *testing.T) {
+	t.Parallel()
 	for _, system := range watchers(t) {
 		dir := repository(t, filepath.Join(t.TempDir(), "ws"))
 		gitIn(t, dir, "branch", "feat/x")
@@ -152,6 +155,7 @@ func TestTheWrapperFollowsACheckout(t *testing.T) {
 }
 
 func TestTheWrapperFollowsAnotherRepository(t *testing.T) {
+	t.Parallel()
 	for _, system := range watchers(t) {
 		root := t.TempDir()
 		dir := repository(t, filepath.Join(root, "ws"))
@@ -166,12 +170,11 @@ func TestTheWrapperFollowsAnotherRepository(t *testing.T) {
 // A lazygit of another user's is refused before it runs, so that root runs no file of the user's
 // on the Mac. A test as root gives its program to nobody, and another test takes one of root's.
 func TestTheWrapperRefusesAnotherUsersLazygit(t *testing.T) {
+	t.Parallel()
 	program := "/bin/sh"
 	if os.Geteuid() == 0 {
 		program = filepath.Join(t.TempDir(), "lazygit")
-		if err := os.WriteFile(program, []byte("#!/bin/sh\necho ran\n"), 0o755); err != nil { //nolint:gosec // a test's stub
-			t.Fatal(err)
-		}
+		effecttest.WriteProgram(t, program, "#!/bin/sh\necho ran\n")
 		if err := os.Chown(program, 65534, 65534); err != nil {
 			t.Fatal(err)
 		}
@@ -183,6 +186,7 @@ func TestTheWrapperRefusesAnotherUsersLazygit(t *testing.T) {
 }
 
 func TestTheWrapperNamesALinkedWorktreeByItsMainTree(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	dir := repository(t, filepath.Join(root, "ws"))
 	tree := filepath.Join(root, "ws", ".claude", "worktrees", "fix")
@@ -194,6 +198,7 @@ func TestTheWrapperNamesALinkedWorktreeByItsMainTree(t *testing.T) {
 }
 
 func TestTheWrapperNamesADetachedHeadByItsHash(t *testing.T) {
+	t.Parallel()
 	dir := repository(t, filepath.Join(t.TempDir(), "ws"))
 	gitIn(t, dir, "switch", "-q", "--detach")
 	out, _ := run(t, wrapped{dir: dir, terminal: true})
@@ -203,6 +208,7 @@ func TestTheWrapperNamesADetachedHeadByItsHash(t *testing.T) {
 }
 
 func TestTheWrapperSetsNoTitleOutsideARepository(t *testing.T) {
+	t.Parallel()
 	out, code := run(t, wrapped{dir: t.TempDir(), terminal: true})
 	if out != push+"lazygit a b c\n"+pop || code != 3 {
 		t.Errorf("out %q, exit %d", out, code)
@@ -210,6 +216,7 @@ func TestTheWrapperSetsNoTitleOutsideARepository(t *testing.T) {
 }
 
 func TestTheWrapperDropsControlCharacters(t *testing.T) {
+	t.Parallel()
 	dir := repository(t, filepath.Join(t.TempDir(), "w\033]0;x\007s"))
 	out, _ := run(t, wrapped{dir: dir, terminal: true})
 	if want := push + osc("w]0;xs: main") + "lazygit a b c\n" + pop; out != want {

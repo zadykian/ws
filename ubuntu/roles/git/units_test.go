@@ -16,6 +16,7 @@ import (
 )
 
 func TestGitUnits(t *testing.T) {
+	t.Parallel()
 	_, e := machine(t)
 	want := []string{"file/git-config", "file/git-include", "file/git-key-gone", "file/git-keygen", "file/git-signers",
 		"file/git-tokens-gone", "guard/git-check", "state/git-clones", "state/git-routes"}
@@ -27,6 +28,7 @@ func TestGitUnits(t *testing.T) {
 }
 
 func TestGitConfigIsTheStepsFile(t *testing.T) {
+	t.Parallel()
 	m, e := machine(t)
 	if err := write(t, e, units(t, e, "file/git-config")); err != nil {
 		t.Fatal(err)
@@ -42,6 +44,7 @@ func TestGitConfigIsTheStepsFile(t *testing.T) {
 }
 
 func TestGitConfigOfRootIsGitcfgsSettings(t *testing.T) {
+	t.Parallel()
 	m, e := machine(t)
 	if err := write(t, e, units(t, e, "file/git-config")); err != nil {
 		t.Fatal(err)
@@ -69,6 +72,7 @@ func TestGitConfigOfRootIsGitcfgsSettings(t *testing.T) {
 // The reviewer guest's commits name the reviewer App's bot as author; the rest of its file is
 // every guest's.
 func TestGitConfigOfTheReviewerGuestNamesItsBot(t *testing.T) {
+	t.Parallel()
 	m, e := machine(t)
 	v, err := values.Parse([]byte("WS_REVIEW: {}\n"))
 	if err != nil {
@@ -94,6 +98,7 @@ func TestGitConfigOfTheReviewerGuestNamesItsBot(t *testing.T) {
 }
 
 func TestGitIncludeGoesOnTopOnce(t *testing.T) {
+	t.Parallel()
 	m, e := machine(t)
 	const rc = "/root/.gitconfig"
 	m.Files[rc], m.Owners[rc] = []byte("[core]\n\teditor = vi\n"), [2]int{}
@@ -117,6 +122,7 @@ func TestGitIncludeGoesOnTopOnce(t *testing.T) {
 }
 
 func TestGitIncludeRefusedLeavesTheFile(t *testing.T) {
+	t.Parallel()
 	m, e := machine(t)
 	const rc = "/root/.gitconfig"
 	text := "[user]\n\tname = me\n" + include
@@ -134,6 +140,7 @@ func TestGitIncludeRefusedLeavesTheFile(t *testing.T) {
 // A failed check stops the include, the routes and the clones, but not the signing's units, which
 // run before it.
 func TestGitCheckStopsAllButSigning(t *testing.T) {
+	t.Parallel()
 	m, e := machine(t)
 	m.Results[check] = effecttest.Result{Out: []byte("a clone holds a token\n"), Err: errors.New("exit status 1")}
 	m.Results[included] = effecttest.Result{Err: exits(t, 1, "")}
@@ -167,6 +174,7 @@ func TestGitCheckStopsAllButSigning(t *testing.T) {
 // The host's agent holds the key, so a guest's own key goes, and the .pub, which the host
 // pushed, stays.
 func TestGitKeyGoneRemovesTheGuestsOwnKey(t *testing.T) {
+	t.Parallel()
 	m, e := machine(t)
 	m.Dirs["/root/.ssh"], m.Owners["/root/.ssh"] = 0o700, [2]int{}
 	m.Files["/root/.ssh/ws-sign"], m.Owners["/root/.ssh/ws-sign"] = []byte("key"), [2]int{}
@@ -188,6 +196,7 @@ func TestGitKeyGoneRemovesTheGuestsOwnKey(t *testing.T) {
 // The tokens' file that a guest's task wrote goes, and one there by hand stops the run, which keeps
 // it and names its path, none of its text.
 func TestGitTokensGoneRemovesTheTasksFile(t *testing.T) {
+	t.Parallel()
 	const tokens = "/etc/ws/git-tokens.toml" //nolint:gosec // G101: a file's path, no credential
 	m, e := machine(t)
 	m.Files[tokens] = []byte(file.Header("#") + "\n[\"https://git.example.invalid\"]\ntoken = \"dummy-a\"\n")
@@ -212,6 +221,7 @@ func TestGitTokensGoneRemovesTheTasksFile(t *testing.T) {
 
 // git signs through the script, which names the guest's socket of the host's agent.
 func TestGitKeygenGivesSshKeygenTheHostsAgent(t *testing.T) {
+	t.Parallel()
 	m, e := machine(t)
 	if err := write(t, e, units(t, e, "file/git-keygen")); err != nil {
 		t.Fatal(err)
@@ -228,6 +238,7 @@ func TestGitKeygenGivesSshKeygenTheHostsAgent(t *testing.T) {
 }
 
 func TestGitSignersTrustTheKey(t *testing.T) {
+	t.Parallel()
 	m, e := machine(t)
 	const p = "/etc/ws/allowed_signers"
 	if err := apply(t, units(t, e, "file/git-signers")[0]); err != nil {
@@ -251,6 +262,7 @@ func TestGitSignersTrustTheKey(t *testing.T) {
 }
 
 func TestGitRoutesAndClonesRunAsRoot(t *testing.T) {
+	t.Parallel()
 	m, e := machine(t)
 	for _, name := range []string{"routes", "clones"} {
 		line := "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin " + self +

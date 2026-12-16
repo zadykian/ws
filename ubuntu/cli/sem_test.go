@@ -34,6 +34,7 @@ func semService(t *testing.T, asked chan<- wire.SemRunRequest) string {
 // sem run holds NAME's slot while CMD, the words after the dash, runs here with TERM, and exits
 // with CMD's code.
 func TestSemRunTakesTheCommandAfterTheDash(t *testing.T) {
+	t.Parallel()
 	asked := make(chan wire.SemRunRequest, 1)
 	sock := semService(t, asked)
 	e := clitest.WithEnv(clitest.Env(), map[string]string{"TERM": "xterm-256color"})
@@ -55,7 +56,7 @@ func TestSemRunTakesTheCommandAfterTheDash(t *testing.T) {
 
 // Once CMD runs, a terminal's HUP, INT and QUIT reach it as they reach ws. So ws leaves CMD to
 // stop on its own, and TERM alone ends CMD by ws.
-func TestSemRunLeavesTheTerminalsSignalsToTheCommand(t *testing.T) {
+func TestSemRunLeavesTheTerminalsSignalsToTheCommand(t *testing.T) { //nolint:paralleltest // it sends a signal to its own process
 	sock := semService(t, make(chan wire.SemRunRequest, 1))
 	e := clitest.Env()
 	var cut error
@@ -83,6 +84,7 @@ func TestSemRunLeavesTheTerminalsSignalsToTheCommand(t *testing.T) {
 
 // NAME and a CMD after the dash are both needed: CMD's flags would else be ws's.
 func TestSemRunWithoutACommandIsAUsageError(t *testing.T) {
+	t.Parallel()
 	e := clitest.Env()
 	for _, args := range [][]string{{"itest"}, {"itest", "--"}, {"itest", "make"}, {"--", "make"}, {"itest", "x", "--", "make"}} {
 		status, _, errs := clitest.Run(e, []*cobra.Command{newSemCmd(e, "/nonexistent/s.sock")}, "", append([]string{"sem", "run"}, args...)...)
@@ -94,6 +96,7 @@ func TestSemRunWithoutACommandIsAUsageError(t *testing.T) {
 
 // A name that WS_FORKS_SEMAPHORES lacks exits 70, and CMD never runs.
 func TestSemRunUnknownExitsWithTheFailsCode(t *testing.T) {
+	t.Parallel()
 	sock := forkServer(t, wire.TypeFail, wire.Fail{Code: "sem-unknown", Message: `WS_FORKS_SEMAPHORES names no semaphore "itset"`, Exit: 70})
 	e := clitest.Env()
 	status, _, errs := clitest.Run(e, []*cobra.Command{newSemCmd(e, sock)}, "", "sem", "run", "itset", "--", "make")
@@ -103,6 +106,7 @@ func TestSemRunUnknownExitsWithTheFailsCode(t *testing.T) {
 }
 
 func TestSemListPrintsTheService(t *testing.T) {
+	t.Parallel()
 	sock := forkServer(t, wire.TypeReply, reply(t, wire.SemListReply{Semaphores: []wire.Semaphore{{Name: "itest", Count: 2}}}))
 	e := clitest.Env()
 	status, out, _ := clitest.Run(e, []*cobra.Command{newSemCmd(e, sock)}, "", "sem", "list")

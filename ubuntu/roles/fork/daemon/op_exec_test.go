@@ -77,6 +77,7 @@ func exitOf(t *testing.T, frames []wire.Frame) int {
 }
 
 func TestExecArgv(t *testing.T) {
+	t.Parallel()
 	scope := "-- systemd-run --scope --quiet --collect --expand-environment=no --unit=ws-run-0 --"
 	for _, c := range []struct {
 		args wire.ExecRequest
@@ -97,6 +98,7 @@ func TestExecArgv(t *testing.T) {
 // apart, and its exit code is the reply's. The directory goes to the fork's record before the
 // command.
 func TestExecRelaysStdinAndInEnd(t *testing.T) {
+	t.Parallel()
 	h, s := execHost(t, 8, func(_ context.Context, _ []string, spec effect.StreamSpec) (int, error) {
 		in, _ := io.ReadAll(spec.Stdin)
 		_, _ = io.WriteString(spec.Stdout, "got "+string(in))
@@ -119,6 +121,7 @@ func TestExecRelaysStdinAndInEnd(t *testing.T) {
 
 // A stopped fork starts before the command, and Started follows its boot.
 func TestExecStartsAStoppedFork(t *testing.T) {
+	t.Parallel()
 	h, _ := execHost(t, 8, func(_ context.Context, _ []string, spec effect.StreamSpec) (int, error) {
 		_, _ = io.WriteString(spec.Stdout, "o")
 		return 0, nil
@@ -137,6 +140,7 @@ func TestExecStartsAStoppedFork(t *testing.T) {
 // A start past WS_FORKS running is refused before incus start, and a fork whose command never ran
 // stays, whatever the removal asked.
 func TestExecRefusesAStartPastRunning(t *testing.T) {
+	t.Parallel()
 	h, _ := execHost(t, 3, nil)
 	f := failOf(t, execCall(t, h.sock("a"), wire.ExecRequest{Name: "a-2", Remove: true}))
 	if f.Code != "running" || f.Exit != wire.ExitTempFail || called(h.m.Calls, "run incus start") >= 0 || called(h.m.Calls, "run incus delete") >= 0 {
@@ -146,6 +150,7 @@ func TestExecRefusesAStartPastRunning(t *testing.T) {
 
 // A client that closes ends the command, and its exec counts open no more.
 func TestExecEndsWhenTheClientCloses(t *testing.T) {
+	t.Parallel()
 	ended := make(chan struct{})
 	h, s := execHost(t, 8, func(ctx context.Context, _ []string, _ effect.StreamSpec) (int, error) {
 		<-ctx.Done()
@@ -175,6 +180,7 @@ func TestExecEndsWhenTheClientCloses(t *testing.T) {
 // With Remove, the fork goes once its command ends, and the exit code stays the command's. A fork
 // that holds forks stays, and the client hears why.
 func TestExecWithRemoveRemovesAfterTheExit(t *testing.T) {
+	t.Parallel()
 	h, _ := execHost(t, 8, func(context.Context, []string, effect.StreamSpec) (int, error) { return 3, nil })
 	h.svc.Parts = nil
 	h.m.Results["incus stop a-1-1"] = effecttest.Result{}
@@ -192,6 +198,7 @@ func TestExecWithRemoveRemovesAfterTheExit(t *testing.T) {
 
 // A request that incus exec would not take whole is refused before any start.
 func TestExecRefusesABadRequest(t *testing.T) {
+	t.Parallel()
 	for i, req := range []wire.ExecRequest{
 		{Name: "a-1", Dir: "src"},
 		{Name: "a-1", Term: "xterm\n"},
@@ -211,6 +218,7 @@ func TestExecRefusesABadRequest(t *testing.T) {
 // On a terminal the command has one stream out, its first size from the request, and each Size
 // frame as a resize.
 func TestExecSendsSizesToTheTerminal(t *testing.T) {
+	t.Parallel()
 	h, _ := execHost(t, 8, func(ctx context.Context, _ []string, spec effect.StreamSpec) (int, error) {
 		if spec.TTY == nil || spec.Stderr != nil || spec.TTY.Rows != 24 || spec.TTY.Cols != 80 {
 			return 1, nil

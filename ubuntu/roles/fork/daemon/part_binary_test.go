@@ -45,6 +45,7 @@ func started(t *testing.T, svc *Service) {
 
 // A fork whose ws differs from the host's, or lacks one, gets the host's.
 func TestBinaryPushedWhereTheSumDiffers(t *testing.T) {
+	t.Parallel()
 	for _, sum := range []effecttest.Result{{Out: []byte("bbb  /usr/local/bin/ws\n")}, {Err: effecttest.ExitError(3)}} {
 		svc, m, _ := binaryHost(t, sum)
 		started(t, svc)
@@ -56,6 +57,7 @@ func TestBinaryPushedWhereTheSumDiffers(t *testing.T) {
 
 // A fork whose ws is the host's gets no push.
 func TestBinaryLeftWhereItMatches(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := binaryHost(t, effecttest.Result{Out: []byte("aaa  /usr/local/bin/ws\n")})
 	started(t, svc)
 	if called(m.Calls, "run incus file push") >= 0 {
@@ -65,6 +67,7 @@ func TestBinaryLeftWhereItMatches(t *testing.T) {
 
 // The push goes beside the fork's ws and moves over it, so a command there never runs half a file.
 func TestBinaryPushGoesBesideThenMoves(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := binaryHost(t, effecttest.Result{Out: []byte("bbb  /usr/local/bin/ws\n")})
 	started(t, svc)
 	push, move := called(m.Calls, "run "+pushLine), called(m.Calls, "stream "+moveLine)
@@ -75,6 +78,7 @@ func TestBinaryPushGoesBesideThenMoves(t *testing.T) {
 
 // A failed push leaves the start whole, and the journal says why.
 func TestBinaryPushFailureOnlyLogs(t *testing.T) {
+	t.Parallel()
 	svc, m, logs := binaryHost(t, effecttest.Result{Out: []byte("bbb  /usr/local/bin/ws\n")})
 	m.Results[pushLine] = effecttest.Result{Err: effecttest.ExitError(1)}
 	started(t, svc)
@@ -85,6 +89,7 @@ func TestBinaryPushFailureOnlyLogs(t *testing.T) {
 
 // A reload pushes into the forks that run, and leaves a stopped one to its start.
 func TestReloadPushesIntoRunningForksAlone(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := binaryHost(t, effecttest.Result{Out: []byte("bbb  /usr/local/bin/ws\n")})
 	svc.reconcileParts(t.Context())
 	stopped := slices.ContainsFunc(m.Calls, func(c string) bool { return strings.Contains(c, "a-2") })
@@ -95,6 +100,7 @@ func TestReloadPushesIntoRunningForksAlone(t *testing.T) {
 
 // The part pushes the binary alone: no values file and no setup.
 func TestBinaryPushesNoValuesAndRunsNoSetup(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := binaryHost(t, effecttest.Result{Out: []byte("bbb  /usr/local/bin/ws\n")})
 	started(t, svc)
 	svc.reconcileParts(t.Context())
@@ -108,6 +114,7 @@ func TestBinaryPushesNoValuesAndRunsNoSetup(t *testing.T) {
 // The service reconciles the parts at each reload, but a check's. A start's reconcile is the
 // follower's, as its stream begins, which this host's machine plays none of.
 func TestStartAndReloadReconcileTheParts(t *testing.T) {
+	t.Parallel()
 	h := newHost(t, family(t), "a")
 	ran := make(chan struct{}, 4)
 	h.svc.Parts = []Part{{Name: "probe", Reconcile: func(context.Context, *Tree) error { ran <- struct{}{}; return nil }}}
@@ -135,6 +142,7 @@ func TestStartAndReloadReconcileTheParts(t *testing.T) {
 // A fork whose sum writes without end costs the service no more than the cap, as its programs are
 // the guest's.
 func TestBinarySumKeepsTheCap(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := binaryHost(t, effecttest.Result{})
 	kept := false
 	m.Streamers = map[string]effecttest.Streamer{forkSumLine: func(_ context.Context, spec effect.StreamSpec) (int, error) {
@@ -153,6 +161,7 @@ func TestBinarySumKeepsTheCap(t *testing.T) {
 
 // A fork whose sum hangs at a reload holds up no other fork's start.
 func TestOneForksPushHoldsUpNoOther(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := binaryHost(t, effecttest.Result{})
 	hung, release, reconciled := make(chan struct{}), make(chan struct{}), make(chan struct{})
 	t.Cleanup(func() { close(release); <-reconciled })
@@ -181,6 +190,7 @@ func TestOneForksPushHoldsUpNoOther(t *testing.T) {
 
 // A reload replies before its pushes end, so that a fork whose sum hangs holds up no reload.
 func TestReloadRepliesBeforeItsPushes(t *testing.T) {
+	t.Parallel()
 	h := newHost(t, family(t), "a")
 	h.svc.Parts = []Part{binaryPart(h.svc)}
 	h.m.Results[hostSumLine] = effecttest.Result{Out: []byte("aaa  /usr/local/bin/ws\n")}
@@ -215,6 +225,7 @@ func TestReloadRepliesBeforeItsPushes(t *testing.T) {
 
 // A stop waits for a reload's push into the fork, so that the push never lands in a stopped one.
 func TestStopWaitsForAReloadsPush(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := binaryHost(t, effecttest.Result{})
 	hung, release, reconciled := make(chan struct{}), make(chan struct{}), make(chan struct{})
 	m.Streamers = map[string]effecttest.Streamer{forkSumLine: func(_ context.Context, spec effect.StreamSpec) (int, error) {
@@ -254,6 +265,7 @@ func TestStopWaitsForAReloadsPush(t *testing.T) {
 // A delete's reconcile runs off the stream of events, so that a push that waits on a running
 // fork's lock holds up no later event. The deletes of a prune share two reconciles at most.
 func TestDeleteEventsWaitOnNoForksLock(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := binaryHost(t, effecttest.Result{Out: []byte("bbb  /usr/local/bin/ws\n")})
 	c := &counting{}
 	svc.Parts = append(svc.Parts, c.part())

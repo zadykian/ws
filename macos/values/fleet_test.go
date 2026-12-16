@@ -17,6 +17,7 @@ func fleetOf(files map[string]string) Fleet {
 }
 
 func TestFleetGivesEachServerItsRefusalAlone(t *testing.T) {
+	t.Parallel()
 	slot := Text("WS_SLOT", "1")
 	f := fleetOf(map[string]string{"ws": Text("WS_SLOT", "0"), "box": slot, "lab": slot, "bad": Text("WS_SLOT", "999")})
 	if got, want := strings.Join(f.Names(), " "), "bad box lab ws"; got != want {
@@ -42,6 +43,7 @@ func TestFleetGivesEachServerItsRefusalAlone(t *testing.T) {
 
 // TestFleetLeavesARefusedFileOutOfTheClashes: a bad file takes no slot from a good one.
 func TestFleetLeavesARefusedFileOutOfTheClashes(t *testing.T) {
+	t.Parallel()
 	f := fleetOf(map[string]string{"ws": Text("WS_SLOT", "1"), "lab": Text("WS_SLOT", "1", "WS_REMOTE_SSH_PORT", "0")})
 	if ws, _ := f.Server("ws"); ws.Err != nil {
 		t.Errorf("ws is refused: %v", ws.Err)
@@ -49,6 +51,7 @@ func TestFleetLeavesARefusedFileOutOfTheClashes(t *testing.T) {
 }
 
 func TestFleetRefusesEachRefusedServerInTheSiblingsWords(t *testing.T) {
+	t.Parallel()
 	f := fleetOf(map[string]string{"ws": Text("WS_SLOT", "999")})
 	err := f.Refused()
 	if want := "server ws: " + ServerPath(dirPath, "ws") + ", line 1: WS_SLOT=999"; err == nil ||
@@ -61,6 +64,7 @@ func TestFleetRefusesEachRefusedServerInTheSiblingsWords(t *testing.T) {
 }
 
 func TestFleetWithoutTakesTheServersClashesAway(t *testing.T) {
+	t.Parallel()
 	f := fleetOf(map[string]string{"ws": Text("WS_SLOT", "1"), "lab": Text("WS_SLOT", "1")})
 	if f.Refused() == nil {
 		t.Fatal("two servers at one slot are accepted")
@@ -74,6 +78,7 @@ func TestFleetWithoutTakesTheServersClashesAway(t *testing.T) {
 }
 
 func TestFleetLoadRefusesAServersBadFile(t *testing.T) {
+	t.Parallel()
 	m := machineWith("ws")
 	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22"))
 	c, err := ReadFleet(m, dirPath).Load("ws")
@@ -91,6 +96,7 @@ func TestFleetLoadRefusesAServersBadFile(t *testing.T) {
 }
 
 func TestFleetReadsNoServerBesideAMissingServersDir(t *testing.T) {
+	t.Parallel()
 	m := machineWith()
 	delete(m.Dirs, dirPath)
 	if f := ReadFleet(m, dirPath); len(f.Servers) != 0 || f.NamesErr != nil || errors.Join(f.Refused()) != nil {
@@ -101,6 +107,7 @@ func TestFleetReadsNoServerBesideAMissingServersDir(t *testing.T) {
 // Lines gives a refused file's values all the same: whole where its pairs alone are refused, and
 // the lines that pass where a line is refused.
 func TestFleetKeepsTheLinesOfARefusedFile(t *testing.T) {
+	t.Parallel()
 	m := machineWith("pair", "line", "yaml")
 	m.Files[ServerPath(dirPath, "pair")] = []byte(Text("WS_SLOT", "1", "WS_REMOTE", "a.test"))
 	m.Files[ServerPath(dirPath, "line")] = []byte(Text("WS_SLOT", "2", "WS_REMOTE_SSH_PORT", "x"))

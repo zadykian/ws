@@ -36,6 +36,7 @@ var filterWords = []string{"ufw", "firewall", "inet ws", "outbound.nft", "WS_SEC
 // holds its file alone. A unit of a spec that runs on the host alone may hold ufw: the host's roles
 // hold it, and the guest drops that unit as it loads.
 func TestGuestHoldsNoFilter(t *testing.T) {
+	t.Parallel()
 	var files []string
 	for _, name := range []string{"units.toml.tmpl", "mise.guest.toml"} {
 		found, err := filepath.Glob(filepath.Join(rolesDir, "*", name))

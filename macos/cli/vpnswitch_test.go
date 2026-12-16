@@ -14,6 +14,7 @@ const (
 )
 
 func TestVPNStatusWithNoProfileExitsOffAndAsksNoSudo(t *testing.T) {
+	t.Parallel()
 	p, mac := vpnFixture(t)
 	status, stdout, stderr := runWs(p, "macos", "vpn", "status")
 	if status != 5 || rooted(mac.Calls) || !strings.Contains(stdout, "no VPN profile of ws stands") ||
@@ -29,6 +30,7 @@ func TestVPNStatusWithNoProfileExitsOffAndAsksNoSudo(t *testing.T) {
 }
 
 func TestVPNStatusReadsTheServiceOfTheProfileThatStands(t *testing.T) {
+	t.Parallel()
 	p, mac := vpnFixture(t)
 	mac.Results["scutil --nc list"] = effecttest.Result{Out: []byte(vpnNoService + vpnService)}
 	mac.Results[vpnStatus] = effecttest.Result{Out: []byte("Connected\n")}
@@ -43,6 +45,7 @@ func TestVPNStatusReadsTheServiceOfTheProfileThatStands(t *testing.T) {
 }
 
 func TestVPNOffStopsTheServiceThatStands(t *testing.T) {
+	t.Parallel()
 	p, mac := vpnFixture(t)
 	mac.Results["scutil --nc list"] = effecttest.Result{Out: []byte(vpnNoService + vpnService)}
 	mac.Results[vpnStatus] = effecttest.Result{Out: []byte("Connected\n")}

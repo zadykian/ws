@@ -11,6 +11,7 @@ import (
 )
 
 func TestPackagesApply(t *testing.T) {
+	t.Parallel()
 	const update = "env DEBIAN_FRONTEND=noninteractive apt-get update"
 	const install = "env DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y " +
 		"--no-install-recommends python3-apt"

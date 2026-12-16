@@ -8,6 +8,7 @@ import (
 // A line of three dashes in the body is no start of a patch: the trailer stays in the last
 // paragraph, where the push check's %(trailers) reads it.
 func TestGitHookKeepsTheTrailerBelowALineOfDashes(t *testing.T) {
+	t.Parallel()
 	skipBelowHooks(t)
 	r := newGitRepo(t)
 	r.git("commit", "-q", "--allow-empty", "-m", "fix: a thing\n\nWhy it changes.\n\n---\n\nNotes below a rule.")

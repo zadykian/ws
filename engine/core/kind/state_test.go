@@ -30,6 +30,7 @@ func stateRefused(t *testing.T, e Env, fields, want string) {
 }
 
 func TestEveryStateFieldIsAState(t *testing.T) {
+	t.Parallel()
 	kind := reflect.TypeFor[state]()
 	for f := range reflect.TypeFor[stateSpec]().Fields() {
 		if f.Anonymous {
@@ -45,6 +46,7 @@ func TestEveryStateFieldIsAState(t *testing.T) {
 }
 
 func TestStateTakesExactlyOne(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	const keys = "exactly one of linger, purged, http, ufw, routes, addr, run, reboot, locale, timezone, swap"
 	stateRefused(t, e, "after = \"\"\n", keys+", and this one sets 0")
@@ -55,6 +57,7 @@ func TestStateTakesExactlyOne(t *testing.T) {
 }
 
 func TestStateLinger(t *testing.T) {
+	t.Parallel()
 	e, m, u, _ := testEnv()
 	withAccount(m)
 	units := loadState(t, e, "linger = \"u\"\n")
@@ -69,6 +72,7 @@ func TestStateLinger(t *testing.T) {
 }
 
 func TestStatePurged(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Packages = effecttest.Packages{"p": {Version: "1", Status: "ii"}}
 	units := loadState(t, e, "purged = \"p\"\n")
@@ -94,6 +98,7 @@ func answering(t *testing.T, busy int32) string {
 }
 
 func TestStateHTTPWaits(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	if got := headlines(t, loadState(t, e, "http = \""+answering(t, 0)+"\"\n")[0].Step); got != nil {
 		t.Errorf("plan of a URL that answers = %q, want none", got)
@@ -114,6 +119,7 @@ func TestStateHTTPWaits(t *testing.T) {
 }
 
 func TestStateUFWOwnsItsComment(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	// The rule from 10.0.0.0/8 carries the comment DNS, 444e53 in hex, and the one from any too.
 	m.Files[ufw.UserRules] = []byte("### tuple ### allow any 53 172.17.0.1 any 0.0.0.0/0 in_docker0 comment=444e53\n" +
@@ -135,6 +141,7 @@ func TestStateUFWOwnsItsComment(t *testing.T) {
 }
 
 func TestStateRoutesAndAddrRefuse(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Results["ip -j -4 route show table all"] = effecttest.Result{Out: []byte(`[{"dst":"10.1.5.0/24","dev":"tailscale0","table":"7"}]`)}
 	units := loadState(t, e, "routes = { pool = \"10.1.0.0/16\", net = \"172.17.0.1/16\", interface = \"docker0\", hint = \"Move it.\" }\n")
@@ -157,6 +164,7 @@ func TestStateRoutesAndAddrRefuse(t *testing.T) {
 const rootRun = "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS " + systemPath + " "
 
 func TestStateRunCreates(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Results[rootRun+"sh -c x"] = effecttest.Result{}
 	units := loadState(t, e, "run = { user = \"root\", command = [\"sh\", \"-c\", \"x\"], creates = [\"/root/.x\", \"/root/.y\"] }\n")
@@ -174,6 +182,7 @@ func TestStateRunCreates(t *testing.T) {
 }
 
 func TestStateRunCheck(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Results[rootRun+"ws x check"] = effecttest.Result{}
 	units := loadState(t, e, "run = { user = \"root\", command = [\"ws\", \"x\"], check = [\"ws\", \"x\", \"check\"] }\n")
@@ -188,6 +197,7 @@ func TestStateRunCheck(t *testing.T) {
 
 // systemctl is-enabled exits 1 on a masked unit, so a check with prints reads its output alone.
 func TestStateRunCheckPrints(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	const check = rootRun + "systemctl is-enabled a.service"
 	units := loadState(t, e, "run = { user = \"root\", command = [\"systemctl\", \"mask\", \"a.service\"], "+
@@ -205,6 +215,7 @@ func TestStateRunCheckPrints(t *testing.T) {
 }
 
 func TestStateRunPutsItsPathFirst(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	const first = "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS " +
 		"PATH=/root/.local/bin:/root/.t:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "
@@ -223,11 +234,13 @@ func TestStateRunPutsItsPathFirst(t *testing.T) {
 // A user other than root has no run on Linux, where ws's commands run as root alone. The Mac's
 // specs keep user (macos_test.go).
 func TestStateRunRefusesAnotherUserOnLinux(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	stateRefused(t, e, "run = { user = \"u\", command = [\"sh\"], creates = [\"/x\"] }\n", "ws runs a command as root alone on Linux")
 }
 
 func TestStateRunTakesCreatesOrCheck(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	stateRefused(t, e, "run = { user = \"root\", command = [\"sh\"] }\n", "exactly one of creates and check")
 	stateRefused(t, e, "run = { user = \"root\", command = [\"sh\"], creates = [\"/x\"], check = [\"true\"] }\n",
@@ -238,6 +251,7 @@ func TestStateRunTakesCreatesOrCheck(t *testing.T) {
 }
 
 func TestStateRunRefusesABadPath(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for _, p := range []string{"bin", "/a/../b", "/a:/b", "/a/"} {
 		stateRefused(t, e, "run = { user = \"root\", path = [\""+p+"\"], command = [\"sh\"], creates = [\"/x\"] }\n",

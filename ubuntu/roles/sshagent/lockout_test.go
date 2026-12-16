@@ -17,6 +17,7 @@ TPM2_PT_STARTUP_CLEAR:
 `
 
 func TestLockoutSetReadsTheFlagUnderPermanent(t *testing.T) {
+	t.Parallel()
 	for text, want := range map[string]bool{
 		getcap: true,
 		"TPM2_PT_PERMANENT:\n  lockoutAuthSet:            0\n": false,
@@ -28,6 +29,7 @@ func TestLockoutSetReadsTheFlagUnderPermanent(t *testing.T) {
 }
 
 func TestLockoutSetRefusesAnotherText(t *testing.T) {
+	t.Parallel()
 	for _, text := range []string{
 		"",
 		"TPM2_PT_STARTUP_CLEAR:\n  lockoutAuthSet:            1\n",

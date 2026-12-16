@@ -39,6 +39,7 @@ func runActive(t *testing.T, u effect.Units) (status int, stdout, stderr string)
 }
 
 func TestUnitActivePassesWhereEachRunningUnitIsActive(t *testing.T) {
+	t.Parallel()
 	u := &effecttest.Units{States: map[string]effect.UnitState{"a.service": {Active: true}, "b.timer": {Active: true}}}
 	status, stdout, stderr := runActive(t, u)
 	if status != 0 || stdout != "ws units: each running unit is active\n" || stderr != "" {
@@ -51,6 +52,7 @@ func TestUnitActivePassesWhereEachRunningUnitIsActive(t *testing.T) {
 
 // A timer counts as any unit, and a stopped service is no failure: its unit is not read.
 func TestUnitActiveNamesAnInactiveTimer(t *testing.T) {
+	t.Parallel()
 	u := &effecttest.Units{States: map[string]effect.UnitState{"a.service": {Active: true}}}
 	status, stdout, _ := runActive(t, u)
 	if status != 1 || stdout != "b.timer is not active\n" {
@@ -59,6 +61,7 @@ func TestUnitActiveNamesAnInactiveTimer(t *testing.T) {
 }
 
 func TestUnitActiveRefusesASideWithNoServiceManager(t *testing.T) {
+	t.Parallel()
 	status, _, stderr := runActive(t, nil)
 	if status != 1 || !strings.Contains(stderr, "no service manager") {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
@@ -67,6 +70,7 @@ func TestUnitActiveRefusesASideWithNoServiceManager(t *testing.T) {
 
 // With two sides, a run outside both run directories reads no unit, and names the two.
 func TestUnitActiveNeedsASidesRunDirectory(t *testing.T) {
+	t.Parallel()
 	e, _ := unitEnv(t, map[string]string{"r/units.toml.tmpl": activeSpecs})
 	values := func(context.Context, effect.Machine) (any, error) { return unitValues{User: "u"}, nil }
 	root := filepath.Dir(filepath.Dir(e.Getenv("WS_ROLES")))

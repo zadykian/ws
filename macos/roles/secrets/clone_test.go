@@ -44,6 +44,7 @@ func open(t *testing.T, m *effecttest.Machine) *secrets.Clone {
 }
 
 func TestOpenRefusesAMissingRepository(t *testing.T) {
+	t.Parallel()
 	m := cloneable()
 	m.Results[apiLine] = effecttest.Result{Err: errors.New("[gh api]: exit status 1: gh: Not Found (HTTP 404)")}
 	_, err := secrets.Open(context.Background(), m, repo)
@@ -56,6 +57,7 @@ func TestOpenRefusesAMissingRepository(t *testing.T) {
 }
 
 func TestOpenRefusesAPublicRepository(t *testing.T) {
+	t.Parallel()
 	m := cloneable()
 	m.Results[apiLine] = effecttest.Result{Out: []byte("false\n")}
 	_, err := secrets.Open(context.Background(), m, repo)
@@ -68,6 +70,7 @@ func TestOpenRefusesAPublicRepository(t *testing.T) {
 }
 
 func TestOpenRefusesACloneWithoutItsChecks(t *testing.T) {
+	t.Parallel()
 	m := cloneable()
 	delete(m.Files, checkFile)
 	_, err := secrets.Open(context.Background(), m, repo)
@@ -80,6 +83,7 @@ func TestOpenRefusesACloneWithoutItsChecks(t *testing.T) {
 }
 
 func TestOpenClonesMainByHTTPS(t *testing.T) {
+	t.Parallel()
 	m := cloneable()
 	c := open(t, m)
 	if c.Dir != cloneDir || c.Repo != repo {
@@ -93,6 +97,7 @@ func TestOpenClonesMainByHTTPS(t *testing.T) {
 }
 
 func TestFnoxRunsInTheCloneWithItsEnv(t *testing.T) {
+	t.Parallel()
 	m := cloneable()
 	c := open(t, m)
 	c.FnoxEnv = []string{"PATH=/usr/local/bin:/usr/bin:/bin", "FNOX_AGE_KEY_FILE=/h/.config/fnox/age.txt"}
@@ -109,6 +114,7 @@ func TestFnoxRunsInTheCloneWithItsEnv(t *testing.T) {
 }
 
 func TestFnoxPassRunsFnoxAsFnoxDoes(t *testing.T) {
+	t.Parallel()
 	m := cloneable()
 	c := open(t, m)
 	c.FnoxEnv = []string{"FNOX_AGE_KEY_FILE=/h/.config/fnox/age.txt"}

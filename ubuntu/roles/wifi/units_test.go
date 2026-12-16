@@ -40,12 +40,14 @@ func load(t *testing.T, wireless bool) (*effecttest.Machine, []kind.Unit) {
 }
 
 func TestIwComesFirstThenTheRuleThenTheLinks(t *testing.T) {
+	t.Parallel()
 	if _, us := load(t, true); !slices.Equal(kind.Names(us), units) {
 		t.Errorf("order = %q, want %q", kind.Names(us), units)
 	}
 }
 
 func TestAWirelessHostTakesIwTheRuleAndPowerSaveOff(t *testing.T) {
+	t.Parallel()
 	m, us := load(t, true)
 	m.Packages = effecttest.Packages{}
 	if got := rolestest.Changes(t, rolestest.Unit(t, us, "packages/wifi")); len(got) != 1 || !strings.Contains(got[0], "iw") {
@@ -66,6 +68,7 @@ func TestAWirelessHostTakesIwTheRuleAndPowerSaveOff(t *testing.T) {
 
 // A host with no wireless link, as a cloud VM, and a container each take none of the role.
 func TestEachUnitIsOffWithoutAWirelessLinkOrInAContainer(t *testing.T) {
+	t.Parallel()
 	for name, wireless := range map[string]bool{"no wireless link": false, "a container": true} {
 		m, us := load(t, wireless)
 		if name == "a container" {
@@ -84,6 +87,7 @@ func TestEachUnitIsOffWithoutAWirelessLinkOrInAContainer(t *testing.T) {
 
 // The rule runs iw on each wireless link that the kernel adds, by its name after the rename.
 func TestTheRuleTurnsPowerSaveOffOnEachAddedWirelessLink(t *testing.T) {
+	t.Parallel()
 	text := string(rolestest.Specs(t, "wifi/files/ws-wifi.rules")["wifi/files/ws-wifi.rules"].Data)
 	want := `ACTION=="add", SUBSYSTEM=="net", ENV{DEVTYPE}=="wlan", RUN+="/usr/sbin/iw dev $name set power_save off"`
 	if lines := strings.Split(strings.TrimSpace(text), "\n"); lines[len(lines)-1] != want || !strings.HasPrefix(lines[0], "# Written by github.com/zadykian/ws") {

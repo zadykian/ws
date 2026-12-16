@@ -79,6 +79,7 @@ func write(t *testing.T, u kind.Unit) error {
 }
 
 func TestLazygitConfigIsRootsAndKeepsACopy(t *testing.T) {
+	t.Parallel()
 	m, u, config := configUnit(t)
 	m.Dirs[home+"/.config"], m.Owners[home+"/.config"] = 0o755, [2]int{}
 	m.Dirs[home+"/.config/lazygit"], m.Owners[home+"/.config/lazygit"] = 0o755, [2]int{}
@@ -104,6 +105,7 @@ func TestLazygitConfigIsRootsAndKeepsACopy(t *testing.T) {
 }
 
 func TestLazygitConfigMakesItsDirectory(t *testing.T) {
+	t.Parallel()
 	m, u, _ := configUnit(t)
 	if err := write(t, u); err != nil {
 		t.Fatal(err)
@@ -119,6 +121,7 @@ func TestLazygitConfigMakesItsDirectory(t *testing.T) {
 }
 
 func TestLazygitConfigRefusesALink(t *testing.T) {
+	t.Parallel()
 	m, u, _ := configUnit(t)
 	m.Links[home+"/.config"] = "/srv/target"
 	if err := write(t, u); err == nil || !strings.Contains(err.Error(), home+"/.config is a link to /srv/target") {
@@ -132,6 +135,7 @@ func TestLazygitConfigRefusesALink(t *testing.T) {
 // The wrapper is root's, at 0755, and names mise's lazygit at the role's pin, as delta's link does
 // mise's delta. A second plan of either changes nothing.
 func TestTheWrapperAndDeltaAreWrittenOnce(t *testing.T) {
+	t.Parallel()
 	m, us, _ := loadUnits(t)
 	for _, name := range []string{"file/lazygit-wrapper", "file/lazygit-delta"} {
 		if err := write(t, us[name]); err != nil {
@@ -155,6 +159,7 @@ func TestTheWrapperAndDeltaAreWrittenOnce(t *testing.T) {
 
 // A guest has no browser, so the config that its unit writes copies a link, as Values.OS gives.
 func TestTheGuestsConfigCopiesALink(t *testing.T) {
+	t.Parallel()
 	m, u, _ := configUnit(t)
 	if err := write(t, u); err != nil {
 		t.Fatal(err)

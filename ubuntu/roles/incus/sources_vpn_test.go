@@ -64,6 +64,7 @@ const floorGuard = `iifname "incusbr0" oifname != "ikeward0" ip daddr { 10.20.0.
 // What leaves by ikeward0 is the ACLs', ufw's and Docker's to decide, so ws_guest_out holds no
 // accept and no drop of it. With floors, the bridge reaches one by ikeward0 alone.
 func TestGuestOutLeavesTheVPNToTheACLsWithTheFloorGuardAlone(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, host string
 		want       []string
@@ -81,6 +82,7 @@ func TestGuestOutLeavesTheVPNToTheACLsWithTheFloorGuardAlone(t *testing.T) {
 
 // ws_guest_out holds no set: no guest's address decides what leaves by ikeward0.
 func TestGuestOutHoldsNoSet(t *testing.T) {
+	t.Parallel()
 	_, out, _ := strings.Cut(guestOutTable(t, vpnResolver+"WS_VPN_FLOORS: [10.20.0.0/16]\n", nil),
 		"table ip ws_guest_out {\n")
 	if strings.Contains(out, "set ") {
@@ -91,6 +93,7 @@ func TestGuestOutHoldsNoSet(t *testing.T) {
 // The table's last statement includes the fork service's file, so that a reload, in the same
 // transaction, keeps the running forks' elements. A boot that finds no file loads the table.
 func TestTableIncludesTheForksFile(t *testing.T) {
+	t.Parallel()
 	table := strings.TrimSpace(guestOutTable(t, "", nil))
 	last := table[strings.LastIndex(table, "\n")+1:]
 	glob, ok := strings.CutPrefix(last, "include ")

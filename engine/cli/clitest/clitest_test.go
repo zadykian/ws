@@ -5,6 +5,7 @@ import "testing"
 // TestWithEnvLooksUpTheMap holds a variable set empty apart from one unset, as ikeward's check
 // tells a run with the secrets from one without them.
 func TestWithEnvLooksUpTheMap(t *testing.T) {
+	t.Parallel()
 	if v, ok := Env().LookupEnv("A"); v != "" || ok {
 		t.Errorf("Env's lookup of A = %q, %v; want unset", v, ok)
 	}

@@ -33,6 +33,7 @@ type fixedPlan []resource.Change
 func (p fixedPlan) Plan(context.Context) ([]resource.Change, error) { return p, nil }
 
 func TestSettleCheckFailsOnAChange(t *testing.T) {
+	t.Parallel()
 	var done []string
 	rs := []resource.Resource{fixedPlan{noted{"a", &done}}, fixedPlan(nil), fixedPlan{noted{"b", &done}}}
 	err := cli.Settle(t.Context(), &effecttest.Out{}, rs, true)
@@ -45,6 +46,7 @@ func TestSettleCheckFailsOnAChange(t *testing.T) {
 }
 
 func TestSettleAppliesInOrder(t *testing.T) {
+	t.Parallel()
 	var done []string
 	out := &effecttest.Out{}
 	rs := []resource.Resource{fixedPlan{noted{"a", &done}, noted{"b", &done}}, fixedPlan{noted{"c", &done}}}
@@ -63,6 +65,7 @@ func runProcedure(rs []resource.Resource, args ...string) (status int, stdout, s
 }
 
 func TestProcedureCheckExitsOneOnAChange(t *testing.T) {
+	t.Parallel()
 	var done []string
 	status, stdout, stderr := runProcedure([]resource.Resource{fixedPlan{noted{"a", &done}}}, "--check")
 	if status != 1 || stdout != "" || done != nil {
@@ -75,6 +78,7 @@ func TestProcedureCheckExitsOneOnAChange(t *testing.T) {
 }
 
 func TestProcedureApplies(t *testing.T) {
+	t.Parallel()
 	var done []string
 	status, stdout, stderr := runProcedure([]resource.Resource{fixedPlan{noted{"a", &done}}})
 	if status != 0 || stdout != "" || !slices.Equal(done, []string{"a"}) {

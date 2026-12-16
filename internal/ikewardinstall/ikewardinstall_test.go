@@ -10,6 +10,7 @@ import (
 )
 
 func TestArgsNameTheFilesAndEachDomainAndFloor(t *testing.T) {
+	t.Parallel()
 	got := ikewardinstall.Args("/run/p/lab", "10.0.0.53", []string{"corp.example", "lab.example"},
 		[]string{"10.0.0.0/8", "172.16.0.0/12"})
 	want := []string{"install", "--p12", "/run/p/lab.p12", "--sswan", "/run/p/lab.sswan", "--dns", "10.0.0.53",
@@ -21,6 +22,7 @@ func TestArgsNameTheFilesAndEachDomainAndFloor(t *testing.T) {
 
 // base64 without -w0 wraps its lines, which a value set by hand keeps.
 func TestDecodeP12TakesWrappedBase64(t *testing.T) {
+	t.Parallel()
 	text := base64.StdEncoding.EncodeToString([]byte("the .p12's bytes"))
 	got, err := ikewardinstall.DecodeP12(text[:8] + "\n" + text[8:] + "\n")
 	if err != nil || string(got) != "the .p12's bytes" {
@@ -29,6 +31,7 @@ func TestDecodeP12TakesWrappedBase64(t *testing.T) {
 }
 
 func TestDecodeP12NamesTheInputAndNoValue(t *testing.T) {
+	t.Parallel()
 	_, err := ikewardinstall.DecodeP12("not-base64-secret!")
 	if err == nil || !strings.Contains(err.Error(), ikewardinstall.P12Var) || strings.Contains(err.Error(), "secret") {
 		t.Errorf("DecodeP12 = %v; want an error naming %s and no value", err, ikewardinstall.P12Var)

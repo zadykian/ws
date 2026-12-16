@@ -29,6 +29,7 @@ func guestsInSlot(t *testing.T, s slot.Slot) []values.Guest {
 }
 
 func TestGuestsRefuseAHeldGuestWhoseHostSlotChangedBeforeAnyInstance(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results[guestList] = effecttest.Result{Out: []byte(heldAtSlot1())}
@@ -48,6 +49,7 @@ func TestGuestsRefuseAHeldGuestWhoseHostSlotChangedBeforeAnyInstance(t *testing.
 }
 
 func TestGuestsPlanAHeldGuestInItsOwnSlot(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results[guestList] = effecttest.Result{Out: []byte(heldAtSlot1())}
@@ -58,6 +60,7 @@ func TestGuestsPlanAHeldGuestInItsOwnSlot(t *testing.T) {
 }
 
 func TestAHeldGuestWhoseRouteDiffersInItsOwnSlotIsStillEdited(t *testing.T) {
+	t.Parallel()
 	held := strings.Replace(heldAtSlot1(), `"ipv4.routes":"10.99.1.10/32"`, `"ipv4.routes":"10.99.9.9/32"`, 1)
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
@@ -74,6 +77,7 @@ func TestAHeldGuestWhoseRouteDiffersInItsOwnSlotIsStillEdited(t *testing.T) {
 }
 
 func TestAGuestInTheHostsSlotGetsItsAddressThereAsARouteOnItsNIC(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus launch local:"+guestAlias+" lab"] = effecttest.Result{}
@@ -90,6 +94,7 @@ func TestAGuestInTheHostsSlotGetsItsAddressThereAsARouteOnItsNIC(t *testing.T) {
 }
 
 func TestGuestsMakeTheInstanceOfAGuestInTheHostsSlotWithItsRoutedAddress(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}

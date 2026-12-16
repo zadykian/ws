@@ -13,6 +13,7 @@ const sdks = "[[sdk]]\nversion = \"1.0.0\"\nsha256 = { linux-x64 = \"a1\", osx-a
 // TestDataGivesTheRolesFile: data decodes a TOML file of the role's directory, so that a spec
 // ranges over its tables and indexes a key that holds a dash.
 func TestDataGivesTheRolesFile(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	spec := "{{- range (data \"files/sdks.toml\").sdk }}\n[file.\"a-{{ .version }}\"]\n" +
 		"path = \"/x/{{ .version }}/{{ index .sha256 \"linux-x64\" }}\"\nsource = \"f\"\n{{- end }}\n"
@@ -29,6 +30,7 @@ func TestDataGivesTheRolesFile(t *testing.T) {
 
 // TestDataReadsEachRolesOwnFile: two roles that hold one name each read their own file.
 func TestDataReadsEachRolesOwnFile(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	spec := func(name string) string {
 		return "[file." + name + "]\npath = \"/x/" + name + "/{{ (data \"d.toml\").v }}\"\nsource = \"f\"\n"
@@ -50,6 +52,7 @@ func TestDataReadsEachRolesOwnFile(t *testing.T) {
 // TestDataFailsOnABadFile: a spec fails to load where its data file is missing or no TOML, or
 // lies outside the role's directory. A key that the file lacks fails it too.
 func TestDataFailsOnABadFile(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name, file, key, text, want string
 	}{

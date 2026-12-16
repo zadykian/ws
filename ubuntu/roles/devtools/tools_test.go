@@ -90,6 +90,7 @@ func linkOf(t *testing.T, name string) (string, string) {
 // A link renders the version that [tools] pins, in the directory that mise names: the tool's name
 // with each ':', '/' and '.' made '-'.
 func TestDevtoolsLinksRenderTheToolsPins(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile("units.toml.tmpl")
 	if err != nil {
 		t.Fatal(err)
@@ -111,6 +112,7 @@ func TestDevtoolsLinksRenderTheToolsPins(t *testing.T) {
 
 // The editors name the servers by the links' paths.
 func TestServerPathsAreTheLinks(t *testing.T) {
+	t.Parallel()
 	paths := devtools.ServerPaths("/home/u")
 	for server, unit := range map[string]string{
 		"gopls":                    "devtools-gopls",
@@ -138,6 +140,7 @@ func TestServerPathsAreTheLinks(t *testing.T) {
 // The role's own mise.toml, the shared file, pins each tool that a link names beside the guest's
 // file, so each link writes.
 func TestTheRolesPinsNameEachLinkedTool(t *testing.T) {
+	t.Parallel()
 	pins, err := os.ReadFile("mise.toml")
 	if err != nil {
 		t.Fatal(err)
@@ -170,6 +173,7 @@ var guestLocks = map[string]string{
 // download's entry holds its url and SHA-256 for both platforms. The locks hold other roles' tools
 // too, so the sides' TestSideLocksHoldEachPinnedTool counts them.
 func TestDevtoolsLockHoldsEachTool(t *testing.T) {
+	t.Parallel()
 	// Go, Node and the github: tools download a file, and the go: tools, built from source, carry
 	// the version alone.
 	downloads := map[string]bool{

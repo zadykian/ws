@@ -28,6 +28,7 @@ func namesMachine(name string) *effecttest.Machine {
 
 // The host answers its own names: a guest runs no names service.
 func TestNamesRunOnTheHostAlone(t *testing.T) {
+	t.Parallel()
 	for side, v := range sideValues(t) {
 		names := specLines(t, side, v)
 		for _, name := range namesUnits {
@@ -43,6 +44,7 @@ func TestNamesRunOnTheHostAlone(t *testing.T) {
 
 // ufw lets DNS in on the tailnet's interface to the slot address alone, so no guest reaches it.
 func TestNamesLetDNSInFromTheTailnetToTheSlotAddressAlone(t *testing.T) {
+	t.Parallel()
 	got, err := planned(t, hostSpecs(t, effecttest.NewMachine()), "state/names-ufw")
 	want := []string{"ufw allow in on tailscale0 from any to 10.99.0.1 port 53"}
 	if err != nil || !reflect.DeepEqual(got, want) {
@@ -51,6 +53,7 @@ func TestNamesLetDNSInFromTheTailnetToTheSlotAddressAlone(t *testing.T) {
 }
 
 func TestNamesPutTheSlotAddressOnTheDummyLink(t *testing.T) {
+	t.Parallel()
 	m := namesMachine("box")
 	units := slotUnits(t, m)
 	applyUnit(t, units, "file/names-netdev")
@@ -65,6 +68,7 @@ func TestNamesPutTheSlotAddressOnTheDummyLink(t *testing.T) {
 }
 
 func TestNamesServiceAnswersTheHostsZoneOnTheSlotAddress(t *testing.T) {
+	t.Parallel()
 	m := namesMachine("runner-1")
 	units := slotUnits(t, m)
 	if got := applyUnit(t, units, "service/names"); len(got) == 0 {
@@ -86,6 +90,7 @@ func TestNamesServiceAnswersTheHostsZoneOnTheSlotAddress(t *testing.T) {
 // The host's name reaches dnsmasq's flags and each name under it. So a name that is no DNS label
 // fails the plan, as an empty one does.
 func TestNamesServiceRefusesAHostsNameThatIsNoLabel(t *testing.T) {
+	t.Parallel()
 	for name, want := range map[string]string{
 		"Bad_Name": `/etc/hostname holds "Bad_Name", no DNS label of lower case: rename the host with hostnamectl`,
 		"":         "/etc/hostname is empty",

@@ -25,6 +25,7 @@ func machineWithMirrors(text string) *effecttest.Machine {
 // Each mirror is the first host of its upstream's file, with the upstream's own server as the
 // fallback after it, and the mirror takes no push.
 func TestDockerMirrorsWritesHostsTOML(t *testing.T) {
+	t.Parallel()
 	m := machineWithMirrors(twoMirrors)
 	rs, err := Mirrors(m)
 	if err != nil {
@@ -58,6 +59,7 @@ func TestDockerMirrorsWritesHostsTOML(t *testing.T) {
 
 // A mirror that the file lacks has its own hosts.toml removed, and no other.
 func TestDockerMirrorsRemovesItsOwnGoneFile(t *testing.T) {
+	t.Parallel()
 	m := machineWithMirrors(twoMirrors)
 	m.Dirs[CertsDir] = 0o755
 	own := file.Header("#") + "\nserver = \"https://quay.io\"\n"
@@ -77,6 +79,7 @@ func TestDockerMirrorsRemovesItsOwnGoneFile(t *testing.T) {
 
 // A hosts.toml that ws did not write is the maintainer's, whatever its upstream's name.
 func TestDockerMirrorsLeavesAnotherFile(t *testing.T) {
+	t.Parallel()
 	m := machineWithMirrors(twoMirrors)
 	m.Dirs[CertsDir] = 0o755
 	m.Dirs[CertsDir+"/quay.io"] = 0o755
@@ -93,6 +96,7 @@ func TestDockerMirrorsLeavesAnotherFile(t *testing.T) {
 
 // Every guest has a host that pushes the file, so a missing one means the push never ran.
 func TestDockerMirrorsFailsWithoutTheFile(t *testing.T) {
+	t.Parallel()
 	_, err := Mirrors(effecttest.NewMachine())
 	if err == nil || !strings.Contains(err.Error(), values.MirrorsFile) {
 		t.Errorf("err = %v, want one that names %s", err, values.MirrorsFile)

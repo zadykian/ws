@@ -23,6 +23,7 @@ var icnsEntries = []icnsEntry{{"ic04", 16}, {"ic05", 32}, {"ic11", 32}, {"ic12",
 // TestTheIconsAreTemplates holds each layout's icon to its entries. Each is a square of its side,
 // black but for its alpha, as a template icon is. Info.plist must mark both icons as templates.
 func TestTheIconsAreTemplates(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"ENG", "RUS"} {
 		data := roleFile(t, source+"Contents/Resources/"+name+".icns")
 		if len(data) < 8 || string(data[:4]) != "icns" || int(binary.BigEndian.Uint32(data[4:8])) != len(data) {

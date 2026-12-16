@@ -9,6 +9,7 @@ import (
 )
 
 func TestPasswordIsGeneratedOnce(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs["/opt/signoz"] = 0o755
 	g := Password(m)
@@ -35,6 +36,7 @@ func TestPasswordIsGeneratedOnce(t *testing.T) {
 }
 
 func TestPasswordKeepsTheFileButFixesItsMode(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/opt/signoz/root.env"] = []byte("SIGNOZ_USER_ROOT_PASSWORD=mine\n")
 	m.Modes["/opt/signoz/root.env"] = 0o644

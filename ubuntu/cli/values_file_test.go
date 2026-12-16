@@ -24,6 +24,7 @@ func textOf(t *testing.T, in []byte) string {
 }
 
 func TestValuesFileWrittenWhereNone(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs["/etc"], m.Dirs["/etc/ws"] = 0o755, 0o755
 	steps := specUnits(t, m, &effecttest.Out{})
@@ -44,6 +45,7 @@ func TestValuesFileWrittenWhereNone(t *testing.T) {
 
 // TestValuesFileLeavesAFileOrALink holds the file as the owner's: the unit reads nothing of it.
 func TestValuesFileLeavesAFileOrALink(t *testing.T) {
+	t.Parallel()
 	for name, place := range map[string]func(*effecttest.Machine){
 		"a file": func(m *effecttest.Machine) { m.Files[valuesFile] = []byte("") },
 		"a link": func(m *effecttest.Machine) { m.Links[valuesFile] = "/nowhere" },

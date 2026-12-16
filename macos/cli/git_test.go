@@ -12,6 +12,7 @@ import (
 const ghStatus = ghcli.GH + " auth status --hostname github.com --active --json hosts"
 
 func TestGitLoginCheckExitsByTheLogin(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, status string
 		want         int
@@ -34,6 +35,7 @@ func TestGitLoginCheckExitsByTheLogin(t *testing.T) {
 }
 
 func TestGitLoginRefusesRootAndRunsNothing(t *testing.T) {
+	t.Parallel()
 	p := fakeProcess()
 	p.Euid = 0
 	status, _, stderr := runWs(p, "macos", "git", "login")
@@ -48,6 +50,7 @@ func TestGitLoginRefusesRootAndRunsNothing(t *testing.T) {
 // A run stops at its first failed unit. So the login comes after what it needs, and before
 // Tailscale's, whose login a new Mac lacks too.
 func TestTheLoginRunsBetweenItsNeedsAndTailscale(t *testing.T) {
+	t.Parallel()
 	names := macSpecNames(t, twoServerFacts())
 	at := func(name string) int {
 		i := slices.Index(names, name)
@@ -73,6 +76,7 @@ func TestTheLoginRunsBetweenItsNeedsAndTailscale(t *testing.T) {
 }
 
 func TestGitKeyCheckExitsByTheAccountsKeys(t *testing.T) {
+	t.Parallel()
 	const key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAKey"
 	list := ghcli.GH + " api --paginate user/ssh_signing_keys --jq .[] | [.id, .title, .key] | @tsv"
 	for listed, want := range map[string]int{"9\tstudio ws-sign 1A2B3C4D\t" + key + "\n": 0, "": 1} {

@@ -17,6 +17,7 @@ func gitAnswers(m *effecttest.Machine, paths, names string) {
 }
 
 func TestGitIncludedExits(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		paths, names string
 		status       int
@@ -38,6 +39,7 @@ func TestGitIncludedExits(t *testing.T) {
 }
 
 func TestGitCheckPassesWithNothingToRefuse(t *testing.T) {
+	t.Parallel()
 	p, _ := valuesProcess("---\n")
 	if status, stdout, stderr := runWs(p, "", "ubuntu", "guest", "git", "check"); status != 0 || stdout != "" || stderr != "" {
 		t.Errorf("status = %d, stdout %q, stderr %q", status, stdout, stderr)
@@ -45,6 +47,7 @@ func TestGitCheckPassesWithNothingToRefuse(t *testing.T) {
 }
 
 func TestGitCheckRefusesATokenInAClone(t *testing.T) {
+	t.Parallel()
 	p, _ := valuesProcess("---\nWS_GIT_CLONES:\n  - repo: https://me:hunter2@example.test/r.git\n    dest: r\n")
 	status, _, stderr := runWs(p, "", "ubuntu", "guest", "git", "check")
 	if status != 1 || !strings.Contains(stderr, "each entry of WS_GIT_CLONES") || strings.Contains(stderr, "hunter2") {
@@ -53,6 +56,7 @@ func TestGitCheckRefusesATokenInAClone(t *testing.T) {
 }
 
 func TestGitRoutesWithoutTheFileChangeNothing(t *testing.T) {
+	t.Parallel()
 	p, m := valuesProcess("---\n")
 	if status, _, stderr := runWs(p, "", "ubuntu", "guest", "git", "routes", "--check"); status != 0 || stderr != "" {
 		t.Errorf("status = %d, stderr %q", status, stderr)
@@ -66,6 +70,7 @@ func TestGitRoutesWithoutTheFileChangeNothing(t *testing.T) {
 }
 
 func TestGitCheckRefusesABadServersFile(t *testing.T) {
+	t.Parallel()
 	p, m := valuesProcess("---\n")
 	m.Files[values.GitServersFile] = []byte("[[server]]\nurl = 'https://git.example.test'\nkey = 'git.example.test'\ntoken = 'dummy-marker'\n")
 	status, _, stderr := runWs(p, "", "ubuntu", "guest", "git", "check")
@@ -78,6 +83,7 @@ func TestGitCheckRefusesABadServersFile(t *testing.T) {
 // A guest's git holds no credential program, so ws answers none, and the secrets task's input of
 // git's tokens counts for nothing in a guest.
 func TestGitHasNoCredentialProgramAndNoTokensInput(t *testing.T) {
+	t.Parallel()
 	p, m := valuesProcess("---\n")
 	if status, _, _ := runWs(p, "", "ubuntu", "guest", "git", "credential", "git.example.test", "get"); status == 0 {
 		t.Error("ws ubuntu guest git credential exits 0, want no such command")
@@ -93,6 +99,7 @@ func TestGitHasNoCredentialProgramAndNoTokensInput(t *testing.T) {
 }
 
 func TestGitClonesCheckFailsWhereACloneIsDue(t *testing.T) {
+	t.Parallel()
 	p, m := valuesProcess("---\nWS_GIT_CLONES:\n  - repo: /srv/r.git\n    dest: src/r\n")
 	status, _, stderr := runWs(p, "", "ubuntu", "guest", "git", "clones", "--check")
 	if status != 1 || !strings.Contains(stderr, "to do: clone /srv/r.git into src/r") {
@@ -107,6 +114,7 @@ func TestGitClonesCheckFailsWhereACloneIsDue(t *testing.T) {
 // git sets GIT_EDITOR=: where it opens no editor. Only then is a line that starts as a comment the
 // message's text, which the command takes without git's strip of comments.
 func TestGitCommitMsgTakesACommentLineAsTextWhereNoEditorOpens(t *testing.T) {
+	t.Parallel()
 	const add = "git interpret-trailers --in-place --no-divider --if-exists addIfDifferent --trailer " +
 		"Co-authored-by: zadykian <me@zadykian.dev> msg"
 	for editor, want := range map[string][]string{
@@ -124,6 +132,7 @@ func TestGitCommitMsgTakesACommentLineAsTextWhereNoEditorOpens(t *testing.T) {
 }
 
 func TestGitPrePushLeavesADeletionAlone(t *testing.T) {
+	t.Parallel()
 	p, _ := valuesProcess("")
 	const zeros = "0000000000000000000000000000000000000000"
 	in := "refs/heads/gone " + zeros + " refs/heads/gone 1111111111111111111111111111111111111111\n"
@@ -133,6 +142,7 @@ func TestGitPrePushLeavesADeletionAlone(t *testing.T) {
 }
 
 func TestGitPrePushRefusesAnUnreadableLine(t *testing.T) {
+	t.Parallel()
 	p, _ := valuesProcess("")
 	status, _, stderr := runWs(p, "refs/heads/x\n", "ubuntu", "guest", "git", "pre-push", "origin", "url")
 	if status != 1 || !strings.Contains(stderr, "LOCAL-REF LOCAL-SHA") {

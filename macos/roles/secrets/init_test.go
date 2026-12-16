@@ -107,6 +107,7 @@ func count(calls []string, prefix string) int {
 // The first run makes the backup and the fleet key, whose identity goes in fleet.age, sealed to the
 // Nano and the backup alone.
 func TestInitFirstRunLandsTheThreeRecipientsAndEmptyInputs(t *testing.T) {
+	t.Parallel()
 	m := initMac(startTitle, startBody, "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_APP_PRIVATE_KEY")
 	backup := newBackup(t)
 	i, out := initOn(m, strings.NewReader("\n"), backup)
@@ -144,6 +145,7 @@ func TestInitFirstRunLandsTheThreeRecipientsAndEmptyInputs(t *testing.T) {
 }
 
 func TestInitWritesTheBackupsSecretNowhere(t *testing.T) {
+	t.Parallel()
 	m := initMac(startTitle, startBody, "WS_GITHUB_APP_PRIVATE_KEY")
 	m.Results[mergeLine] = effecttest.Result{Err: errors.New("merge refused")}
 	backup := newBackup(t)
@@ -178,6 +180,7 @@ func TestInitWritesTheBackupsSecretNowhere(t *testing.T) {
 }
 
 func TestInitRemovesTheCloneWhereTheLandingFails(t *testing.T) {
+	t.Parallel()
 	for name, line := range map[string]string{"push": pushLine, "check": checksLine, "merge": mergeLine} {
 		m := initMac(startTitle, startBody, "WS_GITHUB_APP_PRIVATE_KEY")
 		m.Results[line] = effecttest.Result{Err: errors.New("refused")}
@@ -202,6 +205,7 @@ func errString(err error) string {
 }
 
 func TestInitStopsWhereTheBackupIsNotKept(t *testing.T) {
+	t.Parallel()
 	m := initMac(startTitle, startBody, "WS_GITHUB_APP_PRIVATE_KEY")
 	i, _ := initOn(m, strings.NewReader(""), newBackup(t))
 	if err := i.Run(context.Background()); err == nil || !strings.Contains(err.Error(), "nothing landed") {
@@ -213,6 +217,7 @@ func TestInitStopsWhereTheBackupIsNotKept(t *testing.T) {
 }
 
 func TestInitNeedsTheTools(t *testing.T) {
+	t.Parallel()
 	m := initMac(startTitle, startBody, "WS_GITHUB_APP_PRIVATE_KEY")
 	delete(m.Files, "/usr/local/bin/fnox")
 	i, _ := initOn(m, strings.NewReader("\n"), newBackup(t))

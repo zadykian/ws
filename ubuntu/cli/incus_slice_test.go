@@ -17,6 +17,7 @@ const (
 // A guest and a fork sit at the cgroup root at the weight 100, so the host's slices weigh ten
 // times one. A guest writes neither drop-in: its docker.slice is its own machine's.
 func TestTheHostsSlicesOutweighTheGuests(t *testing.T) {
+	t.Parallel()
 	const head = "# Written by github.com/zadykian/ws, whose next run replaces any change made here."
 	m := effecttest.NewMachine()
 	units := incusUnits(t, m)

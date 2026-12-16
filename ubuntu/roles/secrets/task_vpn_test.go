@@ -7,6 +7,7 @@ import (
 
 // ws writes the VPN's plain values under fnox, before the bootstrap renders its templates.
 func TestTaskWritesTheVPNsValuesBeforeTheBootstrap(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	if code, out := f.run(); code != 0 {
 		t.Fatalf("the task exits %d, want 0:\n%s", code, out)
@@ -22,6 +23,7 @@ func TestTaskWritesTheVPNsValuesBeforeTheBootstrap(t *testing.T) {
 // A plan passes --plan, and its exit is 2 where the file would change and the bootstrap finds
 // nothing, the bootstrap's own where that is not 0.
 func TestTaskPlansTheVPNsValues(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, ws, bootstrap string
 		want                int
@@ -47,6 +49,7 @@ func TestTaskPlansTheVPNsValues(t *testing.T) {
 
 // A refusal of the values, or a 2 outside a plan, fails the task before the bootstrap.
 func TestTaskStopsWhereTheVPNsValuesFail(t *testing.T) {
+	t.Parallel()
 	for _, status := range []string{"1", "2"} {
 		f := newFixture(t)
 		f.env["FAKE_WS"] = status

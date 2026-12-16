@@ -9,6 +9,7 @@ import (
 )
 
 func TestPackagesPlanPinnedVersion(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		pkgs effecttest.Packages
@@ -41,6 +42,7 @@ func TestPackagesPlanPinnedVersion(t *testing.T) {
 }
 
 func TestPackagesPlanReadsPlainNamesAndPinsInOneRun(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Packages = effecttest.Packages{"nodejs": {Version: "22.9.0", Status: "ii"}}
 	pl, err := Packages{M: m, Names: []string{"nodejs=24.*", "git", "curl"}}.Plan(context.Background())

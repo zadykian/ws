@@ -12,6 +12,7 @@ import (
 // A host with a slot advertises its /24, and keeps its replies unmasked: a guest sees the tailnet
 // address of the device that reached it.
 func TestUpAdvertisesTheHostsSlot(t *testing.T) {
+	t.Parallel()
 	m := nodeMachine(statusJSON("Running", tailnet.HostTag), prefsJSON(0, false, false, "false"))
 	call := setAll + "10.99.2.0/24"
 	m.Results[strings.TrimPrefix(call, "run ")] = effecttest.Result{}
@@ -34,6 +35,7 @@ func TestUpAdvertisesTheHostsSlot(t *testing.T) {
 
 // A settled node with the route holds, and a host that lost its slot takes the route away.
 func TestUpSettlesOnTheRouteAndDropsOneThatIsGone(t *testing.T) {
+	t.Parallel()
 	m := nodeMachine(statusJSON("Running", tailnet.HostTag), prefsWith(`"AdvertiseRoutes": ["10.99.2.0/24"], "NoSNAT": true`))
 	u, _ := upOf(m, madeUpKey)
 	u.Routes = []string{"10.99.2.0/24"}
@@ -50,6 +52,7 @@ func TestUpSettlesOnTheRouteAndDropsOneThatIsGone(t *testing.T) {
 // A host with a VPN advertises its floors beside its slot in one set. A node that holds them, in the
 // client's own order, holds.
 func TestUpAdvertisesTheFloorsBesideTheSlot(t *testing.T) {
+	t.Parallel()
 	m := nodeMachine(statusJSON("Running", tailnet.HostTag), prefsWith(`"AdvertiseRoutes": ["10.99.2.0/24"], "NoSNAT": true`))
 	call := setAll + "10.99.2.0/24,198.51.100.0/24,10.20.0.0/16"
 	m.Results[strings.TrimPrefix(call, "run ")] = effecttest.Result{}
@@ -73,6 +76,7 @@ func TestUpAdvertisesTheFloorsBesideTheSlot(t *testing.T) {
 // A floor listed twice, or two that mask to one prefix, holds once: the client keeps each route
 // once, so a node that holds the routes settles.
 func TestUpSettlesOnARouteListedTwice(t *testing.T) {
+	t.Parallel()
 	m := nodeMachine(statusJSON("Running", tailnet.HostTag),
 		prefsWith(`"AdvertiseRoutes": ["10.20.0.0/16", "10.99.2.0/24"], "NoSNAT": true`))
 	u, _ := upOf(m, madeUpKey)

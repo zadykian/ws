@@ -34,6 +34,7 @@ func checkRoutes(t *testing.T, status string, routes ...string) ([]string, bool,
 
 // A host that no run of up joined with a key, as CI's, goes unchecked, and runs no client.
 func TestCheckPassesWithoutTheMark(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	problems, checked, err := Check(t.Context(), m, []string{route})
 	if err != nil || checked || problems != nil {
@@ -45,6 +46,7 @@ func TestCheckPassesWithoutTheMark(t *testing.T) {
 }
 
 func TestCheckPassesARunningNodeThatServesTheRoute(t *testing.T) {
+	t.Parallel()
 	problems, checked, err := checkOf(t, `{"BackendState":"Running","Self":{"PrimaryRoutes":["`+route+`"]}}`)
 	if err != nil || !checked || len(problems) != 0 {
 		t.Errorf("Check = %q, %v, %v; want a pass", problems, checked, err)
@@ -53,6 +55,7 @@ func TestCheckPassesARunningNodeThatServesTheRoute(t *testing.T) {
 
 // An advertised route that the admin has not approved is missing from PrimaryRoutes.
 func TestCheckFailsARouteThatTheTailnetDoesNotServe(t *testing.T) {
+	t.Parallel()
 	problems, _, err := checkOf(t, `{"BackendState":"Running","Self":{"PrimaryRoutes":["10.99.3.0/24"]}}`)
 	want := []string{"the tailnet serves no route " + route + ": approve it in the admin console"}
 	if err != nil || !slices.Equal(problems, want) {
@@ -62,6 +65,7 @@ func TestCheckFailsARouteThatTheTailnetDoesNotServe(t *testing.T) {
 
 // A floor of the VPN's waits for the console as a slot does, and the check names it alone.
 func TestCheckFailsAFloorThatTheTailnetDoesNotServe(t *testing.T) {
+	t.Parallel()
 	problems, _, err := checkRoutes(t, `{"BackendState":"Running","Self":{"PrimaryRoutes":["`+route+`"]}}`, route, floor)
 	want := []string{"the tailnet serves no route " + floor + ": approve it in the admin console"}
 	if err != nil || !slices.Equal(problems, want) {
@@ -74,6 +78,7 @@ func TestCheckFailsAFloorThatTheTailnetDoesNotServe(t *testing.T) {
 }
 
 func TestCheckFailsANodeThatIsNotRunning(t *testing.T) {
+	t.Parallel()
 	problems, _, err := checkOf(t, string(statusJSON("NeedsLogin")))
 	if err != nil || len(problems) == 0 || problems[0] != "the node is NeedsLogin, not "+tailnet.Running {
 		t.Errorf("Check = %q, %v; want the state first", problems, err)
@@ -82,6 +87,7 @@ func TestCheckFailsANodeThatIsNotRunning(t *testing.T) {
 
 // A client that gives no JSON fails the check, with no byte of its output.
 func TestCheckFailsWhereTheStatusIsNoJSON(t *testing.T) {
+	t.Parallel()
 	_, _, err := checkOf(t, "privkey:made-up-leak")
 	if err == nil || strings.Contains(err.Error(), "made-up") {
 		t.Errorf("Check error = %v; want one with none of the output", err)

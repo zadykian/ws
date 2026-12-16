@@ -23,7 +23,7 @@ func inDir(t *testing.T, script string, files map[string]string) {
 	t.Cleanup(func() { valeCommand = []string{".tools/run", "vale"} })
 }
 
-func TestCheck(t *testing.T) {
+func TestCheck(t *testing.T) { //nolint:paralleltest // inDir changes the directory of the process
 	inDir(t, fakeVale, map[string]string{"a.sh": "x=1\n  # Says why.\n", "b.md": "# Title\n"})
 	found, err := check([]string{"a.sh", "b.md"}, os.Stderr)
 	if want := []finding{{"a.sh", "X.Rule", "m.", 2, 7}}; err != nil || !slices.Equal(found, want) {

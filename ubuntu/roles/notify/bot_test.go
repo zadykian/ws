@@ -45,6 +45,7 @@ func fakeAPI(t *testing.T, status int, body string) (*httptest.Server, *[]sent) 
 func bot(api string) notify.Bot { return notify.Bot{API: api, Token: token, Chat: chat, Host: "box"} }
 
 func TestSendPostsTheTextToTheChat(t *testing.T) {
+	t.Parallel()
 	srv, got := fakeAPI(t, http.StatusOK, `{"ok":true,"result":{}}`)
 	if err := bot(srv.URL+"/").Send(t.Context(), "ws-fans.service failed"); err != nil {
 		t.Fatal(err)
@@ -60,7 +61,7 @@ func TestSendPostsTheTextToTheChat(t *testing.T) {
 
 // Each error that a send can meet holds no token: an answer that echoes the path, a closed server,
 // and a server slower than the default client's timeout. The test shortens that timeout.
-func TestASendsErrorHoldsNoToken(t *testing.T) {
+func TestASendsErrorHoldsNoToken(t *testing.T) { //nolint:paralleltest // it sets timeout, which other tests read
 	t.Cleanup(notify.FixTimeout(50 * time.Millisecond))
 	echo, _ := fakeAPI(t, http.StatusUnauthorized, `{"ok":false,"error_code":401,"description":"Unauthorized: /bot`+token+`/sendMessage"}`)
 	closed := httptest.NewServer(http.NotFoundHandler())
@@ -87,6 +88,7 @@ func TestASendsErrorHoldsNoToken(t *testing.T) {
 }
 
 func TestSendCutsALongText(t *testing.T) {
+	t.Parallel()
 	srv, got := fakeAPI(t, http.StatusOK, `{"ok":true}`)
 	if err := bot(srv.URL).Send(t.Context(), strings.Repeat("é", 5000)); err != nil {
 		t.Fatal(err)
@@ -98,6 +100,7 @@ func TestSendCutsALongText(t *testing.T) {
 }
 
 func TestLoadReadsTheFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	if _, ok, err := notify.Load(m, "box"); ok || err != nil {
 		t.Errorf("Load with no file = %v, %v; want no bot", ok, err)
@@ -114,6 +117,7 @@ func TestLoadReadsTheFile(t *testing.T) {
 }
 
 func TestHostNameIsTheKernels(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	if got := notify.HostName(m); got != "a host" {
 		t.Errorf("HostName with none = %q", got)

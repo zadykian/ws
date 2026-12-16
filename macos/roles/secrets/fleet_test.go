@@ -23,6 +23,7 @@ func newIdentity(t *testing.T) *age.X25519Identity {
 // The fleet key's file opens by the Nano's identity or the backup's, and by no other key: a host's
 // is not among them.
 func TestFleetOpensByTheNanoAndTheBackupAlone(t *testing.T) {
+	t.Parallel()
 	nano, backup, host := newIdentity(t), newIdentity(t), newIdentity(t)
 	a := secrets.PluginAge{}
 	id, file, err := secrets.NewFleet(a, nano.Recipient().String(), backup.Recipient().String())
@@ -42,6 +43,7 @@ func TestFleetOpensByTheNanoAndTheBackupAlone(t *testing.T) {
 
 // The file is armored text, and holds no identity in the clear.
 func TestFleetFileHoldsNoIdentity(t *testing.T) {
+	t.Parallel()
 	_, file, err := secrets.NewFleet(secrets.PluginAge{}, newIdentity(t).Recipient().String(), newIdentity(t).Recipient().String())
 	if err != nil {
 		t.Fatal(err)
@@ -54,6 +56,7 @@ func TestFleetFileHoldsNoIdentity(t *testing.T) {
 // With no plugin client, a plugin's recipient or identity runs nothing, and an error quotes no
 // identity.
 func TestPluginAgeWithoutAClientTakesX25519Alone(t *testing.T) {
+	t.Parallel()
 	a := secrets.PluginAge{}
 	if _, err := a.Encrypt([]byte("x"), []string{"age1yubikey1qgf6zfmd"}); err == nil {
 		t.Error("PluginAge with no client seals to a plugin's recipient")
@@ -79,6 +82,7 @@ func fleetClone(t *testing.T, nano *age.X25519Identity) (*secrets.Clone, *age.X2
 }
 
 func TestOpenFleetOpensByTheKeyFilesIdentities(t *testing.T) {
+	t.Parallel()
 	c, want := fleetClone(t, newIdentity(t))
 	id, err := secrets.OpenFleet(c, secrets.PluginAge{}, "/h/age.txt")
 	if err != nil || id.String() != want.String() {
@@ -88,6 +92,7 @@ func TestOpenFleetOpensByTheKeyFilesIdentities(t *testing.T) {
 
 // A refusal says what to run, and quotes no identity.
 func TestOpenFleetRefuses(t *testing.T) {
+	t.Parallel()
 	nano := newIdentity(t)
 	for name, c := range map[string]struct {
 		set  func(m *effecttest.Machine)

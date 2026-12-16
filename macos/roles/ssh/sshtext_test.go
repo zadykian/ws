@@ -36,6 +36,7 @@ func host() sshcfg.Host {
 }
 
 func TestTextNamesTheTailnetAddressAndTheFallback(t *testing.T) {
+	t.Parallel()
 	text, err := ssh.Text(t.Context(), textMachine(), "/h", []sshcfg.Host{host()})
 	for _, want := range []string{"HostName 100.64.0.7\n", "HostName ws.local\n", "Host ws\n    HostName main.ws\n", "Host *.ws\n    ProxyJump host.ws\n"} {
 		if err != nil || !strings.Contains(text, want) {
@@ -45,6 +46,7 @@ func TestTextNamesTheTailnetAddressAndTheFallback(t *testing.T) {
 }
 
 func TestTextAcceptsEitherEndOfAHost(t *testing.T) {
+	t.Parallel()
 	for _, read := range []string{"user root\nhostname 100.64.0.7\nport 22\n", "user root\nhostname ws.local\nport 22\n"} {
 		m := textMachine()
 		m.Results["ssh -T -G -F /tmp/x/whole host.ws"] = effecttest.Result{Out: []byte(read)}
@@ -55,6 +57,7 @@ func TestTextAcceptsEitherEndOfAHost(t *testing.T) {
 }
 
 func TestTextAcceptsACloudHostWhoseNameHasUpperCase(t *testing.T) {
+	t.Parallel()
 	h := sshcfg.Host{Name: "ws", Fallback: "Box.Example.com", Port: 22}
 	m := textMachine()
 	m.Results["ssh -T -G -F /tmp/x/whole host.ws"] = effecttest.Result{Out: []byte("user root\nhostname box.example.com\nport 22\n")}
@@ -64,6 +67,7 @@ func TestTextAcceptsACloudHostWhoseNameHasUpperCase(t *testing.T) {
 }
 
 func TestTextRefusesAHostThatSSHLogsInAsAnotherUser(t *testing.T) {
+	t.Parallel()
 	m := textMachine()
 	m.Results["ssh -T -G -F /tmp/x/whole host.ws"] = effecttest.Result{Out: []byte("user me\nhostname ws.local\nport 22\n")}
 	_, err := ssh.Text(t.Context(), m, "/h", []sshcfg.Host{host()})
@@ -73,6 +77,7 @@ func TestTextRefusesAHostThatSSHLogsInAsAnotherUser(t *testing.T) {
 }
 
 func TestTextRefusesAHostThatSSHReadsElsewhere(t *testing.T) {
+	t.Parallel()
 	for _, read := range []string{"hostname 10.99.7.1\nport 22", "hostname ws.local\nport 2222", "hostname 100.64.0.7\nport 2222"} {
 		m := textMachine()
 		m.Results["ssh -T -G -F /tmp/x/whole host.ws"] = effecttest.Result{Out: []byte("user root\n" + read + "\n")}
@@ -87,6 +92,7 @@ func TestTextRefusesAHostThatSSHReadsElsewhere(t *testing.T) {
 }
 
 func TestTextRefusesAGuestThatSSHReadsAtAnotherName(t *testing.T) {
+	t.Parallel()
 	m := textMachine()
 	m.Results["ssh -T -G -F /tmp/x/new probe.ws"] = effecttest.Result{Out: []byte("user root\nproxyjump host.ws\nhostname db.example.com\n")}
 	_, err := ssh.Text(t.Context(), m, "/h", []sshcfg.Host{host()})
@@ -96,6 +102,7 @@ func TestTextRefusesAGuestThatSSHReadsAtAnotherName(t *testing.T) {
 }
 
 func TestTextRefusesAGuestThatSSHDoesNotJumpThroughItsHost(t *testing.T) {
+	t.Parallel()
 	m := textMachine()
 	m.Results["ssh -T -G -F /tmp/x/new probe.ws"] = effecttest.Result{Out: []byte("user root\nproxyjump other\n")}
 	_, err := ssh.Text(t.Context(), m, "/h", []sshcfg.Host{host()})
@@ -106,6 +113,7 @@ func TestTextRefusesAGuestThatSSHDoesNotJumpThroughItsHost(t *testing.T) {
 
 // host.ws matches *.ws too, so a config that lost the host's ProxyJump none jumps through itself.
 func TestTextRefusesAHostThatSSHReachesByAJump(t *testing.T) {
+	t.Parallel()
 	m := textMachine()
 	m.Results["ssh -T -G -F /tmp/x/new host.ws"] = effecttest.Result{Out: []byte("user root\nproxyjump host.ws\n")}
 	_, err := ssh.Text(t.Context(), m, "/h", []sshcfg.Host{host()})
@@ -115,6 +123,7 @@ func TestTextRefusesAHostThatSSHReachesByAJump(t *testing.T) {
 }
 
 func TestTextRefusesANameThatSSHReadsAsAnotherGuest(t *testing.T) {
+	t.Parallel()
 	for read, want := range map[string]string{
 		"user root\nhostname db.ws\nproxyjump host.ws\n": "ssh reads ws as hostname db.ws",
 		"user root\nhostname ws.local\nport 22\n":        "ssh reads ws as proxyjump",
@@ -129,6 +138,7 @@ func TestTextRefusesANameThatSSHReadsAsAnotherGuest(t *testing.T) {
 }
 
 func TestTextRefusesAUsersHostForTheHostOrItsGuests(t *testing.T) {
+	t.Parallel()
 	for _, own := range []string{"Host host.ws\n", "Host ws\n", "Host *.ws\n"} {
 		m := textMachine()
 		m.Files["/h/.ssh/config"] = []byte(own + "    User other\n")
@@ -139,6 +149,7 @@ func TestTextRefusesAUsersHostForTheHostOrItsGuests(t *testing.T) {
 }
 
 func TestTextChecksTheUsersConfigWithoutItsInclude(t *testing.T) {
+	t.Parallel()
 	m := textMachine()
 	m.Files["/h/.ssh/config"] = []byte("Include /etc/ws/ssh_config\nHost *\n    User me\n")
 	if _, err := ssh.Text(t.Context(), m, "/h", []sshcfg.Host{host()}); err != nil {

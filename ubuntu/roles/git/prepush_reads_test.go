@@ -9,6 +9,7 @@ import (
 // repository, which its tests of the rules in prepush_test.go leave out.
 
 func TestPrePushRefusesACommitWhoseTextHoldsAControlCharacter(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	r.good("base")
 	for name, c := range map[string]struct{ committer, message string }{
@@ -24,6 +25,7 @@ func TestPrePushRefusesACommitWhoseTextHoldsAControlCharacter(t *testing.T) {
 }
 
 func TestPrePushNamesACommitWhereGitShowsSignatures(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	r.git("config", "log.showSignature", "true")
 	r.good("base")
@@ -32,6 +34,7 @@ func TestPrePushNamesACommitWhereGitShowsSignatures(t *testing.T) {
 }
 
 func TestPrePushReadsTheObjectsAPushSends(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	good := r.good("good")
 	bad := r.commit("", wsMail, wsMail, "unsigned")
@@ -44,6 +47,7 @@ func TestPrePushReadsTheObjectsAPushSends(t *testing.T) {
 func (r repo) pushByURL() { r.git("push", "-q", r.remote, "main") }
 
 func TestPrePushLeavesOutWhatTheRemoteHoldsAtTheRef(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	old := r.commit("", wsMail, wsMail, "old, unsigned")
 	r.pushByURL()
@@ -56,6 +60,7 @@ func TestPrePushLeavesOutWhatTheRemoteHoldsAtTheRef(t *testing.T) {
 }
 
 func TestPrePushChecksAllOfARefNewToTheRemote(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	old := r.commit("", wsMail, wsMail, "old, unsigned")
 	r.pushByURL()
@@ -64,6 +69,7 @@ func TestPrePushChecksAllOfARefNewToTheRemote(t *testing.T) {
 }
 
 func TestPrePushIgnoresAnObjectIdTheRepositoryLacks(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	old := r.commit("", wsMail, wsMail, "old, unsigned")
 	tip := r.good("new")
@@ -71,6 +77,7 @@ func TestPrePushIgnoresAnObjectIdTheRepositoryLacks(t *testing.T) {
 }
 
 func TestPrePushReadsALocalRefThatHoldsSpaces(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	bad := r.commit("", wsMail, wsMail, "unsigned")
 	in := "HEAD@{2 hours ago} " + bad + " refs/heads/x " + zeros
@@ -82,6 +89,7 @@ func TestPrePushReadsALocalRefThatHoldsSpaces(t *testing.T) {
 }
 
 func TestPrePushComparesTheTrailerWithoutCase(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	r.good("base")
 	sha := r.commit(r.wsKey, wsMail, wsMail, "x\n\nCo-authored-by: Zadykian <ME@zadykian.dev>")
@@ -91,6 +99,7 @@ func TestPrePushComparesTheTrailerWithoutCase(t *testing.T) {
 }
 
 func TestPrePushNamesTheWayToMendAMissingTrailer(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	r.good("base")
 	amend := "git commit --amend --no-edit"

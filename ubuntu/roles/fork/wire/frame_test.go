@@ -8,6 +8,7 @@ import (
 )
 
 func TestFrameRoundTrip(t *testing.T) {
+	t.Parallel()
 	var buf bytes.Buffer
 	for _, f := range []Frame{{TypeRequest, []byte(`{"op":"list"}`)}, {TypeNote, nil}, {TypeReply, bytes.Repeat([]byte("x"), 70000)}} {
 		if err := WriteFrame(&buf, f.Type, f.Payload); err != nil {
@@ -35,6 +36,7 @@ func (c *counting) Read(p []byte) (int, error) {
 }
 
 func TestReadFrameRefusesALongFrameBeforeReading(t *testing.T) {
+	t.Parallel()
 	var buf bytes.Buffer
 	if err := WriteFrame(&buf, TypeRequest, bytes.Repeat([]byte("x"), 1000)); err != nil {
 		t.Fatal(err)
@@ -54,6 +56,7 @@ func TestReadFrameRefusesALongFrameBeforeReading(t *testing.T) {
 }
 
 func TestReadFrameRefusesATruncatedFrame(t *testing.T) {
+	t.Parallel()
 	var buf bytes.Buffer
 	if err := WriteFrame(&buf, TypeReply, []byte("abcdef")); err != nil {
 		t.Fatal(err)

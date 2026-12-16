@@ -14,6 +14,7 @@ import (
 
 // A fork inherits the skill by its clone, and claude offers it by its description.
 func TestForkSkillIsTheRolesFile(t *testing.T) {
+	t.Parallel()
 	m, e := machine(t)
 	apply(t, unit(t, e, "file/claude-skill-fork"))
 	want, err := os.ReadFile(filepath.Join("files", "skill-fork.md"))
@@ -35,6 +36,7 @@ func TestForkSkillIsTheRolesFile(t *testing.T) {
 // characters and a skill's text at 500 lines. A skill that ws starts by its name alone is closed
 // to the model's own choice.
 func TestSkillsFrontmatter(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		file, name string
 		byName     bool
@@ -75,6 +77,7 @@ func TestSkillsFrontmatter(t *testing.T) {
 // The reviewer guest, whose own values take WS_REVIEW, holds [R]'s skill, and its forks inherit it
 // by their clone.
 func TestReviewSkillIsTheReviewerGuests(t *testing.T) {
+	t.Parallel()
 	m, e := guest(t, "WS_REVIEW: {}\n")
 	apply(t, unit(t, e, "file/claude-skill-review-round"))
 	want, err := os.ReadFile(filepath.Join("files", "skill-review-round.md"))
@@ -94,6 +97,7 @@ func TestReviewSkillIsTheReviewerGuests(t *testing.T) {
 
 // Any other guest plans nothing: [R]'s skill is no skill of an author's session.
 func TestReviewSkillPlansNothingWithoutWSReview(t *testing.T) {
+	t.Parallel()
 	for _, yml := range []string{"", "WS_REVIEW:\n"} {
 		m, e := guest(t, yml)
 		if got := changes(t, unit(t, e, "file/claude-skill-review-round")); got != nil {
@@ -111,6 +115,7 @@ func TestReviewSkillPlansNothingWithoutWSReview(t *testing.T) {
 
 // Every guest but the reviewer holds [A]'s skill, and its forks inherit it by their clone.
 func TestReviewAskSkillIsEveryGuestsButTheReviewers(t *testing.T) {
+	t.Parallel()
 	want, err := os.ReadFile(filepath.Join("files", "skill-review-ask.md"))
 	if err != nil {
 		t.Fatal(err)
@@ -132,6 +137,7 @@ func TestReviewAskSkillIsEveryGuestsButTheReviewers(t *testing.T) {
 
 // The reviewer guest plans nothing: its forks would ask the service for a round, which refuses them.
 func TestReviewAskSkillPlansNothingInTheReviewer(t *testing.T) {
+	t.Parallel()
 	m, e := guest(t, "WS_REVIEW: {}\n")
 	if got := changes(t, unit(t, e, "file/claude-skill-review-ask")); got != nil {
 		t.Errorf("plan = %q, want none", got)
@@ -148,6 +154,7 @@ func TestReviewAskSkillPlansNothingInTheReviewer(t *testing.T) {
 // The host holds no session of [R]'s: a side loads the roles that hold its mise file alone
 // (enginecli.SideRoles), and claude holds the guest's.
 func TestReviewSkillIsNoUnitOfTheHost(t *testing.T) {
+	t.Parallel()
 	if _, err := os.Stat("mise.host.toml"); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("stat mise.host.toml = %v, want none, so that the host loads no unit of claude's", err)
 	}
@@ -155,6 +162,7 @@ func TestReviewSkillIsNoUnitOfTheHost(t *testing.T) {
 
 // A link on the way, as under /root/.claude/skills, is refused: the skill is a file of root's.
 func TestForkSkillRefusesALink(t *testing.T) {
+	t.Parallel()
 	m, e := machine(t)
 	m.Links["/root/.claude/skills"] = "/srv/target"
 	u := unit(t, e, "file/claude-skill-fork")

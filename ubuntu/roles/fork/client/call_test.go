@@ -15,6 +15,7 @@ import (
 )
 
 func TestListPrintsTheSubtree(t *testing.T) {
+	t.Parallel()
 	sock := wiretest.Serve(t, func(conn net.Conn, req wire.Request) {
 		if req.Op != wire.OpList {
 			t.Errorf("op = %q", req.Op)
@@ -44,6 +45,7 @@ func TestListPrintsTheSubtree(t *testing.T) {
 
 // A label or a directory from a guest shows no control character on the host's terminal.
 func TestPrintListReplacesControlCharacters(t *testing.T) {
+	t.Parallel()
 	var out bytes.Buffer
 	forks := []wire.Entry{{Name: "a-1", Parent: "a", Label: "x\x1b[2Jy\nfake\trow", State: "running", Dir: "/d\x00"}}
 	if err := PrintList(&out, forks); err != nil {
@@ -57,6 +59,7 @@ func TestPrintListReplacesControlCharacters(t *testing.T) {
 // A request past the bound of a call's first frame fails at the client, as a usage error that names
 // the bound. The service would close the call unread, and the client would see a broken pipe.
 func TestOverlongRequestIsAUsageError(t *testing.T) {
+	t.Parallel()
 	sock := wiretest.Serve(t, func(net.Conn, wire.Request) { t.Error("an overlong request reached the service") })
 	word := strings.Repeat("x", 100<<10)
 	_, err := Run(t.Context(), sock, Exec{Request: wire.ExecRequest{Name: "a-1", Argv: []string{word, word, word}}})
@@ -69,6 +72,7 @@ func TestOverlongRequestIsAUsageError(t *testing.T) {
 // A missing socket is a fault, whether the guest lost its device or the service stopped: the call
 // names both.
 func TestNoHandleIsAFault(t *testing.T) {
+	t.Parallel()
 	_, err := List(t.Context(), filepath.Join(t.TempDir(), "fork.sock"))
 	if !errors.Is(err, ErrNoHandle) || !strings.Contains(err.Error(), "ws-forks.service is stopped") {
 		t.Errorf("err = %v, want ErrNoHandle that names a stopped service as well as a lost device", err)
@@ -77,6 +81,7 @@ func TestNoHandleIsAFault(t *testing.T) {
 
 // A socket that nothing listens at is a service that is down, which is no missing handle.
 func TestADeadServiceIsNotAMissingHandle(t *testing.T) {
+	t.Parallel()
 	sock := wiretest.Serve(t, func(net.Conn, wire.Request) {})
 	if err := os.Remove(sock); err != nil {
 		t.Fatal(err)
@@ -93,6 +98,7 @@ func TestADeadServiceIsNotAMissingHandle(t *testing.T) {
 }
 
 func TestFailCarriesItsExit(t *testing.T) {
+	t.Parallel()
 	sock := wiretest.Serve(t, func(conn net.Conn, _ wire.Request) {
 		wiretest.Fail(conn, wire.Fail{Code: "not-found", Message: "no such fork", Exit: 66})
 	})
@@ -107,6 +113,7 @@ func TestFailCarriesItsExit(t *testing.T) {
 }
 
 func TestNotesGoToTheNotesWriterAndAServiceThatHangsUpIsAnError(t *testing.T) {
+	t.Parallel()
 	sock := wiretest.Serve(t, func(conn net.Conn, _ wire.Request) {
 		_ = wire.WriteFrame(conn, wire.TypeNote, []byte("waiting"))
 		_ = wire.WriteFrame(conn, wire.TypeNote, []byte("still waiting"))
@@ -119,6 +126,7 @@ func TestNotesGoToTheNotesWriterAndAServiceThatHangsUpIsAnError(t *testing.T) {
 }
 
 func TestANoteOfACallHoldsNoControlCharacter(t *testing.T) {
+	t.Parallel()
 	sock := wiretest.Serve(t, func(conn net.Conn, _ wire.Request) {
 		_ = wire.WriteFrame(conn, wire.TypeNote, []byte("a\x1b[2Jb"))
 		_ = wire.WriteFrame(conn, wire.TypeReply, []byte("{}"))
@@ -130,6 +138,7 @@ func TestANoteOfACallHoldsNoControlCharacter(t *testing.T) {
 }
 
 func TestACallEndsWhereItsContextDoes(t *testing.T) {
+	t.Parallel()
 	sock := wiretest.Serve(t, func(conn net.Conn, _ wire.Request) {
 		buf := make([]byte, 1)
 		_, _ = conn.Read(buf)
@@ -142,6 +151,7 @@ func TestACallEndsWhereItsContextDoes(t *testing.T) {
 }
 
 func TestCreateSendsLabelAndDir(t *testing.T) {
+	t.Parallel()
 	var got wire.CreateRequest
 	sock := wiretest.Serve(t, func(conn net.Conn, req wire.Request) {
 		if req.Op != wire.OpCreate || wire.Decode(req.Args, &got) != nil {

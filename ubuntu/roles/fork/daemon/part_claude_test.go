@@ -17,6 +17,7 @@ func forkOfA(name, parent, id string) Instance {
 
 // Each fork takes the claude volume of its listed guest, at any depth.
 func TestForkTakesItsRootsClaudeVolume(t *testing.T) {
+	t.Parallel()
 	for parent, depth := range map[string]int{"a": 1, "a-1": 2} {
 		svc, m, _ := lifecycleHost(t)
 		m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), forkOfA("a-1", "a", "900003"))}
@@ -33,6 +34,7 @@ func TestForkTakesItsRootsClaudeVolume(t *testing.T) {
 
 // A guest that holds no claude device fails the create before it makes any volume or copy.
 func TestCreateFailsWhereTheRootHasNoClaudeVolume(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
 	a := guestA()
@@ -49,6 +51,7 @@ func TestCreateFailsWhereTheRootHasNoClaudeVolume(t *testing.T) {
 
 // A fork's removal leaves the guest's claude volume, which every fork of its tree mounts.
 func TestForkRemovalKeepsTheClaudeVolume(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
 	fork := forkOfA("a-2", "a", "900007")

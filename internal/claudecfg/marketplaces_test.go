@@ -26,6 +26,7 @@ func withAcme(markets string) (*effecttest.Machine, Toolkit) {
 // The user's other marketplaces come after the plugins' installs, from the one list of claude's.
 // One that claude lists, as from its source at a ref, needs nothing.
 func TestToolkitPlansTheOtherMarketplacesLast(t *testing.T) {
+	t.Parallel()
 	m, tk := withAcme("")
 	want := []string{"install and enable the plugin lint@zadykian for the user", "add the plugin marketplace acme from " + acmeSource}
 	if got := headlines(t, tk); !slices.Equal(got, want) || len(runs(m)) != 2 {
@@ -42,6 +43,7 @@ func TestToolkitPlansTheOtherMarketplacesLast(t *testing.T) {
 
 // A name that claude lists from another source fails the plan, and names the key to change.
 func TestMarketplacesRefuseAnotherSource(t *testing.T) {
+	t.Parallel()
 	_, tk := withAcme(`,{"name":"acme","repo":"o/r","ref":"v1"}`)
 	_, err := tk.Plan(t.Context())
 	if err == nil || !strings.Contains(err.Error(), "from o/r#v1, not "+acmeSource+": give that source in WS_CLAUDE_MARKETPLACES") {
@@ -52,6 +54,7 @@ func TestMarketplacesRefuseAnotherSource(t *testing.T) {
 // An add fails where the marketplace names itself otherwise, naming the key, and where claude then
 // lists it from another source than the add took.
 func TestMarketplaceAddChecksItsNameAndSource(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct{ out, after, fail string }{
 		"named":       {"cloning\n{\"marketplace\":\"acme\"}\n", `,{"name":"acme","url":"` + acmeSource + `"}`, ""},
 		"other name":  {"{\"marketplace\":\"other\"}\n", "", "names itself other, not acme: give that name in WS_CLAUDE_MARKETPLACES"},

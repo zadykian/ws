@@ -29,6 +29,7 @@ func kinds(t *testing.T, r resource.Resource) []step.ChangeKind {
 }
 
 func TestKindsOfTheResourcesChanges(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs["/d"] = 0o700
 	m.Files["/old"] = []byte("old\n")

@@ -60,6 +60,7 @@ func secretsKeyFiles(t *testing.T) map[string]secretsKeyFile {
 // Each input is a table whose env is its own name, empty allowed. fnox exports a secret by the name
 // it holds, and an input that a host's secrets leave empty must not stop the run.
 func TestSecretInputsTakeOneForm(t *testing.T) {
+	t.Parallel()
 	seen := map[string]string{}
 	for role, f := range secretsKeyFiles(t) {
 		for name, in := range f.Bootstrap.Secrets {
@@ -78,6 +79,7 @@ func TestSecretInputsTakeOneForm(t *testing.T) {
 // The machine drops each input from a command that is not ws's, by the list: the host's secret
 // inputs.
 func TestSecretInputsAreTheHiddenList(t *testing.T) {
+	t.Parallel()
 	var got []string
 	for _, f := range secretsKeyFiles(t) {
 		for name := range f.Bootstrap.Secrets {
@@ -93,6 +95,7 @@ func TestSecretInputsAreTheHiddenList(t *testing.T) {
 // The host reads the inputs in the run of the task that gives them, mise's task of its run
 // directory. A guest has no task: its host keeps its secrets.
 func TestTheHostReadsTheInputsInTheSecretsTask(t *testing.T) {
+	t.Parallel()
 	side := hostSide("")
 	if side.Task != secretsTask || !slices.Equal(side.Hidden, secretInputs) {
 		t.Errorf("the host's task is %q, hiding %q; want %q, hiding secretInputs", side.Task, side.Hidden, secretsTask)
@@ -107,6 +110,7 @@ func TestTheHostReadsTheInputsInTheSecretsTask(t *testing.T) {
 
 // claude's endpoint is the host's input.
 func TestClaudesEndpointIsTheSecretsKeys(t *testing.T) {
+	t.Parallel()
 	if _, has := secretsKeyFiles(t)["otelcol"].Bootstrap.Secrets["OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT"]; !has {
 		t.Error("otelcol's mise.secrets.toml declares no OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT")
 	}
@@ -115,6 +119,7 @@ func TestClaudesEndpointIsTheSecretsKeys(t *testing.T) {
 // The App's key is the host's input: a guest's gh holds a placeholder, and the host's git proxy
 // mints the token from the key.
 func TestTheAppsKeyIsTheSecretsKeys(t *testing.T) {
+	t.Parallel()
 	if _, has := secretsKeyFiles(t)["secrets"].Bootstrap.Secrets[gitproxy.AppKeyVar]; !has {
 		t.Errorf("the secrets role's mise.secrets.toml declares no %s", gitproxy.AppKeyVar)
 	}

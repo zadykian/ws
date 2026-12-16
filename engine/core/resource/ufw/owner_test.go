@@ -32,6 +32,7 @@ func plan(t *testing.T, r ufw.Rules) []string {
 }
 
 func TestRulesAddTheMissingAndDeleteTheStale(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[ufw.UserRules] = []byte(userRule("docker0", "172.17.0.1", ufw.Any, "any") +
 		userRule("docker0", "172.17.0.1", "10.0.0.0/8", "any"))
@@ -47,6 +48,7 @@ func TestRulesAddTheMissingAndDeleteTheStale(t *testing.T) {
 }
 
 func TestRulesLeaveTheRulesOwnsRefuses(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[ufw.UserRules] = []byte(userRule("docker0", "172.17.0.1", "10.0.0.0/8", "any"))
 	r := ufw.Rules{M: m, Comment: comment, Owns: func(r ufw.Rule) bool { return r.From == ufw.Any }}
@@ -56,6 +58,7 @@ func TestRulesLeaveTheRulesOwnsRefuses(t *testing.T) {
 }
 
 func TestRulesRefuseARuleWithoutDirection(t *testing.T) {
+	t.Parallel()
 	bad := dns("docker0", "1.1.1.1")
 	bad.Dir = ""
 	r := ufw.Rules{M: effecttest.NewMachine(), Comment: comment, Want: []ufw.Rule{bad}}
@@ -65,6 +68,7 @@ func TestRulesRefuseARuleWithoutDirection(t *testing.T) {
 }
 
 func TestFrontRulesAreInsertedFirstAndRoutesLast(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[ufw.UserRules] = []byte("")
 	r := ufw.Rules{M: m, Comment: comment, Front: true, Want: []ufw.Rule{

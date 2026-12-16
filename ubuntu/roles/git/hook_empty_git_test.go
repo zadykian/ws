@@ -10,6 +10,7 @@ import (
 // Where no editor opens, git gives the hook GIT_EDITOR=: and cleans the message by whitespace, so
 // a line that starts with # is text, as in an issue's number.
 func TestGitHookKeepsACommentLookingMessageWhereNoEditorOpens(t *testing.T) {
+	t.Parallel()
 	skipBelowHooks(t)
 	r := newGitRepo(t)
 	r.git("commit", "-q", "--allow-empty", "-m", "#42 fix the fan curve")
@@ -32,6 +33,7 @@ func TestGitHookKeepsACommentLookingMessageWhereNoEditorOpens(t *testing.T) {
 
 // git cuts the scissors section by its comment string, and the hook does as git does.
 func TestGitHookLeavesAnEmptyMessageToAbortUnderAnyCommentChar(t *testing.T) {
+	t.Parallel()
 	skipBelowHooks(t)
 	r := newGitRepo(t)
 	r.git("commit", "-q", "--allow-empty", "-m", "one")

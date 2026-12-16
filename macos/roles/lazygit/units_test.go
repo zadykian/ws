@@ -90,6 +90,7 @@ func apply(t *testing.T, us map[string]kind.Unit, names ...string) {
 
 // The copy runs through sudo where cmp fails, and a second plan changes nothing, with no sudo.
 func TestLazygitUnitsCopyMisesDeltaAndWriteTheirFiles(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	check, cp := copyLines(misesDelta)
 	m.Results[check] = effecttest.Result{Err: effecttest.ExitError(1)}
@@ -126,6 +127,7 @@ func TestLazygitUnitsCopyMisesDeltaAndWriteTheirFiles(t *testing.T) {
 
 // With no delta of mise's, the copy fails, and the other units stand.
 func TestDeltaCopyFailsWithNoMiseDelta(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	check, cp := copyLines("")
 	m.Results[check] = effecttest.Result{Err: effecttest.ExitError(1)}
@@ -144,6 +146,7 @@ func TestDeltaCopyFailsWithNoMiseDelta(t *testing.T) {
 
 // The Mac's config opens a link in the browser, as lazygit does on macOS by default.
 func TestTheMacsConfigOpensALink(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	us := macUnits(t, m, misesDelta)
 	apply(t, us, "file/lazygit-config")
@@ -162,6 +165,7 @@ func TestTheMacsConfigOpensALink(t *testing.T) {
 
 // The role's own mise.toml, the shared file, pins the lazygit that the wrapper names.
 func TestTheMacsPinsNameLazygit(t *testing.T) {
+	t.Parallel()
 	pins, err := os.ReadFile("mise.toml")
 	if err != nil {
 		t.Fatal(err)

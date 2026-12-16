@@ -16,6 +16,7 @@ import (
 // mise's plan leaves a [dotfiles] merge out, so a guest's plan with nothing to do asks the status,
 // whose difference exits 2, as the Mac's does.
 func TestSetupPlanAsksMisesStatusAfterAPlanWithNothingToDo(t *testing.T) {
+	t.Parallel()
 	report := `{"dotfiles": {"edits": [{"state": "differs"}]}}`
 	for name, tc := range map[string]struct {
 		result effecttest.Result
@@ -49,6 +50,7 @@ func TestSetupPlanAsksMisesStatusAfterAPlanWithNothingToDo(t *testing.T) {
 }
 
 func TestSetupPlanAsksNoStatusWhereThePlanHasAChange(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	standing(m, rel)
@@ -64,6 +66,7 @@ func TestSetupPlanAsksNoStatusWhereThePlanHasAChange(t *testing.T) {
 // TestOnlyASideThatAsksTheStatusHoldsDotfiles keeps a [dotfiles] entry out of a side whose plan
 // asks mise's plan alone, which leaves the entry out: that plan would pass a file that differs.
 func TestOnlyASideThatAsksTheStatusHoldsDotfiles(t *testing.T) {
+	t.Parallel()
 	sides := map[string]setupSide{"mise.guest.toml": guestSetup, "mise.host.toml": hostSetup, "mise.secrets.toml": hostSetup}
 	for _, role := range roleDirs(t) {
 		for name, side := range sides {

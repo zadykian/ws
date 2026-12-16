@@ -31,6 +31,7 @@ func configFile(t *testing.T) []byte {
 
 // Root runs Fresh on a guest, so each server is root's or a link that any user runs.
 func TestTheServersSitUnderRootsHome(t *testing.T) {
+	t.Parallel()
 	var c struct {
 		LSP map[string][]struct{ Command string } `json:"lsp"`
 	}
@@ -53,6 +54,7 @@ func TestTheServersSitUnderRootsHome(t *testing.T) {
 
 // The host writes the guest's files, as its shells edit by the same Fresh.
 func TestTheHostWritesTheGuestsFiles(t *testing.T) {
+	t.Parallel()
 	guest, gus := loadUnits(t)
 	if err := runUnits(t, gus, "file/fresh-config", "file/fresh-theme", "file/fresh-wrapper", "file/fresh-profile"); err != nil {
 		t.Fatal(err)

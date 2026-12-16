@@ -10,6 +10,7 @@ import (
 // fact empty, which fails its own unit alone.
 
 func TestGitFactsGhFromMise(t *testing.T) {
+	t.Parallel()
 	m := mac(nil)
 	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.Git.GhFrom != "" {
 		t.Errorf("read = %q, %v; want no gh, and no error, where mise has none", f.Git.GhFrom, err)
@@ -22,6 +23,7 @@ func TestGitFactsGhFromMise(t *testing.T) {
 }
 
 func TestSecretsFactsFromMise(t *testing.T) {
+	t.Parallel()
 	m := mac(nil)
 	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.Secrets != (Secrets{}) {
 		t.Errorf("read = %+v, %v; want no tool, and no error, where mise has none", f.Secrets, err)
@@ -37,6 +39,7 @@ func TestSecretsFactsFromMise(t *testing.T) {
 }
 
 func TestSSHFactsSewardFromMise(t *testing.T) {
+	t.Parallel()
 	m := mac(nil)
 	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.SSH.SewardFrom != "" {
 		t.Errorf("read = %q, %v; want no seward, and no error, where mise has none", f.SSH.SewardFrom, err)
@@ -49,6 +52,7 @@ func TestSSHFactsSewardFromMise(t *testing.T) {
 }
 
 func TestZshFactFromMise(t *testing.T) {
+	t.Parallel()
 	m := mac(nil)
 	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.Zsh != (Zsh{}) {
 		t.Errorf("read = %+v, %v; want no tool, and no error, where mise has none", f.Zsh, err)
@@ -66,6 +70,7 @@ func TestZshFactFromMise(t *testing.T) {
 // Fresh and the servers that mise installs come from mise. The rest of the servers sit below the
 // home whatever mise has.
 func TestFreshFactsFromMise(t *testing.T) {
+	t.Parallel()
 	m := mac(nil)
 	f, err := Read(t.Context(), m, env, "/p")
 	if err != nil || f.Fresh != (Fresh{}) || f.LSP.Gopls != "" || f.LSP.Roslyn != "/Users/v/.dotnet/tools/roslyn-language-server" {
@@ -83,6 +88,7 @@ func TestFreshFactsFromMise(t *testing.T) {
 
 // delta comes from mise, and the Mac's templates take darwin as their OS.
 func TestLazygitFactsFromMise(t *testing.T) {
+	t.Parallel()
 	m := mac(nil)
 	f, err := Read(t.Context(), m, env, "/p")
 	if err != nil || f.Lazygit != (Lazygit{}) || f.OS() != "darwin" {

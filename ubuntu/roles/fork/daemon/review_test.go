@@ -118,6 +118,7 @@ func waiting(release <-chan struct{}, ended chan<- bool) func(context.Context, e
 // Each refusal comes before any round, with its code. The refused are a request that does not
 // read, the host's root, the reviewer and its forks, and a host with no claude token or reviewer.
 func TestReviewRefusals(t *testing.T) {
+	t.Parallel()
 	h, _ := reviewHost(t, Review{Guest: "b", Parallel: 1}, nil)
 	for _, c := range []struct {
 		sock, pr, code string
@@ -149,6 +150,7 @@ func TestReviewRefusals(t *testing.T) {
 // argv and the token on its standard input alone. Its output is the reply's, and its standard
 // error comes as notes.
 func TestReviewRunsTheForkCommand(t *testing.T) {
+	t.Parallel()
 	h, r := reviewHost(t, Review{Guest: "b", Parallel: 2}, played("round 1 of 5 at abc: COMMENTED\n", "review: a try failed\n", 0))
 	frames := reviewCall(t, h.sock("a"), "ACME/ws#7")
 	got := reviewReply(t, frames)
@@ -168,6 +170,7 @@ func TestReviewRunsTheForkCommand(t *testing.T) {
 // Calls of one pull request at once make one round that runs and one that waits, which each later
 // call joins. The waiting round runs once the first ends.
 func TestReviewJoinsTheRounds(t *testing.T) {
+	t.Parallel()
 	release, ended := make(chan struct{}), make(chan bool, 4)
 	h, r := reviewHost(t, Review{Guest: "b", Parallel: 2}, waiting(release, ended))
 	replies := make(chan wire.ReviewReply, 3)
@@ -202,6 +205,7 @@ func TestReviewJoinsTheRounds(t *testing.T) {
 
 // With parallel 1, a second pull request's round waits in line for the first's, and says so.
 func TestReviewQueuesPastParallel(t *testing.T) {
+	t.Parallel()
 	release, ended := make(chan struct{}), make(chan bool, 4)
 	h, r := reviewHost(t, Review{Guest: "b", Parallel: 1}, waiting(release, ended))
 	first := make(chan wire.ReviewReply, 1)
@@ -227,6 +231,7 @@ func TestReviewQueuesPastParallel(t *testing.T) {
 
 // A client that leaves ends its call alone: the round runs to its end.
 func TestReviewGoesOnPastItsClient(t *testing.T) {
+	t.Parallel()
 	release, ended := make(chan struct{}), make(chan bool, 1)
 	h, r := reviewHost(t, Review{Guest: "b", Parallel: 1}, waiting(release, ended))
 	conn := openCall(t, h.sock("a"), wire.OpReview, wire.ReviewRequest{PR: "acme/ws#7"})
@@ -254,6 +259,7 @@ func TestReviewGoesOnPastItsClient(t *testing.T) {
 // A label takes a name's form but not a fork's, within a name's 63, and two owners' repos of one
 // name take two.
 func TestRoundLabel(t *testing.T) {
+	t.Parallel()
 	long := wire.PR{Owner: "acme", Repo: strings.Repeat("Ab_", 40), Number: 1234567890}
 	for _, pr := range []wire.PR{pr7, long, {Owner: "a", Repo: "...x", Number: 1}, {Owner: "a", Repo: "_", Number: 1}} {
 		if l := roundLabel(pr); !ValidName(l) || handles.IsForkName(l) {

@@ -15,6 +15,7 @@ import (
 )
 
 func TestSSHKeygenMakesAnEd25519KeyWithItsPub(t *testing.T) {
+	t.Parallel()
 	p, m := sshProcess()
 	delete(m.Dirs, "/root/.ssh")
 	status, stdout, stderr := runWs(p, "", "ubuntu", "ssh", "keygen", "ws-sign")
@@ -50,6 +51,7 @@ func TestSSHKeygenMakesAnEd25519KeyWithItsPub(t *testing.T) {
 }
 
 func TestSSHKeygenLeavesAnExistingDirectoryAlone(t *testing.T) {
+	t.Parallel()
 	p, m := sshProcess()
 	m.Dirs["/root/.ssh"] = 0o755
 	if status, _, stderr := runWs(p, "", "ubuntu", "ssh", "keygen", "k"); status != 0 {
@@ -61,6 +63,7 @@ func TestSSHKeygenLeavesAnExistingDirectoryAlone(t *testing.T) {
 }
 
 func TestSSHKeygenWithBothFilesChangesNothing(t *testing.T) {
+	t.Parallel()
 	p, m := sshProcess()
 	pub := sshPair(t, m, "k")
 	key := string(m.Files[sshHome+"k"])
@@ -74,6 +77,7 @@ func TestSSHKeygenWithBothFilesChangesNothing(t *testing.T) {
 }
 
 func TestSSHKeygenWithTheKeyAloneWritesThePubByKeygenY(t *testing.T) {
+	t.Parallel()
 	p, m := sshProcess()
 	pub := sshPair(t, m, "k")
 	delete(m.Files, sshHome+"k.pub")
@@ -89,6 +93,7 @@ func TestSSHKeygenWithTheKeyAloneWritesThePubByKeygenY(t *testing.T) {
 }
 
 func TestSSHKeygenWithTheKeyAloneRefusesAFileThatIsNoKey(t *testing.T) {
+	t.Parallel()
 	p, m := sshProcess()
 	m.Files[sshHome+"k"] = []byte("not a key\n")
 	status, _, stderr := runWs(p, "", "ubuntu", "ssh", "keygen", "k")
@@ -98,6 +103,7 @@ func TestSSHKeygenWithTheKeyAloneRefusesAFileThatIsNoKey(t *testing.T) {
 }
 
 func TestSSHKeygenWithThePubAloneExitsOneAndSaysRemove(t *testing.T) {
+	t.Parallel()
 	p, m := sshProcess()
 	m.Files[sshHome+"k.pub"] = []byte("ssh-ed25519 AAAA k\n")
 	status, _, stderr := runWs(p, "", "ubuntu", "ssh", "keygen", "k")
@@ -107,6 +113,7 @@ func TestSSHKeygenWithThePubAloneExitsOneAndSaysRemove(t *testing.T) {
 }
 
 func TestSSHKeygenRefusesALink(t *testing.T) {
+	t.Parallel()
 	for name, link := range map[string]string{"/root/.ssh": "/etc/ssh", "/root/.ssh/k": "/etc/ssh/ssh_host_ed25519_key", "/root/.ssh/k.pub": "/tmp/x"} {
 		p, m := sshProcess()
 		m.Links[name] = link
@@ -120,6 +127,7 @@ func TestSSHKeygenRefusesALink(t *testing.T) {
 // OpenSSH itself reads a new key: ssh-keygen derives the same public key and prints the
 // fingerprint that list shows. The key is the test's own, under its temp dir.
 func TestSSHKeygenMakesAKeyThatOpenSSHReads(t *testing.T) {
+	t.Parallel()
 	tool, err := exec.LookPath("ssh-keygen")
 	if err != nil {
 		t.Skip("no ssh-keygen on this machine")
@@ -166,6 +174,7 @@ func (r *racer) WriteNew(path string, data []byte, a effect.Attrs) error {
 }
 
 func TestSSHKeygenKeepsTheKeyThatAnotherRunMadeFirst(t *testing.T) {
+	t.Parallel()
 	p, m := sshProcess()
 	p.Machine = &racer{Machine: m}
 	status, _, stderr := runWs(p, "", "ubuntu", "ssh", "keygen", "k")

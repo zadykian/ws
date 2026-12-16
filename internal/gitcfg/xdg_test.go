@@ -7,6 +7,7 @@ import (
 )
 
 func TestXDGFileFollowsXDGConfigHomeOrTheHome(t *testing.T) {
+	t.Parallel()
 	if got, want := gitcfg.XDGFile("", "/home/ws"), "/home/ws/.config/git/config"; got != want {
 		t.Errorf("XDGFile unset = %q, want %q", got, want)
 	}
@@ -16,6 +17,7 @@ func TestXDGFileFollowsXDGConfigHomeOrTheHome(t *testing.T) {
 }
 
 func TestXDGNoteNamesTheFileAndTheWinner(t *testing.T) {
+	t.Parallel()
 	want := "/h/.config/git/config's settings of user.email come before the include in ~/.gitconfig, " +
 		"so /etc/ws/gitconfig's win over them"
 	if got := gitcfg.XDGNote("/h/.config/git/config", "user.email", gitcfg.Path); got != want {

@@ -16,6 +16,7 @@ import (
 // atuin's copy is root's, as starship's, as root runs no file of the user's. The check alone runs
 // as the user, so a run with the copy in place asks no password.
 func TestZshCopiesAtuinRootOwned(t *testing.T) {
+	t.Parallel()
 	check, cp := atuinCopy()
 	m := effecttest.NewMachine()
 	m.Results[check] = effecttest.Result{Err: exec.Command("sh", "-c", "exit 1").Run()}
@@ -45,6 +46,7 @@ func TestZshCopiesAtuinRootOwned(t *testing.T) {
 // and takes the key. zsh's history keeps what atuin's filter drops, so atuin's search is
 // zsh-autosuggestions' one strategy, and atuin reads the config that the guest reads.
 func TestZshrcStartsAtuinAfterFzf(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile("files/zshrc")
 	if err != nil {
 		t.Fatal(err)

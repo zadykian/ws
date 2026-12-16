@@ -13,6 +13,7 @@ const volumeList = "incus storage volume list ws type=custom --format json"
 const heldVolume = `[{"name":"lab-docker","type":"custom","description":"ws's Docker data of lab","config":{"size":"100GiB","volatile.uuid":"a1"}}]`
 
 func TestDockerVolumeListsCustomVolumesAlone(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[volumeList] = effecttest.Result{Out: []byte(heldVolume)}
 	if changes, err := DockerVolume(m, lab).Plan(t.Context()); err != nil || len(changes) != 0 {
@@ -24,6 +25,7 @@ func TestDockerVolumeListsCustomVolumesAlone(t *testing.T) {
 }
 
 func TestDockerVolumeGrowsByAnEdit(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[volumeList] = effecttest.Result{Out: []byte(heldVolume)}
 	m.Results["incus storage volume edit ws lab-docker"] = effecttest.Result{}
@@ -47,6 +49,7 @@ func TestDockerVolumeGrowsByAnEdit(t *testing.T) {
 }
 
 func TestDockerVolumeDropsASnapshotSchedule(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	held := strings.Replace(heldVolume, `"volatile.uuid"`, `"snapshots.schedule":"@daily","volatile.uuid"`, 1)
 	m.Results[volumeList] = effecttest.Result{Out: []byte(held)}
@@ -64,6 +67,7 @@ func TestDockerVolumeDropsASnapshotSchedule(t *testing.T) {
 }
 
 func TestRemoveVolumeDeletesAHeldVolumeAndSkipsAMissingOne(t *testing.T) {
+	t.Parallel()
 	const names = "incus storage volume list ws type=custom --format csv --columns n"
 	m := effecttest.NewMachine()
 	m.Results[names] = effecttest.Result{Out: []byte("build-docker\nlab-docker\n")}

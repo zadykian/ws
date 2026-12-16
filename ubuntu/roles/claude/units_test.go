@@ -103,6 +103,7 @@ func apply(t *testing.T, u kind.Unit) {
 }
 
 func TestClaudeUnitsChainFromTheInstallAfterRustup(t *testing.T) {
+	t.Parallel()
 	_, e := machine(t)
 	want := []string{"state/claude-install", "state/claude-settings", "state/claude-telemetry",
 		"state/claude-share", "file/claude-skill-fork", "file/claude-skill-review-round", "file/claude-skill-review-ask", "file/claude-rules-guest",
@@ -129,6 +130,7 @@ func installer(url, env, shell string) string {
 }
 
 func TestClaudeInstallersRunAsRootOnce(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct{ unit, url, env, shell, creates string }{
 		{"state/claude-install", "https://claude.ai/install.sh", "CLAUDE_INSTALL_ALLOW_SUDO=1", "bash",
 			"/root/.local/bin/claude"},
@@ -164,9 +166,7 @@ func installScript(t *testing.T) string {
 // shell it pipes the script into printed.
 func runInstaller(t *testing.T, curlBody string) (string, error) {
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "curl"), []byte("#!/bin/sh\n"+curlBody+"\n"), 0o755); err != nil { //nolint:gosec // G306: the test's own curl runs
-		t.Fatal(err)
-	}
+	effecttest.WriteProgram(t, filepath.Join(dir, "curl"), "#!/bin/sh\n"+curlBody+"\n")
 	cmd := exec.Command("sh", "-c", installScript(t), "sh", "https://example.test/install.sh", "WS_TEST=given", "sh") //nolint:gosec // G204: the role's own script
 	cmd.Env = []string{"PATH=" + dir + ":/usr/bin:/bin"}
 	out, err := cmd.Output()
@@ -174,6 +174,7 @@ func runInstaller(t *testing.T, curlBody string) (string, error) {
 }
 
 func TestClaudeInstallerRunsTheFetchedScriptWithItsEnv(t *testing.T) {
+	t.Parallel()
 	out, err := runInstaller(t, `echo 'echo "ran with $WS_TEST"'`)
 	if err != nil || out != "ran with given\n" {
 		t.Errorf("out %q, %v; want the script run with the env", out, err)
@@ -181,6 +182,7 @@ func TestClaudeInstallerRunsTheFetchedScriptWithItsEnv(t *testing.T) {
 }
 
 func TestClaudeInstallerRunsNothingWhereCurlFails(t *testing.T) {
+	t.Parallel()
 	out, err := runInstaller(t, `echo 'echo partial'; exit 22`)
 	if err == nil || out != "" {
 		t.Errorf("out %q, %v; want a failure and no part of the script run", out, err)
@@ -188,6 +190,7 @@ func TestClaudeInstallerRunsNothingWhereCurlFails(t *testing.T) {
 }
 
 func TestClaudeCommandsRunAsRoot(t *testing.T) {
+	t.Parallel()
 	m, e := machine(t)
 	names := []string{"settings", "telemetry", "plugins"}
 	for _, name := range names {
@@ -210,6 +213,7 @@ func TestClaudeCommandsRunAsRoot(t *testing.T) {
 // A daily timer runs the history command as root, also after a day the machine was off, and a
 // second run changes nothing.
 func TestClaudeHistoryTimerRunsTheCommandDaily(t *testing.T) {
+	t.Parallel()
 	m, e := machine(t)
 	m.Dirs["/etc/systemd/system"] = 0o755
 	apply(t, unit(t, e, "service/claude-history"))
