@@ -1,17 +1,33 @@
 #!/bin/bash
 # The host job's cases of Caddy, as root on the host after the slot's. A device of
 # the tailnet asks Caddy at the host's tailnet address. CI joins no tailnet, so the host asks it on
-# loopback, by the same names of its zone (ubuntu/roles/caddy/README.md#the-sites).
+# loopback, by the same names of its zone (ubuntu/roles/caddy/README.md#the-sites). Last, a device
+# of the job's own opens a guest's ports across a link (ubuntu/roles/caddy/README.md#the-ports).
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh
 . "$(dirname "$0")/case-checks.sh"
+# shellcheck source=.github/alpine.sh
+. "$(dirname "$0")/alpine.sh"
 
 at=127.0.0.1
 bridge=10.100.0.1
 zone=$(cat /etc/hostname).zadykian.work
 roots=$(dirname "$0")/le-staging-roots.pem
-trap 'incus exec main -- systemctl stop ci-http.service || true' EXIT
+# The device is a namespace at the far end of a link, of addresses that no network routes.
+link=ws-ci0
+link_at=192.0.2.1
+link_rule=(allow in on "$link" to any port 443 proto tcp)
+# tidy takes away what the cases made, so that each later plan finds no change of theirs.
+tidy() {
+    incus exec main -- systemctl stop ci-http.service || true
+    docker rm --force ws-ci-published || true
+    nft destroy table ip ws_caddy_ci || true
+    ufw delete "${link_rule[@]}" || true
+    ip link delete "$link" || true
+    ip netns delete ws-dev || true
+}
+trap tidy EXIT
 
 # built holds where /usr/bin/caddy is ws's build, with its DNS modules, and the package's own stands
 # beside it by dpkg's diversion.
@@ -121,6 +137,41 @@ main_no_ui() {
     incus exec main -- true && ! incus exec main -- curl --silent --insecure --output /dev/null --max-time 5 \
         --resolve "signoz.$zone:443:$bridge" "https://signoz.$zone/$readyz"
 }
+# table_loaded holds where the role's table is in force for the tailnet's link, and its unit enabled.
+table_loaded() {
+    [ "$(systemctl is-enabled ws-caddy-ports.service)" = enabled ] &&
+        nft list table ip ws_caddy | grep -qE 'iifname "tailscale0" .* dport 1024-65535 redirect to :443$'
+}
+# plug makes the device's link, and lets HTTPS in on it as ufw does on tailscale0.
+plug() {
+    ip netns add ws-dev && ip link add "$link" type veth peer name ws-ci1 &&
+        ip link set ws-ci1 netns ws-dev && ip addr add "$link_at/30" dev "$link" && ip link set "$link" up &&
+        ip netns exec ws-dev ip addr add 192.0.2.2/30 dev ws-ci1 && ip netns exec ws-dev ip link set ws-ci1 up &&
+        ufw "${link_rule[@]}"
+}
+# device CODE PORT holds where the device gets CODE from https://main.ZONE:PORT at the host's end of
+# the link. 000 is no answer.
+device() {
+    local got
+    got=$(ip netns exec ws-dev curl --silent --output /dev/null --write-out '%{http_code}' --max-time 5 \
+        --resolve "main.$zone:$2:$link_at" --cacert "$roots" "$(url "main:$2")") || true
+    [ "$got" = "$1" ] || { echo "$(url "main:$2") gave the device $got, not $1" && return 1; }
+}
+# closed holds where the device reaches Caddy on 443, which names no port of main's, and not on 8080.
+closed() { waits 10 device 404 443 && device 000 8080; }
+# load_ports loads the role's own file for the device's link, as a second table.
+load_ports() {
+    sed -e "s/tailscale0/$link/g" -e 's/ws_caddy/ws_caddy_ci/g' /usr/local/lib/ws/caddy/ports.nft | nft -f - &&
+        nft list table ip ws_caddy_ci | grep -qF "iifname \"$link\""
+}
+# edges holds where the host keeps port 1023, and Caddy takes 1024 and the last one, where main has
+# no service.
+edges() { device 000 1023 && device 502 1024 && device 502 65535; }
+# published holds where Caddy takes a port that a container of the host publishes on every address.
+published() {
+    docker run --detach --rm --name ws-ci-published --publish 0.0.0.0:18082:80 "$image" sleep 300 &&
+        docker port ws-ci-published | grep -qF 0.0.0.0:18082 && device 502 18082
+}
 
 must "caddy is ws's build, with its DNS modules, beside the package's" built
 must "the second setup started Caddy, which the boot starts too" \
@@ -139,3 +190,10 @@ must "Caddy listens on TCP 443 of every address and its admin port alone" listen
 must "ufw lets HTTPS in from the tailnet alone" https_rule
 must "main does not reach Caddy" main_refused
 must "main does not reach SigNoz's UI by its name" main_no_ui
+must "the table of the tailnet's ports from 1024 up is in force, and its unit enabled" table_loaded
+must "a device's link to the host stands" plug
+must "a device opens no port of main's without the table of ports" closed
+must "the table of ports loads for the device's link" load_ports
+must "a device opens main.HOST.DOMAIN:8080 as main's page" device 200 8080
+must "a port below 1024 stays the host's, and the last one is Caddy's" edges
+must "a port that a container of the host publishes takes no request of a device's" published
