@@ -149,27 +149,3 @@ type failingWrite struct {
 }
 
 func (f failingWrite) WriteRootFile(string, []byte, fs.FileMode) error { return f.err }
-
-// The user's variant runs each step as the user: no sudo, and files that the user owns.
-func TestWithUserSecretDirAsksNoRoot(t *testing.T) {
-	m := effecttest.NewMachine()
-	m.Results["rm -rf -- "+runDir] = effecttest.Result{}
-	var fileMode fs.FileMode
-	err := effect.WithUserSecretDir(t.Context(), m, runDir, secretFiles, func() error {
-		fileMode = m.Modes[runDir+"/a.key"]
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	wantCalls := []string{"run rm -rf -- " + runDir, "mkdir " + runDir + " 700",
-		"write " + runDir + "/a.key 600", "write " + runDir + "/b.key 600", "run rm -rf -- " + runDir}
-	if !slices.Equal(m.Calls, wantCalls) || fileMode != 0o600 || len(m.Root) != 0 {
-		t.Errorf("calls %q, file %o, root's %v; want %q, 600 and none of root's", m.Calls, fileMode, m.Root, wantCalls)
-	}
-	m.Results["rm -rf -- "+runDir] = effecttest.Result{Err: errors.New("exit status 1")}
-	err = effect.WithUserSecretDir(t.Context(), m, runDir, secretFiles, func() error { t.Fatal("f ran"); return nil })
-	if err == nil || strings.Contains(err.Error(), "sudo") || !strings.Contains(err.Error(), "by rm -rf -- "+runDir) {
-		t.Errorf("error = %v, want the removal by hand with no sudo", err)
-	}
-}

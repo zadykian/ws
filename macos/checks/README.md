@@ -19,8 +19,7 @@ only reads: each run of setup and each step by hand are yours.
 | [prefs.sh](prefs.sh) `[CHECK...]` | As the user. | 2, 3, 4, 6, 7 |
 | [tools.sh](tools.sh) `8 [FILE]`, `9 [SHA256]` | As the user. | 8, 9 |
 | [keys.sh](keys.sh) `[REPO SHA]` | As the user, in a terminal of the login session, in the clone. | 11 |
-| [vpn.sh](vpn.sh) `TRIAL [ARG...]` | As the user. | 12 to 14 |
-| [sudo.sh](sudo.sh) | As the user. | 19 |
+| [sudo.sh](sudo.sh) | As the user. | 16 |
 
 `WS_TREE` names ws's tree, `/opt/ws` by default. The scripts read the Dock's apps, the login items,
 the formulae and the hotkeys from its roles' files, so a change of a role reaches them.
@@ -36,7 +35,7 @@ the formulae and the hotkeys from its roles' files, so a change of a role reache
 
 ### The trials
 
-Run them in order: trials 1 and 2 put every later trial's state in place. Trials 15 to 18 need a
+Run them in order: trials 1 and 2 put every later trial's state in place. Trials 12 to 15 need a
 guest.
 
 **1. The first run installs everything, and the Mac then converges.**
@@ -162,38 +161,6 @@ update.**
 - `ws macos doctor`'s checks `agent` and `servers` are the list and the logins of this trial, with
   no signature.
 
-### The trials of the VPN's client
-
-They need the VPN's values in the shared secrets ([vpn](../roles/vpn/README.md#the-install)), the
-Nano, and Tailscale logged in. A failure changes [vpn](../roles/vpn/README.md).
-
-**12. `install` from the real secrets.**
-
-- Where: run `ws macos vpn install`, approve the profile in System Settings, and count the touches,
-  the PIN's asks and the approval's prompts. Then run `vpn.sh 12`.
-- Passes: every line is `ok`. Five PINs and five touches, then your password and the one-time
-  password at the approval, and no prompt of sudo. The two `info` lines name `ws.vpn` and
-  `"ws VPN"`.
-- A failure changes: the install, or `vpn.Present` where an `info` line is empty.
-- Then, with `WS_VPN: false` in `/etc/ws/values.yml`: run `ws macos vpn uninstall` and
-  `ws macos vpn install`, which must refuse before the Nano's first touch, then `vpn.sh 12 off`.
-  Every line is `ok`. Drop the line again.
-
-**13. The switch beside Tailscale.**
-
-- Where: run `ws macos vpn on`, then `vpn.sh 13 on DOMAIN`, DOMAIN one of `WS_VPN_DOMAINS`.
-  Ping `WS_VPN_DNS`, and run `ssh ws true`. Run `ws macos vpn off` and
-  `vpn.sh 13 off DOMAIN`.
-- Passes: every line is `ok`, the ping answers, and ssh reaches the server over the tailnet while
-  the VPN is on.
-- A failure changes: the switch, or the profile's DNS and routes.
-
-**14. Setup's run while on changes nothing.**
-
-- Where: with the VPN on, run `sudo -k` and `ws macos setup` in one terminal, then `vpn.sh 14`.
-- Passes: every line is `ok`, and the run asked no password.
-- A failure changes: setup's units.
-
 ### The trials of Rex
 
 No script reads them: each is by hand, in the app and on a guest, NAME below: `SERVER` for `main`,
@@ -202,7 +169,7 @@ No script reads them: each is by hand, in the app and on a guest, NAME below: `S
 `ssh NAME` that logs in through its host. A failure changes [rex](../roles/rex/README.md)'s page,
 the runbook or [ssh](../roles/ssh/README.md)'s Host block.
 
-**15. The app reaches a guest by ws's Host block and seward's key.**
+**12. The app reaches a guest by ws's Host block and seward's key.**
 
 - Where: run `ssh -G NAME`, and read its `proxyjump`, `identityagent` and `identityfile` lines. In
   Rex, open a tab on `ssh://NAME`, and run `hostname` and `rex ls` there.
@@ -212,7 +179,7 @@ the runbook or [ssh](../roles/ssh/README.md)'s Host block.
   its session.
 - Record: Rex's message, and the last lines of `ssh -v NAME true`, where the tab fails.
 
-**16. A session is there again after the Mac sleeps.**
+**13. A session is there again after the Mac sleeps.**
 
 - Where: in a tab on NAME, run `while :; do date; sleep 5; done`, and note the session's ID by
   `rex ls` in a second tab. Put the Mac to sleep for ten minutes, then wake it and log in.
@@ -220,7 +187,7 @@ the runbook or [ssh](../roles/ssh/README.md)'s Host block.
   and each date is at most 6 s past the one above.
 - Record: how long the tab took to come back, and any click it needed.
 
-**17. A blocked claude notifies.**
+**14. A blocked claude notifies.**
 
 - Where: after the runbook's claude login, start `claude` on NAME in a scratch directory, and ask
   for a step that waits on a permission prompt. Switch to another app before the prompt shows.
@@ -234,7 +201,7 @@ the runbook or [ssh](../roles/ssh/README.md)'s Host block.
 Fresh and lazygit write to Rex's pane with nothing of ws's between. It needs a clone on NAME with
 two branches, and a clone on the Mac with two branches and a remote on GitHub.
 
-**18. Fresh's keys, lazygit's title and a copy reach the Mac through Rex's pane, and the Mac's own
+**15. Fresh's keys, lazygit's title and a copy reach the Mac through Rex's pane, and the Mac's own
 lazygit works alike.**
 
 - Where: in a tab on NAME, in the clone, run `fresh FILE`, type a word, then press ctrl+z and
@@ -261,7 +228,7 @@ lazygit works alike.**
 
 It needs the Mac's Touch ID, with the lid open. A failure changes [sudo](../roles/sudo/README.md).
 
-**19. A fingerprint answers sudo in Terminal.app.**
+**16. A fingerprint answers sudo in Terminal.app.**
 
 - Where: at the Mac, run `sudo.sh`. Then in Terminal.app, run `sudo -k`, then `sudo true`. Do the
   same in a Mac pane of Rex.

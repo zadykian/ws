@@ -40,7 +40,7 @@ out. It changes nothing and asks no sudo. `--json` prints mise's report, as on t
 
 | Check | Mise file | Fails where |
 | --- | --- | --- |
-| `values` | the root's | a server's `values.yml`, or the Mac's own, holds a bad or missing key |
+| `values` | the root's | a server's `values.yml` holds a bad or missing key |
 | `tailnet` | tailscale | the Mac's node is not up within 10 s |
 | `agent` | ssh | seward's agent lists not both keys of `ws-auth.pub` and `ws-sign.pub` |
 | `servers` | ssh | ssh with `BatchMode` fails to log in to a host or its `main` |

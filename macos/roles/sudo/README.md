@@ -1,8 +1,8 @@
 # sudo on the Mac
 
-The `sudo` role lets Touch ID answer sudo, so that a first setup, an upgrade and the VPN's uninstall
-take a fingerprint in place of the password. It writes `/etc/pam.d/sudo_local`, root's and readable
-by all, with ws's header and the line `auth sufficient pam_tid.so`.
+The `sudo` role lets Touch ID answer sudo, so that a first setup and an upgrade take a
+fingerprint in place of the password. It writes `/etc/pam.d/sudo_local`, root's and readable by all,
+with ws's header and the line `auth sufficient pam_tid.so`.
 
 ## Use
 
@@ -25,5 +25,5 @@ finger. Where no sensor answers, sudo asks for the password, as before.
 
 ## See also
 
-- [The Mac's checks](../../checks/README.md): trial 19 reads the file, and tries sudo in
+- [The Mac's checks](../../checks/README.md): trial 16 reads the file, and tries sudo in
   Terminal.app and in Rex.

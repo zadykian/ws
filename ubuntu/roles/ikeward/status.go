@@ -33,7 +33,7 @@ func (awaitVPN) String() string { return "wait for the VPN to come up, as ikewar
 func (c awaitVPN) Apply(ctx context.Context) error {
 	var err error
 	for try := 1; try <= c.s.Tries; try++ {
-		if _, err = c.s.M.Run(ctx, binary, "status"); err == nil {
+		if _, err = c.s.M.Run(ctx, Binary, "status"); err == nil {
 			return nil
 		}
 		select {
@@ -47,7 +47,7 @@ func (c awaitVPN) Apply(ctx context.Context) error {
 
 // Plan plans the wait where ikeward status fails.
 func (s Status) Plan(ctx context.Context) ([]resource.Change, error) {
-	if _, err := s.M.Run(ctx, binary, "status"); err == nil {
+	if _, err := s.M.Run(ctx, Binary, "status"); err == nil {
 		return nil, nil
 	}
 	if !s.InRun {

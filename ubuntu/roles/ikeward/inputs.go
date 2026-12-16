@@ -1,6 +1,4 @@
-// Package ikewardinstall holds the VPN profile's secret inputs, which each client of the profile
-// reads, and the binary and the arguments of ikeward's install.
-package ikewardinstall
+package ikeward
 
 import (
 	"encoding/base64"

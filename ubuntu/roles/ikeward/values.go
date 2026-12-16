@@ -9,7 +9,6 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/file"
-	"github.com/zadykian/ws/internal/ikewardinstall"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -18,10 +17,10 @@ import (
 // it where host's WS_VPN is true and WS_VPN_P12 is set, and removes it otherwise. host is the host's
 // own file, whose networks no floor may overlap. The file shows no diff, as the secrets give it.
 func Values(m effect.Machine, host values.Host, lookup func(string) (string, bool)) ([]resource.Resource, error) {
-	p12, p12Set := lookup(ikewardinstall.P12Var)
-	dns, dnsSet := lookup(ikewardinstall.DNSVar)
-	domains, domainsSet := lookup(ikewardinstall.DomainsVar)
-	floors, floorsSet := lookup(ikewardinstall.FloorsVar)
+	p12, p12Set := lookup(P12Var)
+	dns, dnsSet := lookup(DNSVar)
+	domains, domainsSet := lookup(DomainsVar)
+	floors, floorsSet := lookup(FloorsVar)
 	if !p12Set && !dnsSet && !domainsSet && !floorsSet {
 		return nil, nil
 	}

@@ -40,6 +40,6 @@ server, so add none.
 
 ## See also
 
-- [The Mac's checks](../../checks/README.md): trials 15 to 18 try the app, a session after sleep, a
+- [The Mac's checks](../../checks/README.md): trials 12 to 15 try the app, a session after sleep, a
   blocked claude's notification and Rex's pane.
 - [Rex on a guest](../../../ubuntu/roles/rex/README.md).

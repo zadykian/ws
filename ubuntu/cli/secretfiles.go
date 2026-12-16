@@ -3,9 +3,9 @@ package cli
 import (
 	"slices"
 
-	"github.com/zadykian/ws/internal/ikewardinstall"
 	"github.com/zadykian/ws/ubuntu/roles/git"
 	"github.com/zadykian/ws/ubuntu/roles/gitproxy"
+	"github.com/zadykian/ws/ubuntu/roles/ikeward"
 	"github.com/zadykian/ws/ubuntu/roles/notify"
 	"github.com/zadykian/ws/ubuntu/roles/review"
 	"github.com/zadykian/ws/ubuntu/roles/tailscale"
@@ -17,8 +17,8 @@ import (
 // command but ws's own. An installer that the run fetches finds no value to log or pass on. As
 // root, it may still read ws's own env in /proc, and mise's.
 var secretInputs = []string{"OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", gitproxy.AppKeyVar, gitproxy.ReviewAppKeyVar, review.TokenVar, git.TokensVar,
-	ikewardinstall.P12Var, ikewardinstall.SswanVar, ikewardinstall.PasswordVar, ikewardinstall.DNSVar,
-	ikewardinstall.DomainsVar, ikewardinstall.FloorsVar, tailscale.AuthKeyVar,
+	ikeward.P12Var, ikeward.SswanVar, ikeward.PasswordVar, ikeward.DNSVar,
+	ikeward.DomainsVar, ikeward.FloorsVar, tailscale.AuthKeyVar,
 	notify.TokenVar, notify.ChatVar}
 
 // SecretInputs returns the secret inputs, which the server's machine drops from the env of every
