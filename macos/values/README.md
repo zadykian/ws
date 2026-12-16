@@ -2,7 +2,7 @@
 
 Each of the Mac's servers is a host, a machine on the LAN or a cloud VM, with a values file on the
 Mac. The file names the Mac's ways to the server. A guest has no file: the Mac reaches it through
-its host. The Mac's own file, `/etc/ws/values.yml`, holds the keys of the Mac itself.
+its host.
 
 ## Use
 
@@ -29,16 +29,6 @@ its host. The Mac's own file, `/etc/ws/values.yml`, holds the keys of the Mac it
    plan run it first too.
 
 `WS_SERVERS` names another directory for the files, the user's.
-
-### The Mac's own file
-
-`/etc/ws/values.yml` is root's, of the same form, and may be missing:
-
-- `WS_VPN`: `true` by default, or `false`, where the Mac takes no VPN's profile.
-  `ws macos vpn install` refuses then, and a profile that stands stays until
-  `ws macos vpn uninstall` ([vpn](../roles/vpn/README.md)).
-
-`ws macos values check` reads it beside the servers' files.
 
 ### A cloud VM
 
@@ -76,4 +66,3 @@ it again to end the removal. Where NAME held the cable, give the service DHCP ag
 ## See also
 
 - [The Mac](../README.md).
-- [The VPN by macOS's own client](../roles/vpn/README.md).

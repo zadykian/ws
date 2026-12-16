@@ -19,7 +19,6 @@ only reads: each run of setup and each step by hand are yours.
 | [prefs.sh](prefs.sh) `[CHECK...]` | As the user. | 2, 3, 4, 6, 7 |
 | [tools.sh](tools.sh) `8 [FILE]`, `9 [SHA256]` | As the user. | 8, 9 |
 | [keys.sh](keys.sh) `[REPO SHA]` | As the user, in a terminal of the login session, in the clone. | 11 |
-| [vpn.sh](vpn.sh) `TRIAL [ARG...]` | As the user. | 12 to 14 |
 | [sudo.sh](sudo.sh) | As the user. | 19 |
 
 `WS_TREE` names ws's tree, `/opt/ws` by default. The scripts read the Dock's apps, the login items,
@@ -161,38 +160,6 @@ update.**
 - A failure goes to seward as an issue, or changes [ssh](../roles/ssh/README.md)'s units.
 - `ws macos doctor`'s checks `agent` and `servers` are the list and the logins of this trial, with
   no signature.
-
-### The trials of the VPN's client
-
-They need the VPN's values in the shared secrets ([vpn](../roles/vpn/README.md#the-install)), the
-Nano, and Tailscale logged in. A failure changes [vpn](../roles/vpn/README.md).
-
-**12. `install` from the real secrets.**
-
-- Where: run `ws macos vpn install`, approve the profile in System Settings, and count the touches,
-  the PIN's asks and the approval's prompts. Then run `vpn.sh 12`.
-- Passes: every line is `ok`. Five PINs and five touches, then your password and the one-time
-  password at the approval, and no prompt of sudo. The two `info` lines name `ws.vpn` and
-  `"ws VPN"`.
-- A failure changes: the install, or `vpn.Present` where an `info` line is empty.
-- Then, with `WS_VPN: false` in `/etc/ws/values.yml`: run `ws macos vpn uninstall` and
-  `ws macos vpn install`, which must refuse before the Nano's first touch, then `vpn.sh 12 off`.
-  Every line is `ok`. Drop the line again.
-
-**13. The switch beside Tailscale.**
-
-- Where: run `ws macos vpn on`, then `vpn.sh 13 on DOMAIN`, DOMAIN one of `WS_VPN_DOMAINS`.
-  Ping `WS_VPN_DNS`, and run `ssh ws true`. Run `ws macos vpn off` and
-  `vpn.sh 13 off DOMAIN`.
-- Passes: every line is `ok`, the ping answers, and ssh reaches the server over the tailnet while
-  the VPN is on.
-- A failure changes: the switch, or the profile's DNS and routes.
-
-**14. Setup's run while on changes nothing.**
-
-- Where: with the VPN on, run `sudo -k` and `ws macos setup` in one terminal, then `vpn.sh 14`.
-- Passes: every line is `ok`, and the run asked no password.
-- A failure changes: setup's units.
 
 ### The trials of Rex
 

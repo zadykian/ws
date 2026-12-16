@@ -24,8 +24,8 @@ func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
 		Use:   "remove NAME",
 		Short: "remove a server from the Mac",
 		Long: "It takes NAME's key out of the secrets and gives the fleet a new key, sent to each server left, " +
-			"which asks the Nano. Then it deletes the Mac's files of NAME, and leaves the VPN's profile, " +
-			"which no server owns. The argument is the consent: it asks nothing, and refuses the Mac's last server.",
+			"which asks the Nano. Then it deletes the Mac's files of NAME. The argument is the consent: " +
+			"it asks nothing, and refuses the Mac's last server.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that remove still removes its clone.

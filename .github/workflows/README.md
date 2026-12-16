@@ -117,10 +117,6 @@ and a later run must call no sudo.
 - `ws macos doctor` must pass after setup, its checks `values` and `agent` included. The runner has
   no tailnet login and no server, so [60-doctor.sh](../client/60-doctor.sh) skips `tailnet` and
   `servers` by a `mise.local.toml` of its own, which its trap removes.
-- The runner has no VPN's secrets and no one to approve a profile, so
-  [66-vpn.sh](../client/66-vpn.sh) installs none. It runs the Go test that checks a fixture's
-  profile by `plutil -lint`, and `ws macos vpn status`, `off` and `uninstall` with no profile.
-  Under a `/etc/ws/values.yml` of `WS_VPN: false`, which it removes after, install must refuse.
 
 ## The install job
 
@@ -218,8 +214,8 @@ server. So the plugin runs them only on a tree that the maintainer vouches for, 
   every device, so no case shows a device added to a running guest.
   [The real machine's checks](../../ubuntu/checks/README.md) try these on a real host.
 - `client` drops the role `apps` and desktop's wallpaper: no run needs the casks, and the runner
-  has no screen. It holds no tailnet, no VPN profile, no YubiKey and no Touch ID, and cannot approve
-  Tailscale's extension: case 62 reads sudo's file alone.
+  has no screen. It holds no tailnet, no YubiKey and no Touch ID, and cannot approve Tailscale's
+  extension: case 62 reads sudo's file alone.
   [The Mac's checks](../../macos/checks/README.md) try what only a clean Mac shows.
 - The fork cases run no claude and no Rex app: their stand-ins prove no real session.
 - `host`'s reviewer guest is `review`, by default, but the host holds no claude token before the
