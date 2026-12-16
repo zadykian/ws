@@ -1,8 +1,8 @@
 # caddy
 
 The `caddy` role serves a guest's dev server to the tailnet over HTTPS, at
-`https://PORT-MACHINE.HOST.DOMAIN`, with a certificate of Let's Encrypt's. Caddy ends TLS on the
-host and passes each request to `MACHINE.incus:PORT`. HOST is the host's name, `/etc/hostname`, and
+`https://GUEST.HOST.DOMAIN:PORT`, with a certificate of Let's Encrypt's. Caddy ends TLS on the
+host and passes each request to `GUEST.incus:PORT`. HOST is the host's name, `/etc/hostname`, and
 DOMAIN is `WS_DOMAIN`. The role also keeps the host's names in public DNS.
 
 ## Use
@@ -11,21 +11,40 @@ DOMAIN is `WS_DOMAIN`. The role also keeps the host's names in public DNS.
 
 Caddy listens on TCP 443 of every address, with one certificate for every name of
 `*.HOST.DOMAIN`. ufw lets it in by `tailscale0` alone, so no guest and no device of the LAN
-reaches Caddy. Caddy asks Incus's dnsmasq on the bridge for `MACHINE.incus`, and sends from the
+reaches Caddy. Caddy asks Incus's dnsmasq on the bridge for `GUEST.incus`, and sends from the
 bridge address, which the [ingress ACL](../incus/README.md#what-reaches-it) lets reach every
 guest's port.
 
-- `PORT-MACHINE`, as `8080-main`, passes to that guest's port. A dev server there binds every
-  address, or the guest's own, and allows the name as its host: Vite's `allowedHosts`, for one.
-- A machine that does not exist, or a port where nothing listens, gives 502.
-- A role's route, a file of `/etc/caddy/routes.d`, serves a name of its own before the split,
-  as [signoz](../signoz/README.md#use) serves `signoz.HOST.DOMAIN`. A guest named as one stays
-  reachable by its `PORT-MACHINE` names.
-- Any other name of the zone gives 404, and Caddy asks no guest.
+- `GUEST.HOST.DOMAIN:PORT`, as `main.HOST.DOMAIN:8080`, passes to that guest's port. A dev server
+  there binds every address, or the guest's own, and allows the name as its host: Vite's
+  `allowedHosts`, for one. The guest gets the browser's `Host` with its port, and
+  `X-Forwarded-Proto: https`.
+- A port opens the moment its service listens, as nothing watches a guest. A guest that does not
+  exist, or a port where nothing listens, gives 502.
+- A fork takes its own name as GUEST, as `main-2`.
+- A role's route, a file of `/etc/caddy/routes.d`, serves a name of its own before the guests, at
+  every port, as [signoz](../signoz/README.md#use) serves `signoz.HOST.DOMAIN`. So the values
+  refuse a guest named `signoz`.
+- Any other name of the zone gives 404, as does a guest's with no port, and Caddy asks no guest.
 
 Caddy runs as the package's `caddy.service`. ws writes its Caddyfile whole and a drop-in that
 gives it the token, and restarts it where either changes. A route's change reloads it. Caddy
 opens no port 80.
+
+### The ports
+
+Caddy listens on 443 alone, as 7,000 listeners took it 700 MB, and one taken port would stop it. So
+the nft table `ws_caddy` sends it what a device of the tailnet opens on the host, on TCP 1024 to
+65535, and Caddy reads the port from the request's `Host`. The unit `ws-caddy-ports.service` loads
+the table before the network is up, and a run reloads it where the one in force differs.
+
+- ufw sees the port 443 that the table gives a packet, so its one rule opens every port.
+- A packet to a guest's own address, or to the VPN's relay, is not the host's, and passes.
+- The table comes before Docker's rules, so no port that a container of the host publishes takes a
+  device's request.
+- While Caddy is off, each port refuses the connection.
+- The table sees a device's packets alone. On the host, ask Caddy on loopback, by
+  `curl --connect-to ::127.0.0.1:443 https://GUEST.HOST.DOMAIN:PORT`.
 
 ### The build
 
@@ -121,6 +140,11 @@ line for each fault. The doctor's check `caddy` runs it ([doctor](../doctor/READ
   end. The plan fails another name, and an empty one. Rename such a host by
   `hostnamectl hostname NAME`. The host's secrets' profile, `fnox.HOSTNAME.toml`, goes by the name
   too, so rename it in the secrets' repository.
+- A port below 1024 stays the host's, as sshd's 22, so a guest's service takes one from 1024 up.
+- A browser refuses some ports itself, 6000 and 10080 among them.
+- Cookies ignore the port, so the services of one guest share theirs.
+- A service of the host's own for the tailnet, on a port from 1024 up, takes an accept above the
+  redirect in [files/ports.nft](files/ports.nft), beside its rule of ufw.
 - Each certificate stands in the public logs of Certificate Transparency, so anyone may read the
   names of the hosts. The wildcard keeps the guests' names out. The public record shows each host's
   tailnet address too, which answers the tailnet alone.

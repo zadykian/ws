@@ -20,7 +20,7 @@ failure reopens the issue of its part.
 - On the Mac, `dscacheutil -q host -a name signoz.HOST.DOMAIN` prints the same address.
 - In `main`, make a Vite project and start it by `npx vite --host`, with `.HOST.DOMAIN` in its
   `server.allowedHosts` ([A guest's dev server](../runbook.md#a-guests-dev-server)). Safari on the
-  Mac and the iPad, with Private Relay on, opens `https://5173-main.HOST.DOMAIN`. An edit of the
+  Mac and the iPad, with Private Relay on, opens `https://main.HOST.DOMAIN:5173`. An edit of the
   page in the guest reloads it on both, by Vite's WebSocket through Caddy.
 - Safari on the Mac and the iPad opens SigNoz's UI at `https://signoz.HOST.DOMAIN`, with no
   warning of its certificate. Its Logs page's Live view shows the host's new lines through Caddy.

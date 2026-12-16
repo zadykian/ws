@@ -126,7 +126,7 @@ To rotate it, take steps 2 and 4 anew, and delete the old token once each host t
 
 ### A guest's dev server
 
-A device of the tailnet opens a guest's port as `https://PORT-MACHINE.HOST.DOMAIN`, DOMAIN being
+A device of the tailnet opens a guest's port as `https://GUEST.HOST.DOMAIN:PORT`, DOMAIN being
 `WS_DOMAIN` ([caddy](roles/caddy/README.md#the-sites)):
 
 1. Bind the server to every address, as `vite --host` does, or publish its container's port on

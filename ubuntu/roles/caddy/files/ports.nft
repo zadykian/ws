@@ -1,0 +1,15 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+#
+# Sends what a device of the tailnet opens on the host, at a port from 1024 up, to Caddy on 443,
+# which reads the port from the request's Host. A packet to a guest's own address or to the VPN's
+# relay is not the host's, so it passes. The chain runs ahead of Docker's, whose published ports
+# would take the packet first. A service of the host's own for the tailnet, at such a port, takes
+# an accept above the rule.
+destroy table ip ws_caddy
+
+table ip ws_caddy {
+    chain ports {
+        type nat hook prerouting priority dstnat - 1; policy accept;
+        iifname "tailscale0" fib daddr type local tcp dport 1024-65535 redirect to :443
+    }
+}

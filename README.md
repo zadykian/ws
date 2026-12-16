@@ -9,8 +9,8 @@ from the repository.
 ## What it sets up
 
 **A host** ([ubuntu/roles](ubuntu/roles)) holds the base system, SSH by key, its firewall, the
-tailnet, the Fresh editor and the guests. Caddy serves the guests' dev servers and SigNoz's UI to
-the tailnet by names of public DNS, over HTTPS with a certificate of Let's Encrypt's. The host keeps
+tailnet, the Fresh editor and the guests. Caddy serves a guest's port to the tailnet as
+`https://GUEST.HOST.DOMAIN:PORT`, and SigNoz's UI, by public DNS and Let's Encrypt. The host keeps
 the secrets, and serves its guests what needs them, by handles. These are an ssh agent, a git proxy
 with the GitHub App's tokens, the image mirrors, an apt cache, the forks and SigNoz, which keeps the
 telemetry. A Telegram bot of its own hears its failed units and a change of its doctor's verdict.

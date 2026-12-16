@@ -206,6 +206,9 @@ func (g Guest) check(bridge netip.Prefix) error {
 	if g.Name == "host" {
 		problems = append(problems, `name "host" is the Mac's name for the host itself, as host.NAME.`)
 	}
+	if g.Name == "signoz" {
+		problems = append(problems, `name "signoz" is SigNoz's own in the host's zone, as signoz.HOST.DOMAIN, at every port.`)
+	}
 	if p := g.addressProblem(bridge); g.Address != "" && p != "" {
 		problems = append(problems, p)
 	}

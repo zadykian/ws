@@ -14,7 +14,7 @@ import (
 )
 
 // caddyUnits are the caddy role's units, a host's alone, in their order.
-var caddyUnits = []string{"deb/caddy", "state/caddy-build", "credential/ws-dns-token", "service/caddy", "state/caddy-ufw"}
+var caddyUnits = []string{"deb/caddy", "state/caddy-build", "credential/ws-dns-token", "service/caddy", "state/caddy-ufw", "service/caddy-ports"}
 
 const (
 	caddyfile   = "/etc/caddy/Caddyfile"
@@ -93,7 +93,7 @@ func TestCaddyServesTheHostsZone(t *testing.T) {
 		"\tdynamic_dns {\n\t\tprovider cloudflare {file./run/credentials/caddy.service/ws-dns-token}\n" +
 			"\t\tdomains {\n\t\t\tzadykian.work *.runner-1\n\t\t}\n\t\tip_source interface tailscale0\n\t\tversions ipv4\n\t}\n",
 		"\n*.runner-1.zadykian.work {\n",
-		"\t\treverse_proxy {re.split.2}.incus:{re.split.1} {\n", "\t\t\t\tresolvers 10.100.0.1\n",
+		"\t\treverse_proxy {re.guest.1}.incus:{re.guest.2} {\n", "\t\t\t\tresolvers 10.100.0.1\n",
 	} {
 		if !strings.Contains(text, line) {
 			t.Errorf("%s lacks %q:\n%s", caddyfile, line, text)
@@ -159,38 +159,40 @@ func TestCaddyRestartsWhereItRunsAnotherBinaryOrToken(t *testing.T) {
 	}
 }
 
-// The split takes the port and the machine from the first label, as Caddy's Go regexp does. A name
-// that starts with no letter, as _gateway, the bridge's own address, matches nothing.
-func TestCaddySplitsTheFirstLabelIntoAPortAndAMachine(t *testing.T) {
+// The guest is the name's first label, and the port what the request's Host holds behind it, as
+// Caddy's Go regexp takes them. A name with no port matches nothing, nor does one that starts with
+// no letter, as _gateway, the bridge's own address.
+func TestCaddyTakesTheGuestAndThePortFromTheHost(t *testing.T) {
 	m := caddyMachine("box")
 	applyUnit(t, slotUnits(t, m), "service/caddy")
-	found := regexp.MustCompile(`@split vars_regexp \{http\.request\.host\} (\S+)\n`).FindStringSubmatch(string(m.Files[caddyfile]))
+	found := regexp.MustCompile(`@guest vars_regexp \{http\.request\.hostport\} (\S+)\n`).FindStringSubmatch(string(m.Files[caddyfile]))
 	if found == nil {
-		t.Fatalf("no split in:\n%s", m.Files[caddyfile])
+		t.Fatalf("no matcher of a guest in:\n%s", m.Files[caddyfile])
 	}
-	split := regexp.MustCompile(found[1])
-	for label, want := range map[string][]string{
-		"8080-main": {"8080", "main"}, "5173-my-box": {"5173", "my-box"}, "3000-review2": {"3000", "review2"},
-		"8080-_gateway": nil, "_gateway": nil, "www": nil, "8080": nil, "main-8080": nil, "8080-Main": nil, "-main": nil,
+	guest := regexp.MustCompile(found[1])
+	for host, want := range map[string][]string{
+		"main.box.zadykian.work:8080": {"main", "8080"}, "my-box.box.zadykian.work:5173": {"my-box", "5173"},
+		"main-2.box.zadykian.work:3000": {"main-2", "3000"}, "main.box.zadykian.work": nil, "main.box.zadykian.work:": nil,
+		"_gateway.box.zadykian.work:8080": nil, "8080-main.box.zadykian.work:8080": nil, "main:8080": nil,
 	} {
-		got := split.FindStringSubmatch(label + ".box.zadykian.work")
+		got := guest.FindStringSubmatch(host)
 		if got != nil {
 			got = got[1:]
 		}
 		if !slices.Equal(got, want) {
-			t.Errorf("split %q = %q, want %q", label, got, want)
+			t.Errorf("%q gives %q, want %q", host, got, want)
 		}
 	}
 }
 
-// The roles' routes come before the split, so that a role's name wins over a guest's port.
-func TestCaddyImportsTheRolesRoutesBeforeTheSplit(t *testing.T) {
+// The roles' routes come before the guests, so that a role's name keeps every port.
+func TestCaddyImportsTheRolesRoutesBeforeTheGuests(t *testing.T) {
 	m := caddyMachine("box")
 	applyUnit(t, slotUnits(t, m), "service/caddy")
 	text := string(m.Files[caddyfile])
-	route, split := strings.Index(text, "\timport /etc/caddy/routes.d/*.caddy\n"), strings.Index(text, "\thandle @split {\n")
-	if route < 0 || split < 0 || route > split || route < strings.Index(text, "\n*.box.zadykian.work {\n") {
-		t.Errorf("the import at %d, the split at %d, want the import first in the site:\n%s", route, split, text)
+	route, guest := strings.Index(text, "\timport /etc/caddy/routes.d/*.caddy\n"), strings.Index(text, "\thandle @guest {\n")
+	if route < 0 || guest < 0 || route > guest || route < strings.Index(text, "\n*.box.zadykian.work {\n") {
+		t.Errorf("the import at %d, the guests at %d, want the import first in the site:\n%s", route, guest, text)
 	}
 }
 
