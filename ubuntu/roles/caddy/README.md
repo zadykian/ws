@@ -86,6 +86,11 @@ reaches the zone's nameservers. Caddy renews it once a third of its life is left
 certificate, its key and the ACME account's in `/var/lib/caddy`. No port of the host opens to the
 internet for it.
 
+`ws ubuntu host caddy check` asks Caddy at the slot address for the certificate, and exits 1 where
+it serves none, one of other names, or one with under 10 days left. It checks no chain, so a host
+on staging passes. The doctor's check `caddy` runs it ([doctor](../doctor/README.md)). A host with
+no token sealed passes, as Caddy is off.
+
 ## Limits
 
 - Each certificate stands in the public logs of Certificate Transparency, so anyone may read the

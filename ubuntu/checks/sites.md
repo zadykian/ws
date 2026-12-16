@@ -30,4 +30,4 @@ failure reopens the issue of its part.
 
 ## Limits
 
-- The renewal is not tried, as it comes weeks later.
+- The renewal is not tried, as it comes weeks later. The doctor tells of one that fails.

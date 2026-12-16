@@ -6,6 +6,14 @@
 "ws:service/caddy" = "in-sync"
 "ws:state/caddy-ufw" = "in-sync"
 
+# A renewal that fails logs alone, weeks before the certificate ends. So the doctor asks Caddy for
+# it, as a device would.
+[doctor.checks.caddy]
+description = "Caddy serves the certificate of HOST.DOMAIN, with 10 days left or more"
+run = "/usr/local/bin/ws ubuntu host caddy check"
+hint = "ws ubuntu host caddy check says what is wrong; journalctl -u caddy says why, and a start that fails there with no reason holds a malformed WS_DNS_TOKEN"
+timeout = "20s"
+
 # The builder of Caddy with the modules of files/modules.txt, by the shared tools' Go. Its own
 # build goes through Go's checksum database, and ubuntu/host/mise/mise.host.lock locks it.
 [tools]
