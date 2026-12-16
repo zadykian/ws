@@ -34,6 +34,8 @@ reads:
 - the gates of `gate-pins.txt` whose files are a GitHub release's;
 - each unit of the roles' `units.toml.tmpl` whose url is a GitHub release's file, by a tag of
   `v{version}` or `{version}`;
+- the modules of the host's Caddy, in the caddy role's `files/modules.txt`, by the latest version
+  that Go's module proxy names;
 - each side's mise tools, by `mise outdated --bump`, which installs nothing. Then
   `MISE_LOCKED=0 mise lock` writes the lock of each side that moved. That mise is the one ws pins,
   run with an environment of its own. A role's file is its side's own, or a plain `mise.toml`

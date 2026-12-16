@@ -82,8 +82,8 @@ jobs:
           name: pins
           path: ${{ runner.temp }}/pins
       # The issue's allowlist: a role's units and mise files, a shared tools file, the locks, the
-      # gates' data file, mise's release and the guests' image. No file is made, deleted, renamed
-      # or given a mode.
+      # gates' data file, mise's release and the guests' image. The modules of Caddy are on it
+      # too. No file is made, deleted, renamed or given a mode.
       - name: The diff touches pin files alone
         run: |
           diff=$RUNNER_TEMP/pins/pins.diff
@@ -97,6 +97,7 @@ jobs:
           bad=0
           while IFS= read -r path; do
               case $path in
+                  ubuntu/roles/caddy/files/modules.txt) ok=true ;;
                   ubuntu/roles/*/*/* | macos/roles/*/*/* | internal/*/*/*) ok=false ;;
                   ubuntu/roles/*/units.toml.tmpl | macos/roles/*/units.toml.tmpl) ok=true ;;
                   ubuntu/roles/*/mise.host.toml | ubuntu/roles/*/mise.guest.toml) ok=true ;;
