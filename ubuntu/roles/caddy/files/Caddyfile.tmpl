@@ -7,6 +7,9 @@
 # Caddy serves https://GUEST.{{ $zone }}:PORT on every address, as ufw lets in the
 # tailnet alone, and passes it to GUEST.incus:PORT. One certificate covers every name of the zone.
 {
+	# A process that reaches the admin API can load a config that reads the token. By default it
+	# listens on a loopback port, with no login. ws makes it a socket that Caddy's own user opens.
+	admin unix//run/caddy/admin.sock|0600
 	# Caddy opens no :80 for a redirect, as it proves the zone by a DNS record and asks no visitor.
 	auto_https disable_redirects
 	# ufw lets TCP 443 in alone, so Caddy offers no HTTP/3 over UDP.

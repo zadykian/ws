@@ -114,10 +114,15 @@ foreign_refused() {
     [ "$(asked same-site cors empty)" = 403 ] && [ "$(asked cross-site no-cors empty)" = 403 ] &&
         [ "$(asked cross-site navigate document)" = 200 ] && [ "$(asked same-origin cors empty)" = 200 ]
 }
-# listens holds where Caddy listens on every address's 443 and its admin port alone, and no UDP.
+# listens holds where Caddy listens on every address's 443 alone, and no UDP.
 listens() {
-    [ "$(ss -Hlntp | awk '/"caddy"/ { print $4 }' | LC_ALL=C sort | tr '\n' ' ')" = "*:443 127.0.0.1:2019 " ] &&
+    [ "$(ss -Hlntp | awk '/"caddy"/ { print $4 }' | LC_ALL=C sort | tr '\n' ' ')" = "*:443 " ] &&
         ! ss -Hlnup | grep -qF '"caddy"'
+}
+# admin_kept holds where the admin API answers root on its socket, and no other user than Caddy's.
+admin_kept() {
+    local ask=(curl --silent --output /dev/null --max-time 5 --unix-socket /run/caddy/admin.sock http://localhost/config/)
+    "${ask[@]}" && ! runuser -u nobody -- "${ask[@]}"
 }
 # https_rule holds where one rule of ufw names port 443, and lets it in on tailscale0 alone.
 https_rule() {
@@ -186,7 +191,8 @@ must "a name of no guest gives 502" gives 502 noguest:8080
 must "a guest's name with no port gives 404" gives 404 main
 must "Caddy passes signoz.HOST.DOMAIN to SigNoz's UI, under staging's root" ui_ready
 must "Caddy refuses another site's page a request to SigNoz's UI" foreign_refused
-must "Caddy listens on TCP 443 of every address and its admin port alone" listens
+must "Caddy listens on TCP 443 of every address alone" listens
+must "Caddy's admin API answers on its socket, and no user but Caddy's and root" admin_kept
 must "ufw lets HTTPS in from the tailnet alone" https_rule
 must "main does not reach Caddy" main_refused
 must "main does not reach SigNoz's UI by its name" main_no_ui

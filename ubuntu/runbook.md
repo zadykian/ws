@@ -115,7 +115,7 @@ A host asks Let's Encrypt for its certificate by a DNS record, which Caddy write
 token ([caddy](roles/caddy/README.md#the-token)). Make it once, for every host:
 
 1. Add the domain, `WS_DOMAIN`, to Cloudflare as a zone, and set the zone's nameservers at the
-   domain's registrar.
+   domain's registrar. Keep it for ws alone ([The domain](roles/caddy/README.md#the-domain)).
 2. On the profile's API Tokens page, create a custom token with the permissions Zone.DNS:Edit and
    Zone.Zone:Read, on that one zone. It shows once.
 3. On the Mac, run `ws macos secrets init` again, so that `fnox.toml` declares `WS_DNS_TOKEN`.

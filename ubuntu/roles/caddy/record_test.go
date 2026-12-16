@@ -70,7 +70,7 @@ func TestCheckRecordWantsTheTailnetAddressAlone(t *testing.T) {
 		want  string
 	}{
 		"the host's":           {addrs: []string{"100.64.0.7"}},
-		"none":                 {want: "the record *.box.example.com is missing, not at 100.64.0.7: a restart of Caddy"},
+		"none":                 {want: "the host's resolver finds no record *.box.example.com, wanted at 100.64.0.7: a restart of Caddy writes it, but a resolver that drops private addresses"},
 		"another enrollment's": {[]string{"100.64.0.9"}, "gives 100.64.0.9, not 100.64.0.7: a restart of Caddy"},
 		"one beside another's": {[]string{"100.64.0.7", "100.64.0.9"}, "gives [100.64.0.7 100.64.0.9], not 100.64.0.7 alone: delete the others at Cloudflare"},
 	} {

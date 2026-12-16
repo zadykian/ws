@@ -21,7 +21,7 @@ func TestRemoveOfAHostThatGivesNoHostnameLeavesTheSecretsByHand(t *testing.T) {
 		mac.Results[removeHostnameLine] = res
 		status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
 		want := "removed lab\nBy hand: ssh gave no hostname of lab: where add ran for it, drop the secrets key and deploy key of its hostname from the secrets' " +
-			"recipients and deploy keys\n"
+			"recipients and deploy keys\n" + recordLine
 		if status != 0 || !strings.HasSuffix(stdout, want) {
 			t.Errorf("%+v: status = %d, stdout = %q, stderr = %q; want 0 and %q", res, status, stdout, stderr, want)
 		}
@@ -37,8 +37,8 @@ func TestRemoveOfAHostDropsItsLabelWhateverSecretsKeyItHolds(t *testing.T) {
 	p, mac := removeSecretsFixture(t, heldBy(olderRecipient))
 	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
-	if status != 0 || strings.Contains(stdout, "By hand") || callAt(mac.Calls, " api -X DELETE repos/o/n/keys/5") < 0 {
-		t.Errorf("status = %d, stdout = %q, stderr = %q; want the deploy key deleted and nothing by hand", status, stdout, stderr)
+	if status != 0 || !recordAlone(stdout) || callAt(mac.Calls, " api -X DELETE repos/o/n/keys/5") < 0 {
+		t.Errorf("status = %d, stdout = %q, stderr = %q; want the deploy key deleted and the record alone by hand", status, stdout, stderr)
 	}
 	if landed := mac.Landed(); len(landed) != 2 || landed[0].Title != "chore: remove the secrets key of ws-a" {
 		t.Errorf("remove landed %+v, want the secrets key of ws-a out", landed)

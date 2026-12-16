@@ -73,7 +73,8 @@ against its checksum database.
 
 `WS_DOMAIN` names the public domain that holds the hosts' zones, `zadykian.work` by default. A
 host's zone is `HOST.WS_DOMAIN`. The value is a zone of its own at Cloudflare, never a name under
-one.
+one. Give the domain no other use, such as a public site with a login, as a guest's page can set
+cookies for each name of it ([Limits](#limits)).
 
 `WS_ACME_DIRECTORY` names the ACME directory of the CA that signs a host's certificate, Let's
 Encrypt's by default, `https://acme-v02.api.letsencrypt.org/directory`. Let's Encrypt's staging
@@ -92,6 +93,10 @@ domain. The runbook makes the token and rotates it
 systemd-creds seals it as `/etc/credstore.encrypted/ws-dns-token`, and systemd opens it for Caddy
 alone, as a file that its config names by path. The run of setup that seals a new token restarts
 Caddy.
+
+Who reaches Caddy's admin API can load a config that reads the token. So the API is no port of
+loopback's, the default, but the socket `/run/caddy/admin.sock`, which Caddy's own user and
+root alone open. `systemctl reload caddy` asks it there.
 
 Until a token is sealed, Caddy stays off, as after a new host's first setup, which runs with no
 secrets. A run under the secrets refuses an empty token before it changes anything. Where the
@@ -112,7 +117,8 @@ by any resolver, with no entry in Tailscale's console, and no other device reach
 - A router whose resolver drops private addresses from answers hides the record from the devices
   that ask it.
 - The wildcard covers the names under `HOST.DOMAIN`, and not that name itself.
-- Nothing deletes the record. Once a host is renamed or retired, delete its `*.HOST` at Cloudflare.
+- Nothing deletes the record. Once a host is renamed or retired, delete its `*.HOST` at Cloudflare,
+  as `ws macos servers remove` says. A retired host goes off first, or its Caddy may write it again.
 
 ### The certificate
 
@@ -131,6 +137,9 @@ line for each fault. The doctor's check `caddy` runs it ([doctor](../doctor/READ
 - It asks the host's resolver for a name of the zone, and wants the address of `tailscale0`. A
   resolver may keep an answer of no such name for half an hour, so the check may fail that long
   after the first write.
+- Where the LAN's resolver drops private addresses from answers, it finds no record, though the
+  record stands. The check then fails at each run, and hides a later fault of the certificate. Give
+  the host another resolver, or the router an exception for `WS_DOMAIN`.
 - A host with no token sealed passes, as Caddy is off. One with no tailnet address has no record,
   and passes too.
 
@@ -143,6 +152,10 @@ line for each fault. The doctor's check `caddy` runs it ([doctor](../doctor/READ
 - A port below 1024 stays the host's, as sshd's 22, so a guest's service takes one from 1024 up.
 - A browser refuses some ports itself, 6000 and 10080 among them.
 - Cookies ignore the port, so the services of one guest share theirs.
+- A browser takes every name under `WS_DOMAIN`, on each host, as one site. So a page that a guest or
+  a fork serves can set a cookie that each guest's service then gets, on every host. Its requests to
+  them carry their `SameSite` cookies too. Name a dev server's own cookie with the `__Host-` prefix,
+  which no other name can set, and have it check `Origin`.
 - A service of the host's own for the tailnet, on a port from 1024 up, takes an accept above the
   redirect in [files/ports.nft](files/ports.nft), beside its rule of ufw.
 - Each certificate stands in the public logs of Certificate Transparency, so anyone may read the

@@ -64,6 +64,15 @@ func removeFixture() (enginecli.Env, *effecttest.Machine) {
 	return p, m
 }
 
+// recordLine ends each removal of lab, as nothing deletes the public record of its host.
+const recordLine = "By hand: where no host takes lab's hostname again, delete its public record, *.HOSTNAME, at Cloudflare, " +
+	"once lab is off or its DNS token revoked: see ubuntu/roles/caddy/README.md#the-record\n"
+
+// recordAlone reports whether stdout leaves the record by hand, last, and nothing else.
+func recordAlone(stdout string) bool {
+	return strings.HasSuffix(stdout, recordLine) && strings.Count(stdout, "By hand") == 1
+}
+
 func TestRemoveDeletesTheServersFilesAndItsHostKey(t *testing.T) {
 	p, m := removeFixture()
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
