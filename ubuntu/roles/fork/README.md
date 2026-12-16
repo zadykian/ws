@@ -128,11 +128,6 @@ change of the text keeps what it has.
   remove that fork and cut it again.
 - A fork's Docker volume starts empty.
 
-### The host's tables
-
-A fork takes its root guest's ACLs at each start, as a host's run may have changed them since the
-copy. Such a run fails `forks reload --check`, and its reload mends the running forks' ACLs.
-
 ### A fork's disk in its ancestors
 
 Each ancestor of a fork reads the fork's root at `/forks/NAME`, read-only, and no other instance

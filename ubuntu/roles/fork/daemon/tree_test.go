@@ -179,3 +179,16 @@ func TestParseStateReadsItsKeysAndIgnoresABadOne(t *testing.T) {
 		t.Errorf("a bad key gave %+v, want zero", bad)
 	}
 }
+
+func TestRootWalksUpToTheListedGuest(t *testing.T) {
+	tree := treeOf(t, family(t))
+	for name, want := range map[string]string{"a": "a", "a-1": "a", "a-1-1": "a", "b-1": "b", "gone": ""} {
+		if got, _ := tree.Root(name); got != want {
+			t.Errorf("Root(%s) = %q, want %q", name, got, want)
+		}
+	}
+	orphan := treeOf(t, incusList(t, held{name: "x-1", id: 900009, parent: "x"}))
+	if got, ok := orphan.Root("x-1"); ok {
+		t.Errorf("an orphan's root = %q, want none", got)
+	}
+}

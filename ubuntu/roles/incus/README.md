@@ -22,7 +22,7 @@ guest runs `ws ubuntu guest setup`, and reaches the host's services by its [hand
    | Field | What it holds |
    | --- | --- |
    | `name` | The guest's name and hostname: 1 to 12 lowercase letters, digits and dashes, from a letter. Two names are taken: `host`, the Mac's for the host itself ([ssh](../../../macos/roles/ssh/README.md)), and `signoz`, [SigNoz's site](../signoz/README.md#use). |
-   | `address` | The guest's address in [the host's slot](#the-hosts-slot). Write one that no fork holds, a stopped one included. Left out, the guest keeps its NIC's, and a new one takes the lowest free from `.10`. Of the units' files, the hosts files and the table of sources alone ask Incus for it. |
+   | `address` | The guest's address in [the host's slot](#the-hosts-slot). Write one that no fork holds, a stopped one included. Left out, the guest keeps its NIC's, and a new one takes the lowest free from `.10`. Of the units' files, the hosts files alone ask Incus for it. |
    | `cpu`, `memory` | The core count and the memory limit, with no cap where left out. |
    | `disk`, `docker` | The root disk's quota and the Docker volume's size, in bytes or as a share of the pool ([The pool](#the-pool)). Left out, they take 25% and 10% for `main`, and 10% and 5% for any other name. |
 
@@ -190,13 +190,13 @@ A host's ufw lets DHCP in on the bridge from any address, as a guest asks before
 routes what the bridge sends, which the egress ACL narrows, and the tailnet's packets to it, and out
 `ikeward0` on a host with a VPN. DNS to the host stays shut.
 
-### The table of sources
+### The guests' way out
 
 Incus's filters hold a guest to its own MAC and address, in ARP too, and drop its IPv6 but its asks
-for a router. `ws_sources` drops another source's frame before them, and any but ARP, IPv4 and IPv6,
-as a VLAN tag would hide its source. `ws_guest_out` lets the bridge reach a floor by `ikeward0`
-alone, as a LAN in a floor has the more specific route. ACLs, ufw and Docker decide the rest, so a
-container reaches the VPN too. Incus waits for the tables, so a failed load keeps every guest down.
+for a router. The egress ACL allows IPv4 alone, as an allow of every frame would pass a VLAN tag,
+which hides the source. `ws_guest_out` lets the bridge reach a floor by `ikeward0` alone, as a LAN in
+a floor has the more specific route. ACLs, ufw and Docker decide the rest, so a container reaches the
+VPN too. Incus waits for the table, so a failed load keeps every guest down.
 
 ### The profile
 

@@ -178,8 +178,7 @@ must "the bridge is managed, at .1 of slot 2" \
 must "the bridge holds no ACL, as each NIC holds its own" bash -c "! incus network show incusbr0 | grep -q security.acls"
 must "the profile ws holds no proxy, as each guest holds its own" bash -c "! incus profile show ws | grep -q 'otlp:'"
 must "the image of the guests is imported" bash -c "incus image list --format csv | grep -q ws-ubuntu-26.04"
-must "the table of sources and its set are loaded" \
-    bash -c "nft list table bridge ws_sources | grep -q owned4 && nft list table ip ws_guest_out >/dev/null"
+must "the guests' way out is loaded" bash -c "nft list table ip ws_guest_out >/dev/null"
 must "ufw lets the guests' DHCP in on the bridge" \
     bash -c "ufw show added | grep -qE 'allow in on incusbr0 .*port 67'"
 must "nothing loads br_netfilter" bash -c "! lsmod | grep -q '^br_netfilter'"
@@ -195,7 +194,6 @@ must "the guest takes the profile ws and its NIC's port" \
 must "the guest has no /dev/incus" incus exec main -- test ! -e /dev/incus
 must "the guest's cloud-init finishes from its seed" \
     bash -c "timeout 300 incus exec main -- cloud-init status --wait | grep -qx 'status: done'"
-must "the guest's address is in the table of sources" bash -c "nft list set bridge ws_sources owned4 | grep -qF 10.99.2.10"
 must "the guest holds its address in the host's slot" "$(dirname "$0")/slot-checks.sh"
 # main's ACLs, and what it may reach: the internet, but not the host or Azure's services.
 must "main reaches the internet alone" "$(dirname "$0")/egress-checks.sh"

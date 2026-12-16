@@ -15,8 +15,8 @@ const ProfileName = "ws"
 const profileDescription = "ws: an unprivileged guest on the bridge, with its disk in the pool"
 
 // KernelModules are what a guest's Docker needs and a guest cannot load: Incus loads them on the
-// host as the guest starts. br_netfilter stays out, as the bridge's table of sources replaces
-// it.
+// host as the guest starts. br_netfilter stays out, as Incus filters a guest's frames in nft's
+// bridge family.
 var KernelModules = []string{
 	"overlay", "veth", "bridge", "ip_tables", "nf_nat", "nft_compat", "nft_chain_nat", "xt_conntrack", "xt_MASQUERADE",
 	"xt_addrtype",

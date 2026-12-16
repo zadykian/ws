@@ -2,10 +2,10 @@
 # is on. A unit that is off leaves the VPN untouched.
 {{- $on := "" }}{{ if eq side "host" }}{{ if .Ikeward.On }}{{ $on = "on" }}{{ end }}{{ end }}
 
-# Fails as install would, but before the download and in a plan too. After the table of sources,
-# so that no ikeward0 exists before its guard of the floors is in force.
+# Fails as install would, but before the download and in a plan too. After the guests' way
+# out, so that no ikeward0 exists before its guard of the floors is in force.
 [guard.ikeward]
-after = "service/incus-sources"
+after = "service/incus-guest-out"
 command = ["{{ self }}", "ubuntu", "host", "ikeward", "check"]
 when = { side = "host", set = "{{ $on }}" }
 

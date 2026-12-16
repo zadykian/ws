@@ -126,9 +126,9 @@ restore() {
     [ -z "$work" ] || rm -rf "$work"
 }
 
-# spoofed_addr pings the internet under another guest's address, which the table of sources must
+# spoofed_addr pings the internet under another guest's address, which Incus's filter must
 # drop. The host sends a reply to the MAC it last took for that address. So the flush makes the
-# ping ask for the gateway under it, and a table that passes both draws the reply here.
+# ping ask for the gateway under it, and a filter that passes both draws the reply here.
 spoofed_addr() {
     local own status=0
     own=$(ip -4 -o addr show dev "$nic" scope global | awk 'NR == 1 { split($4, a, "/"); print a[1] }')

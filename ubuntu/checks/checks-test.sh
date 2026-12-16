@@ -151,9 +151,9 @@ SS_LISTING=$tmp/ss-ts-tcp expect "TCP on Tailscale's port" fail host listens
 
 # Another guest's address drops, or passes and draws the reply.
 mkdir "$IP_STATE"
-SOURCES=closed expect "a table of sources that drops another guest's address" ok guest spoofed_addr 10.99.0.11
+FILTER=on expect "a filter that drops another guest's address" ok guest spoofed_addr 10.99.0.11
 rm -f "$IP_STATE"/*
-SOURCES=open expect "a table that passes another guest's address" fail guest spoofed_addr 10.99.0.11
+FILTER=off expect "a filter that passes another guest's address" fail guest spoofed_addr 10.99.0.11
 [ ! -e "$IP_STATE/added" ] || {
     echo "checks-test: spoofed_addr left 10.99.0.11 on eth0" >&2
     failed=1
@@ -273,7 +273,7 @@ expect "a socket's instance that started meanwhile is no loss" fail grep -q . <(
 # The cases of forks.sh.
 # shellcheck source=ubuntu/checks/forks-cases.sh
 . "$here/forks-cases.sh"
-# The cases of forks-life.sh, which read the lists and sets of forks.sh's.
+# The cases of forks-life.sh, which read the lists and chains of forks.sh's.
 # shellcheck source=ubuntu/checks/forks-life-cases.sh
 . "$here/forks-life-cases.sh"
 

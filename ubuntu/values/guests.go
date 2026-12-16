@@ -111,7 +111,7 @@ func (g Guest) Own() (Values, error) {
 // File is the guest's own values on the host, which the host pushes into the guest.
 func (g Guest) File() string { return path.Join(GuestsDir, g.Name, "values.yml") }
 
-// Port is the name of the guest's NIC on the host, which the table of sources names.
+// Port is the name of the guest's NIC on the host.
 func (g Guest) Port() string { return handles.PortPrefix + g.Name }
 
 // Read returns the guest's own values, as its file holds them on the host over the guest's

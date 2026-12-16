@@ -78,51 +78,6 @@ func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
 	}
 }
 
-func TestIncusOwnedFillsTheSetFromTheList(t *testing.T) {
-	m := effecttest.NewMachine()
-	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.9.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n")
-	ownedSets(m)
-	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running","config":{}},` +
-		`{"name":"lab-1","status":"Running","config":{"user.ws.parent":"lab","user.ws.uid":"900007"},` +
-		`"expanded_devices":{"eth0":{"type":"nic","ipv4.address":"10.99.9.20"}}}]`)}
-	if err := runIncus(m, "owned", "--check"); !errors.Is(err, enginecli.ErrDue) {
-		t.Errorf("owned --check = %v, want the element due", err)
-	}
-	want := `add element bridge ws_sources owned4 { 10.99.9.10 . "ws-lab" }` + "\n"
-	if err := runIncus(m, "owned"); err != nil || len(m.Inputs) != 1 || m.Inputs[0] != want {
-		t.Errorf("owned = %v, inputs %q, want the guest's alone, as its running fork's is the fork service's", err, m.Inputs)
-	}
-}
-
-// ownedSets answers an empty list of owned4, and nft's changes.
-func ownedSets(m *effecttest.Machine) {
-	m.Results["nft -j list set bridge ws_sources owned4"] = effecttest.Result{Out: []byte(`{"nftables":[{"set":{"name":"owned4"}}]}`)}
-	m.Results["incus list --format json"] = effecttest.Result{Out: []byte("[]")}
-	m.Results["nft -f -"] = effecttest.Result{}
-}
-
-// The unit renders the table with no set of the VPN's, and ends it with the include of the forks'
-// elements.
-func TestIncusSourcesRendersTheForksInclude(t *testing.T) {
-	m, _ := sourcesMachine("chain\n")
-	applyUnit(t, slotUnits(t, m), "service/incus-sources")
-	table := string(m.Files[sourcesFile])
-	if !strings.HasSuffix(strings.TrimSpace(table), `include "/run/ws/forks/sets/*.nft"`) || strings.Contains(table, "vpn4") {
-		t.Errorf("the table holds vpn4, or ends with no include of the forks' file:\n%s", table)
-	}
-}
-
-// A host that reboots loads the table with no run of ws after it, while Incus starts the guests
-// that boot.autostart names. The set holds their addresses from the load, and none with no guest.
-func TestSourcesTableLoadsWithNoElementForNoGuest(t *testing.T) {
-	m, _ := sourcesMachine("chain\n")
-	units, _ := cableUnits(t, m, "WS_INCUS_GUESTS: []\n")
-	applyUnit(t, units, "service/incus-sources")
-	if table := string(m.Files[sourcesFile]); strings.Contains(table, "elements") {
-		t.Errorf("a host with no guest has elements in its set:\n%s", table)
-	}
-}
-
 // slotUnits loads the host's specs as a run of ws does, from a host file that names two guests.
 func slotUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 	t.Helper()
@@ -134,24 +89,4 @@ func slotUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 		t.Fatal(err)
 	}
 	return loadSpecs(t, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: h, Side: "host", Self: selfPath})
-}
-
-func TestSourcesTableOwnsEachGuestsAddress(t *testing.T) {
-	m, _ := sourcesMachine("chain\n")
-	applyUnit(t, slotUnits(t, m), "service/incus-sources")
-	want := `10.99.9.10 . "ws-lab", 10.99.9.11 . "ws-build"`
-	if table := string(m.Files[sourcesFile]); !strings.Contains(table, "elements = { "+want+" }") {
-		t.Errorf("the set lacks %q:\n%s", want, table)
-	}
-}
-
-// The table filters at the bridge. It holds ws_guest_out, which drops what Docker's bridges open
-// into incusbr0.
-func TestSourcesTableHoldsGuestOut(t *testing.T) {
-	m, _ := sourcesMachine("chain\n")
-	applyUnit(t, slotUnits(t, m), "service/incus-sources")
-	table := string(m.Files[sourcesFile])
-	if !strings.Contains(table, "table ip ws_guest_out {") {
-		t.Errorf("the table lacks ws_guest_out:\n%s", table)
-	}
 }
