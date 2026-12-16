@@ -25,7 +25,7 @@ func TestALANOverTheHostsSlotIsRefused(t *testing.T) {
 		t.Errorf("with the bridge's own route: %v, want none", err)
 	}
 	want := "10.99.0.0/24 would overlap these routes: 10.99.0.0/16 dev eth0 table main. " +
-		"Set another WS_SLOT in the host's values, or take the host off that network."
+		"Set another WS_SLOT in the host's values and in the Mac's file of the server, or take the host off that network."
 	if err := plan(`[{"dst":"10.99.0.0/16","dev":"eth0","scope":"link"}]`); err == nil || err.Error() != want {
 		t.Errorf("on a LAN over the slot: %v, want %q", err, want)
 	}

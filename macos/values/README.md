@@ -19,7 +19,8 @@ its host.
 
    - `WS_TARGET`: `lan` by default, a machine on the router's LAN, or `cloud`, a VM at a provider.
    - `WS_SLOT`: the host's slot, the smallest that no other server held at the add, and 0 where
-     the file sets none.
+     the file sets none. The host's values hold it too. Where you change it there, set it here as
+     well: the next add picks by these files alone.
    - `WS_REMOTE` and `WS_REMOTE_SSH_PORT`: a cloud VM's name or address, which only its provider
      knows, and its SSH port, 22 by default.
    - `WS_CABLE_SERVICE` and `WS_CABLE_INTERFACE`: the cable of a machine on the LAN, none by

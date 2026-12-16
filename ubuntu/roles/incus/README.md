@@ -54,14 +54,14 @@ it: that name holds across a boot, where `/dev/sdb` may not.
 
 ### The host's slot
 
-`WS_SLOT`, 0 to 15 and 0 by default, is the host's slot H, and `10.99.H.0/24` its guests' subnet.
-The bridge takes `10.99.H.1`, and a guest `10.99.H.G`, its one address for the host and the tailnet
-alike. The host advertises the subnet ([tailscale](../tailscale/README.md#the-routes)), so you give
-each host of a tailnet a slot of its own.
+`WS_SLOT`, 0 to 15 and 0 by default, is the host's slot H. Its guests' subnet is `10.99.H.0/24`, the
+bridge is at `10.99.H.1`, and a guest's one address is `10.99.H.G`. The host advertises the subnet
+([tailscale](../tailscale/README.md#the-routes)), so each host of a tailnet takes a slot of its own.
 
-The setup refuses a slot that a route of the host overlaps: set another. A LAN over the whole of
-`10.99.0.0/20` leaves no slot. It refuses a changed slot or address of a guest that Incus holds too.
-Set the old one again, or take the guest out of the list, remove it and list it anew.
+The setup refuses a slot that a route of the host overlaps: set another, in the Mac's file too
+([The server's file](../../../macos/values/README.md#the-servers-file)), as the next add reads it. A
+LAN over the whole `10.99.0.0/20` leaves no slot. It refuses a changed slot or address of a guest
+that Incus holds too. Set the old one again, or unlist the guest, remove it and list it anew.
 
 ### The guests' names
 

@@ -35,7 +35,7 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "pool
 # The routes are those of the moment: a VPN that is down has none.
 [state.incus-routes]
 after = "state/incus-pool"
-routes = { net = "{{ .Incus.BridgeSubnet }}", interface = "incusbr0", hint = "Set another WS_SLOT in the host's values, or take the host off that network." }
+routes = { net = "{{ .Incus.BridgeSubnet }}", interface = "incusbr0", hint = "Set another WS_SLOT in the host's values and in the Mac's file of the server, or take the host off that network." }
 
 # The bridge incusbr0, at .1 of the host's slot. Each guest's NIC holds the ACLs, not the bridge.
 [state.incus-bridge]
