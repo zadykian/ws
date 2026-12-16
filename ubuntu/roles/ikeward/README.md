@@ -143,7 +143,7 @@ whose VPN is off passes with a note. The doctor's check `ikeward` runs it, and t
   as due.
 - No rule of ws's names a forward out `ikeward0` but the floors' guard. The guests' ACL, ufw and
   Docker decide, so the host's containers reach the VPN too
-  ([The table of sources](../incus/README.md#the-table-of-sources)).
+  ([The guests' way out](../incus/README.md#the-guests-way-out)).
 
 ### The daemon's drop-ins
 

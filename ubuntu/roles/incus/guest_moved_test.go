@@ -47,7 +47,7 @@ func TestGuestsRefuseAHeldGuestWhoseAddressChanged(t *testing.T) {
 }
 
 // The ingress ACL is the first object to hold a guest's address, so a changed one is refused there.
-// The ACL and the table of sources would cut the guest off before Guests refuses it.
+// The ACL alone would cut the guest off before Guests refuses it.
 func TestTheIngressACLRefusesAHeldGuestWhoseAddressChanged(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(heldLab())}

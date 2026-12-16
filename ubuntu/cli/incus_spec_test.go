@@ -45,7 +45,7 @@ func TestIncusPoolIsInSyncWhereItsCheckPasses(t *testing.T) {
 	}
 }
 
-func TestIncusUnitsRunTheObjectsThenTheSetThenTheGuests(t *testing.T) {
+func TestIncusUnitsRunTheObjectsThenTheGuests(t *testing.T) {
 	units := incusUnits(t, effecttest.NewMachine())
 	var order []string
 	for _, u := range units {
@@ -53,14 +53,14 @@ func TestIncusUnitsRunTheObjectsThenTheSetThenTheGuests(t *testing.T) {
 			order = append(order, u.Name)
 		}
 	}
-	want := []string{"state/incus-acl", "state/incus-lvm", "state/incus-ashift", "state/incus-pool", "state/incus-routes", "state/incus-bridge", "state/incus-ingress", "state/incus-profile", "state/incus-ufw", "state/incus-image", "state/incus-owned", "state/incus-guests"}
+	want := []string{"state/incus-acl", "state/incus-lvm", "state/incus-ashift", "state/incus-pool", "state/incus-routes", "state/incus-bridge", "state/incus-ingress", "state/incus-profile", "state/incus-ufw", "state/incus-image", "state/incus-guests"}
 	if !slices.Equal(order, want) {
 		t.Errorf("units %q, want %q", order, want)
 	}
 }
 
 func TestEachIncusUnitRunsItsOwnCommand(t *testing.T) {
-	for _, object := range []string{"acl", "ingress", "lvm", "ashift", "bridge", "profile", "image", "owned", "guests"} {
+	for _, object := range []string{"acl", "ingress", "lvm", "ashift", "bridge", "profile", "image", "guests"} {
 		command := asRoot + selfPath + " ubuntu host incus " + object
 		m := effecttest.NewMachine()
 		m.Results[command+" --check"] = effecttest.Result{Err: errors.New("to do")}
@@ -130,8 +130,8 @@ const (
 	sourcesFile = "/usr/local/lib/ws/incus/sources.nft"
 	// sourcesInForce and sourcesLoads are the commands of service/incus-sources's drift, as the
 	// fake keys them.
-	sourcesInForce = "sh -c nft -s -t list table bridge ws_sources && nft -s -t list table ip ws_guest_out"
-	sourcesLoads   = `unshare --net sh -c nft -f "$1" && nft -s -t list table bridge ws_sources && nft -s -t list table ip ws_guest_out sh ` + sourcesFile
+	sourcesInForce = "nft list table ip ws_guest_out"
+	sourcesLoads   = `unshare --net sh -c nft -f "$1" && nft list table ip ws_guest_out sh ` + sourcesFile
 )
 
 // sourcesMachine is a machine whose table checks, with the table in force as in.
@@ -143,63 +143,12 @@ func sourcesMachine(in string) (*effecttest.Machine, *effecttest.Units) {
 	return m, &effecttest.Units{States: map[string]effect.UnitState{"incus-sources.service": {Active: true}}}
 }
 
-func TestSourcesTableDropsWhatAGuestMayNotClaim(t *testing.T) {
-	m, _ := sourcesMachine("chain\n")
-	applyUnit(t, incusUnits(t, m), "service/incus-sources")
-	table := string(m.Files[sourcesFile])
-	for _, rule := range []string{
-		"ether type arp arp saddr ip . iifname @owned4 accept",
-		"ether type arp arp saddr ip 10.99.0.0/24 drop",
-		"ether type ip ip saddr . iifname @owned4 accept",
-		"ether type ip ip saddr 10.99.0.0/24 drop",
-		"type filter hook input priority -300; policy accept;",
-		"type filter hook forward priority -300; policy accept;",
-	} {
-		if !strings.Contains(table, rule) {
-			t.Errorf("the table lacks %q:\n%s", rule, table)
-		}
-	}
-	// A guest's own address passes before the drop, and the rest of the traffic is no rule's.
-	for _, family := range []string{"arp saddr ip", "ip saddr"} {
-		own, drop := strings.Index(table, family+" . iifname @owned4 accept"), strings.Index(table, family+" 10.99.0.0/24 drop")
-		if own < 0 || drop < own {
-			t.Errorf("the %s drop comes before its owner's accept:\n%s", family, table)
-		}
-	}
-	for _, line := range strings.Split(table, "\n") {
-		if code, _, _ := strings.Cut(line, "#"); strings.Contains(code, "br_netfilter") || strings.Contains(code, "ipv4_filtering") {
-			t.Errorf("the table leans on br_netfilter or Incus's IPv4 filter: %s", line)
-		}
-	}
-}
-
-// A VLAN tag, or any ether type that no rule reads, would hide a source from the rules, which the
-// host would strip and take.
-func TestSourcesTableDropsOtherEtherTypesBeforeAnyAccept(t *testing.T) {
-	m, _ := sourcesMachine("chain\n")
-	applyUnit(t, incusUnits(t, m), "service/incus-sources")
-	table := string(m.Files[sourcesFile])
-	drop, first := strings.Index(table, "ether type != { arp, ip, ip6 } drop"), strings.Index(table, "@owned4 accept")
-	if drop < 0 || first < 0 || drop > first {
-		t.Errorf("the drop of other ether types is not the chain's first rule:\n%s", table)
-	}
-}
-
 func TestSourcesServiceIsRequiredByIncus(t *testing.T) {
 	m, _ := sourcesMachine("chain\n")
 	applyUnit(t, incusUnits(t, m), "service/incus-sources")
 	unit := string(m.Files["/etc/systemd/system/incus-sources.service"])
 	if !strings.Contains(unit, "\nRequiredBy=incus.service\n") || !strings.Contains(unit, "\nBefore=") {
 		t.Errorf("the unit:\n%s\nwant Incus to require it, so a failed load keeps the guests down", unit)
-	}
-}
-
-func TestSourcesTableNamesTheSubnetOfTheSlot(t *testing.T) {
-	m, _ := sourcesMachine("chain\n")
-	units, _ := cableUnits(t, m, "---\nWS_SLOT: 8\n")
-	applyUnit(t, units, "service/incus-sources")
-	if table := string(m.Files[sourcesFile]); !strings.Contains(table, "ip saddr 10.99.8.0/24 drop") {
-		t.Errorf("the table lacks the bridge's subnet:\n%s", table)
 	}
 }
 

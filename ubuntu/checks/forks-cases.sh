@@ -96,9 +96,9 @@ MARK=g1-1 expect "a fork that holds its mark" ok forks marked g1-1
 MARK=g1 expect "a fork whose mark names its parent" fail forks marked g1-1
 expect "the same on forks.sh" ok forks no_guest 19
 
-# nft's stand-in reads a set by its family, table and name, from a file of forks-life-cases.sh.
-mkdir "$tmp/sets"
-export NFT_SETS=$tmp/sets
+# nft's stand-in reads a chain by its family, table and name, from a file of forks-life-cases.sh.
+mkdir "$tmp/chains"
+export NFT_CHAINS=$tmp/chains
 
 # fork20 runs a function of check 20 with the stand-in ws and an incus that logs each removal of a
 # fork to removed. Its exec runs a fork's sh here, and fails where DOWN is set, as on a stopped

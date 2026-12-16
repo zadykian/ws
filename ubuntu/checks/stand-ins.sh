@@ -49,15 +49,15 @@ case "$*" in
 esac
 STUB
 
-# nft lists a set from NFT_SETS, a file a set named FAMILY-TABLE-SET, so that a probe of the wrong
-# set or table fails. A call it does not know fails.
+# nft lists a chain from NFT_CHAINS, a file a chain named FAMILY-TABLE-CHAIN, so that a probe of the
+# wrong chain or table fails. A call it does not know fails.
 cat >"$bin/nft" <<'STUB'
 #!/bin/sh
-[ "$1 $2" = "list set" ] && [ -e "$NFT_SETS/$3-$4-$5" ] || {
+[ "$1 $2" = "list chain" ] && [ -e "$NFT_CHAINS/$3-$4-$5" ] || {
     echo "nft: the stand-in knows no call $*" >&2
     exit 1
 }
-cat "$NFT_SETS/$3-$4-$5"
+cat "$NFT_CHAINS/$3-$4-$5"
 STUB
 
 # ss prints the listing that SS_LISTING holds.
@@ -75,7 +75,7 @@ case "$*" in
 esac
 STUB
 
-# A guest's ping under a borrowed source has its answer where the table of sources passes it and
+# A guest's ping under a borrowed source has its answer where Incus's filter passes it and
 # the host took that source for this guest's MAC. The host does so when the guest, its neighbour
 # cache flushed, asks for the gateway's MAC under that source. Any other ping has no answer.
 cat >"$bin/ping" <<'STUB'
@@ -91,7 +91,7 @@ while [ $# -gt 1 ]; do
     *) shift ;;
     esac
 done
-[ -n "$src" ] && [ "${SOURCES:-}" = open ] || exit 1
+[ -n "$src" ] && [ "${FILTER:-}" = off ] || exit 1
 [ ! -e "$IP_STATE/flushed" ] || {
     rm "$IP_STATE/flushed"
     : >"$IP_STATE/mine-$src"

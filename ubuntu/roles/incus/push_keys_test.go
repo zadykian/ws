@@ -51,9 +51,9 @@ func TestTheKeysAfterAFileGoInTheGuestsCopy(t *testing.T) {
 func TestEachGuestsSetupPushesTheResolver(t *testing.T) {
 	vpn := "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
 	for host, want := range map[string]string{
-		sourcesGuests + "WS_VPN: true\n" + vpn: "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n",
-		sourcesGuests + "WS_VPN: true\n":       "",
-		sourcesGuests + vpn:                    "",
+		slotGuests + "WS_VPN: true\n" + vpn: "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n",
+		slotGuests + "WS_VPN: true\n":       "",
+		slotGuests + vpn:                    "",
 	} {
 		m := effecttest.NewMachine()
 		vpnHostFiles(m, host)
@@ -76,7 +76,7 @@ func TestEachGuestsSetupPushesTheResolver(t *testing.T) {
 // is off: the copy is then empty.
 func TestAGuestWithNoFileLosesTheResolverWithTheVPN(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Files["/etc/ws/values.yml"] = []byte(sourcesGuests)
+	m.Files["/etc/ws/values.yml"] = []byte(slotGuests)
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
 	was := "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n"
 	m.Results[key(inGuest("lab", SumScript, guestValuesPath))] = effecttest.Result{

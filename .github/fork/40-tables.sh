@@ -1,26 +1,23 @@
 #!/bin/bash
-# The fork cases of the host's tables, on a fork that main runs. The ACL drops a ping of the host, so
-# the fork reaches the bridge's resolver alone.
+# The fork cases of Incus's filter of a fork's addresses, on a fork that main runs. The ACL drops a
+# ping of the host, so the fork reaches the bridge's resolver alone.
 set -euo pipefail
 
 # shellcheck source=.github/fork/lib.sh
 . "$(dirname "$0")/lib.sh"
 
-# holds and lacks ELEMENT FAMILY TABLE SET: whether the set in force holds the element. A failed
-# list fails both, so neither passes on a set that is gone.
-holds() {
-    local s
-    s=$(nft list set "${@:2}") && grep -qwF -- "$1" <<<"$s"
+# filtered FORK holds where Incus's chain of the fork's frames drops one from another address, in ARP
+# too. gone FORK holds where Incus's table lists, and holds no chain of the fork's.
+filtered() {
+    local chain
+    chain=$(nft list chain bridge incus "in.$1.eth0") &&
+        grep -qF "iifname \"$port\" ip saddr != $addr drop" <<<"$chain" &&
+        grep -qF "iifname \"$port\" arp saddr ip != $addr drop" <<<"$chain"
 }
-lacks() {
-    local s
-    s=$(nft list set "${@:2}") && ! grep -qwF -- "$1" <<<"$s"
+gone() {
+    local table
+    table=$(nft list table bridge incus) && ! grep -qF "chain in.$1.eth0 {" <<<"$table"
 }
-sets=/run/ws/forks/sets/forks.nft
-# filed and unfiled ELEMENT: whether the service's file holds the element. The first checks that
-# the file is root's alone too.
-filed() { grep -qF -- "$1" "$sets" && [ "$(stat -c '%a %u' "$sets")" = '600 0' ]; }
-unfiled() { ! grep -qF -- "$1" "$sets"; }
 # unanswered FORK SOURCE RESOLVER holds where a connection from the address SOURCE gets no answer.
 unanswered() { ! incus exec "$1" -- nc -z -w 3 -s "$2" "$3" 53; }
 
@@ -33,35 +30,25 @@ addr=$(incus config device get "$name" eth0 ipv4.address)
 resolver=$(incus network get incusbr0 dns.nameservers)
 resolver=${resolver%%,*}
 second=${addr%.*}.5
-element="$addr . \"$port\""
-acls=$(incus config device get main eth0 security.acls)
 
 must "the fork's port is $port" test "$(incus config device get "$name" eth0 host_name)" = "$port"
-must "owned4 holds the fork's address and port" holds "$element" bridge ws_sources owned4
-must "the service's file holds them, root's alone" filed "$element"
+must "Incus lets the fork send from its address alone" filtered "$name"
 must "the fork reaches the bridge's resolver from its own address" incus exec "$name" -- nc -z -w 5 "$resolver" 53
 must "the fork takes a second address" incus exec "$name" -- ip address add "$second/24" dev eth0
 must "a connection from the second address gets no answer" unanswered "$name" "$second" "$resolver"
 must "the fork drops the second address" incus exec "$name" -- ip address del "$second/24" dev eth0
-must "the table reloads" systemctl reload incus-sources.service
-must "owned4 keeps the fork after the reload" holds "$element" bridge ws_sources owned4
+must "the guests' way out reloads" systemctl reload incus-sources.service
+must "Incus's rules outlive the reload" filtered "$name"
 must "the fork reaches the resolver after the reload" incus exec "$name" -- nc -z -w 5 "$resolver" 53
-must "the running fork's NIC takes another ACL" incus config device set "$name" eth0 security.acls=ws-ingress
-must "the service reloads" host_forks reload
-# The reload's reconcile outlives its reply, so the check waits, and reads the ACLs at each try. A
-# probe takes the fork as its argument, as must's local name hides the case's.
-main_acls() { test "$(incus config device get "$1" eth0 security.acls)" = "$acls"; }
-must "the reload gives the fork main's ACLs again" waits 30 main_acls "$name"
 must "the plan is empty beside the running fork" host_plan
 must "Incus stops the fork alone" call incus stop --force "$name"
-must "owned4 loses the fork at the stop that Incus made" waits 30 lacks "$element" bridge ws_sources owned4
-must "the service's file loses it too" unfiled "$element"
+must "Incus takes the stopped fork's rules away" waits 30 gone "$name"
 must "the plan is empty after the stop" host_plan
-# The stop's hooks run on after the set's loss, so the address is read past the plan.
 kept() { test "$(incus config device get "$1" eth0 ipv4.address)" = "$addr"; }
 must "the stopped fork keeps its address" kept "$name"
 must "the fork starts again" boot incus exec main -- /usr/local/bin/ws ubuntu guest fork start "$name"
 must "the started fork keeps its address" kept "$name"
+must "Incus holds the started fork to it" filtered "$name"
 must "the fork reaches the resolver from it again" incus exec "$name" -- nc -z -w 5 -s "$addr" "$resolver" 53
 drop t1
 must "the plan is empty after the removal" host_plan

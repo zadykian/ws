@@ -104,8 +104,7 @@ no_netfilter() { ! lsmod | grep -q '^br_netfilter' && [ ! -e /proc/sys/net/bridg
 check7() {
     check "7 no br_netfilter is loaded" no_netfilter
     check "7 IPv4 forwards" forwards_ipv4
-    check "7 the table of sources is loaded" bash -c \
-        "nft list table bridge ws_sources >/dev/null && nft list table ip ws_guest_out >/dev/null"
+    check "7 the guests' way out is loaded" nft list table ip ws_guest_out
     check "7 the bridge is up" bash -c "ip -br link show incusbr0 | grep -q ' UP '"
     check "7 the table of the tailnet's ports is loaded" nft list table ip ws_caddy
 }

@@ -50,7 +50,7 @@ nothing.**
 - Press `ctrl+cmd+n` in Rex's app on a session of GUEST. Record: whether the key made a forked
   session on GUEST's Rex.
 
-**23. After a host's reboot the running forks return, and their disks and sets hold them.**
+**23. After a host's reboot the running forks return, each with its disk and its own address.**
 
 - Run `forks-life.sh 23 prepare guest=NAME`, reboot within the idle, then run
   `forks-life.sh 23 verify`. NAME has run claude in `/root` once, so that claude trusts it.

@@ -1,6 +1,6 @@
 # The incus role's units, after mise's packages. Each unit makes one object in Incus by a command of
 # ws's, whose --check fails where a change is due. The profile names the ACLs, the bridge and the
-# pool. A guest launches from the image, and its address goes in the set before it runs.
+# pool. A guest launches from the image, and its NIC holds its address before it runs.
 
 # The egress ACL: the private ranges, a provider's addresses and the host's own dropped, the rest
 # allowed. On a host whose VPN is on, its floors stay out of the drop, for every guest.
@@ -81,24 +81,20 @@ rules = [
 after = "state/incus-ufw"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "image"], check = ["{{ self }}", "ubuntu", "host", "incus", "image", "--check"] }
 
-# The table of guest sources, in nftables' bridge family, and the table of the guests' way out. The
-# tables in force, with their hook chains, are compared with the tables that the file loads in a
-# network namespace of its own. So a table flushed by hand, or a hook that is lost, reloads. The
-# set's elements are no part of that, as the next unit mends them. The file holds them, so a load
-# fills them, and a guest's change reloads. -s leaves out the counters' values, and -t the set's
-# elements. A host's alone, as it filters.
+# The table of the guests' way out, on a host alone. A plan compares it with the one that the file
+# loads in a network namespace of its own. So a table flushed by hand, or a lost chain, reloads.
 [service.incus-sources]
 unit = "incus-sources.service"
 enabled = true
 run = "running"
 reload = true
-live = ["sh", "-c", "nft -s -t list table bridge ws_sources && nft -s -t list table ip ws_guest_out"]
+live = ["nft", "list", "table", "ip", "ws_guest_out"]
 configured = [
     "unshare",
     "--net",
     "sh",
     "-c",
-    'nft -f "$1" && nft -s -t list table bridge ws_sources && nft -s -t list table ip ws_guest_out',
+    'nft -f "$1" && nft list table ip ws_guest_out',
     "sh",
     "/usr/local/lib/ws/incus/sources.nft",
 ]
@@ -114,25 +110,18 @@ check = ["/usr/sbin/nft", "-c", "-f", "{}"]
 path = "/etc/systemd/system/incus-sources.service"
 source = "files/incus-sources.service"
 
-# Each guest's address and port in the tables' sets, which the table's file fills. This mends an
-# element that a hand edit changed, and leaves a fork's to the fork service. After the table's unit,
-# so that the sets are there.
-[state.incus-owned]
-after = "service/incus-sources"
-run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "owned"], check = ["{{ self }}", "ubuntu", "host", "incus", "owned", "--check"] }
-
 # /etc/hosts, whole: each guest's name GUEST.HOST at its address, for an ssh jump
 # through the host. cloud-init's hosts template holds the same file, where the machine has one.
 # User data or vendor data may ask it to write /etc/hosts, and no setting of the machine's wins.
 [file.incus-cloud-hosts]
-after = "state/incus-owned"
+after = "service/incus-sources"
 path = "/etc/cloud/templates/hosts.debian.tmpl"
 template = "files/hosts.tmpl"
 backup = true
 when = { side = "host", exists = "/etc/cloud/templates" }
 
 [file.incus-hosts]
-after = "state/incus-owned"
+after = "service/incus-sources"
 path = "/etc/hosts"
 template = "files/hosts.tmpl"
 backup = true

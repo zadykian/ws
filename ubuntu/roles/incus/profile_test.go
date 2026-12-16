@@ -34,7 +34,7 @@ func TestAMissingProfileIsCreatedUnprivilegedAndIsolated(t *testing.T) {
 		}
 	}
 	if strings.Contains(m.Inputs[0], "br_netfilter") {
-		t.Errorf("the profile loads br_netfilter, which a table of the bridge family replaces:\n%s", m.Inputs[0])
+		t.Errorf("the profile loads br_netfilter, which Incus's filters do without:\n%s", m.Inputs[0])
 	}
 }
 

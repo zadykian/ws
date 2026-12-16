@@ -128,13 +128,6 @@ func (e *follow) take(name string, up bool) bool {
 	return true
 }
 
-// starting reports whether a start of the service's is in flight for the fork.
-func (e *follow) starting(name string) bool {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	return e.doing[name] > 0 && e.own[name]
-}
-
 // follow reads Incus's lifecycle events until ctx ends. A fork that Incus started or stopped
 // alone, as at the host's boot, runs the parts' Started or Stopped hooks. Each time the stream
 // starts, the parts reconcile, as an event may have passed while the stream was down.

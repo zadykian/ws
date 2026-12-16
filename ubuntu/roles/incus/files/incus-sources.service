@@ -1,11 +1,11 @@
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
 #
-# Loads the table of guest sources before Incus starts a guest. Incus requires this unit, so a load
-# that fails keeps Incus, and its guests, down. A reload swaps the table, where a restart would
-# leave none between its stop and its start. A stop removes these tables alone.
+# Loads the table of the guests' way out before Incus starts a guest. Incus requires this unit, so a
+# load that fails keeps Incus, and its guests, down. A reload swaps the table, where a restart would
+# leave none between its stop and its start. A stop removes this table alone.
 [Unit]
-Description=Keep a guest to its own source addresses
-Documentation=https://github.com/zadykian/ws/blob/main/ubuntu/roles/incus/README.md#the-table-of-sources
+Description=Keep the guests to the host's own ways out
+Documentation=https://github.com/zadykian/ws/blob/main/ubuntu/roles/incus/README.md#the-guests-way-out
 DefaultDependencies=no
 Wants=network-pre.target
 Before=network-pre.target incus.service incus.socket shutdown.target
@@ -17,7 +17,6 @@ Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/sbin/nft -f /usr/local/lib/ws/incus/sources.nft
 ExecReload=/usr/sbin/nft -f /usr/local/lib/ws/incus/sources.nft
-ExecStop=/usr/sbin/nft destroy table bridge ws_sources
 ExecStop=/usr/sbin/nft destroy table ip ws_guest_out
 
 [Install]

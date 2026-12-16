@@ -35,7 +35,7 @@ func placedHost(ctx context.Context, m effect.Machine) (values.Host, error) {
 }
 
 // place returns h, loaded from vars, with each left-out guest's address placed. Every reader of a
-// guest's address takes it from here, so the ACLs, the sets, the hosts files, the forks' reserved
+// guest's address takes it from here, so the ingress ACL, the hosts files, the forks' reserved
 // list and the create give one address. A list that writes each reads no Incus.
 func place(ctx context.Context, m effect.Machine, vars string, h values.Host) (values.Host, error) {
 	if !slices.ContainsFunc(h.Incus.Guests, func(g values.Guest) bool { return g.Address == "" }) {
