@@ -25,6 +25,13 @@ no_peer() {
 must "the ingress ACL lets the tailnet in, and no peer" no_peer
 must "ws-egress drops 10.0.0.0/8 whole, as this runner's VPN is off" \
     bash -c "incus network acl show ws-egress | grep -qF 10.0.0.0/8"
+# no_bare_accept holds where the chain of main's frames accepts none by its port alone, as it would
+# one in a VLAN tag, whose source no rule reads.
+no_bare_accept() {
+    local chain
+    chain=$(nft list chain bridge incus in.main.eth0) && ! grep -qE '^\s*iifname "ws-main" accept$' <<<"$chain"
+}
+must "Incus accepts none of main's frames by its port alone" no_bare_accept
 # no_vpn_rule holds where ws_guest_out's chain lists, and names no ikeward0.
 no_vpn_rule() {
     local chain

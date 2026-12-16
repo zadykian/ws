@@ -114,7 +114,7 @@ with its own host key and name.**
 
 - Run `guests.sh 11`, with two or more guests, after `ws ubuntu host setup` and
   `ws ubuntu host guests setup NAME` make one. The doctor's check `guests` runs its `incus exec`.
-- `incus config device show NAME | grep -E 'isolation|filtering'` shows both set on its NIC.
+- `incus config device show NAME | grep -E 'isolation|filtering'` shows four keys, each `"true"`.
 - In a guest, `resolvectl dns` names the values' resolvers, never the bridge.
 - `cat /proc/self/uid_map` in each guest shows a range apart from the others'.
 - `incus exec NAME -- false; echo $?` prints 1, and `incus exec NAME -- test ! -e /dev/incus`

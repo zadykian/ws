@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -63,5 +64,25 @@ func TestTheIngressACLRefusesAHeldGuestWhoseAddressChanged(t *testing.T) {
 func TestGuestsPlanAHeldGuestAtItsAddress(t *testing.T) {
 	if steps, err := stepsWithLabAt(t, "10.99.0.10"); err != nil || steps == 0 {
 		t.Errorf("Guests = %d steps, %v, want lab kept", steps, err)
+	}
+}
+
+// A stopped fork holds its address until its removal. The refusal comes before the ingress ACL would
+// open the fork to the tailnet, and before Incus refuses the launch with no fork named.
+func TestANewGuestAtAForksAddressIsRefusedByTheForksName(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
+	m.Results[volumeList] = effecttest.Result{Out: []byte("[]")}
+	m.Results[guestList] = effecttest.Result{Out: []byte(strings.TrimSuffix(heldLab(), "]") +
+		`,{"name":"lab-1","status":"Stopped","profiles":["ws-fork"],"config":{"` + handles.ParentKey + `":"lab"},` +
+		`"expanded_devices":{"eth0":{"type":"nic","ipv4.address":"10.99.0.254"}}}]`)}
+	guests := labAndOther(t)
+	guests[1].Address = "10.99.0.254"
+	want := "guest other takes 10.99.0.254, which lab-1, a fork of lab, holds: write another address, or remove lab-1"
+	if _, err := IngressACL(t.Context(), m, values.Incus{Guests: guests}); err == nil || err.Error() != want {
+		t.Errorf("IngressACL = %v, want %q", err, want)
+	}
+	if steps, err := Guests(t.Context(), m, guests, release, &effecttest.Out{}); err == nil || err.Error() != want || len(steps) != 0 {
+		t.Errorf("Guests = %d steps, %v, want none and %q", len(steps), err, want)
 	}
 }

@@ -38,7 +38,7 @@ type tables struct {
 func tablesPart(s *Service) Part {
 	t := &tables{s: s, running: map[string]member{}}
 	// Past the boot a failed add only logs, so the later parts' Started, the guard's stamp among
-	// them, still run. An outside start of a fork that the service stopped finds no address.
+	// them, still run. An outside start of a fork that the service never started finds no address.
 	started := func(ctx context.Context, f Fork) error {
 		if err := t.bring(ctx, f); err != nil {
 			s.Log(fmt.Sprintf("fork: the sets of %s after its start: %v", f.Name, err))

@@ -27,7 +27,7 @@ func TestAMissingProfileIsCreatedUnprivilegedAndIsolated(t *testing.T) {
 	}
 	for _, want := range []string{
 		`security.privileged: "false"`, `security.nesting: "true"`, `boot.autostart: "true"`, "snapshots.schedule: '@daily'", "snapshots.expiry: 2w", `security.idmap.isolated: "true"`, `security.guestapi: "false"`, "linux.kernel_modules: ",
-		"network: incusbr0", `security.mac_filtering: "true"`, `security.port_isolation: "true"`, "pool: ws", "path: /",
+		"network: incusbr0", `security.mac_filtering: "true"`, `security.ipv4_filtering: "true"`, `security.ipv6_filtering: "true"`, `security.port_isolation: "true"`, "pool: ws", "path: /",
 	} {
 		if !strings.Contains(m.Inputs[0], want) {
 			t.Errorf("the profile's YAML lacks %q:\n%s", want, m.Inputs[0])
@@ -76,7 +76,7 @@ func TestAProfileThatHoldsItsKeysIsLeftAlone(t *testing.T) {
 {"name":"ws","description":"` + profileDescription + `","used_by":["/1.0/instances/a"],
 "config":{"security.privileged":"false","security.nesting":"true","security.idmap.isolated":"true","security.guestapi":"false","linux.kernel_modules":"` + strings.Join(KernelModules, ",") + `","user.note":"x",
 "boot.autostart":"true","snapshots.schedule":"@daily","snapshots.expiry":"2w"},
-"devices":{"eth0":{"type":"nic","network":"incusbr0","name":"eth0","security.mac_filtering":"true","security.acls":"ws-egress,ws-ingress","security.acls.default.egress.action":"drop","security.acls.default.ingress.action":"drop","security.port_isolation":"true"},
+"devices":{"eth0":{"type":"nic","network":"incusbr0","name":"eth0","security.mac_filtering":"true","security.ipv4_filtering":"true","security.ipv6_filtering":"true","security.acls":"ws-egress,ws-ingress","security.acls.default.egress.action":"drop","security.acls.default.ingress.action":"drop","security.port_isolation":"true"},
 "root":{"type":"disk","path":"/","pool":"ws"},"extra":{"type":"none"}}}]`)}
 	if changes, err := Profile(m).Plan(context.Background()); err != nil || len(changes) != 0 {
 		t.Errorf("changes = %v, err = %v, want none: a key and a device of the host's own stay", changes, err)
@@ -88,7 +88,7 @@ func TestAProfileThatLostItsIsolationIsEdited(t *testing.T) {
 	m.Results[profileList] = effecttest.Result{Out: []byte(`[{"name":"ws","description":"` + profileDescription + `",
 "config":{"security.privileged":"false","security.nesting":"true","security.idmap.isolated":"false","security.guestapi":"false","linux.kernel_modules":"` + strings.Join(KernelModules, ",") + `",
 "boot.autostart":"true","snapshots.schedule":"@daily","snapshots.expiry":"2w"},
-"devices":{"eth0":{"type":"nic","network":"incusbr0","name":"eth0","security.mac_filtering":"true",
+"devices":{"eth0":{"type":"nic","network":"incusbr0","name":"eth0","security.mac_filtering":"true","security.ipv4_filtering":"true","security.ipv6_filtering":"true",
 "security.acls":"ws-egress,ws-ingress","security.acls.default.egress.action":"drop","security.acls.default.ingress.action":"drop"},
 "root":{"type":"disk","path":"/","pool":"ws"}}}]`)}
 	changes, err := Profile(m).Plan(context.Background())
@@ -108,7 +108,7 @@ func TestAProfileThatLeavesTheGuestAPIOnIsEdited(t *testing.T) {
 	m.Results[profileList] = effecttest.Result{Out: []byte(`[{"name":"ws","description":"` + profileDescription + `",
 "config":{"security.privileged":"false","security.nesting":"true","security.idmap.isolated":"true","linux.kernel_modules":"` + strings.Join(KernelModules, ",") + `",
 "boot.autostart":"true","snapshots.schedule":"@daily","snapshots.expiry":"2w"},
-"devices":{"eth0":{"type":"nic","network":"incusbr0","name":"eth0","security.mac_filtering":"true","security.acls":"ws-egress,ws-ingress","security.acls.default.egress.action":"drop","security.acls.default.ingress.action":"drop","security.port_isolation":"true"},
+"devices":{"eth0":{"type":"nic","network":"incusbr0","name":"eth0","security.mac_filtering":"true","security.ipv4_filtering":"true","security.ipv6_filtering":"true","security.acls":"ws-egress,ws-ingress","security.acls.default.egress.action":"drop","security.acls.default.ingress.action":"drop","security.port_isolation":"true"},
 "root":{"type":"disk","path":"/","pool":"ws"}}}]`)}
 	changes, err := Profile(m).Plan(context.Background())
 	if err != nil || len(changes) != 1 {
@@ -137,7 +137,7 @@ func TestForkProfileHoldsNoAutostartAndNoSnapshot(t *testing.T) {
 			t.Errorf("the fork's profile holds %s:\n%s", key, m.Inputs[0])
 		}
 	}
-	for _, want := range []string{`security.idmap.isolated: "true"`, `security.guestapi: "false"`, "network: incusbr0", "pool: ws"} {
+	for _, want := range []string{`security.idmap.isolated: "true"`, `security.guestapi: "false"`, "network: incusbr0", "pool: ws", `security.ipv4_filtering: "true"`, `security.ipv6_filtering: "true"`} {
 		if !strings.Contains(m.Inputs[0], want) {
 			t.Errorf("the fork's profile lacks %q:\n%s", want, m.Inputs[0])
 		}

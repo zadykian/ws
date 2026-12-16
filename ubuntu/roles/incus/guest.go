@@ -109,10 +109,10 @@ func nicKeys(g values.Guest) map[string]any {
 
 // Guests returns the resources that settle each guest of the list, in order: its instance, its
 // start, and its setup by the host's ws, of version. The guests are the host's load's. It fails
-// where a guest's own values do not read, before it reads Incus. It fails too where a held guest's
-// NIC holds another address than the list gives, before any instance is made or edited. A guest of
-// ws's that the list lacks gets a warning on out, and no deletion, and a new guest's picked address
-// a note. Each guest takes the extra handles as devices.
+// where a guest's own values do not read, before it reads Incus. It fails too where refuseAddresses
+// does, before any instance is made or edited. A guest of ws's that the list lacks gets a warning on
+// out, and no deletion, and a new guest's picked address a note. Each guest takes the extra handles
+// as devices.
 func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, version string, out effect.Out, extra ...handles.Handle) ([]resource.Resource, error) {
 	gpus := make([]bool, len(guests))
 	for i, g := range guests {
@@ -130,7 +130,7 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, versio
 	if err != nil {
 		return nil, err
 	}
-	if err := refuseMovedGuests(held, guests); err != nil {
+	if err := refuseAddresses(held, guests); err != nil {
 		return nil, err
 	}
 	ids, err := guestIDs(held, guests)
@@ -158,6 +158,34 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, versio
 		steps = append(steps, SetUp(m, g, version, false, out)...)
 	}
 	return append(steps, BridgeACLsOff(m)), nil
+}
+
+// refuseAddresses fails where Incus cannot give each guest its address of the list: a held guest's
+// NIC has another, or another instance's NIC has it.
+func refuseAddresses(held []Instance, guests []values.Guest) error {
+	if err := refuseMovedGuests(held, guests); err != nil {
+		return err
+	}
+	return refuseTakenAddresses(held, guests)
+}
+
+// refuseTakenAddresses fails where another instance's NIC holds a guest's address, as a stopped fork
+// does until its removal. Incus would refuse the guest's launch with an error that names no instance.
+func refuseTakenAddresses(held []Instance, guests []values.Guest) error {
+	for _, g := range guests {
+		for _, inst := range held {
+			if inst.Name == g.Name || !inst.holds(g.Address) {
+				continue
+			}
+			holder := inst.Name
+			if parent, fork := inst.Config[handles.ParentKey]; fork {
+				holder += ", a fork of " + parent + ","
+			}
+			return fmt.Errorf("guest %s takes %s, which %s holds: write another address, or remove %s",
+				g.Name, g.Address, holder, inst.Name)
+		}
+	}
+	return nil
 }
 
 // refuseMovedGuests fails where a guest of ws's that Incus holds has another address on its NIC than

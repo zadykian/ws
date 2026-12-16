@@ -81,8 +81,8 @@ check16() {
 fork_address() { incus config device get "$1" eth0 ipv4.address; }
 
 # took_over succeeds where an address that a stopped fork held, put on the instance's eth0, reaches
-# no ADDRESS:PORT: the host's tables name no such source. The address goes off again. Its nc must
-# reach the instance's own sshd first, and 97 marks nc's failure, as a failed exec exits 1 too.
+# no ADDRESS:PORT, as an instance sends from its own address alone. The address goes off again. Its
+# nc must reach the instance's own sshd first, and 97 marks nc's failure, as a failed exec exits 1 too.
 took_over() {
     local rc=0
     # shellcheck disable=SC2016 # the instance's shell expands them
@@ -108,7 +108,7 @@ reaches_vpn() {
 }
 
 # vpn_fork_checks tries the forks PF and OF, each of its own guest: each reaches the VPN. Then the
-# stop of PF: OF takes its address and reaches nothing, as owned4 holds it no more.
+# stop of PF: OF takes its address and reaches nothing, as that is not OF's.
 vpn_fork_checks() {
     local pf=$1 of=$2 addr
     addr=$(fork_address "$pf")

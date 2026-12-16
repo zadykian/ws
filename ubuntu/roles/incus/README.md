@@ -22,7 +22,7 @@ guest runs `ws ubuntu guest setup`, and reaches the host's services by its [hand
    | Field | What it holds |
    | --- | --- |
    | `name` | The guest's name and hostname: 1 to 12 lowercase letters, digits and dashes, from a letter. Two names are taken: `host`, the Mac's for the host itself ([ssh](../../../macos/roles/ssh/README.md)), and `signoz`, [SigNoz's site](../signoz/README.md#use). |
-   | `address` | The guest's address in [the host's slot](#the-hosts-slot). Left out, the guest keeps its NIC's, and a new one takes the lowest free from `.10`. Of the units' files, the hosts files and the table of sources alone ask Incus for it. |
+   | `address` | The guest's address in [the host's slot](#the-hosts-slot). Write one that no fork holds, a stopped one included. Left out, the guest keeps its NIC's, and a new one takes the lowest free from `.10`. Of the units' files, the hosts files and the table of sources alone ask Incus for it. |
    | `cpu`, `memory` | The core count and the memory limit, with no cap where left out. |
    | `disk`, `docker` | The root disk's quota and the Docker volume's size, in bytes or as a share of the pool ([The pool](#the-pool)). Left out, they take 25% and 10% for `main`, and 10% and 5% for any other name. |
 
@@ -171,11 +171,11 @@ instance leaves them out, and `guests remove` deletes them after the guest's for
 ### The bridge's filters
 
 The egress ACL drops the private ranges, `100.64.0.0/10`, link-local, multicast, the host's global
-addresses and Azure's platform address, then allows the rest. So no guest reaches the LAN, a device
-of the tailnet, or a provider's metadata, and only [the floors](#the-vpns-floors) of the private
-ranges. So the bridge's DHCP hands out public resolvers, `WS_INCUS_BRIDGE_DNS`, `9.9.9.9` and
-`1.1.1.1` by default, and the values refuse a private one. A check of a drop needs an open twin, as
-a drop proves nothing where nothing listens.
+addresses and Azure's platform address, then allows the rest of IPv4. So no guest reaches the LAN, a
+device of the tailnet, or a provider's metadata, and only [the floors](#the-vpns-floors) of the
+private ranges. So the bridge's DHCP hands out public resolvers, `WS_INCUS_BRIDGE_DNS`, `9.9.9.9`
+and `1.1.1.1` by default, and the values refuse a private one. A check of a drop needs an open twin,
+as a drop proves nothing where nothing listens.
 
 ### What reaches it
 
@@ -192,11 +192,11 @@ routes what the bridge sends, which the egress ACL narrows, and the tailnet's pa
 
 ### The table of sources
 
-Incus's MAC filter and port isolation hold no IP address. So `ws_sources` drops a guest's frame
-whose source is not its own address. It drops any frame but ARP, IPv4 and IPv6, as a VLAN tag would
-hide its source. `ws_guest_out` lets the bridge reach a floor by `ikeward0` alone, as a LAN in a
-floor has the more specific route. ACLs, ufw and Docker decide the rest, so a container reaches the
-VPN too. Incus waits for the tables, so a failed load keeps every guest down.
+Incus's filters hold a guest to its own MAC and address, in ARP too, and drop its IPv6 but its asks
+for a router. `ws_sources` drops another source's frame before them, and any but ARP, IPv4 and IPv6,
+as a VLAN tag would hide its source. `ws_guest_out` lets the bridge reach a floor by `ikeward0`
+alone, as a LAN in a floor has the more specific route. ACLs, ufw and Docker decide the rest, so a
+container reaches the VPN too. Incus waits for the tables, so a failed load keeps every guest down.
 
 ### The profile
 

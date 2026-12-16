@@ -1,10 +1,10 @@
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
 #
-# A guest sends from its own address alone, in the bridge's subnet. Incus's MAC filter holds its
-# MAC, and this table holds its addresses. It filters at the bridge, from a guest's port, before any
-# ACL. An ARP sender or a source address in the bridge's subnet must be one that the port owns. A
-# lease asked from 0.0.0.0 passes too. Any other IPv4 source drops: Incus's NAT rewrites the bridge's
-# subnet alone, so it would leave the host unchanged.
+# A guest sends from its own address alone, in the bridge's subnet. Incus's filters hold its MAC and
+# its address, and this table drops any other address before them. It filters at the bridge, from a
+# guest's port, before any ACL. An ARP sender or a source address in the bridge's subnet must be one
+# that the port owns. A lease asked from 0.0.0.0 passes too. Any other IPv4 source drops: Incus's NAT
+# rewrites the bridge's subnet alone, so it would leave the host unchanged.
 #
 # The table ws_guest_out leaves what goes out ikeward0, the host's VPN, to the guests' ACL, ufw's
 # route rules and Docker's chains. It drops the bridge's packets to a floor by any other link.

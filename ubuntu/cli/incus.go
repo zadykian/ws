@@ -32,7 +32,8 @@ func newIncusCmd(p enginecli.Env) *cobra.Command {
 			func(v values.Incus) resource.Resource { return incus.Bridge(p.Machine, v) }),
 		procedure("profile", "make the profiles that each guest and each fork take",
 			"It creates the profiles ws and ws-fork, and edits the keys and devices that ws declares. Each gives "+
-				"an unprivileged, nested guest an isolated NIC on the bridge with the ACLs, and the disk on the pool. "+
+				"an unprivileged, nested guest an isolated NIC on the bridge, which passes its own address alone, "+
+				"with the ACLs, and the disk on the pool. "+
 				"A fork's holds no autostart and no snapshot.",
 			func(context.Context, effect.Out) ([]resource.Resource, error) {
 				return []resource.Resource{incus.Profile(p.Machine), incus.ForkProfile(p.Machine)}, nil
@@ -51,7 +52,7 @@ func newIncusCmd(p enginecli.Env) *cobra.Command {
 func incusACL(p enginecli.Env) *cobra.Command {
 	return procedure("acl", "make the egress ACL of the guests",
 		"ws-egress drops the private ranges, Azure's platform address and the host's global addresses, and "+
-			"allows the rest. On a host whose VPN is on, it leaves the ranges of WS_VPN_FLOORS out of "+
+			"allows the rest of IPv4. On a host whose VPN is on, it leaves the ranges of WS_VPN_FLOORS out of "+
 			"its drop, so every guest and fork reaches the VPN.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
 			h, err := values.LoadHost(p.Machine, hostVars)
@@ -65,7 +66,8 @@ func incusACL(p enginecli.Env) *cobra.Command {
 func incusIngress(p enginecli.Env) *cobra.Command {
 	return procedure("ingress", "make the ingress ACL of the guests",
 		"It lets the tailnet's range reach each listed guest, and the host reach the whole subnet on every port. "+
-			"Each NIC drops the rest. It refuses a changed address of a guest that Incus holds.",
+			"Each NIC drops the rest. It refuses a changed address of a guest that Incus holds, "+
+			"and an address that a fork or another instance holds.",
 		func(ctx context.Context, _ effect.Out) ([]resource.Resource, error) {
 			h, err := placedHost(ctx, p.Machine)
 			if err != nil {

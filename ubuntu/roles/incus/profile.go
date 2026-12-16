@@ -83,10 +83,12 @@ const (
 // the profile's keys and adds its port's name and its address. A device of an instance replaces
 // the profile's of the same name as a whole. The NIC holds the ACLs, and drops egress and ingress
 // but for what they allow: a guest reaches the internet, and the tailnet and the host reach it.
+// Incus passes the NIC's own address alone, and no IPv6.
 func nicDevice(extra map[string]any) map[string]any {
 	nic := map[string]any{
 		"type": "nic", "network": BridgeName, "name": "eth0",
 		"security.mac_filtering": "true", "security.port_isolation": "true",
+		"security.ipv4_filtering": "true", "security.ipv6_filtering": "true",
 		"security.acls":                        ACLName + "," + IngressACLName,
 		"security.acls.default.egress.action":  "drop",
 		"security.acls.default.ingress.action": "drop",

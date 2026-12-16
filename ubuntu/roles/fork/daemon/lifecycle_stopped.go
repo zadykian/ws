@@ -8,8 +8,7 @@ import (
 )
 
 // runStopped runs each part's Stopped hook past a failure, and joins the errors. Each frees its own
-// share of the stopped fork, so one that fails keeps no other's: the address that another start
-// counts as held.
+// share of the stopped fork, so one that fails keeps no other's.
 func runStopped(ctx context.Context, parts []Part, f Fork) error {
 	var errs []error
 	for _, p := range parts {
@@ -24,7 +23,7 @@ func runStopped(ctx context.Context, parts []Part, f Fork) error {
 }
 
 // unstart runs the parts' Stopped hooks where a failed start left the fork stopped, as its Starting
-// hooks gave it an address. A fork that runs keeps its own, and one whose state does not read too.
+// hooks added it to the host's sets. A fork that runs keeps its own, and one whose state does not read too.
 func (s *Service) unstart(ctx context.Context, f Fork) {
 	ctx = context.WithoutCancel(ctx)
 	all, err := Instances(ctx, s.M)
