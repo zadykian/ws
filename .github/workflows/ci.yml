@@ -179,8 +179,6 @@ jobs:
       - name: The cases
         run: sh .github/client/checks.sh
 
-  # Its runner is Ubuntu 24.04's, as a case of ws update runs ws's setup, which must refuse the
-  # runner's system. ubuntu-latest is 26.04's.
   # It runs on each pull request of a stack on main. A stack's pull request above the bottom
   # opens as a draft and names no stack yet, so ready_for_review starts its first run. The bottom
   # one and a pull request outside a stack took theirs as they opened, and skip that event.
@@ -190,7 +188,7 @@ jobs:
       (github.event_name != 'pull_request' ||
       (github.event.pull_request.stack.base.ref || github.event.pull_request.base.ref) ==
       github.event.repository.default_branch)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       contents: read
@@ -203,31 +201,11 @@ jobs:
         run: .github/install-checks.sh
       - name: ws update's cases
         run: .github/update-checks.sh
-      # The installer's cloud-init, which the runner lacks: Ubuntu 26.04's, in a container, which
-      # holds no ws. So a Go test writes the answers first, as the Mac's commands build here too.
-      # The container's ssh-keygen runs the first boot's line that keeps the Mac's key. The
-      # container takes the runner's mirrors, as archive.ubuntu.com was slow and failed a run. Its
-      # copy of their list names http for each https mirror, as the image has no CA bundle.
-      # --error-on=any fails the step on a failed fetch, which apt-get update passes by.
+      # The runner's cloud-init is Ubuntu 26.04's, as the installer's. A Go test writes the answers,
+      # as the Mac's commands build here too.
       - name: The installer's answers
-        env:
-          IMAGE: >-
-            ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db
         run: |
           go=$(sh .tools/run -path go)
           WS_ANSWERS_DIR=$RUNNER_TEMP/answers "$go" test -count=1 -run '^TestWriteAnswers$' \
               ./internal/autoinstall
-          mirrors=()
-          if [ -f /etc/apt/apt-mirrors.txt ]; then
-              sed 's|^https://|http://|' /etc/apt/apt-mirrors.txt >"$RUNNER_TEMP/apt-mirrors.txt"
-              mirrors=(-v "$RUNNER_TEMP/apt-mirrors.txt:/etc/apt/apt-mirrors.txt:ro")
-          fi
-          docker run --rm "${mirrors[@]}" -v "$PWD:/ws:ro" -v "$RUNNER_TEMP/answers:/answers:ro" \
-              -w /ws "$IMAGE" sh -ec '
-              if [ -f /etc/apt/apt-mirrors.txt ]; then
-                  sed -Ei "s#http://(archive|security)[^ ]*#mirror+file:/etc/apt/apt-mirrors.txt#" \
-                      /etc/apt/sources.list.d/ubuntu.sources
-              fi
-              apt-get update -qq --error-on=any
-              apt-get install -qq -y --no-install-recommends cloud-init openssh-client >/dev/null
-              .github/autoinstall-checks.sh /answers'
+          .github/autoinstall-checks.sh "$RUNNER_TEMP/answers"
