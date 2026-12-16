@@ -15,6 +15,7 @@ const (
 )
 
 func TestRecipientsReadsTheLabels(t *testing.T) {
+	t.Parallel()
 	r, err := secrets.Recipients([]byte(fnoxWrote), secrets.SharedProvider)
 	want := map[string]string{secrets.NanoLabel: recipientB, secrets.BackupLabel: backupKey, secrets.FleetLabel: fleetKey}
 	if err != nil || !maps.Equal(r, want) {
@@ -26,6 +27,7 @@ func TestRecipientsReadsTheLabels(t *testing.T) {
 }
 
 func TestWithRecipientsRewritesTheTableAlone(t *testing.T) {
+	t.Parallel()
 	r := map[string]string{"ws-b": otherHost, secrets.BackupLabel: backupKey, "ws-a": hostRecipient, secrets.NanoLabel: recipientB}
 	text, err := secrets.WithRecipients([]byte(profileWrote), secrets.ProfileProvider, r)
 	if err != nil {
@@ -38,6 +40,7 @@ func TestWithRecipientsRewritesTheTableAlone(t *testing.T) {
 }
 
 func TestWithRecipientsOrdersTheLabels(t *testing.T) {
+	t.Parallel()
 	text := "[providers.age.recipients]\nws-b = \"" + otherHost + "\"\nbackup = \"" + backupKey + "\"\n"
 	r := map[string]string{"ws-b": otherHost, "ws-a": hostKey, secrets.FleetLabel: fleetKey, secrets.BackupLabel: backupKey,
 		secrets.NanoLabel: recipientB}
@@ -50,6 +53,7 @@ func TestWithRecipientsOrdersTheLabels(t *testing.T) {
 }
 
 func TestWithRecipientsKeepsAnEmptyTablesBlankLines(t *testing.T) {
+	t.Parallel()
 	text := "[providers.host]\ntype = \"age\"\n\n[providers.host.recipients]\n\n[secrets]\n"
 	out, err := secrets.WithRecipients([]byte(text), secrets.ProfileProvider, map[string]string{"ws-a": hostKey})
 	want := "[providers.host]\ntype = \"age\"\n\n[providers.host.recipients]\nws-a = \"" + hostKey + "\"\n\n[secrets]\n"
@@ -59,6 +63,7 @@ func TestWithRecipientsKeepsAnEmptyTablesBlankLines(t *testing.T) {
 }
 
 func TestWithRecipientsRefuses(t *testing.T) {
+	t.Parallel()
 	table := "[providers.age]\ntype = \"age\"\n\n[providers.age.recipients]\nnano = \"" + recipientB + "\"\n"
 	for name, c := range map[string]struct {
 		text  string

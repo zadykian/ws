@@ -10,6 +10,7 @@ import (
 )
 
 func TestServerFlagNamesTheServerOfConf(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	for slot, name := range []string{"ws", "box"} {
 		m.Files[values.ServerPath("/etc/ws/servers", name)] = []byte(values.Text("WS_SLOT", strconv.Itoa(slot)))

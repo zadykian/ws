@@ -28,6 +28,7 @@ func (e *endedMachine) RunRoot(ctx context.Context, name string, args ...string)
 }
 
 func TestWithSecretDirGivesFreshDirectoryAndFilesWhileFRuns(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs[runDir] = 0o755
 	m.Files[runDir+"/old.key"] = []byte("left by a killed run")
@@ -62,6 +63,7 @@ func TestWithSecretDirGivesFreshDirectoryAndFilesWhileFRuns(t *testing.T) {
 }
 
 func TestWithSecretDirRemovesTheDirectoryWhereFFailsAndKeepsItsError(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	boom := errors.New("boom")
 	if err := effect.WithSecretDir(t.Context(), m, runDir, secretFiles, func() error { return boom }); !errors.Is(err, boom) {
@@ -73,6 +75,7 @@ func TestWithSecretDirRemovesTheDirectoryWhereFFailsAndKeepsItsError(t *testing.
 }
 
 func TestWithSecretDirRemovesTheDirectoryWhereTheContextEnds(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithCancel(t.Context())
 	m := &endedMachine{Machine: effecttest.NewMachine()}
 	err := effect.WithSecretDir(ctx, m, runDir, secretFiles, func() error { cancel(); return ctx.Err() })
@@ -85,6 +88,7 @@ func TestWithSecretDirRemovesTheDirectoryWhereTheContextEnds(t *testing.T) {
 }
 
 func TestWithSecretDirStopsWhereALeftoverCannotBeRemoved(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["rm -rf -- "+runDir] = effecttest.Result{Err: errors.New("sudo: a password is required")}
 	err := effect.WithSecretDir(t.Context(), m, runDir, secretFiles, func() error { t.Fatal("f ran"); return nil })
@@ -112,6 +116,7 @@ func (s *secondRemovalFails) RunRoot(ctx context.Context, name string, args ...s
 }
 
 func TestWithSecretDirJoinsTheFinalRemovalsFailure(t *testing.T) {
+	t.Parallel()
 	boom := errors.New("boom")
 	for _, fErr := range []error{nil, boom} {
 		m := &secondRemovalFails{Machine: effecttest.NewMachine()}
@@ -123,6 +128,7 @@ func TestWithSecretDirJoinsTheFinalRemovalsFailure(t *testing.T) {
 }
 
 func TestWithSecretDirRefusesANameThatLeavesTheDirectory(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"..", ".", "", "../x", "/etc/x", "sub/x"} {
 		m := effecttest.NewMachine()
 		err := effect.WithSecretDir(t.Context(), m, runDir, []effect.SecretFile{{Name: name, Data: []byte("s")}},
@@ -134,6 +140,7 @@ func TestWithSecretDirRefusesANameThatLeavesTheDirectory(t *testing.T) {
 }
 
 func TestWithSecretDirKeepsNoContentInItsErrors(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["rm -rf -- "+runDir] = effecttest.Result{}
 	boom := errors.New("write failed")
@@ -152,6 +159,7 @@ func (f failingWrite) WriteRootFile(string, []byte, fs.FileMode) error { return 
 
 // The user's variant runs each step as the user: no sudo, and files that the user owns.
 func TestWithUserSecretDirAsksNoRoot(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["rm -rf -- "+runDir] = effecttest.Result{}
 	var fileMode fs.FileMode

@@ -37,6 +37,7 @@ func readAtuin(t *testing.T) (string, atuin) {
 // A guest takes no secret, so it holds no key of a sync: atuin syncs nothing and asks its server
 // for no new version.
 func TestAtuinSyncsNothing(t *testing.T) {
+	t.Parallel()
 	text, c := readAtuin(t)
 	if c.AutoSync == nil || *c.AutoSync {
 		t.Errorf("auto_sync = %v, want false", c.AutoSync)
@@ -58,6 +59,7 @@ func TestAtuinSyncsNothing(t *testing.T) {
 
 // Ctrl+R is atuin's on both sides, which atuin binds by default; Up stays ble.sh's and zsh's.
 func TestAtuinLeavesUpToBleAndZsh(t *testing.T) {
+	t.Parallel()
 	text, c := readAtuin(t)
 	if c.BindUpArrow == nil || *c.BindUpArrow {
 		t.Errorf("bind_up_arrow = %v, want false", c.BindUpArrow)

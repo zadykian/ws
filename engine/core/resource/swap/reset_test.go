@@ -27,6 +27,7 @@ func remade(t *testing.T, m *effecttest.Machine, u *effecttest.Units) ([]time.Du
 }
 
 func TestZramResetWaitsForADeviceStillOpen(t *testing.T) {
+	t.Parallel()
 	m, u := zramMachine(zramSwap), &effecttest.Units{}
 	m.Results[resetCall] = effecttest.Result{Err: errors.New("Device or resource busy")}
 	m.After = map[string]map[string]effecttest.Result{resetCall: {resetCall: {}}}
@@ -43,6 +44,7 @@ func TestZramResetWaitsForADeviceStillOpen(t *testing.T) {
 }
 
 func TestZramResetGivesUpOnADeviceHeldOpen(t *testing.T) {
+	t.Parallel()
 	m, u := zramMachine(zramSwap), &effecttest.Units{}
 	m.Results[resetCall] = effecttest.Result{Err: errors.New("Device or resource busy")}
 	waits, err := remade(t, m, u)
@@ -61,6 +63,7 @@ func TestZramResetGivesUpOnADeviceHeldOpen(t *testing.T) {
 
 // The error names what may hold the device: its swap, and its units' states.
 func TestZramResetNamesTheSwapThatHoldsTheDevice(t *testing.T) {
+	t.Parallel()
 	m, u := zramMachine("/dev/zram0\tpartition\t3145724\t0\t-1\n"), &effecttest.Units{}
 	m.Results["swapoff -- "+zramDev] = effecttest.Result{}
 	m.Results[resetCall] = effecttest.Result{Err: errors.New("Device or resource busy")}

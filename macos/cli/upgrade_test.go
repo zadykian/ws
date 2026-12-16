@@ -42,6 +42,7 @@ func runs(m *effecttest.Machine) []string {
 }
 
 func TestUpgradeRunsTheFormulaeThenTheCasks(t *testing.T) {
+	t.Parallel()
 	p, m := upgradeFixture(nil, nil)
 	if status, stderr := runUpgrade(p); status != 0 || stderr != "" {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
@@ -52,6 +53,7 @@ func TestUpgradeRunsTheFormulaeThenTheCasks(t *testing.T) {
 }
 
 func TestUpgradeRunsTheCasksWhereTheFormulaeFail(t *testing.T) {
+	t.Parallel()
 	p, m := upgradeFixture(exitError(1), exitError(1))
 	status, stderr := runUpgrade(p)
 	if status != 1 || !strings.Contains(stderr, "mise's upgrade of brew failed: exit status 1") ||
@@ -64,6 +66,7 @@ func TestUpgradeRunsTheCasksWhereTheFormulaeFail(t *testing.T) {
 }
 
 func TestUpgradeFailsWhereTheCasksFail(t *testing.T) {
+	t.Parallel()
 	p, _ := upgradeFixture(nil, exitError(1))
 	if status, stderr := runUpgrade(p); status != 1 || !strings.Contains(stderr, "mise's upgrade of brew-cask failed") {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
@@ -71,6 +74,7 @@ func TestUpgradeFailsWhereTheCasksFail(t *testing.T) {
 }
 
 func TestUpgradeRefusesRootAndAServer(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		root bool
 		args []string

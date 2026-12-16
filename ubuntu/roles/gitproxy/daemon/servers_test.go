@@ -8,6 +8,7 @@ import (
 // A table gives its URL with no trailing slash, the key of that URL, and its username, token by
 // default.
 func TestParseServers(t *testing.T) {
+	t.Parallel()
 	got, err := ParseServers([]byte(`
 ["https://b.example/group/"]
 token = "made-up-b"
@@ -31,6 +32,7 @@ proactive_auth = true
 
 // A bad table is refused, and the error holds no token and no URL.
 func TestParseServersRefuses(t *testing.T) {
+	t.Parallel()
 	for name, text := range map[string]string{ //nolint:gosec // G101: made-up values of a test
 		"unknown key":   "[\"https://a.example\"]\ntoken = \"made-up-t\"\npassword = \"made-up-p\"\n",
 		"not TOML":      "[\"https://a.example\"\ntoken = \"made-up-t\"\n",
@@ -60,6 +62,7 @@ func TestParseServersRefuses(t *testing.T) {
 
 // Two URLs of one key are refused by the key, not by an earlier check of a URL.
 func TestParseServersRefusesOneKey(t *testing.T) {
+	t.Parallel()
 	_, err := ParseServers([]byte("[\"https://a.example:8443\"]\ntoken = \"made-up-t\"\n[\"https://a.example/8443\"]\ntoken = \"made-up-t\"\n"))
 	if err == nil || !strings.Contains(err.Error(), "give one key") {
 		t.Errorf("got %v, want the error of one key", err)

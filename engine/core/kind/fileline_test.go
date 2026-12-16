@@ -39,6 +39,7 @@ func copies(m *effecttest.Machine) []string {
 }
 
 func TestLineGoesAtTheTopAndKeepsACopy(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	withAccount(m)
 	m.Files["/home/u/.bashrc"], m.Owners["/home/u/.bashrc"] = []byte("mine\n"), [2]int{1001, 1001}
@@ -58,6 +59,7 @@ func TestLineGoesAtTheTopAndKeepsACopy(t *testing.T) {
 }
 
 func TestLineMakesAMissingFileWithTheLineAlone(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	withAccount(m)
 	if err := run(t, e, loadOne(t, e, lineSpec("mode = 0o600\n"), nil)); err != nil {
@@ -70,6 +72,7 @@ func TestLineMakesAMissingFileWithTheLineAlone(t *testing.T) {
 }
 
 func TestLineHeldWithSpacesPlansNothing(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	withAccount(m)
 	m.Files["/home/u/.bashrc"] = []byte("mine\n  . /etc/x \t\n")
@@ -79,6 +82,7 @@ func TestLineHeldWithSpacesPlansNothing(t *testing.T) {
 }
 
 func TestLineForRootTakesRootsHome(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0:root:/root:/bin/bash\n")}
 	m.Dirs["/root"] = 0o700
@@ -96,6 +100,7 @@ func TestLineForRootTakesRootsHome(t *testing.T) {
 }
 
 func TestLineRefusesALinkOnTheWay(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	withAccount(m)
 	m.Links["/home/u/.config"] = "/etc"
@@ -113,6 +118,7 @@ func TestLineRefusesALinkOnTheWay(t *testing.T) {
 // manager makes one, is in sync. A link that lacks the line is refused with the remedy. The fake's
 // file at the path stands for what the read through the link gives.
 func TestLineOnMacOSReadsThroughALinkAtTheFile(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	e.System = MacOS
 	m.Results["id -u u"] = effecttest.Result{Out: []byte("501\n")}
@@ -134,6 +140,7 @@ func TestLineOnMacOSReadsThroughALinkAtTheFile(t *testing.T) {
 }
 
 func TestLineHasDecides(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	withAccount(m)
 	m.Files["/home/u/.bashrc"] = []byte("mine\n")
@@ -152,6 +159,7 @@ func TestLineHasDecides(t *testing.T) {
 }
 
 func TestLineHasFailingFailsThePlanAndLeavesTheFile(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	withAccount(m)
 	m.Files["/home/u/.bashrc"] = []byte("mine\n")
@@ -167,6 +175,7 @@ func TestLineHasFailingFailsThePlanAndLeavesTheFile(t *testing.T) {
 }
 
 func TestLineCheckRefusedLeavesTheFile(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	withAccount(m)
 	m.Files["/home/u/.bashrc"], m.Modes["/home/u/.bashrc"] = []byte("mine\n"), 0o640
@@ -186,6 +195,7 @@ func TestLineCheckRefusedLeavesTheFile(t *testing.T) {
 }
 
 func TestLineOfSeveralLinesNeedsHas(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	const spec = "[file.l]\npath = \"/home/u/.bashrc\"\nowner = \"u\"\nline = \"a\\nb\\n\"\n"
 	if _, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": spec})); err == nil || !strings.Contains(err.Error(), "takes has") {
@@ -197,6 +207,7 @@ func TestLineOfSeveralLinesNeedsHas(t *testing.T) {
 }
 
 func TestLineRefusesTheFieldsItCannotTake(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for extra, want := range map[string]string{
 		"template = \"f\"\n":        "a line takes owner, mode, line_at, check, has, after and when alone",

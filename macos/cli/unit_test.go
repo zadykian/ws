@@ -40,6 +40,7 @@ func runUnit(p enginecli.Env, args ...string) (status int, stdout, stderr string
 }
 
 func TestMacUnitSide(t *testing.T) {
+	t.Parallel()
 	s := unitSide(fakeProcess())
 	if s.Dir != "/opt/ws/macos/roles" || s.Root || s.Units != nil || s.System.String() != "macOS" {
 		t.Errorf("side = %+v, want the Mac's specs, no root, no systemd", s)
@@ -51,6 +52,7 @@ func TestMacUnitSide(t *testing.T) {
 }
 
 func TestMacUnitReadsAsTheUser(t *testing.T) {
+	t.Parallel()
 	p, m := macUnitEnv(t, runOfTheUser)
 	m.Results["env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin test -d /Users/v"] = effecttest.Result{}
 	if status, stdout, stderr := runUnit(p, "read", "state/mine"); status != 0 || stdout != "state/mine\tin-sync\n" {
@@ -67,6 +69,7 @@ func TestMacUnitReadsAsTheUser(t *testing.T) {
 }
 
 func TestMacUnitRefusesRoot(t *testing.T) {
+	t.Parallel()
 	p, _ := macUnitEnv(t, runOfTheUser)
 	p.Euid = 0
 	if status, _, stderr := runUnit(p, "list"); status != 1 || !strings.Contains(stderr, "not root") {
@@ -75,6 +78,7 @@ func TestMacUnitRefusesRoot(t *testing.T) {
 }
 
 func TestMacUnitRunsTheUsersCommandBare(t *testing.T) {
+	t.Parallel()
 	p, m := macUnitEnv(t, strings.Replace(runOfTheUser, "-d", "-f", 1))
 	m.Results["env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin true"] = effecttest.Result{}
 	status, _, stderr := runUnit(p, "write", "state/mine")
@@ -88,6 +92,7 @@ func TestMacUnitRunsTheUsersCommandBare(t *testing.T) {
 // directory, and none fails once each is in sync. A run from /opt/ws loads that line alone, so
 // there the read fails with every unit in sync too.
 func TestMacReadWholePlanNamesTheRunDirectory(t *testing.T) {
+	t.Parallel()
 	spec := strings.ReplaceAll(runOfTheUser, "mine", "a") +
 		"[state.b.run]\nuser = \"{{ .User }}\"\ncommand = [\"true\"]\ncheck = [\"test\", \"-e\", \"/b\"]\n"
 	p, m := macUnitEnv(t, spec)
@@ -114,6 +119,7 @@ func TestMacReadWholePlanNamesTheRunDirectory(t *testing.T) {
 // TestMacVerifyRefusesOutsideTheRunDirectory runs verify from the root, where mise loads none of
 // the specs' lines. It fails with the directory's line before it asks mise, and names no unit.
 func TestMacVerifyRefusesOutsideTheRunDirectory(t *testing.T) {
+	t.Parallel()
 	p, m := macUnitEnv(t, strings.ReplaceAll(runOfTheUser, "mine", "a"))
 	runDir := p.Pwd
 	p.Pwd = filepath.Dir(runDir)

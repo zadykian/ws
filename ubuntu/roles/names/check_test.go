@@ -113,6 +113,7 @@ func check(t *testing.T, a answers) []string {
 }
 
 func TestCheckPassesDnsmasqsAnswers(t *testing.T) {
+	t.Parallel()
 	if got := check(t, dnsmasq); got != nil {
 		t.Errorf("Check = %q, want no problem", got)
 	}
@@ -121,6 +122,7 @@ func TestCheckPassesDnsmasqsAnswers(t *testing.T) {
 // Go's resolver gives an empty answer that sets neither AA nor RA as a lame referral, not as not
 // found: the check passes it too.
 func TestCheckPassesAnEmptyAAAAWithNeitherAANorRA(t *testing.T) {
+	t.Parallel()
 	bare := func(name string, qtype uint16) reply {
 		r := dnsmasq(name, qtype)
 		r.bare = qtype == typeAAAA
@@ -132,6 +134,7 @@ func TestCheckPassesAnEmptyAAAAWithNeitherAANorRA(t *testing.T) {
 }
 
 func TestCheckSaysWhatDiffers(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		a    answers
 		want string

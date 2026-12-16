@@ -98,6 +98,7 @@ func missingApps(t *testing.T, setting string, apps []string) []string {
 // TestEachDockAppIsInstalledBeforeTheDockIsWritten holds the Dock's apps to ones that exist: mise
 // fails a changed layout where an app is missing, which only a Mac would show.
 func TestEachDockAppIsInstalledBeforeTheDockIsWritten(t *testing.T) {
+	t.Parallel()
 	dock := read(t, "mise.apps.toml").Bootstrap.Settings.MacOS.Dock.Apps
 	if len(dock) == 0 {
 		t.Error("the Dock's list is empty")
@@ -110,6 +111,7 @@ func TestEachDockAppIsInstalledBeforeTheDockIsWritten(t *testing.T) {
 // TestEachLoginItemIsAnInstalledApp holds the login items to apps that the system or a cask
 // installs, as the list is the maintainer's and no other.
 func TestEachLoginItemIsAnInstalledApp(t *testing.T) {
+	t.Parallel()
 	items := read(t, "mise.apps.toml").Bootstrap.Settings.MacOS.LoginItems
 	if len(items.Apps) == 0 {
 		t.Error("the login items are empty")
@@ -122,6 +124,7 @@ func TestEachLoginItemIsAnInstalledApp(t *testing.T) {
 // TestTheLoginItemsAreExclusive keeps the list ws's alone: an item added by hand goes at the next
 // run, and a missing key would leave it.
 func TestTheLoginItemsAreExclusive(t *testing.T) {
+	t.Parallel()
 	if !read(t, "mise.apps.toml").Bootstrap.Settings.MacOS.LoginItems.Exclusive {
 		t.Error("login_items.exclusive is not true: an item added by hand would stay")
 	}
@@ -130,6 +133,7 @@ func TestTheLoginItemsAreExclusive(t *testing.T) {
 // TestTheAppsHoldNoUnitAndNoFormula keeps the file to casks: its formulae and units belong in a
 // role's own file, which the first run loads.
 func TestTheAppsHoldNoUnitAndNoFormula(t *testing.T) {
+	t.Parallel()
 	for pkg := range read(t, "mise.apps.toml").Bootstrap.Packages {
 		if !strings.HasPrefix(pkg, "brew-cask:") {
 			t.Errorf("%s is no cask: mise.apps.toml holds casks alone", pkg)
@@ -219,6 +223,7 @@ func kindOf(value any) string {
 // TestStatsKeysKeepTheExportsTypes holds each key of Stats's to its type in the export. mise
 // compares the type too, so a key of another type would stay different for good.
 func TestStatsKeysKeepTheExportsTypes(t *testing.T) {
+	t.Parallel()
 	got := stats(t)
 	pinned := map[string]bool{}
 	for kind, keys := range statsKeys {
@@ -243,6 +248,7 @@ func TestStatsKeysKeepTheExportsTypes(t *testing.T) {
 // TestStatsHoldsNoStateKey keeps out the keys that Stats writes itself, which would leave the
 // plan different after each start of Stats.
 func TestStatsHoldsNoStateKey(t *testing.T) {
+	t.Parallel()
 	got := stats(t)
 	for _, key := range statsState {
 		if _, ok := got[key]; ok {
@@ -254,6 +260,7 @@ func TestStatsHoldsNoStateKey(t *testing.T) {
 // TestStatsSkipsItsSetupWindow holds setupProcess true. Without it Stats opens its setup window,
 // whose first page sets each module's state and widget again.
 func TestStatsSkipsItsSetupWindow(t *testing.T) {
+	t.Parallel()
 	if stats(t)["setupProcess"] != true {
 		t.Error("Stats's setupProcess is not true: Stats would show its setup window")
 	}

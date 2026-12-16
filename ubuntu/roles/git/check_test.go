@@ -14,6 +14,7 @@ func checked(t *testing.T, sm stdinMachine, v values.Values) ([]string, error) {
 }
 
 func TestCheckWithoutTheServersFile(t *testing.T) {
+	t.Parallel()
 	_, sm, _ := gitFixture()
 	notes, err := checked(t, sm, values.Values{})
 	if err != nil || notes != nil {
@@ -22,6 +23,7 @@ func TestCheckWithoutTheServersFile(t *testing.T) {
 }
 
 func TestCheckRefusesABadServer(t *testing.T) {
+	t.Parallel()
 	m, sm, _ := gitFixture()
 	m.Files[serversPath] = []byte("[[server]]\nurl = 'https://git.example.test/a b'\nkey = 'k'\n")
 	if _, err := checked(t, sm, values.Values{}); err == nil || !strings.Contains(err.Error(), serversPath+": each server") {
@@ -30,6 +32,7 @@ func TestCheckRefusesABadServer(t *testing.T) {
 }
 
 func TestCheckRefusesABadClone(t *testing.T) {
+	t.Parallel()
 	_, sm, _ := gitFixture()
 	repo := "https://me:hunter2@example.test/r.git" //nolint:gosec // G101: a fake token, which the check refuses
 	v := values.Values{Git: values.Git{Clones: []values.GitClone{{Repo: repo, Dest: "r"}}}}
@@ -40,6 +43,7 @@ func TestCheckRefusesABadClone(t *testing.T) {
 }
 
 func TestCheckNamesTheUsersOwnSettingsWithoutTheInclude(t *testing.T) {
+	t.Parallel()
 	m, sm, _ := gitFixture()
 	m.Files["/home/ws/.gitconfig"] = []byte("[user]\n\temail = a@b.c\n[http]\n\textraheader = hunter2\n")
 	sm.answers["[user]"] = "user.email\nhttp.extraheader\n"
@@ -51,6 +55,7 @@ func TestCheckNamesTheUsersOwnSettingsWithoutTheInclude(t *testing.T) {
 }
 
 func TestCheckNamesNoOwnSettingsBelowTheInclude(t *testing.T) {
+	t.Parallel()
 	m, sm, _ := gitFixture()
 	m.Files["/home/ws/.gitconfig"] = []byte(included + "[user]\n\temail = a@b.c\n")
 	sm.answers["[include]"] = "include.path\nuser.email\n"
@@ -61,6 +66,7 @@ func TestCheckNamesNoOwnSettingsBelowTheInclude(t *testing.T) {
 }
 
 func TestCheckLeavesAMisplacedIncludeToItsUnit(t *testing.T) {
+	t.Parallel()
 	m, sm, _ := gitFixture()
 	m.Files["/home/ws/.gitconfig"] = []byte("[user]\n\tname = x\n" + included)
 	sm.answers["[user]"] = "user.name\ninclude.path\n"

@@ -9,6 +9,7 @@ import (
 )
 
 func TestSecretsAddRefusesAHostWithNoSecretsKey(t *testing.T) {
+	t.Parallel()
 	missing := effecttest.Result{Err: exec.Command("sh", "-c", "exit 1").Run()}
 	for line, want := range map[string]string{
 		pubLine: "lab holds no /var/lib/ws/secrets-key/secrets-key.pub: run ws ubuntu host setup there first",
@@ -24,6 +25,7 @@ func TestSecretsAddRefusesAHostWithNoSecretsKey(t *testing.T) {
 }
 
 func TestSecretsAddStopsWhereTheSecretsKeyIsNotTheConsoles(t *testing.T) {
+	t.Parallel()
 	for _, stdin := range []string{"no\n", ""} {
 		p, mac := addFixture(nil)
 		status, _, stderr := addWs(p, stdin, "lab")

@@ -97,6 +97,7 @@ var all = []string{"state/fresh-editor", "file/fresh-wrapper", "file/fresh-confi
 
 // The copy runs through sudo where cmp fails, and a second plan changes nothing, with no sudo.
 func TestFreshUnitsCopyMisesFreshAndWriteItsFiles(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	check, cp := copyLines(misesFresh)
 	m.Results[check] = effecttest.Result{Err: effecttest.ExitError(1)}
@@ -134,6 +135,7 @@ func TestFreshUnitsCopyMisesFreshAndWriteItsFiles(t *testing.T) {
 
 // With no Fresh of mise's, the copy fails, and the wrapper waits on it.
 func TestFreshCopyFailsWithNoMiseFresh(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	check, cp := copyLines("")
 	m.Results[check] = effecttest.Result{Err: effecttest.ExitError(1)}
@@ -154,6 +156,7 @@ func TestFreshCopyFailsWithNoMiseFresh(t *testing.T) {
 
 // The config names each server below the home, mise's installs included, as the user's facts give.
 func TestTheMacsServersSitInTheHome(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	us := macUnits(t, m, misesFresh)
 	apply(t, us, "file/fresh-config")

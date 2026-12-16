@@ -48,6 +48,7 @@ func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 }
 
 func TestZshUnitsWriteTheHookThatZshrcSources(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	check, _ := starshipCopy()
 	m.Results[check] = effecttest.Result{} // starship's copy is in place
@@ -98,6 +99,7 @@ func TestZshUnitsWriteTheHookThatZshrcSources(t *testing.T) {
 var pluginsLine = regexp.MustCompile(`(?m)^\s*plugins=\((.*)\)$`)
 
 func TestZshrcLoadsThePluginsThatMiseClones(t *testing.T) {
+	t.Parallel()
 	rc, err := os.ReadFile("files/zshrc")
 	if err != nil {
 		t.Fatal(err)
@@ -149,6 +151,7 @@ func atuinCopy() (check, cp string) { return toolCopy("atuin", misesAtuin) }
 // fzf's zsh lines bind Ctrl+R unless FZF_CTRL_R_COMMAND is set and empty before them, and the key is
 // atuin's. fzf lists by fd, as on a guest.
 func TestZshrcClearsFzfsCtrlRBeforeItsLines(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile("files/zshrc")
 	if err != nil {
 		t.Fatal(err)
@@ -210,6 +213,7 @@ func exports(rc string) map[string]string {
 // git, crontab -e and sudo find the editor by name on the PATH. So the name is that of the wrapper
 // that the fresh role writes in /usr/local/bin, which every shell's PATH holds.
 func TestZshrcNamesWsFreshTheEditor(t *testing.T) {
+	t.Parallel()
 	rc, err := os.ReadFile("files/zshrc")
 	if err != nil {
 		t.Fatal(err)

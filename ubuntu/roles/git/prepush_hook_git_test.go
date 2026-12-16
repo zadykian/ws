@@ -13,6 +13,7 @@ import (
 // The hook's script stands for ws: it logs its arguments and its standard input, and exits as the
 // test says, with 0 for the commit's hook.
 func TestGitHookRunsWsPrePushOnAPush(t *testing.T) {
+	t.Parallel()
 	skipBelowHooks(t)
 	r := newRepo(t)
 	m, e := machine(t)

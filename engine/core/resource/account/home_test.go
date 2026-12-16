@@ -15,6 +15,7 @@ import (
 var ws = account.User{Name: "ws", Home: "/home/ws"}
 
 func TestReadHomeReadsAFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/home/ws/.config/x/f"] = []byte("body")
 	got, err := ws.ReadHome(m, ".config/x/f")
@@ -24,12 +25,14 @@ func TestReadHomeReadsAFile(t *testing.T) {
 }
 
 func TestReadHomeGivesNotExistForAMissingFile(t *testing.T) {
+	t.Parallel()
 	if _, err := ws.ReadHome(effecttest.NewMachine(), ".config/x/f"); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("ReadHome = %v, want fs.ErrNotExist", err)
 	}
 }
 
 func TestReadHomeRefusesALinkAtTheFileAndAtEachDirectory(t *testing.T) {
+	t.Parallel()
 	for _, link := range []string{"/home/ws/.config", "/home/ws/.config/x", "/home/ws/.config/x/f"} {
 		m := effecttest.NewMachine()
 		m.Files["/srv/target/x/f"] = []byte("body")
@@ -57,6 +60,7 @@ func (m statFails) Stat(p string) (effect.Info, error) {
 }
 
 func TestReadHomeFailsWhereItCannotLookForALink(t *testing.T) {
+	t.Parallel()
 	m := statFails{effecttest.NewMachine(), "/home/ws/.config"}
 	m.Files["/home/ws/.config/x/f"] = []byte("body")
 	if _, err := ws.ReadHome(m, ".config/x/f"); !errors.Is(err, fs.ErrPermission) {
@@ -65,6 +69,7 @@ func TestReadHomeFailsWhereItCannotLookForALink(t *testing.T) {
 }
 
 func TestReadHomeRefusesAPathThatIsNotLocalBeforeAnyCall(t *testing.T) {
+	t.Parallel()
 	for _, rel := range []string{"../x", "a/../../x", "/etc/passwd", ""} {
 		m := effecttest.NewMachine()
 		if _, err := ws.ReadHome(m, rel); err == nil || !strings.Contains(err.Error(), "not a path below the home") {
@@ -79,6 +84,7 @@ func TestReadHomeRefusesAPathThatIsNotLocalBeforeAnyCall(t *testing.T) {
 var owner = account.Account{User: ws, UID: 1000, GID: 1001}
 
 func TestHomeFileRefusesALink(t *testing.T) {
+	t.Parallel()
 	for _, link := range []string{"/home/ws/.config", "/home/ws/.config/x", "/home/ws/.config/x/f"} {
 		m := effecttest.NewMachine()
 		m.Links[link] = "/srv/target"
@@ -90,6 +96,7 @@ func TestHomeFileRefusesALink(t *testing.T) {
 }
 
 func TestHomeFileRefusesARelThatIsNotLocal(t *testing.T) {
+	t.Parallel()
 	for _, rel := range []string{"../x", "/etc/x", ""} {
 		f := owner.File(effecttest.NewMachine(), rel, nil, 0o644)
 		if _, err := f.Plan(t.Context()); err == nil {
@@ -99,6 +106,7 @@ func TestHomeFileRefusesARelThatIsNotLocal(t *testing.T) {
 }
 
 func TestHomeFilePlansAsTheAccount(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	f := owner.File(m, ".config/x/f", []byte("a"), 0o644)
 	got, err := f.Plan(t.Context())
@@ -118,6 +126,7 @@ func TestHomeFilePlansAsTheAccount(t *testing.T) {
 }
 
 func TestHomeFileMakesItsParentsAsTheAccount(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	f := owner.File(m, ".config/x/f", []byte("a"), 0o600)
 	changes, err := f.Plan(t.Context())
@@ -150,6 +159,7 @@ func TestHomeFileMakesItsParentsAsTheAccount(t *testing.T) {
 }
 
 func TestHomeFileLeavesAnExistingParentAlone(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs["/home/ws/.config"] = 0o700
 	f := owner.File(m, ".config/f", []byte("a"), 0o644)
@@ -163,6 +173,7 @@ func TestHomeFileLeavesAnExistingParentAlone(t *testing.T) {
 }
 
 func TestHomeFileOfRootChownsToRoot(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	root := account.Account{User: account.User{Name: "root", Home: "/root"}}
 	f := root.File(m, ".config/f", []byte("a"), 0o644)
@@ -176,6 +187,7 @@ func TestHomeFileOfRootChownsToRoot(t *testing.T) {
 }
 
 func TestValidatedHomeFileMakesItsParentsBeforeTheCheck(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["check /home/ws/.config/f.ws-check"] = effecttest.Result{}
 	v := file.Validated{
@@ -201,6 +213,7 @@ func TestValidatedHomeFileMakesItsParentsBeforeTheCheck(t *testing.T) {
 }
 
 func TestLinesSetsTheMachinePathOwnerAndHome(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	a := account.Account{User: ws, UID: 1000, GID: 1001}
 	got := a.Lines(m, ".bashrc", file.HomeLines{Lines: "x\n", Shown: "x", Top: true, Mode: 0o644})
@@ -211,6 +224,7 @@ func TestLinesSetsTheMachinePathOwnerAndHome(t *testing.T) {
 }
 
 func TestReadHomeReadsThroughOneOpenBelowTheHome(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/home/ws/.config/x/f"] = []byte("body")
 	if _, err := ws.ReadHome(m, ".config/x/f"); err != nil {
@@ -237,6 +251,7 @@ func (h linkHidden) Stat(p string) (effect.Info, error) {
 }
 
 func TestReadHomeRefusesALinkSwappedInAfterTheGuard(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/etc/shadow"], m.Links["/home/ws/f"] = []byte("root:x\n"), "/etc/shadow"
 	if got, err := ws.ReadHome(linkHidden{m, "/home/ws/f"}, "f"); err == nil || len(got) != 0 {

@@ -12,6 +12,7 @@ import (
 )
 
 func TestGPUsRunStartsTheStreamAgainWhereItEnds(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithCancel(t.Context())
 	g := &GPUs{Retry: time.Millisecond}
 	calls := 0

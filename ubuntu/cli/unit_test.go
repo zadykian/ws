@@ -12,6 +12,7 @@ import (
 )
 
 func TestUnitValuesLoadTheFile(t *testing.T) {
+	t.Parallel()
 	vars := filepath.Join(t.TempDir(), "values.yml")
 	if err := os.WriteFile(vars, []byte("WS_BASE_LOCALE: C\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -31,12 +32,14 @@ func TestUnitValuesLoadTheFile(t *testing.T) {
 
 // A guest's units read no secret input: its host keeps its secrets, and no task gives them.
 func TestAGuestsUnitsNameNoSecretInput(t *testing.T) {
+	t.Parallel()
 	if side := unitSide(""); len(side.Hidden) != 0 || side.Task != "" {
 		t.Errorf("the guest's side hides %q in the task %q, want none", side.Hidden, side.Task)
 	}
 }
 
 func TestUnitPlatformIsUbuntu2604(t *testing.T) {
+	t.Parallel()
 	ok := "NAME=\"Ubuntu\"\nID=ubuntu\nVERSION_ID=\"26.04\"\n"
 	for _, tc := range []struct {
 		name string
@@ -64,6 +67,7 @@ func TestUnitPlatformIsUbuntu2604(t *testing.T) {
 }
 
 func TestUnitValuesRefuseAnUnknownKey(t *testing.T) {
+	t.Parallel()
 	fake := effecttest.NewMachine()
 	fake.Files["/v.yml"] = []byte("WS_USR: u\n")
 	if _, err := unitSide("/v.yml").Values(t.Context(), fake); err == nil {
@@ -72,6 +76,7 @@ func TestUnitValuesRefuseAnUnknownKey(t *testing.T) {
 }
 
 func TestUnitRunDirIsWhereSetupBootstraps(t *testing.T) {
+	t.Parallel()
 	if runDir != guestSetup.dir() || runDir != "/opt/ws/ubuntu/guest" {
 		t.Errorf("runDir = %q, the guest's setup runs in %q, want both /opt/ws/ubuntu/guest", runDir, guestSetup.dir())
 	}
@@ -81,6 +86,7 @@ func TestUnitRunDirIsWhereSetupBootstraps(t *testing.T) {
 }
 
 func TestHostSideLoadsTheHostsValues(t *testing.T) {
+	t.Parallel()
 	side := hostSide("/v.yml")
 	if !side.Root || side.RoleFile != "mise.host.toml" || side.RunDir != "/opt/ws/ubuntu/host" || side.Dir != unitsDir {
 		t.Errorf("side = %+v, want root's, at /opt/ws, run in ubuntu/host", side)

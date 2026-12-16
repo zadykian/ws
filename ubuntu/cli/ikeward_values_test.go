@@ -15,6 +15,7 @@ func vpnValues(dns, domains, floors string) map[string]string {
 }
 
 func TestIkewardValuesWritesTheFileRootsAlone(t *testing.T) {
+	t.Parallel()
 	m := ikewardMachine()
 	m.Files[hostVars] = []byte("---\n")
 	status, stdout, stderr := runIkeward(m, vpnValues("10.20.0.53", "example.internal corp.example", "10.20.0.0/16 198.51.100.0/24"), "values")
@@ -39,6 +40,7 @@ func TestIkewardValuesWritesTheFileRootsAlone(t *testing.T) {
 // A plan writes nothing and exits 2 where the file would change. A run outside the task keeps the
 // file, and empty values remove it, as does an empty .p12 with no error.
 func TestIkewardValuesPlansKeepsAndRemoves(t *testing.T) {
+	t.Parallel()
 	empty := vpnValues("", "", "")
 	empty[ikewardinstall.P12Var] = ""
 	for name, env := range map[string]map[string]string{
@@ -69,6 +71,7 @@ func TestIkewardValuesPlansKeepsAndRemoves(t *testing.T) {
 
 // WS_VPN false removes the file in the task's run, with the secrets' values whole.
 func TestIkewardValuesRemovesTheFileWithTheVPNOff(t *testing.T) {
+	t.Parallel()
 	m := ikewardMachine()
 	m.Files[hostVars] = []byte("WS_VPN: false\n")
 	if status, _, stderr := runIkeward(m, vpnValues("10.20.0.53", "example.internal", "10.20.0.0/16"), "values"); status != 0 {
@@ -80,6 +83,7 @@ func TestIkewardValuesRemovesTheFileWithTheVPNOff(t *testing.T) {
 }
 
 func TestIkewardValuesRefusesWithNoValue(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, dns, domains, floors, says string
 	}{

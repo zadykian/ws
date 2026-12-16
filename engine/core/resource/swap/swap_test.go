@@ -75,6 +75,7 @@ func apply(t *testing.T, m *effecttest.Machine, u *effecttest.Units, size *int) 
 }
 
 func TestZramOnANewMachine(t *testing.T) {
+	t.Parallel()
 	m := zramMachine("/swap.img file 4194300 1024 -2\n/dev/sda2 partition 1000 0 -3\n")
 	m.Files["/etc/fstab"] = []byte(rootFS + "/swap.img none swap sw 0 0\n#/old none swap sw 0 0\nUUID=ab-cd none swap sw\n")
 	m.Files["/swap.img"], m.Root["/swap.img"] = nil, effect.Attrs{Mode: 0o600}
@@ -105,6 +106,7 @@ func TestZramOnANewMachine(t *testing.T) {
 }
 
 func TestZramSettled(t *testing.T) {
+	t.Parallel()
 	m, u := zramMachine(zramSwap), &effecttest.Units{}
 	settle(m, u, 16384)
 	if got := apply(t, m, u, nil); got != nil {
@@ -125,6 +127,7 @@ func resets(m *effecttest.Machine) int {
 
 // No restart: the unit stops, ws resets the device, and the unit and the swap start.
 func TestZramOfAnotherSizeIsMadeAgain(t *testing.T) {
+	t.Parallel()
 	m, u := zramMachine(zramSwap), &effecttest.Units{}
 	settle(m, u, 16384)
 	m.Results[resetCall] = effecttest.Result{}
@@ -147,6 +150,7 @@ func TestZramOfAnotherSizeIsMadeAgain(t *testing.T) {
 
 // GitHub's AWS runners boot with a swap on the device that no unit owns, so no stop swaps it off.
 func TestZramThatNoUnitOwnsIsSwappedOffThenMadeAgain(t *testing.T) {
+	t.Parallel()
 	m, u := zramMachine("/dev/zram0 partition 3145724 0 -1\n"), &effecttest.Units{}
 	settle(m, u, 3072)
 	u.States = nil
@@ -169,6 +173,7 @@ func TestZramThatNoUnitOwnsIsSwappedOffThenMadeAgain(t *testing.T) {
 
 // A restart that failed leaves the unit failed, the device at its size and no swap on it.
 func TestZramThatAFailedRestartLeftIsMadeAgain(t *testing.T) {
+	t.Parallel()
 	m, u := zramMachine(""), &effecttest.Units{}
 	settle(m, u, 64)
 	u.States = map[string]effect.UnitState{setupUnit: {Failed: true}}
@@ -184,6 +189,7 @@ func TestZramThatAFailedRestartLeftIsMadeAgain(t *testing.T) {
 
 // The device stops before the reload, which drops its units.
 func TestZramAtSizeZeroGoes(t *testing.T) {
+	t.Parallel()
 	m, u := zramMachine(zramSwap), &effecttest.Units{}
 	settle(m, u, 16384)
 	apply(t, m, u, new(0))
@@ -196,6 +202,7 @@ func TestZramAtSizeZeroGoes(t *testing.T) {
 }
 
 func TestZramRefusesASwapoffThatMemoryLacks(t *testing.T) {
+	t.Parallel()
 	m, u := zramMachine("/swap.img file 4194300 8000000 -2\n"), &effecttest.Units{}
 	z := Zram{M: m, U: u, SizeMiB: new(64)}
 	if _, err := z.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "swapping off /swap.img brings back 7812 MiB") {
@@ -207,6 +214,7 @@ func TestZramRefusesASwapoffThatMemoryLacks(t *testing.T) {
 }
 
 func TestZramReadsTheDevicesSize(t *testing.T) {
+	t.Parallel()
 	m := zramMachine("")
 	if st, err := read(m, new(64)); err != nil || st.DiskBytes != 0 {
 		t.Errorf("with no device: %d bytes, %v, want 0", st.DiskBytes, err)
@@ -222,6 +230,7 @@ func TestZramReadsTheDevicesSize(t *testing.T) {
 }
 
 func TestZramRefusesANegativeSize(t *testing.T) {
+	t.Parallel()
 	m := zramMachine("")
 	if _, err := (Zram{M: m, U: &effecttest.Units{}, SizeMiB: new(-1)}).Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "-1 MiB") {
 		t.Errorf("plan = %v, want the size refused", err)

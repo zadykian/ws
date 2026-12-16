@@ -40,6 +40,7 @@ func noRoot(t *testing.T, m *effecttest.Machine) {
 }
 
 func TestOnStartsTheServiceAndWaitsForConnected(t *testing.T) {
+	t.Parallel()
 	m, s, out, k := switchFixture(isOff)
 	m.After = map[string]map[string]Result{startLine: {statusLine: {Out: []byte(isStarting)}}}
 	reads := 0
@@ -60,6 +61,7 @@ func TestOnStartsTheServiceAndWaitsForConnected(t *testing.T) {
 }
 
 func TestOnChangesNothingWhereTheVPNIsOn(t *testing.T) {
+	t.Parallel()
 	m, s, out, _ := switchFixture(isOn)
 	if err := s.On(t.Context()); err != nil || len(m.Calls) != 1 || !strings.Contains(out.String(), "on changes nothing") {
 		t.Errorf("error %v, calls %q, printed %q; want the read alone", err, m.Calls, out)
@@ -67,6 +69,7 @@ func TestOnChangesNothingWhereTheVPNIsOn(t *testing.T) {
 }
 
 func TestOnStopsTheServiceWhereItDoesNotConnect(t *testing.T) {
+	t.Parallel()
 	m, s, _, k := switchFixture(isOff)
 	m.After = map[string]map[string]Result{startLine: {statusLine: {Out: []byte(isStarting)}}}
 	err := s.On(t.Context())
@@ -90,6 +93,7 @@ func (s stoppable) Run(ctx context.Context, name string, args ...string) ([]byte
 }
 
 func TestACtrlCInOnStopsTheService(t *testing.T) {
+	t.Parallel()
 	for stopErr, want := range map[error]string{nil: "on stopped the VPN again",
 		errors.New("exit status 1"): "the way back failed too"} {
 		m, s, _, _ := switchFixture(isOff)
@@ -112,6 +116,7 @@ func TestACtrlCInOnStopsTheService(t *testing.T) {
 }
 
 func TestOnFailsWhereScutilFindsNoService(t *testing.T) {
+	t.Parallel()
 	m, s, _, _ := switchFixture("")
 	m.Results[statusLine] = Result{Err: errors.New("exit status 1")}
 	if err := s.On(t.Context()); err == nil || len(m.Calls) != 1 {
@@ -120,6 +125,7 @@ func TestOnFailsWhereScutilFindsNoService(t *testing.T) {
 }
 
 func TestOffStopsTheServiceAndWaitsForDisconnected(t *testing.T) {
+	t.Parallel()
 	m, s, out, _ := switchFixture(isOn)
 	m.After = map[string]map[string]Result{stopLine: {statusLine: {Out: []byte(isOff)}}}
 	if err := s.Off(t.Context()); err != nil {
@@ -133,6 +139,7 @@ func TestOffStopsTheServiceAndWaitsForDisconnected(t *testing.T) {
 }
 
 func TestOffChangesNothingWhereTheVPNIsOff(t *testing.T) {
+	t.Parallel()
 	m, s, out, _ := switchFixture(isOff)
 	if err := s.Off(t.Context()); err != nil || len(m.Calls) != 1 || !strings.Contains(out.String(), "off changes nothing") {
 		t.Errorf("error %v, calls %q, printed %q; want the read alone", err, m.Calls, out)
@@ -140,6 +147,7 @@ func TestOffChangesNothingWhereTheVPNIsOff(t *testing.T) {
 }
 
 func TestOffFailsWhereTheVPNStaysOn(t *testing.T) {
+	t.Parallel()
 	_, s, _, _ := switchFixture(isOn)
 	if err := s.Off(t.Context()); err == nil || !strings.Contains(err.Error(), "run ws macos vpn off again") {
 		t.Errorf("error = %v, want the command to run again", err)
@@ -147,6 +155,7 @@ func TestOffFailsWhereTheVPNStaysOn(t *testing.T) {
 }
 
 func TestShowExitsByTheState(t *testing.T) {
+	t.Parallel()
 	for status, want := range map[string]struct {
 		code  int
 		label string

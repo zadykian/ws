@@ -36,6 +36,7 @@ func hostSpecs(t *testing.T, m *effecttest.Machine) map[string]step.Step {
 var hostRoles = []string{"aptcache", "base", "cable", "caddy", "disks", "docker", "doctor", "fans", "fork", "frame", "fresh", "gitproxy", "ikeward", "incus", "names", "notify", "nvidia", "otelcol", "registry", "secrets", "security", "signoz", "sshagent", "tailscale", "wifi"}
 
 func TestTheHostRunsItsRoles(t *testing.T) {
+	t.Parallel()
 	files, err := filepath.Glob(rolesDir + "/*/mise.host.toml")
 	if err != nil {
 		t.Fatal(err)

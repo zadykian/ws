@@ -12,6 +12,7 @@ import (
 const lookupLine = "dscacheutil -q host -a name ws.internal"
 
 func TestLookupGivesTheFirstIPv4AddressOrNone(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		result effecttest.Result
 		want   string
@@ -30,6 +31,7 @@ func TestLookupGivesTheFirstIPv4AddressOrNone(t *testing.T) {
 
 // A VM reads no tailnet, so it asks nothing.
 func TestLookupOnAVMAsksNothing(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["sysctl -n kern.hv_vmm_present"] = effecttest.Result{Out: []byte("1\n")}
 	if got := tailscale.Lookup(t.Context(), m, "ws"); got != "-" || slices.Contains(m.Calls, "run "+lookupLine) {

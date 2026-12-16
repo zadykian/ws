@@ -43,6 +43,7 @@ func clickhouse() *effecttest.Machine {
 }
 
 func TestTrimDropsThePastDayOverTheMark(t *testing.T) {
+	t.Parallel()
 	m := clickhouse()
 	r := Trim{M: m, Mount: mount, MarkBytes: 1 << 30}
 	// Two days of 1 GiB over a mark of 1 GiB leave one.
@@ -62,6 +63,7 @@ func TestTrimDropsThePastDayOverTheMark(t *testing.T) {
 // dropped day's files stay on the volume until ClickHouse removes them, but its parts move to those
 // that await removal at once.
 func TestTrimPlansNothingRightAfterItsDrop(t *testing.T) {
+	t.Parallel()
 	m := clickhouse()
 	m.After = map[string]map[string]effecttest.Result{exec(dropOct1): {
 		exec(queryPending): {Out: []byte("1073741824\n")},
@@ -81,6 +83,7 @@ func TestTrimPlansNothingRightAfterItsDrop(t *testing.T) {
 }
 
 func TestTrimRefusesPendingBytesThatAreNoSize(t *testing.T) {
+	t.Parallel()
 	for q, want := range map[string]string{queryPending: "awaiting removal", queryMerging: "merges"} {
 		m := clickhouse()
 		m.Results[exec(q)] = effecttest.Result{Out: []byte("many\n")}
@@ -94,6 +97,7 @@ func TestTrimRefusesPendingBytesThatAreNoSize(t *testing.T) {
 // written fills the volume and is no telemetry more: 9 GiB used, 1.5 of them a merge's, are under
 // the mark of 8.
 func TestTrimLeavesOutWhatAMergeHasWritten(t *testing.T) {
+	t.Parallel()
 	m := clickhouse()
 	volume(m, 10<<30, 9<<30)
 	m.Results[exec(queryMerging)] = effecttest.Result{Out: []byte("1610612736\n")}
@@ -103,6 +107,7 @@ func TestTrimLeavesOutWhatAMergeHasWritten(t *testing.T) {
 }
 
 func TestTrimStartsAtTheMarkOfTheVolume(t *testing.T) {
+	t.Parallel()
 	// A volume of 10 GiB has its mark at 8 GiB.
 	for used, changes := range map[int64]int{8 << 30: 0, 9 << 30: 1} {
 		m := clickhouse()
@@ -115,6 +120,7 @@ func TestTrimStartsAtTheMarkOfTheVolume(t *testing.T) {
 }
 
 func TestTrimFailsWhereTodayAlonePassesTheMark(t *testing.T) {
+	t.Parallel()
 	m := clickhouse()
 	r := Trim{M: m, Mount: mount, MarkBytes: 1}
 	p, err := r.Plan(t.Context())
@@ -131,6 +137,7 @@ func TestTrimFailsWhereTodayAlonePassesTheMark(t *testing.T) {
 }
 
 func TestTrimPlansNothingWhereClickHouseIsDown(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["docker "+queryRunning] = effecttest.Result{}
 	p, err := (Trim{M: m, Mount: mount, MarkBytes: 1}).Plan(t.Context())
@@ -140,6 +147,7 @@ func TestTrimPlansNothingWhereClickHouseIsDown(t *testing.T) {
 }
 
 func TestTrimRefusesWhereNoExt4IsMountedAtTheVolume(t *testing.T) {
+	t.Parallel()
 	m := clickhouse()
 	m.Results["findmnt -n -o FSTYPE --mountpoint "+mount] = effecttest.Result{Out: []byte("overlay\n")}
 	if _, err := (Trim{M: m, Mount: mount}).Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "no ext4 mount") {
@@ -148,6 +156,7 @@ func TestTrimRefusesWhereNoExt4IsMountedAtTheVolume(t *testing.T) {
 }
 
 func TestTrimRefusesSizesThatAreNone(t *testing.T) {
+	t.Parallel()
 	m := clickhouse()
 	m.Results["stat -f -c %S %b %f "+mount] = effecttest.Result{Out: []byte("4096 0 0\n")}
 	if _, err := (Trim{M: m, Mount: mount}).Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "no sizes") {

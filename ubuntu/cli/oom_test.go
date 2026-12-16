@@ -75,6 +75,7 @@ func hostFiles(t *testing.T) map[string][]string {
 // A guest's processes stay at the score 0, so the OOM killer takes one before a daemon of the
 // host's. A oneshot takes none, as it ends.
 func TestEveryHostDaemonTakesAnOOMScore(t *testing.T) {
+	t.Parallel()
 	files := hostFiles(t)
 	daemons := 0
 	for at, texts := range files {
@@ -101,6 +102,7 @@ func TestEveryHostDaemonTakesAnOOMScore(t *testing.T) {
 // package. A proxy of ws's that outlived its daemon would serve nothing, and the VPNs carry the
 // host's own links.
 func TestEachPackagedDaemonTakesAnOOMScore(t *testing.T) {
+	t.Parallel()
 	files := hostFiles(t)
 	for _, unit := range []string{"otelcol-contrib.service", "apt-cacher-ng.service", "tailscaled.service",
 		"strongswan.service"} {
@@ -122,6 +124,7 @@ func TestEachPackagedDaemonTakesAnOOMScore(t *testing.T) {
 // A container starts at the score 0 whatever dockerd's, so each of SigNoz's services that runs on
 // takes the daemons' score from the casting. A one-shot takes none, as it ends.
 func TestEverySignozServiceTakesAnOOMScore(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile(path.Join(rolesDir, "signoz/deployment/compose.yaml"))
 	if err != nil {
 		t.Fatal(err)
@@ -152,6 +155,7 @@ func TestEverySignozServiceTakesAnOOMScore(t *testing.T) {
 
 // What incus exec starts in a guest may inherit incus's score, so its drop-ins set none.
 func TestIncusTakesNoOOMScore(t *testing.T) {
+	t.Parallel()
 	found := 0
 	for at, texts := range hostFiles(t) {
 		if !strings.HasPrefix(at, "/etc/systemd/system/incus.service.d/") {
@@ -172,6 +176,7 @@ func TestIncusTakesNoOOMScore(t *testing.T) {
 // The package starts tailscaled and acng before ws's units, so the drop-in's first write restarts
 // each, which alone puts the score in force.
 func TestEachRunningDaemonRestartsAtItsDropIn(t *testing.T) {
+	t.Parallel()
 	for unit, service := range map[string]string{
 		"file/tailscaled-oom": "tailscaled.service",
 		"file/aptcache-oom":   "apt-cacher-ng.service",

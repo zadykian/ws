@@ -69,6 +69,7 @@ var templateAction = regexp.MustCompile(`\{\{.*?\}\}`)
 // Each run is root's. No secret reaches a command's text,
 // which a run's headline and mise's log show.
 func TestDevtoolsRunsAreRoots(t *testing.T) {
+	t.Parallel()
 	runs := readRuns(t)
 	want := []string{"devtools-gh-socket", "devtools-gh-telemetry", "devtools-npm",
 		"devtools-roslyn", "devtools-rustup"}
@@ -90,6 +91,7 @@ func TestDevtoolsRunsAreRoots(t *testing.T) {
 }
 
 func TestTheLockfilePinsEachPackageOfPackageJSON(t *testing.T) {
+	t.Parallel()
 	var pkg struct{ Dependencies map[string]string }
 	var lock struct {
 		LockfileVersion int
@@ -121,6 +123,7 @@ func TestTheLockfilePinsEachPackageOfPackageJSON(t *testing.T) {
 // npm ci's stamp holds both files' sums: its check fails where either changes, or node_modules
 // goes, and a failed npm ci leaves no stamp.
 func TestNpmStampCoversBothFiles(t *testing.T) {
+	t.Parallel()
 	r := readRuns(t)["devtools-npm"]
 	bin, dir := t.TempDir(), t.TempDir()
 	fake(t, bin, "npm", `[ "$1" = ci ] && rm -rf node_modules && mkdir node_modules && [ ! -e fail ]`)
@@ -165,6 +168,7 @@ func TestNpmStampCoversBothFiles(t *testing.T) {
 }
 
 func TestGHTelemetryCheckWantsDisabled(t *testing.T) {
+	t.Parallel()
 	r := readRuns(t)["devtools-gh-telemetry"]
 	if !slices.Equal(r.Command, []string{"env", "GH_TELEMETRY=0", "gh", "config", "set", "telemetry", "disabled"}) {
 		t.Errorf("command %q", r.Command)
@@ -198,6 +202,7 @@ func roslynVersion(t *testing.T) string {
 // roslyn's check reads the store's one directory, which NuGet names by the version in lower case.
 // The command and the check render one version, the shared file's.
 func TestRoslynCheckNamesTheCommandsVersion(t *testing.T) {
+	t.Parallel()
 	r := readRuns(t)["devtools-roslyn"]
 	i := slices.Index(r.Command, "--version")
 	if i < 0 || len(r.Check) != 6 || r.Check[5] != r.Command[i+1] {
@@ -235,6 +240,7 @@ func TestRoslynCheckNamesTheCommandsVersion(t *testing.T) {
 }
 
 func TestRustupCreatesItsBinary(t *testing.T) {
+	t.Parallel()
 	r := readRuns(t)["devtools-rustup"]
 	if !slices.Equal(r.Creates, []string{"/root/.cargo/bin/rustup"}) || len(r.Check) != 0 {
 		t.Errorf("creates %q, check %q", r.Creates, r.Check)

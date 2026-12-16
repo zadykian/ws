@@ -27,6 +27,7 @@ func copyArgs(t *testing.T) []string {
 // The copy clones the running parent with no snapshot, on the fork's profile, with its own keys.
 // It drops the parent's address, its route in the host's slot, its seed and its vendor-data.
 func TestCopyFlagsDropTheParentsAddressRouteAndSeed(t *testing.T) {
+	t.Parallel()
 	args := strings.Join(copyArgs(t), "\x00")
 	for _, want := range []string{
 		"copy\x00a\x00a-2\x00--instance-only\x00-p\x00ws-fork",
@@ -46,6 +47,7 @@ func TestCopyFlagsDropTheParentsAddressRouteAndSeed(t *testing.T) {
 // A fork's fork device leads to its own directory as its id, and its tcp devices take its id. Its
 // other sockets lead to its root ancestor's as that one's id, a fork of a fork's too.
 func TestForkDevicesLeadToTheRootAncestor(t *testing.T) {
+	t.Parallel()
 	svc, _, _ := lifecycleHost(t)
 	a := nodeOf(guestA())
 	a1 := Node{Name: "a-1", State: State{ID: 900003, Parent: "a"}, Devices: map[string]map[string]string{}}
@@ -86,6 +88,7 @@ func TestForkDevicesLeadToTheRootAncestor(t *testing.T) {
 
 // The copy takes the parent's limits and GPU as they are: no flag names them.
 func TestCopyKeepsLimitsAndGPU(t *testing.T) {
+	t.Parallel()
 	for _, a := range copyArgs(t) {
 		if strings.HasPrefix(a, "limits.") || strings.HasPrefix(a, "gpu,") {
 			t.Errorf("incus copy changes %s, which the fork takes from its parent", a)
@@ -96,6 +99,7 @@ func TestCopyKeepsLimitsAndGPU(t *testing.T) {
 // The Docker volume is made before the copy, unreserved and of the parent's size, and the copy's
 // device names it.
 func TestCreateMakesAnUnreservedDockerVolumeFirst(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
 	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err != nil {
@@ -113,6 +117,7 @@ func TestCreateMakesAnUnreservedDockerVolumeFirst(t *testing.T) {
 // Incus reserves a copy's root by its device's size, so the copy takes none. The root is
 // unreserved after it, and takes the parent's quota last.
 func TestCreateUnreservesTheRootBeforeItsQuota(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
 	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err != nil {
@@ -132,6 +137,7 @@ func TestCreateUnreservesTheRootBeforeItsQuota(t *testing.T) {
 // A parent whose root holds no size gives its fork none: the copy names no root, and no quota
 // follows.
 func TestCreateLeavesARootWithNoSizeAlone(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
 	parent := nodeOf(guestA())
@@ -150,6 +156,7 @@ func TestCreateLeavesARootWithNoSizeAlone(t *testing.T) {
 
 // A clone keeps the parent's machine-id, so the fork gets a new one before its first boot.
 func TestCreateWritesANewMachineID(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
 	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err != nil {
@@ -163,6 +170,7 @@ func TestCreateWritesANewMachineID(t *testing.T) {
 // A create that goes well leaves the fork's directory, root's with its id as the group, and its
 // listener.
 func TestCreateListensForTheFork(t *testing.T) {
+	t.Parallel()
 	svc, m, f := lifecycleHost(t)
 	copyResults(t, m)
 	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err != nil {

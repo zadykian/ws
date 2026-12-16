@@ -8,6 +8,7 @@ import (
 
 // A guest's devices are six, each with its own name and its own guest end.
 func TestEachHandleHasItsOwnDeviceAndGuestEnd(t *testing.T) {
+	t.Parallel()
 	devices, ends := map[string]bool{}, map[string]bool{}
 	for _, h := range All() {
 		if devices[h.Device] || ends[h.Listen()] {
@@ -25,6 +26,7 @@ func TestEachHandleHasItsOwnDeviceAndGuestEnd(t *testing.T) {
 
 // The host's end is a file in the guest's directory, or the host's loopback.
 func TestTheHostEndIsAFileOrALoopbackAddress(t *testing.T) {
+	t.Parallel()
 	if got := SSHAgent.Connect("/run/ws/guests/lab"); got != "unix:/run/ws/guests/lab/ssh-agent.sock" {
 		t.Errorf("connect %s", got)
 	}
@@ -38,6 +40,7 @@ func TestTheHostEndIsAFileOrALoopbackAddress(t *testing.T) {
 
 // Every socket holds a mode, and the collector's is otelcol-contrib's.
 func TestEverySocketHoldsItsOwnerAndMode(t *testing.T) {
+	t.Parallel()
 	for _, h := range All() {
 		if h.Socket != "" && h.Mode != "0600" {
 			t.Errorf("%s socket mode %q, want 0600", h.Device, h.Mode)
@@ -50,6 +53,7 @@ func TestEverySocketHoldsItsOwnerAndMode(t *testing.T) {
 
 // The fork service's handle is root's and private, and last in the guest's devices.
 func TestForkHandleIsRootsAndPrivate(t *testing.T) {
+	t.Parallel()
 	if Fork.Socket != Dir+"/fork.sock" || Fork.HostFile != "fork.sock" || Fork.Mode != "0600" || Fork.Owner != 0 {
 		t.Errorf("Fork = %+v", Fork)
 	}
@@ -60,6 +64,7 @@ func TestForkHandleIsRootsAndPrivate(t *testing.T) {
 
 // A device runs its proxy as the guest's id, and a socket in the guest has its owner and mode.
 func TestProxyOfEachHandleIsTheGuests(t *testing.T) {
+	t.Parallel()
 	got := Fork.Proxy("/run/ws/guests/lab", 900001)
 	want := map[string]any{
 		"type": "proxy", "bind": "instance", "listen": "unix:/var/lib/ws/handles/fork.sock",
@@ -82,6 +87,7 @@ func TestProxyOfEachHandleIsTheGuests(t *testing.T) {
 
 // The Nth mirror's port follows its place in the list, and its debug port stays on the host.
 func TestMirrorsPortsFollowTheList(t *testing.T) {
+	t.Parallel()
 	hs := Mirrors(3)
 	if len(hs) != 3 {
 		t.Fatalf("%d handles, want 3", len(hs))
@@ -106,6 +112,7 @@ func TestMirrorsPortsFollowTheList(t *testing.T) {
 
 // A mirror's handle leaves All alone, and no mirror's port meets a fixed handle's or another range.
 func TestMirrorsLeaveAllAlone(t *testing.T) {
+	t.Parallel()
 	if len(All()) != 6 {
 		t.Errorf("All holds %d handles, want 6", len(All()))
 	}
@@ -126,6 +133,7 @@ func TestMirrorsLeaveAllAlone(t *testing.T) {
 // The build cache's handle is one device at a port that no fixed handle or mirror takes. Its ports
 // are the mirrors' number 0.
 func TestCachePortClearOfMirrors(t *testing.T) {
+	t.Parallel()
 	h := RegistryCache
 	if h.Device != "registry-cache" || h.Port != "127.0.0.1:14400" || h.HostAddr != h.Port || h.Socket != "" || h.HostFile != "" {
 		t.Errorf("RegistryCache = %+v, want one port on both ends", h)
@@ -144,6 +152,7 @@ func TestCachePortClearOfMirrors(t *testing.T) {
 
 // A fork's port is a Linux interface's name, 15 bytes at most, for the highest id too.
 func TestForkPortFitsAnInterfaceName(t *testing.T) {
+	t.Parallel()
 	if got := ForkPort(IDBase + 1); got != "ws-f1" {
 		t.Errorf("the first id's port is %s, want ws-f1", got)
 	}
@@ -153,6 +162,7 @@ func TestForkPortFitsAnInterfaceName(t *testing.T) {
 }
 
 func TestSharedVolumesAreTheGuestsName(t *testing.T) {
+	t.Parallel()
 	if got := ClaudeVolume("lab"); got != "lab-claude" {
 		t.Errorf("ClaudeVolume(lab) = %q, want lab-claude", got)
 	}
@@ -162,6 +172,7 @@ func TestSharedVolumesAreTheGuestsName(t *testing.T) {
 }
 
 func TestForkFormsMatchTheirBuilders(t *testing.T) {
+	t.Parallel()
 	if port := ForkPort(IDBase + 7); !IsForkPort(port) {
 		t.Errorf("ForkPort gives %q, which IsForkPort refuses", port)
 	}

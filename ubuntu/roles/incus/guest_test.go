@@ -57,6 +57,7 @@ const heldGuest = `[{"name":"other","status":"Running","profiles":["default"]},
 "root":{"type":"disk","path":"/","pool":"ws","size":"200GiB"},` + otlpJSON + `,` + sshAgentJSON + `,` + gitProxyJSON + `,` + aptCacheJSON + `,` + forkJSON + `,` + dockerJSON + `,` + claudeJSON + `,` + historyJSON + `}}]`
 
 func TestAMissingGuestIsLaunchedWithItsLimitsItsNICAndItsSeed(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus launch local:"+guestAlias+" lab"] = effecttest.Result{}
@@ -84,6 +85,7 @@ func TestAMissingGuestIsLaunchedWithItsLimitsItsNICAndItsSeed(t *testing.T) {
 }
 
 func TestAGuestWithItsKeysIsLeftAlone(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(heldGuest)}
 	if changes, err := Guest(m, slotted(lab), 900001, false, guestAlias).Plan(t.Context()); err != nil || len(changes) != 0 {
@@ -92,6 +94,7 @@ func TestAGuestWithItsKeysIsLeftAlone(t *testing.T) {
 }
 
 func TestAGuestWithAnotherLimitIsEditedAndKeepsIncusKeys(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(heldGuest)}
 	m.Results["incus config edit lab"] = effecttest.Result{}
@@ -119,6 +122,7 @@ func TestAGuestWithAnotherLimitIsEditedAndKeepsIncusKeys(t *testing.T) {
 
 // A guest that sets no cpu and no memory caps neither: its edit takes the held caps off.
 func TestAGuestWithNoCapsSetsNone(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(heldGuest)}
 	m.Results["incus config edit lab"] = effecttest.Result{}
@@ -140,6 +144,7 @@ func TestAGuestWithNoCapsSetsNone(t *testing.T) {
 }
 
 func TestAGuestWithAnotherAddressOrPortIsEdited(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(heldGuest)}
 	moved := lab
@@ -154,6 +159,7 @@ func TestAGuestWithAnotherAddressOrPortIsEdited(t *testing.T) {
 }
 
 func TestAnInstanceOfAnotherProfileIsNoGuestOfWs(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(`[{"name":"lab","profiles":["default"]}]`)}
 	if _, err := Guest(m, slotted(lab), 900001, false, guestAlias).Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "lacks the profile ws") {
@@ -162,6 +168,7 @@ func TestAnInstanceOfAnotherProfileIsNoGuestOfWs(t *testing.T) {
 }
 
 func TestAGuestWithTheSwitchOnLaunchesWithNVIDIAsCardAndWithoutItNone(t *testing.T) {
+	t.Parallel()
 	for own, want := range map[bool]bool{true: true, false: false} {
 		m := effecttest.NewMachine()
 		m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
@@ -183,6 +190,7 @@ func TestAGuestWithTheSwitchOnLaunchesWithNVIDIAsCardAndWithoutItNone(t *testing
 }
 
 func TestAGuestWhoseSwitchTurnsOnGetsTheCardAndKeepsItsOtherDevices(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(heldGuest)}
 	m.Results["incus config edit lab"] = effecttest.Result{}
@@ -204,6 +212,7 @@ func TestAGuestWhoseSwitchTurnsOnGetsTheCardAndKeepsItsOtherDevices(t *testing.T
 }
 
 func TestAGuestWhoseSwitchTurnsOffLosesTheCard(t *testing.T) {
+	t.Parallel()
 	held := strings.Replace(heldGuest, `"root":{"type":"disk"`, `"gpu":{"type":"gpu","vendorid":"10de"},"root":{"type":"disk"`, 1)
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(held)}
@@ -237,6 +246,7 @@ func resolvedWith(t *testing.T, g values.Guest, text string) values.Guest {
 
 // A guest that no load read has no own values to give, and the plan fails before it asks Incus.
 func TestGuestsRefuseAGuestThatNoLoadRead(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	_, err := Guests(t.Context(), m, []values.Guest{lab}, release, &effecttest.Out{})
 	if err == nil || !strings.Contains(err.Error(), "not loaded") || len(m.Calls) != 0 {
@@ -246,6 +256,7 @@ func TestGuestsRefuseAGuestThatNoLoadRead(t *testing.T) {
 
 // A guest whose file does not read fails the plan, naming the file, before it asks Incus.
 func TestGuestsRefuseAGuestWhoseFileDoesNotRead(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_NO_SUCH_KEY: 1\n")
 	_, err := Guests(t.Context(), m, []values.Guest{lab.Load(m)}, release, &effecttest.Out{})

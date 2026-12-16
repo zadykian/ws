@@ -35,6 +35,7 @@ var guestVolumes = []struct {
 }
 
 func TestAGuestsVolumeIsCreatedWithItsConfigAndNoSchedule(t *testing.T) {
+	t.Parallel()
 	for _, v := range guestVolumes {
 		m := effecttest.NewMachine()
 		m.Results[volumeList] = effecttest.Result{Out: []byte("[]")}
@@ -56,6 +57,7 @@ func TestAGuestsVolumeIsCreatedWithItsConfigAndNoSchedule(t *testing.T) {
 }
 
 func TestGuestMountsItsVolumes(t *testing.T) {
+	t.Parallel()
 	devices := launchedDevices(t, lab, 900001)
 	for _, v := range guestVolumes {
 		want := map[string]string{"type": "disk", "pool": "ws", "source": v.name, "path": v.path}
@@ -67,6 +69,7 @@ func TestGuestMountsItsVolumes(t *testing.T) {
 }
 
 func TestAHeldGuestWithoutAVolumesDeviceIsEdited(t *testing.T) {
+	t.Parallel()
 	for _, v := range guestVolumes {
 		m := effecttest.NewMachine()
 		m.Results[guestList] = effecttest.Result{Out: []byte(strings.Replace(heldGuest, `,`+v.held, "", 1))}

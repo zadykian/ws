@@ -17,6 +17,7 @@ var (
 )
 
 func TestEachBindingIsSpeltAsFreshReadsIt(t *testing.T) {
+	t.Parallel()
 	_, c := load(t)
 	all := slices.Clone(c.Keybindings)
 	for _, m := range c.Maps {

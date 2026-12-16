@@ -11,6 +11,7 @@ import (
 )
 
 func TestArchitectureIsDpkgsAndTrimmed(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("arm64\n")}
 	got, err := fetch.Architecture(context.Background(), m)
@@ -20,6 +21,7 @@ func TestArchitectureIsDpkgsAndTrimmed(t *testing.T) {
 }
 
 func TestArchitectureNamesTheFailedRead(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Err: errors.New("no dpkg")}
 	_, err := fetch.Architecture(context.Background(), m)
@@ -29,6 +31,7 @@ func TestArchitectureNamesTheFailedRead(t *testing.T) {
 }
 
 func TestUnameIsTheMachinesAndTrimmed(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["uname -m"] = effecttest.Result{Out: []byte("arm64\n")}
 	got, err := fetch.Uname(context.Background(), m)

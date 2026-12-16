@@ -35,6 +35,7 @@ func (l *lines) String() string {
 // The command runs once the slot is granted, after the notes of the wait, and its code is Hold's.
 // The connection closes at its end, which frees the slot.
 func TestSemRunRunsAfterGrantAndExitsWithItsCode(t *testing.T) {
+	t.Parallel()
 	granted, closed := make(chan struct{}), make(chan struct{})
 	sock := wiretest.Serve(t, func(conn net.Conn, req wire.Request) {
 		if req.Op != wire.OpSemRun || string(req.Args) != `{"name":"itest"}` {
@@ -72,6 +73,7 @@ func TestSemRunRunsAfterGrantAndExitsWithItsCode(t *testing.T) {
 
 // A name that WS_FORKS_SEMAPHORES lacks fails with its exit code, and the command never runs.
 func TestSemRunUnknownRunsNothing(t *testing.T) {
+	t.Parallel()
 	sock := wiretest.Serve(t, func(conn net.Conn, _ wire.Request) {
 		wiretest.Fail(conn, wire.Fail{Code: "sem-unknown", Message: "no such semaphore", Exit: 70})
 	})
@@ -86,6 +88,7 @@ func TestSemRunUnknownRunsNothing(t *testing.T) {
 // A guest has a host: a missing handle or a service that does not answer is a fault, and the
 // command never runs.
 func TestSemRunNoServiceRunsNothing(t *testing.T) {
+	t.Parallel()
 	gone := wiretest.Serve(t, func(net.Conn, wire.Request) {})
 	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", gone+".dead")
 	if err != nil {
@@ -104,6 +107,7 @@ func TestSemRunNoServiceRunsNothing(t *testing.T) {
 // Where the service ends the lease under the command, as a restart does, the client warns once
 // and lets the command finish.
 func TestSemRunWarnsWhenTheLeaseDrops(t *testing.T) {
+	t.Parallel()
 	sock := wiretest.Serve(t, func(conn net.Conn, _ wire.Request) {
 		_ = wire.WriteFrame(conn, wire.TypeGranted, nil)
 	})
@@ -123,6 +127,7 @@ func TestSemRunWarnsWhenTheLeaseDrops(t *testing.T) {
 }
 
 func TestSemListPrintsTheTable(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
 	sems := []wire.Semaphore{
 		{Name: "build", Count: 4, Holders: []wire.Holder{}, Waiters: []wire.Holder{}},

@@ -8,6 +8,7 @@ import (
 // A run with a key marks it, whatever the node's state, so a host set up before the mark gains it.
 // A second run plans nothing.
 func TestUpMarksThatARunHeldTheKey(t *testing.T) {
+	t.Parallel()
 	m := settledNode()
 	delete(m.Files, Mark)
 	u, _ := upOf(m, madeUpKey)
@@ -28,6 +29,7 @@ func TestUpMarksThatARunHeldTheKey(t *testing.T) {
 
 // The mark comes before up, so a failed up leaves a node that the tailnet's check fails.
 func TestUpMarksBeforeItJoins(t *testing.T) {
+	t.Parallel()
 	m := loggedOut()
 	delete(m.Files, Mark)
 	u, _ := upOf(m, madeUpKey)

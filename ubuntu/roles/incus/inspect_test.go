@@ -34,6 +34,7 @@ func cleanGuest() *effecttest.Machine {
 }
 
 func TestInspectPassesACleanGuest(t *testing.T) {
+	t.Parallel()
 	if problems := Inspect(t.Context(), cleanGuest(), labRunning, inspected); len(problems) != 0 {
 		t.Errorf("Inspect = %q; want none", problems)
 	}
@@ -41,6 +42,7 @@ func TestInspectPassesACleanGuest(t *testing.T) {
 
 // Each read fails alone, and names the guest and what it found.
 func TestInspectNamesEachFind(t *testing.T) {
+	t.Parallel()
 	cases := map[string]struct {
 		set  func(m *effecttest.Machine)
 		want string
@@ -72,6 +74,7 @@ func TestInspectNamesEachFind(t *testing.T) {
 
 // A line of the guest's own that names no file of the list goes unprinted.
 func TestInspectPrintsNoLineOfTheGuests(t *testing.T) {
+	t.Parallel()
 	m := cleanGuest()
 	m.Results[key(inGuest("lab", heldScript, hostOnly...))] = effecttest.Result{Out: []byte("made-up-secret\n")}
 	if got := Inspect(t.Context(), m, labRunning, inspected); len(got) != 0 {
@@ -80,6 +83,7 @@ func TestInspectPrintsNoLineOfTheGuests(t *testing.T) {
 }
 
 func TestInspectStopsAtAGuestThatDoesNotRun(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string]struct {
 		held []Instance
 		want string
@@ -96,6 +100,7 @@ func TestInspectStopsAtAGuestThatDoesNotRun(t *testing.T) {
 
 // A guest that runs no command fails, and no later read runs, as each would pass where incus fails.
 func TestInspectStopsAtAGuestThatRunsNoCommand(t *testing.T) {
+	t.Parallel()
 	m := cleanGuest()
 	m.Results[key(inGuest("lab", "true"))] = effecttest.Result{Err: effecttest.ExitError(1)}
 	got := Inspect(t.Context(), m, labRunning, inspected)
@@ -106,6 +111,7 @@ func TestInspectStopsAtAGuestThatRunsNoCommand(t *testing.T) {
 
 // A read that ends with no exit status, as one cut off, fails rather than passes.
 func TestInspectFailsAReadWithNoAnswer(t *testing.T) {
+	t.Parallel()
 	m := cleanGuest()
 	m.Results[key(inGuest("lab", absent[0].script))] = effecttest.Result{Err: errors.New("signal: killed")}
 	got := Inspect(t.Context(), m, labRunning, inspected)

@@ -3,6 +3,7 @@ package cli
 import "testing"
 
 func TestReleasesURL(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct{ set, want string }{
 		"GitHub's by default": {"", "https://github.com/zadykian/ws/releases"},
 		"the setting's":       {"http://127.0.0.1:22080", "http://127.0.0.1:22080"},

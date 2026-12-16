@@ -30,6 +30,7 @@ func caddyMachine(name string) *effecttest.Machine {
 
 // Caddy ends TLS on the host: a guest runs none.
 func TestCaddyRunsOnTheHostAlone(t *testing.T) {
+	t.Parallel()
 	for side, v := range sideValues(t) {
 		names := specLines(t, side, v)
 		for _, name := range caddyUnits {
@@ -46,6 +47,7 @@ func TestCaddyRunsOnTheHostAlone(t *testing.T) {
 // Caddy binds the slot address, which the names role puts on its link, and its first start finds
 // the root that the Caddyfile reads.
 func TestCaddyUnitsRunAfterTheNamesInTheirOrder(t *testing.T) {
+	t.Parallel()
 	before(t, "service/names", caddyUnits...)
 	for i := 1; i < len(caddyUnits); i++ {
 		before(t, caddyUnits[i-1], caddyUnits[i])
@@ -53,6 +55,7 @@ func TestCaddyUnitsRunAfterTheNamesInTheirOrder(t *testing.T) {
 }
 
 func TestCaddyLetsHTTPSInFromTheTailnetToTheSlotAddressAlone(t *testing.T) {
+	t.Parallel()
 	got, err := planned(t, hostSpecs(t, effecttest.NewMachine()), "state/caddy-ufw")
 	want := []string{"ufw allow in on tailscale0 from any to 10.99.0.1 port 443 proto tcp"}
 	if err != nil || !reflect.DeepEqual(got, want) {
@@ -61,6 +64,7 @@ func TestCaddyLetsHTTPSInFromTheTailnetToTheSlotAddressAlone(t *testing.T) {
 }
 
 func TestCaddyServesTheHostsZoneOnTheSlotAddress(t *testing.T) {
+	t.Parallel()
 	m := caddyMachine("runner-1")
 	units := slotUnits(t, m)
 	if got := applyUnit(t, units, "service/caddy"); len(got) == 0 {
@@ -91,6 +95,7 @@ func TestCaddyServesTheHostsZoneOnTheSlotAddress(t *testing.T) {
 // The split takes the port and the machine from the first label, as Caddy's Go regexp does. A name
 // that starts with no letter, as _gateway, the bridge's own address, matches nothing.
 func TestCaddySplitsTheFirstLabelIntoAPortAndAMachine(t *testing.T) {
+	t.Parallel()
 	m := caddyMachine("box")
 	applyUnit(t, slotUnits(t, m), "service/caddy")
 	found := regexp.MustCompile(`@split vars_regexp \{labels\.2\} (\S+)\n`).FindStringSubmatch(string(m.Files[caddyfile]))
@@ -114,6 +119,7 @@ func TestCaddySplitsTheFirstLabelIntoAPortAndAMachine(t *testing.T) {
 
 // The roles' routes come before the split, so that a role's name wins over a guest's port.
 func TestCaddyImportsTheRolesRoutesBeforeTheSplit(t *testing.T) {
+	t.Parallel()
 	m := caddyMachine("box")
 	applyUnit(t, slotUnits(t, m), "service/caddy")
 	text := string(m.Files[caddyfile])
@@ -124,6 +130,7 @@ func TestCaddyImportsTheRolesRoutesBeforeTheSplit(t *testing.T) {
 }
 
 func TestCaddyRefusesAHostsNameThatIsNoLabel(t *testing.T) {
+	t.Parallel()
 	m := caddyMachine("Bad_Name")
 	units := slotUnits(t, m)
 	i := slices.IndexFunc(units, func(u kind.Unit) bool { return u.Name == "service/caddy" })

@@ -13,6 +13,7 @@ import (
 )
 
 func TestCheckHostname(t *testing.T) {
+	t.Parallel()
 	for _, h := range []string{"ws", "ws-a1", "1", strings.Repeat("a", 63)} {
 		if err := secrets.CheckHostname(h); err != nil {
 			t.Errorf("CheckHostname(%q) gives %v", h, err)
@@ -26,6 +27,7 @@ func TestCheckHostname(t *testing.T) {
 }
 
 func TestHasSecrets(t *testing.T) {
+	t.Parallel()
 	for text, want := range map[string]bool{
 		"root = true\n": false,
 		"[secrets]\n":   false,
@@ -38,6 +40,7 @@ func TestHasSecrets(t *testing.T) {
 }
 
 func TestReadFilesSkipsTheLocalFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs[cloneDir] = 0o755
 	for _, name := range []string{"fnox.toml", "fnox.ws-a.toml", "fnox.local.toml", "README.md", "fnox.toml.orig"} {
@@ -53,6 +56,7 @@ func TestReadFilesSkipsTheLocalFile(t *testing.T) {
 }
 
 func TestWriteFilesWritesTheNamedFiles(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	f := secrets.Files{"fnox.toml": []byte("a"), "fnox.ws-a.toml": []byte("b")}
 	if err := secrets.WriteFiles(t.Context(), m, cloneDir, f, []string{"fnox.ws-a.toml"}); err != nil {
@@ -78,6 +82,7 @@ func TestWriteFilesWritesTheNamedFiles(t *testing.T) {
 }
 
 func TestReencryptRunsFnoxUnderTheProviderOfEachFileThatHoldsAValue(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	const value = "[secrets]\nA = { provider = \"age\", value = \"YWdl\" }\n"
 	mac := secretstest.New(effecttest.NewMachine(), map[string]string{})

@@ -21,6 +21,7 @@ func macRun(t *testing.T, user string) (*effecttest.Machine, []Unit, *effecttest
 }
 
 func TestStateRunOnMacOSChecksAsTheUser(t *testing.T) {
+	t.Parallel()
 	for _, user := range []string{"v", "root", "u"} {
 		m, units, out := macRun(t, user)
 		if got := headlines(t, units[0].Step); !slices.Equal(got, []string{"run tool --install as " + user}) || out.Lines != nil {
@@ -33,6 +34,7 @@ func TestStateRunOnMacOSChecksAsTheUser(t *testing.T) {
 }
 
 func TestStateRunOnMacOSCommand(t *testing.T) {
+	t.Parallel()
 	const line = "env " + systemPath + " tool --install"
 	for user, want := range map[string]string{
 		"v":    "run " + line,
@@ -49,6 +51,7 @@ func TestStateRunOnMacOSCommand(t *testing.T) {
 }
 
 func TestStateRunOnMacOSPutsItsPathFirst(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	e.System, e.User = MacOS, "v"
 	const env = "env PATH=/Users/v/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "
@@ -62,6 +65,7 @@ func TestStateRunOnMacOSPutsItsPathFirst(t *testing.T) {
 }
 
 func TestMacRefusesAnUnreadableRootFile(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	e.System = MacOS
 	files := map[string]string{"r/a": "x"}

@@ -13,6 +13,7 @@ import (
 const lsLine = "docker container ls --all --filter name=^signoz-telemetrystore-migrator$ --format {{.Status}}"
 
 func TestAwaitMigrator(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ name, status, fails string }{
 		{"finished", "Exited (0) 2 minutes ago", ""},
 		{"gone", "", ""},

@@ -5,6 +5,7 @@ import "testing"
 // GitHub's four hosts take the token; codeload, githubusercontent.com's hosts and the listed stores
 // of Actions' results pass with none; any other host is neither.
 func TestHosts(t *testing.T) {
+	t.Parallel()
 	cases := map[string][2]bool{
 		"api.github.com": {true, false}, "github.com": {true, false}, "gist.github.com": {true, false},
 		"uploads.github.com": {true, false}, "codeload.github.com": {false, true},

@@ -25,6 +25,7 @@ type miseFile struct {
 // TestEachForgedFileIsMises holds foundryctl's files and mise's entries together, as mise copies
 // no tree: a file that a new forge adds has its entry, and an entry its file.
 func TestEachForgedFileIsMises(t *testing.T) {
+	t.Parallel()
 	for _, file := range miseFiles {
 		t.Run(file, func(t *testing.T) { testEachForgedFileIsMises(t, file) })
 	}

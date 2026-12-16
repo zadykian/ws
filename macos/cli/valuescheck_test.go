@@ -9,6 +9,7 @@ import (
 )
 
 func TestValuesCheckPrintsOneLineForFilesThatPass(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	writeWsValues(m, values.Text("WS_SLOT", "0"))
 	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": ""})
@@ -20,6 +21,7 @@ func TestValuesCheckPrintsOneLineForFilesThatPass(t *testing.T) {
 }
 
 func TestValuesCheckNamesTheBadKeyWithItsFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/bad/servers/ws/values.yml"] = []byte(values.Text("WS_SLOT", "999"))
 	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": "/bad/servers"})
@@ -38,6 +40,7 @@ func TestValuesCheckNamesTheBadKeyWithItsFile(t *testing.T) {
 }
 
 func TestValuesCheckRefusesAServerFlag(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	writeWsValues(m, values.Text("WS_SLOT", "0"))
 	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": ""})

@@ -11,6 +11,7 @@ import (
 )
 
 func TestTreeReadsParents(t *testing.T) {
+	t.Parallel()
 	tree := treeOf(t, family(t))
 	if got := tree.Subtree("a"); !slices.Equal(got, []string{"a-1", "a-2", "a-1-1"}) {
 		t.Errorf("Subtree(a) = %v, want its forks level by level", got)
@@ -33,6 +34,7 @@ func TestTreeReadsParents(t *testing.T) {
 
 // Two forks that name each other as parent end a walk, down and up.
 func TestSubtreeEndsOnACycle(t *testing.T) {
+	t.Parallel()
 	tree := treeOf(t, incusList(t,
 		held{name: "x", id: 900001, parent: "y"}, held{name: "y", id: 900002, parent: "x"}, held{name: "z", id: 900003, parent: "z"}))
 	if got := tree.Subtree("x"); !slices.Equal(got, []string{"y"}) {
@@ -50,6 +52,7 @@ func TestSubtreeEndsOnACycle(t *testing.T) {
 
 // The ancestors run from the parent to the listed guest, and a cycle or a gap ends them.
 func TestAncestorsEndOnACycle(t *testing.T) {
+	t.Parallel()
 	tree := treeOf(t, family(t))
 	if got := tree.Ancestors("a-1-1"); !slices.Equal(got, []string{"a-1", "a"}) {
 		t.Errorf("Ancestors(a-1-1) = %v, want a-1, a", got)
@@ -69,6 +72,7 @@ func TestAncestorsEndOnACycle(t *testing.T) {
 
 // A fork whose parent is gone is below no guest, so it shows to the host's root alone.
 func TestOrphanShowsToRootAlone(t *testing.T) {
+	t.Parallel()
 	tree := treeOf(t, incusList(t, held{name: "a", id: 900001}, held{name: "lost-1", id: 900002, parent: "lost"}))
 	if got := tree.Subtree("a"); len(got) != 0 {
 		t.Errorf("Subtree(a) = %v, want none", got)
@@ -83,6 +87,7 @@ func TestOrphanShowsToRootAlone(t *testing.T) {
 
 // Each read lists Incus, so a write between two reads shows in the second.
 func TestReaderListsAtEachRead(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[listCommand] = effecttest.Result{Out: family(t)}
 	r := &Reader{M: m}
@@ -134,6 +139,7 @@ func (h *heldLists) Run(context.Context, string, ...string) ([]byte, error) {
 // Reads that ask while a list runs share the next one, which starts after they asked. One list
 // runs at a time, and a read still sees each write before it.
 func TestReaderRunsOneListAtATime(t *testing.T) {
+	t.Parallel()
 	const waiting = 8
 	h := &heldLists{Machine: effecttest.NewMachine(), first: family(t), later: instanceList(t, guestA()),
 		started: make(chan struct{}, waiting+1), release: make(chan struct{})}
@@ -170,6 +176,7 @@ func TestReaderRunsOneListAtATime(t *testing.T) {
 }
 
 func TestParseStateReadsItsKeysAndIgnoresABadOne(t *testing.T) {
+	t.Parallel()
 	s := ParseState(map[string]string{KeyID: "900003", KeyParent: "a", KeyLabel: "x", KeyDirs: `["/forks/a-1"]`})
 	if s.ID != 900003 || !s.IsFork() || s.Label != "x" || !slices.Equal(s.Dirs, []string{"/forks/a-1"}) {
 		t.Errorf("State = %+v", s)

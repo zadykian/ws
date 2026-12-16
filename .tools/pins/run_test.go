@@ -93,6 +93,7 @@ func runTool(t *testing.T, root, osName, arch, name string) (string, []string, e
 }
 
 func TestRunTakesGoFromDevtoolsAndTheLocks(t *testing.T) {
+	t.Parallel()
 	archive := fakeGoArchive(t)
 	sum := sumOf(archive)
 	for _, c := range []struct{ os, arch, url string }{
@@ -121,6 +122,7 @@ func TestRunTakesGoFromDevtoolsAndTheLocks(t *testing.T) {
 }
 
 func TestRunFailsOnGoThatNoLockPins(t *testing.T) {
+	t.Parallel()
 	archive := fakeGoArchive(t)
 	files := map[string]string{
 		"internal/devtools/tools.toml": "[tools]\ngo = \"1.0.0\"\n",
@@ -158,6 +160,7 @@ func TestRunFailsOnGoThatNoLockPins(t *testing.T) {
 }
 
 func TestRunTakesTheSchemaAtItsToolsPin(t *testing.T) {
+	t.Parallel()
 	gate := "lazygit-schema internal/l/tools.toml#github:o/l v{version} all https://example.com/{tag}/config.json - " + sumOf("schema") + "\n"
 	for name, tools := range map[string]string{
 		"a key":   "[tools]\n\"github:o/l\" = \"1.0.0\"\n\"github:o/lx\" = \"2.0.0\"\n",

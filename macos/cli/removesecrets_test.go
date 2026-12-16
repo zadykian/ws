@@ -87,6 +87,7 @@ func TestRemoveKeepsTheServerWhereTheSecretsFail(t *testing.T) {
 }
 
 func TestRemoveWithoutTheMacsFnoxKeyLeavesItByHand(t *testing.T) {
+	t.Parallel()
 	p, m := removeFixture()
 	m.Results[bootstrapLine] = effecttest.Result{}
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")

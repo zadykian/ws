@@ -8,6 +8,7 @@ import (
 )
 
 func TestHomeDirRefusesALink(t *testing.T) {
+	t.Parallel()
 	for _, link := range []string{"/home/ws/.local", "/home/ws/.local/share"} {
 		m := effecttest.NewMachine()
 		m.Links[link] = "/srv/target"
@@ -19,6 +20,7 @@ func TestHomeDirRefusesALink(t *testing.T) {
 }
 
 func TestHomeDirMakesItsParentsAndSetsItsMode(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	d := owner.Dir(m, ".local/share", 0o700)
 	changes, err := d.Plan(t.Context())
@@ -37,6 +39,7 @@ func TestHomeDirMakesItsParentsAndSetsItsMode(t *testing.T) {
 }
 
 func TestHomeDirFixesAWrongModeAndOwner(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs["/home/ws/.ssh"] = 0o755
 	d := owner.Dir(m, ".ssh", 0o700)

@@ -15,6 +15,7 @@ type textChange string
 func (c textChange) String() string { return string(c) }
 
 func TestLinesPrefixLines(t *testing.T) {
+	t.Parallel()
 	out := Lines{Out: &effecttest.Out{}, Prog: "ws macos secrets", Seen: map[string]bool{}}
 	out.Say("wrote %s", "f")
 	out.Say("%s: %s", "Answers", "bad")
@@ -29,6 +30,7 @@ func TestLinesPrefixLines(t *testing.T) {
 }
 
 func TestLinesObserveAPlanAndWhatAStepIsBehind(t *testing.T) {
+	t.Parallel()
 	out := Lines{Out: &effecttest.Out{}, Prog: "ws macos secrets", Seen: map[string]bool{}}
 	plan := []step.Change{textChange("would run x")}
 	out.Observe(step.Event{Kind: step.Planned, Step: "ssh", Changes: plan})
@@ -49,6 +51,7 @@ func TestLinesObserveAPlanAndWhatAStepIsBehind(t *testing.T) {
 }
 
 func TestCauseDropsTheStepThatNamesIt(t *testing.T) {
+	t.Parallel()
 	inner := errors.New("boom")
 	if got := Cause(&stepError{inner}); got != inner { //nolint:errorlint // Cause returns the inner error itself, not one that wraps it
 		t.Errorf("Cause = %v, want %v", got, inner)

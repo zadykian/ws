@@ -23,6 +23,7 @@ func runLockout(m *effecttest.Machine) (string, error) {
 }
 
 func TestTPMLockoutSaysTheRunbooksStepAndPasses(t *testing.T) {
+	t.Parallel()
 	for name, result := range map[string]effecttest.Result{
 		"unset":     {Out: []byte("TPM2_PT_PERMANENT:\n  lockoutAuthSet:            0\n")},
 		"no answer": {Err: errors.New("tpm2_getcap: exit status 1")},
@@ -37,6 +38,7 @@ func TestTPMLockoutSaysTheRunbooksStepAndPasses(t *testing.T) {
 }
 
 func TestTPMLockoutSaysNothingWhereItIsSet(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["tpm2_getcap properties-variable"] = effecttest.Result{Out: []byte("TPM2_PT_PERMANENT:\n  lockoutAuthSet:            1\n")}
 	if out, err := runLockout(m); err != nil || out != "" {

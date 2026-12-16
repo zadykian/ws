@@ -61,6 +61,7 @@ func waitFor(t *testing.T, sock string, ok func([]wire.Semaphore) bool) {
 // A slot is held while its connection is open: the second guest waits, with a note, until the
 // first one's connection closes.
 func TestSemReleasesWhenTheConnectionCloses(t *testing.T) {
+	t.Parallel()
 	h := semHost(t)
 	first := semRun(t, h.sock("a"))
 	if f := next(t, first); f.Type != wire.TypeGranted {
@@ -85,6 +86,7 @@ func TestSemReleasesWhenTheConnectionCloses(t *testing.T) {
 
 // Any frame from a holder past its request ends its lease, as a close does.
 func TestSemFrameFromTheHolderEndsTheLease(t *testing.T) {
+	t.Parallel()
 	h := semHost(t)
 	conn := semRun(t, h.sock("a"))
 	if f := next(t, conn); f.Type != wire.TypeGranted {
@@ -97,6 +99,7 @@ func TestSemFrameFromTheHolderEndsTheLease(t *testing.T) {
 }
 
 func TestSemUnknownNameFailsOverTheSocket(t *testing.T) {
+	t.Parallel()
 	h := semHost(t)
 	payload, err := wire.Call(wire.OpSemRun, wire.SemRunRequest{Name: "nosuch"})
 	if err != nil {
@@ -109,6 +112,7 @@ func TestSemUnknownNameFailsOverTheSocket(t *testing.T) {
 
 // The service's stop ends every connection, so every lease, and a waiter's too.
 func TestSemServiceStopReleasesEveryLease(t *testing.T) {
+	t.Parallel()
 	h := semHost(t)
 	holder := semRun(t, h.sock("a"))
 	if f := next(t, holder); f.Type != wire.TypeGranted {
@@ -140,6 +144,7 @@ func TestSemServiceStopReleasesEveryLease(t *testing.T) {
 
 // A reload reads the counts again, for the leases taken after it.
 func TestSemReloadReadsTheCounts(t *testing.T) {
+	t.Parallel()
 	h := semHost(t)
 	h.svc.Load = limitsOf(Limits{Running: 2, Total: 4, Depth: 3, Idle: time.Minute, Keep: time.Hour, Semaphores: map[string]int{"itest": 2, "build": 1}})
 	if _, err := h.svc.Reload(context.Background(), false); err != nil {

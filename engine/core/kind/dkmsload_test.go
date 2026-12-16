@@ -15,6 +15,7 @@ func dkmsModulesOn() (dkmsModules, *effecttest.Machine, *effecttest.Out) {
 }
 
 func TestDkmsUnloadsAndLoads(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name   string
 		loaded []string
@@ -40,6 +41,7 @@ func TestDkmsUnloadsAndLoads(t *testing.T) {
 }
 
 func TestDkmsReadsADashAsSysfsWritesIt(t *testing.T) {
+	t.Parallel()
 	d, m, _ := dkmsModulesOn()
 	d.load = "y-z"
 	m.Dirs["/sys/module/y_z"] = 0o755
@@ -49,6 +51,7 @@ func TestDkmsReadsADashAsSysfsWritesIt(t *testing.T) {
 }
 
 func TestDkmsPlansNoLoadAfterARefusal(t *testing.T) {
+	t.Parallel()
 	d, m, _ := dkmsModulesOn()
 	m.Files[refusedMark("y")] = nil
 	if changes, err := d.Plan(t.Context()); err != nil || len(changes) != 0 {
@@ -57,6 +60,7 @@ func TestDkmsPlansNoLoadAfterARefusal(t *testing.T) {
 }
 
 func TestDkmsNotesSecureBootsRefusal(t *testing.T) {
+	t.Parallel()
 	d, m, out := dkmsModulesOn()
 	m.Results["modprobe y"] = effecttest.Result{Err: errors.New("modprobe: ERROR: could not insert 'y': Key was rejected by service")}
 	m.Results["touch -- /run/ws-refused-y"] = effecttest.Result{}
@@ -72,6 +76,7 @@ func TestDkmsNotesSecureBootsRefusal(t *testing.T) {
 }
 
 func TestDkmsUnitLoadsAfterTheBuild(t *testing.T) {
+	t.Parallel()
 	e, _, _, body := dkmsMachine(t)
 	units := loadOne(t, e, dkmsText(body, map[string]string{"load": `"y"`, "unload": `["x"]`}),
 		map[string]string{"dkms.conf": dkmsConf})

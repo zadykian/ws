@@ -7,6 +7,7 @@ import (
 )
 
 func TestEachKindNamesItsSystems(t *testing.T) {
+	t.Parallel()
 	for f := range reflect.TypeFor[spec]().Fields() {
 		if len(kindsOn[f.Tag.Get("toml")]) == 0 {
 			t.Errorf("the kind %s names no system in kindsOn, so no spec loads it", f.Tag.Get("toml"))
@@ -15,6 +16,7 @@ func TestEachKindNamesItsSystems(t *testing.T) {
 }
 
 func TestMacRefusesLinuxKinds(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct{ spec, want string }{
 		{"[deb.a]\n", "the kind deb does not run on macOS"},
 		{"[packages.a]\n", "the kind packages does not run on macOS"},
@@ -35,6 +37,7 @@ func TestMacRefusesLinuxKinds(t *testing.T) {
 }
 
 func TestMacTakesFileAndState(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	e.System = MacOS
 	units, err := Load(e, tree(map[string]string{

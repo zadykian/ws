@@ -47,6 +47,7 @@ func exitOne() error {
 }
 
 func TestPowerUnitChangesTheDisplayThroughSudoWhereTheCheckFails(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[displayCheck] = effecttest.Result{Err: exitOne()}
 	m.Results[displayRun] = effecttest.Result{}
@@ -69,6 +70,7 @@ func TestPowerUnitChangesTheDisplayThroughSudoWhereTheCheckFails(t *testing.T) {
 }
 
 func TestPowerUnitAsksNoSudoWhereTheDisplayHolds(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[displayCheck] = effecttest.Result{}
 	if _, err := step.Run(t.Context(), kind.Steps(macUnits(t, m)), &effecttest.Out{}, false); err != nil {
@@ -97,6 +99,7 @@ func fake(t *testing.T, dir, name, out string, status int) {
 // TestDisplayCheckReadsTheACSection runs the check on canned output of pmset -g custom, as macOS 26
 // prints it: a laptop lists the battery first, and a desktop has the AC section alone.
 func TestDisplayCheckReadsTheACSection(t *testing.T) {
+	t.Parallel()
 	const battery = "Battery Power:\n displaysleep         %s\n sleep                1\n"
 	const ac = "AC Power:\n Sleep On Power Button 1\n displaysleep         %s\n sleep                0\n"
 	for _, tc := range []struct {

@@ -51,6 +51,7 @@ func fileUnit(name, path, after string) string {
 }
 
 func TestUnitListRunOrder(t *testing.T) {
+	t.Parallel()
 	e, _ := unitEnv(t, map[string]string{
 		"r/units.toml.tmpl": fileUnit("a", "/etc/a", "file/b") + fileUnit("b", "/etc/b", ""),
 		"s/units.toml.tmpl": fileUnit("c", "/etc/c", ""),
@@ -63,6 +64,7 @@ func TestUnitListRunOrder(t *testing.T) {
 }
 
 func TestUnitListTOML(t *testing.T) {
+	t.Parallel()
 	e, _ := unitEnv(t, map[string]string{"r/units.toml.tmpl": fileUnit("a", "/etc/a", ""), "r/a": "1\n"})
 	if status, stdout, _ := runUnit(e, "list", "--toml"); status != 0 || stdout != "\"ws:file/a\" = \"in-sync\"\n" {
 		t.Errorf("status = %d, stdout = %q", status, stdout)
@@ -70,6 +72,7 @@ func TestUnitListTOML(t *testing.T) {
 }
 
 func TestUnitListWithoutSpecs(t *testing.T) {
+	t.Parallel()
 	e, _ := unitEnv(t, nil)
 	if status, stdout, stderr := runUnit(e, "list"); status != 0 || stdout != "" || stderr != "" {
 		t.Errorf("an empty root: status = %d, stdout = %q, stderr = %q", status, stdout, stderr)
@@ -81,6 +84,7 @@ func TestUnitListWithoutSpecs(t *testing.T) {
 }
 
 func TestUnitListFailsOnABadSpec(t *testing.T) {
+	t.Parallel()
 	e, _ := unitEnv(t, map[string]string{"r/units.toml.tmpl": "[file.a]\npth = \"/etc/a\"\n"})
 	if status, stdout, stderr := runUnit(e, "list"); status != 1 || stdout != "" || !strings.Contains(stderr, "pth") {
 		t.Errorf("status = %d, stdout = %q, stderr = %q", status, stdout, stderr)
@@ -88,6 +92,7 @@ func TestUnitListFailsOnABadSpec(t *testing.T) {
 }
 
 func TestUnitReadStates(t *testing.T) {
+	t.Parallel()
 	e, m := unitEnv(t, map[string]string{
 		"r/units.toml.tmpl": fileUnit("same", "/etc/same", "") + fileUnit("new", "/etc/x/new", "") +
 			fileUnit("behind", "/etc/behind", "file/new") +
@@ -111,6 +116,7 @@ func TestUnitReadStates(t *testing.T) {
 }
 
 func TestUnitUnknownUnitIsUsage(t *testing.T) {
+	t.Parallel()
 	e, _ := unitEnv(t, map[string]string{"r/units.toml.tmpl": fileUnit("a", "/etc/a", ""), "r/a": "1\n"})
 	for _, verb := range []string{"read", "write"} {
 		if status, _, stderr := runUnit(e, verb, "file/z"); status != 2 || !strings.Contains(stderr, `no unit "file/z"`) {
@@ -120,6 +126,7 @@ func TestUnitUnknownUnitIsUsage(t *testing.T) {
 }
 
 func TestUnitWriteAppliesAndPlansAgain(t *testing.T) {
+	t.Parallel()
 	e, m := unitEnv(t, map[string]string{"r/units.toml.tmpl": fileUnit("a", "/etc/a", ""), "r/a": "1\n"})
 	status, _, stderr := runUnit(e, "write", "file/a")
 	if status != 0 || string(m.Files["/etc/a"]) != "1\n" || !strings.Contains(stderr, "changed: file/a\n") {
@@ -134,6 +141,7 @@ func TestUnitWriteAppliesAndPlansAgain(t *testing.T) {
 }
 
 func TestUnitWriteLeavesOutTheUnnamed(t *testing.T) {
+	t.Parallel()
 	e, m := unitEnv(t, map[string]string{
 		"r/units.toml.tmpl": fileUnit("a", "/etc/a", "file/b") + fileUnit("b", "/etc/b", "") + fileUnit("c", "/etc/c", ""),
 		"r/a":               "1\n", "r/b": "2\n", "r/c": "3\n",
@@ -148,6 +156,7 @@ func TestUnitWriteLeavesOutTheUnnamed(t *testing.T) {
 }
 
 func TestUnitWriteSkipsBehindAChange(t *testing.T) {
+	t.Parallel()
 	e, m := unitEnv(t, map[string]string{
 		"r/units.toml.tmpl": fileUnit("a", "/etc/a", "file/b") + fileUnit("b", "/etc/b", ""),
 		"r/a":               "1\n", "r/b": "2\n",
@@ -162,6 +171,7 @@ func TestUnitWriteSkipsBehindAChange(t *testing.T) {
 }
 
 func TestUnitWriteDryRunAppliesNothing(t *testing.T) {
+	t.Parallel()
 	e, m := unitEnv(t, map[string]string{"r/units.toml.tmpl": fileUnit("a", "/etc/a", ""), "r/a": "new\n"})
 	m.Files["/etc/a"] = []byte("old\n")
 	status, stdout, stderr := runUnit(e, "write", "--dry-run", "file/a")
@@ -175,6 +185,7 @@ func TestUnitWriteDryRunAppliesNothing(t *testing.T) {
 }
 
 func TestUnitWriteRefusedCheckIsOne(t *testing.T) {
+	t.Parallel()
 	e, m := unitEnv(t, map[string]string{
 		"r/units.toml.tmpl": "[file.a]\npath = \"/etc/a\"\nsource = \"a\"\ncheck = [\"checker\", \"{}\"]\n",
 		"r/a":               "new\n",
@@ -191,6 +202,7 @@ func TestUnitWriteRefusedCheckIsOne(t *testing.T) {
 }
 
 func TestUnitReadOffUnitIsInSync(t *testing.T) {
+	t.Parallel()
 	e, m := unitEnv(t, map[string]string{
 		"r/units.toml.tmpl": fileUnit("a", "/etc/a", "") + "when = { board_vendor = \"Acme Ltd.\" }\n",
 		"r/a":               "1\n",
@@ -209,6 +221,7 @@ func TestUnitReadOffUnitIsInSync(t *testing.T) {
 const offUnit = "[file.a]\npath = \"/etc/a\"\nsource = \"a\"\nwhen = { board_vendor = \"Acme Ltd.\" }\n"
 
 func TestUnitDryRunOffUnitChangesNothing(t *testing.T) {
+	t.Parallel()
 	e, m := unitEnv(t, map[string]string{"r/units.toml.tmpl": offUnit, "r/a": "1\n"})
 	status, _, stderr := runUnit(e, "write", "--dry-run", "file/a")
 	if _, wrote := m.Files["/etc/a"]; status != 0 || wrote || strings.Count(stderr, "file/a: off on this machine") != 1 {
@@ -217,6 +230,7 @@ func TestUnitDryRunOffUnitChangesNothing(t *testing.T) {
 }
 
 func TestUnitWritesAUnitAfterAnOffOne(t *testing.T) {
+	t.Parallel()
 	e, m := unitEnv(t, map[string]string{"r/units.toml.tmpl": offUnit + fileUnit("b", "/etc/b", "file/a"), "r/a": "1\n", "r/b": "2\n"})
 	status, _, stderr := runUnit(e, "write", "file/a", "file/b")
 	if _, wrote := m.Files["/etc/a"]; status != 0 || wrote || string(m.Files["/etc/b"]) != "2\n" ||
@@ -226,6 +240,7 @@ func TestUnitWritesAUnitAfterAnOffOne(t *testing.T) {
 }
 
 func TestUnitSetsSelf(t *testing.T) {
+	t.Parallel()
 	e, _ := unitEnv(t, map[string]string{"r/units.toml.tmpl": "[file.a]\npath = \"/etc{{ self }}\"\nsource = \"a\"\n", "r/a": "1\n"})
 	status, _, stderr := runUnit(e, "write", "--dry-run", "file/a")
 	if status != 0 || !strings.Contains(stderr, "/etc/h/.local/bin/ws") {
@@ -238,6 +253,7 @@ func TestUnitSetsSelf(t *testing.T) {
 }
 
 func TestUnitReadWholePlanNamesALackingLine(t *testing.T) {
+	t.Parallel()
 	e, m := unitEnv(t, map[string]string{
 		"r/units.toml.tmpl": fileUnit("a", "/etc/a", "") + fileUnit("b", "/etc/b", "") + fileUnit("c", "/etc/c", ""),
 		"r/a":               "1\n", "r/b": "2\n", "r/c": "3\n",

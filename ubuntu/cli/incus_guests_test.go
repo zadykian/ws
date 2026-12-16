@@ -27,6 +27,7 @@ func runIncusShown(m *effecttest.Machine, args ...string) (string, error) {
 }
 
 func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Running","profiles":["ws"]}]`)}
@@ -79,6 +80,7 @@ func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
 }
 
 func TestIncusOwnedFillsTheSetFromTheList(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n")
 	ownedSets(m)
@@ -104,6 +106,7 @@ func ownedSets(m *effecttest.Machine) {
 // The unit renders the table with no set of the VPN's, and ends it with the include of the forks'
 // elements.
 func TestIncusSourcesRendersTheForksInclude(t *testing.T) {
+	t.Parallel()
 	m, _ := sourcesMachine("chain\n")
 	applyUnit(t, slotUnits(t, m), "service/incus-sources")
 	table := string(m.Files[sourcesFile])
@@ -115,6 +118,7 @@ func TestIncusSourcesRendersTheForksInclude(t *testing.T) {
 // A host that reboots loads the table with no run of ws after it, while Incus starts the guests
 // that boot.autostart names. The set holds their addresses from the load, and none with no guest.
 func TestSourcesTableLoadsWithNoElementForNoGuest(t *testing.T) {
+	t.Parallel()
 	m, _ := sourcesMachine("chain\n")
 	units, _ := cableUnits(t, m, "WS_INCUS_GUESTS: []\n")
 	applyUnit(t, units, "service/incus-sources")
@@ -139,6 +143,7 @@ func slotUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 // A guest holds its address in the host's slot on eth0, and replies leave from it. The table drops
 // a source of the slots' range that the port does not own.
 func TestSourcesTableOwnsAGuestsSlotAddress(t *testing.T) {
+	t.Parallel()
 	m, _ := sourcesMachine("chain\n")
 	applyUnit(t, slotUnits(t, m), "service/incus-sources")
 	want := `10.100.0.10 . "ws-lab", 10.99.9.10 . "ws-lab", 10.100.0.11 . "ws-build", 10.99.9.11 . "ws-build"`
@@ -150,6 +155,7 @@ func TestSourcesTableOwnsAGuestsSlotAddress(t *testing.T) {
 // The table filters at the bridge. It holds ws_guest_out, which drops what Docker's bridges open
 // into incusbr0.
 func TestSourcesTableHoldsGuestOut(t *testing.T) {
+	t.Parallel()
 	m, _ := sourcesMachine("chain\n")
 	applyUnit(t, slotUnits(t, m), "service/incus-sources")
 	table := string(m.Files[sourcesFile])
@@ -159,6 +165,7 @@ func TestSourcesTableHoldsGuestOut(t *testing.T) {
 }
 
 func TestIncusOwnedFillsTheSetWithAGuestsAddressInTheHostsSlot(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n")
 	ownedSets(m)

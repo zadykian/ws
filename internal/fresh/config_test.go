@@ -112,6 +112,7 @@ func (b binding) spellAll() string {
 }
 
 func TestTheConfigTurnsUpdatesAndSessionsOff(t *testing.T) {
+	t.Parallel()
 	loose, _ := load(t)
 	for _, key := range []string{"check_for_updates", "self_update", "auto_attach"} {
 		if got, found := loose[key]; !found || got != false {
@@ -121,6 +122,7 @@ func TestTheConfigTurnsUpdatesAndSessionsOff(t *testing.T) {
 }
 
 func TestEveryBindingNamesAnActionOfFresh(t *testing.T) {
+	t.Parallel()
 	data, err := os.ReadFile("actions.txt")
 	if err != nil {
 		t.Fatal(err)
@@ -144,6 +146,7 @@ func TestEveryBindingNamesAnActionOfFresh(t *testing.T) {
 
 // Each server's command is the side's, as the json func quotes it.
 func TestTheConfigStartsTheSidesServers(t *testing.T) {
+	t.Parallel()
 	loose, _ := load(t)
 	var got []string
 	for _, list := range loose["lsp"].(map[string]any) {
@@ -161,6 +164,7 @@ func TestTheConfigStartsTheSidesServers(t *testing.T) {
 }
 
 func TestTheActiveMapResolves(t *testing.T) {
+	t.Parallel()
 	_, c := load(t)
 	m, found := c.Maps[c.Active]
 	if !found || m.Inherits != "default" || len(m.Bindings) == 0 {
@@ -169,6 +173,7 @@ func TestTheActiveMapResolves(t *testing.T) {
 }
 
 func TestNoKeyFiresTwoActions(t *testing.T) {
+	t.Parallel()
 	_, c := load(t)
 	seen := map[string]string{}
 	for _, b := range c.Maps[c.Active].Bindings {
@@ -192,6 +197,7 @@ func TestNoKeyFiresTwoActions(t *testing.T) {
 }
 
 func TestNoKeyConflictsWithItsTerminalEquivalent(t *testing.T) {
+	t.Parallel()
 	_, c := load(t)
 	bound := map[string]string{}
 	for _, b := range c.Maps[c.Active].Bindings {
@@ -215,6 +221,7 @@ func TestNoKeyConflictsWithItsTerminalEquivalent(t *testing.T) {
 }
 
 func TestAComposeFileTakesItsLanguageID(t *testing.T) {
+	t.Parallel()
 	loose, _ := load(t)
 	langs, _ := loose["languages"].(map[string]any)
 	compose, _ := langs["docker-compose"].(map[string]any)
@@ -245,6 +252,7 @@ func byWhen(c config) map[string]string {
 }
 
 func TestEachShellKeyIsNoopInTheTerminal(t *testing.T) {
+	t.Parallel()
 	_, c := load(t)
 	bound := byWhen(c)
 	for _, key := range []string{

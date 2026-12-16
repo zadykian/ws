@@ -63,6 +63,7 @@ func runUnits(t *testing.T, us map[string]kind.Unit, names ...string) error {
 
 // A link on the way is refused.
 func TestFreshConfigRefusesALink(t *testing.T) {
+	t.Parallel()
 	m, us := loadUnits(t)
 	m.Links["/root/.config"] = "/srv/target"
 	for _, name := range []string{"file/fresh-config", "file/fresh-theme"} {
@@ -78,6 +79,7 @@ func TestFreshConfigRefusesALink(t *testing.T) {
 // The wrapper is root's, at 0755, and runs mise's Fresh at the role's pin, so a second plan changes
 // nothing.
 func TestTheWrapperIsWrittenOnce(t *testing.T) {
+	t.Parallel()
 	m, us := loadUnits(t)
 	if err := runUnits(t, us, "file/fresh-wrapper"); err != nil {
 		t.Fatal(err)

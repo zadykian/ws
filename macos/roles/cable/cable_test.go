@@ -3,6 +3,7 @@ package cable
 import "testing"
 
 func TestServiceListed(t *testing.T) {
+	t.Parallel()
 	list := "An asterisk (*) denotes that a network service is disabled.\nWi-Fi\n*USB 10/100 LAN\nCable\n"
 	for _, tc := range []struct {
 		service         string
@@ -18,6 +19,7 @@ func TestServiceListed(t *testing.T) {
 }
 
 func TestCableOther(t *testing.T) {
+	t.Parallel()
 	const set = "Manual Configuration\nIP address: 10.77.0.2\nSubnet mask: 255.255.255.252\nRouter: (null)\n"
 	for name, tc := range map[string]struct{ info, want string }{
 		"set":                              {set, ""},

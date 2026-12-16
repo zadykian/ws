@@ -9,6 +9,7 @@ import (
 )
 
 func TestWriteVarsStartsTheFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	if err := writeVars(m, guestVars, []byte("---\n")); err != nil {
 		t.Fatal(err)
@@ -22,6 +23,7 @@ func TestWriteVarsStartsTheFile(t *testing.T) {
 }
 
 func TestWriteVarsKeepsTheModeOfAFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs["/etc/ws"] = 0o700
 	m.Files[guestVars] = []byte("---\n")
@@ -45,6 +47,7 @@ func valuesProcess(file string) (enginecli.Env, *effecttest.Machine) {
 }
 
 func TestValuesSetWritesOneKey(t *testing.T) {
+	t.Parallel()
 	p, m := valuesProcess("---\n# the machine\nWS_BASE_LOCALE: C\n")
 	status, stdout, stderr := runWs(p, "", "ubuntu", "guest", "values", "set", "WS_BASE_SWAPPINESS", "20")
 	if status != 0 || stdout != "" || !strings.Contains(stderr, "wrote "+guestVars) {
@@ -56,6 +59,7 @@ func TestValuesSetWritesOneKey(t *testing.T) {
 }
 
 func TestValuesSetAgainWritesNothing(t *testing.T) {
+	t.Parallel()
 	p, m := valuesProcess("---\nWS_BASE_LOCALE: C\n")
 	status, _, stderr := runWs(p, "", "ubuntu", "guest", "values", "set", "WS_BASE_LOCALE", "C")
 	if status != 0 || strings.Contains(stderr, "wrote") {
@@ -69,6 +73,7 @@ func TestValuesSetAgainWritesNothing(t *testing.T) {
 }
 
 func TestValuesSetTakesAKeyOut(t *testing.T) {
+	t.Parallel()
 	p, m := valuesProcess("---\nWS_BASE_LOCALE: C\nWS_BASE_TIMEZONE: UTC\n")
 	if status, _, stderr := runWs(p, "", "ubuntu", "guest", "values", "set", "WS_BASE_TIMEZONE", ""); status != 0 {
 		t.Fatalf("status = %d: %s", status, stderr)
@@ -79,6 +84,7 @@ func TestValuesSetTakesAKeyOut(t *testing.T) {
 }
 
 func TestValuesSetTakesAValueWithADash(t *testing.T) {
+	t.Parallel()
 	p, m := valuesProcess("---\n")
 	if status, _, stderr := runWs(p, "", "ubuntu", "guest", "values", "set", "--", "WS_BASE_LOCALE", "-x"); status != 0 {
 		t.Fatalf("status = %d: %s", status, stderr)
@@ -89,6 +95,7 @@ func TestValuesSetTakesAValueWithADash(t *testing.T) {
 }
 
 func TestValuesSetRefuses(t *testing.T) {
+	t.Parallel()
 	notRoot, _ := valuesProcess("---\n")
 	notRoot.Euid = 501
 	linked, m := valuesProcess("---\n")

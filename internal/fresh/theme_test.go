@@ -12,6 +12,7 @@ import (
 var themeFile []byte
 
 func TestTheThemeIsStrictJSONUnderItsName(t *testing.T) {
+	t.Parallel()
 	var theme map[string]any
 	if err := json.Unmarshal(themeFile, &theme); err != nil {
 		t.Fatal(err)

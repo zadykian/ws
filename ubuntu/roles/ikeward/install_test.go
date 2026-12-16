@@ -36,6 +36,7 @@ func installOf(m *effecttest.Machine) Install {
 }
 
 func TestRunPassesThePasswordOnStdinAndReadsExitFourAsAChange(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[installArgs+" --dry-run --exit-code"] = effecttest.Result{Out: []byte("write /etc/x\n"), Err: exitError(t, "4")}
 	i := installOf(m)
@@ -49,6 +50,7 @@ func TestRunPassesThePasswordOnStdinAndReadsExitFourAsAChange(t *testing.T) {
 }
 
 func TestRunFailsOnAnyOtherExit(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[installArgs+" --exit-code"] = effecttest.Result{Err: exitError(t, "1")}
 	i := installOf(m)
@@ -58,6 +60,7 @@ func TestRunFailsOnAnyOtherExit(t *testing.T) {
 }
 
 func TestInstallRunsWhereTheDryRunExitsFourAndPassesThePasswordOnStdin(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[installArgs+" --dry-run --exit-code"] = effecttest.Result{Out: []byte("write /etc/x\n"), Err: exitError(t, "4")}
 	m.Results[installArgs+" --exit-code"] = effecttest.Result{Err: exitError(t, "4")}
@@ -78,6 +81,7 @@ func TestInstallRunsWhereTheDryRunExitsFourAndPassesThePasswordOnStdin(t *testin
 }
 
 func TestInstallPlansNothingWhereTheDryRunExitsZero(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[installArgs+" --dry-run --exit-code"] = effecttest.Result{}
 	if changes, err := installOf(m).Plan(t.Context()); err != nil || len(changes) != 0 {
@@ -86,6 +90,7 @@ func TestInstallPlansNothingWhereTheDryRunExitsZero(t *testing.T) {
 }
 
 func TestInstallShowsIkewardsErrorAndLeavesNoFiles(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[installArgs+" --dry-run --exit-code"] = effecttest.Result{Err: errors.Join(errors.New("bad profile"), exitError(t, "1"))}
 	_, err := installOf(m).Plan(t.Context())
@@ -99,6 +104,7 @@ func TestInstallShowsIkewardsErrorAndLeavesNoFiles(t *testing.T) {
 
 // A run without the secrets env sets none of the profile's variables.
 func TestPlanWithoutSecretsKeepsTheVPN(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	i := installOf(m)
 	i.Profile, i.InRun = Profile{}, false
@@ -113,6 +119,7 @@ func TestPlanWithoutSecretsKeepsTheVPN(t *testing.T) {
 }
 
 func TestReadyWithoutTheRunsSecrets(t *testing.T) {
+	t.Parallel()
 	i := installOf(effecttest.NewMachine())
 	i.Profile, i.InRun = Profile{}, false
 	if err := i.Ready(); err != nil {
@@ -123,6 +130,7 @@ func TestReadyWithoutTheRunsSecrets(t *testing.T) {
 // A run with the secrets whose VPN is on, from a file that an earlier run left, may set a file's
 // variable empty: the error names the variables alone.
 func TestReadyFailsOnAnEmptyProfile(t *testing.T) {
+	t.Parallel()
 	for _, p := range []Profile{{}, {P12: []byte("p12")}, {Sswan: []byte("sswan"), Password: "hunter2"}} {
 		i := installOf(effecttest.NewMachine())
 		i.Profile = p
@@ -145,6 +153,7 @@ func TestReadyFailsOnAnEmptyProfile(t *testing.T) {
 
 // A host whose VPN is off asks no profile of the run: no unit of the role runs there.
 func TestReadyWithTheVPNOff(t *testing.T) {
+	t.Parallel()
 	i := installOf(effecttest.NewMachine())
 	i.Profile, i.Values.VPN = Profile{}, false
 	if err := i.Ready(); err != nil {

@@ -11,6 +11,7 @@ import (
 // claude settings reads the user's file under HOME: its --check exits 1 where a rule is due, and
 // the run writes the file as the user. claudecfg's tests hold what it writes.
 func TestClaudeSettingsTakeTheUsersFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	claudecfgtest.ExpectWrite(m, "", "/h/.claude/settings.json")
 	run := partEnv(m)
@@ -23,6 +24,7 @@ func TestClaudeSettingsTakeTheUsersFile(t *testing.T) {
 }
 
 func TestClaudeCommandsNeedHome(t *testing.T) {
+	t.Parallel()
 	p := withEnv(fakeProcess(), map[string]string{})
 	p.Machine = effecttest.NewMachine()
 	for _, name := range []string{"settings", "plugins"} {
@@ -34,6 +36,7 @@ func TestClaudeCommandsNeedHome(t *testing.T) {
 
 // claude plugins, with no claude on the Mac, has nothing to do until the apps' run installs it.
 func TestClaudePluginsWithoutClaudeAreDone(t *testing.T) {
+	t.Parallel()
 	run := partEnv(effecttest.NewMachine())
 	if status, stdout, stderr := run("claude", "plugins", "--check"); status != 0 || stdout != "" || stderr != "" {
 		t.Errorf("plugins --check: status = %d, stdout %q, stderr %q; want 0 and quiet", status, stdout, stderr)

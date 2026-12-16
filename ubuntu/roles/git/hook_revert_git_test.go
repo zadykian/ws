@@ -8,6 +8,7 @@ import (
 
 // git revert runs no commit-msg hook, so its commit has no trailer, until an amend runs the hook.
 func TestGitHookDoesNotRunOnARevertAndAnAmendMendsIt(t *testing.T) {
+	t.Parallel()
 	skipBelowHooks(t)
 	r := newGitRepo(t)
 	r.git("commit", "-q", "--allow-empty", "-m", "base")

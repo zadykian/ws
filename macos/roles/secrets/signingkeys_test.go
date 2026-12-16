@@ -32,6 +32,7 @@ func signingMachine(listed string) *effecttest.Machine {
 
 // A key compares by its type and base64, so a comment or another title of the same key adds none.
 func TestSigningKeysAddsThoseTheAccountLacks(t *testing.T) {
+	t.Parallel()
 	m := signingMachine("3\tlaptop\t" + mainSign + " me@laptop\n")
 	added, err := secrets.AddSigningKeys(context.Background(), m, "box",
 		map[string]string{"main": mainSign + " main\n", "dev": devSign + "\n"})
@@ -44,6 +45,7 @@ func TestSigningKeysAddsThoseTheAccountLacks(t *testing.T) {
 }
 
 func TestSigningKeysTitleNamesTheGuestAndTheServer(t *testing.T) {
+	t.Parallel()
 	m := signingMachine("")
 	added, err := secrets.AddSigningKeys(context.Background(), m, "box", map[string]string{"main": mainSign, "dev": devSign})
 	if err != nil || !slices.Equal(added, []string{"dev@box", "main@box"}) {
@@ -52,6 +54,7 @@ func TestSigningKeysTitleNamesTheGuestAndTheServer(t *testing.T) {
 }
 
 func TestSigningKeysRefuses(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string]struct {
 		guests map[string]string
 		set    func(m *effecttest.Machine)
@@ -76,6 +79,7 @@ func TestSigningKeysRefuses(t *testing.T) {
 // Setup titles the Mac's own signing key with the Mac's name and ws-sign, the title of no guest's
 // key. So a removal of a server of the same name leaves it.
 func TestDropSigningKeysLeavesTheMacsOwn(t *testing.T) {
+	t.Parallel()
 	m := signingMachine("3\tmain@studio\t" + mainSign + "\n4\tstudio ws-sign 1A2B3C4D\t" + devSign + "\n")
 	m.Results[secrets.GH+" api --include user"] = effecttest.Result{Out: []byte("HTTP/2.0 200 OK\nX-Oauth-Scopes: admin:ssh_signing_key\n\n{}")}
 	m.Results[secrets.GH+" api -X DELETE user/ssh_signing_keys/3"] = effecttest.Result{}

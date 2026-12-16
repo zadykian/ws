@@ -31,6 +31,7 @@ func opened(t *testing.T, sock string, wait time.Duration) bool {
 // A guest's forks share its slots, as an exec holds one for as long as its command runs. A subtree
 // of many forks holds no more of the service than its guest.
 func TestASubtreeSharesItsGuestsSlots(t *testing.T) {
+	t.Parallel()
 	h := newHost(t, family(t), "a", "a-1", "b")
 	h.svc.PerListener, h.svc.PerService = 2, 16
 	h.run(t)
@@ -47,6 +48,7 @@ func TestASubtreeSharesItsGuestsSlots(t *testing.T) {
 
 // Root's socket draws on none of the service's slots, so the guests' connections leave it its own.
 func TestRootKeepsItsSlotsAtTheTotal(t *testing.T) {
+	t.Parallel()
 	h := newHost(t, family(t), "a", "b")
 	h.svc.PerListener, h.svc.PerService = 2, 2
 	h.run(t)
@@ -64,6 +66,7 @@ func TestRootKeepsItsSlotsAtTheTotal(t *testing.T) {
 
 // A connection that the service closes half a second late reads as closed.
 func TestOpenedWaitsForALateClose(t *testing.T) {
+	t.Parallel()
 	sock := filepath.Join(t.TempDir(), "late.sock")
 	ln, err := net.Listen("unix", sock)
 	if err != nil {

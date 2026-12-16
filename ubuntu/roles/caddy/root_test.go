@@ -84,6 +84,7 @@ func want(host, key, lone string) string {
 // The root is a P-256 CA for HOST.internal alone, with no IP address, valid for ten years. Its
 // key goes on systemd-creds' stdin alone, by the fact tpm's key, and the certificate beside it.
 func TestTheRootIsMadeOnceForTheHostsZoneAlone(t *testing.T) {
+	t.Parallel()
 	for tpm, key := range map[bool]string{false: "host", true: "host+tpm2"} {
 		m, u := rootMachine(key)
 		if tpm {
@@ -118,6 +119,7 @@ func TestTheRootIsMadeOnceForTheHostsZoneAlone(t *testing.T) {
 // A root of another host fails, as does one that is no root of ws's. Its devices trust it, so the
 // run keeps it and names the reset.
 func TestARootOfAnotherNameFails(t *testing.T) {
+	t.Parallel()
 	m, u := made(t, "old")
 	got, err := settle(t, m, u, "new")
 	if err == nil || !strings.Contains(err.Error(), "no root of new.internal") || !strings.Contains(err.Error(), "the-hosts-root") || got != nil {
@@ -128,6 +130,7 @@ func TestARootOfAnotherNameFails(t *testing.T) {
 // A root of the zone whose constraint a client may skip fails, as does one that leaves an IP
 // address free. Each key signs beyond the zone.
 func TestARootBeyondTheZoneFails(t *testing.T) {
+	t.Parallel()
 	for name, loosen := range map[string]func(*x509.Certificate){
 		"a constraint that is not critical": func(c *x509.Certificate) { c.PermittedDNSDomainsCritical = false },
 		"no IP address excluded":            func(c *x509.Certificate) { c.ExcludedIPRanges = nil },
@@ -157,6 +160,7 @@ func TestARootBeyondTheZoneFails(t *testing.T) {
 }
 
 func TestASecondRunChangesNothing(t *testing.T) {
+	t.Parallel()
 	m, u := made(t, "box")
 	if got, err := settle(t, m, u, "box"); err != nil || got != nil {
 		t.Errorf("second run = %q, %v; want nothing", got, err)
@@ -171,6 +175,7 @@ func TestASecondRunChangesNothing(t *testing.T) {
 
 // A key that does not open, as after a TPM's clear, or that is another root's, fails.
 func TestAKeyThatDoesNotOpenOrMatchFails(t *testing.T) {
+	t.Parallel()
 	m, u := made(t, "box")
 	m.Results[openKey] = effecttest.Result{Err: errors.New("exit status 1")}
 	if _, err := settle(t, m, u, "box"); err == nil || !strings.Contains(err.Error(), "does not open, and stays") {
@@ -185,6 +190,7 @@ func TestAKeyThatDoesNotOpenOrMatchFails(t *testing.T) {
 
 // A lone key, as a run cut short leaves, is replaced, and Caddy restarts where it runs.
 func TestALoneKeyIsReplaced(t *testing.T) {
+	t.Parallel()
 	m, u := made(t, "box")
 	u.States[caddy.Service] = effect.UnitState{Active: true}
 	delete(m.Files, caddy.CertPath)
@@ -196,6 +202,7 @@ func TestALoneKeyIsReplaced(t *testing.T) {
 
 // A lone certificate fails, as its key went outside a run and the devices trust it.
 func TestALoneCertificateFails(t *testing.T) {
+	t.Parallel()
 	m, u := made(t, "box")
 	u.States[caddy.Service] = effect.UnitState{Active: true}
 	delete(m.Files, caddy.KeyPath)
@@ -206,6 +213,7 @@ func TestALoneCertificateFails(t *testing.T) {
 }
 
 func TestAHostsNameThatIsNoLabelFails(t *testing.T) {
+	t.Parallel()
 	m, u := rootMachine("host")
 	if _, err := settle(t, m, u, "Box_1"); err == nil || !strings.Contains(err.Error(), "no DNS label") {
 		t.Errorf("run = %v, want a refusal", err)

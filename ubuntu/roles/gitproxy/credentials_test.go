@@ -45,6 +45,7 @@ var every = []string{binary, everyDropIn, credstore + "/" + GitHubAppKey, servic
 // Every instance loads the GitHub token, git's other tokens and the floors, by drop-ins of the
 // template's, and a second run plans nothing.
 func TestCredentialsWritesTheDropIns(t *testing.T) {
+	t.Parallel()
 	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
 	m.Dirs[unitsDir] = 0o755
 	got := guestCredentials(t, m, u, "", netip.MustParsePrefix("10.20.0.0/16"))
@@ -73,6 +74,7 @@ func TestCredentialsWritesTheDropIns(t *testing.T) {
 
 // A host with no floors, as one whose VPN is off, loads git's tokens and allows no range.
 func TestCredentialsWithNoFloorsAllowNoRange(t *testing.T) {
+	t.Parallel()
 	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
 	m.Dirs[unitsDir] = 0o755
 	guestCredentials(t, m, u, "", netip.MustParsePrefix("10.20.0.0/16"))
@@ -87,6 +89,7 @@ func TestCredentialsWithNoFloorsAllowNoRange(t *testing.T) {
 // A drop-in's directory comes before it, once. A new host's units directory holds none, and a
 // write into a missing one failed the host's first setup.
 func TestCredentialsMakeADropInsDirectoryBeforeIt(t *testing.T) {
+	t.Parallel()
 	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
 	m.Dirs[unitsDir] = 0o755
 	got := guestCredentials(t, m, u, "lab")
@@ -112,6 +115,7 @@ type unequalMachine struct {
 // Two drop-ins of one directory list it once on a machine that == cannot compare: comparing
 // resources that hold the host's machine panicked.
 func TestCredentialsListADirectoryOnceOnAnyMachine(t *testing.T) {
+	t.Parallel()
 	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
 	m.Dirs[unitsDir] = 0o755
 	rs, err := Credentials(unequalMachine{Machine: m, sudo: []string{}}, u, []string{"ci"}, "", nil)
@@ -131,6 +135,7 @@ func TestCredentialsListADirectoryOnceOnAnyMachine(t *testing.T) {
 // A running git proxy restarts where a file it loads changed since it started, and not where none
 // did, nor where it does not run. A file of the second of its start counts as read.
 func TestCredentialsRestartsAStaleGitProxy(t *testing.T) {
+	t.Parallel()
 	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
 	m.Dirs[unitsDir] = 0o755
 	guestCredentials(t, m, u, "")
@@ -154,6 +159,7 @@ func TestCredentialsRestartsAStaleGitProxy(t *testing.T) {
 // A running git proxy restarts where a credential that it holds went from the store, as an empty
 // input removes it. One that holds none does not: it reads each credential once, at its start.
 func TestCredentialsRestartsAGitProxyOfAGoneCredential(t *testing.T) {
+	t.Parallel()
 	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
 	m.Dirs[unitsDir] = 0o755
 	guestCredentials(t, m, u, "")
@@ -180,6 +186,7 @@ func TestCredentialsRestartsAGitProxyOfAGoneCredential(t *testing.T) {
 
 // A git proxy restarts where the service's unit changed since it started.
 func TestCredentialsRestartsOnAChangedUnit(t *testing.T) {
+	t.Parallel()
 	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
 	m.Dirs[unitsDir] = 0o755
 	guestCredentials(t, m, u, "")
@@ -193,6 +200,7 @@ func TestCredentialsRestartsOnAChangedUnit(t *testing.T) {
 // A change of the floors rewrites the tokens' drop-in, which every running git proxy loads, so each
 // restarts.
 func TestCredentialsRestartEveryGitProxyOnNewFloors(t *testing.T) {
+	t.Parallel()
 	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
 	m.Dirs[unitsDir] = 0o755
 	guestCredentials(t, m, u, "")
@@ -212,6 +220,7 @@ func TestCredentialsRestartEveryGitProxyOnNewFloors(t *testing.T) {
 
 // A move of WS_REVIEW restarts the git proxy whose drop-in moved, and no other guest's.
 func TestCredentialsRestartOnlyTheGuestWhoseDropInMoved(t *testing.T) {
+	t.Parallel()
 	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
 	m.Dirs[unitsDir] = 0o755
 	guestCredentials(t, m, u, "lab")

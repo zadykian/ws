@@ -194,6 +194,7 @@ func TestCheckoutRefusesAnythingButAReleaseTag(t *testing.T) {
 }
 
 func TestReleaseTag(t *testing.T) {
+	t.Parallel()
 	for _, version := range []string{"v0.13.0", "v1.20.3", "v0.13.0-rc.5"} {
 		if got, err := setup.ReleaseTag(version); err != nil || got != version {
 			t.Errorf("%s: %q, %v", version, got, err)
@@ -231,6 +232,7 @@ func TestCheckoutAsUserChangesTheTreeBySudoAndReadsItAsTheUser(t *testing.T) {
 }
 
 func TestCheckoutAsUserNamesTheTreeSafeInEachRead(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs["/opt/ws"], m.Dirs["/opt/ws/.git"] = 0o755, 0o755
 	m.Results["git --version"] = effecttest.Result{}

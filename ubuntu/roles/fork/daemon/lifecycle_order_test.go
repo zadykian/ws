@@ -13,6 +13,7 @@ import (
 // The values refuse a guest named as a fork, but an instance made by hand with incus may take the
 // fork's name during the copy. The undo of the failed create leaves it, its volume and directory.
 func TestFailedCreateLeavesAnInstanceThatItDidNotMake(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
 	m.copyErr = errors.New("the instance a-2 already exists")
@@ -31,6 +32,7 @@ func TestFailedCreateLeavesAnInstanceThatItDidNotMake(t *testing.T) {
 // A reload that attached the fork after its copy leaves no second listener open beside the one
 // that the create opens.
 func TestListenReplacesTheListenerOfAReload(t *testing.T) {
+	t.Parallel()
 	svc, m, f := lifecycleHost(t)
 	fork := Instance{Name: "a-2", Status: "Stopped", Profiles: []string{handles.ForkProfile}, Config: map[string]string{KeyID: "900007", KeyParent: "a"}}
 	svc.reconcile(treeOf(t, instanceList(t, fork)), true)
@@ -69,6 +71,7 @@ func (s *stalled) Run(ctx context.Context, name string, args ...string) ([]byte,
 // A reload that read the instances before a copy landed does not close the listener that the
 // create opened after the read.
 func TestAReloadReadBeforeTheCopyLeavesTheForksListener(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	m.Results[listCommand] = effecttest.Result{Out: instanceList(t)}
 	slow := &stalled{Machine: m.Machine, listing: make(chan struct{}), release: make(chan struct{})}

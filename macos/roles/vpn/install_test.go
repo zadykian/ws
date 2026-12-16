@@ -71,6 +71,7 @@ func password(out string) string {
 }
 
 func TestInstallOpensTheProfileAndWaitsForIt(t *testing.T) {
+	t.Parallel()
 	m, i, out, k := fixture(t)
 	// The read after the second sleep shows the profile.
 	reads := 0
@@ -104,6 +105,7 @@ func TestInstallOpensTheProfileAndWaitsForIt(t *testing.T) {
 }
 
 func TestInstallStopsAfterTheWaitAndRemovesTheFile(t *testing.T) {
+	t.Parallel()
 	m, i, _, k := fixture(t)
 	err := i.Run(t.Context(), secrets(t))
 	if err == nil || !strings.Contains(err.Error(), "has not shown in 5m0s") || !strings.Contains(err.Error(), Again) {
@@ -115,6 +117,7 @@ func TestInstallStopsAfterTheWaitAndRemovesTheFile(t *testing.T) {
 }
 
 func TestACtrlCStopsTheWaitAndRemovesTheFile(t *testing.T) {
+	t.Parallel()
 	m, i, _, k := fixture(t)
 	k.stopAt = 3
 	err := i.Run(t.Context(), secrets(t))
@@ -126,6 +129,7 @@ func TestACtrlCStopsTheWaitAndRemovesTheFile(t *testing.T) {
 // Where the profile stands already, the list cannot show the new one: the maintainer's Return ends
 // the wait.
 func TestAReinstallWaitsForReturn(t *testing.T) {
+	t.Parallel()
 	for in, ok := range map[string]bool{"\n": true, "": false} {
 		m, i, out, k := fixture(t)
 		m.Results["scutil --nc list"] = Result{Out: []byte(noService + `* (Disconnected)   0A1B   IPSec   "ws VPN"   [IPSec]` + "\n")}
@@ -141,6 +145,7 @@ func TestAReinstallWaitsForReturn(t *testing.T) {
 }
 
 func TestInstallRefusesBeforeAnyFile(t *testing.T) {
+	t.Parallel()
 	for name, set := range map[string]func(*Install, *Secrets){
 		"no TMPDIR":   func(i *Install, _ *Secrets) { i.TmpDir = "" },
 		"no resolver": func(i *Install, _ *Secrets) { i.DNS = "" },
@@ -156,6 +161,7 @@ func TestInstallRefusesBeforeAnyFile(t *testing.T) {
 }
 
 func TestAFailedOpenRemovesTheFile(t *testing.T) {
+	t.Parallel()
 	m, i, out, _ := fixture(t)
 	m.Results["open "+file] = Result{Err: errors.New("exit status 1")}
 	err := i.Run(t.Context(), secrets(t))

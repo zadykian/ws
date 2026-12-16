@@ -13,6 +13,7 @@ import (
 // The git proxies stand, with their credentials and servers, before the guests' setups, which clone
 // through them, and after the agents' keys, whose `/run/ws/guests` they need.
 func TestTheGitProxiesComeBeforeTheGuests(t *testing.T) {
+	t.Parallel()
 	before(t, "state/sshagent-keys", "credential/ws-git-tokens", "file/gitproxy-socket")
 	before(t, "credential/ws-git-tokens", "file/gitproxy-socket", "file/gitproxy-service", "state/gitproxy-guests")
 	before(t, "state/gitproxy-guests", "state/gitproxy-credentials", "state/gitproxy-servers", "state/incus-guests")
@@ -20,6 +21,7 @@ func TestTheGitProxiesComeBeforeTheGuests(t *testing.T) {
 
 // servers writes git-servers.toml in the secrets task's run alone, with no token.
 func TestGitProxyServersWritesInTheTasksRunAlone(t *testing.T) {
+	t.Parallel()
 	tokens := "[\"https://git.example.org\"]\ntoken = \"made-up\"\n" //nolint:gosec // G101: a made-up value of a test
 	for _, task := range []string{"", "secrets"} {
 		m := effecttest.NewMachine()
@@ -41,6 +43,7 @@ func TestGitProxyServersWritesInTheTasksRunAlone(t *testing.T) {
 }
 
 func TestGitProxyGuestsStartsTheValuesGuestsSockets(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
 	u := &effecttest.Units{}

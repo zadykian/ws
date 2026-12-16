@@ -70,6 +70,7 @@ func sources() []string {
 // TestTheUnitsAreTheBundlesFiles holds the role's units to the bundle's files. Each is written
 // where macOS reads a layout, root's at 0644, byte for byte as the role keeps it.
 func TestTheUnitsAreTheBundlesFiles(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs["/Library"] = 0o755
 	units := layoutUnits(t, m)
@@ -103,6 +104,7 @@ func TestTheUnitsAreTheBundlesFiles(t *testing.T) {
 // TestTheBundleSaysItsNameOnce holds the bundle to the name ws, in its paths and in the two files
 // that name it, and to no mark of ws's.
 func TestTheBundleSaysItsNameOnce(t *testing.T) {
+	t.Parallel()
 	for _, f := range layoutFiles {
 		text := roleFile(t, source+f)
 		if bytes.Contains(text, []byte("# Written by")) {
@@ -117,6 +119,7 @@ func TestTheBundleSaysItsNameOnce(t *testing.T) {
 
 // TestTheBundleIsVersion1 holds each of the bundle's three version fields to 1.0.0.
 func TestTheBundleIsVersion1(t *testing.T) {
+	t.Parallel()
 	for f, keys := range map[string][]string{
 		"Contents/Info.plist":    {"CFBundleVersion"},
 		"Contents/version.plist": {"BuildVersion", "SourceVersion"},

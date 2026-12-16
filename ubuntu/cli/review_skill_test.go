@@ -16,6 +16,7 @@ import (
 // The claude role's review-ask skill gives [A] the round's command and its exit codes. A command
 // that ws lacks, or a changed code, fails here until the skill follows.
 func TestReviewAskSkillNamesTheRoundsCommand(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile(filepath.Join("..", "roles", "claude", "files", "skill-review-ask.md"))
 	if err != nil {
 		t.Fatal(err)

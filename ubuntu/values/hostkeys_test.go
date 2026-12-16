@@ -8,6 +8,7 @@ import (
 // The host's roles that the guest runs too read the sections by the guest's names, so a key that
 // both hold has the same kind.
 func TestHostKeysAreTheGuestsByName(t *testing.T) {
+	t.Parallel()
 	guest := map[string]Kind{}
 	for _, k := range Keys() {
 		guest[k.Name] = k.Kind
@@ -21,6 +22,7 @@ func TestHostKeysAreTheGuestsByName(t *testing.T) {
 
 // The host's own keys are those of the roles that run on the host alone.
 func TestHostKeysHoldFansAndTheCablesInterface(t *testing.T) {
+	t.Parallel()
 	kinds := map[string]Kind{}
 	for _, k := range HostKeys() {
 		kinds[k.Name] = k.Kind
@@ -37,6 +39,7 @@ func TestHostKeysHoldFansAndTheCablesInterface(t *testing.T) {
 
 // A fraction is one key's value alone: the fans' interval.
 func TestAnIntervalTakesAFractionAndNoTextOrInfinity(t *testing.T) {
+	t.Parallel()
 	var interval Key
 	for _, k := range HostKeys() {
 		if k.Name == "WS_FANS_INTERVAL" {
@@ -59,6 +62,7 @@ func TestAnIntervalTakesAFractionAndNoTextOrInfinity(t *testing.T) {
 }
 
 func TestHostYAMLReadsBackAndSetFindsEachLine(t *testing.T) {
+	t.Parallel()
 	text, err := DefaultHost().YAML()
 	if err != nil {
 		t.Fatal(err)
@@ -77,6 +81,7 @@ func TestHostYAMLReadsBackAndSetFindsEachLine(t *testing.T) {
 }
 
 func TestSetHostEditsOneLineAndRefusesAGuestsKey(t *testing.T) {
+	t.Parallel()
 	got, err := SetHost([]byte("---\nWS_BASE_TIMEZONE: UTC\n"), "WS_BASE_SWAPPINESS", "20")
 	if want := "---\nWS_BASE_TIMEZONE: UTC\nWS_BASE_SWAPPINESS: 20\n"; err != nil || string(got) != want {
 		t.Errorf("SetHost = %q, %v, want %q", got, err, want)

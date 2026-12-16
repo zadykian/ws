@@ -131,6 +131,7 @@ func sameFiles(t *testing.T, root string, want map[string]string) {
 }
 
 func TestMiseToolsBumpsTheRolesFilesAndLocksTheSidesThatMoved(t *testing.T) {
+	t.Parallel()
 	root := miseTree(t, nil, nil)
 	guest := sideFile(root, "guest", "dev/mise.guest.toml")
 	shared := func(side string) string { return sideFile(root, side, "shared/mise.toml") }
@@ -181,6 +182,7 @@ func TestMiseToolsBumpsTheRolesFilesAndLocksTheSidesThatMoved(t *testing.T) {
 // TestMiseToolsLocksASideThatMovedAlone holds a side whose role's file moved, with the other
 // sides at their newest: it alone locks.
 func TestMiseToolsLocksASideThatMovedAlone(t *testing.T) {
+	t.Parallel()
 	root := miseTree(t, nil, nil)
 	bin, log := fakeMise(t, map[string]string{
 		"host":  outdatedJSON(entry("github:example/e", "1.1.0", sideFile(root, "host", "keys/mise.host.toml"))),
@@ -199,6 +201,7 @@ func TestMiseToolsLocksASideThatMovedAlone(t *testing.T) {
 // TestMiseToolsFailsOnTwoNewestOfASharedPin holds a shared file that the sides find two newest
 // versions for: the run fails before it writes a file or locks a side.
 func TestMiseToolsFailsOnTwoNewestOfASharedPin(t *testing.T) {
+	t.Parallel()
 	root := miseTree(t, nil, nil)
 	bin, log := fakeMise(t, map[string]string{
 		"guest": outdatedJSON(
@@ -240,6 +243,7 @@ func TestMiseToolsLeavesASharedPinThatASideHolds(t *testing.T) {
 }
 
 func TestMiseToolsFailsOnAPinOutsideTheRoles(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name         string
 		files, links map[string]string

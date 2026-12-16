@@ -15,6 +15,7 @@ import (
 const rootLine = "env -i -C /root HOME=/root " + account.SystemPath + " git clone -- a b"
 
 func TestUserRunsAsRootFromAClearedEnv(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[rootLine] = effecttest.Result{Out: []byte("ok")}
 	root := account.User{Name: "root", Home: "/root"}
@@ -31,6 +32,7 @@ func TestUserRunsAsRootFromAClearedEnv(t *testing.T) {
 }
 
 func TestUserPassesStdin(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["env -i -C /root HOME=/root "+account.SystemPath+" bash"] = effecttest.Result{}
 	err := account.User{Name: "root", Home: "/root"}.PassInput(context.Background(), m, []byte("echo"), "bash")
@@ -41,6 +43,7 @@ func TestUserPassesStdin(t *testing.T) {
 
 // Another user's name fails, and no command runs: ws runs commands as root alone.
 func TestUserOtherThanRootFails(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	ws := account.User{Name: "ws", Home: "/home/ws"}
 	ctx := context.Background()
@@ -62,6 +65,7 @@ func TestUserOtherThanRootFails(t *testing.T) {
 // command line that User built, with root's home swapped for a directory of the test's, and a
 // variable set in the caller's env.
 func TestUserCommandGetsNoneOfTheCallersEnv(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS != "linux" {
 		t.Skip("env -C is GNU's")
 	}

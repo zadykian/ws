@@ -12,6 +12,7 @@ import (
 )
 
 func TestCommandLineToolsPlanNothingWhereTheyStand(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["xcode-select -p"] = effecttest.Result{Out: []byte("/Library/Developer/CommandLineTools\n")}
 	changes, err := commandLineTools{M: m}.Plan(t.Context())
@@ -21,6 +22,7 @@ func TestCommandLineToolsPlanNothingWhereTheyStand(t *testing.T) {
 }
 
 func TestCommandLineToolsAskForTheInstallAndWaitUntilTheyStand(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["xcode-select -p"] = effecttest.Result{Err: errors.New("none")}
 	m.Results["xcode-select --install"] = effecttest.Result{}
@@ -44,6 +46,7 @@ func TestCommandLineToolsAskForTheInstallAndWaitUntilTheyStand(t *testing.T) {
 }
 
 func TestCommandLineToolsWaitEndsWhereTheContextEnds(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["xcode-select -p"] = effecttest.Result{Err: errors.New("none")}
 	m.Results["xcode-select --install"] = effecttest.Result{Err: errors.New("a request stands")}
@@ -66,6 +69,7 @@ func withoutTools(m *effecttest.Machine) {
 }
 
 func TestSetupInstallsTheCommandLineToolsBeforeAnyGit(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	withoutTools(m)
@@ -84,6 +88,7 @@ func TestSetupInstallsTheCommandLineToolsBeforeAnyGit(t *testing.T) {
 }
 
 func TestSetupLeavesTheCommandLineToolsThatStand(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	if status, stderr := runSetup(p, rel); status != 0 {
@@ -95,6 +100,7 @@ func TestSetupLeavesTheCommandLineToolsThatStand(t *testing.T) {
 }
 
 func TestSetupPlanSaysTheCommandLineToolsAreDueAndGoesNoFurther(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	withoutTools(m)

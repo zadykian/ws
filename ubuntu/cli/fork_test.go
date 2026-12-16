@@ -15,6 +15,7 @@ import (
 )
 
 func TestForkListPrintsTheGuestsSubtree(t *testing.T) {
+	t.Parallel()
 	sock := forkServer(t, wire.TypeReply, reply(t, wire.ListReply{Forks: []wire.Entry{{Name: "lab-1", Parent: "lab", Label: "x", State: "stopped", Dir: "/w"}}}))
 	c := newForkCmd(clitest.Env(), sock)
 	var out bytes.Buffer
@@ -27,6 +28,7 @@ func TestForkListPrintsTheGuestsSubtree(t *testing.T) {
 
 // A guest without its handle is a fault, which the command says.
 func TestForkListWithNoHandleFails(t *testing.T) {
+	t.Parallel()
 	c := newForkCmd(clitest.Env(), t.TempDir()+"/fork.sock")
 	c.SetArgs([]string{"list"})
 	c.SetOut(&bytes.Buffer{})
@@ -49,6 +51,7 @@ func removeService(t *testing.T, answer wire.RemoveReply, asked chan<- wire.Remo
 // fork remove sends the name and its flags, and prints each fork that the service removed, in its
 // order.
 func TestForkRemovePrintsTheForksRemoved(t *testing.T) {
+	t.Parallel()
 	asked := make(chan wire.RemoveRequest, 1)
 	sock := removeService(t, wire.RemoveReply{Forks: []string{"lab-1-1", "lab-1"}}, asked)
 	c := newForkCmd(clitest.Env(), sock)
@@ -70,6 +73,7 @@ func TestForkRemovePrintsTheForksRemoved(t *testing.T) {
 
 // The guard's refusal is exit 3, with the service's words.
 func TestForkRemoveExitsWithTheGuardsCode(t *testing.T) {
+	t.Parallel()
 	sock := forkServer(t, wire.TypeFail, wire.Fail{Code: "guarded", Exit: 3, Message: "lab-1 holds work in /src"})
 	c := newForkCmd(clitest.Env(), sock)
 	c.SetArgs([]string{"remove", "lab-1"})

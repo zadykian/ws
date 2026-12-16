@@ -16,6 +16,7 @@ import (
 // A request that names another guest still runs as the listener's caller. List over a's socket
 // shows a's forks, whatever the request says, and a field that names a caller is refused.
 func TestCallerIsTheListenerNotTheRequest(t *testing.T) {
+	t.Parallel()
 	h := newHost(t, family(t), "a", "b")
 	h.run(t)
 	if got := listed(t, h.sock("a")); !slices.Equal(got, []string{"a-1", "a-2", "a-1-1"}) {
@@ -57,6 +58,7 @@ func TestCallerIsTheListenerNotTheRequest(t *testing.T) {
 }
 
 func TestUnknownOperationFails(t *testing.T) {
+	t.Parallel()
 	h := newHost(t, family(t), "a")
 	h.run(t)
 	if f := failOf(t, call(t, h.sock("a"), []byte(`{"op":"launch-missiles"}`))); f.Code != "unknown-op" || f.Exit != wire.ExitUsage {
@@ -74,6 +76,7 @@ func TestUnknownOperationFails(t *testing.T) {
 // A connection that sends no request within the wait is closed, and one that claims a frame over
 // the bound is closed with no answer.
 func TestFirstFrameTimesOut(t *testing.T) {
+	t.Parallel()
 	h := newHost(t, family(t), "a")
 	h.svc.FirstFrame = 100 * time.Millisecond
 	h.run(t)
@@ -103,6 +106,7 @@ func TestFirstFrameTimesOut(t *testing.T) {
 
 // A listener holds PerListener connections, and the service PerService: one past a cap is closed.
 func TestConnectionCaps(t *testing.T) {
+	t.Parallel()
 	h := newHost(t, family(t), "a", "b")
 	h.svc.PerListener, h.svc.PerService = 2, 3
 	h.run(t)
@@ -166,6 +170,7 @@ func isTimeout(err error) bool {
 
 // Stopping closes each listener and removes its socket, an open connection too.
 func TestServeStopsAndRemovesSockets(t *testing.T) {
+	t.Parallel()
 	h := newHost(t, family(t), "a", "b")
 	h.run(t)
 	conn, err := net.Dial("unix", h.sock("a"))
@@ -193,6 +198,7 @@ func TestServeStopsAndRemovesSockets(t *testing.T) {
 // reload changes the limits for the next call, attaches a guest that came, and names the one whose
 // directory is missing. With check it changes nothing.
 func TestReloadReadsTheLimitsAndAttachesNewGuests(t *testing.T) {
+	t.Parallel()
 	h := newHost(t, family(t), "a")
 	limits := Limits{Running: 2, Total: 4, Depth: 3, Idle: time.Minute, Keep: time.Hour}
 	h.svc.Load = func(context.Context) (Limits, error) { return limits, nil }
@@ -238,6 +244,7 @@ func TestReloadReadsTheLimitsAndAttachesNewGuests(t *testing.T) {
 
 // An operation that outlasts the write wait still sends its reply: the wait starts at the frame.
 func TestReplyAfterALongOperationIsSent(t *testing.T) {
+	t.Parallel()
 	h := newHost(t, family(t), "a")
 	h.svc.WriteWait = 100 * time.Millisecond
 	h.svc.ops = append(h.svc.ops, Handle("slow", OnNone, nil, func(*Call, struct{}) (any, error) {
@@ -252,6 +259,7 @@ func TestReplyAfterALongOperationIsSent(t *testing.T) {
 
 // The service says ready once its guests listen, as systemd's notify type waits for.
 func TestReadyIsCalledOnceTheGuestsListen(t *testing.T) {
+	t.Parallel()
 	h := newHost(t, family(t), "a")
 	ready := make(chan bool, 1)
 	h.svc.Ready = func() {
@@ -272,6 +280,7 @@ func TestReadyIsCalledOnceTheGuestsListen(t *testing.T) {
 // A reload that reaches its reconcile after the service stopped attaches nothing, which nothing
 // would close.
 func TestReloadAfterStopAttachesNothing(t *testing.T) {
+	t.Parallel()
 	h := newHost(t, family(t), "a")
 	h.run(t)
 	h.stop()

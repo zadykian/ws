@@ -44,6 +44,7 @@ func apply(t *testing.T, us []kind.Unit, name string) {
 // rex server install reaches root's systemd, which lingering starts, so lingering comes first. The
 // drop-ins follow the server, the skill claude's last write of its settings, and the config the server.
 func TestRootLingersBeforeItsServerInstalls(t *testing.T) {
+	t.Parallel()
 	_, us := units(t)
 	want := []string{"state/claude-plugins", "state/rex-skill", "state/rex-linger", "state/rex-server", "file/rex-fork-service", "file/rex-fork-socket", "file/rex-module", "file/rex-init", "state/rex-config"}
 	if got := kind.Names(us); !slices.Equal(got, want) {
@@ -57,6 +58,7 @@ func TestRootLingersBeforeItsServerInstalls(t *testing.T) {
 // The server installs where root's systemd says other than enabled of its socket, or cannot be
 // reached, and not where the socket is enabled.
 func TestRootsServerInstallsUnlessItsSocketIsEnabled(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name  string
 		check effecttest.Result
@@ -86,6 +88,7 @@ func TestRootsServerInstallsUnlessItsSocketIsEnabled(t *testing.T) {
 // The skill's and the config's units run ws's command where its check, the same command with
 // --check, fails.
 func TestACommandRunsWhereItsCheckFails(t *testing.T) {
+	t.Parallel()
 	for _, u := range []struct{ unit, command string }{
 		{"state/rex-skill", asRoot + "/usr/local/bin/ws ubuntu guest rex skill"},
 		{"state/rex-config", asRoot + "/usr/local/bin/ws ubuntu guest rex config"},

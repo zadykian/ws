@@ -72,6 +72,7 @@ func lvmPlan(t *testing.T, m *effecttest.Machine) []string {
 // A 1 TB drive's B is 116 GiB: root grows from the installer's 100 GiB to 232, and ws-pool takes the
 // rest of the group.
 func TestRootOnTheInstallersLayoutGrowsAndMakesThePool(t *testing.T) {
+	t.Parallel()
 	m := rootOn("ext4", 100, 828)
 	m.Results["lvextend -r -L 249108103168b ubuntu-vg/ubuntu-lv"] = effecttest.Result{}
 	m.Results["lvcreate -y -n ws-pool -l 100%FREE ubuntu-vg"] = effecttest.Result{}
@@ -96,6 +97,7 @@ func TestRootOnTheInstallersLayoutGrowsAndMakesThePool(t *testing.T) {
 }
 
 func TestAPoolAlreadyMadeChangesNothing(t *testing.T) {
+	t.Parallel()
 	m := rootOn("ext4", 232, 0)
 	withVolumes(m, `{"vg_name":"ubuntu-vg","lv_name":"ubuntu-lv","lv_size":"249108103168","lv_kernel_major":"252","lv_kernel_minor":"0"}`,
 		`{"vg_name":"ubuntu-vg","lv_name":"ws-pool","lv_size":"747324309504","lv_kernel_major":"252","lv_kernel_minor":"1"}`)
@@ -110,6 +112,7 @@ func TestAPoolAlreadyMadeChangesNothing(t *testing.T) {
 // A pool that Incus holds on another device, as where WS_INCUS_POOL_SOURCE was taken out, is
 // refused before root grows or ws-pool takes the group's free extents.
 func TestAPoolOnAnotherDeviceIsRefusedBeforeAnyChange(t *testing.T) {
+	t.Parallel()
 	m := rootOn("ext4", 100, 828)
 	withPool(m, "/dev/disk/by-id/nvme-other-part1")
 	got := lvmPlan(t, m)
@@ -124,6 +127,7 @@ func TestAPoolOnAnotherDeviceIsRefusedBeforeAnyChange(t *testing.T) {
 
 // The pool on ws-pool is the step's own, which a second run leaves.
 func TestAPoolOnWsPoolChangesNothing(t *testing.T) {
+	t.Parallel()
 	m := rootOn("ext4", 232, 0)
 	withVolumes(m, `{"vg_name":"ubuntu-vg","lv_name":"ubuntu-lv","lv_size":"249108103168","lv_kernel_major":"252","lv_kernel_minor":"0"}`,
 		`{"vg_name":"ubuntu-vg","lv_name":"ws-pool","lv_size":"747324309504","lv_kernel_major":"252","lv_kernel_minor":"1"}`)
@@ -135,6 +139,7 @@ func TestAPoolOnWsPoolChangesNothing(t *testing.T) {
 
 // A ws-pool of another group, as of another drive's installer, is no pool beside root.
 func TestAPoolVolumeOfAnotherGroupIsNotRoots(t *testing.T) {
+	t.Parallel()
 	m := rootOn("ext4", 300, 600)
 	withVolumes(m, `{"vg_name":"ubuntu-vg","lv_name":"ubuntu-lv","lv_size":"322122547200","lv_kernel_major":"252","lv_kernel_minor":"0"}`,
 		`{"vg_name":"ubuntu-vg-1","lv_name":"ws-pool","lv_size":"1","lv_kernel_major":"252","lv_kernel_minor":"3"}`)
@@ -145,6 +150,7 @@ func TestAPoolVolumeOfAnotherGroupIsNotRoots(t *testing.T) {
 
 // ZFS never gives back its device, so root keeps what it holds over 2B.
 func TestARootOverTwiceTheBudgetStays(t *testing.T) {
+	t.Parallel()
 	m := rootOn("ext4", 300, 600)
 	got := lvmPlan(t, m)
 	if len(got) != 1 || got[0] != "make the LVM volume ws-pool of 600.0 GiB, the free rest of ubuntu-vg" {
@@ -154,6 +160,7 @@ func TestARootOverTwiceTheBudgetStays(t *testing.T) {
 
 // A run cut between lvextend's volume and its resize2fs leaves the ext4 short of the volume.
 func TestAnExt4UnderItsVolumeIsGrown(t *testing.T) {
+	t.Parallel()
 	m := rootOn("ext4", 232, 696)
 	withExt4(m, 100*gib)
 	m.Results["resize2fs "+rootDev] = effecttest.Result{}
@@ -169,6 +176,7 @@ func TestAnExt4UnderItsVolumeIsGrown(t *testing.T) {
 }
 
 func TestRootOnNoLVMIsRefused(t *testing.T) {
+	t.Parallel()
 	m := rootOn("ext4", 100, 828)
 	m.Results[lsblkRun] = effecttest.Result{Out: []byte(`{"blockdevices":[` +
 		`{"name":"sda","path":"/dev/sda","type":"disk","size":1000000000000,"maj:min":"8:0","children":[` +
@@ -182,6 +190,7 @@ func TestRootOnNoLVMIsRefused(t *testing.T) {
 
 // btrfs mounts root from an anonymous number that lsblk lists for no device.
 func TestRootThatLsblkDoesNotListNamesTheKey(t *testing.T) {
+	t.Parallel()
 	m := rootOn("btrfs", 100, 828)
 	m.Files["/proc/self/mountinfo"] = []byte("29 1 0:35 / / rw - btrfs /dev/nvme1n1p3 rw\n")
 	got := lvmPlan(t, m)
@@ -192,6 +201,7 @@ func TestRootThatLsblkDoesNotListNamesTheKey(t *testing.T) {
 }
 
 func TestAGroupOfTwoVolumesIsRefused(t *testing.T) {
+	t.Parallel()
 	m := rootOn("ext4", 100, 828)
 	m.Results[vgsLine] = effecttest.Result{Out: []byte(`{"report":[{"vg":[{"pv_count":"2","vg_free":"900000000000"}]}]}`)}
 	if got := lvmPlan(t, m); len(got) != 1 || !strings.Contains(got[0], "root's group ubuntu-vg spans 2 physical volumes") {
@@ -201,6 +211,7 @@ func TestAGroupOfTwoVolumesIsRefused(t *testing.T) {
 
 // The growth to 2B comes first: the group is refused where too little is left past the growth.
 func TestAFullGroupIsRefused(t *testing.T) {
+	t.Parallel()
 	for _, m := range []*effecttest.Machine{rootOn("ext4", 300, 0), rootOn("ext4", 100, 132)} {
 		got := lvmPlan(t, m)
 		if len(got) != 1 || !strings.Contains(got[0], "under 1 GiB: free space in it, or set WS_INCUS_POOL_SOURCE") {
@@ -210,6 +221,7 @@ func TestAFullGroupIsRefused(t *testing.T) {
 }
 
 func TestANonExt4RootIsRefused(t *testing.T) {
+	t.Parallel()
 	m := rootOn("xfs", 100, 828)
 	if got := lvmPlan(t, m); len(got) != 1 || !strings.Contains(got[0], "root is xfs, not ext4: grow it to 232.0 GiB by hand") {
 		t.Errorf("result = %q, want root's xfs refused", got)

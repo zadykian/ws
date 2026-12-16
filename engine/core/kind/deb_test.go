@@ -44,6 +44,7 @@ func applyOnce(t *testing.T, s step.Step) error {
 }
 
 func TestDebInstallsThePinnedFile(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	debMachine(m, "deb")
 	units := loadOne(t, e, debSpecText(""), nil)
@@ -60,6 +61,7 @@ func TestDebInstallsThePinnedFile(t *testing.T) {
 }
 
 func TestDebRefusesAWrongSHA256(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	debMachine(m, "not the pinned file")
 	err := applyOnce(t, loadOne(t, e, debSpecText(""), nil)[0].Step)
@@ -72,6 +74,7 @@ func TestDebRefusesAWrongSHA256(t *testing.T) {
 }
 
 func TestDebStopKeepsTheServiceStopped(t *testing.T) {
+	t.Parallel()
 	e, m, u, _ := testEnv()
 	debMachine(m, "deb")
 	units := loadOne(t, e, debSpecText("stop = \"a.service\"\n"), nil)
@@ -88,6 +91,7 @@ func TestDebStopKeepsTheServiceStopped(t *testing.T) {
 }
 
 func TestDebRefusesFieldsNoPlanTakes(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for spec, want := range map[string]string{
 		"[deb.a]\npackage = \"a\"\nversion = \"1\"\nurl = \"https://u\"\n":                             "a sha256 for each",

@@ -15,6 +15,7 @@ WS_INCUS_GUESTS:
 `
 
 func TestDefaultGuestsAreMainAndReview(t *testing.T) {
+	t.Parallel()
 	h, err := ParseHost(nil)
 	if err != nil {
 		t.Fatal(err)
@@ -29,6 +30,7 @@ func TestDefaultGuestsAreMainAndReview(t *testing.T) {
 }
 
 func TestAGuestListReplacesTheDefaults(t *testing.T) {
+	t.Parallel()
 	for _, list := range []string{"[]", "null", "~"} {
 		h, err := ParseHost([]byte("WS_INCUS_GUESTS: " + list + "\n"))
 		if err != nil || len(h.Incus.Guests) != 0 {
@@ -42,6 +44,7 @@ func TestAGuestListReplacesTheDefaults(t *testing.T) {
 }
 
 func TestParseHostTakesTheGuests(t *testing.T) {
+	t.Parallel()
 	h, err := ParseHost([]byte(twoGuests))
 	if err != nil {
 		t.Fatal(err)
@@ -53,6 +56,7 @@ func TestParseHostTakesTheGuests(t *testing.T) {
 }
 
 func TestParseHostRefusesABadGuest(t *testing.T) {
+	t.Parallel()
 	good := "name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 90GiB"
 	for name, tc := range map[string]struct{ guest, want string }{
 		"empty name":           {strings.Replace(good, "name: lab", "name: ''", 1), "name"},
@@ -83,6 +87,7 @@ func TestParseHostRefusesABadGuest(t *testing.T) {
 
 // A guest named PARENT-N would take the name of a fork, its volume's and its directory.
 func TestGuestNamedLikeAForkIsRefused(t *testing.T) {
+	t.Parallel()
 	for name, refused := range map[string]bool{"a-2": true, "ci-10": true, "a-b": false, "a2": false} {
 		data := "WS_INCUS_GUESTS:\n  - {name: " + name + ", address: 10.100.0.10, cpu: 1, memory: 1GiB, disk: 1GiB, docker: 1GiB}\n"
 		_, err := ParseHost([]byte(data))
@@ -94,6 +99,7 @@ func TestGuestNamedLikeAForkIsRefused(t *testing.T) {
 
 // A guest named f and digits would take a fork's port name on the host, ws-fN.
 func TestGuestNamedLikeAForkPortIsRefused(t *testing.T) {
+	t.Parallel()
 	for name, refused := range map[string]bool{"f1": true, "f900": true, "f1x": false, "fx": false, "f": false} {
 		data := "WS_INCUS_GUESTS:\n  - {name: " + name + ", address: 10.100.0.10, cpu: 1, memory: 1GiB, disk: 1GiB, docker: 1GiB}\n"
 		_, err := ParseHost([]byte(data))
@@ -104,6 +110,7 @@ func TestGuestNamedLikeAForkPortIsRefused(t *testing.T) {
 }
 
 func TestParseHostRefusesTwoGuestsThatShareANameOrAnAddress(t *testing.T) {
+	t.Parallel()
 	for name, data := range map[string]string{
 		"a name":     strings.Replace(twoGuests, "build-b", "lab", 1),
 		"an address": strings.Replace(twoGuests, "10.100.0.11", "10.100.0.10", 1),
@@ -115,6 +122,7 @@ func TestParseHostRefusesTwoGuestsThatShareANameOrAnAddress(t *testing.T) {
 }
 
 func TestAGuestsOwnValuesLieOnTheHostByItsName(t *testing.T) {
+	t.Parallel()
 	g := Guest{Name: "lab"}
 	if got := g.File(); got != "/etc/ws/guests/lab/values.yml" {
 		t.Errorf("File = %s", got)
@@ -125,6 +133,7 @@ func TestAGuestsOwnValuesLieOnTheHostByItsName(t *testing.T) {
 }
 
 func TestReadGuestValuesParsesAGuestsFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	g := Guest{Name: "lab"}
 	data, v, err := g.Read(m)
@@ -146,6 +155,7 @@ func TestReadGuestValuesParsesAGuestsFile(t *testing.T) {
 // guest's file that holds one does not read, as with any unknown key, and the host's load keeps the
 // reason. The host's own file takes SigNoz's keys.
 func TestAGuestsKeysOfTheModeAreUnknown(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/etc/ws/values.yml"] = []byte(twoGuests)
 	g := Guest{Name: "lab"}
@@ -174,6 +184,7 @@ func TestAGuestsKeysOfTheModeAreUnknown(t *testing.T) {
 }
 
 func TestParseHostRefusesGuestsWithOneLastByteOrAnEdgeOne(t *testing.T) {
+	t.Parallel()
 	bridge := "WS_INCUS_BRIDGE_ADDRESS: 10.100.0.1/16\nWS_SLOT: 9\n"
 	for name, tc := range map[string]struct{ guests, want string }{
 		"one last byte": {"  - {name: lab, address: 10.100.0.10, cpu: 1, memory: 1GiB, disk: 1GiB, docker: 100GiB}\n" +
@@ -190,6 +201,7 @@ func TestParseHostRefusesGuestsWithOneLastByteOrAnEdgeOne(t *testing.T) {
 // Each reader of a loaded guest takes its routed address as set: the load refuses a host that
 // could leave one empty.
 func TestLoadHostRefusesWhatWouldLeaveAGuestNoRoutedAddress(t *testing.T) {
+	t.Parallel()
 	guest := "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n"
 	for name, tc := range map[string]struct{ data, want string }{
 		"a slot past the last":           {"WS_SLOT: 16\n" + guest, "WS_SLOT is 16"},
@@ -206,6 +218,7 @@ func TestLoadHostRefusesWhatWouldLeaveAGuestNoRoutedAddress(t *testing.T) {
 }
 
 func TestAGuestHoldsAnAddressInTheHostsSlot(t *testing.T) {
+	t.Parallel()
 	m := guestMachine(nil)
 	m.Files["/etc/ws/values.yml"] = []byte(twoGuests)
 	h, err := LoadHost(m, "/etc/ws/values.yml")
@@ -226,6 +239,7 @@ func TestAGuestHoldsAnAddressInTheHostsSlot(t *testing.T) {
 }
 
 func TestAGuestOfANameAloneTakesItsDefaults(t *testing.T) {
+	t.Parallel()
 	h, err := ParseHost([]byte("WS_INCUS_GUESTS:\n  - {name: main, address: 10.100.0.10}\n  - {name: lab, address: 10.100.0.11, disk: 8GiB}\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -240,6 +254,7 @@ func TestAGuestOfANameAloneTakesItsDefaults(t *testing.T) {
 }
 
 func TestDefaultsCountInTheSharesSum(t *testing.T) {
+	t.Parallel()
 	h, err := ParseHost([]byte("WS_INCUS_GUESTS:\n  - {name: main, address: 10.100.0.10}\n  - {name: lab, address: 10.100.0.11}\n"))
 	if err != nil {
 		t.Fatal(err)

@@ -33,6 +33,7 @@ func TestCheck(t *testing.T) {
 }
 
 func TestFindings(t *testing.T) {
+	t.Parallel()
 	byPath := map[string]text{"/t/0.md": {"ws", "long help", "x"}}
 	found, err := findings([]byte(`{"/t/0.md": [{"Check": "B", "Message": "late.", "Line": 2, "Span": [1, 4]},
 		{"Check": "A", "Message": "early.", "Line": 1, "Span": [5, 6]}]}`), byPath)

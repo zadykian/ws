@@ -9,6 +9,7 @@ import (
 )
 
 func TestSyncRunsReadyFirst(t *testing.T) {
+	t.Parallel()
 	var names, waits []string
 	for _, s := range Sync(values.DefaultHost().Signoz, effecttest.NewMachine(), &effecttest.Out{}) {
 		names, waits = append(names, s.Name()), append(waits, s.WaitsOn())

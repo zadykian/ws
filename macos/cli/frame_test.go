@@ -40,6 +40,7 @@ func valuesCheckPart(t *testing.T) map[string]any {
 // no owner or group, as mise reads and writes it as the user. A template renders before the
 // packages' phase, where a unit would run.
 func TestValuesCheckFileIsTheUsersTemplate(t *testing.T) {
+	t.Parallel()
 	part := valuesCheckPart(t)
 	if part["template"] != true {
 		t.Errorf("template = %v, want true", part["template"])
@@ -55,6 +56,7 @@ func TestValuesCheckFileIsTheUsersTemplate(t *testing.T) {
 // A pass prints the command's own line, so that the next plan finds the file unchanged. A bad value
 // fails the run with the command's words, and a run with no ws fails naming install.sh.
 func TestValuesCheckRunsTheCommand(t *testing.T) {
+	t.Parallel()
 	content, _ := valuesCheckPart(t)["content"].(string)
 	command, prefixed := strings.CutPrefix(strings.TrimSpace(content), `{{ exec(command="`)
 	command, suffixed := strings.CutSuffix(command, `") }}`)
@@ -118,6 +120,7 @@ func wsBinaryUnit(t *testing.T) (command, check []string, user string) {
 // TestWsBinaryUnitKeepsTheFileWithNoCopy holds the unit to the owner and the mode of the file that
 // install.sh writes: root runs it, and nothing in it copies ws.
 func TestWsBinaryUnitKeepsTheFileWithNoCopy(t *testing.T) {
+	t.Parallel()
 	command, check, user := wsBinaryUnit(t)
 	if user != "root" {
 		t.Errorf("user = %q, want root: the owner is set by root", user)
@@ -143,6 +146,7 @@ func TestWsBinaryUnitKeepsTheFileWithNoCopy(t *testing.T) {
 // TestWsBinaryUnitFailsWithNoFile checks that the unit fails before any change, and names
 // install.sh.
 func TestWsBinaryUnitFailsWithNoFile(t *testing.T) {
+	t.Parallel()
 	command, _, _ := wsBinaryUnit(t)
 	missing := filepath.Join(t.TempDir(), "ws")
 	script := strings.ReplaceAll(command[2], "/usr/local/bin/ws", missing)

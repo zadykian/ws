@@ -38,6 +38,7 @@ func withNvidia() *effecttest.Machine {
 }
 
 func TestNvidiaOffWithoutTheGPU(t *testing.T) {
+	t.Parallel()
 	virtio, audio := effecttest.NewMachine(), effecttest.NewMachine()
 	withPCI(virtio, "0000:00:01.0", "0x030000", "0x1af4")
 	withPCI(audio, "0000:01:00.1", "0x040300", "0x10de")
@@ -63,6 +64,7 @@ func TestNvidiaOffWithoutTheGPU(t *testing.T) {
 }
 
 func TestNvidiaArchiveOffWithTheGPU(t *testing.T) {
+	t.Parallel()
 	m, out := withNvidia(), &effecttest.Out{}
 	m.Results[nvidiaCheck()] = effecttest.Result{Err: errors.New("E: Unable to locate package " + nvidiaSMI)}
 	if got, err := planned(t, hostSteps(t, m, out), "packages/nvidia-archive"); err != nil || got != nil {
@@ -75,6 +77,7 @@ func TestNvidiaArchiveOffWithTheGPU(t *testing.T) {
 }
 
 func TestNvidiaArchiveChecksEveryName(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[nvidiaCheck()] = effecttest.Result{Err: errors.New("E: Unable to locate package " + nvidiaSMI)}
 	if _, err := planned(t, hostSteps(t, m, &effecttest.Out{}), "packages/nvidia-archive"); err == nil ||
@@ -84,6 +87,7 @@ func TestNvidiaArchiveChecksEveryName(t *testing.T) {
 }
 
 func TestNvidiaInstallsTheFlavorsModules(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name     string
 		packages effecttest.Packages
@@ -115,6 +119,7 @@ func TestNvidiaInstallsTheFlavorsModules(t *testing.T) {
 }
 
 func TestNvidiaRefusesAnotherKernel(t *testing.T) {
+	t.Parallel()
 	m := withNvidia()
 	m.Packages = effecttest.Packages{"linux-image-generic-hwe-24.04": {Version: "6.8.0-90.91", Status: "ii"}}
 	if _, err := planned(t, hostSteps(t, m, &effecttest.Out{}), "packages/nvidia"); err == nil ||
@@ -124,6 +129,7 @@ func TestNvidiaRefusesAnotherKernel(t *testing.T) {
 }
 
 func TestNvidiaRebootNote(t *testing.T) {
+	t.Parallel()
 	for loaded, want := range map[string]string{"": "nvidia at none", "595.91.07\n": ""} {
 		m, out := withNvidia(), &effecttest.Out{}
 		m.Packages = effecttest.Packages{nvidiaSMI: {Version: "595.91.07-0ubuntu0.26.04.2", Status: "ii"}}
@@ -145,6 +151,7 @@ func TestNvidiaRebootNote(t *testing.T) {
 // TestNvidiaNamesOneBranch holds the three places that name the branch together: the packages'
 // template, the archive's, and the reboot's package.
 func TestNvidiaNamesOneBranch(t *testing.T) {
+	t.Parallel()
 	m := withNvidia()
 	m.Packages = effecttest.Packages{}
 	for _, f := range nvidiaFlavors {

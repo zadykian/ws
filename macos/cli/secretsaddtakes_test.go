@@ -18,6 +18,7 @@ func touchedSecrets(mac *secretstest.Mac) bool {
 // ws-a holds another secrets key, as after a rebuild or where another host named ws-a answers. The
 // question names the label, the older secrets key's fingerprint and what its host loses.
 func TestSecretsAddNamesWhatItTakesFromAnotherHost(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		stdin string
 		ok    bool
@@ -42,6 +43,7 @@ func TestSecretsAddNamesWhatItTakesFromAnotherHost(t *testing.T) {
 // A secrets key under another label, as a host whose hostname changed holds it, leaves that label on a
 // yes alone.
 func TestSecretsAddNamesTheLabelThatLosesTheSecretsKey(t *testing.T) {
+	t.Parallel()
 	files := heldBy(labRecipient)
 	files[secrets.ProfileFile("ws-b")] = strings.Replace(files[secrets.ProfileFile("ws-a")], "ws-a =", "ws-b =", 1)
 	delete(files, secrets.ProfileFile("ws-a"))
@@ -56,6 +58,7 @@ func TestSecretsAddNamesTheLabelThatLosesTheSecretsKey(t *testing.T) {
 
 // A pipe answers for nobody: with no terminal, add asks nothing and refuses.
 func TestSecretsAddAsksAtATerminalAlone(t *testing.T) {
+	t.Parallel()
 	p, mac := addFixture(nil)
 	p.Console = &clitest.Console{}
 	status, _, stderr := addWs(p, "yes\nyes\n", "lab")

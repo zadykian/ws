@@ -19,6 +19,7 @@ func homeFileAt(m *effecttest.Machine) File {
 }
 
 func TestHomeFilePlanReadsThroughTheOneOpen(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	cs, err := homeFileAt(m).Plan(context.Background())
 	if err != nil || len(cs) != 1 {
@@ -82,6 +83,7 @@ func TestHomeFileBackupCopiesNoLinkSwappedInAfterTheGuard(t *testing.T) {
 }
 
 func TestRootFileReadsAsRootAsBefore(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/srv/a"] = []byte("old\n")
 	f := File{M: m, Path: "/srv/a", Content: []byte("new\n"), Mode: 0o600}

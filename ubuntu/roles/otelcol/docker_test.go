@@ -17,6 +17,7 @@ const (
 )
 
 func TestDockerSocketProxiesTheBridgeToTheReceiver(t *testing.T) {
+	t.Parallel()
 	m, e := machine(t, "")
 	v, err := values.Parse([]byte("WS_DOCKER_BRIDGE_IP: 172.18.0.1\n"))
 	if err != nil {
@@ -46,6 +47,7 @@ func TestDockerSocketProxiesTheBridgeToTheReceiver(t *testing.T) {
 
 // A second run changes nothing, and a moved bridge address restarts the socket.
 func TestDockerSocketFollowsTheBridgeAddress(t *testing.T) {
+	t.Parallel()
 	m, e := machine(t, "")
 	units := func() []kind.Unit { return only(loaded(t, e), "service/otelcol", "service/otelcol-docker") }
 	if _, err := step.Run(t.Context(), kind.Steps(units()), e.Out, false); err != nil {

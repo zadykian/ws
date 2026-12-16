@@ -30,6 +30,7 @@ func applyUntilError(t *testing.T, l HomeLines) error {
 }
 
 func TestHomeLinesCheckRefusedLeavesTheFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/home/ws/f"], m.Modes["/home/ws/f"] = []byte("a\n"), 0o640
 	m.Owners["/home/ws/f"] = [2]int{1002, 1003}
@@ -49,6 +50,7 @@ func TestHomeLinesCheckRefusedLeavesTheFile(t *testing.T) {
 }
 
 func TestHomeLinesCheckPassedWrites(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/home/ws/f"] = []byte("a\n")
 	m.Results["checker /home/ws/f.ws-check"] = effecttest.Result{}
@@ -67,6 +69,7 @@ func TestHomeLinesCheckPassedWrites(t *testing.T) {
 }
 
 func TestHomeLinesCheckOnANewFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["checker /home/ws/f.ws-check"] = effecttest.Result{Err: errors.New("exit status 1")}
 	if err := applyUntilError(t, checkedHomeLines(m)); err == nil {

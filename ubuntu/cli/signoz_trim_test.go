@@ -33,6 +33,7 @@ func trimProcess() func(args ...string) (int, string) {
 }
 
 func TestSignozTrimCheckPassesUnderTheMark(t *testing.T) {
+	t.Parallel()
 	run := trimProcess()
 	if status, stderr := run("--check"); status != 0 || stderr != "" {
 		t.Errorf("status = %d, stderr = %q; want nothing to do under the volume's mark", status, stderr)
@@ -40,6 +41,7 @@ func TestSignozTrimCheckPassesUnderTheMark(t *testing.T) {
 }
 
 func TestSignozTrimCheckFailsWhereTheMarkBytesAreUnder(t *testing.T) {
+	t.Parallel()
 	run := trimProcess()
 	status, stderr := run("--check", "--mark-bytes", "1")
 	want := "ws ubuntu host signoz trim: signoz trim: drop 2026-10-01 from 1 tables, 0.0 GiB\n" +

@@ -15,6 +15,7 @@ var roleSpecs = map[string]string{
 }
 
 func TestUnitListsTheRolesOfItsSide(t *testing.T) {
+	t.Parallel()
 	for side, want := range map[string]string{"guest": "file/c\nfile/g\n", "host": "file/c\nfile/d\nfile/h\n"} {
 		e, sides := twoSides(t, side, roleSpecs)
 		dir := e.Getenv("WS_ROLES")

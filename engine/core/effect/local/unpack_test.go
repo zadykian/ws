@@ -39,6 +39,7 @@ func tarGz(t *testing.T, names ...string) string {
 }
 
 func TestOSMachineUnpackStripsAndMakesTheDirectory(t *testing.T) {
+	t.Parallel()
 	dir := filepath.Join(t.TempDir(), "new")
 	err := local.OSMachine{}.Unpack(context.Background(), tarGz(t, "top/a/f"), dir, 1)
 	if err != nil {
@@ -53,6 +54,7 @@ func TestOSMachineUnpackStripsAndMakesTheDirectory(t *testing.T) {
 }
 
 func TestOSMachineUnpackUnpacksAFileAndFailsOnAMissingOne(t *testing.T) {
+	t.Parallel()
 	file := tarGz(t, "top/f")
 	if err := (local.OSMachine{}).Unpack(context.Background(), file, filepath.Join(t.TempDir(), "d"), 1); err != nil {
 		t.Error(err)
@@ -63,6 +65,7 @@ func TestOSMachineUnpackUnpacksAFileAndFailsOnAMissingOne(t *testing.T) {
 }
 
 func TestOSMachineUnpackRefusesAnEntryThatLeavesTheDirectory(t *testing.T) {
+	t.Parallel()
 	base := t.TempDir()
 	err := local.OSMachine{}.Unpack(context.Background(), tarGz(t, "top/../../x"), filepath.Join(base, "d"), 1)
 	if err == nil {
@@ -74,6 +77,7 @@ func TestOSMachineUnpackRefusesAnEntryThatLeavesTheDirectory(t *testing.T) {
 }
 
 func TestOSMachineUnpackRefusesALinkThatLeavesTheDirectory(t *testing.T) {
+	t.Parallel()
 	for _, target := range []string{"/etc", "../x"} {
 		var buf bytes.Buffer
 		zw := gzip.NewWriter(&buf)

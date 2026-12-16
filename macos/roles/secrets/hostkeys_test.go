@@ -112,6 +112,7 @@ func callAt(calls []string, part string) int {
 
 // Add needs no admin rights of gh's: it lists no deploy key.
 func TestAddRunsGitGhAndFnoxInOrder(t *testing.T) {
+	t.Parallel()
 	mac := addMac(map[string]string{secrets.SharedFile: sprintf(startText, "")}, labKnown)
 	out, err := add(mac, "ws-a")
 	if err != nil {
@@ -144,6 +145,7 @@ func TestAddRunsGitGhAndFnoxInOrder(t *testing.T) {
 }
 
 func TestAddOpensNoPullRequestWhereNothingChanged(t *testing.T) {
+	t.Parallel()
 	mac := addMac(holding(hostRecipient), labKnown)
 	out, err := add(mac, "ws-a")
 	if err != nil || !strings.Contains(out, "the secrets already hold the secrets key of ws-a") {
@@ -155,6 +157,7 @@ func TestAddOpensNoPullRequestWhereNothingChanged(t *testing.T) {
 }
 
 func TestAddReplacesARebuiltHostsSecretsKey(t *testing.T) {
+	t.Parallel()
 	mac := addMac(holding(olderRecipient), labKnown)
 	if _, err := add(mac, "ws-a"); err != nil {
 		t.Fatalf("Add of a rebuilt server: %v", err)
@@ -169,6 +172,7 @@ func TestAddReplacesARebuiltHostsSecretsKey(t *testing.T) {
 }
 
 func TestDeployReplacesARebuiltHostsDeployKey(t *testing.T) {
+	t.Parallel()
 	mac := addMac(holding(hostRecipient), labKnown)
 	mac.Keys = []secrets.DeployKey{{ID: 7, Title: "ws-a", Key: olderDeploy, ReadOnly: true}}
 	if _, err := deploy(t, hostKeysOn(mac, io.Discard), mac, "ws-a"); err != nil {
@@ -184,6 +188,7 @@ func TestDeployReplacesARebuiltHostsDeployKey(t *testing.T) {
 }
 
 func TestDeployChangesNothingWhereTheKeyStands(t *testing.T) {
+	t.Parallel()
 	mac := addMac(holding(hostRecipient), labKnown)
 	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
 	if _, err := deploy(t, hostKeysOn(mac, io.Discard), mac, "ws-a"); err != nil || callAt(mac.Calls, " -X ") >= 0 {
@@ -194,6 +199,7 @@ func TestDeployChangesNothingWhereTheKeyStands(t *testing.T) {
 // The user compares a secrets key that the label lacks, before the Nano's touch; a no changes
 // nothing.
 func TestAddAsksBeforeANewSecretsKeyGoesIn(t *testing.T) {
+	t.Parallel()
 	for _, answer := range []error{nil, errNo} {
 		mac := addMac(map[string]string{secrets.SharedFile: sprintf(startText, "")}, labKnown)
 		asked, err := addAnswering(t, mac, answer)
@@ -214,6 +220,7 @@ func TestAddAsksBeforeANewSecretsKeyGoesIn(t *testing.T) {
 // lab comes back as ws-b with labKey, whose profile add made. ws-a's olderKey stays in the secrets, which known_hosts
 // lacks, and the other key is in known_hosts, so that it stays out of the list.
 func TestDeployListsTheKeysThatKnownHostsLacks(t *testing.T) {
+	t.Parallel()
 	files := holding(olderKey, "ws-c = \""+otherKey+"\"")
 	files[secrets.ProfileFile("ws-b")] = sprintf(profileText, "ws-b = \""+hostRecipient+"\"\n")
 	mac := addMac(files, "ws "+otherKey+"\n"+labKnown)

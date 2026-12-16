@@ -9,6 +9,7 @@ import (
 
 // The host runs SigNoz's steps as the guest does, over the host's values.
 func TestHostSignozPasswordWritesOnce(t *testing.T) {
+	t.Parallel()
 	p := rootProcess()
 	m := p.Machine.(*effecttest.Machine)
 	m.Dirs["/opt/signoz"] = 0o755
@@ -21,6 +22,7 @@ func TestHostSignozPasswordWritesOnce(t *testing.T) {
 }
 
 func TestHostSignozSyncCheckReadsTheHostsValues(t *testing.T) {
+	t.Parallel()
 	if status, _, stderr := runWs(signozProcess(t, 90), "", "ubuntu", "host", "signoz", "sync", "--check"); status != 0 || stderr != "" {
 		t.Errorf("status = %d, stderr = %q; want nothing to do", status, stderr)
 	}
@@ -31,6 +33,7 @@ func TestHostSignozSyncCheckReadsTheHostsValues(t *testing.T) {
 }
 
 func TestHostSignozSyncRefusesAGuestsKey(t *testing.T) {
+	t.Parallel()
 	p := signozProcess(t, 90)
 	m := p.Machine.(*effecttest.Machine)
 	m.Files[hostVars] = append(m.Files[hostVars], "WS_ZED_NOFILE: 1\n"...)

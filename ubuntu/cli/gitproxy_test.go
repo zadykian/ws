@@ -94,6 +94,7 @@ func appKeyPEM(t *testing.T) []byte {
 // serve answers on the two passed sockets with no dial. A Host off the list gets 403, as does
 // GitHub's API on git's socket. A key with no server gets 404. The journal gets a line a call.
 func TestGitProxyServeAnswersOnThePassedSocket(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[gitProxyCreds+"/ws-github-app-private-key"] = appKeyPEM(t)
 	dir := t.TempDir()
@@ -139,6 +140,7 @@ func TestGitProxyServeAnswersOnThePassedSocket(t *testing.T) {
 // The server closes a keep-alive connection once it idles, so that a guest holds no number of them
 // open, each with its goroutine and file.
 func TestGitProxyRunClosesAnIdleConnection(t *testing.T) {
+	t.Parallel()
 	l, err := net.Listen("unix", filepath.Join(t.TempDir(), "git-proxy-gh.sock"))
 	if err != nil {
 		t.Fatal(err)
@@ -175,6 +177,7 @@ func TestGitProxyRunClosesAnIdleConnection(t *testing.T) {
 }
 
 func TestGitProxyServeRefusesWhatItCannotServe(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[gitProxyCreds+"/ws-git-tokens"] = []byte("[\"https://a.example\"]\ntoken = \"made-up t\"\n")
 	none := func() ([]net.Listener, error) { return nil, nil }
@@ -200,6 +203,7 @@ func TestGitProxyServeRefusesWhatItCannotServe(t *testing.T) {
 // A credential that holds no App's key stops the git proxy, whose error names the credential and
 // holds none of its text.
 func TestGitProxyServeRefusesAKeyThatIsNone(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[gitProxyCreds+"/ws-github-app-private-key"] = []byte("made-up-token\n")
 	creds := map[string]string{"CREDENTIALS_DIRECTORY": gitProxyCreds}
@@ -212,6 +216,7 @@ func TestGitProxyServeRefusesAKeyThatIsNone(t *testing.T) {
 // The service's IPAddressDeny= lists the ranges that the git proxy's own dialer refuses, localhost
 // as 127.0.0.0/8 and ::1.
 func TestTheGitProxyDenyIsTheDialersOwn(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile(rolesDir + "/gitproxy/files/ws-git-proxy@.service")
 	if err != nil {
 		t.Fatal(err)

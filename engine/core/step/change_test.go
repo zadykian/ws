@@ -11,6 +11,7 @@ type removal struct{ change }
 func (removal) Kind() step.ChangeKind { return step.Removal }
 
 func TestKindOf(t *testing.T) {
+	t.Parallel()
 	if got := step.KindOf(removal{"remove /a"}); got != step.Removal {
 		t.Errorf("kind = %q, want the change's own", got)
 	}

@@ -19,6 +19,7 @@ func held(files map[string][]byte) []string {
 }
 
 func TestSSHRemoveWithYesDeletesBothFilesAndNothingElse(t *testing.T) {
+	t.Parallel()
 	p, m := sshProcess()
 	sshPair(t, m, "k")
 	sshPair(t, m, "other")
@@ -32,6 +33,7 @@ func TestSSHRemoveWithYesDeletesBothFilesAndNothingElse(t *testing.T) {
 }
 
 func TestSSHRemoveDeletesAPubAlone(t *testing.T) {
+	t.Parallel()
 	p, m := sshProcess()
 	m.Files[sshHome+"k.pub"] = []byte("ssh-ed25519 AAAA k\n")
 	if status, _, stderr := runWs(p, "", "ubuntu", "ssh", "remove", "--yes", "k"); status != 0 || len(m.Files) != 0 {
@@ -40,6 +42,7 @@ func TestSSHRemoveDeletesAPubAlone(t *testing.T) {
 }
 
 func TestSSHRemoveWhereNeitherFileExistsExitsOne(t *testing.T) {
+	t.Parallel()
 	p, m := sshProcess()
 	status, _, stderr := runWs(p, "", "ubuntu", "ssh", "remove", "--yes", "k")
 	if status != 1 || !strings.Contains(stderr, "no key k") || len(touched(m)) != 0 {
@@ -48,6 +51,7 @@ func TestSSHRemoveWhereNeitherFileExistsExitsOne(t *testing.T) {
 }
 
 func TestSSHRemoveWithNoTerminalAndNoYesIsAWrongCall(t *testing.T) {
+	t.Parallel()
 	p, m := sshProcess()
 	sshPair(t, m, "k")
 	status, _, stderr := runWs(p, "k\n", "ubuntu", "ssh", "remove", "k")
@@ -57,6 +61,7 @@ func TestSSHRemoveWithNoTerminalAndNoYesIsAWrongCall(t *testing.T) {
 }
 
 func TestSSHRemoveAsksForTheNameAgain(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		answer  string
 		deleted bool
@@ -76,6 +81,7 @@ func TestSSHRemoveAsksForTheNameAgain(t *testing.T) {
 }
 
 func TestSSHRemoveDeletesNothingWhereTheNameIsNoPrivateKey(t *testing.T) {
+	t.Parallel()
 	p, m := sshProcess()
 	m.Files[sshHome+"k"] = []byte("my notes\n")
 	m.Files[sshHome+"k.pub"] = []byte("ssh-ed25519 AAAA k\n")
@@ -86,6 +92,7 @@ func TestSSHRemoveDeletesNothingWhereTheNameIsNoPrivateKey(t *testing.T) {
 }
 
 func TestSSHRemoveRefusesALink(t *testing.T) {
+	t.Parallel()
 	for _, link := range []string{"/root/.ssh", "/root/.ssh/k", "/root/.ssh/k.pub"} {
 		p, m := sshProcess()
 		sshPair(t, m, "k")

@@ -34,6 +34,7 @@ func vpnDrop(t *testing.T, addrs string, floors ...string) string {
 // On a host with floors, Incus applies each drop before any allow, so the drop names the private
 // ranges less the floor.
 func TestTheACLDropsThePrivateRangesLessAFloor(t *testing.T) {
+	t.Parallel()
 	got := vpnDrop(t, privateAddrs, "10.20.0.0/16")
 	want := "10.0.0.0/12,10.16.0.0/14,10.21.0.0/16,10.22.0.0/15,10.24.0.0/13,10.32.0.0/11,10.64.0.0/10,10.128.0.0/9," +
 		"100.64.0.0/10,169.254.0.0/16,172.16.0.0/12,192.168.0.0/16,224.0.0.0/4,255.255.255.255/32,168.63.129.16/32"
@@ -45,6 +46,7 @@ func TestTheACLDropsThePrivateRangesLessAFloor(t *testing.T) {
 // A floor that is a private range whole takes the range out of the drop. The host's own address in
 // a floor stays dropped.
 func TestTheACLLeavesOutAWholeRangeAndKeepsTheHostsAddress(t *testing.T) {
+	t.Parallel()
 	got := vpnDrop(t, `[{"ifname":"eth0","addr_info":[{"local":"172.20.0.4"}]}]`, "172.16.0.0/12")
 	if strings.Contains(got, "172.16.0.0") || !strings.Contains(got, "10.0.0.0/8,100.64.0.0/10,169.254.0.0/16,192.168.0.0/16") ||
 		!strings.HasSuffix(got, ",172.20.0.4/32") {
@@ -55,6 +57,7 @@ func TestTheACLLeavesOutAWholeRangeAndKeepsTheHostsAddress(t *testing.T) {
 // The tunnel's address on ikeward0 comes and goes with the tunnel, so the drop leaves it out: a
 // second setup after the tunnel is up changes nothing.
 func TestTheACLLeavesOutTheTunnelsAddress(t *testing.T) {
+	t.Parallel()
 	down := vpnDrop(t, privateAddrs, "10.20.0.0/16")
 	up := vpnDrop(t, `[{"ifname":"eth0","addr_info":[{"local":"10.1.0.4"}]},`+
 		`{"ifname":"ikeward0","addr_info":[{"local":"10.20.5.7"}]}]`, "10.20.0.0/16")
@@ -65,6 +68,7 @@ func TestTheACLLeavesOutTheTunnelsAddress(t *testing.T) {
 
 // Every guest's NIC takes ws-egress, with both defaults at drop. A fork takes its root guest's.
 func TestEveryGuestsNICTakesTheOneEgressACL(t *testing.T) {
+	t.Parallel()
 	for _, text := range []string{"---\n", "WS_NVIDIA_GPU: true\n"} {
 		nic := nicDevice(nicKeys(resolvedWith(t, lab, text).WithHostSlot(1)))
 		if nic["security.acls"] != "ws-egress,ws-ingress" || nic["security.acls.default.egress.action"] != "drop" ||
@@ -76,6 +80,7 @@ func TestEveryGuestsNICTakesTheOneEgressACL(t *testing.T) {
 
 // The ACL says what it lets through: the VPN's floors where the host has them.
 func TestTheACLsDescriptionNamesTheFloors(t *testing.T) {
+	t.Parallel()
 	for floors, want := range map[int]string{0: aclDescription, 1: vpnACLDescription} {
 		var prefixes []netip.Prefix
 		if floors > 0 {

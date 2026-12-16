@@ -97,6 +97,7 @@ func skipBelowHooks(t *testing.T) {
 }
 
 func TestGitHookAddsTheTrailerOnce(t *testing.T) {
+	t.Parallel()
 	skipBelowHooks(t)
 	r := newGitRepo(t)
 	r.git("commit", "-q", "--allow-empty", "-m", "one")
@@ -118,6 +119,7 @@ func TestGitHookAddsTheTrailerOnce(t *testing.T) {
 }
 
 func TestGitHookAddsTheTrailerToAMerge(t *testing.T) {
+	t.Parallel()
 	skipBelowHooks(t)
 	r := newGitRepo(t)
 	r.git("commit", "-q", "--allow-empty", "-m", "base")
@@ -134,6 +136,7 @@ func TestGitHookAddsTheTrailerToAMerge(t *testing.T) {
 // The hook of the repository runs too, and after ws's. Its hooksPath is the one of ws's own
 // .githooks.
 func TestGitHookRunsBesideARepositorysOwnHooksPath(t *testing.T) {
+	t.Parallel()
 	skipBelowHooks(t)
 	r := newGitRepo(t)
 	hooks := filepath.Join(r.dir, ".githooks")
@@ -157,6 +160,7 @@ func TestGitHookRunsBesideARepositorysOwnHooksPath(t *testing.T) {
 // An empty message, once its comments and its scissors section are cut, is git's way to abort a
 // commit. The hook leaves it to git, as a trailer alone would commit.
 func TestGitHookLeavesAnEmptyMessageToAbort(t *testing.T) {
+	t.Parallel()
 	skipBelowHooks(t)
 	r := newGitRepo(t)
 	r.git("commit", "-q", "--allow-empty", "-m", "one")
@@ -190,6 +194,7 @@ func TestGitHookLeavesAnEmptyMessageToAbort(t *testing.T) {
 // git cherry-pick and git rebase run no commit-msg hook: a commit that they write keeps its
 // message. A reword of an interactive rebase does run it, as it edits the message.
 func TestGitHookDoesNotRunOnACherryPickOrARebase(t *testing.T) {
+	t.Parallel()
 	skipBelowHooks(t)
 	r := newGitRepo(t)
 	change := func(name string) {

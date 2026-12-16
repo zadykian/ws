@@ -8,6 +8,7 @@ import (
 )
 
 func TestCommandStreamsTheLinesOfTheChild(t *testing.T) {
+	t.Parallel()
 	g := &GPUs{Retry: time.Hour}
 	ctx, stop := context.WithCancel(t.Context())
 	done := make(chan struct{})
@@ -32,6 +33,7 @@ func TestCommandStreamsTheLinesOfTheChild(t *testing.T) {
 }
 
 func TestCommandWithoutTheProgramIsAStartError(t *testing.T) {
+	t.Parallel()
 	_, err := command("ws-no-such-program")(t.Context())
 	if err == nil || !strings.Contains(err.Error(), "ws-no-such-program") {
 		t.Errorf("start = %v, want an error naming the program", err)

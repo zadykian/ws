@@ -10,6 +10,7 @@ import (
 // The unit opens no unix socket, so a guest that breaks the proxy finds none of the host's, and it
 // dials no private address.
 func TestServiceOpensNoUnixSocketAndDialsNoPrivateAddress(t *testing.T) {
+	t.Parallel()
 	data, err := os.ReadFile("files/ws-registry@.service")
 	if err != nil {
 		t.Fatal(err)
@@ -28,6 +29,7 @@ func TestServiceOpensNoUnixSocketAndDialsNoPrivateAddress(t *testing.T) {
 // A mirror's unit waits for the mirrors' mount and writes below it alone. The cache's drop-in resets
 // that list to its own mount, and lets the unit dial the loopback alone.
 func TestServiceWritesItsOwnMountAlone(t *testing.T) {
+	t.Parallel()
 	read := func(name string) string {
 		data, err := fs.ReadFile(os.DirFS("files"), name)
 		if err != nil {

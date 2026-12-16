@@ -9,6 +9,7 @@ import (
 )
 
 func TestUFWOutIsARouteRule(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	// The route rule from 10.99.0.3 carries the comment ikeward, 696b6577617264 in hex.
 	m.Files[ufw.UserRules] = []byte("### tuple ### route:allow any any 0.0.0.0/0 any 10.99.0.3 in_tailscale0!out_ikeward0 comment=696b6577617264\n")
@@ -28,6 +29,7 @@ func TestUFWOutIsARouteRule(t *testing.T) {
 }
 
 func TestUFWOutRefusesPortsAndDir(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for _, extra := range []string{`proto = "udp"`, `to = "10.0.0.1"`, `to_port = "53"`, `from_port = "53"`, `dir = "in"`} {
 		stateRefused(t, e, "ufw = { comment = \"c\", rules = [{ action = \"allow\", interface = \"tailscale0\", out = \"x0\", "+extra+" }] }\n",
@@ -37,6 +39,7 @@ func TestUFWOutRefusesPortsAndDir(t *testing.T) {
 }
 
 func TestUFWOutAnyRoutesToEveryInterface(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	// The route rule from every address carries the comment guests, 677565737473 in hex.
 	m.Files[ufw.UserRules] = []byte("### tuple ### route:allow any any 0.0.0.0/0 any 0.0.0.0/0 in_br0 comment=677565737473\n")

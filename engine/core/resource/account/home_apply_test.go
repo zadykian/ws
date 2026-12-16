@@ -27,6 +27,7 @@ func planThenLink(t *testing.T, m *effecttest.Machine, parts ...resource.Resourc
 
 // Each change fails at the link before it acts: Stat is the only call that follows.
 func TestHomePartsRefuseALinkMadeAfterPlan(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/home/ws/.config/old"] = []byte("x")
 	edit := owner.File(m, ".config/old", []byte("y"), 0o644)
@@ -54,6 +55,7 @@ func TestHomePartsRefuseALinkMadeAfterPlan(t *testing.T) {
 
 // A removal under the home is root's rm, which resolves each directory on the way.
 func TestHomeAbsentRefusesALink(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/home/ws/.config/old"] = []byte("x")
 	m.Results["rm -rf -- /home/ws/.config/old"] = effecttest.Result{}

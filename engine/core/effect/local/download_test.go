@@ -19,6 +19,7 @@ import (
 )
 
 func TestDownloadRenamesOnAMatchAlone(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/f" {
 			http.NotFound(w, r)
@@ -49,6 +50,7 @@ func TestDownloadRenamesOnAMatchAlone(t *testing.T) {
 }
 
 func TestDownloadRefusesARedirectToPlainHTTP(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/f" {
 			_, _ = w.Write([]byte("body"))

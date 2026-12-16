@@ -26,6 +26,7 @@ func names(entries []wire.Entry) []string {
 }
 
 func TestListShowsOnlyTheSubtree(t *testing.T) {
+	t.Parallel()
 	for caller, want := range map[string][]string{
 		"a": {"a-1", "a-2", "a-1-1"}, "a-1": {"a-1-1"}, "b": {"b-1"}, "b-1": {}, "ghost": {},
 	} {
@@ -36,6 +37,7 @@ func TestListShowsOnlyTheSubtree(t *testing.T) {
 }
 
 func TestListStateAndFirstDirectory(t *testing.T) {
+	t.Parallel()
 	got := listFor(t, Caller{Name: "a"})
 	want := []wire.Entry{
 		{Name: "a-1", Parent: "a", Label: "first", State: "running", Dir: "/forks/a-1", Depth: 1},
@@ -48,6 +50,7 @@ func TestListStateAndFirstDirectory(t *testing.T) {
 }
 
 func TestRootListsAll(t *testing.T) {
+	t.Parallel()
 	if got := names(listFor(t, Caller{Root: true})); !slices.Equal(got, []string{"a-1", "a-2", "b-1", "a-1-1"}) {
 		t.Errorf("root lists %v, want every fork", got)
 	}
@@ -55,6 +58,7 @@ func TestRootListsAll(t *testing.T) {
 
 // A list with nothing to show is an empty list, never null.
 func TestListOfNoForksIsAnEmptyArray(t *testing.T) {
+	t.Parallel()
 	if got := listFor(t, Caller{Name: "b-1"}); got == nil || len(got) != 0 {
 		t.Errorf("list = %#v, want an empty slice", got)
 	}

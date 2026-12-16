@@ -8,6 +8,7 @@ import (
 
 // Both rewrites fail alike on a file that is no object or holds text after the object.
 func TestTheRewritesRefuseAlike(t *testing.T) {
+	t.Parallel()
 	rewrites := map[string]func(string) error{
 		"addMissing": func(in string) error {
 			_, _, err := addMissing([]byte(in), []byte(`{"permissions":{"allow":["Read"]}}`))

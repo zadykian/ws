@@ -30,6 +30,7 @@ func key(args []string) string { return "incus " + strings.Join(args, " ") }
 
 // A guest takes the host's mise, at ws's pin, before its setup, which then downloads none.
 func TestAGuestsSetupTakesTheHostsMiseFirst(t *testing.T) {
+	t.Parallel()
 	push, run := -1, -1
 	for i, s := range SetUp(effecttest.NewMachine(), values.Guest{Name: "lab"}, release, false, &effecttest.Out{}) {
 		switch s := s.(type) {
@@ -50,6 +51,7 @@ func TestAGuestsSetupTakesTheHostsMiseFirst(t *testing.T) {
 }
 
 func TestAFileThatTheGuestHoldsAlikeIsNotPushed(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/usr/local/bin/ws"] = []byte("binary")
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
@@ -62,6 +64,7 @@ func TestAFileThatTheGuestHoldsAlikeIsNotPushed(t *testing.T) {
 }
 
 func TestAFileThatDiffersOrIsMissingInTheGuestIsPushedAsRoots(t *testing.T) {
+	t.Parallel()
 	for name, res := range map[string]effecttest.Result{
 		"differs": {Out: []byte("0000  /etc/ws/values.yml\n")},
 		"missing": {Err: exit(Missing)},
@@ -86,6 +89,7 @@ func TestAFileThatDiffersOrIsMissingInTheGuestIsPushedAsRoots(t *testing.T) {
 // A push writes beside the guest's copy, then moves over it, so a command in the guest never runs
 // half a ws. A move that fails fails the push.
 func TestAPushGoesBesideThenMovesOver(t *testing.T) {
+	t.Parallel()
 	const (
 		push = "incus file push --create-dirs --uid 0 --gid 0 --mode 0755 /usr/local/bin/ws lab/usr/local/bin/ws.ws-new"
 		move = "incus exec lab -- mv -f -- /usr/local/bin/ws.ws-new /usr/local/bin/ws"
@@ -111,6 +115,7 @@ func TestAPushGoesBesideThenMovesOver(t *testing.T) {
 }
 
 func TestAGuestThatDoesNotRunHoldsNoFileAndIsNotRead(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/usr/local/bin/ws"] = []byte("binary")
 	m.Results[guestList] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Stopped"}]`)}
@@ -121,6 +126,7 @@ func TestAGuestThatDoesNotRunHoldsNoFileAndIsNotRead(t *testing.T) {
 }
 
 func TestAnOptionalFileThatTheHostLacksIsLeftAlone(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	p := Pushed{M: m, Guest: "lab", From: values.GitServersFile, To: values.GitServersFile, Mode: "0644", Optional: true}
 	if changes, err := p.Plan(t.Context()); err != nil || len(changes) != 0 {
@@ -135,6 +141,7 @@ func TestAnOptionalFileThatTheHostLacksIsLeftAlone(t *testing.T) {
 func readyKey() string { return key(inGuest("lab", ReadyScript)) }
 
 func TestAGuestInSyncPlansNoSetup(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
 	m.Results[readyKey()] = effecttest.Result{}
@@ -145,6 +152,7 @@ func TestAGuestInSyncPlansNoSetup(t *testing.T) {
 }
 
 func TestAGuestWhoseOwnPlanIsDueOrWhoseWsIsMissingGetsASetup(t *testing.T) {
+	t.Parallel()
 	for _, code := range []int{2, Missing} {
 		m := effecttest.NewMachine()
 		m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
@@ -166,6 +174,7 @@ func TestAGuestWhoseOwnPlanIsDueOrWhoseWsIsMissingGetsASetup(t *testing.T) {
 
 // A guest that took the host's tree plans and runs its setup on it in place.
 func TestAGuestSetupInPlacePassesInPlaceToItsPlanAndItsRun(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
 	m.Results[readyKey()] = effecttest.Result{}
@@ -184,6 +193,7 @@ func TestAGuestSetupInPlacePassesInPlaceToItsPlanAndItsRun(t *testing.T) {
 }
 
 func TestAGuestPlanThatFailsOtherwiseFailsTheRun(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
 	m.Results[readyKey()] = effecttest.Result{}
@@ -195,6 +205,7 @@ func TestAGuestPlanThatFailsOtherwiseFailsTheRun(t *testing.T) {
 }
 
 func TestAGuestThatCloudInitFailedInIsNotSetUp(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
 	m.Results[readyKey()] = effecttest.Result{Err: exit(1)}
@@ -209,6 +220,7 @@ func TestAGuestThatCloudInitFailedInIsNotSetUp(t *testing.T) {
 }
 
 func TestAStoppedGuestAndAForcedSetupAreDue(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Stopped"}]`)}
 	if changes, err := (Setup{M: m, Name: "lab"}).Plan(t.Context()); err != nil || len(changes) != 1 {
@@ -222,6 +234,7 @@ func TestAStoppedGuestAndAForcedSetupAreDue(t *testing.T) {
 // A guest's root writes what the operator's terminal prints, and an escape sequence of it, such as
 // OSC 52, writes the operator's clipboard.
 func TestWhatAGuestPrintsKeepsNoControlCharacter(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
 	m.Results[readyKey()] = effecttest.Result{}
@@ -240,6 +253,7 @@ func TestWhatAGuestPrintsKeepsNoControlCharacter(t *testing.T) {
 }
 
 func TestAnErrorThatCarriesAGuestsBytesKeepsNoControlCharacter(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
 	m.Results[readyKey()] = effecttest.Result{}

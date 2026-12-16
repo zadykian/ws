@@ -7,6 +7,7 @@ import (
 )
 
 func TestIgnoreUnknown(t *testing.T) {
+	t.Parallel()
 	text := "IgnoreUnknown UseKeychain, Foo # c\nHost a\n  ignoreunknown=\"bar\" foo\n"
 	if got, want := sshcfg.IgnoreUnknown(text, "UseKeychain"), "UseKeychain,Foo,bar"; got != want {
 		t.Errorf("IgnoreUnknown = %q, want %q", got, want)

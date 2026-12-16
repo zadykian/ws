@@ -17,6 +17,7 @@ import (
 // TestNoRoleSetsAFramesKey keeps each role off the keys of the server's frame, which loads before
 // the roles through the side's link.
 func TestNoRoleSetsAFramesKey(t *testing.T) {
+	t.Parallel()
 	frames := []string{treeRoot + "/mise.toml", treeRoot + "/mise.guest.toml", treeRoot + "/mise.host.toml"}
 	clitest.FrameKeys(t, frames, rolesDir+"/*/mise.*.toml")
 	clitest.FrameKeys(t, frames, rolesDir+"/*/mise.toml")
@@ -59,6 +60,7 @@ func frameCommand(t *testing.T, side, target, dir string) string {
 // the root, or from the Mac's run directory, loads no role of the server's, and would set up the
 // frame alone with exit 0. A run with no ws fails and names install.sh.
 func TestTheCheckNeedsTheSidesDirectory(t *testing.T) {
+	t.Parallel()
 	for _, side := range []string{"guest", "host"} {
 		t.Run(side, func(t *testing.T) { theCheckNeedsTheSidesDirectory(t, side) })
 	}

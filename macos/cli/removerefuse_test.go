@@ -8,6 +8,7 @@ import (
 )
 
 func TestRemoveRefusesTheLastServerAndAWrongName(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		arg, want string
 		last      bool
@@ -37,6 +38,7 @@ func TestRemoveRefusesTheLastServerAndAWrongName(t *testing.T) {
 }
 
 func TestRemoveRefusesAServerFlag(t *testing.T) {
+	t.Parallel()
 	p, _ := removeFixture()
 	status, _, stderr := runWs(p, "macos", "--server", "ws", "servers", "remove", "lab")
 	if status != 1 || !strings.Contains(stderr, "remove takes the server's name alone") {

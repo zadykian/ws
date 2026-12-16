@@ -110,6 +110,7 @@ func TestGatesBumpsEachReleaseToItsLatest(t *testing.T) {
 }
 
 func TestGatesLeavesALatestOlderThanItsPin(t *testing.T) {
+	t.Parallel()
 	root := gatesTree(t)
 	// a's latest is a patch of an older line, cut after the pin's release.
 	tags := map[string]string{"a": "v0.9.1", "b": "b-v1.0.0", "c": "v1.0.0", "d": "v1.0.0"}
@@ -136,6 +137,7 @@ func followersTree(t *testing.T, f *fakeGitHub, shared string) string {
 }
 
 func TestFollowersRefreshTheSumsOfAToolThatMoved(t *testing.T) {
+	t.Parallel()
 	for name, shared := range map[string]string{
 		"a key":   "[tools]\n\"github:example/s\" = \"1.2.0\"\n",
 		"a table": "[tools.\"github:example/s\"]\nversion = \"1.2.0\"\nbin = \"s\"\n",
@@ -162,6 +164,7 @@ func TestFollowersRefreshTheSumsOfAToolThatMoved(t *testing.T) {
 }
 
 func TestFollowersLeaveAToolThatStayed(t *testing.T) {
+	t.Parallel()
 	f := newFakeGitHub(t, nil)
 	root := followersTree(t, f, "[tools]\n\"github:example/s\" = \"1.0.0\"\n")
 	before := readFile(t, filepath.Join(root, gatePinsFile))
@@ -176,6 +179,7 @@ func TestFollowersLeaveAToolThatStayed(t *testing.T) {
 }
 
 func TestFollowersFailOnAToolTheFileLacks(t *testing.T) {
+	t.Parallel()
 	f := newFakeGitHub(t, nil)
 	root := followersTree(t, f, "[tools]\n\"github:example/t\" = \"1.2.0\"\n")
 	before := readFile(t, filepath.Join(root, gatePinsFile))
@@ -191,6 +195,7 @@ func TestFollowersFailOnAToolTheFileLacks(t *testing.T) {
 }
 
 func TestGatesFailsOnATagOffItsForm(t *testing.T) {
+	t.Parallel()
 	tr := &tree{root: gatesTree(t), gh: newFakeGitHub(t, map[string]fakeRelease{"gates/a": {tag: "release-2"}}).client()}
 	err := tr.gates(context.Background())
 	if err == nil || !strings.Contains(err.Error(), "the tag release-2 does not fit the form v{version}") {
@@ -199,6 +204,7 @@ func TestGatesFailsOnATagOffItsForm(t *testing.T) {
 }
 
 func TestGatesFailsOnAMissingFile(t *testing.T) {
+	t.Parallel()
 	root := gatesTree(t)
 	releases := gateReleases(t, map[string]string{"a": "v2.0.0"})
 	delete(releases["gates/a"].files, "a_2.0.0_darwin_arm64.tar.gz")
@@ -213,6 +219,7 @@ func TestGatesFailsOnAMissingFile(t *testing.T) {
 }
 
 func TestNewer(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		version, pin string
 		want         bool
@@ -231,6 +238,7 @@ func TestNewer(t *testing.T) {
 	}
 }
 func TestParseGatesFailsOnABrokenLine(t *testing.T) {
+	t.Parallel()
 	for _, text := range []string{
 		"a 1 v{version} linux-amd64 https://x -\n",
 		"a 1 v{version} linux-amd64 https://x -  sum\n",
@@ -242,6 +250,7 @@ func TestParseGatesFailsOnABrokenLine(t *testing.T) {
 	}
 }
 func TestTreesPinsAreFound(t *testing.T) {
+	t.Parallel()
 	_, pins, err := parseGates(readFile(t, filepath.Join(realRoot, gatePinsFile)))
 	if err != nil {
 		t.Fatal(err)

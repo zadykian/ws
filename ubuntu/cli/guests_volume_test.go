@@ -10,6 +10,7 @@ import (
 )
 
 func TestGuestsRemoveDeletesTheDockerVolumeAfterTheGuest(t *testing.T) {
+	t.Parallel()
 	m := removeMachine()
 	if _, prompt, _ := removeOld(m, "no\n"); !strings.Contains(prompt, "its disk, its Docker volume, its claude volume, its history volume and its snapshots") {
 		t.Errorf("prompt %q names no Docker volume", prompt)
@@ -25,6 +26,7 @@ func TestGuestsRemoveDeletesTheDockerVolumeAfterTheGuest(t *testing.T) {
 }
 
 func TestGuestsRemoveGoesOnWhereTheVolumeStays(t *testing.T) {
+	t.Parallel()
 	m := removeMachine()
 	m.Results["incus storage volume delete ws old-docker"] = effecttest.Result{Err: errors.New("in use")}
 	out, _, err := removeOld(m, "yes\n")

@@ -76,6 +76,7 @@ func exitOne() error {
 }
 
 func TestUpdatesUnitsChangeThroughSudoWhereTheChecksFail(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	softwareCheck, softwareRun := softwareLines()
 	m.Results[storeCheck], m.Results[softwareCheck] = effecttest.Result{Err: exitOne()}, effecttest.Result{Err: exitOne()}
@@ -99,6 +100,7 @@ func TestUpdatesUnitsChangeThroughSudoWhereTheChecksFail(t *testing.T) {
 }
 
 func TestUpdatesUnitsAskNoSudoWhereTheChecksHold(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	softwareCheck, _ := softwareLines()
 	m.Results[storeCheck], m.Results[softwareCheck] = effecttest.Result{}, effecttest.Result{}
@@ -129,6 +131,7 @@ func fake(t *testing.T, dir, name, out string, status int) {
 // TestStoreCheckReadsTheKey runs the check where defaults prints 0 for a false boolean, 1 for a
 // true one, and fails for a missing key.
 func TestStoreCheckReadsTheKey(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, out string
 		status    int
@@ -171,6 +174,7 @@ func heldKeys() []string {
 // TestSoftwareCheckReadsEachKey runs the check where the schedule is on and every key holds, and
 // where each key in turn reads otherwise or is missing.
 func TestSoftwareCheckReadsEachKey(t *testing.T) {
+	t.Parallel()
 	check, _ := softwareScripts()
 	held := heldKeys()
 	dir := t.TempDir()
@@ -197,6 +201,7 @@ func TestSoftwareCheckReadsEachKey(t *testing.T) {
 // its schedule in each wording, and where the read fails. softwareupdated deletes the plist's
 // AutomaticCheckEnabled after --schedule on, so the schedule's read alone shows it.
 func TestSoftwareCheckReadsTheSchedule(t *testing.T) {
+	t.Parallel()
 	check, _ := softwareScripts()
 	held := heldKeys()
 	for _, tc := range []struct {
@@ -223,6 +228,7 @@ func TestSoftwareCheckReadsTheSchedule(t *testing.T) {
 // TestSoftwareCommandWritesEachKey runs the command, and reads the schedule's switch first, then
 // each key's write as a boolean.
 func TestSoftwareCommandWritesEachKey(t *testing.T) {
+	t.Parallel()
 	_, run := softwareScripts()
 	dir := t.TempDir()
 	fakeDefaults(t, dir, nil)

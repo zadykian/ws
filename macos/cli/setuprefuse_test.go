@@ -10,6 +10,7 @@ import (
 )
 
 func TestSetupRefusesRoot(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	p.Euid = 0
@@ -21,6 +22,7 @@ func TestSetupRefusesRoot(t *testing.T) {
 }
 
 func TestSetupTakesNoServer(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	status, stderr := runSetup(p, rel, "--server", "ws")
@@ -31,6 +33,7 @@ func TestSetupTakesNoServer(t *testing.T) {
 }
 
 func TestSetupRefusesASystemButAMacOnArm64(t *testing.T) {
+	t.Parallel()
 	for _, got := range []string{"Linux aarch64", "Darwin x86_64"} {
 		t.Run(got, func(t *testing.T) {
 			rel := setupRelease(miseBody)
@@ -46,6 +49,7 @@ func TestSetupRefusesASystemButAMacOnArm64(t *testing.T) {
 }
 
 func TestSetupRefusesABadValueBeforeAnyWrite(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{nil, {"--plan"}} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			rel := setupRelease(miseBody)
@@ -64,6 +68,7 @@ func TestSetupRefusesABadValueBeforeAnyWrite(t *testing.T) {
 }
 
 func TestSetupRefusesAVersionThatNamesNoTag(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	p.Version = "devel"
@@ -75,6 +80,7 @@ func TestSetupRefusesAVersionThatNamesNoTag(t *testing.T) {
 }
 
 func TestSetupRefusesAMiseOfAnotherSHA256(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease("the mise that the release pins")
 	p, m := setupProcess(rel)
 	status, stderr := runSetup(p, rel)
@@ -87,6 +93,7 @@ func TestSetupRefusesAMiseOfAnotherSHA256(t *testing.T) {
 }
 
 func TestSetupGuardsTheTreeBeforeAnyWrite(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	standing(m, rel)
@@ -103,6 +110,7 @@ func TestSetupGuardsTheTreeBeforeAnyWrite(t *testing.T) {
 }
 
 func TestSetupInPlaceWantsATreeBeforeAnyWrite(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	status, stderr := runSetup(p, rel, "--in-place")

@@ -28,6 +28,7 @@ const macBase64 = "[ $# -eq 0 ] || { echo \"base64: invalid option -- $1\" >&2; 
 // A copy goes to the terminal as OSC 52, whatever the text holds, and writes nothing else. It runs
 // with GNU's base64, which wraps a long text, and with macOS's.
 func TestACopyIsOSC52ToTheTerminal(t *testing.T) {
+	t.Parallel()
 	text := "a \"b\" $c `d` \\e\nf " + strings.Repeat("long ", 30)
 	mac := t.TempDir()
 	effecttest.WriteProgram(t, filepath.Join(mac, "base64"), "#!/bin/sh\n"+macBase64)
@@ -51,6 +52,7 @@ func TestACopyIsOSC52ToTheTerminal(t *testing.T) {
 
 // A guest's link goes where a copy does.
 func TestALinkIsCopied(t *testing.T) {
+	t.Parallel()
 	link := command(t, "os.openLink", "{{link}}", "x")
 	if copied := command(t, "os.copyToClipboardCmd", "{{text}}", "x"); link != copied {
 		t.Errorf("openLink runs %q, a copy %q", link, copied)

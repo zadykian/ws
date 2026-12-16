@@ -40,6 +40,7 @@ func withKeys(m *effecttest.Machine, keys string, mode fs.FileMode) {
 }
 
 func TestGuardLoginKeyPasses(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	withAccount(m)
 	withKeys(m, "# the Mac\nssh-ed25519 AAAA u@mac\n", 0o600)
@@ -53,6 +54,7 @@ func TestGuardLoginKeyPasses(t *testing.T) {
 }
 
 func TestGuardRefusesNoLoginKey(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string]struct {
 		keys string
 		mode fs.FileMode
@@ -79,6 +81,7 @@ func TestGuardRefusesNoLoginKey(t *testing.T) {
 }
 
 func TestGuardLoginKeyCounts(t *testing.T) {
+	t.Parallel()
 	cloudInit := `no-port-forwarding,no-agent-forwarding,no-X11-forwarding,command="echo 'Please login as the user \"ubuntu\" rather than the user \"root\".';echo;sleep 10;exit 142" ssh-ed25519 AAAA`
 	for name, c := range map[string]struct{ keys, want string }{
 		"cloud-init alone":   {keys: cloudInit + "\n", want: "behind a forced command"},
@@ -109,6 +112,7 @@ func TestGuardLoginKeyCounts(t *testing.T) {
 }
 
 func TestGuardRefusesAHomeOtherThanTheAccounts(t *testing.T) {
+	t.Parallel()
 	for _, container := range []bool{false, true} {
 		e, m, _, _ := testEnv()
 		withAccount(m)
@@ -124,6 +128,7 @@ func TestGuardRefusesAHomeOtherThanTheAccounts(t *testing.T) {
 }
 
 func TestGuardRefusesNoLoginKeyInAContainer(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	withAccount(m)
 	m.Files["/.dockerenv"] = nil
@@ -133,6 +138,7 @@ func TestGuardRefusesNoLoginKeyInAContainer(t *testing.T) {
 }
 
 func TestGuardTakesExactlyOne(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for spec, want := range map[string]string{
 		"after = \"\"\n":                         "takes one of login_key with home and command",
@@ -153,6 +159,7 @@ func TestGuardTakesExactlyOne(t *testing.T) {
 const commandGuard = "[guard.a]\ncommand = [\"/usr/bin/check\", \"x\"]\n"
 
 func TestGuardCommandPassesAndSays(t *testing.T) {
+	t.Parallel()
 	e, m, _, out := testEnv()
 	m.Results["/usr/bin/check x"] = effecttest.Result{Out: []byte("first\n\nsecond\n")}
 	units := loadOne(t, e, commandGuard, nil)
@@ -168,6 +175,7 @@ func TestGuardCommandPassesAndSays(t *testing.T) {
 }
 
 func TestGuardCommandFailsWithItsOutput(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Results["/usr/bin/check x"] = effecttest.Result{Out: []byte("the port is an uplink\n"), Err: errors.New("exit status 1")}
 	err := guardPlan(t, e, commandGuard)
@@ -177,6 +185,7 @@ func TestGuardCommandFailsWithItsOutput(t *testing.T) {
 }
 
 func TestGuardCommandRunsInAContainer(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Files["/.dockerenv"] = nil
 	m.Results["/usr/bin/check x"] = effecttest.Result{Err: errors.New("exit status 1")}
@@ -198,6 +207,7 @@ func testKey(t *testing.T, seed byte) (line, fingerprint string) {
 // A guard with a fingerprint keeps one key: any other that lets a login in fails it, and one behind
 // a forced command lets none in.
 func TestGuardLetsTheKeyOfItsFingerprintAlone(t *testing.T) {
+	t.Parallel()
 	mac, macPrint := testKey(t, 1)
 	other, _ := testKey(t, 2)
 	spec := loginGuard + "fingerprint = \"" + macPrint + "\"\nhint = \"Set THE_KEY\"\n"
@@ -224,6 +234,7 @@ func TestGuardLetsTheKeyOfItsFingerprintAlone(t *testing.T) {
 // as sshd may take a type the guard does not know. The guard hashes the base64 whatever key it
 // holds, so one ed25519 key stands for every type.
 func TestGuardWithAFingerprintFailsClosed(t *testing.T) {
+	t.Parallel()
 	const another, unread = "lets a login in by a key of another fingerprint", "holds no key that the guard can read"
 	mac, macPrint := testKey(t, 1)
 	other, _ := testKey(t, 2)
@@ -255,6 +266,7 @@ func TestGuardWithAFingerprintFailsClosed(t *testing.T) {
 
 // An empty fingerprint is a value left unset, and keeps no key: the guard fails with its hint.
 func TestGuardRefusesAnEmptyFingerprint(t *testing.T) {
+	t.Parallel()
 	mac, _ := testKey(t, 1)
 	e, m, _, _ := testEnv()
 	withAccount(m)
@@ -266,6 +278,7 @@ func TestGuardRefusesAnEmptyFingerprint(t *testing.T) {
 }
 
 func TestGuardFingerprintTakesItsForm(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for spec, want := range map[string]string{
 		loginGuard + "fingerprint = \"MD5:ab\"\n": `fingerprint "MD5:ab" is not SHA256:`,

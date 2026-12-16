@@ -44,6 +44,7 @@ func instance(t *testing.T, cfg []byte) any {
 // lazygit loads a key it lacks, or a value of another kind, with no error. So the schema of the
 // version that the role pins is the only check of the config.
 func TestTheConfigMeetsLazygitsSchema(t *testing.T) {
+	t.Parallel()
 	schema := lazygitSchema(t)
 	for _, goos := range sides {
 		if err := schema.Validate(instance(t, render(t, goos))); err != nil {

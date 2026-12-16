@@ -8,6 +8,7 @@ import (
 )
 
 func TestSettingsIsTheSharedText(t *testing.T) {
+	t.Parallel()
 	got := gitcfg.Settings(gitcfg.Mac(), gitcfg.Inputs{Key: "/h/k.pub",
 		Gh: "/opt/gh", Program: "/h/sign"})
 	want := "[user]\n\tname = \"zadykian\"\n\temail = me@zadykian.dev\n" +
@@ -35,6 +36,7 @@ func TestSettingsIsTheSharedText(t *testing.T) {
 }
 
 func TestEachSideNamesItsAuthorAndCommitter(t *testing.T) {
+	t.Parallel()
 	maintainer := gitcfg.Identity{Name: "zadykian", Email: "me@zadykian.dev"}
 	bot := gitcfg.Identity{Name: "ws-author[bot]", Email: "366059182+ws-author[bot]@users.noreply.github.com"}
 	if got := gitcfg.Maintainer(); got != maintainer {
@@ -59,6 +61,7 @@ func TestEachSideNamesItsAuthorAndCommitter(t *testing.T) {
 }
 
 func TestTheReviewerGuestNamesTheReviewersBot(t *testing.T) {
+	t.Parallel()
 	maintainer := gitcfg.Identity{Name: "zadykian", Email: "me@zadykian.dev"}
 	bot := gitcfg.Identity{Name: "ws-review[bot]", Email: "367934234+ws-review[bot]@users.noreply.github.com"}
 	if got := gitcfg.ReviewBot(); got != bot {
@@ -77,12 +80,14 @@ func TestTheReviewerGuestNamesTheReviewersBot(t *testing.T) {
 }
 
 func TestSettingsHoldNoAuthorWhereTheCommitterIsIt(t *testing.T) {
+	t.Parallel()
 	if got := gitcfg.Settings(gitcfg.Mac(), gitcfg.Inputs{Key: "/h/k.pub"}); strings.Contains(got, "[author]") {
 		t.Errorf("Settings of the Mac holds an author section:\n%s", got)
 	}
 }
 
 func TestSettingsQuotesTheKeyAndNamesNoProgramWithoutOne(t *testing.T) {
+	t.Parallel()
 	got := gitcfg.Settings(gitcfg.Mac(), gitcfg.Inputs{Key: `/h/"k".pub`})
 	for _, want := range []string{`signingkey = "/h/\"k\".pub"`} {
 		if !strings.Contains(got, want) {

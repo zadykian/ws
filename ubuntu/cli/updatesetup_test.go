@@ -10,6 +10,7 @@ import (
 )
 
 func TestUpdateSetupsFollowTheMiserc(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	if args, err := UpdateSetups().Pick(m); err != nil || args != nil {
 		t.Errorf("with no miserc: args = %v, err = %v; want no setup", args, err)
@@ -27,6 +28,7 @@ func TestUpdateSetupsFollowTheMiserc(t *testing.T) {
 // A miserc of another env, or of two, is refused with its envs: the side's setup writes it again.
 // The env self-contained is one, as an earlier setup wrote it beside the side's.
 func TestUpdateSetupsRefuseAMisercOfAnotherEnv(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	for _, envs := range []string{`"macos"`, `"self-contained"`, `"host", "self-contained"`, `"guest", "self-contained"`, `"guest", "host"`} {
 		m.Files[setup.MisercPath] = []byte("env = [\"ws\"]\n[env_sets]\nws = [" + envs + "]\n")
@@ -38,6 +40,7 @@ func TestUpdateSetupsRefuseAMisercOfAnotherEnv(t *testing.T) {
 }
 
 func TestUpdateSetupsNameBothSides(t *testing.T) {
+	t.Parallel()
 	want := []string{"ws ubuntu guest setup", "ws ubuntu host setup"}
 	if got := UpdateSetups().Names; !reflect.DeepEqual(got, want) {
 		t.Errorf("names = %v, want %v", got, want)

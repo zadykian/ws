@@ -8,6 +8,7 @@ import (
 // RunningServices lists each running service's unit once, in run order, and leaves out one that
 // stops or is triggered, and one whose when is off on the machine.
 func TestRunningServicesFollowTheRunAndTheWhen(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Files["/etc/present"] = []byte("x")
 	units := loadOne(t, e, `

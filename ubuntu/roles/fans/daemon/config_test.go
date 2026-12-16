@@ -39,6 +39,7 @@ func refuses(t *testing.T, old, replacement, want string) {
 }
 
 func TestParseTakesTheGoodConfig(t *testing.T) {
+	t.Parallel()
 	c, err := Parse([]byte(good))
 	if err != nil {
 		t.Fatal(err)
@@ -49,6 +50,7 @@ func TestParseTakesTheGoodConfig(t *testing.T) {
 }
 
 func TestParseRefusesWhatIsNotAConfig(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct{ old, replacement, want string }{
 		"no JSON":               {"", "not json", "invalid"},
 		"an unknown key":        {`"interval": 1,`, `"interval": 1, "speed": 2,`, "unknown field"},

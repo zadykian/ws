@@ -79,6 +79,7 @@ func devicesHost(t *testing.T, all []Instance) (*effecttest.Machine, Part) {
 
 // A fork at depth 2 shows in its parent and in the root, each read-only, shifted, at /forks/NAME.
 func TestCreatedAddsADeviceToEachAncestor(t *testing.T) {
+	t.Parallel()
 	m, part := devicesHost(t, tree3())
 	if err := part.Created(t.Context(), Fork{Name: "a-2-1", ID: 900009, Parent: "a-2"}); err != nil {
 		t.Fatal(err)
@@ -89,6 +90,7 @@ func TestCreatedAddsADeviceToEachAncestor(t *testing.T) {
 }
 
 func TestNoSiblingAndNoChildGetsTheDevice(t *testing.T) {
+	t.Parallel()
 	all := tree3()
 	all[2].Devices = map[string]map[string]string{}
 	m, part := devicesHost(t, all)
@@ -103,6 +105,7 @@ func TestNoSiblingAndNoChildGetsTheDevice(t *testing.T) {
 // The copy takes the parent's devices, a sibling's root among them, which the fork drops before
 // its mount. The handle device fork stays.
 func TestCreatedDropsTheCopiedForkDevices(t *testing.T) {
+	t.Parallel()
 	m, part := devicesHost(t, tree3())
 	if err := part.Created(t.Context(), Fork{Name: "a-2", ID: 900007, Parent: "a"}); err != nil {
 		t.Fatal(err)
@@ -118,6 +121,7 @@ func TestCreatedDropsTheCopiedForkDevices(t *testing.T) {
 
 // A stopped ancestor takes the device in its config, by the same add as a running one.
 func TestStoppedAncestorTakesTheDeviceInItsConfig(t *testing.T) {
+	t.Parallel()
 	all := tree3()
 	all[0].Status = "Stopped"
 	m, part := devicesHost(t, all)
@@ -130,6 +134,7 @@ func TestStoppedAncestorTakesTheDeviceInItsConfig(t *testing.T) {
 }
 
 func TestRemovingTakesDevicesBeforeTheMount(t *testing.T) {
+	t.Parallel()
 	all := tree3()
 	all[0].Devices["fork-7"] = shown("a-2")
 	m, part := devicesHost(t, all)
@@ -145,6 +150,7 @@ func TestRemovingTakesDevicesBeforeTheMount(t *testing.T) {
 
 // The device shows the fork's root alone: the Docker volume is a dataset of its own.
 func TestDockerVolumeIsNotShown(t *testing.T) {
+	t.Parallel()
 	keys := deviceKeys("a-2")
 	for _, v := range keys {
 		if strings.Contains(v, handles.DockerVolume("a-2")) || strings.Contains(v, "docker") {

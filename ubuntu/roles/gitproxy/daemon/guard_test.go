@@ -14,6 +14,7 @@ import (
 // floor of Allow passes but for loopback. So is one that embeds such an IPv4 address: NAT64's, under
 // its two /96 prefixes, an IPv4-compatible one and a 6to4 one. A public one under NAT64 passes.
 func TestRefused(t *testing.T) {
+	t.Parallel()
 	floor := []netip.Prefix{netip.MustParsePrefix("10.20.0.0/16"), netip.MustParsePrefix("127.0.0.0/8")}
 	cases := []struct {
 		addr    string
@@ -87,6 +88,7 @@ func fakeDialer(addrs ...string) (*Dialer, *[]string) {
 // A name that resolves to denied addresses alone gets no dial; one that resolves to a public one
 // too is dialed there, at the address checked.
 func TestDialContext(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		address string
 		addrs   []string

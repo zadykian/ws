@@ -19,6 +19,7 @@ const (
 )
 
 func TestKeysReadsEachKindByItsPath(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[authList] = effecttest.Result{Out: []byte("7\ttab\\there\t" + edKey + " me@laptop\n\n")}
 	m.Results[signList] = effecttest.Result{Out: []byte("9\tsign\t" + edKey + "\n")}
@@ -33,6 +34,7 @@ func TestKeysReadsEachKindByItsPath(t *testing.T) {
 }
 
 func TestKeysRefusesALineItCannotRead(t *testing.T) {
+	t.Parallel()
 	for listed, want := range map[string]string{
 		"7\tonly two\n":             "authentication key of 2 fields",
 		"x\ttitle\t" + edKey + "\n": `whose id "x" is no number`,
@@ -46,6 +48,7 @@ func TestKeysRefusesALineItCannotRead(t *testing.T) {
 }
 
 func TestAddAndDeleteNameTheKindsPath(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	add := ghcli.GH + " api -X POST user/ssh_signing_keys -f title=mac ws-sign -f key=" + edKey
 	del := ghcli.GH + " api -X DELETE user/keys/12"
@@ -76,6 +79,7 @@ func (m *silent) Run(ctx context.Context, _ string, _ ...string) ([]byte, error)
 }
 
 func TestACallWithNoAnswerEndsAtItsDeadline(t *testing.T) {
+	t.Parallel()
 	m := &silent{Machine: effecttest.NewMachine()}
 	past, cancel := context.WithDeadline(t.Context(), time.Now().Add(-time.Second))
 	defer cancel()
@@ -93,6 +97,7 @@ func TestACallWithNoAnswerEndsAtItsDeadline(t *testing.T) {
 }
 
 func TestFirstTwoDropsTheComment(t *testing.T) {
+	t.Parallel()
 	if got := ghcli.FirstTwo("  " + edKey + " me@laptop\n"); got != edKey {
 		t.Errorf("FirstTwo = %q; want %q", got, edKey)
 	}

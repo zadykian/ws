@@ -9,6 +9,7 @@ import (
 )
 
 func TestParseMac(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name, text string
 		want       Mac
@@ -32,12 +33,14 @@ func TestParseMac(t *testing.T) {
 }
 
 func TestLoadMacTakesTheDefaultsWithNoFile(t *testing.T) {
+	t.Parallel()
 	if mac, err := LoadMac(effecttest.NewMachine(), MacFile); err != nil || !mac.VPN {
 		t.Errorf("LoadMac with no file = %+v, %v; want the VPN on", mac, err)
 	}
 }
 
 func TestLoadMacNamesTheFileOfARefusal(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[MacFile] = []byte("WS_VPN: off\n")
 	if _, err := LoadMac(m, MacFile); err == nil || !strings.Contains(err.Error(), MacFile+", line 1: WS_VPN=off") {
@@ -47,6 +50,7 @@ func TestLoadMacNamesTheFileOfARefusal(t *testing.T) {
 
 // values check reads the Mac's own file beside the servers'.
 func TestCheckReadsTheMacsFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[MacFile] = []byte("WS_VPN: maybe\n")
 	if err := Check(m, "/etc/ws/servers"); err == nil || !strings.Contains(err.Error(), "WS_VPN=maybe") {

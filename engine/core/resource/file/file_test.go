@@ -14,6 +14,7 @@ import (
 var applyAll = resourcetest.ApplyAll
 
 func TestFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	f := file.File{M: m, Path: "/srv/a", Content: []byte("new\n"), Mode: 0o600, UID: 5, GID: 6}
 	if got := applyAll(t, f); len(got) != 1 || !strings.HasPrefix(got[0], "create /srv/a") {
@@ -36,6 +37,7 @@ func TestFile(t *testing.T) {
 }
 
 func TestFileCreateFailsWhereAFileStandsAtPlanAndAtApply(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	f := file.File{M: m, Path: "/srv/a", Content: []byte("new\n"), Mode: 0o600, Create: true}
 	changes, err := f.Plan(t.Context())
@@ -55,6 +57,7 @@ func TestFileCreateFailsWhereAFileStandsAtPlanAndAtApply(t *testing.T) {
 }
 
 func TestFileSecretShowsNoDiff(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/k"] = []byte("old-secret")
 	f := file.File{M: m, Path: "/k", Content: []byte("new-secret"), Mode: 0o600, Secret: true}

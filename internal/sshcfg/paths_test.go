@@ -7,6 +7,7 @@ import (
 )
 
 func TestExpand(t *testing.T) {
+	t.Parallel()
 	for path, want := range map[string]string{
 		"~/.ssh/k.pub": "/Users/me/.ssh/k.pub",
 		"/etc/ws/x":    "/etc/ws/x",

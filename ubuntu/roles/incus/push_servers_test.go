@@ -10,6 +10,7 @@ import (
 // Every guest gets the host's file of git's servers before its setup, which writes git's routes
 // from it. Every guest's git proxy holds the servers' tokens.
 func TestEveryGuestGetsGitsServers(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	vpnHostFiles(m, sourcesGuests+"WS_VPN_DNS: 10.20.0.53\n"+
 		"WS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n")

@@ -12,6 +12,7 @@ import (
 // The reviewer guest's instance loads the reviewer App's key and mints by it. The drop-in moves
 // with WS_REVIEW, and a second run plans nothing.
 func TestCredentialsGiveTheReviewerItsApp(t *testing.T) {
+	t.Parallel()
 	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
 	m.Dirs[unitsDir] = 0o755
 	got := guestCredentials(t, m, u, "lab")
@@ -45,6 +46,7 @@ func TestCredentialsGiveTheReviewerItsApp(t *testing.T) {
 // The reviewer's git proxy restarts where its key changed or went since it started, and no other
 // guest's does.
 func TestCredentialsRestartTheReviewerOnItsKey(t *testing.T) {
+	t.Parallel()
 	m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{}}
 	m.Dirs[unitsDir] = 0o755
 	guestCredentials(t, m, u, "lab")

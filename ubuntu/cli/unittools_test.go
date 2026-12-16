@@ -15,6 +15,7 @@ import (
 // TestEachSideReadsThePlainToolsFile: each side's tool reads a role's plain mise.toml, which a
 // shared file links, beside the side's own file, and never the other side's.
 func TestEachSideReadsThePlainToolsFile(t *testing.T) {
+	t.Parallel()
 	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
 	roles := fstest.MapFS{
 		"r/units.toml.tmpl": file("[file.a]\npath = \"/etc/{{ tool \"go\" }}-{{ tool \"rg\" }}\"\nsource = \"a\"\n"),
@@ -38,5 +39,6 @@ func TestEachSideReadsThePlainToolsFile(t *testing.T) {
 // TestARolesPlainFileLinksSharedTools holds each role's plain mise.toml, which the host and every
 // guest load, to a link to a shared file of [tools] alone.
 func TestARolesPlainFileLinksSharedTools(t *testing.T) {
+	t.Parallel()
 	clitest.SharedTools(t, treeRoot, rolesDir+"/*/mise.toml", "internal/*/tools.toml")
 }

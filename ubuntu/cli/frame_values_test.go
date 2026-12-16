@@ -15,6 +15,7 @@ import (
 // /usr/local/bin/ws. It passes the ws's line, refuses with the ws's message, and fails with no ws,
 // naming install.sh.
 func TestTheValuesCheckRunsTheFramesWs(t *testing.T) {
+	t.Parallel()
 	for _, side := range []string{"guest", "host"} {
 		t.Run(side, func(t *testing.T) { theValuesCheckRunsTheFramesWs(t, side) })
 	}

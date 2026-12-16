@@ -16,6 +16,7 @@ import (
 // A plan, which writes no input's file, reads the input from the run's env, as the run writes it. It
 // does so in the run of the side's task alone: a shell's stale value counts nowhere else.
 func TestUnitReadTakesAnInputOfTheRun(t *testing.T) {
+	t.Parallel()
 	specs := map[string]string{
 		"r/units.toml.tmpl": "[file.a]\npath = \"/etc/a\"\ntemplate = \"a.tmpl\"\n",
 		"r/a.tmpl":          `{{ envvar "/etc/env" "IN" }}` + "\n",
@@ -53,6 +54,7 @@ func TestUnitReadTakesAnInputOfTheRun(t *testing.T) {
 
 // A side with no task reads no input, though MISE_TASK_NAME is unset and so equals its empty name.
 func TestTaskEnvReadsTheNamedTasksRunAlone(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		task string
 		env  map[string]string

@@ -39,6 +39,7 @@ const twoSlots = `#       Serial: 12345678, Slot: 5
 `
 
 func TestParseListTakesEachSlotsRecipient(t *testing.T) {
+	t.Parallel()
 	slots, err := secrets.ParseList([]byte(twoSlots))
 	want := []secrets.Slot{{Slot: 5, Recipient: recipientA}, {Slot: 2, Recipient: recipientB}}
 	if err != nil || !slices.Equal(slots, want) {
@@ -47,6 +48,7 @@ func TestParseListTakesEachSlotsRecipient(t *testing.T) {
 }
 
 func TestParseListOfNoKeyIsEmpty(t *testing.T) {
+	t.Parallel()
 	slots, err := secrets.ParseList(nil)
 	if err != nil || len(slots) != 0 {
 		t.Errorf("ParseList of nothing gives %+v, %v, want no slot", slots, err)
@@ -54,12 +56,14 @@ func TestParseListOfNoKeyIsEmpty(t *testing.T) {
 }
 
 func TestParseListRefusesARecipientUnderNoSlot(t *testing.T) {
+	t.Parallel()
 	if _, err := secrets.ParseList([]byte(recipientA + "\n")); err == nil {
 		t.Error("ParseList takes a recipient under no slot")
 	}
 }
 
 func TestStubPrintsTheSlotsIdentityFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[identityLine] = effecttest.Result{Out: []byte(stubText)}
 	stub, err := secrets.Stub(context.Background(), m, 2)
@@ -69,6 +73,7 @@ func TestStubPrintsTheSlotsIdentityFile(t *testing.T) {
 }
 
 func TestStubRefusesOutputWithoutAStub(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[identityLine] = effecttest.Result{Out: []byte("#    Recipient: " + recipientB + "\n")}
 	if _, err := secrets.Stub(context.Background(), m, 2); err == nil ||
@@ -95,6 +100,7 @@ func listing(out string) *effecttest.Machine {
 }
 
 func TestNanoTakesTheSlotOfFnoxsRecipient(t *testing.T) {
+	t.Parallel()
 	m := listing(twoSlots)
 	s, err := secrets.NanoIdentity(context.Background(), m, &strings.Builder{}, recipientA)
 	if err != nil || s != (secrets.Slot{Slot: 5, Recipient: recipientA}) {
@@ -103,6 +109,7 @@ func TestNanoTakesTheSlotOfFnoxsRecipient(t *testing.T) {
 }
 
 func TestNanoRefusesAKeyWithoutFnoxsRecipient(t *testing.T) {
+	t.Parallel()
 	for _, list := range []string{twoSlots, emptyKey} {
 		m := listing(list)
 		_, err := secrets.NanoIdentity(context.Background(), m, &strings.Builder{}, "age1yubikey1qc")
@@ -116,6 +123,7 @@ func TestNanoRefusesAKeyWithoutFnoxsRecipient(t *testing.T) {
 }
 
 func TestNanoTakesTheFirstSlotWhereFnoxNamesNone(t *testing.T) {
+	t.Parallel()
 	m := listing(twoSlots)
 	var out strings.Builder
 	s, err := secrets.NanoIdentity(context.Background(), m, &out, "")
@@ -128,6 +136,7 @@ func TestNanoTakesTheFirstSlotWhereFnoxNamesNone(t *testing.T) {
 }
 
 func TestNanoGeneratesWhereTheKeyHoldsNone(t *testing.T) {
+	t.Parallel()
 	m := listing(emptyKey)
 	m.Results[generateLine] = effecttest.Result{}
 	m.After = map[string]map[string]effecttest.Result{generateLine: {listLine: {Out: []byte(twoSlots)}}}
@@ -142,6 +151,7 @@ func TestNanoGeneratesWhereTheKeyHoldsNone(t *testing.T) {
 }
 
 func TestNanoStopsWhereGenerateLeavesNone(t *testing.T) {
+	t.Parallel()
 	m := listing(emptyKey)
 	m.Results[generateLine] = effecttest.Result{}
 	if _, err := secrets.NanoIdentity(context.Background(), m, &strings.Builder{}, ""); err == nil {
@@ -155,6 +165,7 @@ func TestNanoStopsWhereGenerateLeavesNone(t *testing.T) {
 }
 
 func TestNanoFindsNoYubiKeyWhereNoneIsPluggedIn(t *testing.T) {
+	t.Parallel()
 	for _, want := range []string{"", recipientA} {
 		m := listing("")
 		m.Results[generateLine] = effecttest.Result{}

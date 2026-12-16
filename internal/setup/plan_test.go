@@ -11,6 +11,7 @@ import (
 )
 
 func TestPlanStepsSaysEachChangeAndWritesNothing(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	var out effecttest.Out
 	steps := []resource.Resource{file.Dir{M: m, Path: "/etc/mise", Mode: 0o755}, file.Dir{M: m, Path: "/opt", Mode: 0o755}}

@@ -27,6 +27,7 @@ func getting(t *testing.T, r effecttest.Result) (*effecttest.Machine, *secrets.C
 }
 
 func TestFnoxGetReadsTheValueOnTheTerminal(t *testing.T) {
+	t.Parallel()
 	m, c := getting(t, effecttest.Result{Out: []byte(value + "\n")})
 	got, err := c.FnoxGet(context.Background(), "WS_VPN_PASSWORD")
 	if err != nil || string(got) != value {
@@ -42,6 +43,7 @@ func TestFnoxGetReadsTheValueOnTheTerminal(t *testing.T) {
 
 // fnox.toml declares each input empty, so a server without its own value reads "".
 func TestFnoxGetRefusesAnEmptyValue(t *testing.T) {
+	t.Parallel()
 	_, c := getting(t, effecttest.Result{Out: []byte("\n")})
 	got, err := c.FnoxGet(context.Background(), "WS_VPN_PASSWORD")
 	if err == nil || got != nil || !strings.Contains(err.Error(), "fnox set WS_VPN_PASSWORD --provider age") {
@@ -50,6 +52,7 @@ func TestFnoxGetRefusesAnEmptyValue(t *testing.T) {
 }
 
 func TestFnoxGetKeepsTheValueOutOfItsError(t *testing.T) {
+	t.Parallel()
 	_, c := getting(t, effecttest.Result{Out: []byte(value + "\n"), Err: errors.New("exit status 1")})
 	got, err := c.FnoxGet(context.Background(), "WS_VPN_PASSWORD")
 	if err == nil || got != nil || strings.Contains(err.Error(), value) || !strings.Contains(err.Error(), "touch") {
@@ -59,6 +62,7 @@ func TestFnoxGetKeepsTheValueOutOfItsError(t *testing.T) {
 
 // A name that is not of its form could reach fnox as a flag.
 func TestFnoxGetRefusesANameOfAnotherForm(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"--all", "-P", ""} {
 		m, c := getting(t, effecttest.Result{})
 		calls := len(m.Calls)

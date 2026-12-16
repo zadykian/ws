@@ -30,6 +30,7 @@ func withRoles(names []string, files map[string]string) *effecttest.Machine {
 }
 
 func TestInputsTakeEachEnvOnce(t *testing.T) {
+	t.Parallel()
 	m := withRoles([]string{"devtools", "ikeward", "shell"}, map[string]string{
 		"devtools": "[bootstrap.secrets]\n# The App's key.\nWS_GITHUB_APP_PRIVATE_KEY = { env = \"WS_GITHUB_APP_PRIVATE_KEY\", allow_empty = true }\n\n" +
 			"[bootstrap.files.\"/etc/ws/app-key\"]\ntemplate = true\ncontent = '{{ secret(name=\"WS_GITHUB_APP_PRIVATE_KEY\") }}'\n",
@@ -50,6 +51,7 @@ func TestInputsTakeEachEnvOnce(t *testing.T) {
 }
 
 func TestInputsRefuseABadName(t *testing.T) {
+	t.Parallel()
 	m := withRoles([]string{"shell"}, map[string]string{
 		"shell": "[bootstrap.secrets]\nendpoint = { env = \"otel-endpoint\" }\n",
 	})
@@ -61,6 +63,7 @@ func TestInputsRefuseABadName(t *testing.T) {
 }
 
 func TestInputsRefuseAnInputWithoutEnv(t *testing.T) {
+	t.Parallel()
 	for _, text := range []string{
 		"[bootstrap.secrets]\nTOKEN = { allow_empty = true }\n",
 		"[bootstrap.secrets]\nTOKEN = 1\n",
@@ -75,6 +78,7 @@ func TestInputsRefuseAnInputWithoutEnv(t *testing.T) {
 }
 
 func TestInputsSkipARoleWithoutTheFile(t *testing.T) {
+	t.Parallel()
 	m := withRoles([]string{"docker", "git"}, map[string]string{
 		"git": "[bootstrap.secrets]\nWS_GIT_TOKENS = { env = \"WS_GIT_TOKENS\", allow_empty = true }\n",
 	})
@@ -94,6 +98,7 @@ func TestInputsSkipARoleWithoutTheFile(t *testing.T) {
 // TestTheTreesInputsParse reads the inputs that this checkout's server roles declare, as the Mac
 // reads them from /opt/ws. A tree that declares none passes.
 func TestTheTreesInputsParse(t *testing.T) {
+	t.Parallel()
 	tree := os.DirFS("../../../ubuntu/roles")
 	files, err := fs.Glob(tree, "*/"+secrets.InputsFile)
 	if err != nil {

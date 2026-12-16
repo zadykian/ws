@@ -15,6 +15,7 @@ func statusOf(m *effecttest.Machine, tries int) Status {
 
 // A run without the secrets installs no VPN, so a wait for one would only fail it later.
 func TestStatusWaitsForNoneWithoutTheSecrets(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[binary+" status"] = effecttest.Result{Err: errors.New("down")}
 	s := statusOf(m, 1)
@@ -25,6 +26,7 @@ func TestStatusWaitsForNoneWithoutTheSecrets(t *testing.T) {
 }
 
 func TestStatusPlansNothingWhereTheVPNIsUp(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[binary+" status"] = effecttest.Result{}
 	if changes, err := statusOf(m, 3).Plan(t.Context()); err != nil || len(changes) != 0 {
@@ -33,6 +35,7 @@ func TestStatusPlansNothingWhereTheVPNIsUp(t *testing.T) {
 }
 
 func TestStatusWaitsAndFailsAfterItsTries(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[binary+" status"] = effecttest.Result{Err: errors.New("down")}
 	changes, err := statusOf(m, 3).Plan(t.Context())

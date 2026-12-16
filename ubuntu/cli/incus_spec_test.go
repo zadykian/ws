@@ -23,6 +23,7 @@ func incusUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 }
 
 func TestIncusPoolRunsWhereItsCheckFails(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[incusPoolCommand+" --check"] = effecttest.Result{Err: errors.New("to do: create the storage pool ws")}
 	m.Results[incusPoolCommand] = effecttest.Result{}
@@ -36,6 +37,7 @@ func TestIncusPoolRunsWhereItsCheckFails(t *testing.T) {
 }
 
 func TestIncusPoolIsInSyncWhereItsCheckPasses(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[incusPoolCommand+" --check"] = effecttest.Result{}
 	if got := applyUnit(t, incusUnits(t, m), "state/incus-pool"); got != nil {
@@ -44,6 +46,7 @@ func TestIncusPoolIsInSyncWhereItsCheckPasses(t *testing.T) {
 }
 
 func TestIncusUnitsRunTheObjectsThenTheSetThenTheGuests(t *testing.T) {
+	t.Parallel()
 	units := incusUnits(t, effecttest.NewMachine())
 	var order []string
 	for _, u := range units {
@@ -58,6 +61,7 @@ func TestIncusUnitsRunTheObjectsThenTheSetThenTheGuests(t *testing.T) {
 }
 
 func TestEachIncusUnitRunsItsOwnCommand(t *testing.T) {
+	t.Parallel()
 	for _, object := range []string{"acl", "ingress", "lvm", "ashift", "bridge", "profile", "image", "owned", "guests"} {
 		command := asRoot + selfPath + " ubuntu host incus " + object
 		m := effecttest.NewMachine()
@@ -79,6 +83,7 @@ func runIncus(m *effecttest.Machine, args ...string) error {
 }
 
 func TestIncusCommandsCheckAndMakeTheirObject(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		object, list string
 		creates      []string
@@ -107,6 +112,7 @@ func TestIncusCommandsCheckAndMakeTheirObject(t *testing.T) {
 }
 
 func TestIncusImageChecksTheAliasOfItsMetadata(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results["incus image list --format json"] = effecttest.Result{Out: []byte("[]")}
@@ -126,6 +132,7 @@ func TestIncusImageChecksTheAliasOfItsMetadata(t *testing.T) {
 // The host's floors reach ws-egress: with the VPN on its drop leaves them out, and with it off it
 // drops 10.0.0.0/8 whole.
 func TestIncusACLLeavesTheHostsFloorsOutOfItsDrop(t *testing.T) {
+	t.Parallel()
 	const floors = "WS_SLOT: 9\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
 	for yml, whole := range map[string]bool{floors + vpnResolver: false, vpnOff + floors + vpnResolver: true} {
 		m := effecttest.NewMachine()
@@ -146,6 +153,7 @@ func TestIncusACLLeavesTheHostsFloorsOutOfItsDrop(t *testing.T) {
 }
 
 func TestIncusIngressAllowsTheTailnetToEachGuest(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 2, memory: 4GiB, disk: 20GiB, docker: 100GiB}\n")
 	m.Results["incus network acl list --format json"] = effecttest.Result{Out: []byte("[]")}
@@ -161,6 +169,7 @@ func TestIncusIngressAllowsTheTailnetToEachGuest(t *testing.T) {
 // A guest's own file that does not read fails neither the ACL nor the plan: the ACL holds the
 // host's list alone.
 func TestIncusIngressReadsNoGuestFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 2, memory: 4GiB, disk: 20GiB, docker: 100GiB}\n")
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_NO_SUCH_KEY: 1\n")

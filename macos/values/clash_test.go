@@ -16,6 +16,7 @@ func sibling(keys string) []Sibling {
 }
 
 func TestClashesRefuseWhatTwoServersCannotShare(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct{ own, theirs, want string }{
 		"same slot":            {Text("WS_SLOT", "1"), Text("WS_SLOT", "1"), "WS_SLOT=1 is server lab's too: give each server its own"},
 		"no line is 0":         {Text("WS_TARGET", "lan"), Text("WS_SLOT", "0"), "WS_SLOT=0 is server lab's too: give each server its own"},
@@ -32,6 +33,7 @@ func TestClashesRefuseWhatTwoServersCannotShare(t *testing.T) {
 }
 
 func TestClashesAllowTheServersOfEachTargetAndOfTwoServersOfOne(t *testing.T) {
+	t.Parallel()
 	lan := Text("WS_TARGET", "lan")
 	cloud := Text(
 		"WS_SLOT", "1",
@@ -57,6 +59,7 @@ func TestClashesAllowTheServersOfEachTargetAndOfTwoServersOfOne(t *testing.T) {
 }
 
 func TestClashesIgnoreAServerWithNoKeys(t *testing.T) {
+	t.Parallel()
 	if got := clashes(parse(t, Text("WS_SLOT", "1")), sibling("")); len(got) != 0 {
 		t.Errorf("clashes = %+v, want none", got)
 	}
@@ -72,6 +75,7 @@ func parse(t *testing.T, keys string) Conf {
 }
 
 func TestClashesAllowTwoCloudHostsBehindOneRemoteAtTwoPorts(t *testing.T) {
+	t.Parallel()
 	a := Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22022", "WS_SLOT", "1")
 	b := Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22023")
 	if got := clashes(parse(t, a), sibling(b)); len(got) != 0 {

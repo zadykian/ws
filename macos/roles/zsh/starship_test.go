@@ -17,6 +17,7 @@ import (
 func starshipCopy() (check, cp string) { return toolCopy("starship", misesStarship) }
 
 func TestZshCopiesStarshipRootOwned(t *testing.T) {
+	t.Parallel()
 	check, cp := starshipCopy()
 	m := effecttest.NewMachine()
 	m.Results[check] = effecttest.Result{Err: exec.Command("sh", "-c", "exit 1").Run()}
@@ -45,6 +46,7 @@ func TestZshCopiesStarshipRootOwned(t *testing.T) {
 // oh-my-zsh's theme would set the prompt over starship's, so the zshrc empties it. starship starts
 // after oh-my-zsh, from the config that the unit writes. ws's hook stays first of the precmd hooks.
 func TestZshrcStartsStarshipAfterOhMyZsh(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile("files/zshrc")
 	if err != nil {
 		t.Fatal(err)

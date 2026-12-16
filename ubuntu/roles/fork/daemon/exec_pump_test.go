@@ -12,6 +12,7 @@ import (
 // A command that reads none of its input still takes the client's new size, and ends once its
 // client closes. So a client gone leaves no command running on.
 func TestExecReadsTheClientWhileTheCommandReadsNoInput(t *testing.T) {
+	t.Parallel()
 	sized, ended := make(chan [2]uint16, 1), make(chan struct{})
 	h, s := execHost(t, 8, func(ctx context.Context, _ []string, spec effect.StreamSpec) (int, error) {
 		defer close(ended)

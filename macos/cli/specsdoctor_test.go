@@ -52,6 +52,7 @@ func macDoctorChecks(t *testing.T) map[string]doctorCheck {
 // Each check sets its keys, as mise prints the hint alone of a fail, and ends a check at 10 s where
 // it sets none. run, description and hint are templates of mise's, so none holds a tag.
 func TestMacDoctorChecksHoldTheirKeys(t *testing.T) {
+	t.Parallel()
 	checks := macDoctorChecks(t)
 	if got, want := slices.Sorted(maps.Keys(checks)), []string{"agent", "servers", "tailnet", "values"}; !slices.Equal(got, want) {
 		t.Errorf("the Mac's checks are %q, want %q", got, want)
@@ -71,6 +72,7 @@ func TestMacDoctorChecksHoldTheirKeys(t *testing.T) {
 // The check agent passes where seward's agent lists both keys of the .pub files, and fails where it
 // lists one, the same one twice, or none.
 func TestMacDoctorAgentCheckWantsBothKeys(t *testing.T) {
+	t.Parallel()
 	run := macDoctorChecks(t)["agent"].Run
 	auth, sign := "ssh-ed25519 AAAAauth ws-auth", "ssh-ed25519 AAAAsign ws-sign"
 	for _, c := range []struct {

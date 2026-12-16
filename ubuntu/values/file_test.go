@@ -50,6 +50,7 @@ func fileOf(t *testing.T, in string) (Values, string) {
 }
 
 func TestYAMLReadsBackAsTheValues(t *testing.T) {
+	t.Parallel()
 	for _, in := range []string{"", "WS_BASE_TIMEZONE: Asia/Tbilisi\n", "WS_BASE_SWAPPINESS: 20\n", "WS_BASE_SWAP_SIZE_MIB: 64\n"} {
 		want, text := fileOf(t, in)
 		got, err := Parse([]byte(text))
@@ -65,6 +66,7 @@ func TestYAMLReadsBackAsTheValues(t *testing.T) {
 // TestYAMLNamesEveryKey takes the keys from yaml's own walk of Values, so that a role's new key
 // shows. A pointer is set, as yaml leaves out an unset one that omitempty marks.
 func TestYAMLNamesEveryKey(t *testing.T) {
+	t.Parallel()
 	_, text := fileOf(t, "")
 	v := Default()
 	size := 1
@@ -86,6 +88,7 @@ func TestYAMLNamesEveryKey(t *testing.T) {
 // TestSetFindsEachLineOfYAML holds the file in the form that values set edits: each key that a line
 // holds on one line of its own, as Set writes it.
 func TestSetFindsEachLineOfYAML(t *testing.T) {
+	t.Parallel()
 	v, text := fileOf(t, "")
 	for _, k := range Keys() {
 		if value := v.Text(k); value != "" {

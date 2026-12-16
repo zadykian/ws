@@ -51,6 +51,7 @@ func run(t *testing.T, units []kind.Unit) {
 
 // The seed lists each server, as the zed step's seed did.
 func TestZedSeedRenders(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	units, _ := macUnits(t, m, "lab", "ws")
 	run(t, units)
@@ -79,6 +80,7 @@ func TestZedSeedRenders(t *testing.T) {
 
 // A keymap.json of the user's own is left with one warning, and ws's comes back once it goes.
 func TestZedKeepsTheUsersKeymap(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[dir+"/keymap.json"] = []byte("[]\n")
 	units, out := macUnits(t, m)

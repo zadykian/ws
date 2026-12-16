@@ -61,6 +61,7 @@ func pinnedTools(t *testing.T, name string) map[string]string {
 // files pin nothing, mise writes no lock and leaves an old one as it stands, so none may be there.
 // Each role's own test checks its tools' sums.
 func TestSideLocksHoldEachPinnedTool(t *testing.T) {
+	t.Parallel()
 	for side, locks := range sideLocks {
 		for name, path := range locks {
 			pins := pinnedTools(t, name)
@@ -105,6 +106,7 @@ var toolEntry = regexp.MustCompile(`(?ms)^\[\[tools\."([^"]+)"\]\]\n.*?(?:\n\n|\
 // files pin has one entry in both. No mise lock runs for the host here, and one on a real host
 // gives the same.
 func TestHostLockMatchesTheGuests(t *testing.T) {
+	t.Parallel()
 	read := func(path string) []byte {
 		text, err := os.ReadFile(path) //nolint:gosec // a lock of the tree
 		if err != nil && !errors.Is(err, fs.ErrNotExist) {

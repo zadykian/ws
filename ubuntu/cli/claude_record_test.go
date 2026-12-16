@@ -12,6 +12,7 @@ import (
 // A hook that fails or finds a bad input must not break claude's session, and its stdout goes to
 // the model: record prints on stderr alone and exits 0.
 func TestClaudeRecordExitsZeroOnAFault(t *testing.T) {
+	t.Parallel()
 	p, m := valuesProcess("---\n")
 	m.Files[handles.ForkMark] = []byte("ci-3\n")
 	status, stdout, stderr := runWs(p, "not json", "ubuntu", "guest", "claude", "record")

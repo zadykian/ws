@@ -87,6 +87,7 @@ func TestSecretsInitRemovesTheCloneOnASignal(t *testing.T) {
 }
 
 func TestSecretsInitRefusesRoot(t *testing.T) {
+	t.Parallel()
 	p := fakeProcess()
 	p.Euid = 0
 	status, _, stderr := runWs(p, "macos", "secrets", "init")
@@ -99,6 +100,7 @@ func TestSecretsInitRefusesRoot(t *testing.T) {
 }
 
 func TestSecretsInitTakesNoServer(t *testing.T) {
+	t.Parallel()
 	status, _, stderr := runWs(fakeProcess(), "macos", "secrets", "init", "--server", "ws")
 	if status != 1 || !strings.Contains(stderr, "init takes no --server") {
 		t.Errorf("init --server ws: status = %d, stderr = %q", status, stderr)
@@ -106,6 +108,7 @@ func TestSecretsInitTakesNoServer(t *testing.T) {
 }
 
 func TestSecretsInitTakesNoArgument(t *testing.T) {
+	t.Parallel()
 	status, _, stderr := runWs(fakeProcess(), "macos", "secrets", "init", "ws")
 	if status != 2 || !strings.Contains(stderr, `unknown command "ws"`) {
 		t.Errorf("init ws: status = %d, stderr = %q", status, stderr)

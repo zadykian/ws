@@ -29,6 +29,7 @@ func sourcesMachine(in string) (*effecttest.Machine, *effecttest.Units) {
 }
 
 func TestSourcesTableDropsWhatAGuestMayNotClaim(t *testing.T) {
+	t.Parallel()
 	m, _ := sourcesMachine("chain\n")
 	applyUnit(t, incusUnits(t, m), "service/incus-sources")
 	table := string(m.Files[sourcesFile])
@@ -62,6 +63,7 @@ func TestSourcesTableDropsWhatAGuestMayNotClaim(t *testing.T) {
 // A VLAN tag, or any ether type that no rule reads, would hide a source from the rules, which the
 // host would strip and take.
 func TestSourcesTableDropsOtherEtherTypesBeforeAnyAccept(t *testing.T) {
+	t.Parallel()
 	m, _ := sourcesMachine("chain\n")
 	applyUnit(t, incusUnits(t, m), "service/incus-sources")
 	table := string(m.Files[sourcesFile])
@@ -72,6 +74,7 @@ func TestSourcesTableDropsOtherEtherTypesBeforeAnyAccept(t *testing.T) {
 }
 
 func TestSourcesServiceIsRequiredByIncus(t *testing.T) {
+	t.Parallel()
 	m, _ := sourcesMachine("chain\n")
 	applyUnit(t, incusUnits(t, m), "service/incus-sources")
 	unit := string(m.Files["/etc/systemd/system/incus-sources.service"])
@@ -81,6 +84,7 @@ func TestSourcesServiceIsRequiredByIncus(t *testing.T) {
 }
 
 func TestSourcesTableNamesTheRangesOfTheValues(t *testing.T) {
+	t.Parallel()
 	m, _ := sourcesMachine("chain\n")
 	units, _ := cableUnits(t, m, "---\nWS_INCUS_BRIDGE_ADDRESS: 10.100.8.1/22\n")
 	applyUnit(t, units, "service/incus-sources")
@@ -90,6 +94,7 @@ func TestSourcesTableNamesTheRangesOfTheValues(t *testing.T) {
 }
 
 func TestSourcesTableIsCheckedByNftBeforeItGoesLive(t *testing.T) {
+	t.Parallel()
 	m, _ := sourcesMachine("chain\n")
 	applyUnit(t, incusUnits(t, m), "service/incus-sources")
 	if !slices.Contains(m.Calls, "root /usr/sbin/nft -c -f "+sourcesFile+".ws-check") {
@@ -98,6 +103,7 @@ func TestSourcesTableIsCheckedByNftBeforeItGoesLive(t *testing.T) {
 }
 
 func TestSourcesServiceReloadsWhereTheTableInForceDiffers(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		in      string
 		reloads bool

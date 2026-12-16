@@ -65,6 +65,7 @@ func tags(t reflect.Type) []string {
 }
 
 func TestEveryFieldOfAPartIsListed(t *testing.T) {
+	t.Parallel()
 	for _, tag := range tags(reflect.TypeFor[filePart]()) {
 		if _, ok := partFields[tag]; !ok {
 			t.Errorf("field %q is not in partFields: say whether a line and a service's file take it", tag)
@@ -73,6 +74,7 @@ func TestEveryFieldOfAPartIsListed(t *testing.T) {
 }
 
 func TestEachModeRefusesEveryFieldOutsideItsList(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for _, mode := range partModes {
 		for _, tag := range tags(reflect.TypeFor[filePart]()) {
@@ -97,6 +99,7 @@ func TestEachModeRefusesEveryFieldOutsideItsList(t *testing.T) {
 }
 
 func TestServiceCheckRefusesALineAndALink(t *testing.T) {
+	t.Parallel()
 	for _, tag := range tags(reflect.TypeFor[filePart]()) {
 		var part filePart
 		if err := toml.Unmarshal([]byte(partFields[tag].toml), &part); err != nil {
@@ -110,6 +113,7 @@ func TestServiceCheckRefusesALineAndALink(t *testing.T) {
 }
 
 func TestServiceFileRefusesALineAndALink(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	const base = "[service.a]\nunit = \"a.service\"\n[[service.a.file]]\npath = \"/root/.a\"\nowner = \"root\"\n"
 	for _, tag := range []string{"line", "link"} {
@@ -121,6 +125,7 @@ func TestServiceFileRefusesALineAndALink(t *testing.T) {
 }
 
 func TestSeedStaysAllowedBesideAService(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	const file = "path = \"/etc/a.json\"\nsource = \"f\"\nseed = true\n"
 	for name, spec := range map[string]string{

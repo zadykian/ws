@@ -20,6 +20,7 @@ func ran(m *effecttest.Machine, line string) bool {
 // A guest's secrets are its host's: its setup takes no --secrets, and a clone left on it runs no
 // task.
 func TestGuestSetupRefusesSecretsAsAnUnknownFlag(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	status, stderr := runSetup(p, rel, "--secrets")
@@ -30,6 +31,7 @@ func TestGuestSetupRefusesSecretsAsAnUnknownFlag(t *testing.T) {
 }
 
 func TestGuestSetupRunsTheBootstrapWhereAClonesStands(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	m.Dirs[cloneDir] = 0o700
@@ -42,6 +44,7 @@ func TestGuestSetupRunsTheBootstrapWhereAClonesStands(t *testing.T) {
 }
 
 func TestHostSetupSecretsRunsTheTaskInPlaceOfTheBootstrapAfterTheSteps(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := hostProcess(rel)
 	if status, _, stderr := runHostSetup(p, rel, "--secrets"); status != 0 {
@@ -56,6 +59,7 @@ func TestHostSetupSecretsRunsTheTaskInPlaceOfTheBootstrapAfterTheSteps(t *testin
 }
 
 func TestHostSetupSecretsStopsWhereTheTaskFails(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := hostProcess(rel)
 	m.Results[hostTaskLine] = effecttest.Result{Err: errors.New("secrets: no secrets key")}
@@ -66,6 +70,7 @@ func TestHostSetupSecretsStopsWhereTheTaskFails(t *testing.T) {
 }
 
 func TestHostSetupPlanSecretsPlansThroughTheTask(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		args   []string
 		clone  bool
@@ -98,6 +103,7 @@ func TestHostSetupPlanSecretsPlansThroughTheTask(t *testing.T) {
 }
 
 func TestHostSetupPlanLeavesTheTaskOutWhereAStepIsDue(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := hostProcess(rel)
 	standing(m, rel)
@@ -122,6 +128,7 @@ func lackingInputs(rel setup.MiseRelease) (enginecli.Env, *effecttest.Machine) {
 }
 
 func TestSetupSecretsRunsThePlainBootstrapFirstWhereTheTaskLacksItsInputs(t *testing.T) {
+	t.Parallel()
 	for _, missing := range taskInputs {
 		rel := setupRelease(miseBody)
 		p, m := hostProcess(rel)
@@ -137,6 +144,7 @@ func TestSetupSecretsRunsThePlainBootstrapFirstWhereTheTaskLacksItsInputs(t *tes
 }
 
 func TestSetupSecretsStopsWhereThePlainBootstrapFails(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := lackingInputs(rel)
 	m.Results[hostBootstrapLine] = effecttest.Result{Err: miseExit(1)}
@@ -146,6 +154,7 @@ func TestSetupSecretsStopsWhereThePlainBootstrapFails(t *testing.T) {
 }
 
 func TestSetupSecretsGoesStraightToTheTaskWhereItsInputsStand(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := hostProcess(rel)
 	if status, _, stderr := runHostSetup(p, rel, "--secrets"); status != 0 || ran(m, hostBootstrapLine) || !ran(m, hostTaskLine) {
@@ -154,6 +163,7 @@ func TestSetupSecretsGoesStraightToTheTaskWhereItsInputsStand(t *testing.T) {
 }
 
 func TestSetupSecretsPlansThePlainBootstrapAloneWhereInputsAreMissing(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := lackingInputs(rel)
 	standing(m, rel)

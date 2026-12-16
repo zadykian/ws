@@ -6,6 +6,7 @@ import (
 )
 
 func TestFindings(t *testing.T) {
+	t.Parallel()
 	m := newMirror()
 	m.file = "a.go"
 	m.add("first", origin{4, 3})

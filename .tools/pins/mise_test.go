@@ -42,6 +42,7 @@ func fakeMise(t *testing.T, outdated map[string]string) (string, string) {
 }
 
 func TestBumpToolFailsOnAnotherPin(t *testing.T) {
+	t.Parallel()
 	lines := []string{"[tools]", `a = "1.0.0"`, "", "[env]", `x = "1.0.0"`}
 	if _, err := bumpTool(lines, "a", "1.1.0", "2.0.0"); err == nil {
 		t.Error("bumpTool of a pin the file lacks passed")
@@ -82,6 +83,7 @@ func miseArchive(t *testing.T, bin string) []byte {
 }
 
 func TestFetchMiseChecksTheArchiveBeforeItUnpacks(t *testing.T) {
+	t.Parallel()
 	target, err := miseTarget()
 	if err != nil {
 		t.Skip(err)
@@ -112,6 +114,7 @@ func TestFetchMiseChecksTheArchiveBeforeItUnpacks(t *testing.T) {
 }
 
 func TestPinnedMiseTargets(t *testing.T) {
+	t.Parallel()
 	for _, target := range []string{"linux-x64", "linux-arm64", "macos-arm64"} {
 		if len(setup.PinnedMise.Sums[target]) != 64 {
 			t.Errorf("setup.PinnedMise holds no sum for %s, a target that the tool maps", target)

@@ -63,6 +63,7 @@ func macUnits(t *testing.T, m *effecttest.Machine, sdks string) []kind.Unit {
 // The SDKs are the shared file's: the Mac unpacks each of its versions in its order, each checked
 // against the file's sum for Apple silicon. The test's own file holds fake versions.
 func TestDotnetUnpacksTheSharedFilesSDKs(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["uname -m"] = effecttest.Result{Out: []byte("arm64\n")}
 	sdks, urls := "", []string{}
@@ -94,6 +95,7 @@ func TestDotnetUnpacksTheSharedFilesSDKs(t *testing.T) {
 // roslyn-language-server's command installs the shared file's version, and its check reads that
 // version's directory of the store.
 func TestRoslynIsTheSharedFilesVersion(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	units := macUnits(t, m, "[[sdk]]\nversion = \"1.0.100\"\nsha256 = { osx-arm64 = \""+strings.Repeat("0", 64)+"\" }\n"+roslyn)
 	i := slices.IndexFunc(units, func(u kind.Unit) bool { return u.Name == "state/dotnet-roslyn" })
@@ -119,6 +121,7 @@ func TestRoslynIsTheSharedFilesVersion(t *testing.T) {
 
 // Both sides read one file: the role's is a link to internal/'s.
 func TestDotnetSDKsAreTheSharedFile(t *testing.T) {
+	t.Parallel()
 	if got, err := os.Readlink("files/sdks.toml"); err != nil || got != "../../../../internal/dotnet/sdks.toml" {
 		t.Errorf("files/sdks.toml links to %q, %v; want internal/dotnet/sdks.toml", got, err)
 	}

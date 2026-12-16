@@ -41,6 +41,7 @@ func macUnits(t *testing.T, m *effecttest.Machine, out *effecttest.Out, vm bool)
 func wrongCheck() error { return os.ErrInvalid }
 
 func TestTailscaleUnitRunsAsTheUserThroughSelf(t *testing.T) {
+	t.Parallel()
 	m, out := effecttest.NewMachine(), &effecttest.Out{}
 	m.After = map[string]map[string]effecttest.Result{}
 	m.Results[check] = effecttest.Result{Err: wrongCheck()}
@@ -68,6 +69,7 @@ func TestTailscaleUnitRunsAsTheUserThroughSelf(t *testing.T) {
 }
 
 func TestTailscaleUnitIsOffOnAVirtualMachine(t *testing.T) {
+	t.Parallel()
 	m, out := effecttest.NewMachine(), &effecttest.Out{}
 	units := macUnits(t, m, out, true)
 	p, err := units[0].Step.Plan(t.Context())
@@ -83,6 +85,7 @@ func TestTailscaleUnitIsOffOnAVirtualMachine(t *testing.T) {
 }
 
 func TestTheRoleNamesTheCaskAndTheUnit(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile("mise.macos.toml")
 	if err != nil {
 		t.Fatal(err)

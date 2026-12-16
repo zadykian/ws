@@ -50,6 +50,7 @@ func applied(t *testing.T, m *effecttest.Machine, o Owned) []string {
 }
 
 func TestAnEmptySetGetsEachGuestsAddressAndPort(t *testing.T) {
+	t.Parallel()
 	m := ownedMachine(t, `{"nftables":[{"metainfo":{}},{"set":{"family":"bridge","name":"owned4","table":"ws_sources","type":["ipv4_addr","ifname"]}}]}`)
 	want := []string{"add element bridge ws_sources owned4 { 10.100.0.10 . \"ws-lab\", 10.99.1.10 . \"ws-lab\", 10.100.0.11 . \"ws-build\", 10.99.1.11 . \"ws-build\" }\n"}
 	if got := applied(t, m, Owned{M: m, Guests: twoOwners}); !slices.Equal(got, want) {
@@ -58,6 +59,7 @@ func TestAnEmptySetGetsEachGuestsAddressAndPort(t *testing.T) {
 }
 
 func TestASetThatHoldsTheGuestsIsLeftAlone(t *testing.T) {
+	t.Parallel()
 	m := ownedMachine(t, `{"nftables":[{"set":{"name":"owned4","elem":[{"concat":["10.99.1.10","ws-lab"]},{"concat":["10.99.1.11","ws-build"]},{"concat":["10.100.0.11","ws-build"]},{"concat":["10.100.0.10","ws-lab"]}]}}]}`)
 	if changes, err := (Owned{M: m, Guests: twoOwners}).Plan(t.Context()); err != nil || len(changes) != 0 {
 		t.Errorf("changes = %v, err = %v, want none", changes, err)
@@ -66,6 +68,7 @@ func TestASetThatHoldsTheGuestsIsLeftAlone(t *testing.T) {
 
 // An element is taken out by destroy, which a fork's own stop may have done first.
 func TestOwnedDeletesByDestroy(t *testing.T) {
+	t.Parallel()
 	m := ownedMachine(t, `{"nftables":[{"set":{"name":"owned4","elem":[{"concat":["10.99.1.10","ws-lab"]},{"concat":["10.99.1.11","ws-build"]},{"concat":["10.100.0.99","ws-lab"]},{"concat":["10.100.0.11","ws-build"]},{"concat":["10.100.0.50","ws-gone"]}]}}]}`)
 	got := applied(t, m, Owned{M: m, Guests: twoOwners})
 	if len(got) != 2 || !strings.HasPrefix(got[0], "add element") || !strings.Contains(got[0], `10.100.0.10 . "ws-lab"`) {
@@ -77,6 +80,7 @@ func TestOwnedDeletesByDestroy(t *testing.T) {
 }
 
 func TestATableThatIsNotLoadedFailsTheRun(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	if _, err := (Owned{M: m, Guests: twoOwners}).Plan(t.Context()); err == nil {
 		t.Errorf("plan found no error where nft could not list the set")
@@ -88,6 +92,7 @@ const labOwned = `{"nftables":[{"set":{"name":"owned4","elem":[{"concat":["10.99
 // A fork's elements are the fork service's. The host's run leaves each whose address a fork's NIC
 // holds, running or not, and destroys one whose address none holds.
 func TestOwnedLeavesTheForksElementsToTheService(t *testing.T) {
+	t.Parallel()
 	m := ownedMachine(t, `{"nftables":[{"set":{"name":"owned4","elem":[{"concat":["10.99.1.10","ws-lab"]},{"concat":["10.99.1.11","ws-build"]},{"concat":["10.100.0.10","ws-lab"]},{"concat":["10.100.0.11","ws-build"]},{"concat":["10.100.0.20","ws-f7"]},{"concat":["10.100.0.23","ws-f10"]},{"concat":["10.100.0.50","ws-gone"]}]}}]}`,
 		Instance{Name: "lab", Status: "Running"}, fork("lab-1", "lab", "Running", "900007", "10.100.0.20"),
 		fork("lab-1-1", "lab-1", "Running", "900008", "10.100.0.21"), fork("build-1", "build", "Running", "900009", "10.100.0.22"),
@@ -101,6 +106,7 @@ func TestOwnedLeavesTheForksElementsToTheService(t *testing.T) {
 // An element of owned4 is a fork's by its address and its port both. A stale port at a fork's
 // address goes, as a fork that takes that port again could send from the address.
 func TestOwnedDestroysAStalePortAtAForksAddress(t *testing.T) {
+	t.Parallel()
 	m := ownedMachine(t, strings.Replace(labOwned, `]}}]}`, `,{"concat":["10.100.0.20","ws-f7"]},{"concat":["10.100.0.20","ws-f9"]}]}}]}`, 1),
 		Instance{Name: "lab", Status: "Running"}, fork("lab-1", "lab", "Running", "900009", "10.100.0.20"))
 	want := []string{"destroy element bridge ws_sources owned4 { 10.100.0.20 . \"ws-f7\" }\n"}
@@ -112,6 +118,7 @@ func TestOwnedDestroysAStalePortAtAForksAddress(t *testing.T) {
 // The set is read before the instances: an element that a fork's start adds after the read is
 // never taken out as one whose address no fork holds.
 func TestOwnedReadsTheSetBeforeTheInstances(t *testing.T) {
+	t.Parallel()
 	m := ownedMachine(t, labOwned)
 	if _, err := (Owned{M: m, Guests: twoOwners}).Plan(t.Context()); err != nil {
 		t.Fatal(err)

@@ -6,6 +6,7 @@ import (
 )
 
 func TestLine(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct{ key, value, want string }{
 		{"WS_SLOT", "0", "WS_SLOT: 0"},
 		{"WS_REMOTE_SSH_PORT", "22022", "WS_REMOTE_SSH_PORT: 22022"},
@@ -33,6 +34,7 @@ func TestLine(t *testing.T) {
 // TestLineReadsBackAsItself holds the writer to the reader: each value comes back from entries as
 // it went in.
 func TestLineReadsBackAsItself(t *testing.T) {
+	t.Parallel()
 	for _, value := range []string{
 		"0", "22022", "USB 10/100/1G/2.5G LAN", "~/.ssh/k.pub", "example.internal=10.20.0.53", "",
 		"a: b", "#x", "~", "null", "Null", " x", "x ", "@x", "%x", "-x", "a, b", "yes", "1e3", "a\tb",
@@ -46,6 +48,7 @@ func TestLineReadsBackAsItself(t *testing.T) {
 }
 
 func TestText(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name  string
 		pairs []string
@@ -68,6 +71,7 @@ func TestText(t *testing.T) {
 }
 
 func TestTextOddCount(t *testing.T) {
+	t.Parallel()
 	defer func() {
 		if recover() == nil {
 			t.Error("Text(\"WS_CABLE_SERVICE\") did not panic")

@@ -14,6 +14,7 @@ import (
 // review run exits 64 on a pull request that does not parse, and on a call outside a fork, and is
 // hidden, as the fork service alone runs it.
 func TestReviewRunExitsWithTheRoundsCode(t *testing.T) {
+	t.Parallel()
 	for arg, want := range map[string]string{"acme/ws": "not a pull request", "acme/..#1": "not a pull request", "acme/ws#7": "this is no fork"} {
 		c := newReviewCmd(enginecli.Env{Machine: effecttest.NewMachine()}, "")
 		var errs bytes.Buffer

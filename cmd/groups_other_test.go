@@ -8,6 +8,7 @@ import (
 )
 
 func TestMacGroupIsUnknownHere(t *testing.T) {
+	t.Parallel()
 	status, _, stderr := runGroups(fakeProcess(), "macos")
 	if status != 2 || !strings.Contains(stderr, `unknown command "macos"`) {
 		t.Errorf("status = %d, stderr = %q", status, stderr)

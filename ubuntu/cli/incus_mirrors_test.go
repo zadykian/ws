@@ -11,6 +11,7 @@ import (
 // run says it, and the mirror's place in the list does not. A new mirror takes no dropped one's
 // port. The build cache's device comes first.
 func TestRegistryHandlesFollowTheLastRunsPorts(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	three := values.Registry{Mirrors: []string{"docker.io", "ghcr.io", "mcr.microsoft.com"}}
 	m.Files[values.MirrorsFile] = []byte("[[mirror]]\nupstream = 'docker.io'\naddress = 'http://127.0.0.1:14401'\n" +

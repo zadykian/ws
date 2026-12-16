@@ -72,6 +72,7 @@ func apply(t *testing.T, steps map[string]step.Step, name string) {
 }
 
 func TestFansUnitsRunInOrder(t *testing.T) {
+	t.Parallel()
 	units := loadSpecs(t, kind.Env{M: fansMachine(), U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: fansValues(t), Side: "host", Self: selfPath})
 	names := kind.Names(units)
 	first, then := slices.Index(names, "packages/fans"), slices.Index(names, "dkms/fans")
@@ -89,6 +90,7 @@ func TestFansUnitsRunInOrder(t *testing.T) {
 }
 
 func TestFansOffOnAnotherBoard(t *testing.T) {
+	t.Parallel()
 	another := `as its board_vendor is not "` + fansBoard + `"`
 	for _, tc := range []struct {
 		name, maker, vendor, why string
@@ -124,6 +126,7 @@ func TestFansOffOnAnotherBoard(t *testing.T) {
 }
 
 func TestFansPackagesNameTheRunningKernelsHeaders(t *testing.T) {
+	t.Parallel()
 	m := fansMachine()
 	m.Packages = effecttest.Packages{}
 	got, err := planned(t, hostSteps(t, m, &effecttest.Out{}), "packages/fans")
@@ -158,6 +161,7 @@ func fansDriver(t *testing.T) (version, pin, tree, url string) {
 }
 
 func TestFansDriverIsThePinnedSource(t *testing.T) {
+	t.Parallel()
 	version, pin, tree, source := fansDriver(t)
 	got, err := planned(t, hostSteps(t, fansMachine(), &effecttest.Out{}), "dkms/fans")
 	if err != nil || len(got) < 6 {
@@ -201,6 +205,7 @@ func fansService(t *testing.T, m *effecttest.Machine) *effecttest.Units {
 }
 
 func TestFansServiceInstallsEnablesAndStartsThenChangesNothing(t *testing.T) {
+	t.Parallel()
 	m := fansMachine()
 	u := fansService(t, m)
 	config, err := values.DefaultHost().Fans.JSON()
@@ -236,6 +241,7 @@ func TestFansServiceInstallsEnablesAndStartsThenChangesNothing(t *testing.T) {
 }
 
 func TestFansServiceRestartsOnANewWs(t *testing.T) {
+	t.Parallel()
 	m := fansMachine()
 	u := fansService(t, m)
 	u.Calls = nil
@@ -248,6 +254,7 @@ func TestFansServiceRestartsOnANewWs(t *testing.T) {
 }
 
 func TestFansConfigRefusedFailsThePlan(t *testing.T) {
+	t.Parallel()
 	m := fansMachine()
 	m.Files["/etc/ws/fans.json"] = []byte("old\n")
 	v := fansValues(t)
