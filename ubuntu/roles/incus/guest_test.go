@@ -48,7 +48,7 @@ const heldGuest = `[{"name":"other","status":"Running","profiles":["default"]},
 {"name":"lab","description":"ws's guest lab","status":"Running","architecture":"x86_64","ephemeral":false,"stateful":false,
 "profiles":["ws"],"expanded_config":{"boot.autostart":"true"},
 "config":{"limits.cpu":"4","limits.memory":"8GiB","user.ws.uid":"900001","cloud-init.vendor-data":"#cloud-config\n","image.os":"Ubuntu","volatile.idmap.base":"1000000","volatile.eth0.hwaddr":"00:16:3e:aa:bb:cc"},
-"devices":{"eth0":{"type":"nic","network":"incusbr0","name":"eth0","host_name":"ws-lab","ipv4.address":"10.99.0.10","security.mac_filtering":"true","security.acls":"ws-egress,ws-ingress","security.acls.default.egress.action":"drop","security.acls.default.ingress.action":"drop","security.port_isolation":"true"},
+"devices":{"eth0":{"type":"nic","network":"incusbr0","name":"eth0","host_name":"ws-lab","ipv4.address":"10.99.0.10","security.mac_filtering":"true","security.ipv4_filtering":"true","security.ipv6_filtering":"true","security.acls":"ws-egress,ws-ingress","security.acls.default.egress.action":"drop","security.acls.default.ingress.action":"drop","security.port_isolation":"true"},
 "root":{"type":"disk","path":"/","pool":"ws","size":"200GiB"},` + otlpJSON + `,` + sshAgentJSON + `,` + gitProxyJSON + `,` + aptCacheJSON + `,` + forkJSON + `,` + dockerJSON + `,` + claudeJSON + `,` + historyJSON + `}}]`
 
 func TestAMissingGuestIsLaunchedWithItsLimitsItsNICAndItsSeed(t *testing.T) {
@@ -67,6 +67,7 @@ func TestAMissingGuestIsLaunchedWithItsLimitsItsNICAndItsSeed(t *testing.T) {
 	}
 	for _, want := range []string{
 		"profiles:\n    - ws\n", `limits.cpu: "4"`, "limits.memory: 8GiB", "host_name: ws-lab", "ipv4.address: 10.99.0.10",
+		`security.ipv4_filtering: "true"`, `security.ipv6_filtering: "true"`,
 		"network: incusbr0", "size: 200GiB", "pool: ws", "cloud-init.vendor-data: |\n", `user.ws.uid: "900001"`,
 	} {
 		if !strings.Contains(m.Inputs[0], want) {

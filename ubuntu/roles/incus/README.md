@@ -192,11 +192,11 @@ routes what the bridge sends, which the egress ACL narrows, and the tailnet's pa
 
 ### The table of sources
 
-Incus's MAC filter and port isolation hold no IP address. So `ws_sources` drops a guest's frame
-whose source is not its own address. It drops any frame but ARP, IPv4 and IPv6, as a VLAN tag would
-hide its source. `ws_guest_out` lets the bridge reach a floor by `ikeward0` alone, as a LAN in a
-floor has the more specific route. ACLs, ufw and Docker decide the rest, so a container reaches the
-VPN too. Incus waits for the tables, so a failed load keeps every guest down.
+Incus's filters hold a guest to its own MAC and address, in ARP too, and drop its IPv6 but its asks
+for a router. `ws_sources` drops another source's frame before them, and any but ARP, IPv4 and IPv6,
+as a VLAN tag would hide its source. `ws_guest_out` lets the bridge reach a floor by `ikeward0`
+alone, as a LAN in a floor has the more specific route. ACLs, ufw and Docker decide the rest, so a
+container reaches the VPN too. Incus waits for the tables, so a failed load keeps every guest down.
 
 ### The profile
 

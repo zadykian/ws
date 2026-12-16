@@ -42,6 +42,20 @@ func TestCopyFlagsDropTheParentsAddressAndVendorData(t *testing.T) {
 	}
 }
 
+// The copy changes the NIC's port and address alone, so a fork's NIC holds its parent's filters and
+// ACLs.
+func TestCopyKeepsTheNICsFilters(t *testing.T) {
+	var changed []string
+	for _, a := range copyArgs(t) {
+		if kv, ok := strings.CutPrefix(a, nic+","); ok {
+			changed = append(changed, kv)
+		}
+	}
+	if want := []string{"host_name=ws-f7", "ipv4.address="}; !slices.Equal(changed, want) {
+		t.Errorf("incus copy changes %q of the NIC, want %q", changed, want)
+	}
+}
+
 // A fork's fork device leads to its own directory as its id, and its tcp devices take its id. Its
 // other sockets lead to its root ancestor's as that one's id, a fork of a fork's too.
 func TestForkDevicesLeadToTheRootAncestor(t *testing.T) {

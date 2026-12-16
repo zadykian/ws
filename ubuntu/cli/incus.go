@@ -32,7 +32,8 @@ func newIncusCmd(p enginecli.Env) *cobra.Command {
 			func(v values.Incus) resource.Resource { return incus.Bridge(p.Machine, v) }),
 		procedure("profile", "make the profiles that each guest and each fork take",
 			"It creates the profiles ws and ws-fork, and edits the keys and devices that ws declares. Each gives "+
-				"an unprivileged, nested guest an isolated NIC on the bridge with the ACLs, and the disk on the pool. "+
+				"an unprivileged, nested guest an isolated NIC on the bridge, which passes its own address alone, "+
+				"with the ACLs, and the disk on the pool. "+
 				"A fork's holds no autostart and no snapshot.",
 			func(context.Context, effect.Out) ([]resource.Resource, error) {
 				return []resource.Resource{incus.Profile(p.Machine), incus.ForkProfile(p.Machine)}, nil
