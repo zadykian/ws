@@ -200,7 +200,8 @@ func TestEventStreamRestartsAndReconciles(t *testing.T) {
 	var ok error
 	svc.events.begin("a-1", true)
 	svc.events.end("a-1", &ok)
-	svc.events.first, svc.events.most, svc.events.settle = time.Millisecond, 4*time.Millisecond, time.Millisecond
+	// No stream settles, so each reconciles once: the third reconcile is the third stream's.
+	svc.events.first, svc.events.most, svc.events.settle = time.Millisecond, 4*time.Millisecond, time.Minute
 	m.Results["incus monitor --type=lifecycle --format=json"] = effecttest.Result{Out: []byte(eventLine("instance-started", "a-1") + "\n\n")}
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan struct{})
