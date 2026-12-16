@@ -53,7 +53,7 @@ func TestIncusUnitsRunTheObjectsThenTheSetThenTheGuests(t *testing.T) {
 			order = append(order, u.Name)
 		}
 	}
-	want := []string{"state/incus-acl", "state/incus-ingress", "state/incus-lvm", "state/incus-ashift", "state/incus-pool", "state/incus-bridge", "state/incus-profile", "state/incus-ufw", "state/incus-image", "state/incus-owned", "state/incus-guests"}
+	want := []string{"state/incus-acl", "state/incus-ingress", "state/incus-lvm", "state/incus-ashift", "state/incus-pool", "state/incus-routes", "state/incus-bridge", "state/incus-profile", "state/incus-ufw", "state/incus-image", "state/incus-owned", "state/incus-guests"}
 	if !slices.Equal(order, want) {
 		t.Errorf("units %q, want %q", order, want)
 	}

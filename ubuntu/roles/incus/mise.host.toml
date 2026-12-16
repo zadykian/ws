@@ -38,6 +38,7 @@ root:1000000:1000000000
 "ws:file/incus-zfs" = "in-sync"
 "ws:state/incus-ashift" = "in-sync"
 "ws:state/incus-pool" = "in-sync"
+"ws:state/incus-routes" = "in-sync"
 "ws:state/incus-bridge" = "in-sync"
 "ws:state/incus-profile" = "in-sync"
 "ws:state/incus-image" = "in-sync"

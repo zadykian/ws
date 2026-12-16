@@ -36,9 +36,15 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "ashi
 after = "state/incus-ashift"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "pool"], check = ["{{ self }}", "ubuntu", "host", "incus", "pool", "--check"] }
 
+# A LAN or a VPN whose route the host's slot overlaps is refused before the bridge takes the subnet.
+# The routes are those of the moment: a VPN that is down has none.
+[state.incus-routes]
+after = "state/incus-pool"
+routes = { net = "{{ .Incus.BridgeSubnet }}", interface = "incusbr0", hint = "Set another WS_SLOT in the host's values, or take the host off that network." }
+
 # The bridge incusbr0, at .1 of the host's slot. Each guest's NIC holds the ACLs, not the bridge.
 [state.incus-bridge]
-after = "state/incus-pool"
+after = "state/incus-routes"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "bridge"], check = ["{{ self }}", "ubuntu", "host", "incus", "bridge", "--check"] }
 
 # The profile that each guest takes.

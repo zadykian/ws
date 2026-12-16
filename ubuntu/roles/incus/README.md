@@ -59,8 +59,9 @@ The bridge takes `10.99.H.1`, and a guest `10.99.H.G`, its one address for the h
 alike. The host advertises the subnet ([tailscale](../tailscale/README.md#the-routes)), so you give
 each host of a tailnet a slot of its own.
 
-The setup refuses a changed slot or address of a guest that Incus holds. Set the old one again, or
-take the guest out of the list, remove it and list it anew.
+The setup refuses a slot that a route of the host overlaps: set another. A LAN over the whole of
+`10.99.0.0/20` leaves no slot. It refuses a changed slot or address of a guest that Incus holds too.
+Set the old one again, or take the guest out of the list, remove it and list it anew.
 
 ### The guests' names
 

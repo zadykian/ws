@@ -93,6 +93,11 @@ func TestAshiftRunsBeforeThePool(t *testing.T) {
 	before(t, "state/incus-ashift", "state/incus-pool")
 }
 
+// The bridge takes the slot's subnet once no route of the host overlaps it.
+func TestTheRoutesAreReadBeforeTheBridge(t *testing.T) {
+	before(t, "state/incus-routes", "state/incus-bridge")
+}
+
 // SigNoz's project runs on the system's daemon, which docker's units set up.
 func TestSignozRunsAfterDocker(t *testing.T) {
 	before(t, "service/docker", "compose/signoz")
