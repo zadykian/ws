@@ -45,7 +45,7 @@ func guestOut(t *testing.T, yml string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	table, err := resource.Render(os.DirFS("files"), "sources.nft.tmpl", h)
+	table, err := resource.Render(os.DirFS("files"), "guest-out.nft.tmpl", h)
 	if err != nil {
 		t.Fatal(err)
 	}

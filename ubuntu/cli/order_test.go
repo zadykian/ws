@@ -161,7 +161,7 @@ func TestForkRunsAfterIncusGuests(t *testing.T) {
 // The hosts file names the guests before they launch. cloud-init's template takes it first, so a
 // boot's own write of the file never undoes ws's.
 func TestHostsFileRunsAfterTheTableAndBeforeTheGuests(t *testing.T) {
-	before(t, "service/incus-sources", "file/incus-cloud-hosts", "file/incus-hosts")
+	before(t, "service/incus-guest-out", "file/incus-cloud-hosts", "file/incus-hosts")
 	before(t, "file/incus-cloud-hosts", "file/incus-hosts")
 	before(t, "file/incus-hosts", "state/incus-guests")
 }

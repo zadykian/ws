@@ -37,7 +37,7 @@ must "the fork reaches the bridge's resolver from its own address" incus exec "$
 must "the fork takes a second address" incus exec "$name" -- ip address add "$second/24" dev eth0
 must "a connection from the second address gets no answer" unanswered "$name" "$second" "$resolver"
 must "the fork drops the second address" incus exec "$name" -- ip address del "$second/24" dev eth0
-must "the guests' way out reloads" systemctl reload incus-sources.service
+must "the guests' way out reloads" systemctl reload incus-guest-out.service
 must "Incus's rules outlive the reload" filtered "$name"
 must "the fork reaches the resolver after the reload" incus exec "$name" -- nc -z -w 5 "$resolver" 53
 must "the plan is empty beside the running fork" host_plan

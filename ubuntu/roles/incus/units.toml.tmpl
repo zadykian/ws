@@ -83,8 +83,8 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "imag
 
 # The table of the guests' way out, on a host alone. A plan compares it with the one that the file
 # loads in a network namespace of its own. So a table flushed by hand, or a lost chain, reloads.
-[service.incus-sources]
-unit = "incus-sources.service"
+[service.incus-guest-out]
+unit = "incus-guest-out.service"
 enabled = true
 run = "running"
 reload = true
@@ -96,32 +96,32 @@ configured = [
     "-c",
     'nft -f "$1" && nft list table ip ws_guest_out',
     "sh",
-    "/usr/local/lib/ws/incus/sources.nft",
+    "/usr/local/lib/ws/incus/guest-out.nft",
 ]
 after = "state/incus-image"
 when = { side = "host" }
 
-[[service.incus-sources.file]]
-path = "/usr/local/lib/ws/incus/sources.nft"
-template = "files/sources.nft.tmpl"
+[[service.incus-guest-out.file]]
+path = "/usr/local/lib/ws/incus/guest-out.nft"
+template = "files/guest-out.nft.tmpl"
 check = ["/usr/sbin/nft", "-c", "-f", "{}"]
 
-[[service.incus-sources.file]]
-path = "/etc/systemd/system/incus-sources.service"
-source = "files/incus-sources.service"
+[[service.incus-guest-out.file]]
+path = "/etc/systemd/system/incus-guest-out.service"
+source = "files/incus-guest-out.service"
 
 # /etc/hosts, whole: each guest's name GUEST.HOST at its address, for an ssh jump
 # through the host. cloud-init's hosts template holds the same file, where the machine has one.
 # User data or vendor data may ask it to write /etc/hosts, and no setting of the machine's wins.
 [file.incus-cloud-hosts]
-after = "service/incus-sources"
+after = "service/incus-guest-out"
 path = "/etc/cloud/templates/hosts.debian.tmpl"
 template = "files/hosts.tmpl"
 backup = true
 when = { side = "host", exists = "/etc/cloud/templates" }
 
 [file.incus-hosts]
-after = "service/incus-sources"
+after = "service/incus-guest-out"
 path = "/etc/hosts"
 template = "files/hosts.tmpl"
 backup = true

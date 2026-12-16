@@ -75,7 +75,7 @@ holds. Nothing loads `br_netfilter`.**
 
 - Run `host.sh 7` and `guests.sh 3 9 MAC_LAN=ADDRESS`. Run them again after
   `systemctl restart docker`, and again after a reboot, once the guests are up.
-- `systemctl show incus.service -p Requires` names `incus-sources.service`, and `docker ps` shows
+- `systemctl show incus.service -p Requires` names `incus-guest-out.service`, and `docker ps` shows
   SigNoz's containers healthy.
 
 **8. From the LAN no guest answers, and the host answers SSH and Tailscale's port alone.**
@@ -106,7 +106,7 @@ the guest's `host.name`.**
 - An edit by hand, such as `incus network set incusbr0 ipv4.nat false`, shows in the plan, and the
   next run mends it. So does `nft flush table ip ws_guest_out`. After `nft flush ruleset` no plan
   shows that Incus's own rules are gone: each guest's return at its next start.
-- `nft -c -f /usr/local/lib/ws/incus/sources.nft` exits 0.
+- `nft -c -f /usr/local/lib/ws/incus/guest-out.nft` exits 0.
 - A guest's changed `address` fails the run, not the plan: `state/incus-ingress` names the old one.
 
 **11. A new guest takes a lease, resolves a name and holds no secret. Several run at once, each

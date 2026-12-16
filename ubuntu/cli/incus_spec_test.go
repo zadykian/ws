@@ -127,47 +127,47 @@ func TestIncusImageChecksTheAliasOfItsMetadata(t *testing.T) {
 }
 
 const (
-	sourcesFile = "/usr/local/lib/ws/incus/sources.nft"
-	// sourcesInForce and sourcesLoads are the commands of service/incus-sources's drift, as the
+	guestOutFile = "/usr/local/lib/ws/incus/guest-out.nft"
+	// guestOutInForce and guestOutLoads are the commands of service/incus-guest-out's drift, as the
 	// fake keys them.
-	sourcesInForce = "nft list table ip ws_guest_out"
-	sourcesLoads   = `unshare --net sh -c nft -f "$1" && nft list table ip ws_guest_out sh ` + sourcesFile
+	guestOutInForce = "nft list table ip ws_guest_out"
+	guestOutLoads   = `unshare --net sh -c nft -f "$1" && nft list table ip ws_guest_out sh ` + guestOutFile
 )
 
-// sourcesMachine is a machine whose table checks, with the table in force as in.
-func sourcesMachine(in string) (*effecttest.Machine, *effecttest.Units) {
+// guestOutMachine is a machine whose table checks, with the table in force as in.
+func guestOutMachine(in string) (*effecttest.Machine, *effecttest.Units) {
 	m := effecttest.NewMachine()
-	m.Results["/usr/sbin/nft -c -f "+sourcesFile+".ws-check"] = effecttest.Result{}
-	m.Results[sourcesInForce] = effecttest.Result{Out: []byte(in)}
-	m.Results[sourcesLoads] = effecttest.Result{Out: []byte("chain\n")}
-	return m, &effecttest.Units{States: map[string]effect.UnitState{"incus-sources.service": {Active: true}}}
+	m.Results["/usr/sbin/nft -c -f "+guestOutFile+".ws-check"] = effecttest.Result{}
+	m.Results[guestOutInForce] = effecttest.Result{Out: []byte(in)}
+	m.Results[guestOutLoads] = effecttest.Result{Out: []byte("chain\n")}
+	return m, &effecttest.Units{States: map[string]effect.UnitState{"incus-guest-out.service": {Active: true}}}
 }
 
-func TestSourcesServiceIsRequiredByIncus(t *testing.T) {
-	m, _ := sourcesMachine("chain\n")
-	applyUnit(t, incusUnits(t, m), "service/incus-sources")
-	unit := string(m.Files["/etc/systemd/system/incus-sources.service"])
+func TestGuestOutIsRequiredByIncus(t *testing.T) {
+	m, _ := guestOutMachine("chain\n")
+	applyUnit(t, incusUnits(t, m), "service/incus-guest-out")
+	unit := string(m.Files["/etc/systemd/system/incus-guest-out.service"])
 	if !strings.Contains(unit, "\nRequiredBy=incus.service\n") || !strings.Contains(unit, "\nBefore=") {
 		t.Errorf("the unit:\n%s\nwant Incus to require it, so a failed load keeps the guests down", unit)
 	}
 }
 
-func TestSourcesTableIsCheckedByNftBeforeItGoesLive(t *testing.T) {
-	m, _ := sourcesMachine("chain\n")
-	applyUnit(t, incusUnits(t, m), "service/incus-sources")
-	if !slices.Contains(m.Calls, "root /usr/sbin/nft -c -f "+sourcesFile+".ws-check") {
+func TestGuestOutIsCheckedByNftBeforeItGoesLive(t *testing.T) {
+	m, _ := guestOutMachine("chain\n")
+	applyUnit(t, incusUnits(t, m), "service/incus-guest-out")
+	if !slices.Contains(m.Calls, "root /usr/sbin/nft -c -f "+guestOutFile+".ws-check") {
 		t.Errorf("calls %q, want the new file checked by nft", m.Calls)
 	}
 }
 
-func TestSourcesServiceReloadsWhereTheTableInForceDiffers(t *testing.T) {
+func TestGuestOutReloadsWhereTheTableInForceDiffers(t *testing.T) {
 	for _, tc := range []struct {
 		in      string
 		reloads bool
 	}{{"chain\n", false}, {"chain flushed by hand\n", true}} {
-		m, u := sourcesMachine(tc.in)
+		m, u := guestOutMachine(tc.in)
 		// The file and the unit are in place, so that only the drift is left to plan.
-		applyUnit(t, incusUnits(t, m), "service/incus-sources")
+		applyUnit(t, incusUnits(t, m), "service/incus-guest-out")
 		v, err := values.ParseHost(nil)
 		if err != nil {
 			t.Fatal(err)
@@ -176,9 +176,9 @@ func TestSourcesServiceReloadsWhereTheTableInForceDiffers(t *testing.T) {
 			t.Fatal(err)
 		}
 		units := loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "host", Self: selfPath})
-		applyUnit(t, units, "service/incus-sources")
+		applyUnit(t, units, "service/incus-guest-out")
 		got := slices.ContainsFunc(u.Calls, func(c string) bool {
-			return strings.Contains(c, "incus-sources.service") && c != "enable incus-sources.service"
+			return strings.Contains(c, "incus-guest-out.service") && c != "enable incus-guest-out.service"
 		})
 		if got != tc.reloads {
 			t.Errorf("in force %q: unit calls %q, want a reload or restart %t", tc.in, u.Calls, tc.reloads)

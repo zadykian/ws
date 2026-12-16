@@ -15,8 +15,8 @@ Conflicts=shutdown.target
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/sbin/nft -f /usr/local/lib/ws/incus/sources.nft
-ExecReload=/usr/sbin/nft -f /usr/local/lib/ws/incus/sources.nft
+ExecStart=/usr/sbin/nft -f /usr/local/lib/ws/incus/guest-out.nft
+ExecReload=/usr/sbin/nft -f /usr/local/lib/ws/incus/guest-out.nft
 ExecStop=/usr/sbin/nft destroy table ip ws_guest_out
 
 [Install]

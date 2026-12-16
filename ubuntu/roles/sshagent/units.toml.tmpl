@@ -3,7 +3,7 @@
 # After incus's table, so that incus's guests, which wait on state/sshagent-keys, still come after
 # it.
 [file.sshagent-socket]
-after = "service/incus-sources"
+after = "service/incus-guest-out"
 path = "/etc/systemd/system/ws-ssh-agent@.socket"
 source = "files/ws-ssh-agent@.socket"
 when = { side = "host" }

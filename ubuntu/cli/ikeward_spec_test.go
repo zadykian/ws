@@ -66,7 +66,7 @@ func TestIkewardOrder(t *testing.T) {
 	names := kind.Names(units)
 	at := func(name string) int { return slices.Index(names, name) }
 	for _, pair := range [][2]string{
-		{"service/incus-sources", "guard/ikeward"},
+		{"service/incus-guest-out", "guard/ikeward"},
 		{"guard/ikeward", "binary/ikeward"},
 		{"binary/ikeward", "file/ikeward-journal"},
 		{"file/ikeward-journal", "file/ikeward-oom"},
