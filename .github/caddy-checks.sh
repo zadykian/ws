@@ -8,7 +8,8 @@ set -euo pipefail
 . "$(dirname "$0")/case-checks.sh"
 
 at=10.99.2.1
-zone=$(cat /etc/hostname).internal
+zone=$(cat /etc/hostname).zadykian.work
+roots=$(dirname "$0")/le-staging-roots.pem
 trap 'incus exec main -- systemctl stop ci-http.service || true' EXIT
 
 # built holds where /usr/bin/caddy is ws's build, with its DNS modules, and the package's own stands
@@ -20,10 +21,10 @@ built() {
         [ -x /usr/bin/caddy.deb ]
 }
 # status NAME [PATH] prints the HTTP status of https://NAME.ZONE/PATH at the slot address, under
-# the host's root alone. An error of TLS or of the connection prints 000.
+# staging's roots alone. An error of TLS or of the connection prints 000.
 status() {
     curl --silent --output /dev/null --write-out '%{http_code}' --max-time 10 \
-        --resolve "$1.$zone:443:$at" --cacert /etc/caddy/ws-root.crt "https://$1.$zone/${2:-}" || true
+        --resolve "$1.$zone:443:$at" --cacert "$roots" "https://$1.$zone/${2:-}" || true
 }
 # gives CODE NAME [PATH] holds where NAME's PATH answers CODE. Where it does not, it prints the
 # journal's end.
@@ -40,7 +41,29 @@ serving() {
     incus exec main -- systemd-run --unit=ci-http --working-directory=/tmp python3 -m http.server 8080 &&
         waits 30 incus exec main -- curl --silent --output /dev/null --max-time 2 http://127.0.0.1:8080/
 }
-# Caddy signs the zone's certificate as it starts, so the first case waits for it.
+# certificate holds where Caddy serves staging's certificate of the zone. Caddy asks for it as the
+# second setup starts it, and the record takes a minute or two to reach the zone's nameservers. Two
+# runs at once each write a record of their own.
+certificate() {
+    local check=(/usr/local/bin/ws ubuntu host caddy check) issuer
+    waits 300 "${check[@]}" >/dev/null 2>&1 || {
+        "${check[@]}" || true
+        journalctl --unit caddy.service --no-pager --lines 60 || true
+        return 1
+    }
+    issuer=$(openssl s_client -connect "$at:443" -servername "www.$zone" </dev/null 2>/dev/null | openssl x509 -noout -issuer)
+    echo "$issuer"
+    grep -qF '(STAGING)' <<<"$issuer"
+}
+# token_kept_out holds where journald drops the line by which Caddy prints a malformed token, and
+# neither Caddy's environment nor its files hold the one it runs with.
+token_kept_out() {
+    local token=/run/credentials/caddy.service/ws-dns-token
+    [ -s "$token" ] && systemctl show --value -p LogFilterPatterns caddy.service | grep -qF 'API token .* appears invalid' &&
+        [ "$(journalctl --unit caddy.service --no-pager -o cat | grep -cF -f "$token")" = 0 ] &&
+        ! grep -qF -f "$token" "/proc/$(systemctl show -P MainPID caddy.service)/environ" &&
+        ! grep -rqF -f "$token" /etc/caddy /var/lib/caddy
+}
 page() { [ "$(status 8080-main)" = 200 ]; }
 first_page() { waits 30 page || gives 200 8080-main; }
 # SigNoz's route passes its name to the UI's port, which serves SigNoz's API too.
@@ -52,7 +75,7 @@ ui_ready() { waits 60 ui || gives 200 signoz $readyz; }
 asked() {
     curl --silent --output /dev/null --write-out '%{http_code}' --max-time 10 --header "Sec-Fetch-Site: $1" \
         --header "Sec-Fetch-Mode: $2" --header "Sec-Fetch-Dest: $3" --resolve "signoz.$zone:443:$at" \
-        --cacert /etc/caddy/ws-root.crt "https://signoz.$zone/$readyz" || true
+        --cacert "$roots" "https://signoz.$zone/$readyz" || true
 }
 # foreign_refused holds where Caddy refuses another site's fetch of SigNoz's API, and passes a
 # link's page load and the UI's own fetch.
@@ -84,11 +107,15 @@ main_no_ui() {
 }
 
 must "caddy is ws's build, with its DNS modules, beside the package's" built
+must "the second setup started Caddy, which the boot starts too" \
+    bash -c "systemctl is-active --quiet caddy.service && systemctl is-enabled --quiet caddy.service"
+must "Caddy gets the certificate of the host's zone from Let's Encrypt's staging" certificate
+must "Caddy's journal, environment and files hold no DNS token" token_kept_out
 must "main serves a page on its port 8080" serving
-must "Caddy passes 8080-main to main's port 8080, under the host's root" first_page
+must "Caddy passes 8080-main to main's port 8080, under staging's root" first_page
 must "a name of no machine gives 502" gives 502 8080-nomachine
 must "a name of the zone with no port gives 404" gives 404 www
-must "Caddy passes signoz.HOST.internal to SigNoz's UI, under the host's root" ui_ready
+must "Caddy passes signoz.HOST.DOMAIN to SigNoz's UI, under staging's root" ui_ready
 must "Caddy refuses another site's page a request to SigNoz's UI" foreign_refused
 must "Caddy listens on the slot address's TCP 443 and its admin port alone" listens
 must "ufw lets HTTPS in from the tailnet to the slot address alone" https_rule

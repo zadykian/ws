@@ -30,6 +30,7 @@ doctor_passes() {
     /usr/local/bin/ws ubuntu host guests check || true
     for read in smart space snapshots; do /usr/local/bin/ws ubuntu host disks "$read" || true; done
     /usr/local/bin/ws ubuntu host names check || true
+    /usr/local/bin/ws ubuntu host caddy check || true
     return 1
 }
 # doctor_json holds where the report lists each check of the host's, and none fails or errs.
@@ -38,7 +39,7 @@ doctor_json() {
 import json, sys
 report = json.load(sys.stdin)
 status = {c["name"]: c["status"] for c in report["checks"]}
-missing = {"services", "units", "failed", "reboot", "tailnet", "guests", "ikeward", "names",
+missing = {"services", "units", "failed", "reboot", "tailnet", "guests", "ikeward", "names", "caddy",
            "disks-smart", "disks-pool", "disks-space", "disks-snapshots"} - status.keys()
 failing = sorted(n for n, s in status.items() if s in ("fail", "error"))
 if report["errors"] or missing or failing:

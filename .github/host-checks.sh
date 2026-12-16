@@ -1,8 +1,11 @@
 #!/bin/bash
 # The host job's cases on the host, as root (.github/workflows/README.md#the-host-job). Its ws is
 # .tools/install-build's, in /usr/local/bin, and its tree is /opt/ws. A must case fails the job,
-# and a try case, which waits on a service outside the runner, warns alone (case-checks.sh).
+# and a try case, which waits on a service outside the runner, warns alone (case-checks.sh). Its
+# argument is the DNS token that dns-token.sh sealed.
 set -euo pipefail
+
+sealed_token=${1:?usage: host-checks.sh SEALED}
 
 # shellcheck source=.github/alpine.sh
 . "$(dirname "$0")/alpine.sh"
@@ -51,10 +54,12 @@ mac_key=$(ssh-keygen -lf "$keys/key.pub" | cut -d ' ' -f 2)
 # WS_FORKS's bounds differ from their defaults, so that a default cannot pass for a value read.
 # WS_NOTIFY_API names notify-checks.sh's stand-in for Telegram's Bot API, on the runner's loopback.
 # The runner's root holds its image's tools beside the job's, so its floor of free space is 5%.
+# Let's Encrypt's staging signs Caddy's certificate, as its limits stand each run of the job.
 install -d -m 700 /etc/ws/guests/main
 printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MIB: 64' 'WS_SLOT: 2' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY_FINGERPRINT: $mac_key" 'WS_SIGNOZ_STORAGE_CAP_GIB: 2' \
     'WS_FORKS: {running: 4, total: 16, depth: 2, idle: 30m, keep: 1d}' 'WS_FORKS_SEMAPHORES: {ci1: 1}' \
-    'WS_NOTIFY_API: http://127.0.0.1:18080' 'WS_DISKS_ROOT_FREE_PERCENT: 5' | install -m 600 /dev/stdin /etc/ws/values.yml
+    'WS_NOTIFY_API: http://127.0.0.1:18080' 'WS_DISKS_ROOT_FREE_PERCENT: 5' \
+    'WS_ACME_DIRECTORY: https://acme-staging-v02.api.letsencrypt.org/directory' | install -m 600 /dev/stdin /etc/ws/values.yml
 install -m 600 /dev/stdin /etc/ws/guests/main/values.yml <<<---
 
 # apt's daily timers, which the image turns off, keep the stamps of their runs at its build. On a
@@ -112,6 +117,7 @@ fi
 echo "ok: the first setup runs"
 must "no upgrade ran, and no apt command waited for dpkg's lock" apt_quiet "$log" "$since"
 must "the first setup leaves nothing to do" setup --plan
+"$(dirname "$0")/caddy-off-checks.sh" "$log" "$sealed_token"
 must "the second setup runs" setup
 must "the second setup leaves nothing to do" setup --plan
 must "the verify's mise reads the units' names alone" bash -c \
