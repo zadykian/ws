@@ -7,10 +7,9 @@ SigNoz: its collector sends to the host's ([the link](../incus/README.md#the-lin
 ## Use
 
 Open `https://signoz.HOST.DOMAIN` from a device of the tailnet, HOST being the host's name and
-DOMAIN `WS_DOMAIN`. The device asks the host's names
-([The tailnet](../../runbook.md#the-tailnet), step 6). The [caddy](../caddy/README.md#the-sites)
-role serves the name, by a route that this role writes, and passes it to the UI on
-`127.0.0.1:3301`. Both wait for [the DNS token](../caddy/README.md#the-token).
+DOMAIN `WS_DOMAIN`. The [caddy](../caddy/README.md#the-record) role keeps the name in public DNS and
+serves it. It passes the name to the UI on `127.0.0.1:3301`, by a route that this role writes. Both
+wait for [the DNS token](../caddy/README.md#the-token).
 
 No one logs in: SigNoz serves every request as its root user, and its UI says so. So the tailnet
 is its guard: a member's device reaches the UI, and no host or guest does. A page of another name

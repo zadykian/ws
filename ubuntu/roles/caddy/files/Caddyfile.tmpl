@@ -1,6 +1,6 @@
 {{- $host := root_file "/etc/hostname" }}
 {{- if not $host }}{{ fail "/etc/hostname is empty: set the host's name with hostnamectl" }}{{ end }}
-{{- if not (dns_label $host) }}{{ fail (printf "/etc/hostname holds %q, no DNS label of lower case: rename the host with hostnamectl, as the names page says" $host) }}{{ end }}
+{{- if not (dns_label $host) }}{{ fail (printf "/etc/hostname holds %q, no DNS label of lower case: rename the host with hostnamectl, as the caddy page says" $host) }}{{ end }}
 {{- $zone := printf "%s.%s" $host .Domain.Name -}}
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
 #

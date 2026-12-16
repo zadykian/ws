@@ -3,7 +3,7 @@
 The `caddy` role serves a guest's dev server to the tailnet over HTTPS, at
 `https://PORT-MACHINE.HOST.DOMAIN`, with a certificate of Let's Encrypt's. Caddy ends TLS on the
 host and passes each request to `MACHINE.incus:PORT`. HOST is the host's name, `/etc/hostname`, and
-DOMAIN is `WS_DOMAIN`. The [names](../names/README.md) role answers the names.
+DOMAIN is `WS_DOMAIN`. The role also keeps the host's names in public DNS.
 
 ## Use
 
@@ -117,6 +117,10 @@ line for each fault. The doctor's check `caddy` runs it ([doctor](../doctor/READ
 
 ## Limits
 
+- HOST must be one DNS label of lower case: letters, digits and dashes, with no dash at either
+  end. The plan fails another name, and an empty one. Rename such a host by
+  `hostnamectl hostname NAME`. The host's secrets' profile, `fnox.HOSTNAME.toml`, goes by the name
+  too, so rename it in the secrets' repository.
 - Each certificate stands in the public logs of Certificate Transparency, so anyone may read the
   names of the hosts. The wildcard keeps the guests' names out. The public record shows each host's
   tailnet address too, which answers the tailnet alone.

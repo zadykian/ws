@@ -1,5 +1,5 @@
 {{- $host := root_file "/etc/hostname" }}
-{{- if not (dns_label $host) }}{{ fail (printf "/etc/hostname holds %q, no DNS label of lower case: rename the host with hostnamectl, as the names page says" $host) }}{{ end -}}
+{{- if not (dns_label $host) }}{{ fail (printf "/etc/hostname holds %q, no DNS label of lower case: rename the host with hostnamectl, as the caddy page says" $host) }}{{ end -}}
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
 #
 # Caddy's site of the host's zone imports this route before it splits PORT-MACHINE, so the UI

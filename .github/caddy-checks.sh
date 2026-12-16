@@ -1,7 +1,7 @@
 #!/bin/bash
-# The host job's cases of Caddy, as root on the host after the names' cases. CI joins no
-# tailnet, so the host asks Caddy on loopback, as a device of the tailnet would at the host's
-# tailnet address, by the name of the host's zone (ubuntu/roles/caddy/README.md#the-sites).
+# The host job's cases of Caddy, as root on the host after the slot's. A device of
+# the tailnet asks Caddy at the host's tailnet address. CI joins no tailnet, so the host asks it on
+# loopback, by the same names of its zone (ubuntu/roles/caddy/README.md#the-sites).
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh

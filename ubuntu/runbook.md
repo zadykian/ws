@@ -68,7 +68,7 @@ whose `/usr/bin` programs the wrapper and delta's link in `/usr/local/bin` pass 
 
 ### The tailnet
 
-The maintainer takes these steps once for the tailnet, and the last three for each host
+The maintainer takes these steps once for the tailnet, and 5 and 7 for each host
 ([tailscale](roles/tailscale/README.md)). Every host shares the client's secret.
 
 1. Paste [policy.hujson](roles/tailscale/policy.hujson) into the console's access controls, before a
@@ -82,15 +82,14 @@ The maintainer takes these steps once for the tailnet, and the last three for ea
 4. In a clone of the secrets' repository, run `fnox set WS_TAILSCALE_AUTHKEY --provider age` with
    the secret on standard input, and land it by a pull request.
 5. On the Mac, run `ws macos servers enroll --server NAME`, whose setup under the secrets joins
-   the host to the tailnet.
-6. On the console's DNS page, add a nameserver, Custom, at the host's slot address `10.99.H.B`,
-   restricted to the domain `NAME.WS_DOMAIN` ([names](roles/names/README.md#the-address)). Keep
-   the global nameservers empty, and Override DNS servers off, so a device's other lookups stay
-   its own. A renamed host or a moved slot address takes its entry anew. On the Mac,
-   `dscacheutil -q host -a name NAME.WS_DOMAIN` then prints the address. The one host that runs the
-   VPN, whose values set `WS_VPN: true` ([The fleet's VPN](roles/ikeward/README.md#the-fleets-vpn)),
-   takes two steps more ([The relay](roles/ikeward/README.md#the-relay)): approve its
-   `WS_VPN_FLOORS`, and send its `WS_VPN_DOMAINS` to its `WS_VPN_DNS`.
+   the host to the tailnet. Its Caddy then writes the host's public record by itself. Once the host
+   is renamed or retired, delete that record at Cloudflare
+   ([The record](roles/caddy/README.md#the-record)).
+6. On the console's DNS page, keep the global nameservers empty, and Override DNS servers off, so a
+   device's other lookups stay its own. The one host that runs the VPN, whose values set
+   `WS_VPN: true` ([The fleet's VPN](roles/ikeward/README.md#the-fleets-vpn)), takes two steps more
+   ([The relay](roles/ikeward/README.md#the-relay)): approve its `WS_VPN_FLOORS`, and send its
+   `WS_VPN_DOMAINS` to its `WS_VPN_DNS`.
 7. Behind a home router with a public IPv4 address, forward UDP 41641 to the host, so that a device
    behind a hard NAT needs no relay ([The port](roles/tailscale/README.md#the-port)). On
    RouterOS 7, pin the host's lease and forward the port, HOST and ADDRESS being the lease's:

@@ -36,9 +36,11 @@ func TestCaddyBuildChecksByTheHostsGo(t *testing.T) {
 	}
 }
 
-// runCaddyCheck runs ws ubuntu host caddy check on m, a host named box.
+// runCaddyCheck runs ws ubuntu host caddy check on m, a host named box where m names none.
 func runCaddyCheck(m *effecttest.Machine) (int, string, string) {
-	m.Files["/etc/hostname"] = []byte("box\n")
+	if _, ok := m.Files["/etc/hostname"]; !ok {
+		m.Files["/etc/hostname"] = []byte("box\n")
+	}
 	p := fakeProcess()
 	p.Machine, p.Euid = m, 0
 	return runWs(p, "", "ubuntu", "host", "caddy", "check")
@@ -57,6 +59,15 @@ func TestCaddyCheckRefusesABadValue(t *testing.T) {
 	m.Files[hostVars] = []byte("WS_DOMAIN: bad\n")
 	if status, _, stderr := runCaddyCheck(m); status != 1 || !strings.Contains(stderr, "WS_DOMAIN") {
 		t.Errorf("status = %d, stderr %q; want WS_DOMAIN refused", status, stderr)
+	}
+}
+
+// The check names the zone by the host's name, so an empty one stops it before any request.
+func TestCaddyCheckRefusesAnEmptyHostsName(t *testing.T) {
+	m := effecttest.NewMachine()
+	m.Files["/etc/hostname"] = []byte("\n")
+	if status, stdout, stderr := runCaddyCheck(m); status != 1 || stdout != "" || !strings.Contains(stderr, "/etc/hostname is empty") {
+		t.Errorf("status = %d, stdout %q, stderr %q; want /etc/hostname named", status, stdout, stderr)
 	}
 }
 
