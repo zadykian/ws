@@ -77,7 +77,7 @@ say what each input holds:
 | `WS_GITHUB_REVIEW_APP_PRIVATE_KEY` | [gitproxy](../gitproxy/README.md#the-reviewers-token) |
 | `WS_GIT_TOKENS` | [git](../git/README.md#git-credentials) |
 | `WS_REVIEW_CLAUDE_TOKEN` | [fork](../fork/README.md#the-claude-token) |
-| `WS_VPN_P12`, `WS_VPN_SSWAN`, `WS_VPN_PASSWORD` | [ikeward](../ikeward/README.md#the-profiles-inputs) |
+| `WS_VPN_SSWAN`, `WS_VPN_PASSWORD` | [ikeward](../ikeward/README.md#the-profiles-inputs) |
 | `WS_VPN_DNS`, `WS_VPN_DOMAINS`, `WS_VPN_FLOORS` | [ikeward](../ikeward/README.md#the-vpns-values) |
 | `WS_TAILSCALE_AUTHKEY` | [tailscale](../tailscale/README.md#the-input) |
 | `WS_TELEGRAM_TOKEN`, `WS_TELEGRAM_CHAT` | [notify](../notify/README.md#the-inputs) |

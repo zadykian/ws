@@ -17,7 +17,7 @@ import (
 // command but ws's own. An installer that the run fetches finds no value to log or pass on. As
 // root, it may still read ws's own env in /proc, and mise's.
 var secretInputs = []string{"OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", gitproxy.AppKeyVar, gitproxy.ReviewAppKeyVar, review.TokenVar, git.TokensVar,
-	ikeward.P12Var, ikeward.SswanVar, ikeward.PasswordVar, ikeward.DNSVar,
+	ikeward.SswanVar, ikeward.PasswordVar, ikeward.DNSVar,
 	ikeward.DomainsVar, ikeward.FloorsVar, tailscale.AuthKeyVar,
 	notify.TokenVar, notify.ChatVar}
 

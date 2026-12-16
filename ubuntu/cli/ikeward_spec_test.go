@@ -53,10 +53,10 @@ func ikewardSpecOff(t *testing.T, yml string) {
 
 func TestIkewardGuardRunsTheCheck(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Results[selfPath+" ubuntu host ikeward check"] = effecttest.Result{Err: errors.New("WS_VPN_P12 or WS_VPN_SSWAN is empty")}
+	m.Results[selfPath+" ubuntu host ikeward check"] = effecttest.Result{Err: errors.New("WS_VPN_SSWAN is empty")}
 	units, _ := cableUnits(t, m, ikewardValues)
 	i := slices.IndexFunc(units, func(u kind.Unit) bool { return u.Name == "guard/ikeward" })
-	if _, err := units[i].Step.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "WS_VPN_P12 or WS_VPN_SSWAN is empty") {
+	if _, err := units[i].Step.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "WS_VPN_SSWAN is empty") {
 		t.Errorf("plan = %v, want the check's failure", err)
 	}
 }

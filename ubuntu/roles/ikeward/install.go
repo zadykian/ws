@@ -25,13 +25,13 @@ type Install struct {
 	InRun   bool
 }
 
-// Ready fails where the VPN is on and the run gives the secrets but not both of the profile's files.
-// A run without the secrets passes. The error names the variables, and holds no value.
+// Ready fails where the VPN is on and the run gives the secrets but no .sswan. A run without
+// the secrets passes. The error names the variable, and holds no value.
 func (i Install) Ready() error {
 	if !i.Values.On() || !i.InRun || i.profile().present() {
 		return nil
 	}
-	return fmt.Errorf("the VPN is on, and %s or %s is empty", P12Var, SswanVar)
+	return fmt.Errorf("the VPN is on, and %s is empty", SswanVar)
 }
 
 func (i Install) profile() profile {
@@ -39,7 +39,7 @@ func (i Install) profile() profile {
 }
 
 func (i Install) args(p profile) []string {
-	return Args(p.base(), i.Values.DNS, i.Values.Domains, i.Values.Floors)
+	return Args(p.sswan(), i.Values.DNS, i.Values.Domains, i.Values.Floors)
 }
 
 // run runs install with the flags, the password on its input. It returns 0 or exitChanged with
