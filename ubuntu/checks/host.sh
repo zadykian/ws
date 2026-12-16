@@ -114,7 +114,7 @@ check7() {
 # tailnet to the names service and Caddy. They route the tailnet to the guests and the VPN.
 allowed() {
     ufw show added | grep -E '^ufw (allow|route allow)' |
-        grep -vE 'ufw allow (22/tcp|in on incusbr0 .*port 67|in on (docker0|br-\+) to [0-9.]+ port (53|4317)|in on tailscale0 to 10\.99\.[0-9]+\.[0-9]+ port (53|443)( |$)|41641/udp)' |
+        grep -vE 'ufw allow (22/tcp|in on incusbr0 .*port 67|in on (docker0|br-\+) to [0-9.]+ port (53|4317)|in on tailscale0 to (10\.99\.[0-9]+\.[0-9]+ port 53|any port 443 proto tcp)( |$)|41641/udp)' |
         grep -vE "ufw route allow (in on incusbr0|in on tailscale0 out on (incusbr0|ikeward0)( comment '[^']*')?$)" || true
 }
 
@@ -128,8 +128,9 @@ stray_rules() {
 }
 
 # public_listeners prints each socket that listens on every address or on the uplink's. It leaves
-# out SSH, the DHCP client, tailscaled's UDP port and avahi's UDP sockets, which answer mDNS. A
-# socket on a bridge's address, as Incus's dnsmasq or the collector's, is the bridge's alone.
+# out SSH, the DHCP client, tailscaled's UDP port, Caddy's 443, which ufw opens on tailscale0 alone,
+# and avahi's UDP sockets, which answer mDNS. A socket on a bridge's address, as Incus's dnsmasq or
+# the collector's, is the bridge's alone.
 public_listeners() {
     local uplink
     uplink=$(ip -4 route show default | awk '{ print $5; exit }')
@@ -137,6 +138,7 @@ public_listeners() {
     ss -Hlntup | awk -v up="$uplink" '
         { n = split($5, a, ":"); h = substr($5, 1, length($5) - length(a[n]) - 1)
           if ($1 == "udp" && a[n] == 41641) next
+          if ($1 == "tcp" && a[n] == 443 && $0 ~ /users:\(\("caddy"/) next
           if ($1 == "udp" && a[n] == 5353 && $0 ~ /users:\(\("avahi-daemon"/) next
           if (h == "*" || h == "0.0.0.0" || h == "[::]" || h == up) print $1, $5 }' |
         grep -vE ' [^ ]*:(22|68)$' || true
@@ -147,8 +149,8 @@ check8() {
     check "8 ufw denies what comes in" bash -c "ufw status verbose | grep -q 'Default: deny (incoming)'"
     check "8 ufw holds no allow that ws's roles do not open" stray_rules
     out=$(public_listeners)
-    if [ -z "$out" ]; then pass "8 nothing listens beyond SSH, Tailscale and avahi"; else
-        fail "8 nothing listens beyond SSH, Tailscale and avahi" "$(printf '%s' "$out" | head -n 3 | tr '\n' ';')"
+    if [ -z "$out" ]; then pass "8 nothing listens beyond SSH, Tailscale, Caddy and avahi"; else
+        fail "8 nothing listens beyond SSH, Tailscale, Caddy and avahi" "$(printf '%s' "$out" | head -n 3 | tr '\n' ';')"
     fi
 }
 

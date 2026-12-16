@@ -81,7 +81,7 @@ func (i Incus) HostSlot() slot.Slot {
 func (i Incus) BridgeIP() netip.Addr { return netip.MustParsePrefix(i.BridgeAddress).Addr() }
 
 // SlotAddress is the host's own address in its slot, 10.99.H.B with B the last byte of the
-// bridge's address, which no guest takes. The names service and Caddy bind it.
+// bridge's address, which no guest takes. The names service binds it.
 func (i Incus) SlotAddress() netip.Addr { return i.HostSlot().At(i.BridgeIP().As4()[3]) }
 
 // OwnPoolText is "yes" where WS_INCUS_POOL_SOURCE is unset, so that the pool takes ws-pool beside

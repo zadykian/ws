@@ -85,7 +85,7 @@ Added user rules (see 'ufw status' for running firewall):
 ufw allow 22/tcp
 ufw allow 41641/udp comment 'mise:tailscale'
 ufw allow in on tailscale0 to 10.99.2.1 port 53 comment 'names: DNS from the tailnet'
-ufw allow in on tailscale0 to 10.99.2.1 port 443 proto tcp comment 'caddy: HTTPS from the tailnet'
+ufw allow in on tailscale0 to any port 443 proto tcp comment 'caddy: HTTPS from the tailnet'
 ufw route allow in on tailscale0 out on incusbr0 comment 'incus: DHCP and routes to and from the guests'
 ufw route allow in on incusbr0 out on incusbr0
 UFW
@@ -94,7 +94,7 @@ UFW
 { cat "$tmp/ufw-added" && echo "ufw route allow in on eth0 out on ikeward0"; } >"$tmp/ufw-out"
 { cat "$tmp/ufw-added" && echo "ufw allow 51820/udp"; } >"$tmp/ufw-udp"
 { cat "$tmp/ufw-added" && echo "ufw allow in on incusbr0 to 10.99.2.1 port 53"; } >"$tmp/ufw-dns"
-{ cat "$tmp/ufw-added" && echo "ufw allow in on incusbr0 to 10.99.2.1 port 443 proto tcp"; } >"$tmp/ufw-https"
+{ cat "$tmp/ufw-added" && echo "ufw allow in on incusbr0 to any port 443 proto tcp"; } >"$tmp/ufw-https"
 export IP_STATE=$tmp/ip
 UFW_STATUS=$tmp/ufw-added expect "the rules that the roles open" ok host stray_rules
 UFW_STATUS=$tmp/ufw-ts expect "a route in on tailscale1" fail host stray_rules
@@ -121,6 +121,8 @@ SS
 { cat "$tmp/ss-host" && echo "udp   UNCONN 0      0                0.0.0.0:5353         0.0.0.0:*"; } >"$tmp/ss-mdns"
 { cat "$tmp/ss-host" && echo "udp   UNCONN 0      0                0.0.0.0:51820        0.0.0.0:*"; } >"$tmp/ss-udp"
 { cat "$tmp/ss-host" && echo "tcp   LISTEN 0      4096             0.0.0.0:41641        0.0.0.0:*"; } >"$tmp/ss-ts-tcp"
+{ cat "$tmp/ss-host" && echo 'tcp   LISTEN 0      4096                   *:443                *:*    users:(("caddy",pid=900,fd=7))'; } >"$tmp/ss-caddy"
+{ cat "$tmp/ss-host" && echo 'tcp   LISTEN 0      4096                   *:443                *:*    users:(("nginx",pid=901,fd=7))'; } >"$tmp/ss-https"
 # avahi's UDP sockets on mDNS's port, one a family, list with their process.
 avahi_socket() { printf '%s %s 0      0 %26s %20s users:(("avahi-daemon",pid=612,fd=%s))\n' "$@"; }
 {
@@ -130,8 +132,8 @@ avahi_socket() { printf '%s %s 0      0 %26s %20s users:(("avahi-daemon",pid=612
 } >"$tmp/ss-avahi"
 { cat "$tmp/ss-avahi" && avahi_socket udp UNCONN 0.0.0.0:41234 0.0.0.0:* 14; } >"$tmp/ss-avahi-ephemeral"
 { cat "$tmp/ss-host" && avahi_socket tcp LISTEN 0.0.0.0:5353 0.0.0.0:* 12; } >"$tmp/ss-avahi-tcp"
-# listens prints what listens on every address beyond SSH, DHCP, Tailscale and avahi, and fails on
-# any.
+# listens prints what listens on every address beyond SSH, DHCP, Tailscale, Caddy and avahi, and
+# fails on any.
 listens() {
     local out
     out=$(public_listeners)
@@ -140,6 +142,8 @@ listens() {
 }
 SS_LISTING=$tmp/ss-host expect "Tailscale's UDP port listens on every address" ok host listens
 SS_LISTING=$tmp/ss-avahi expect "avahi's UDP sockets listen on every address" ok host listens
+SS_LISTING=$tmp/ss-caddy expect "Caddy listens on TCP 443 of every address" ok host listens
+SS_LISTING=$tmp/ss-https expect "another process on TCP 443" fail host listens
 SS_LISTING=$tmp/ss-mdns expect "mDNS's port with no process of avahi's" fail host listens
 SS_LISTING=$tmp/ss-udp expect "a UDP port of another number" fail host listens
 SS_LISTING=$tmp/ss-avahi-ephemeral expect "an avahi socket beyond mDNS's port" fail host listens

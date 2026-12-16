@@ -53,10 +53,8 @@ func TestCaddyRunsOnTheHostAlone(t *testing.T) {
 	}
 }
 
-// Caddy binds the slot address, which the names role puts on its link. The run that seals the token
-// starts Caddy with it.
-func TestCaddyUnitsRunAfterTheNamesInTheirOrder(t *testing.T) {
-	before(t, "service/names", caddyUnits...)
+// The run that seals the token starts Caddy with it.
+func TestCaddyUnitsRunInTheirOrder(t *testing.T) {
 	for i := 1; i < len(caddyUnits); i++ {
 		before(t, caddyUnits[i-1], caddyUnits[i])
 	}
@@ -70,15 +68,15 @@ func TestCaddyIsBuiltByWssCommand(t *testing.T) {
 	}
 }
 
-func TestCaddyLetsHTTPSInFromTheTailnetToTheSlotAddressAlone(t *testing.T) {
+func TestCaddyLetsHTTPSInFromTheTailnetAlone(t *testing.T) {
 	got, err := planned(t, hostSpecs(t, effecttest.NewMachine()), "state/caddy-ufw")
-	want := []string{"ufw allow in on tailscale0 from any to 10.99.0.1 port 443 proto tcp"}
+	want := []string{"ufw allow in on tailscale0 from any to any port 443 proto tcp"}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("plan = %q, %v, want %q", got, err, want)
 	}
 }
 
-func TestCaddyServesTheHostsZoneOnTheSlotAddress(t *testing.T) {
+func TestCaddyServesTheHostsZone(t *testing.T) {
 	m := caddyMachine("runner-1")
 	units := slotUnits(t, m)
 	if got := applyUnit(t, units, "service/caddy"); len(got) == 0 {
@@ -86,11 +84,11 @@ func TestCaddyServesTheHostsZoneOnTheSlotAddress(t *testing.T) {
 	}
 	text := string(m.Files[caddyfile])
 	for _, line := range []string{
-		"\tauto_https disable_redirects\n", "\tdefault_bind 10.99.9.1\n",
+		"\tauto_https disable_redirects\n",
 		"\tacme_ca https://acme-v02.api.letsencrypt.org/directory\n",
 		"\tacme_dns cloudflare {file./run/credentials/caddy.service/ws-dns-token}\n",
-		"\n*.runner-1.zadykian.work {\n", "\tbind 10.99.9.1\n",
-		"\t\treverse_proxy {re.split.2}.incus:{re.split.1} {\n", "\t\t\t\tresolvers 10.100.0.1\n", "\t\t\t\tlocal_address 10.99.9.1\n",
+		"\n*.runner-1.zadykian.work {\n",
+		"\t\treverse_proxy {re.split.2}.incus:{re.split.1} {\n", "\t\t\t\tresolvers 10.100.0.1\n",
 	} {
 		if !strings.Contains(text, line) {
 			t.Errorf("%s lacks %q:\n%s", caddyfile, line, text)

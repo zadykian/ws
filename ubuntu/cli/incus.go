@@ -64,8 +64,8 @@ func incusACL(p enginecli.Env) *cobra.Command {
 
 func incusIngress(p enginecli.Env) *cobra.Command {
 	return procedure("ingress", "make the ingress ACL of the guests",
-		"It lets the tailnet's range reach each guest's address and its address in WS_SLOT's subnet, and the "+
-			"host reach its TCP 22. Each NIC drops the rest.",
+		"It lets the tailnet's range reach each guest's address and its address in WS_SLOT's subnet. It lets the "+
+			"host reach the first on every port and the second on TCP 22. Each NIC drops the rest.",
 		func(ctx context.Context, _ effect.Out) ([]resource.Resource, error) {
 			h, err := placedHost(ctx, p.Machine)
 			if err != nil {

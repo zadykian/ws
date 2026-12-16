@@ -14,12 +14,12 @@ must "the guest's NIC holds both ACLs and drops the rest both ways" \
     bash -c "[ \"\$(incus config device get main eth0 security.acls)\" = ws-egress,ws-ingress ] &&
     [ \"\$(incus config device get main eth0 security.acls.default.egress.action)\" = drop ] &&
     [ \"\$(incus config device get main eth0 security.acls.default.ingress.action)\" = drop ]"
-# no_peer holds where the ingress ACL lets the tailnet in, and no peer's routed address. Of the
-# slots' range it lets in the host's slot address alone, 10.99.2.1, which Caddy dials from.
+# no_peer holds where the ingress ACL lets the tailnet in, and no peer's routed address. No address
+# of the slots' range is let in, as Caddy dials a guest from the bridge address.
 no_peer() {
     local acl
     acl=$(incus network acl show ws-ingress)
-    grep -qF 100.64.0.0/10 <<<"$acl" && ! grep -E 'source: 10\.99\.' <<<"$acl" | grep -qvx ' *source: 10\.99\.2\.1'
+    grep -qF 100.64.0.0/10 <<<"$acl" && ! grep -qE 'source: 10\.99\.' <<<"$acl"
 }
 must "the ingress ACL lets the tailnet in, and no peer" no_peer
 must "ws-egress drops 10.0.0.0/8 whole, as this runner's VPN is off" \

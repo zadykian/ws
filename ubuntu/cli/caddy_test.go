@@ -59,8 +59,8 @@ func TestCaddyCheckRefusesABadValue(t *testing.T) {
 	}
 }
 
-// Once a token is sealed, the check asks the slot address of the values for the zone under
-// WS_DOMAIN, and a fault fails it.
+// Once a token is sealed, the check asks Caddy on loopback for the zone under WS_DOMAIN, and a
+// fault fails it.
 func TestCaddyCheckAsksForTheZoneOnceATokenIsSealed(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
@@ -74,7 +74,7 @@ func TestCaddyCheckAsksForTheZoneOnceATokenIsSealed(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			m := effecttest.NewMachine()
 			m.Files["/etc/hostname"] = []byte("box\n")
-			m.Files[hostVars] = []byte("WS_SLOT: 2\nWS_DOMAIN: example.org\n")
+			m.Files[hostVars] = []byte("WS_DOMAIN: example.org\n")
 			m.Files[caddy.TokenPath] = []byte("sealed")
 			var asked []string
 			c := caddyCheck(enginecli.Env{Machine: m}, func(_ context.Context, zone string, server netip.AddrPort, _ time.Time, _ time.Duration) []string {
@@ -89,8 +89,8 @@ func TestCaddyCheckAsksForTheZoneOnceATokenIsSealed(t *testing.T) {
 			if err := c.Execute(); !errors.Is(err, tc.err) || out.String() != tc.out {
 				t.Errorf("check = %v, %q; want %v, %q", err, out.String(), tc.err, tc.out)
 			}
-			if got := strings.Join(asked, ", "); got != "box.example.org at 10.99.2.1:443" {
-				t.Errorf("it asked %q, want box.example.org at 10.99.2.1:443 once", got)
+			if got := strings.Join(asked, ", "); got != "box.example.org at 127.0.0.1:443" {
+				t.Errorf("it asked %q, want box.example.org at 127.0.0.1:443 once", got)
 			}
 		})
 	}

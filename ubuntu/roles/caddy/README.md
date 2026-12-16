@@ -9,11 +9,11 @@ DOMAIN is `WS_DOMAIN`. The [names](../names/README.md) role answers the names.
 
 ### The sites
 
-Caddy listens on the host's slot address alone, `10.99.H.B` on TCP 443, with one certificate for
-every name of `*.HOST.DOMAIN`. ufw lets it in from `tailscale0` alone, so no guest reaches
-Caddy. Caddy asks Incus's dnsmasq on the bridge for `MACHINE.incus`, and sends from the slot
-address, which the [ingress ACL](../incus/README.md#what-reaches-it) lets reach every guest's
-port.
+Caddy listens on TCP 443 of every address, with one certificate for every name of
+`*.HOST.DOMAIN`. ufw lets it in by `tailscale0` alone, so no guest and no device of the LAN
+reaches Caddy. Caddy asks Incus's dnsmasq on the bridge for `MACHINE.incus`, and sends from the
+bridge address, which the [ingress ACL](../incus/README.md#what-reaches-it) lets reach every
+guest's port.
 
 - `PORT-MACHINE`, as `8080-main`, passes to that guest's port. A dev server there binds every
   address, or the guest's own, and allows the name as its host: Vite's `allowedHosts`, for one.
@@ -86,7 +86,7 @@ reaches the zone's nameservers. Caddy renews it once a third of its life is left
 certificate, its key and the ACME account's in `/var/lib/caddy`. No port of the host opens to the
 internet for it.
 
-`ws ubuntu host caddy check` asks Caddy at the slot address for the certificate, and exits 1 where
+`ws ubuntu host caddy check` asks Caddy on loopback for the certificate, and exits 1 where
 it serves none, one of other names, or one with under 10 days left. It checks no chain, so a host
 on staging passes. The doctor's check `caddy` runs it ([doctor](../doctor/README.md)). A host with
 no token sealed passes, as Caddy is off.

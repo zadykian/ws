@@ -21,6 +21,9 @@ import (
 // caddyWait bounds the check's one handshake.
 const caddyWait = 10 * time.Second
 
+// caddyAt is where the check asks Caddy, which listens on every address.
+var caddyAt = netip.MustParseAddrPort("127.0.0.1:443")
+
 // caddyChecker is the form of caddy.Check, which a test replaces to see what the command asks.
 type caddyChecker func(ctx context.Context, zone string, server netip.AddrPort, now time.Time, wait time.Duration) []string
 
@@ -43,7 +46,7 @@ func caddyCheck(p enginecli.Env, check caddyChecker) *cobra.Command {
 	return &cobra.Command{
 		Use:   "check",
 		Short: "fail where Caddy serves no valid certificate of the host's zone",
-		Long: "It asks Caddy at the host's slot address for a name under HOST.DOMAIN, DOMAIN being WS_DOMAIN, and changes " +
+		Long: "It asks Caddy on loopback for a name under HOST.DOMAIN, DOMAIN being WS_DOMAIN, and changes " +
 			"nothing. It wants a certificate of *.HOST.DOMAIN with 10 days left, as Caddy renews it well before, and prints a " +
 			"line for each fault. It exits 1 where any stands, and 0 where no DNS token is sealed, as Caddy is off then.",
 		Args: cobra.NoArgs,
@@ -63,7 +66,7 @@ func caddyCheck(p enginecli.Env, check caddyChecker) *cobra.Command {
 				return err
 			}
 			zone := host + "." + h.Domain.Name
-			problems := check(c.Context(), zone, netip.AddrPortFrom(h.Incus.SlotAddress(), 443), time.Now(), caddyWait)
+			problems := check(c.Context(), zone, caddyAt, time.Now(), caddyWait)
 			return verdict(c.OutOrStdout(), problems, "caddy: the host serves a certificate of *."+zone)
 		},
 	}
