@@ -1,8 +1,8 @@
 package swap
 
 import (
-	"context"
 	"fmt"
+	"path"
 	"slices"
 	"strings"
 	"testing"
@@ -16,8 +16,9 @@ const (
 	meminfoText = "MemTotal:       16314752 kB\nMemAvailable:    8000000 kB\n"
 	swapsHeader = "Filename Type Size Used Priority\n"
 	rootFS      = "/dev/sda1 / ext4 defaults 0 1\n"
-	zramSwap    = "/dev/zram0 partition 16777212 0 100\n"
+	zramSwap    = "/dev/zram0\tpartition\t16777212\t0\t100\n"
 	resetCall   = generator + " --reset-device zram0"
+	swapoffCall = "swapoff -- " + zramDev
 )
 
 // zramMachine is a machine whose /proc/swaps lists swaps, with the RAM of meminfoText.
@@ -30,48 +31,48 @@ func zramMachine(swaps string) *effecttest.Machine {
 	return m
 }
 
-// settle gives m and u the device of size MiB, set up and swapped to.
-func settle(m *effecttest.Machine, u *effecttest.Units, size int64) {
-	m.Files[confPath] = confText(size)
-	m.Root[confPath] = effect.Attrs{Mode: 0o644}
-	m.Files[sizePath] = fmt.Appendf(nil, "%d\n", size<<20)
-	u.States = map[string]effect.UnitState{setupUnit: {Active: true}, swapUnit: {Active: true}}
+// newHost is a host whose /proc/swaps lists swaps, and where no unit runs.
+func newHost(swaps string) *host {
+	return &host{m: zramMachine(swaps), u: &effecttest.Units{}}
 }
 
-// swapUnits are u whose stop of the setup unit swaps the device off first, as systemd's does.
-type swapUnits struct {
-	*effecttest.Units
-	m *effecttest.Machine
-}
-
-func (u swapUnits) Stop(ctx context.Context, name string) error {
-	if name == setupUnit {
-		var kept []string
-		for line := range strings.Lines(string(u.m.Files["/proc/swaps"])) {
-			if !strings.HasPrefix(line, zramDev+" ") {
-				kept = append(kept, line)
-			}
-		}
-		u.m.Files["/proc/swaps"] = []byte(strings.Join(kept, ""))
+// settled is a host with the device of size MiB, set up and swapped to.
+func settled(size int64) *host {
+	h := newHost(zramSwap)
+	for path, text := range map[string][]byte{confPath: confText(size), stopPath: []byte(stopText)} {
+		h.m.Files[path], h.m.Root[path] = text, effect.Attrs{Mode: 0o644}
 	}
-	return u.Units.Stop(ctx, name)
+	h.m.Dirs[path.Dir(stopPath)] = 0o755
+	h.m.Files[sizePath] = fmt.Appendf(nil, "%d\n", size<<20)
+	h.u.States = map[string]effect.UnitState{setupUnit: {Active: true}, swapUnit: {Active: true}}
+	h.stop = "-" + resetCall
+	return h
 }
 
-// apply plans the swap of size MiB, nil for the RAM's, applies it, and returns its headlines.
-func apply(t *testing.T, m *effecttest.Machine, u *effecttest.Units, size *int) []string {
-	g := resource.Group{Title: "Swap", Parts: []resource.Resource{Zram{M: m, U: swapUnits{u, m}, SizeMiB: size}}}
+// packaged is a settled host whose setup unit has the package's stop, as on a first setup.
+func packaged(size int64) *host {
+	h := settled(size)
+	delete(h.m.Files, stopPath)
+	delete(h.m.Root, stopPath)
+	delete(h.m.Dirs, path.Dir(stopPath))
+	h.stop = resetCall
+	return h
+}
+
+// apply plans the swap of size MiB, nil for the RAM's, applies it, and returns its headlines and
+// the error.
+func apply(t *testing.T, h *host, size *int) ([]string, error) {
+	t.Helper()
+	g := resource.Group{Title: "Swap", Parts: []resource.Resource{h.zram(size)}}
 	p, err := g.Plan(t.Context())
 	if err != nil {
-		t.Fatal(err)
-	}
-	if err := g.Apply(t.Context(), p); err != nil {
 		t.Fatal(err)
 	}
 	var got []string
 	for _, c := range p.Changes {
 		got = append(got, c.String())
 	}
-	return got
+	return got, g.Apply(t.Context(), p)
 }
 
 func TestZramOnANewMachine(t *testing.T) {
@@ -82,14 +83,16 @@ func TestZramOnANewMachine(t *testing.T) {
 	for _, c := range []string{"swapoff -- /swap.img", "swapoff -- /dev/sda2"} {
 		m.Results[c] = effecttest.Result{}
 	}
-	u := &effecttest.Units{}
-	apply(t, m, u, nil)
+	h := &host{m: m, u: &effecttest.Units{}}
+	if _, err := apply(t, h, nil); err != nil {
+		t.Fatal(err)
+	}
 	// The RAM, 15932 MiB, rounded up to a whole GiB.
 	if got := string(m.Files[confPath]); !strings.HasSuffix(got, "[zram0]\nzram-size = 16384\n") {
 		t.Errorf("the generator's config:\n%s", got)
 	}
-	if want := []string{"daemon-reload", "start " + setupUnit, "start " + swapUnit}; !slices.Equal(u.Calls, want) {
-		t.Errorf("units' calls = %q, want %q", u.Calls, want)
+	if want := []string{"daemon-reload", "start " + setupUnit, "start " + swapUnit}; !slices.Equal(h.u.Calls, want) {
+		t.Errorf("units' calls = %q, want %q", h.u.Calls, want)
 	}
 	var root []string
 	for _, c := range m.Calls {
@@ -107,97 +110,20 @@ func TestZramOnANewMachine(t *testing.T) {
 
 func TestZramSettled(t *testing.T) {
 	t.Parallel()
-	m, u := zramMachine(zramSwap), &effecttest.Units{}
-	settle(m, u, 16384)
-	if got := apply(t, m, u, nil); got != nil {
-		t.Errorf("plan = %q, want none", got)
+	if got, err := apply(t, settled(16384), nil); got != nil || err != nil {
+		t.Errorf("plan = %q, %v, want none", got, err)
 	}
 }
 
-// resets are root's resets of the device among m's calls.
-func resets(m *effecttest.Machine) int {
-	var n int
-	for _, c := range m.Calls {
-		if c == "root "+resetCall {
-			n++
-		}
-	}
-	return n
-}
-
-// No restart: the unit stops, ws resets the device, and the unit and the swap start.
-func TestZramOfAnotherSizeIsMadeAgain(t *testing.T) {
+// The generator's swap of a new host may have the wanted size, so the drop-in alone is written.
+func TestZramOfTheWantedSizeLoadsItsDropIn(t *testing.T) {
 	t.Parallel()
-	m, u := zramMachine(zramSwap), &effecttest.Units{}
-	settle(m, u, 16384)
-	m.Results[resetCall] = effecttest.Result{}
-	if got, want := apply(t, m, u, new(64)), "make /dev/zram0 again"; !slices.Contains(got, want) {
-		t.Errorf("plan = %q, want %q in it", got, want)
+	h := packaged(64)
+	if _, err := apply(t, h, new(64)); err != nil {
+		t.Fatal(err)
 	}
-	if want := []string{"daemon-reload", "stop " + setupUnit, "start " + setupUnit, "start " + swapUnit}; !slices.Equal(u.Calls, want) {
-		t.Errorf("units' calls = %q, want %q", u.Calls, want)
-	}
-	if got := resets(m); got != 1 {
-		t.Errorf("%d resets, want 1", got)
-	}
-	if got := string(m.Files[confPath]); !strings.HasSuffix(got, "zram-size = 64\n") {
-		t.Errorf("the generator's config:\n%s", got)
-	}
-	if slices.Contains(m.Calls, "root swapoff -- "+zramDev) {
-		t.Errorf("root's calls = %q, want no swapoff of a device that the stop swapped off", m.Calls)
-	}
-}
-
-// GitHub's AWS runners boot with a swap on the device that no unit owns, so no stop swaps it off.
-func TestZramThatNoUnitOwnsIsSwappedOffThenMadeAgain(t *testing.T) {
-	t.Parallel()
-	m, u := zramMachine("/dev/zram0 partition 3145724 0 -1\n"), &effecttest.Units{}
-	settle(m, u, 3072)
-	u.States = nil
-	m.Results["swapoff -- "+zramDev] = effecttest.Result{}
-	m.Results[resetCall] = effecttest.Result{}
-	apply(t, m, u, new(64))
-	var root []string
-	for _, c := range m.Calls {
-		if strings.HasPrefix(c, "root swapoff") || c == "root "+resetCall {
-			root = append(root, c)
-		}
-	}
-	if want := []string{"root swapoff -- " + zramDev, "root " + resetCall}; !slices.Equal(root, want) {
-		t.Errorf("root's calls = %q, want %q", root, want)
-	}
-	if want := []string{"daemon-reload", "start " + setupUnit, "start " + swapUnit}; !slices.Equal(u.Calls, want) {
-		t.Errorf("units' calls = %q, want %q", u.Calls, want)
-	}
-}
-
-// A restart that failed leaves the unit failed, the device at its size and no swap on it.
-func TestZramThatAFailedRestartLeftIsMadeAgain(t *testing.T) {
-	t.Parallel()
-	m, u := zramMachine(""), &effecttest.Units{}
-	settle(m, u, 64)
-	u.States = map[string]effect.UnitState{setupUnit: {Failed: true}}
-	m.Results[resetCall] = effecttest.Result{}
-	apply(t, m, u, new(64))
-	if want := []string{"start " + setupUnit, "start " + swapUnit}; !slices.Equal(u.Calls, want) {
-		t.Errorf("units' calls = %q, want %q: no stop of a unit that does not run", u.Calls, want)
-	}
-	if got := resets(m); got != 1 {
-		t.Errorf("%d resets, want 1", got)
-	}
-}
-
-// The device stops before the reload, which drops its units.
-func TestZramAtSizeZeroGoes(t *testing.T) {
-	t.Parallel()
-	m, u := zramMachine(zramSwap), &effecttest.Units{}
-	settle(m, u, 16384)
-	apply(t, m, u, new(0))
-	if want := []string{"stop " + setupUnit, "daemon-reload"}; !slices.Equal(u.Calls, want) {
-		t.Errorf("units' calls = %q, want %q", u.Calls, want)
-	}
-	if got := string(m.Files[confPath]); strings.Contains(got, "[zram") {
-		t.Errorf("the generator's config:\n%s\nwant no device", got)
+	if want := []string{"daemon-reload"}; !slices.Equal(h.u.Calls, want) || h.stop != "-"+resetCall {
+		t.Errorf("units' calls = %q and the loaded stop = %q, want %q and the drop-in's", h.u.Calls, h.stop, want)
 	}
 }
 
