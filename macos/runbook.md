@@ -49,7 +49,7 @@ account's keys from GitHub, and nothing copies a key to the server.
    paper or in a password manager, then press Enter
    ([ws macos secrets init](roles/secrets/README.md#ws-macos-secrets-init)).
 3. Run it again once `/opt/ws` moves to a release that declares a new input. Until then, a
-   server's run of that release fails at mise, which finds no value of the input.
+   server's run of that release fails before any change, and names the input.
 4. To set a value, such as `WS_GITHUB_APP_PRIVATE_KEY`, clone the repository by `gh repo clone`,
    and switch to a new branch in the clone. Run `fnox set NAME --provider age` for a value that
    every host shares, or `fnox -P HOSTNAME set NAME --provider host` for one host's. A guest has no

@@ -22,6 +22,9 @@ ws ubuntu host setup --secrets --plan
   refuses to run without them. Its plan is then the bare bootstrap's alone.
 - A timer runs the task hourly, once `ws macos servers enroll` has sealed the fleet key, so a value
   merged lands within the hour. It runs on the tree in place, and fetches no release.
+- The task refuses a run where an input has no value, before it changes anything but the clone. It
+  names the input, and the page of its value where the input gives one
+  ([Secret inputs](../frame/README.md#secret-inputs)).
 - Before the bootstrap, the task runs `ws ubuntu host ikeward values` under the same values, as
   the bootstrap's templates read the file that it writes
   ([The VPN's values](../ikeward/README.md#the-vpns-values)). A plan writes nothing, and exits 2

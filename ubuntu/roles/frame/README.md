@@ -54,6 +54,9 @@ WS_GIT_TOKENS = { env = "WS_GIT_TOKENS", allow_empty = true }
 3. Add its value to the secrets' repository
    ([The repository](../secrets/README.md#the-repository)).
 
+An input that a host cannot do without takes no `allow_empty`, and a `description` that names the
+page of its value. The task prints it where the value is empty.
+
 The host's [secrets task](../secrets/README.md#the-task) alone loads these files, and gives the
 inputs their values from fnox. A guest declares no input: its host keeps its secrets, and serves
 them by sockets.
@@ -84,8 +87,10 @@ side's setup writes it, with `/etc/mise/config.toml`, which trusts `/opt/ws`.
 
 ### Secret inputs in a run
 
-- A run with the env `secrets` needs each input set, empty where a host has no value. A run
-  without it loads none of these files, and plans no change of theirs.
+- The secrets task needs each input set, empty where a host has no value and the input's
+  `allow_empty` lets it. It asks mise for each input's state and refuses before any change, as a
+  bootstrap reads no input that only ws's units take.
+- A run without the env `secrets` loads none of these files, and plans no change of theirs.
 - No command that ws starts gets an input in its env, but a command of ws's own. A command that
   needs a value takes it on its standard input or from a file of root's.
 - What mise itself runs, as its apt packages and their maintainer scripts, keeps every input.
