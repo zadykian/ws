@@ -7,7 +7,7 @@
 [state.incus-acl]
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "acl"], check = ["{{ self }}", "ubuntu", "host", "incus", "acl", "--check"] }
 
-# The ingress ACL: the tailnet and the host allowed to reach each guest's addresses.
+# The ingress ACL: the tailnet allowed to reach each guest, and the host every guest and fork.
 [state.incus-ingress]
 after = "state/incus-acl"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "ingress"], check = ["{{ self }}", "ubuntu", "host", "incus", "ingress", "--check"] }
@@ -36,7 +36,7 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "ashi
 after = "state/incus-ashift"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "pool"], check = ["{{ self }}", "ubuntu", "host", "incus", "pool", "--check"] }
 
-# The bridge incusbr0, at WS_INCUS_BRIDGE_ADDRESS. Each guest's NIC holds the ACLs, not the bridge.
+# The bridge incusbr0, at .1 of the host's slot. Each guest's NIC holds the ACLs, not the bridge.
 [state.incus-bridge]
 after = "state/incus-pool"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "bridge"], check = ["{{ self }}", "ubuntu", "host", "incus", "bridge", "--check"] }
@@ -113,7 +113,7 @@ source = "files/incus-sources.service"
 after = "service/incus-sources"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "owned"], check = ["{{ self }}", "ubuntu", "host", "incus", "owned", "--check"] }
 
-# /etc/hosts, whole: each guest's name GUEST.HOST at its address in the host's slot, for an ssh jump
+# /etc/hosts, whole: each guest's name GUEST.HOST at its address, for an ssh jump
 # through the host. cloud-init's hosts template holds the same file, where the machine has one.
 # User data or vendor data may ask it to write /etc/hosts, and no setting of the machine's wins.
 [file.incus-cloud-hosts]

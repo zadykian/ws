@@ -14,12 +14,13 @@ must "the guest's NIC holds both ACLs and drops the rest both ways" \
     bash -c "[ \"\$(incus config device get main eth0 security.acls)\" = ws-egress,ws-ingress ] &&
     [ \"\$(incus config device get main eth0 security.acls.default.egress.action)\" = drop ] &&
     [ \"\$(incus config device get main eth0 security.acls.default.ingress.action)\" = drop ]"
-# no_peer holds where the ingress ACL lets the tailnet in, and no peer's routed address. No address
-# of the slots' range is let in, as Caddy dials a guest from the bridge address.
+# no_peer holds where the ingress ACL lets in the tailnet and, of the slots' range, the host's
+# bridge address alone, 10.99.2.1.
 no_peer() {
     local acl
     acl=$(incus network acl show ws-ingress)
-    grep -qF 100.64.0.0/10 <<<"$acl" && ! grep -qE 'source: 10\.99\.' <<<"$acl"
+    grep -qF 100.64.0.0/10 <<<"$acl" &&
+        [ "$(grep -oE 'source: 10\.99\..*' <<<"$acl" | sort -u)" = "source: 10.99.2.1" ]
 }
 must "the ingress ACL lets the tailnet in, and no peer" no_peer
 must "ws-egress drops 10.0.0.0/8 whole, as this runner's VPN is off" \
@@ -50,8 +51,8 @@ internet() { opens main github.com 22 && opens main github.com 443; }
 must "main opens github.com on 22 and on 443" internet
 must "the host opens its own address on 22" opens host "$addr" 22
 must "main cannot open the host's address on 22" closed main "$addr" 22
-# The host's allow of its own bridge address, and the route to main's address in the host's slot.
-must "the host opens main's address in its slot on 22" opens host 10.99.2.10 22
+# The ingress ACL's allow of the host's bridge address.
+must "the host opens main's address on 22" opens host 10.99.2.10 22
 
 # outside NAME ADDR PORT: main cannot open Azure's service that the host opens. Where the host cannot
 # either, main's probe proves nothing, and the case warns as a try.

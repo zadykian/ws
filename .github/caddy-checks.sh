@@ -11,7 +11,7 @@ set -euo pipefail
 . "$(dirname "$0")/alpine.sh"
 
 at=127.0.0.1
-bridge=10.100.0.1
+bridge=10.99.2.1
 zone=$(cat /etc/hostname).zadykian.work
 roots=$(dirname "$0")/le-staging-roots.pem
 # The device is a namespace at the far end of a link, of addresses that no network routes.

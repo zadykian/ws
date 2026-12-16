@@ -30,10 +30,10 @@ type VPN struct {
 // Check refuses a VPN without a resolver, a domain or a floor. Every guest's resolved takes the
 // first two, and the guests and the tailnet reach the floors alone. It refuses a resolver that is no
 // IPv4 address or lies in no floor, and a domain that resolved cannot hold. It refuses a floor that
-// is no IPv4 range or overlaps h's own networks. A floor over the slots would pass the policy's
+// is no IPv4 range or overlaps the host's own networks. A floor over the slots would pass the policy's
 // autoApprovers, and one over the tailnet would drop a guest's replies to a device. An error names
 // a key, never a value of the secrets.
-func (v VPN) Check(h Host) error {
+func (v VPN) Check() error {
 	switch {
 	case v.DNS == "":
 		return errors.New("the VPN needs WS_VPN_DNS in the secrets, the remote network's resolver, " +
@@ -52,7 +52,6 @@ func (v VPN) Check(h Host) error {
 		what string
 		net  netip.Prefix
 	}{
-		{"the bridge's subnet", netip.MustParsePrefix(h.Incus.BridgeSubnet())},
 		{"the hosts' slots", slot.Range},
 		{"the cable's subnet", cablenet.Net},
 		{"the tailnet's range", tailnet.Range},
@@ -80,9 +79,9 @@ func (v VPN) Check(h Host) error {
 	return nil
 }
 
-// readVPN reads VPNFile on m, and checks it again for h, as a hand may have changed it since the
-// task wrote it. A file that does not exist gives no value, and the VPN is off.
-func readVPN(m effect.Machine, h Host) (VPN, error) {
+// readVPN reads VPNFile on m, and checks it again, as a hand may have changed it since the task
+// wrote it. A file that does not exist gives no value, and the VPN is off.
+func readVPN(m effect.Machine) (VPN, error) {
 	data, err := m.ReadFile(VPNFile)
 	if errors.Is(err, fs.ErrNotExist) {
 		return VPN{}, nil
@@ -94,7 +93,7 @@ func readVPN(m effect.Machine, h Host) (VPN, error) {
 	if err := decodeOne(data, &v); err != nil {
 		return VPN{}, fmt.Errorf("%s: %w", VPNFile, unquoted(err))
 	}
-	if err := v.Check(h); err != nil {
+	if err := v.Check(); err != nil {
 		return VPN{}, fmt.Errorf("%s: %w", VPNFile, err)
 	}
 	return v, nil

@@ -1,13 +1,13 @@
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
 #
-# The host's own names, and a name GUEST.HOST for each guest, at its address in the host's slot.
-# So an ssh jump through the host, as `ssh GUEST.HOST`, finds the guest.
+# The host's own names, and a name GUEST.HOST for each guest, at its address. So an ssh jump
+# through the host, as `ssh GUEST.HOST`, finds the guest.
 {{- $host := root_file "/etc/hostname" }}
 {{- if not $host }}{{ fail "/etc/hostname is empty: set the host's name with hostnamectl" }}{{ end }}
 127.0.0.1 localhost
 127.0.1.1 {{ $host }}
 {{- range $guest := .Placed.Incus.Guests }}
-{{ $guest.RoutedAddress }} {{ $guest.Name }}.{{ $host }}
+{{ $guest.Address }} {{ $guest.Name }}.{{ $host }}
 {{- end }}
 
 # The following lines are desirable for IPv6 capable hosts

@@ -243,13 +243,9 @@ reaches the guest `main` by it, and the host by `host.NAME`.
 
 **Slot**:
 A host's number, `WS_SLOT`, in its values and in the Mac's file of the server, which no other host
-of the tailnet takes. It picks the subnet that the host advertises to the tailnet, which its
-guests' addresses fall in. `ws macos servers add` writes it to both, the smallest that no other
-server of the Mac holds.
-
-**Slot address**:
-The host's own address in its slot, `10.99.H.B`, B the last byte of the bridge's address, which no
-guest takes.
+of the tailnet takes. It picks the subnet of the host's guests, which the host advertises to the
+tailnet. `ws macos servers add` writes it to both, the smallest that no other server of the Mac
+holds.
 
 **DNS token**:
 The Cloudflare token by which Caddy writes the host's public record, and the one that Let's Encrypt

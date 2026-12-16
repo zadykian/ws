@@ -11,7 +11,7 @@ import (
 
 const netList = "incus network list --format json"
 
-var bridgeValues = values.Incus{BridgeAddress: "10.100.0.1/24", BridgeDNS: []string{"9.9.9.9", "1.1.1.1"}}
+var bridgeValues = values.Incus{BridgeDNS: []string{"9.9.9.9", "1.1.1.1"}}
 
 func TestAMissingBridgeIsCreatedManagedNATedAndWithNoIPv6(t *testing.T) {
 	m := effecttest.NewMachine()
@@ -25,7 +25,7 @@ func TestAMissingBridgeIsCreatedManagedNATedAndWithNoIPv6(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"ipv4.address: 10.100.0.1/24", `ipv4.nat: "true"`, "ipv6.address: none", "dns.nameservers: 9.9.9.9,1.1.1.1",
+		"ipv4.address: 10.99.0.1/24", `ipv4.nat: "true"`, "ipv6.address: none", "dns.nameservers: 9.9.9.9,1.1.1.1",
 	} {
 		if !strings.Contains(m.Inputs[0], want) {
 			t.Errorf("the bridge's YAML lacks %q:\n%s", want, m.Inputs[0])
@@ -39,8 +39,8 @@ func TestAMissingBridgeIsCreatedManagedNATedAndWithNoIPv6(t *testing.T) {
 // oneBridge is what incus lists for a bridge it made, with the keys that it fills.
 const oneBridge = `[{"name":"eth0","type":"physical","managed":false,"config":{}},
 {"name":"incusbr0","description":"ws's bridge for the guests","type":"bridge","managed":true,"status":"Created","used_by":["/1.0/profiles/ws"],
-"config":{"ipv4.address":"10.100.0.1/24","ipv4.nat":"true","ipv6.address":"none","dns.nameservers":"9.9.9.9,1.1.1.1",
-"volatile.network.ipv4.address":"10.100.0.1"}}]`
+"config":{"ipv4.address":"10.99.0.1/24","ipv4.nat":"true","ipv6.address":"none","dns.nameservers":"9.9.9.9,1.1.1.1",
+"volatile.network.ipv4.address":"10.99.0.1"}}]`
 
 // heldACLs is oneBridge as an earlier ws left it, with the ACLs on the bridge.
 func heldACLs() string {
@@ -78,7 +78,7 @@ func TestABridgeOnAnotherSubnetIsEdited(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[netList] = effecttest.Result{Out: []byte(oneBridge)}
 	moved := bridgeValues
-	moved.BridgeAddress = "10.100.4.1/24"
+	moved.Slot = 4
 	changes, err := Bridge(m, moved).Plan(context.Background())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)

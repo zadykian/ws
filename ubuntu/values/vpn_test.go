@@ -56,8 +56,8 @@ func TestTheLoadRefusesWhatTheHostCannotGive(t *testing.T) {
 	for name, tc := range map[string]struct {
 		host, lab, build, want string
 	}{
-		"a floor over the bridge":  {floors("[10.20.0.0/16, 10.100.0.0/16]"), gpuLab, plainBuild, "the bridge's subnet"},
-		"a floor over the slots":   {floors("[10.20.0.0/16, 10.99.8.0/22]"), gpuLab, plainBuild, "the hosts' slots"},
+		"a floor over the slot":    {floors("[10.20.0.0/16, 10.99.9.0/25]"), gpuLab, plainBuild, "the hosts' slots"},
+		"a floor over other slots": {floors("[10.20.0.0/16, 10.99.12.0/22]"), gpuLab, plainBuild, "the hosts' slots"},
 		"a floor over all":         {floors("[10.0.0.0/8]"), gpuLab, plainBuild, "overlaps"},
 		"a floor over the cable":   {floors("[10.20.0.0/16, 10.77.0.0/29]"), gpuLab, plainBuild, "the cable's subnet"},
 		"a floor over the tailnet": {floors("[10.20.0.0/16, 100.100.0.0/16]"), gpuLab, plainBuild, "the tailnet's range"},

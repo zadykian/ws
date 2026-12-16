@@ -12,12 +12,9 @@ import (
 	"github.com/zadykian/ws/ubuntu/handles"
 )
 
-// The keys of the seed, which cloud-init reads at a fork's first boot.
 const (
-	seedKey   = "cloud-init.network-config"
+	// vendorKey is the key of the seed's vendor-data, which cloud-init reads at a fork's first boot.
 	vendorKey = "cloud-init.vendor-data"
-	// forkSeed takes DHCP alone: a fork has no address in the host's slot, which the parent's holds.
-	forkSeed = "version: 2\nethernets:\n  eth0:\n    dhcp4: true\n"
 	// forkVendor runs nothing: the parent's would import the account's keys from GitHub again at
 	// each fork's first boot, and the fork holds them already.
 	forkVendor = "#cloud-config"
@@ -47,7 +44,7 @@ func identityPart(s *Service) Part {
 			for _, k := range []string{KeyGuard, KeyStarted, KeyStopped, KeyInRepo} {
 				plan.Config[k] = ""
 			}
-			plan.Config[seedKey], plan.Config[vendorKey] = forkSeed, forkVendor
+			plan.Config[vendorKey] = forkVendor
 			own := strconv.Itoa(f.ID)
 			for name, dev := range plan.Parent.Devices {
 				if dev["type"] != "proxy" {

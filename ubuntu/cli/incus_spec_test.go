@@ -92,6 +92,7 @@ func TestIncusCommandsCheckAndMakeTheirObject(t *testing.T) {
 	} {
 		m := effecttest.NewMachine()
 		m.Results["incus "+tc.list+" --format json"] = effecttest.Result{Out: []byte("[]")}
+		m.Results["incus list --format json"] = effecttest.Result{Out: []byte("[]")}
 		for _, c := range tc.creates {
 			m.Results["incus "+c] = effecttest.Result{}
 		}
@@ -146,12 +147,11 @@ func TestSourcesTableDropsWhatAGuestMayNotClaim(t *testing.T) {
 	m, _ := sourcesMachine("chain\n")
 	applyUnit(t, incusUnits(t, m), "service/incus-sources")
 	table := string(m.Files[sourcesFile])
-	ranges := "{ 10.100.0.0/24, 10.99.0.0/20 }"
 	for _, rule := range []string{
 		"ether type arp arp saddr ip . iifname @owned4 accept",
-		"ether type arp arp saddr ip " + ranges + " drop",
+		"ether type arp arp saddr ip 10.99.0.0/24 drop",
 		"ether type ip ip saddr . iifname @owned4 accept",
-		"ether type ip ip saddr " + ranges + " drop",
+		"ether type ip ip saddr 10.99.0.0/24 drop",
 		"type filter hook input priority -300; policy accept;",
 		"type filter hook forward priority -300; policy accept;",
 	} {
@@ -161,7 +161,7 @@ func TestSourcesTableDropsWhatAGuestMayNotClaim(t *testing.T) {
 	}
 	// A guest's own address passes before the drop, and the rest of the traffic is no rule's.
 	for _, family := range []string{"arp saddr ip", "ip saddr"} {
-		own, drop := strings.Index(table, family+" . iifname @owned4 accept"), strings.Index(table, family+" { ")
+		own, drop := strings.Index(table, family+" . iifname @owned4 accept"), strings.Index(table, family+" 10.99.0.0/24 drop")
 		if own < 0 || drop < own {
 			t.Errorf("the %s drop comes before its owner's accept:\n%s", family, table)
 		}
@@ -194,11 +194,11 @@ func TestSourcesServiceIsRequiredByIncus(t *testing.T) {
 	}
 }
 
-func TestSourcesTableNamesTheRangesOfTheValues(t *testing.T) {
+func TestSourcesTableNamesTheSubnetOfTheSlot(t *testing.T) {
 	m, _ := sourcesMachine("chain\n")
-	units, _ := cableUnits(t, m, "---\nWS_INCUS_BRIDGE_ADDRESS: 10.100.8.1/22\n")
+	units, _ := cableUnits(t, m, "---\nWS_SLOT: 8\n")
 	applyUnit(t, units, "service/incus-sources")
-	if table := string(m.Files[sourcesFile]); !strings.Contains(table, "{ 10.100.8.0/22, 10.99.0.0/20 } drop") {
+	if table := string(m.Files[sourcesFile]); !strings.Contains(table, "ip saddr 10.99.8.0/24 drop") {
 		t.Errorf("the table lacks the bridge's subnet:\n%s", table)
 	}
 }
@@ -261,13 +261,14 @@ func TestIncusACLLeavesTheHostsFloorsOutOfItsDrop(t *testing.T) {
 
 func TestIncusIngressAllowsTheTailnetToEachGuest(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 2, memory: 4GiB, disk: 20GiB, docker: 100GiB}\n")
+	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.9.10, cpu: 2, memory: 4GiB, disk: 20GiB, docker: 100GiB}\n")
 	m.Results["incus network acl list --format json"] = effecttest.Result{Out: []byte("[]")}
+	m.Results["incus list --format json"] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus network acl create ws-ingress"] = effecttest.Result{}
 	if err := runIncus(m, "ingress"); err != nil || len(m.Inputs) != 1 {
 		t.Fatalf("ingress = %v, with %d writes", err, len(m.Inputs))
 	}
-	if !strings.Contains(m.Inputs[0], "source: 100.64.0.0/10") || !strings.Contains(m.Inputs[0], "destination: 10.100.0.10,10.99.9.10") {
+	if !strings.Contains(m.Inputs[0], "source: 100.64.0.0/10") || !strings.Contains(m.Inputs[0], "destination: 10.99.9.10\n") {
 		t.Errorf("the ACL:\n%s", m.Inputs[0])
 	}
 }
@@ -276,9 +277,10 @@ func TestIncusIngressAllowsTheTailnetToEachGuest(t *testing.T) {
 // host's list alone.
 func TestIncusIngressReadsNoGuestFile(t *testing.T) {
 	m := effecttest.NewMachine()
-	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 2, memory: 4GiB, disk: 20GiB, docker: 100GiB}\n")
+	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.9.10, cpu: 2, memory: 4GiB, disk: 20GiB, docker: 100GiB}\n")
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_NO_SUCH_KEY: 1\n")
 	m.Results["incus network acl list --format json"] = effecttest.Result{Out: []byte("[]")}
+	m.Results["incus list --format json"] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus network acl create ws-ingress"] = effecttest.Result{}
 	if err := runIncus(m, "ingress"); err != nil {
 		t.Errorf("ingress = %v, want the list's ACL with no read of the guest's file", err)

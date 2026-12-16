@@ -11,36 +11,26 @@ func TestIncusDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Incus{BridgeAddress: "10.100.0.1/24", BridgeDNS: []string{"9.9.9.9", "1.1.1.1"}}
-	if h.Incus.PoolSource != want.PoolSource || h.Incus.BridgeAddress != want.BridgeAddress || !slices.Equal(h.Incus.BridgeDNS, want.BridgeDNS) {
+	want := Incus{BridgeDNS: []string{"9.9.9.9", "1.1.1.1"}}
+	if h.Incus.PoolSource != want.PoolSource || !slices.Equal(h.Incus.BridgeDNS, want.BridgeDNS) {
 		t.Errorf("the defaults are %+v, want %+v: no partition is the host's to guess", h.Incus, want)
 	}
 }
 
 func TestParseHostRefusesABadIncusValue(t *testing.T) {
 	for data, want := range map[string]string{
-		"WS_INCUS_POOL_SOURCE: sdb1\n":                                                "as /dev/disk/by-partuuid/ID or /dev/disk/by-id/ID",
-		"WS_INCUS_POOL_SOURCE: /dev/sdb1 x\n":                                         "WS_INCUS_POOL_SOURCE",
-		"WS_INCUS_POOL_SOURCE: /home/x\n":                                             "WS_INCUS_POOL_SOURCE",
-		"WS_INCUS_BRIDGE_ADDRESS: 10.100.0.0/24\n":                                    "WS_INCUS_BRIDGE_ADDRESS: 10.100.0.0 is the address of the subnet",
-		"WS_INCUS_BRIDGE_ADDRESS: 10.100.0.1\n":                                       "WS_INCUS_BRIDGE_ADDRESS",
-		"WS_INCUS_BRIDGE_ADDRESS: 10.100.0.1/024\n":                                   "WS_INCUS_BRIDGE_ADDRESS",
-		"WS_INCUS_BRIDGE_ADDRESS: 198.18.0.1/24\n":                                    "outside the private ranges",
-		"WS_INCUS_BRIDGE_ADDRESS: 10.0.0.1/7\n":                                       "outside the private ranges",
-		"WS_INCUS_BRIDGE_DNS: [192.168.1.1]\n":                                        "the private address",
-		"WS_INCUS_BRIDGE_DNS: [100.64.0.1]\n":                                         "the private address",
-		"WS_INCUS_BRIDGE_DNS: [168.63.129.16]\n":                                      "the provider's address",
-		"WS_INCUS_BRIDGE_ADDRESS: 10.99.4.1/24\n":                                     "overlaps 10.99.0.0/20",
-		"WS_INCUS_BRIDGE_ADDRESS: 10.98.0.1/15\n":                                     "overlaps 10.99.0.0/20",
-		"WS_INCUS_BRIDGE_ADDRESS: 10.77.0.1/24\n":                                     "overlaps 10.77.0.0/30",
-		"WS_INCUS_BRIDGE_ADDRESS: 10.76.0.1/15\n":                                     "overlaps 10.77.0.0/30",
-		"WS_INCUS_BRIDGE_DNS: []\n":                                                   "WS_INCUS_BRIDGE_DNS",
-		"WS_INCUS_BRIDGE_DNS: [9.9.9.9, dns.example]\n":                               "WS_INCUS_BRIDGE_DNS",
-		"WS_INCUS_BRIDGE_DNS: [\"2620:fe::fe\"]\n":                                    "WS_INCUS_BRIDGE_DNS",
-		"WS_INCUS_BRIDGE_DNS: [9.9.9.9, 9.9.9.9]\n":                                   "WS_INCUS_BRIDGE_DNS",
-		"WS_INCUS_BRIDGE_DNS: [\"9.9.9.9,10.0.0.1\"]\n":                               "WS_INCUS_BRIDGE_DNS",
-		"WS_INCUS_BRIDGE_DNS: [10.100.0.1]\n":                                         "WS_INCUS_BRIDGE_DNS",
-		"WS_INCUS_BRIDGE_ADDRESS: 10.100.0.1/24\nWS_INCUS_BRIDGE_DNS: [10.100.0.1]\n": "WS_INCUS_BRIDGE_DNS",
+		"WS_INCUS_POOL_SOURCE: sdb1\n":                  "as /dev/disk/by-partuuid/ID or /dev/disk/by-id/ID",
+		"WS_INCUS_POOL_SOURCE: /dev/sdb1 x\n":           "WS_INCUS_POOL_SOURCE",
+		"WS_INCUS_POOL_SOURCE: /home/x\n":               "WS_INCUS_POOL_SOURCE",
+		"WS_INCUS_BRIDGE_DNS: [192.168.1.1]\n":          "the private address",
+		"WS_INCUS_BRIDGE_DNS: [100.64.0.1]\n":           "the private address",
+		"WS_INCUS_BRIDGE_DNS: [168.63.129.16]\n":        "the provider's address",
+		"WS_INCUS_BRIDGE_DNS: []\n":                     "WS_INCUS_BRIDGE_DNS",
+		"WS_INCUS_BRIDGE_DNS: [9.9.9.9, dns.example]\n": "WS_INCUS_BRIDGE_DNS",
+		"WS_INCUS_BRIDGE_DNS: [\"2620:fe::fe\"]\n":      "WS_INCUS_BRIDGE_DNS",
+		"WS_INCUS_BRIDGE_DNS: [9.9.9.9, 9.9.9.9]\n":     "WS_INCUS_BRIDGE_DNS",
+		"WS_INCUS_BRIDGE_DNS: [\"9.9.9.9,10.0.0.1\"]\n": "WS_INCUS_BRIDGE_DNS",
+		"WS_INCUS_BRIDGE_DNS: [10.99.0.1]\n":            "WS_INCUS_BRIDGE_DNS",
 	} {
 		if _, err := ParseHost([]byte(data)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("ParseHost(%q) = %v, want %q", data, err, want)
@@ -59,14 +49,9 @@ func TestParseHostTakesTheHostsSlot(t *testing.T) {
 }
 
 func TestSlotDefaultsToZero(t *testing.T) {
-	data := strings.TrimPrefix(twoGuests, "WS_SLOT: 9\n")
-	h, err := ParseHost([]byte(data))
+	h, err := ParseHost([]byte("WS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.0.10}\n"))
 	if err != nil || h.Incus.Slot != 0 {
 		t.Fatalf("a file of guests with no WS_SLOT: Slot = %d, err = %v, want 0", h.Incus.Slot, err)
-	}
-	g := h.Incus.Guests[0].WithHostSlot(h.Incus.HostSlot())
-	if got := g.RoutedAddress(); !strings.HasPrefix(got, "10.99.0.") {
-		t.Errorf("RoutedAddress = %s, want it in slot 0's 10.99.0.0/24", got)
 	}
 }
 
@@ -82,19 +67,13 @@ func TestParseHostRefusesABadHostSlot(t *testing.T) {
 	}
 }
 
-func TestParseHostTakesABridgeBesideTheCable(t *testing.T) {
-	if _, err := ParseHost([]byte("WS_INCUS_BRIDGE_ADDRESS: 10.77.1.1/24\n")); err != nil {
-		t.Errorf("a bridge off the cable's /30 = %v, want it loaded", err)
-	}
-}
-
 func TestParseHostTakesAnIncusPartition(t *testing.T) {
-	data := "WS_INCUS_POOL_SOURCE: /dev/disk/by-partuuid/0a1b\nWS_INCUS_BRIDGE_ADDRESS: 10.100.4.1/22\nWS_INCUS_BRIDGE_DNS: [8.8.8.8]\n"
+	data := "WS_INCUS_POOL_SOURCE: /dev/disk/by-partuuid/0a1b\nWS_INCUS_BRIDGE_DNS: [8.8.8.8]\n"
 	h, err := ParseHost([]byte(data))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if h.Incus.PoolSource != "/dev/disk/by-partuuid/0a1b" || h.Incus.BridgeAddress != "10.100.4.1/22" || !slices.Equal(h.Incus.BridgeDNS, []string{"8.8.8.8"}) {
+	if h.Incus.PoolSource != "/dev/disk/by-partuuid/0a1b" || !slices.Equal(h.Incus.BridgeDNS, []string{"8.8.8.8"}) {
 		t.Errorf("Incus = %+v", h.Incus)
 	}
 }
@@ -116,19 +95,26 @@ func TestIncusKeysAreTheHostsAlone(t *testing.T) {
 	for _, k := range HostKeys() {
 		names[k.Name] = k.Kind
 	}
-	for _, name := range []string{"WS_SLOT", "WS_INCUS_POOL_SOURCE", "WS_INCUS_BRIDGE_ADDRESS", "WS_INCUS_BRIDGE_DNS"} {
+	for _, name := range []string{"WS_SLOT", "WS_INCUS_POOL_SOURCE", "WS_INCUS_BRIDGE_DNS"} {
 		if _, ok := names[name]; !ok {
 			t.Errorf("the host's keys lack %s", name)
 		}
 	}
 }
 
-func TestIncusRangesAreWhatATemplateNames(t *testing.T) {
-	i := Incus{BridgeAddress: "10.100.4.9/22"}
-	if got := i.BridgeSubnet(); got != "10.100.4.0/22" {
-		t.Errorf("BridgeSubnet = %s, want the subnet of the address", got)
-	}
-	if got := i.SlotRange(); got != "10.99.0.0/20" {
-		t.Errorf("SlotRange = %s", got)
+// The slot alone gives the bridge: its .1, its subnet, and the address as Incus takes it.
+func TestTheBridgeTakesTheSlotsFirstAddress(t *testing.T) {
+	for file, want := range map[string][3]string{
+		"":              {"10.99.0.1/24", "10.99.0.1", "10.99.0.0/24"},
+		"WS_SLOT: 2\n":  {"10.99.2.1/24", "10.99.2.1", "10.99.2.0/24"},
+		"WS_SLOT: 15\n": {"10.99.15.1/24", "10.99.15.1", "10.99.15.0/24"},
+	} {
+		h, err := ParseHost([]byte(file))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := [3]string{h.Incus.Bridge().String(), h.Incus.BridgeIP().String(), h.Incus.BridgeSubnet()}; got != want {
+			t.Errorf("%q: the bridge is %q, want %q", file, got, want)
+		}
 	}
 }

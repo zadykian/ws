@@ -30,7 +30,7 @@ func Bridge(m effect.Machine, v values.Incus) object.Object {
 		Want: map[string]any{
 			"description": "ws's bridge for the guests",
 			"config": map[string]any{
-				"ipv4.address":    v.BridgeAddress,
+				"ipv4.address":    v.Bridge().String(),
 				"ipv4.nat":        "true",
 				"ipv6.address":    "none",
 				"dns.nameservers": strings.Join(v.BridgeDNS, ","),

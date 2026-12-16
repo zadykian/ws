@@ -107,7 +107,7 @@ the guest's `host.name`.**
   next run mends it. So does `nft flush set bridge ws_sources owned4`.
 - `nft -c -f /usr/local/lib/ws/incus/sources.nft` exits 0, and `nft -s -t list table bridge
   ws_sources` prints the same.
-- Change a guest's `address` in the list and run the setup: `incus list NAME -c 4` shows it.
+- A guest's changed `address` fails the run, not the plan: `state/incus-ingress` names the old one.
 
 **11. A new guest takes a lease, resolves a name and holds no secret. Several run at once, each
 with its own host key and name.**

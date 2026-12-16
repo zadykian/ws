@@ -46,13 +46,13 @@ cat >"$tmp/sets/bridge-ws_sources-owned4" <<'SET'
 table bridge ws_sources {
 	set owned4 {
 		type ipv4_addr . ifname
-		elements = { 10.100.0.10 . "veth3f1c9a2e", 10.100.0.230 . "veth8b04d7c1",
-			     10.100.0.240 . "veth5a6e2b90" }
+		elements = { 10.99.0.10 . "veth3f1c9a2e", 10.99.0.230 . "veth8b04d7c1",
+			     10.99.0.240 . "veth5a6e2b90" }
 	}
 }
 SET
-ADDR=10.100.0.230 expect "an address that owned4 holds" ok life in_sets g1-1
-ADDR=10.100.0.23 expect "an address that owned4 lacks" fail life in_sets g1-1
+ADDR=10.99.0.230 expect "an address that owned4 holds" ok life in_sets g1-1
+ADDR=10.99.0.23 expect "an address that owned4 lacks" fail life in_sets g1-1
 expect "a fork with no address" fail life in_sets g1-1
 expect "a pass of waits" ok life waits 1 true
 expect "no check and no step" fail life main

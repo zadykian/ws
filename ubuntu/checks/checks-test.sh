@@ -106,14 +106,14 @@ UFW_STATUS=$tmp/ufw-https expect "HTTPS in from the bridge" fail host stray_rule
 cat >"$tmp/ss-host" <<'SS'
 udp   UNCONN 0      0             127.0.0.54:53           0.0.0.0:*
 udp   UNCONN 0      0          127.0.0.53%lo:53           0.0.0.0:*
-udp   UNCONN 0      0             10.100.0.1:53           0.0.0.0:*
+udp   UNCONN 0      0             10.99.0.1:53           0.0.0.0:*
 udp   UNCONN 0      0       0.0.0.0%incusbr0:67           0.0.0.0:*
 udp   UNCONN 0      0    192.168.1.10%enp5s0:68           0.0.0.0:*
 udp   UNCONN 0      0                0.0.0.0:41641        0.0.0.0:*
 udp   UNCONN 0      0                   [::]:41641           [::]:*
 tcp   LISTEN 0      4096          127.0.0.54:53           0.0.0.0:*
 tcp   LISTEN 0      4096       127.0.0.53%lo:53           0.0.0.0:*
-tcp   LISTEN 0      32            10.100.0.1:53           0.0.0.0:*
+tcp   LISTEN 0      32            10.99.0.1:53           0.0.0.0:*
 tcp   LISTEN 0      4096             0.0.0.0:22           0.0.0.0:*
 tcp   LISTEN 0      4096                [::]:22              [::]:*
 SS
@@ -151,11 +151,11 @@ SS_LISTING=$tmp/ss-ts-tcp expect "TCP on Tailscale's port" fail host listens
 
 # Another guest's address drops, or passes and draws the reply.
 mkdir "$IP_STATE"
-SOURCES=closed expect "a table of sources that drops another guest's address" ok guest spoofed_addr 10.100.0.11
+SOURCES=closed expect "a table of sources that drops another guest's address" ok guest spoofed_addr 10.99.0.11
 rm -f "$IP_STATE"/*
-SOURCES=open expect "a table that passes another guest's address" fail guest spoofed_addr 10.100.0.11
+SOURCES=open expect "a table that passes another guest's address" fail guest spoofed_addr 10.99.0.11
 [ ! -e "$IP_STATE/added" ] || {
-    echo "checks-test: spoofed_addr left 10.100.0.11 on eth0" >&2
+    echo "checks-test: spoofed_addr left 10.99.0.11 on eth0" >&2
     failed=1
 }
 rm -f "$IP_STATE"/*
@@ -164,15 +164,15 @@ rm -f "$IP_STATE"/*
 # it added, or removes one it found.
 lan() {
     local before=no after=no
-    [ ! -e "$IP_STATE/route-10.100.0.10" ] || before=yes
-    sh "$dir/lan.sh" 192.168.1.10 10.100.0.10 || return 1
-    [ ! -e "$IP_STATE/route-10.100.0.10" ] || after=yes
+    [ ! -e "$IP_STATE/route-10.99.0.10" ] || before=yes
+    sh "$dir/lan.sh" 192.168.1.10 10.99.0.10 || return 1
+    [ ! -e "$IP_STATE/route-10.99.0.10" ] || after=yes
     [ "$before" = "$after" ] || echo "the route to the guest was there $before, and $after after"
     [ "$before" = "$after" ]
 }
 expect "a guest that answers nothing through the host" ok lan
 SUDO=no expect "a route that sudo cannot add" fail lan
-echo 192.168.1.10 >"$IP_STATE/route-10.100.0.10"
+echo 192.168.1.10 >"$IP_STATE/route-10.99.0.10"
 expect "a route through the host that was there" ok lan
 rm -f "$IP_STATE"/*
 

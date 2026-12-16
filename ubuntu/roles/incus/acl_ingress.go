@@ -1,7 +1,7 @@
 package incus
 
 import (
-	"strings"
+	"context"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/internal/tailnet"
@@ -14,34 +14,34 @@ const IngressACLName = "ws-ingress"
 
 const (
 	ingressDescription = "ws: the tailnet and the host reach their guests"
-	tailnetDescription = "the tailnet reaches its guest's address in the host's slot"
-	hostSSHDescription = "the host reaches its guest's ssh"
-	proxyDescription   = "the host reaches every guest's ports, as Caddy proxies to them"
+	tailnetDescription = "the tailnet reaches its guest"
+	hostDescription    = "the host reaches every guest, for an ssh jump and Caddy's proxy"
 )
 
-// IngressACL holds two allows for each guest, to its bridge and routed addresses. One lets the
-// tailnet's range reach them. The other lets the host's bridge address reach TCP 22, for an ssh
-// jump. One more lets the bridge address reach the bridge's subnet on every port, so it names no
-// guest and holds for a fork. Each NIC's default for ingress is drop, so the ACL holds allows alone.
-func IngressACL(m effect.Machine, in values.Incus) object.Object {
+// IngressACL lets the host's bridge address reach the bridge's subnet on every port. The rule names
+// no guest, so it holds for a fork too. The tailnet's range reaches each listed guest, and no fork.
+// Each NIC's default for ingress is drop, so the ACL holds allows alone. It fails where a held
+// guest's address changed, as the ACL would cut the guest off before Guests refuses it.
+func IngressACL(ctx context.Context, m effect.Machine, in values.Incus) (object.Object, error) {
+	held, err := Instances(ctx, m)
+	if err != nil {
+		return object.Object{}, err
+	}
+	if err := refuseMovedGuests(held, in.Guests); err != nil {
+		return object.Object{}, err
+	}
 	rules := []any{map[string]any{
 		"action": "allow", "state": "enabled", "source": in.BridgeIP().String(), "destination": in.BridgeSubnet(),
-		"description": proxyDescription,
+		"description": hostDescription,
 	}}
 	for _, g := range in.Guests {
-		to := strings.Join([]string{g.Address, g.RoutedAddress()}, ",")
-		rules = append(rules,
-			map[string]any{
-				"action": "allow", "state": "enabled", "source": tailnet.Range.String(), "destination": to,
-				"description": g.Name + ": " + tailnetDescription,
-			},
-			map[string]any{
-				"action": "allow", "state": "enabled", "source": in.BridgeIP().String(), "destination": to,
-				"protocol": "tcp", "destination_port": "22", "description": g.Name + ": " + hostSSHDescription,
-			})
+		rules = append(rules, map[string]any{
+			"action": "allow", "state": "enabled", "source": tailnet.Range.String(), "destination": g.Address,
+			"description": g.Name + ": " + tailnetDescription,
+		})
 	}
 	return object.Object{
 		M: m, Kind: aclKind, Name: IngressACLName,
 		Want: map[string]any{"description": ingressDescription, "ingress": rules},
-	}
+	}, nil
 }

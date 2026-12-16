@@ -192,7 +192,7 @@ func TestGuestsListShowsNoFork(t *testing.T) {
 		`{"name":"lab-1","status":"Running","profiles":["ws"],"config":{"user.ws.parent":"lab"}},` +
 		`{"name":"lab-2","status":"Stopped","profiles":["ws-fork"],"config":{"user.ws.parent":"lab"}}]`)}
 	out, err := runGuests(m, "", "list")
-	if want := "lab\t10.100.0.10\tRunning\n"; err != nil || out != want {
+	if want := "lab\t10.99.9.10\tRunning\n"; err != nil || out != want {
 		t.Errorf("list = %q, %v, want %q", out, err, want)
 	}
 }

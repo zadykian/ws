@@ -11,10 +11,10 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// sourcesGuests are a host's values with two guests, both in the host's slot 9.
+// sourcesGuests are a host's values with two guests, in slot 9.
 const sourcesGuests = "WS_SLOT: 9\nWS_INCUS_GUESTS:\n" +
-	"  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n" +
-	"  - {name: build, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}\n"
+	"  - {name: lab, address: 10.99.9.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n" +
+	"  - {name: build, address: 10.99.9.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}\n"
 
 // sourcesTable fills the table of sources for the host's values in yml.
 func sourcesTable(t *testing.T, yml string) string {
@@ -49,14 +49,13 @@ func chainRules(table, head string) []string {
 	return rules
 }
 
-// A lease is asked from 0.0.0.0. Any other IPv4 source that no guest owns drops, toward a guest's
-// slot too. No guest forwards the VPN's replies, and Incus's NAT would let it reach the LAN
-// unchanged.
+// A lease is asked from 0.0.0.0. Any other IPv4 source that no guest owns drops. No guest forwards
+// the VPN's replies, and Incus's NAT would let it reach the LAN unchanged.
 func TestSourcesTableDropsAForeignSource(t *testing.T) {
 	got := guestChain(t)
 	want := []string{
 		"ether type ip ip saddr . iifname @owned4 accept",
-		"ether type ip ip saddr { 10.100.0.0/24, 10.99.0.0/20 } drop",
+		"ether type ip ip saddr 10.99.9.0/24 drop",
 		"ether type ip ip saddr 0.0.0.0 ip daddr 255.255.255.255 udp dport 67 accept",
 		"ether type ip drop",
 	}

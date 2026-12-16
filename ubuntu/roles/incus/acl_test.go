@@ -68,7 +68,7 @@ func TestAMissingEgressACLDropsThePrivateRangesAndAllowsTheRest(t *testing.T) {
 // A cloud VM's public address lies in no private range, so the drop names it.
 func TestAPublicAddressOfTheHostsIsDropped(t *testing.T) {
 	body := created(t, `[{"ifindex":2,"ifname":"ens3","addr_info":[{"family":"inet","local":"203.0.113.5","prefixlen":24,"broadcast":"203.0.113.255","scope":"global","dynamic":true}]},
-{"ifindex":3,"ifname":"incusbr0","addr_info":[{"family":"inet","local":"10.100.0.1","prefixlen":24,"scope":"global"}]},
+{"ifindex":3,"ifname":"incusbr0","addr_info":[{"family":"inet","local":"10.99.0.1","prefixlen":24,"scope":"global"}]},
 {"ifindex":4,"ifname":"ens4","addr_info":[{"family":"inet","local":"198.51.100.7","prefixlen":32,"scope":"global"},{"family":"inet","local":"203.0.113.5","prefixlen":24,"scope":"global"}]}]`)
 	want := strings.Join(append(append(slices.Clone(values.PrivateRanges), values.PlatformAddresses...), "198.51.100.7/32", "203.0.113.5/32"), ",")
 	if !strings.Contains(body, "destination: "+want+"\n") {

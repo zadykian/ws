@@ -25,7 +25,7 @@ const (
 	caddyLoads = "sh -c readlink -f /usr/bin/caddy && echo token"
 )
 
-// caddyMachine is a host of slot 9, on the default bridge 10.100.0.1/24, named name. Its token is
+// caddyMachine is a host of slot 9, whose bridge is at 10.99.9.1, named name. Its token is
 // sealed, and its caddy takes the new Caddyfile and runs the binary in place with that token.
 func caddyMachine(name string) *effecttest.Machine {
 	m := effecttest.NewMachine()
@@ -93,7 +93,7 @@ func TestCaddyServesTheHostsZone(t *testing.T) {
 		"\tdynamic_dns {\n\t\tprovider cloudflare {file./run/credentials/caddy.service/ws-dns-token}\n" +
 			"\t\tdomains {\n\t\t\tzadykian.work *.runner-1\n\t\t}\n\t\tip_source interface tailscale0\n\t\tversions ipv4\n\t}\n",
 		"\n*.runner-1.zadykian.work {\n",
-		"\t\treverse_proxy {re.guest.1}.incus:{re.guest.2} {\n", "\t\t\t\tresolvers 10.100.0.1\n",
+		"\t\treverse_proxy {re.guest.1}.incus:{re.guest.2} {\n", "\t\t\t\tresolvers 10.99.9.1\n",
 	} {
 		if !strings.Contains(text, line) {
 			t.Errorf("%s lacks %q:\n%s", caddyfile, line, text)

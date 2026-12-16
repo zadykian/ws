@@ -16,13 +16,13 @@ guest runs `ws ubuntu guest setup`, and reaches the host's services by its [hand
    WS_SLOT: 1
    WS_INCUS_GUESTS:
      - {name: main}
-     - {name: lab, address: 10.100.0.20, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
+     - {name: lab, address: 10.99.1.20, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
    ```
 
    | Field | What it holds |
    | --- | --- |
    | `name` | The guest's name and hostname: 1 to 12 lowercase letters, digits and dashes, from a letter. Two names are taken: `host`, the Mac's for the host itself ([ssh](../../../macos/roles/ssh/README.md)), and `signoz`, [SigNoz's site](../signoz/README.md#use). |
-   | `address` | The guest's address in the bridge's subnet. Left out, the guest keeps its NIC's, and a new one takes the lowest free from `.10`. Of the units' files, the hosts files and the table of sources alone ask Incus for it. |
+   | `address` | The guest's address in [the host's slot](#the-hosts-slot). Left out, the guest keeps its NIC's, and a new one takes the lowest free from `.10`. Of the units' files, the hosts files and the table of sources alone ask Incus for it. |
    | `cpu`, `memory` | The core count and the memory limit, with no cap where left out. |
    | `disk`, `docker` | The root disk's quota and the Docker volume's size, in bytes or as a share of the pool ([The pool](#the-pool)). Left out, they take 25% and 10% for `main`, and 10% and 5% for any other name. |
 
@@ -52,22 +52,21 @@ WS_INCUS_POOL_SOURCE: /dev/disk/by-id/scsi-0HC_Volume_101
 A cloud VM takes an attached volume by its `/dev/disk/by-id/ID`, as `ls -l /dev/disk/by-id` shows
 it: that name holds across a boot, where `/dev/sdb` may not.
 
-`WS_INCUS_BRIDGE_ADDRESS`, `10.100.0.1/24` by default, is the bridge's address and subnet, in the
-private ranges. Its DHCP hands out `WS_INCUS_BRIDGE_DNS`, `9.9.9.9` and `1.1.1.1` by default:
-public resolvers, so that no guest asks the host's.
-
 ### The host's slot
 
-`WS_SLOT`, 0 to 15 and 0 by default, is the host's slot H. The host advertises `10.99.H.0/24` to
-the tailnet ([tailscale](../tailscale/README.md#the-routes)), and guest G holds `10.99.H.G`, G the
-last byte of its address on the bridge. Two hosts of one tailnet take two slots, so a second host
-of one Mac sets another, which you keep apart by hand.
+`WS_SLOT`, 0 to 15 and 0 by default, is the host's slot H, and `10.99.H.0/24` its guests' subnet.
+The bridge takes `10.99.H.1`, and a guest `10.99.H.G`, its one address for the host and the tailnet
+alike. The host advertises the subnet ([tailscale](../tailscale/README.md#the-routes)), so you give
+each host of a tailnet a slot of its own.
+
+The setup refuses a changed slot or address of a guest that Incus holds. Set the old one again, or
+take the guest out of the list, remove it and list it anew.
 
 ### The guests' names
 
-The host's `/etc/hosts` names each guest `GUEST.HOST` at its address in the slot, HOST being
-`/etc/hostname`. So `ssh GUEST.HOST` reaches it, through the host as a jump. ws writes cloud-init's
-hosts template too, as cloud-init writes `/etc/hosts` again at a boot where user data asks it to.
+The host's `/etc/hosts` names each guest `GUEST.HOST` at its address, HOST being `/etc/hostname`. So
+`ssh GUEST.HOST` reaches it, through the host as a jump. ws writes cloud-init's hosts template too,
+as cloud-init writes `/etc/hosts` again at a boot where user data asks it to.
 
 ### The handles
 
@@ -126,10 +125,10 @@ services win the CPU when they ask for it, and an idle host lends it all to the 
 
 ### The guests' values
 
-The values refuse a name, an address or a last byte that two guests share, and a field that Incus
-could not take. They refuse a written address on another guest's NIC too. A name that ends in `-N`,
-or that is `f` and digits, is a fork's. A guest whose own file does not parse, or holds a key of the
-host's, fails its plan, but the host's other units run. A missing file gives the guest its defaults.
+The values refuse a name or an address that two guests share, and a field that Incus could not take.
+They refuse a written address on another guest's NIC too. A name that ends in `-N`, or that is `f`
+and digits, is a fork's. A guest whose own file does not parse, or holds a key of the host's, fails
+its plan, but the host's other units run. A missing file gives the guest its defaults.
 
 ### The pool
 
@@ -173,15 +172,16 @@ instance leaves them out, and `guests remove` deletes them after the guest's for
 The egress ACL drops the private ranges, `100.64.0.0/10`, link-local, multicast, the host's global
 addresses and Azure's platform address, then allows the rest. So no guest reaches the LAN, a device
 of the tailnet, or a provider's metadata, and only [the floors](#the-vpns-floors) of the private
-ranges. The values refuse a bridge address outside the private ranges, and a resolver inside them. A
-check of a drop needs an open twin, as a drop proves nothing where nothing listens.
+ranges. So the bridge's DHCP hands out public resolvers, `WS_INCUS_BRIDGE_DNS`, `9.9.9.9` and
+`1.1.1.1` by default, and the values refuse a private one. A check of a drop needs an open twin, as
+a drop proves nothing where nothing listens.
 
 ### What reaches it
 
-The ingress ACL allows the tailnet's range to each guest's two addresses. It allows the host's
-bridge address to the bridge's subnet, for Caddy's proxy, and to a routed address on TCP 22, for an
-ssh jump. Each NIC drops the rest, and a guest's replies pass. What Docker's bridges on the host
-forward into the guests drops, as Docker masquerades a container as the bridge's own address.
+The ingress ACL allows the tailnet's range to each listed guest's address, never to a fork's. It
+allows the host's bridge address to the whole subnet, for an ssh jump and Caddy's proxy. Each NIC
+drops the rest, and a guest's replies pass. What Docker's bridges on the host forward into the
+guests drops, as Docker masquerades a container as the bridge's own address.
 
 ### ufw
 
@@ -192,10 +192,10 @@ routes what the bridge sends, which the egress ACL narrows, and the tailnet's pa
 ### The table of sources
 
 Incus's MAC filter and port isolation hold no IP address. So `ws_sources` drops a guest's frame
-whose source is not one of its own addresses. It drops any frame but ARP, IPv4 and IPv6, as a VLAN
-tag would hide its source. `ws_guest_out` lets the bridge reach a floor by `ikeward0` alone, as a
-LAN in a floor has the more specific route. ACLs, ufw and Docker decide the rest, so a container
-reaches the VPN too. Incus waits for the tables, so a failed load keeps every guest down.
+whose source is not its own address. It drops any frame but ARP, IPv4 and IPv6, as a VLAN tag would
+hide its source. `ws_guest_out` lets the bridge reach a floor by `ikeward0` alone, as a LAN in a
+floor has the more specific route. ACLs, ufw and Docker decide the rest, so a container reaches the
+VPN too. Incus waits for the tables, so a failed load keeps every guest down.
 
 ### The profile
 
@@ -208,8 +208,7 @@ reaches the VPN too. Incus waits for the tables, so a failed load keeps every gu
 ### A guest's instance
 
 - The image's seed, its network and its first ssh key, is the create's alone. A changed key of it
-  reaches a guest made after, never one that exists. A guest whose seed holds another slot than its
-  values fails the plan: set the old slot again, or remove it and list it anew.
+  reaches a guest made after, never one that exists.
 - cloud-init fetches root's ssh keys from `https://github.com/zadykian.keys`. A failed fetch leaves
   the guest not set up, and its log says why.
 - An edit keeps the keys that Incus adds, as `volatile.*`. An instance of another profile fails the
@@ -222,9 +221,9 @@ reaches the VPN too. Incus waits for the tables, so a failed load keeps every gu
 
 Each guest has an id on the host, `900000 + n`, as its uid and its gid, which the instance keeps as
 `user.ws.uid`. ws never changes it, so a guest's removal moves no other guest's id. It sits below
-root's range ([The ID range](#the-id-range)), so no id that a guest maps meets it. A run
-fails before any instance changes where a guest holds an id out of `900001` to `999999`, or two
-guests hold one: set it back by hand.
+root's range ([The ID range](#the-id-range)), so no id that a guest maps meets it. A run fails
+before any instance changes where a guest holds an id out of `900001` to `999999`, or two guests
+hold one: set it back by hand.
 
 ### A guest's directory
 
@@ -237,9 +236,9 @@ the directory away.
 ### The link to SigNoz
 
 The host's receiver of the guests is TCP on its loopback, which no id gates. So a guest picks the
-name that its data carries, another guest's too
-([otelcol](../otelcol/README.md#the-guests-data)). In the guest the socket is `otelcol-contrib`'s
-alone, so no sender's default reaches it by mistake. Root can open it on purpose.
+name that its data carries, another guest's too ([otelcol](../otelcol/README.md#the-guests-data)).
+In the guest the socket is `otelcol-contrib`'s alone, so no sender's default reaches it by mistake.
+Root can open it on purpose.
 
 ### The link to the agent
 

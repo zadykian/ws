@@ -14,15 +14,14 @@ import (
 const nic = "eth0"
 
 // addressPart names a fork's port at the copy, as one with its parent's name cannot start beside
-// it. It drops the parent's address and its route in the host's slot. It gives the fork a free
-// address of the bridge at each start, and frees it at each stop.
+// it. It drops the parent's address. It gives the fork a free address of the bridge at each start,
+// and frees it at each stop.
 func addressPart(s *Service) Part {
 	return Part{
 		Name: "address",
 		Copy: func(_ context.Context, plan *CopyPlan, f Fork) error {
 			plan.Set(nic, "host_name", handles.ForkPort(f.ID))
 			plan.Set(nic, "ipv4.address", "")
-			plan.Set(nic, "ipv4.routes", "")
 			return nil
 		},
 		Starting: func(ctx context.Context, f Fork) error { return s.giveAddress(ctx, f.Name) },

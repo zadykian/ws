@@ -9,8 +9,8 @@ import (
 
 const labAndBuild = `WS_SLOT: 9
 WS_INCUS_GUESTS:
-  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
-  - {name: build, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}
+  - {name: lab, address: 10.99.9.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
+  - {name: build, address: 10.99.9.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}
 `
 
 // guestMachine holds each guest's own values file.
@@ -81,7 +81,7 @@ func TestTheLoadKeepsAGuestWithABadFileAndOwnNamesIt(t *testing.T) {
 func TestAGuestHoldsItsOwnValuesInMemoryAndAnUnloadedOneHasNone(t *testing.T) {
 	own := Default()
 	own.Nvidia.GPU = true
-	g := Guest{Name: "lab", Address: "10.100.0.10"}.WithOwn(own)
+	g := Guest{Name: "lab", Address: "10.99.0.10"}.WithOwn(own)
 	if got, err := g.Own(); err != nil || !got.Nvidia.GPU {
 		t.Errorf("own = %+v, %v, want the values given", got, err)
 	}

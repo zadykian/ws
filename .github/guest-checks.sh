@@ -290,7 +290,7 @@ must "main's probe names the cache for Ubuntu's archive" test \
     "$(runuser -u _apt -- /usr/local/sbin/ws-apt-cache-detect http://archive.ubuntu.com/ubuntu/dists/)" = "$cache"
 must "the cache serves Ubuntu's archive to main" test "$(status "http://archive.ubuntu.com/ubuntu/dists/$codename/InRelease")" = 200
 must "the cache refuses another host" test "$(status http://deb.debian.org/debian/dists/stable/InRelease)" = 403
-must "the cache refuses the host's bridge" test "$(status http://10.100.0.1/)" = 403
+must "the cache refuses the host's bridge" test "$(status http://10.99.2.1/)" = 403
 refused "the cache refuses CONNECT" curl --silent --fail --max-time 10 --proxytunnel -x "$cache" https://archive.ubuntu.com/ubuntu/
 # The page is the cache's own, so the request goes to it and not through it: as a proxy, it
 # answers 403 for its own address.

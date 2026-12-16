@@ -16,23 +16,23 @@ import (
 )
 
 const (
-	addA2 = "add element bridge ws_sources owned4 { 10.100.0.20 . \"ws-f7\" }\n"
+	addA2 = "add element bridge ws_sources owned4 { 10.99.0.20 . \"ws-f7\" }\n"
 	// guestACLs are the ACLs of a guest's NIC, and oldACLs others that a host's run since replaced.
 	guestACLs = "ws-egress,ws-ingress"
 	oldACLs   = "ws-ingress"
 )
 
 // tablesHost is a service whose one part is the tables'. a's NIC takes acls, and its fork a-2's,
-// at 10.100.0.20, forkACLs. b holds its fork b-1 at 10.100.0.21.
+// at 10.99.0.20, forkACLs. b holds its fork b-1 at 10.99.0.21.
 func tablesHost(t *testing.T, acls, forkACLs string, status string) (*Service, *effecttest.Machine, Part) {
 	svc, m, _ := lifecycleHost(t)
 	a := guestA()
-	a.ExpandedDevices = map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.100.0.10", "security.acls": acls}}
+	a.ExpandedDevices = map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.99.0.10", "security.acls": acls}}
 	fork := Instance{Name: "a-2", Status: status, Config: map[string]string{KeyID: "900007", KeyParent: "a", KeyBorn: "2026-12-05T10:00:00Z"},
-		ExpandedDevices: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.100.0.20", "security.acls": forkACLs}}}
+		ExpandedDevices: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.99.0.20", "security.acls": forkACLs}}}
 	b := Instance{Name: "b", Status: "Running", Config: map[string]string{KeyID: "900002"}}
 	b1 := Instance{Name: "b-1", Status: "Running", Config: map[string]string{KeyID: "900008", KeyParent: "b", KeyBorn: "2026-12-05T10:00:00Z"},
-		ExpandedDevices: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.100.0.21"}}}
+		ExpandedDevices: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.99.0.21"}}}
 	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, a, fork, b, b1)}
 	m.Results["nft -f -"] = effecttest.Result{}
 	part := tablesPart(svc)
@@ -73,7 +73,7 @@ func TestStopDestroysItAndRewritesTheFile(t *testing.T) {
 	if err := part.Stopped(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
 	}
-	want := "destroy element bridge ws_sources owned4 { 10.100.0.20 . \"ws-f7\" }\n"
+	want := "destroy element bridge ws_sources owned4 { 10.99.0.20 . \"ws-f7\" }\n"
 	if len(m.Inputs) != 2 || m.Inputs[1] != want {
 		t.Errorf("nft got %q, want %q last", m.Inputs, want)
 	}
@@ -115,7 +115,7 @@ func TestReconcileWritesTheFileFromTheRunningForks(t *testing.T) {
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
 	}
-	both := "add element bridge ws_sources owned4 { 10.100.0.20 . \"ws-f7\", 10.100.0.21 . \"ws-f8\" }\n"
+	both := "add element bridge ws_sources owned4 { 10.99.0.20 . \"ws-f7\", 10.99.0.21 . \"ws-f8\" }\n"
 	if !slices.Equal(m.Inputs, []string{both}) || !strings.HasSuffix(setsFile(t, m), "\n"+both) {
 		t.Errorf("nft got %q, file %q", m.Inputs, setsFile(t, m))
 	}
@@ -124,10 +124,10 @@ func TestReconcileWritesTheFileFromTheRunningForks(t *testing.T) {
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
 	}
-	if got := m.Inputs[len(m.Inputs)-1]; !strings.HasPrefix(got, "destroy element bridge ws_sources owned4 { 10.100.0.20 . \"ws-f7\" }\n") {
+	if got := m.Inputs[len(m.Inputs)-1]; !strings.HasPrefix(got, "destroy element bridge ws_sources owned4 { 10.99.0.20 . \"ws-f7\" }\n") {
 		t.Errorf("nft got %q, want a-2's elements destroyed first", got)
 	}
-	if strings.Contains(setsFile(t, m), "10.100.0.20") {
+	if strings.Contains(setsFile(t, m), "10.99.0.20") {
 		t.Errorf("file = %q, want no a-2", setsFile(t, m))
 	}
 }
@@ -140,7 +140,7 @@ func TestReconcileKeepsAForkThatTheServiceStarts(t *testing.T) {
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(m.Inputs, ""); strings.Contains(got, "destroy") || !strings.Contains(got, `10.100.0.20 . "ws-f7"`) {
+	if got := strings.Join(m.Inputs, ""); strings.Contains(got, "destroy") || !strings.Contains(got, `10.99.0.20 . "ws-f7"`) {
 		t.Errorf("nft got %q, want a-2's member added and none destroyed", m.Inputs)
 	}
 }
@@ -184,7 +184,7 @@ func TestReconcileDestroysAStartedForkThatStopped(t *testing.T) {
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
 	}
-	if got := m.Inputs[len(m.Inputs)-1]; !strings.HasPrefix(got, "destroy element bridge ws_sources owned4 { 10.100.0.20 . \"ws-f7\" }\n") {
+	if got := m.Inputs[len(m.Inputs)-1]; !strings.HasPrefix(got, "destroy element bridge ws_sources owned4 { 10.99.0.20 . \"ws-f7\" }\n") {
 		t.Errorf("nft got %q last, want a-2's members destroyed", got)
 	}
 }
@@ -224,7 +224,7 @@ func TestReconcileUndoesNoDropDuringItsList(t *testing.T) {
 	if err := <-dropped; err != nil {
 		t.Fatal(err)
 	}
-	if got := setsFile(t, m); strings.Contains(got, "10.100.0.20") {
+	if got := setsFile(t, m); strings.Contains(got, "10.99.0.20") {
 		t.Errorf("file = %q, want no a-2 after its drop", got)
 	}
 }
@@ -260,10 +260,10 @@ func TestOutsideDeleteDestroysTheForksMembers(t *testing.T) {
 	svc.event(t.Context(), eventLine("instance-stopped", "a-2"))
 	svc.event(t.Context(), eventLine("instance-deleted", "a-2"))
 	svc.wg.Wait()
-	if got := m.Inputs[len(m.Inputs)-1]; got != "destroy element bridge ws_sources owned4 { 10.100.0.20 . \"ws-f7\" }\n" {
+	if got := m.Inputs[len(m.Inputs)-1]; got != "destroy element bridge ws_sources owned4 { 10.99.0.20 . \"ws-f7\" }\n" {
 		t.Errorf("nft got %q last, want a-2's element destroyed", got)
 	}
-	if got := setsFile(t, m); strings.Contains(got, "10.100.0.20") {
+	if got := setsFile(t, m); strings.Contains(got, "10.99.0.20") {
 		t.Errorf("file = %q, want no a-2 after its delete", got)
 	}
 }
