@@ -73,7 +73,8 @@ against its checksum database.
 
 `WS_DOMAIN` names the public domain that holds the hosts' zones, `zadykian.work` by default. A
 host's zone is `HOST.WS_DOMAIN`. The value is a zone of its own at Cloudflare, never a name under
-one.
+one. Give the domain no other use, such as a public site with a login, as a guest's page can set
+cookies for each name of it ([Limits](#limits)).
 
 `WS_ACME_DIRECTORY` names the ACME directory of the CA that signs a host's certificate, Let's
 Encrypt's by default, `https://acme-v02.api.letsencrypt.org/directory`. Let's Encrypt's staging
@@ -151,6 +152,10 @@ line for each fault. The doctor's check `caddy` runs it ([doctor](../doctor/READ
 - A port below 1024 stays the host's, as sshd's 22, so a guest's service takes one from 1024 up.
 - A browser refuses some ports itself, 6000 and 10080 among them.
 - Cookies ignore the port, so the services of one guest share theirs.
+- A browser takes every name under `WS_DOMAIN`, on each host, as one site. So a page that a guest or
+  a fork serves can set a cookie that each guest's service then gets, on every host. Its requests to
+  them carry their `SameSite` cookies too. Name a dev server's own cookie with the `__Host-` prefix,
+  which no other name can set, and have it check `Origin`.
 - A service of the host's own for the tailnet, on a port from 1024 up, takes an accept above the
   redirect in [files/ports.nft](files/ports.nft), beside its rule of ufw.
 - Each certificate stands in the public logs of Certificate Transparency, so anyone may read the
