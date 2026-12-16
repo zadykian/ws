@@ -91,8 +91,8 @@ func (e *follow) hold(name string) (func(), bool) {
 	}, true
 }
 
-// forget drops what the service did last to the deleted fork. It reports whether the fork may have
-// run still, as its stop's event then found it unlisted and ran no hook.
+// forget drops what last brought the deleted fork up or down. It reports whether the fork may have
+// run still, as the parts then reconcile.
 func (e *follow) forget(name string) bool {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -128,9 +128,9 @@ func (e *follow) take(name string, up bool) bool {
 	return true
 }
 
-// follow reads Incus's lifecycle events until ctx ends. A fork that Incus started or stopped
-// alone, as at the host's boot, runs the parts' Started or Stopped hooks. Each time the stream
-// starts, the parts reconcile, as an event may have passed while the stream was down.
+// follow reads Incus's lifecycle events until ctx ends. A fork that Incus started
+// alone, as at the host's boot, runs the parts' Started hooks. Each time the stream starts, the parts
+// reconcile, as an event may have passed while the stream was down.
 func (s *Service) follow(ctx context.Context) {
 	lines, ok := s.M.(effect.Lines)
 	if !ok {
@@ -246,9 +246,9 @@ func instanceOf(ev lifecycle) (string, bool) {
 	return name, true
 }
 
-// followed runs the Started or Stopped hooks of the fork that Incus brought up or down, unless the
-// service did so itself, or brings it so now. A listed guest, a fork whose create is in flight, and
-// an event that Incus's list no longer bears out run none.
+// followed runs the Started hooks of the fork that Incus brought up, unless the service did so
+// itself, or brings it up or down now. A fork that came down runs none. Nor do a listed guest, a fork
+// whose create is in flight, and an event that Incus's list does not bear out.
 func (s *Service) followed(ctx context.Context, name string, up bool) {
 	release, ok := s.events.hold(name)
 	if !ok {
@@ -261,16 +261,10 @@ func (s *Service) followed(ctx context.Context, name string, up bool) {
 		return
 	}
 	n, ok := tree.Node(name)
-	if !ok || !n.State.IsFork() || n.State.Born.IsZero() || (n.Status == "Running") != up || !s.events.take(name, up) {
+	if !ok || !n.State.IsFork() || n.State.Born.IsZero() || (n.Status == "Running") != up || !s.events.take(name, up) || !up {
 		return
 	}
-	phase, err := "Stopped", error(nil)
-	if up {
-		phase, err = "Started", runHooks(ctx, s.Parts, func(p Part) func(context.Context, Fork) error { return p.Started }, false, nodeFork(n))
-	} else {
-		err = runStopped(ctx, s.Parts, nodeFork(n))
-	}
-	if err != nil {
-		s.Log(fmt.Sprintf("fork: %s, which Incus ran alone: %v", phase, err))
+	if err := runHooks(ctx, s.Parts, func(p Part) func(context.Context, Fork) error { return p.Started }, false, nodeFork(n)); err != nil {
+		s.Log(fmt.Sprintf("fork: the start of %s that Incus made alone: %v", name, err))
 	}
 }
