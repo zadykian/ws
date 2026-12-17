@@ -11,6 +11,10 @@
 //   - [Try] runs a probe of a service outside the runner. Its failure skips the case and warns.
 //   - [Script] runs a case whose own cases are its subtests, as a shell case's file was.
 //
+// A scripted case may check in its body, its checks of no name, as the Mac's shell printed none.
+// [Fatal] stops it where a call that changes state fails, as Must does. [Error] reports a probe's
+// failure, as Check does. [Warn] prints a warning there.
+//
 // A case is a function of the subtest's context that returns nil where it holds. It runs commands
 // by [Run] or [Cmd], each with a bound, and compares their [Result] with what it wants by Exits,
 // Empty or [Equal]. [Poll] runs a probe until it holds. A long step, as a setup, runs by a Cmd with
