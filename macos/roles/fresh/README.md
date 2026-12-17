@@ -44,8 +44,8 @@ sudoers file of ws's drops the two variables, as ws would own a sudoers file, an
 reads the user's files under sudo already.
 
 Where `sudo crontab -e` is Fresh's first run, root makes the log's and the locks' directories.
-The user's Fresh then writes no log, takes no lock and keeps no recovery file. Trial 10 runs Fresh
-as the user first and checks the two after sudo. `sudo chown -R "$USER"` of them gives them back.
+The user's Fresh then writes no log, takes no lock and keeps no recovery file.
+`sudo chown -R "$USER"` of them gives them back.
 
 ### The config
 
@@ -67,7 +67,3 @@ The keys are a guest's ([The keys](../../../ubuntu/roles/fresh/README.md#the-key
   ([Rex](../../runbook.md#rex)). Terminal.app takes it by its profile's "Use Option as Meta key".
 - ctrl+space, Fresh's way out of its terminal, reaches it, as the
   [keyboard](../keyboard/README.md) role turns off macOS's key for the previous input source.
-
-Fresh's keys on a real Mac are part of the trial in Rex's pane
-([The trial in Rex's pane](../../checks/README.md#the-trial-in-rexs-pane)). Trial 10 tries the
-default editor in Rex's pane, Zed's terminal and under sudo.

@@ -40,8 +40,3 @@ the schedule's read before its second setup.
   with it. Whether macOS 27 still obeys the role's local keys, a real Mac shows.
 - No update of Apple's upgrades the casks and formulae: `ws macos upgrade` does
   ([the runbook](../../runbook.md#what-stays-by-hand)).
-
-## See also
-
-- [The Mac's checks](../../checks/README.md): trial 6 reads each key, and finds the key of
-  Background Security Improvements.

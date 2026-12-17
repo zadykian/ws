@@ -23,7 +23,3 @@ To see both states, run:
   and IPsec, still do.
 - The tailnet and the cable keep working, as the Mac speaks first and a reply passes. Bonjour
   passes, so the Mac still resolves a host's `NAME.local`.
-
-## See also
-
-- [The Mac's checks](../../checks/README.md): trial 8 runs under the firewall.

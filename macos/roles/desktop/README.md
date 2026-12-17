@@ -31,4 +31,4 @@ each screen, as the user, in the login session.
 
 ## See also
 
-- [The Mac's checks](../../checks/README.md): trials 2 and 7 read the preferences and the wallpaper.
+- [The Mac's checks](../../checks/README.md): trial 2 reads the preferences.
