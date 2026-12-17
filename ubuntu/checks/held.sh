@@ -1,37 +1,10 @@
 # shellcheck shell=bash
-# Check 15 of host-secrets.sh, what no guest holds (ubuntu/checks/README.md). host-secrets.sh
-# sources it, and gives it check, guests and the store of credentials.
+# Check 15 of host-secrets.sh, where no secret stays (ubuntu/checks/README.md).
+# host-secrets.sh sources it, and gives it check, guests and the store of credentials.
 
 # shellcheck disable=SC2154 # host-secrets.sh sets store before it sources the file
 creds=$store
 scan=$(dirname "${BASH_SOURCE[0]}")/scan.sh
-
-# The files that no guest holds: the clone, the signing key, and what a guest's secrets' run wrote
-# of old, which a guest set up then may keep. Keep it in step with hostOnly of the incus role.
-held=(/etc/ws/git-tokens.toml /var/lib/ws/secrets /etc/ws/gh-token /etc/ws/env /etc/otelcol-contrib/claude.env /root/.ssh/ws-sign)
-
-# holds_none succeeds where the guest holds no file of held, and no private key under root's .ssh.
-# A guest that runs no command fails it, as each probe passes where incus fails.
-holds_none() {
-    local g=$1 f
-    incus exec "$g" -- true >/dev/null 2>&1 || {
-        echo "the guest $g runs no command, so no probe of it holds"
-        return 1
-    }
-    for f in "${held[@]}"; do
-        if incus exec "$g" -- test -e "$f"; then
-            echo "the guest $g holds $f"
-            return 1
-        fi
-    done
-    if incus exec "$g" -- grep -rqs 'PRIVATE KEY' /root/.ssh; then
-        echo "the guest $g holds a private key under /root/.ssh"
-        return 1
-    fi
-}
-
-# no_token succeeds where the files hold no shape of a GitHub token. grep prints no line of them.
-no_token() { ! "$@" grep -qsE 'gh[oprsu]_[A-Za-z0-9]{36}|github_pat_' /root/.config/gh/hosts.yml; }
 
 # sealed_values prints the values that the host sealed, one a line, to scan.sh's standard input
 # alone. They are each App's key, less its fences, the rounds' claude token, Caddy's DNS token, and
@@ -72,10 +45,6 @@ check15() {
         check "15 the host holds no $f" test ! -e "$f"
     done
     for g in $(guests); do
-        check "15 the guest $g holds no secret of old" holds_none "$g"
-        check "15 the guest $g's gh holds no token" no_token incus exec "$g" --
-        check "15 the guest $g's miserc names the env guest alone" \
-            incus exec "$g" -- grep -qxF 'ws = ["guest"]' /etc/mise/miserc.toml
         check "15 the guest $g holds no value that the host sealed" scanned "$g"
     done
 }

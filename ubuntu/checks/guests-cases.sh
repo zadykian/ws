@@ -11,12 +11,10 @@ fails_after() {
     # shellcheck disable=SC2154 # guests.sh sets it
     [ "$fails" -gt 0 ]
 }
-expect "a guest's run that passes" fail guest_side fails_after check1
 expect "a run of check 9 that passes" fail guest_side fails_after check9
-PUSH=1 expect "a push that fails" ok guest_side fails_after check1
-RUN=1 expect "a run that exits 1 with no FAIL line" ok guest_side fails_after check1
-RUN=1 expect "the same on check 9" ok guest_side fails_after check9
-# runs_with_image runs check 1 on g1 and succeeds where the guest's script took .github/alpine.sh's
+PUSH=1 expect "a push that fails" ok guest_side fails_after check9
+RUN=1 expect "a run of check 9 that exits 1 with no FAIL line" ok guest_side fails_after check9
+# runs_with_image runs check 9 on g1 and succeeds where the guest's script took .github/alpine.sh's
 # image ahead of the check.
 runs_with_image() {
     local want
@@ -26,16 +24,16 @@ runs_with_image() {
         echo "$image"
     )
     [ -n "$want" ] || return 1
-    # shellcheck disable=SC2329 # check1 calls it
+    # shellcheck disable=SC2329 # check9 calls it
     guests() { echo g1; }
-    check1 >/dev/null 2>&1
-    grep -qxF "exec g1 -- bash /root/ws-guest-checks.sh image=$want 1" "$tmp/ran"
+    check9 >/dev/null 2>&1
+    grep -qF "exec g1 -- bash /root/ws-guest-checks.sh image=$want 9 token=" "$tmp/ran"
 }
 RAN=$tmp/ran expect "a guest's run takes the image" ok guest_side runs_with_image
-# no_image runs guest.sh's check 1 with no image, which it refuses before any check.
+# no_image runs guest.sh's check 9 with no image, which it refuses before any check.
 no_image() {
     local out status
-    out=$(main 1 2>&1)
+    out=$(main 9 2>&1)
     status=$?
     [ "$status" -eq 2 ] && [ "$out" = 'guest.sh: no image=IMAGE, which guests.sh passes from .github/alpine.sh' ]
 }

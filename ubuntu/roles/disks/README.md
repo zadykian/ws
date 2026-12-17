@@ -62,5 +62,3 @@ shares pass about 82%.
 ## See also
 
 - [notify](../notify/README.md), the bot that hears smartd and the doctor.
-- [Check 37](../../checks/alerts.md#the-checks), which proves on bare metal what CI's runner cannot:
-  that smartd's warning reaches the bot.

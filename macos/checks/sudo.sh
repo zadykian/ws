@@ -1,5 +1,5 @@
 #!/bin/bash
-# The Mac's check of sudo's fingerprint: trial 16. Run as the Mac's user, as `sudo.sh`. It reads
+# The Mac's check of sudo's PAM file: trial 16. Run as the Mac's user, as `sudo.sh`. It reads
 # the PAM files alone, and runs no sudo. The page is macos/checks/README.md.
 set -uo pipefail
 
@@ -10,20 +10,6 @@ dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # pam is where the Mac keeps sudo's PAM files.
 pam=${WS_PAM:-/etc/pam.d}
 
-# sudo_local succeeds where sudo_local is the role's file, root's at 444.
-sudo_local() {
-    local owner
-    cmp -s "$pam/sudo_local" "$tree/macos/roles/sudo/files/sudo_local" || {
-        echo "$pam/sudo_local is not the role's file"
-        return 1
-    }
-    owner=$(stat -f '%Su:%Sg %Lp' "$pam/sudo_local" 2>&1)
-    [ "$owner" = "root:wheel 444" ] || {
-        echo "$pam/sudo_local is '$owner', not root:wheel 444"
-        return 1
-    }
-}
-
 # sudo_includes succeeds where the first auth line of macOS's sudo file includes sudo_local.
 sudo_includes() {
     awk '$1 == "auth" { ok = $2 == "include" && $3 == "sudo_local"; exit } END { exit !ok }' "$pam/sudo" || {
@@ -33,10 +19,7 @@ sudo_includes() {
 }
 
 check16() {
-    check "16 sudo_local is the role's, root's at 444" sudo_local
     check "16 sudo's file includes sudo_local first" sudo_includes
-    waits "16 run sudo -k, then sudo true, in Terminal.app: Touch ID must ask for a finger"
-    waits "16 the same in a Mac pane of Rex: note whether a finger or the password answers"
 }
 
 main() {

@@ -58,4 +58,4 @@ would never run the formula's.
 
 ## See also
 
-- [The Mac's checks](../../checks/README.md): trials 1 and 9 try the tools and gpg on a real Mac.
+- [The Mac's checks](../../checks/README.md): trials 1 and 9 try the tools and gpg's agent on a real Mac.

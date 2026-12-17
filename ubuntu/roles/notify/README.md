@@ -81,4 +81,4 @@ check `failed` then lists. It stays failed until a start that the limit lets thr
 - [The secrets](../secrets/README.md#the-inputs), for where the inputs' values live.
 - [doctor](../doctor/README.md), the checks whose verdict the bot hears.
 - [Check 36](../../checks/alerts.md#the-checks), which proves on a host what CI's fake API cannot:
-  Telegram's answer, and a unit that systemd runs for a command alone.
+  a unit that systemd runs for a command alone.

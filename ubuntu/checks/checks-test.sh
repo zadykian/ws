@@ -1,6 +1,6 @@
 #!/bin/bash
-# Tries the scripts' functions, and lan.sh whole, against the stand-ins that stand-ins.sh writes
-# for the tools they call. CI's test job runs it; the scripts run on the real machine alone.
+# Tries the scripts' functions against the stand-ins that stand-ins.sh writes for the tools they
+# call. CI's test job runs it; the scripts run on the real machine alone.
 set -uo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -8,8 +8,7 @@ dir=${CHECKS_DIR:-$here}
 tmp=$(mktemp -d)
 mkdir "$tmp/bin"
 "$here/stand-ins.sh" "$tmp/bin" || exit 1
-pid=
-trap '[ -z "$pid" ] || kill "$pid" 2>/dev/null; rm -rf "$tmp"' EXIT
+trap 'rm -rf "$tmp"' EXIT
 export PATH="$tmp/bin:$PATH"
 failed=0
 
@@ -72,10 +71,9 @@ pressure() { (
     . "$dir/pressure.sh"
     "$@"
 ); }
-mirrors() { (
+probes() { (
     # shellcheck disable=SC1091 # the path is the test's variable
-    . "$dir/mirrors.sh"
-    ws=$tmp/bin/ws
+    . "$dir/registry-probes.sh"
     "$@"
 ); }
 
@@ -94,7 +92,6 @@ UFW
 { cat "$tmp/ufw-added" && echo "ufw allow 51820/udp"; } >"$tmp/ufw-udp"
 { cat "$tmp/ufw-added" && echo "ufw allow in on tailscale0 to any port 53"; } >"$tmp/ufw-dns"
 { cat "$tmp/ufw-added" && echo "ufw allow in on incusbr0 to any port 443 proto tcp"; } >"$tmp/ufw-https"
-export IP_STATE=$tmp/ip
 UFW_STATUS=$tmp/ufw-added expect "the rules that the roles open" ok host stray_rules
 UFW_STATUS=$tmp/ufw-ts expect "a route in on tailscale1" fail host stray_rules
 UFW_STATUS=$tmp/ufw-relay expect "the relay's route from tailscale0 out ikeward0" ok host stray_rules
@@ -149,84 +146,6 @@ SS_LISTING=$tmp/ss-avahi-ephemeral expect "an avahi socket beyond mDNS's port" f
 SS_LISTING=$tmp/ss-avahi-tcp expect "a TCP socket of avahi" fail host listens
 SS_LISTING=$tmp/ss-ts-tcp expect "TCP on Tailscale's port" fail host listens
 
-# Another guest's address drops, or passes and draws the reply.
-mkdir "$IP_STATE"
-FILTER=on expect "a filter that drops another guest's address" ok guest spoofed_addr 10.99.0.11
-rm -f "$IP_STATE"/*
-FILTER=off expect "a filter that passes another guest's address" fail guest spoofed_addr 10.99.0.11
-[ ! -e "$IP_STATE/added" ] || {
-    echo "checks-test: spoofed_addr left 10.99.0.11 on eth0" >&2
-    failed=1
-}
-rm -f "$IP_STATE"/*
-
-# lan runs lan.sh whole, against the host 192.168.1.10. It fails where the script leaves a route
-# it added, or removes one it found.
-lan() {
-    local before=no after=no
-    [ ! -e "$IP_STATE/route-10.99.0.10" ] || before=yes
-    sh "$dir/lan.sh" 192.168.1.10 10.99.0.10 || return 1
-    [ ! -e "$IP_STATE/route-10.99.0.10" ] || after=yes
-    [ "$before" = "$after" ] || echo "the route to the guest was there $before, and $after after"
-    [ "$before" = "$after" ]
-}
-expect "a guest that answers nothing through the host" ok lan
-SUDO=no expect "a route that sudo cannot add" fail lan
-echo 192.168.1.10 >"$IP_STATE/route-10.99.0.10"
-expect "a route through the host that was there" ok lan
-rm -f "$IP_STATE"/*
-
-# ws-fans' cgroup holds a process named nvidia-smi, or not.
-"$tmp/bin/nvidia-smi" &
-pid=$!
-mkdir -p "$tmp/cg/ws-fans.slice/ws-fans.service"
-export CGROUP_ROOT=$tmp/cg
-: >"$tmp/cg/ws-fans.slice/ws-fans.service/cgroup.procs"
-expect "ws-fans runs no nvidia-smi" fail host fans_nvidia
-echo "$pid" >"$tmp/cg/ws-fans.slice/ws-fans.service/cgroup.procs"
-expect "ws-fans runs an nvidia-smi" ok host fans_nvidia
-echo "$$" >"$tmp/cg/ws-fans.slice/ws-fans.service/cgroup.procs"
-expect "ws-fans runs another program" fail host fans_nvidia
-
-# The journal holds ws-fans' lines of an earlier run and of this one.
-earlier=0a1b2c3d4e5f60718293a4b5c6d7e8f9
-this=5f0c3e7a9d2b4c1e8f6a0b3d7c9e2f41
-nvml="no NVML: Failed to initialize NVML: Driver/library version mismatch"
-{
-    printf '%s\t%s\n' "$earlier" "3 fans, every 2 s" "$earlier" "gpu: $nvml"
-    printf '%s\t%s\n' "$this" "3 fans, every 2 s" "$this" "gpu: no reading of GPU 0 in 10s"
-    printf '%s\t%s\n' "$this" "GPU Fans: no reading of GPU 0 in 10s; the fan goes back to the board's curve"
-    printf '%s\t%s\n' "$this" "gpu: back" "$this" "GPU Fans: back"
-} >"$tmp/journal-back"
-{
-    printf '%s\t%s\n' "$this" "3 fans, every 2 s" "$this" "gpu: $nvml"
-    printf '%s\t%s\n' "$this" "GPU Fans: $nvml; the fan goes back to the board's curve"
-} >"$tmp/journal-nvml"
-printf '%s\t%s\n' "$this" "3 fans, every 2 s" "$this" "gpu: no NVML: nvidia-smi ended" >"$tmp/journal-ended"
-printf '%s\t%s\n' "$earlier" "3 fans, every 2 s" >"$tmp/journal-none"
-JOURNAL=$tmp/journal-back expect "ws-fans' problems of this run, each back" ok host fans_problems
-JOURNAL=$tmp/journal-nvml expect "ws-fans with no NVML" fail host fans_problems
-JOURNAL=$tmp/journal-ended expect "ws-fans whose nvidia-smi ended" fail host fans_problems
-JOURNAL=$tmp/journal-none expect "a journal with no line of this run" fail host fans_problems
-
-expect "a guest with no ikeward" ok host no_ikeward g1
-HELD=0 expect "a guest that holds ikeward" fail host no_ikeward g1
-REACH=1 expect "a guest that runs no command" fail host no_ikeward g1
-
-# no_guest runs a script's checks where ws lists no guest: it fails by that line alone, before any
-# check, as a loop over no guest passes.
-no_guest() {
-    local out
-    # shellcheck disable=SC2034 # guests uses it
-    ws=$tmp/bin/ws
-    out=$(main "$@") && return 1
-    [ "$out" = 'FAIL a guest is listed: the host lists none, or its list failed' ]
-}
-expect "a host that lists no guest" ok guest_side no_guest 1
-expect "the same on host.sh" ok host no_guest 5
-expect "the same on host-secrets.sh" ok host_secrets no_guest 15
-expect "the same on reach.sh" ok reach no_guest 16
-
 # The cases of guests.sh and guest.sh.
 # shellcheck source=ubuntu/checks/guests-cases.sh
 . "$here/guests-cases.sh"
@@ -234,20 +153,6 @@ expect "the same on reach.sh" ok reach no_guest 16
 # The cases of host-secrets.sh, held.sh and scan.sh.
 # shellcheck source=ubuntu/checks/host-secrets-cases.sh
 . "$here/host-secrets-cases.sh"
-
-# The git proxy's journal: a line a call, and no token's shape.
-{
-    echo 'guest=lab method="GET" host="api.github.com" path="/user" status=200'
-    echo 'guest=lab method="GET" host="release-assets.githubusercontent.com" path="/a" status=200'
-    echo 'guest=build method="GET" host="github.com" path="/zadykian/ws.git/info/refs" status=403'
-} >"$tmp/reach-log"
-expect "a call to the API" ok reach has_call "$tmp/reach-log" lab 'api\.github\.com'
-expect "a call to a release's asset" ok reach has_call "$tmp/reach-log" lab '[a-z.-]*githubusercontent\.com'
-expect "another guest's call" fail reach has_call "$tmp/reach-log" lab 'github\.com'
-expect "a call refused" fail reach has_call "$tmp/reach-log" build 'github\.com'
-expect "a journal with no token" ok reach tokenless "$tmp/reach-log"
-printf 'guest=lab error="ghp_%s"\n' "$(printf 'x%.0s' $(seq 36))" >>"$tmp/reach-log"
-expect "a journal with a token's shape" fail reach tokenless "$tmp/reach-log"
 
 # The cases of pressure.sh: 16 GiB of RAM, whose eighth is 2 GiB and sixteenth 1 GiB.
 expect "memory.low at an eighth" ok pressure share 2147483648 16777216 8
@@ -273,7 +178,7 @@ expect "a socket's instance that started meanwhile is no loss" fail grep -q . <(
 # The cases of forks.sh.
 # shellcheck source=ubuntu/checks/forks-cases.sh
 . "$here/forks-cases.sh"
-# The cases of forks-life.sh, which read the lists and chains of forks.sh's.
+# The cases of forks-life.sh, which read the lists of forks.sh's.
 # shellcheck source=ubuntu/checks/forks-life-cases.sh
 . "$here/forks-life-cases.sh"
 

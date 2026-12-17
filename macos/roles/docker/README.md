@@ -25,4 +25,4 @@ the Mac by [`mise.macos.toml`](mise.macos.toml). The server's
 
 ## See also
 
-- [The Mac's checks](../../checks/README.md): trial 8 runs a container.
+- [The Mac's checks](../../checks/README.md): trial 1 asks colima, docker and its plugins.
