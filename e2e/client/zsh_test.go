@@ -78,6 +78,27 @@ func (m *mac) zsh(t *testing.T) {
 	}{{"ssh ws", 1}, {"(exit 255)", 0}, {"true", 0}} {
 		e2e.Error(t, prompts(ctx, c.command, c.screens))
 	}
+	// A new shell asks a person nothing.
+	r := joined(ctx, "env", "-i", "HOME="+m.home, "zsh", "-ic", ":")
+	if err := ended(r); err != nil {
+		e2e.Error(t, err)
+	} else if line := asked(r.Stdout); line != "" {
+		e2e.Error(t, fmt.Errorf("a new zsh -i asks %q, want no question", line))
+	}
+}
+
+// asks matches what oh-my-zsh prints at its pinned commit where it would ask a person: compfix's
+// warning of insecure directories, and the update's prompt.
+var asks = regexp.MustCompile(`(?i)insecure (completion-dependent )?directories|would you like to update|time to update`)
+
+// asked gives the first line of the output that asks, or nothing.
+func asked(out string) string {
+	for line := range strings.Lines(out) {
+		if asks.MatchString(line) {
+			return strings.TrimSuffix(line, "\n")
+		}
+	}
+	return ""
 }
 
 // pinned holds where the clone in the home is at the commit that mise.macos.toml names for it.
@@ -216,5 +237,19 @@ func (m *mac) power(t *testing.T) {
 	e2e.Error(t, r.Exits(0))
 	if err := e2e.Equal(acDisplaySleep(r.Stdout), "0"); err != nil {
 		e2e.Error(t, fmt.Errorf("pmset -g custom's displaysleep under AC Power: %w", err))
+	}
+}
+
+func TestAskedFindsOhMyZshsQuestions(t *testing.T) {
+	t.Parallel()
+	if got := asked("a new shell\n"); got != "" {
+		t.Errorf("a shell that asks nothing: got %q", got)
+	}
+	for _, ask := range []string{"[oh-my-zsh] Insecure completion-dependent directories detected:",
+		"[oh-my-zsh] Would you like to update? [Y/n] ",
+		"[oh-my-zsh] It's time to update! You can do that by running `omz update`"} {
+		if got := asked("a new shell\n" + ask + "\n"); got != ask {
+			t.Errorf("got %q, want %q", got, ask)
+		}
 	}
 }
