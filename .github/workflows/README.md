@@ -32,7 +32,8 @@ CI tries ws as far as a runner can, in two workflows:
 
 [warnings-check.sh](../warnings-check.sh) fails `host` where a bootstrap, a plan or the secrets
 task prints a warning, whatever its exit code. It allows no line: fix what the warning names. Its
-header lists the words that count.
+header lists the words that count. The e2e tests in Go check a run by the harness's
+`Result.Clean`, which counts the same words ([warnings.go](../../internal/e2e/warnings.go)).
 
 ## The host job
 
