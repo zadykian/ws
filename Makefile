@@ -127,17 +127,15 @@ golangci-lint:
 govulncheck:
 	@set -ef; go=$$(.tools/run -path go); "$$go" tool govulncheck ./... $(TOOLS_GO)
 
-# Every test: Go's, then the checks' shell tests, each run whatever failed before it. The trap ends
+# Every test: Go's, then the real machine's checks' shell test, run whatever failed before it. The trap ends
 # the run at a Ctrl-C, which bash takes for a failure of go's. The race detector needs cgo.
 # LAZYGIT_SCHEMA names lazygit's config schema, which internal/lazygit's test holds the config to.
 test:
 	@trap 'exit 130' INT; status=0; \
 	go=$$(.tools/run -path go) && schema=$$(.tools/run -path lazygit-schema) && \
 		LAZYGIT_SCHEMA=$$schema CGO_ENABLED=1 "$$go" test -race -count=1 ./... $(TOOLS_GO) || status=1; \
-	for t in .github/warnings-check-test.sh .github/case-checks-test.sh \
-		ubuntu/checks/checks-test.sh; do \
-		echo "$$t"; "$$t" || { echo "$$t failed" >&2; status=1; }; \
-	done; exit $$status
+	t=ubuntu/checks/checks-test.sh; echo "$$t"; "$$t" || { echo "$$t failed" >&2; status=1; }; \
+	exit $$status
 
 # The pins' bump, which edits the tree and is no gate (.tools/README.md#the-pins).
 pins:

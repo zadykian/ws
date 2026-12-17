@@ -11,7 +11,7 @@ import (
 var sealed = flag.String("sealed", "", "the file of the DNS token that e2e/host/dnstoken sealed, for TestCases")
 
 // alpine is the image of the containers that the cases run, by its tag and digest, as
-// .github/alpine.sh pins it for the shell's cases.
+// .github/alpine.sh pins it for the real machine's checks.
 const alpine = "alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a"
 
 // TestCases sets the runner up as a host, as on a new machine, by ws's setup run twice, and checks

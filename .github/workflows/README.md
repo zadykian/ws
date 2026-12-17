@@ -32,8 +32,7 @@ CI tries ws as far as a runner can, in two workflows:
 
 `host` fails where a bootstrap, a plan or the secrets task prints a warning, whatever its exit code.
 It allows no line: fix what the warning names. The e2e tests in Go check a run by the harness's
-`Result.Clean` ([warnings.go](../../internal/e2e/warnings.go)), and the guest's cases by
-[warnings-check.sh](../warnings-check.sh), whose header lists the same words.
+`Result.Clean` ([warnings.go](../../internal/e2e/warnings.go)), on the host and in `main`.
 
 ## The host job
 

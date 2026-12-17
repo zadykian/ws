@@ -52,9 +52,9 @@ func snapshotSteps(run command, volume, dataset, snapshot, root string) []step {
 	}})
 }
 
-// The cases of case-checks-test.sh's snapshot_leaves_out, on stand-ins for incus and zfs: incus
-// lists the snapshots in held, and zfs fails on a snapshot's name. A failed probe lets the steps
-// after it run, so the snapshot is deleted where the shell's must stopped before it.
+// The cases of the shell's snapshot steps, on stand-ins for incus and zfs: incus lists the
+// snapshots in held, and zfs fails on a snapshot's name. A failed probe lets the steps after it
+// run, so the snapshot is deleted where the shell's must stopped before it.
 func TestSnapshotSteps(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {

@@ -71,11 +71,6 @@ pressure() { (
     . "$dir/pressure.sh"
     "$@"
 ); }
-probes() { (
-    # shellcheck disable=SC1091 # the path is the test's variable
-    . "$dir/registry-probes.sh"
-    "$@"
-); }
 
 # ufw's added rules: the roles' own, then a rule of no role's.
 cat >"$tmp/ufw-added" <<'UFW'
