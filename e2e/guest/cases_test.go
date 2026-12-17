@@ -36,6 +36,8 @@ func TestCases(t *testing.T) {
 	tools(t)
 	rex(t)
 	signing(t)
+	docker(t)
+	ports(t)
 }
 
 // setup runs main's setup on the tree in place, its output shown as it runs, and wants it to exit
