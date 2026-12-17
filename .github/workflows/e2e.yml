@@ -51,10 +51,13 @@ jobs:
           sudo setfacl -k /opt && sudo install -d -o "$(id -un)" /opt/ws && cp -a . /opt/ws
           .tools/install-build
       # The host's Go tests build as the runner's user, and run as root in the cases' step.
+      # e2e/guest's run in main, for linux/amd64 with no libc.
       - name: Build the tests
         run: |
           go=$(sh .tools/run -path go)
           "$go" test -c -o "$RUNNER_TEMP/e2e-host" ./e2e/host
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+              "$go" test -c -o "$RUNNER_TEMP/e2e-guest" ./e2e/guest
       # apt's packages from main's last save, as a source that is down failed the first setup:
       # Launchpad's 503s, in #1511. The run's ID matches no key, so the newest save of the prefix
       # comes back. The action can't write apt's directory, root's, so the files wait in temp,
@@ -103,8 +106,14 @@ jobs:
         with:
           path: ${{ runner.temp }}/apt
           key: ${{ steps.kept.outputs.key }}
+      # e2e/guest's test runs in main as root, so its probes read main's files and units directly.
+      # Its cases took a minute in the shell. Its timeout covers their bounds, and ends past the
+      # host's cases, about 32 minutes in, within the job's 60.
       - name: The guest's cases
-        run: sudo incus exec main -- bash /opt/ws/.github/guest-checks.sh
+        run: |
+          sudo incus file push --mode 0700 "$RUNNER_TEMP/e2e-guest" main/root/e2e-guest
+          sudo incus exec main --env "GITHUB_ACTIONS=$GITHUB_ACTIONS" -- \
+              /root/e2e-guest -e2e -test.v -test.run '^TestCases$' -test.timeout 20m
       # age-keygen from go.sum's module makes the fleet key.
       - name: The secrets key
         run: |
