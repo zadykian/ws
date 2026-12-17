@@ -41,9 +41,9 @@ header lists the words that count. The e2e tests in Go check a run by the harnes
 with the default guests, `main` and `review`, at their default sizes on a pool of 96 GiB. It runs
 `ws ubuntu host setup` by the tree's build twice, and `main`'s setup again by force, and setup's
 `--plan` must exit 0 after each. Its cases then check both sides:
-[host-checks.sh](../host-checks.sh) on the host, [guest-checks.sh](../guest-checks.sh) in `main`,
-the scripts that each sources, and [the fork cases](#the-fork-cases) in Go. A failed case turns
-`main`'s run red, and stops a release.
+[host-checks.sh](../host-checks.sh) and the scripts that it sources on the host,
+[the fork cases](#the-fork-cases) in Go, and `TestCases` of [e2e/guest](../../e2e/guest) in
+`main`. A failed case turns `main`'s run red, and stops a release.
 
 - A case of a script is a `must` of [case-checks.sh](../case-checks.sh), and fails the job. A
   case waits on a service outside the runner only as a `try`, which warns alone. Caddy's
@@ -51,6 +51,11 @@ the scripts that each sources, and [the fork cases](#the-fork-cases) in Go. A fa
 - Add a case to the script of its part, as a `must`. A part that adds a `try` lists it under
   [The try cases](#the-try-cases), with the service that it waits on.
 - No step of the job is a `try`, as its cases share the script's state.
+- The job builds e2e/guest's test binary for `linux/amd64`, pushes it into `main`, and runs it
+  there as root, so its probes read `main`'s files and units directly. Its cases are subtests, by
+  the harness [internal/e2e](../../internal/e2e): a `Must` changes state and stops the test where
+  it fails, and a `Check` only reads. Add a case to the file of its part, in the order of the
+  state it needs.
 - [caddy-checks.sh](../caddy-checks.sh) opens a page server of `main` and SigNoz's readyz
   through Caddy, by names of the host's zone, and `main` must reach neither. Caddy must refuse a
   request to SigNoz that another site's page sends. `/usr/bin/caddy` must hold the DNS modules,
