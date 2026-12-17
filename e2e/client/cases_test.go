@@ -5,6 +5,7 @@ package client
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"testing"
 
@@ -45,6 +46,9 @@ func TestCases(t *testing.T) {
 		{"10-runner", m.runner},
 		{"15-usr-local", m.usrLocal},
 		{"16-install", m.install},
+		{"20-conf", m.conf},
+		{"22-server", m.server},
+		{"23-cidata", m.cidata},
 	} {
 		e2e.Script(t, c.name, c.cases)
 	}
@@ -53,6 +57,11 @@ func TestCases(t *testing.T) {
 // shown runs the command with its output shown as it runs, as the shell printed it.
 func shown(ctx context.Context, args ...string) e2e.Result {
 	return e2e.Cmd{Args: args, Show: os.Stdout}.Run(ctx)
+}
+
+// joined runs the command with its stderr joined to its stdout, as the shell's 2>&1 into a variable.
+func joined(ctx context.Context, args ...string) e2e.Result {
+	return e2e.Cmd{Args: args, Show: io.Discard}.Run(ctx)
 }
 
 // same holds where the files hold the same bytes, as cmp -s does.
