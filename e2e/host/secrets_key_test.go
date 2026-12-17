@@ -118,6 +118,8 @@ func (w *secretsWork) key(t *testing.T) {
 		"OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT="+w.endpoint))
 	e2e.Check(t, "the host's claude.env is root's 600", printing("600 root root", "stat", "-c", "%a %U %G",
 		"/etc/otelcol-contrib/claude.env"))
+	// The bot's cases, on the file that this run wrote.
+	w.notify(t)
 	w.runs(t)
 	w.broken(t)
 }
