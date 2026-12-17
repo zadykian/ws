@@ -22,7 +22,3 @@ finger. Where no sensor answers, sudo asks for the password, as before.
   fingerprint answers ([rex](../rex/README.md)).
 - Not pam_reattach: Homebrew's module, which would let tmux take a fingerprint, is a file of the
   user's that root would run, which [the frame](../frame/README.md#roots-paths) bars.
-
-## See also
-
-- [The Mac's checks](../../checks/README.md): trial 16 reads sudo's file.

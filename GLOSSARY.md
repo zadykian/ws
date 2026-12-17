@@ -232,11 +232,6 @@ The mise env `apps`, which loads each role's `mise.apps.toml` and no other run d
 last, and CI drops it ([The apps' env](macos/roles/frame/README.md#the-apps-env)).
 _Avoid_: apps stage
 
-**Trial**:
-One of the tries of `macos/checks` on a clean macOS 27, which none has run
-([The Mac's checks](macos/checks/README.md)).
-_Avoid_: test
-
 **Server's name**:
 What `--server` takes on the Mac, and the name of the directory that holds the server's file. ssh
 reaches the guest `main` by it, and the host by `host.NAME`.
