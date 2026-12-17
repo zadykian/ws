@@ -42,6 +42,17 @@ func TestRunReadsStdin(t *testing.T) {
 	}
 }
 
+func TestRunRunsInItsDir(t *testing.T) {
+	t.Parallel()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Equal(Cmd{Args: []string{"pwd", "-P"}, Dir: dir}.Run(t.Context()).Text(), dir); err != nil {
+		t.Error(err)
+	}
+}
+
 // release is a Show that writes the file mark once it has seen want. A command that waits for the
 // file then ends only where its output showed while it ran.
 type release struct {

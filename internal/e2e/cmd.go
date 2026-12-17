@@ -37,6 +37,8 @@ type Cmd struct {
 	Bound time.Duration
 	// Stdin is the command's input. Nil reads /dev/null.
 	Stdin io.Reader
+	// Dir is the directory the command runs in, as the shell's (cd DIR && ...). Empty is the test's.
+	Dir string
 	// Show, where set, gets the command's stdout and stderr as it runs, on one pipe as 2>&1 joins
 	// them. Result.Stdout then holds both, in the order written, and Result.Stderr nothing.
 	Show io.Writer
@@ -78,6 +80,7 @@ func (c Cmd) Run(ctx context.Context) Result {
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) }
 	cmd.WaitDelay = waitDelay
 	cmd.Stdin = c.Stdin
+	cmd.Dir = c.Dir
 	var stdout, stderr bytes.Buffer
 	if c.Show != nil {
 		joined := io.MultiWriter(&stdout, c.Show)

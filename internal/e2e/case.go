@@ -73,6 +73,41 @@ func Script(t *testing.T, name string, cases func(t *testing.T)) {
 	}
 }
 
+// Fatal stops t where err is set, as a call that changes state failed. It suits a scripted case
+// whose checks take no name, as a shell's file stopped by set -e. Inside a Script, the test that
+// holds it stops too, as at a failed Must.
+func Fatal(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		report(t, caseName(t), err)
+		t.FailNow()
+	}
+}
+
+// Error fails t where err is set, as a probe that only reads failed. t goes on, as at a failed
+// Check, unless the probe hit its bound.
+func Error(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		report(t, caseName(t), err)
+		if errors.Is(err, ErrBound) {
+			t.FailNow()
+		}
+	}
+}
+
+// Warn prints text as a warning of t, in Actions as an annotation too.
+func Warn(t *testing.T, text string) {
+	t.Helper()
+	annotate("warning", caseName(t)+": "+text)
+	t.Log(text)
+}
+
+// caseName gives t's own name, the last of its path, as go test writes it: a blank as _.
+func caseName(t *testing.T) string {
+	return t.Name()[strings.LastIndex(t.Name(), "/")+1:]
+}
+
 // Cleanup registers f to run as t ends, on a context of its own bound, as t's own is done before
 // its cleanups run.
 func Cleanup(t testing.TB, bound time.Duration, f func(context.Context)) {

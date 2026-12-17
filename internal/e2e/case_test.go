@@ -66,6 +66,36 @@ var scripts = map[string]func(t *testing.T){
 		Script(t, "20-case", func(t *testing.T) { Check(t, "a probe", call("true")) })
 		after()
 	},
+	"script stops": func(t *testing.T) {
+		Script(t, "10-case", func(t *testing.T) {
+			Fatal(t, call("false")(t.Context()))
+			fmt.Println("in")
+		})
+		after()
+	},
+	"script errs": func(t *testing.T) {
+		Script(t, "10-case", func(t *testing.T) {
+			Error(t, call("false")(t.Context()))
+			fmt.Println("in")
+		})
+		after()
+	},
+	"script error hits": func(t *testing.T) {
+		Script(t, "10-case", func(t *testing.T) {
+			Error(t, stalled(t.Context()))
+			fmt.Println("in")
+		})
+		after()
+	},
+	"script warns": func(t *testing.T) {
+		Script(t, "10-case", func(t *testing.T) {
+			Fatal(t, nil)
+			Error(t, nil)
+			Warn(t, "a note")
+			fmt.Println("in")
+		})
+		after()
+	},
 }
 
 // TestScript runs the script that -script names, in the child that a case's test starts. It skips
@@ -170,6 +200,21 @@ func TestCases(t *testing.T) {
 				"RUN TestScript", "::group::10-case", "::endgroup::", "::group::20-case",
 				"RUN TestScript/20-case", "RUN TestScript/20-case/a_probe", "::endgroup::", "after",
 				"PASS TestScript", "PASS TestScript/20-case", "PASS TestScript/20-case/a_probe", "exit 0"}},
+		{"a scripted case's unnamed call that fails stops it and its test", "script stops", nil, []string{
+			"RUN TestScript", "::group::10-case", "RUN TestScript/10-case",
+			"::error::10-case: false exited 1, want exit 0", "::endgroup::", "FAIL TestScript",
+			"FAIL TestScript/10-case", "exit 1"}},
+		{"a scripted case's unnamed probe that fails lets it and its test go on", "script errs", nil, []string{
+			"RUN TestScript", "::group::10-case", "RUN TestScript/10-case",
+			"::error::10-case: false exited 1, want exit 0", "in", "::endgroup::", "after",
+			"FAIL TestScript", "FAIL TestScript/10-case", "exit 1"}},
+		{"a scripted case's unnamed probe that hits its bound stops it and its test", "script error hits", nil, []string{
+			"RUN TestScript", "::group::10-case", "RUN TestScript/10-case",
+			"::error::10-case: sleep 30 hit its bound of 100ms, want exit 0", "::endgroup::",
+			"FAIL TestScript", "FAIL TestScript/10-case", "exit 1"}},
+		{"a scripted case warns in its group and goes on", "script warns", nil, []string{
+			"RUN TestScript", "::group::10-case", "RUN TestScript/10-case", "::warning::10-case: a note",
+			"in", "::endgroup::", "after", "PASS TestScript", "PASS TestScript/10-case", "exit 0"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
