@@ -63,6 +63,9 @@ func TestCases(t *testing.T) {
 		{"50-sshconfig", m.sshConfig},
 		{"55-sshg", m.sshG},
 		{"56-keys", m.keys},
+		{"57-seward", m.sewardAgent},
+		{"58-secrets", m.secrets},
+		{"59-ssh-keys", m.sshKeys},
 	} {
 		e2e.Script(t, c.name, c.cases)
 	}
