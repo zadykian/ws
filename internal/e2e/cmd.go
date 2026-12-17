@@ -113,12 +113,13 @@ func (r Result) Exits(code int) error {
 	return r.fail(fmt.Sprintf("want exit %d", code))
 }
 
-// Empty returns nil where the command exited 0 and printed nothing to stdout.
+// Empty returns nil where the command exited 0 and printed nothing but newlines to stdout, as the
+// shell's [ -z "$(...)" ] holds. incus config get prints a lone newline for a key that is unset.
 func (r Result) Empty() error {
 	if err := r.Exits(0); err != nil {
 		return err
 	}
-	if r.Stdout != "" {
+	if r.Text() != "" {
 		return r.fail("want no output")
 	}
 	return nil
