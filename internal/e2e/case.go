@@ -126,6 +126,26 @@ func Group(name, text string) {
 	fmt.Print(group(actions(), name, text))
 }
 
+// Mask asks Actions to hide each line of a made-up secret wherever the job's log holds it. Outside
+// Actions it prints nothing, so that no value reaches a test's output.
+func Mask(value string) {
+	fmt.Print(mask(actions(), value))
+}
+
+// mask gives the workflow command that hides each line of value, where masks is set.
+func mask(masks bool, value string) string {
+	if !masks {
+		return ""
+	}
+	var b strings.Builder
+	for line := range strings.Lines(value) {
+		if line = strings.TrimRight(line, "\r\n"); line != "" {
+			b.WriteString("::add-mask::" + escaped(line) + "\n")
+		}
+	}
+	return b.String()
+}
+
 // group gives text under its name, in a group where folds is set.
 func group(folds bool, name, text string) string {
 	text = strings.TrimRight(text, "\n")
@@ -163,9 +183,13 @@ func report(t *testing.T, name string, err error) {
 // needs, so that a line of the tails does not end it.
 func annotate(level, text string) {
 	if actions() {
-		text = strings.NewReplacer("%", "%25", "\r", "%0D", "\n", "%0A").Replace(text)
-		fmt.Printf("::%s::%s\n", level, text)
+		fmt.Printf("::%s::%s\n", level, escaped(text))
 	}
+}
+
+// escaped gives text as a workflow command's data, which a line of it cannot end.
+func escaped(text string) string {
+	return strings.NewReplacer("%", "%25", "\r", "%0D", "\n", "%0A").Replace(text)
 }
 
 func actions() bool { return os.Getenv("GITHUB_ACTIONS") == "true" }

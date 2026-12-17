@@ -239,6 +239,29 @@ func TestCleanupRunsOnALiveContext(t *testing.T) {
 	}
 }
 
+func TestMask(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name  string
+		masks bool
+		value string
+		want  string
+	}{
+		{"outside Actions it prints nothing", false, "made-up", ""},
+		{"in Actions it masks the value", true, "made-up", "::add-mask::made-up\n"},
+		{"it masks each line, and no empty one", true, "one\r\n\ntwo\n",
+			"::add-mask::one\n::add-mask::two\n"},
+		{"it escapes a line as the command's data", true, "50%", "::add-mask::50%25\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			if err := Equal(mask(c.masks, c.value), c.want); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+}
+
 func TestGroupPrintsUnderItsNameOutsideActions(t *testing.T) {
 	t.Parallel()
 	if err := Equal(group(false, "a journal", "one\ntwo\n\n"), "a journal:\none\ntwo\n"); err != nil {
