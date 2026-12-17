@@ -19,6 +19,7 @@ func ciServices(t *testing.T) {
 	forkService(t)
 	e2e.Script(t, "the host's mirrors serve main's second pull", mirrors)
 	e2e.Script(t, "main pushes a build cache to the host's registry and reads it back", buildCache)
+	pressure(t)
 }
 
 // listeners gives the addresses that listen on the TCP port, as ss lists them, a blank between two.
