@@ -1,8 +1,8 @@
 #!/bin/bash
 # Seals the DNS token of the host job's Caddy into the file that its argument names, as the runner.
-# The token comes in WS_CI_DNS_TOKEN, the repository's secret, which this step alone reads. So no
-# later step holds it in the clear. host-checks.sh takes the file after the first setup, which
-# runs with no token (.github/workflows/README.md#the-dns-token-of-ci).
+# The token comes in WS_CI_DNS_TOKEN, the secret of the environment dns, which this step alone
+# reads. So no later step holds it in the clear. host-checks.sh takes the file after the first
+# setup, which runs with no token (.github/workflows/README.md#the-dns-token-of-ci).
 set -euo pipefail
 
 sealed=${1:?usage: dns-token.sh SEALED}

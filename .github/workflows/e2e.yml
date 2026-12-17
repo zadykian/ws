@@ -9,10 +9,6 @@ on:
     - cron: "17 2 * * *"
   workflow_dispatch:
   workflow_call:
-    secrets:
-      WS_CI_DNS_TOKEN:
-        description: The Cloudflare token by which the host job's Caddy gets its certificate.
-        required: true
 
 # A newer run by hand on a branch cancels the older. A push, a night and a release's call each take
 # a group of their own run, so nothing cancels them. github.workflow names the caller, so a release
@@ -27,9 +23,13 @@ permissions: {}
 
 jobs:
   # host needs a booted runner, as Docker's forward policy and its published ports need systemd.
+  # The DNS token is a secret of the environment dns, which main and the tags v* alone may take.
+  # A run on another branch fails here, and a release's call passes
+  # (README.md#the-dns-token-of-ci).
   host:
     runs-on: ubuntu-26.04
     timeout-minutes: 60
+    environment: dns
     permissions:
       contents: read
     steps:
