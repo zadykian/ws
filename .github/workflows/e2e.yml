@@ -164,7 +164,8 @@ jobs:
         run: |
           "$RUNNER_TEMP/e2e-install" -e2e -test.v -test.run '^TestInstall$' -test.timeout 3m
       - name: ws update's cases
-        run: .github/update-checks.sh
+        run: |
+          "$RUNNER_TEMP/e2e-install" -e2e -test.v -test.run '^TestUpdate$' -test.timeout 5m
       # The runner's cloud-init is Ubuntu 26.04's, as the installer's. A step program writes the
       # answers, as the Mac's commands build here too.
       - name: The installer's answers
