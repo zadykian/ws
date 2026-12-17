@@ -7,6 +7,7 @@ import (
 )
 
 func TestSSHRemoveHandsSewardTheNameAndTheAnswer(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		args []string
 		want string
@@ -22,6 +23,7 @@ func TestSSHRemoveHandsSewardTheNameAndTheAnswer(t *testing.T) {
 }
 
 func TestSSHRemoveRefusesABadNameBeforeAnyRun(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"", "../x", "a/b", "id.pub", "seward.sock"} {
 		status, stderr, ran := sshKeys(501, "remove", name, "--yes")
 		if status != 2 || len(ran) != 0 || !strings.Contains(stderr, "name") {
@@ -31,12 +33,14 @@ func TestSSHRemoveRefusesABadNameBeforeAnyRun(t *testing.T) {
 }
 
 func TestSSHRemoveTakesOneName(t *testing.T) {
+	t.Parallel()
 	if status, _, ran := sshKeys(501, "remove"); status != 2 || len(ran) != 0 {
 		t.Errorf("status = %d, execs = %q; want 2 and no run", status, ran)
 	}
 }
 
 func TestSSHRemoveRefusesRoot(t *testing.T) {
+	t.Parallel()
 	status, stderr, ran := sshKeys(0, "remove", "ws-auth", "--yes")
 	if status != 1 || len(ran) != 0 || !strings.Contains(stderr, "not root") {
 		t.Errorf("status = %d, stderr = %q, execs = %q; want 1, the refusal and no run", status, stderr, ran)

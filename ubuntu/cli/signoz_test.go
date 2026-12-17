@@ -11,6 +11,7 @@ import (
 )
 
 func TestSignozRefusesANonRoot(t *testing.T) {
+	t.Parallel()
 	for _, cmd := range []string{"password", "sync"} {
 		p := fakeProcess()
 		p.Euid = 1000
@@ -29,6 +30,7 @@ func rootProcess() enginecli.Env {
 }
 
 func TestSignozPasswordCheckFailsWhereItWouldWrite(t *testing.T) {
+	t.Parallel()
 	p := rootProcess()
 	m := p.Machine.(*effecttest.Machine)
 	m.Dirs["/opt/signoz"] = 0o755
@@ -43,6 +45,7 @@ func TestSignozPasswordCheckFailsWhereItWouldWrite(t *testing.T) {
 }
 
 func TestSignozPasswordWritesOnce(t *testing.T) {
+	t.Parallel()
 	p := rootProcess()
 	m := p.Machine.(*effecttest.Machine)
 	m.Dirs["/opt/signoz"] = 0o755
@@ -88,6 +91,7 @@ func signozProcess(t *testing.T, logsDays int) enginecli.Env {
 }
 
 func TestSignozSyncCheckPassesWhenInSync(t *testing.T) {
+	t.Parallel()
 	status, _, stderr := runWs(signozProcess(t, 90), "", "ubuntu", "host", "signoz", "sync", "--check")
 	if status != 0 || stderr != "" {
 		t.Errorf("status = %d, stderr = %q; want nothing to do", status, stderr)
@@ -95,6 +99,7 @@ func TestSignozSyncCheckPassesWhenInSync(t *testing.T) {
 }
 
 func TestSignozSyncCheckFailsWhereTheRetentionDiffers(t *testing.T) {
+	t.Parallel()
 	status, _, stderr := runWs(signozProcess(t, 15), "", "ubuntu", "host", "signoz", "sync", "--check")
 	want := "ws ubuntu host signoz sync: signoz retention: set the retention of logs to 90 days (now logs: 15 days, success)\n" +
 		"ws ubuntu host signoz sync: changes are due\n"

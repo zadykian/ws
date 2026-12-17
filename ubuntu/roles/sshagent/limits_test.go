@@ -50,6 +50,7 @@ func send(t *testing.T, conn net.Conn, b []byte) {
 }
 
 func TestTheAgentEndsARequestOverOpenSSHsCap(t *testing.T) {
+	t.Parallel()
 	// x/crypto takes 16 MiB, and allocates it before the body comes: a guest would hold that much
 	// of the host's memory for each connection it keeps.
 	key, _ := newKey(t)
@@ -70,6 +71,7 @@ func TestTheAgentEndsARequestOverOpenSSHsCap(t *testing.T) {
 }
 
 func TestTheAgentEndsARequestWhoseBodyStalls(t *testing.T) {
+	t.Parallel()
 	conn := dial(t, serveWithin(t, limits{conns: 2, request: 64, time: 100 * time.Millisecond}))
 	send(t, conn, []byte{0, 0, 0, 10, 11, 0, 0})
 	if _, err := answer(conn, 5*time.Second); !errors.Is(err, io.EOF) {
@@ -78,6 +80,7 @@ func TestTheAgentEndsARequestWhoseBodyStalls(t *testing.T) {
 }
 
 func TestTheAgentLetsAConnectionIdle(t *testing.T) {
+	t.Parallel()
 	// ssh and git keep their connection, and may wait long between two requests.
 	conn := dial(t, serveWithin(t, limits{conns: 2, request: 64, time: 100 * time.Millisecond}))
 	for range 2 {
@@ -97,6 +100,7 @@ func TestTheAgentLetsAConnectionIdle(t *testing.T) {
 }
 
 func TestTheAgentServesItsCapAndTheNextWaits(t *testing.T) {
+	t.Parallel()
 	sock := serveWithin(t, limits{conns: 2, request: 64, time: time.Second})
 	held := []net.Conn{dial(t, sock), dial(t, sock)}
 	for _, conn := range held {

@@ -60,6 +60,7 @@ func checkOf(t *testing.T, path string) []string {
 }
 
 func TestEndpointCheck(t *testing.T) {
+	t.Parallel()
 	check := endpointCheck(t)
 	dir := t.TempDir()
 	for _, c := range []struct {
@@ -159,6 +160,7 @@ func loaded(t *testing.T, e kind.Env) []kind.Unit {
 
 // The host's collector follows claude.env. Each test of the endpoint takes the host's values.
 func TestCollectorFilesFollowTheEndpoint(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		env, endpoint   string
 		remote, tlsFree bool
@@ -204,6 +206,7 @@ func TestCollectorFilesFollowTheEndpoint(t *testing.T) {
 }
 
 func TestEndpointGoneRemovesClaudeEnv(t *testing.T) {
+	t.Parallel()
 	m, e := hostMachine(t, variable+"=https://c.example:4317\n")
 	if _, err := step.Run(t.Context(), kind.Steps(collector(t, e)), e.Out, false); err != nil {
 		t.Fatal(err)
@@ -223,6 +226,7 @@ func TestEndpointGoneRemovesClaudeEnv(t *testing.T) {
 // The config that names the endpoint's variable goes before claude.env, which sets it: a refused
 // config keeps both.
 func TestRefusedConfigKeepsClaudeEnv(t *testing.T) {
+	t.Parallel()
 	m, e := hostMachine(t, variable+"=https://c.example:4317\n")
 	if _, err := step.Run(t.Context(), kind.Steps(collector(t, e)), e.Out, false); err != nil {
 		t.Fatal(err)
@@ -248,6 +252,7 @@ func restarts(u *effecttest.Units) int {
 }
 
 func TestTwoFilesChangeOneRestart(t *testing.T) {
+	t.Parallel()
 	_, e := hostMachine(t, variable+"=https://c.example:4317\n")
 	u := e.U.(*effecttest.Units)
 	u.States = map[string]effect.UnitState{"otelcol-contrib.service": {Enabled: true, Active: true}}
@@ -264,6 +269,7 @@ func TestTwoFilesChangeOneRestart(t *testing.T) {
 }
 
 func TestRefusedConfigLeavesTheLiveFile(t *testing.T) {
+	t.Parallel()
 	m, e := hostMachine(t, "")
 	u := e.U.(*effecttest.Units)
 	u.States = map[string]effect.UnitState{"otelcol-contrib.service": {Enabled: true, Active: true}}

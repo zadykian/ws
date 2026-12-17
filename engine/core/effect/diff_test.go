@@ -7,6 +7,7 @@ import (
 )
 
 func TestDiff(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name     string
 		old, new string
@@ -35,6 +36,7 @@ func TestDiff(t *testing.T) {
 }
 
 func TestDiffAs(t *testing.T) {
+	t.Parallel()
 	got := effect.DiffAs("/dev/null", "f", nil, []byte("a\nb\n"))
 	if want := "--- /dev/null\n+++ f\n@@ -0,0 +1,2 @@\n+a\n+b\n"; got != want {
 		t.Errorf("DiffAs = %q, want %q", got, want)

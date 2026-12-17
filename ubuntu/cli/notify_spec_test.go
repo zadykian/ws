@@ -21,6 +21,7 @@ var notifyUnits = []string{"file/notify-mask-notify", "file/notify-mask-doctor",
 // The host's units hide the drop-in from the notifier and the doctor. Then they write the notifier's
 // unit and a drop-in for each type, and reload systemd after the links. A second run changes nothing.
 func TestNotifyDropInsReachEachUnitButTheirOwn(t *testing.T) {
+	t.Parallel()
 	v, err := values.ParseHost(nil)
 	if err != nil {
 		t.Fatal(err)
@@ -68,6 +69,7 @@ func TestNotifyDropInsReachEachUnitButTheirOwn(t *testing.T) {
 
 // The notifier's unit runs ws's own notify unit, with the instance past --.
 func TestNotifyServiceRunsNotifyUnit(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile(rolesDir + "/notify/files/ws-notify@.service")
 	if err != nil {
 		t.Fatal(err)

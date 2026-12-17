@@ -24,6 +24,7 @@ func goneEnv() (Env, *effecttest.Machine, *effecttest.Units, *effecttest.Out) {
 }
 
 func TestServiceGoneStopsAndDisablesBeforeItsFiles(t *testing.T) {
+	t.Parallel()
 	e, m, u, _ := goneEnv()
 	units := loadOne(t, e, goneService, nil)
 	want := []string{"disable a.service", "stop a.service", "remove /usr/local/lib/a/a.sh",
@@ -43,6 +44,7 @@ func TestServiceGoneStopsAndDisablesBeforeItsFiles(t *testing.T) {
 }
 
 func TestServiceGoneRefusesEnabledOrRunning(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	const part = "[[service.a.file]]\npath = \"/etc/a.conf\"\nabsent = true\n"
 	for _, fields := range []string{"enabled = true\n", "run = \"running\"\n", "run = \"triggered\"\n"} {
@@ -54,6 +56,7 @@ func TestServiceGoneRefusesEnabledOrRunning(t *testing.T) {
 }
 
 func TestServiceGonePlansNoDrift(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := goneEnv()
 	units := loadOne(t, e, goneService, nil)
 	headlines(t, units[0].Step)

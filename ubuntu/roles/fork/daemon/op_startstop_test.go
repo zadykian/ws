@@ -30,6 +30,7 @@ func stopHost(t *testing.T) (*Service, *copying) {
 
 // A command that still runs in the fork refuses its stop with exit 4, which names the count.
 func TestStopRefusesWhileAScopeRuns(t *testing.T) {
+	t.Parallel()
 	svc, m := stopHost(t)
 	m.Results[scopesLine] = effecttest.Result{Out: []byte("ws-run-0123456789abcdef.scope loaded active running ws-run\n")}
 	_, err := svc.StopFork(t.Context(), wire.StopRequest{Name: "a-1"})
@@ -43,6 +44,7 @@ func TestStopRefusesWhileAScopeRuns(t *testing.T) {
 
 // An exec that a client holds open refuses the stop too, before its scope shows.
 func TestStopRefusesWhileAnExecIsOpen(t *testing.T) {
+	t.Parallel()
 	svc, m := stopHost(t)
 	m.Results[scopesLine] = effecttest.Result{}
 	leave := svc.execs.enter("a-1")
@@ -54,6 +56,7 @@ func TestStopRefusesWhileAnExecIsOpen(t *testing.T) {
 
 // --force stops the fork, and counts no scope.
 func TestStopForce(t *testing.T) {
+	t.Parallel()
 	svc, m := stopHost(t)
 	listsAfter(m, "incus stop a-1", instanceList(t, guestA(), forkNode("a-1", "a", "Stopped", 900002, 1, "")))
 	entry, err := svc.StopFork(t.Context(), wire.StopRequest{Name: "a-1", Force: true})
@@ -67,6 +70,7 @@ func TestStopForce(t *testing.T) {
 
 // A fork stopped already stays so, and the stop goes well.
 func TestStopOfAStoppedForkChangesNothing(t *testing.T) {
+	t.Parallel()
 	svc, m := createHost(t, roomy, guestA(), forkNode("a-1", "a", "Stopped", 900002, 1, ""))
 	if entry, err := svc.StopFork(t.Context(), wire.StopRequest{Name: "a-1"}); err != nil || entry.State != "stopped" {
 		t.Errorf("StopFork = %+v, %v", entry, err)
@@ -92,6 +96,7 @@ func startHost(t *testing.T) (*Service, *copying) {
 
 // A start returns once the boot and cloud-init are over, with the fork as list shows it.
 func TestStartWaitsForTheBoot(t *testing.T) {
+	t.Parallel()
 	svc, m := startHost(t)
 	var notes []string
 	entry, err := svc.StartFork(t.Context(), func(l string) { notes = append(notes, l) }, "a-1")
@@ -106,6 +111,7 @@ func TestStartWaitsForTheBoot(t *testing.T) {
 
 // A start counts against WS_FORKS running, as an exec's does.
 func TestStartKeepsWithinRunning(t *testing.T) {
+	t.Parallel()
 	svc, m := startHost(t)
 	svc.limits.Running = 0
 	if _, err := svc.StartFork(t.Context(), func(string) {}, "a-1"); failIn(err).Code != "running" {
@@ -118,6 +124,7 @@ func TestStartKeepsWithinRunning(t *testing.T) {
 
 // The host's root reaches every fork, at any depth, and a guest the forks below it alone.
 func TestRootStartsAnyFork(t *testing.T) {
+	t.Parallel()
 	svc, m := startHost(t)
 	tree := treeOf(t, m.Results[listCommand].Out)
 	op, _ := find(operations(), wire.OpStart)
@@ -154,6 +161,7 @@ func (c *cutting) Run(ctx context.Context, name string, args ...string) ([]byte,
 
 // A stop whose client goes during incus stop still stamps it, so that the prune finds it checked.
 func TestStopOutlivesItsClient(t *testing.T) {
+	t.Parallel()
 	svc, m := stopHost(t)
 	ctx, cancel := context.WithCancel(t.Context())
 	svc.M = &cutting{copying: m, cancel: cancel}
@@ -186,6 +194,7 @@ func (l *listingAt) Run(ctx context.Context, name string, args ...string) ([]byt
 // A start that ends between another start's read of the tree and its count runs a fork that the
 // tree shows stopped, and counts no more as starting. The count reads the tree again.
 func TestStartCountsAStartThatEndedSinceItsRead(t *testing.T) {
+	t.Parallel()
 	for turn := 1; turn <= 2; turn++ {
 		a1, a2, a3 := forkNode("a-1", "a", "Running", 900002, 1, ""), forkNode("a-2", "a", "Stopped", 900003, 2, ""), forkNode("a-3", "a", "Stopped", 900004, 3, "")
 		svc, m := createHost(t, Limits{Running: 2, Total: 8, Depth: 3}, guestA(), a1, a2, a3)

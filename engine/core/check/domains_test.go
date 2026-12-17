@@ -3,6 +3,7 @@ package check
 import "testing"
 
 func TestDomains(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		in   string
 		want bool

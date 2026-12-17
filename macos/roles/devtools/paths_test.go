@@ -9,6 +9,7 @@ import (
 
 // mise's tools come from which, and the rest sit below the home.
 func TestServersNameMisesToolsAndTheHomes(t *testing.T) {
+	t.Parallel()
 	got := devtools.Servers("/Users/v", func(name string) string { return "/m/" + name })
 	want := fresh.Servers{
 		Roslyn:     "/Users/v/.dotnet/tools/roslyn-language-server",

@@ -22,6 +22,7 @@ func pipelines(parsed map[string]any) map[string]map[string]any {
 // The host's collector takes the guests' data by gRPC alone, on the port that their devices connect
 // to (TestADeviceToSigNozsIntakeIsEditedToTheCollector). A guest's takes none.
 func TestTheHostReceivesTheGuestsOnTheirDevicesPort(t *testing.T) {
+	t.Parallel()
 	guest, _ := values.Parse(nil)
 	host, _ := values.ParseHost(nil)
 	for name, c := range map[string]struct {
@@ -47,6 +48,7 @@ func TestTheHostReceivesTheGuestsOnTheirDevicesPort(t *testing.T) {
 // Each signal of the guests goes to SigNoz with the name that the guest gave it. So its pipeline
 // runs no resource_detection, which would put the host's in its place.
 func TestTheGuestsDataKeepsItsName(t *testing.T) {
+	t.Parallel()
 	host, _ := values.ParseHost(nil)
 	all := pipelines(rendered(t, host, ""))
 	for _, signal := range []string{"traces", "metrics", "logs"} {
@@ -72,6 +74,7 @@ func TestTheGuestsDataKeepsItsName(t *testing.T) {
 // A guest picks every name its data carries, the host's too. So the guests' pipelines alone mark
 // each resource ws.source=guest over what the guest sent: one without the mark is the host's own.
 func TestTheGuestsDataIsMarkedAsTheirs(t *testing.T) {
+	t.Parallel()
 	for side, parsed := range sides(t) {
 		all, _ := parsed["processors"].(map[string]any)
 		mark, has := all["resource/guests"].(map[string]any)

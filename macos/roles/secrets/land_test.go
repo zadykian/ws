@@ -67,6 +67,7 @@ func landable(t *testing.T) (*effecttest.Machine, *secrets.Clone, *clock, int) {
 }
 
 func TestLandOpensNothingWithoutAChange(t *testing.T) {
+	t.Parallel()
 	m, c, _, _ := landable(t)
 	m.Results[statusLine] = effecttest.Result{}
 	url, err := c.Land(context.Background(), &strings.Builder{}, change)
@@ -81,6 +82,7 @@ func TestLandOpensNothingWithoutAChange(t *testing.T) {
 }
 
 func TestLandMergesOnceBothChecksPass(t *testing.T) {
+	t.Parallel()
 	m, c, k, opened := landable(t)
 	m.Results[checksLine] = effecttest.Result{Err: errors.New("[gh pr checks]: exit status 1: " +
 		"no checks reported on the '" + branch + "' branch")}
@@ -110,6 +112,7 @@ func TestLandMergesOnceBothChecksPass(t *testing.T) {
 }
 
 func TestLandStopsOnAFailedCheck(t *testing.T) {
+	t.Parallel()
 	for _, bucket := range []string{"fail", "cancel"} {
 		m, c, _, _ := landable(t)
 		m.Results[checksLine] = effecttest.Result{Out: []byte(`[{"name":"values","bucket":"pass"},` +
@@ -126,6 +129,7 @@ func TestLandStopsOnAFailedCheck(t *testing.T) {
 }
 
 func TestLandStopsWhereTheChecksOutlastTheWait(t *testing.T) {
+	t.Parallel()
 	m, c, k, _ := landable(t)
 	m.Results[checksLine] = effecttest.Result{Out: []byte(oneRunning)}
 	_, err := c.Land(context.Background(), &strings.Builder{}, change)
@@ -138,6 +142,7 @@ func TestLandStopsWhereTheChecksOutlastTheWait(t *testing.T) {
 }
 
 func TestLandNamesThePullRequestWhereTheMergeFails(t *testing.T) {
+	t.Parallel()
 	m, c, _, _ := landable(t)
 	m.Results[mergeLine] = effecttest.Result{Err: errors.New("[gh pr merge]: exit status 1: not mergeable")}
 	url, err := c.Land(context.Background(), &strings.Builder{}, change)
@@ -147,6 +152,7 @@ func TestLandNamesThePullRequestWhereTheMergeFails(t *testing.T) {
 }
 
 func TestLandStagesTheNamedFilesAlone(t *testing.T) {
+	t.Parallel()
 	m, c, k, _ := landable(t)
 	k.now = time.Date(2026, 11, 19, 21, 0, 0, 0, time.FixedZone("UTC+3", 3*60*60))
 	if _, err := c.Land(context.Background(), &strings.Builder{}, change); err != nil {

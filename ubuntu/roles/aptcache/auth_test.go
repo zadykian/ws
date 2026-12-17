@@ -29,6 +29,7 @@ func run(t *testing.T, m *effecttest.Machine, u *effecttest.Units, check bool) (
 }
 
 func TestPasswordIsDrawnOnceAndRestartsAcng(t *testing.T) {
+	t.Parallel()
 	m, u := machine()
 	changed, shown := run(t, m, u, false)
 	if !changed {
@@ -56,6 +57,7 @@ func TestPasswordIsDrawnOnceAndRestartsAcng(t *testing.T) {
 }
 
 func TestPasswordKeepsAHeldFileAndFixesItsGroupAndMode(t *testing.T) {
+	t.Parallel()
 	m, u := machine()
 	m.Files[AuthFile] = []byte("AdminAuth: ws:mine\n")
 	m.Modes[AuthFile] = 0o644
@@ -75,6 +77,7 @@ func TestPasswordKeepsAHeldFileAndFixesItsGroupAndMode(t *testing.T) {
 }
 
 func TestPasswordCheckChangesNothing(t *testing.T) {
+	t.Parallel()
 	m, u := machine()
 	if changed, _ := run(t, m, u, true); !changed {
 		t.Error("a missing file plans nothing")
@@ -85,6 +88,7 @@ func TestPasswordCheckChangesNothing(t *testing.T) {
 }
 
 func TestPasswordNamesAMissingPackage(t *testing.T) {
+	t.Parallel()
 	m, u := effecttest.NewMachine(), &effecttest.Units{}
 	m.Results["getent group "+Group] = effecttest.Result{Err: errors.New("exit status 2")}
 	_, err := step.Run(t.Context(), []step.Step{Password(m, u)}, &effecttest.Out{}, false)

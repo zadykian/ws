@@ -10,6 +10,7 @@ import (
 
 // A host that names the pool's device keeps root's group unchanged, by the unit and by the command.
 func TestIncusLVMIsOffWhereThePoolSourceIsSet(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	units, out := cableUnits(t, m, "---\nWS_INCUS_POOL_SOURCE: /dev/loop9\n")
 	if got := applyUnit(t, units, "state/incus-lvm"); got != nil {
@@ -25,6 +26,7 @@ func TestIncusLVMIsOffWhereThePoolSourceIsSet(t *testing.T) {
 }
 
 func TestIncusZFSFileSetsTheAshiftFloor(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs["/etc"] = 0o755
 	m.Dirs["/etc/modprobe.d"] = 0o755
@@ -39,6 +41,7 @@ func TestIncusZFSFileSetsTheAshiftFloor(t *testing.T) {
 // With no value, the pool takes ws-pool beside root: a root on a partition has none, and the key
 // is named.
 func TestIncusPoolOfARootOnNoLVMFailsNamingTheKey(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["incus storage list --format json"] = effecttest.Result{Out: []byte("[]")}
 	m.Files["/proc/self/mountinfo"] = []byte("29 1 8:1 / / rw - ext4 /dev/sda1 rw\n")

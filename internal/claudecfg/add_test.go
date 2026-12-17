@@ -7,6 +7,7 @@ import (
 )
 
 func TestAddMissing(t *testing.T) {
+	t.Parallel()
 	want := `{"permissions":{"allow":["Read","Edit"],"deny":["X"]},"model":"opus","autoCompactEnabled":true}`
 	cases := []struct {
 		name, in, want string
@@ -44,6 +45,7 @@ func TestAddMissing(t *testing.T) {
 // An object the file lacks is named by its keys' paths, as env.NAME, so that --check names each key
 // it adds. An empty one is named by its own.
 func TestAddMissingNamesANewObjectByItsKeys(t *testing.T) {
+	t.Parallel()
 	_, changed, err := addMissing([]byte(`{"env":{"A":"1"}}`), []byte(`{"env":{"B":"2"},"worktree":{"baseRef":"fresh"},"x":{}}`))
 	if want := []string{"env.B", "worktree.baseRef", "x"}; err != nil || !reflect.DeepEqual(changed, want) {
 		t.Fatalf("changed %q %v, want %q", changed, err, want)
@@ -52,6 +54,7 @@ func TestAddMissingNamesANewObjectByItsKeys(t *testing.T) {
 
 // A rule matches by its JSON value, so an escape of the same text adds no second one.
 func TestAddMissingMatchesAnEntryByValue(t *testing.T) {
+	t.Parallel()
 	_, changed, err := addMissing([]byte(`{"allow":["Bash(ls:*)"]}`), []byte(`{"allow":["Bash(ls:*)"]}`))
 	if err != nil || changed != nil {
 		t.Fatalf("%q %v", changed, err)
@@ -60,6 +63,7 @@ func TestAddMissingMatchesAnEntryByValue(t *testing.T) {
 
 // The error names the key, never its value, which may be a token.
 func TestAddMissingRefusesOtherShapes(t *testing.T) {
+	t.Parallel()
 	want := []byte(`{"permissions":{"allow":["Read"]}}`)
 	for in, msg := range map[string]string{
 		`[]`:                              "is not a JSON object",

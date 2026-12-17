@@ -8,6 +8,7 @@ import (
 )
 
 func TestParseHostEmptyGivesDefault(t *testing.T) {
+	t.Parallel()
 	got, err := ParseHost(nil)
 	if err != nil {
 		t.Fatal(err)
@@ -31,6 +32,7 @@ func hostAlike(t *testing.T, a, b Host) bool {
 // A host's file holds the keys of its own roles, and no guest's: a key that no role of the host
 // reads is a typo there.
 func TestParseHostRefusesAGuestsKey(t *testing.T) {
+	t.Parallel()
 	for _, key := range []string{"WS_ZED_NOFILE", "WS_NVIDIA_GPU", "WS_SELF_CONTAINED"} {
 		if _, err := ParseHost([]byte(key + ": x\n")); err == nil || !strings.Contains(err.Error(), "field "+key) {
 			t.Errorf("ParseHost with %s = %v, want it refused as no key of the host's", key, err)
@@ -39,6 +41,7 @@ func TestParseHostRefusesAGuestsKey(t *testing.T) {
 }
 
 func TestParseHostChecksTheSectionsItHolds(t *testing.T) {
+	t.Parallel()
 	for in, want := range map[string]string{
 		"WS_BASE_SWAPPINESS: 400\n":               "WS_BASE_SWAPPINESS is 400",
 		"WS_DOCKER_BUILD_CACHE_KEEP_DAYS: -1\n":   "WS_DOCKER_BUILD_CACHE_KEEP_DAYS is -1",
@@ -57,6 +60,7 @@ const madeUpPrint = "SHA256:fiFJzFdXdvmJqqdl3S+P5K5/DWDLMZy5Ef6q1NqQyDw"
 // WS_SECURITY_MAC_KEY_FINGERPRINT is the Mac key's fingerprint, as ssh-keygen -l prints it. Empty,
 // it passes here, and the host's lockout guard refuses it.
 func TestParseHostTakesTheMacKeysFingerprint(t *testing.T) {
+	t.Parallel()
 	h, err := ParseHost([]byte("WS_SECURITY_MAC_KEY_FINGERPRINT: " + madeUpPrint + "\n"))
 	if err != nil || h.Security.MacKeyFingerprint != madeUpPrint {
 		t.Errorf("ParseHost = %q, %v, want %s", h.Security.MacKeyFingerprint, err, madeUpPrint)

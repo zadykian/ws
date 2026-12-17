@@ -26,6 +26,7 @@ func lookupOf(env map[string]string) func(string) (string, bool) {
 }
 
 func TestProfileFromUnset(t *testing.T) {
+	t.Parallel()
 	p, set, err := ProfileFrom(lookupOf(map[string]string{ikewardinstall.PasswordVar: "hunter2"}))
 	if set || err != nil || len(p.P12)+len(p.Sswan)+len(p.Password) != 0 {
 		t.Errorf("ProfileFrom = %v, %v, %v; want nothing, unset", p, set, err)
@@ -33,6 +34,7 @@ func TestProfileFromUnset(t *testing.T) {
 }
 
 func TestProfileFromDecodes(t *testing.T) {
+	t.Parallel()
 	// base64 without -w0 wraps at 76 columns; the decode takes both forms.
 	p12 := []byte(strings.Repeat("\x00\xffkey", 30))
 	enc := base64.StdEncoding.EncodeToString(p12)
@@ -49,6 +51,7 @@ func TestProfileFromDecodes(t *testing.T) {
 }
 
 func TestProfileFromBadBase64NamesTheVariable(t *testing.T) {
+	t.Parallel()
 	_, set, err := ProfileFrom(lookupOf(map[string]string{ikewardinstall.P12Var: "not-base64-secret!", ikewardinstall.SswanVar: "s"}))
 	if !set || err == nil || !strings.Contains(err.Error(), ikewardinstall.P12Var) {
 		t.Fatalf("ProfileFrom = %v, %v; want an error naming %s", set, err, ikewardinstall.P12Var)
@@ -59,6 +62,7 @@ func TestProfileFromBadBase64NamesTheVariable(t *testing.T) {
 }
 
 func TestWithWritesTheFilesUnderTheirNamesAndRemovesThem(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	var seen string
 	var mode fs.FileMode
@@ -82,6 +86,7 @@ func TestWithWritesTheFilesUnderTheirNamesAndRemovesThem(t *testing.T) {
 }
 
 func TestWithRemovesTheFilesWhereFFailsAndKeepsItsError(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	boom := errors.New("boom")
 	if err := newProfile(m).with(t.Context(), func() error { return boom }); !errors.Is(err, boom) {
@@ -93,6 +98,7 @@ func TestWithRemovesTheFilesWhereFFailsAndKeepsItsError(t *testing.T) {
 }
 
 func TestWithTakesAwayWhatALostRunLeft(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs[runDir] = 0o755
 	m.Files[runDir+"/old.p12"] = []byte("old")
@@ -108,6 +114,7 @@ func TestWithTakesAwayWhatALostRunLeft(t *testing.T) {
 
 // A Ctrl-C ends the context while f runs: the directory still goes, on a context that is live.
 func TestWithRemovesTheFilesWhereTheContextEnds(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithCancel(t.Context())
 	m := &endedMachine{Machine: effecttest.NewMachine()}
 	p := newProfile(m.Machine)

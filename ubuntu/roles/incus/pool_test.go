@@ -32,6 +32,7 @@ func poolOn(m *effecttest.Machine, source string) []string {
 }
 
 func TestAMissingPoolIsCreatedOnTheHostsPartition(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[poolList] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus storage create ws zfs"] = effecttest.Result{}
@@ -51,6 +52,7 @@ func TestAMissingPoolIsCreatedOnTheHostsPartition(t *testing.T) {
 
 // A cloud VM's attached volume is a whole disk, which its stable name gives.
 func TestAMissingPoolIsCreatedOnAWholeDisk(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[poolList] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus storage create ws zfs"] = effecttest.Result{}
@@ -69,6 +71,7 @@ func TestAMissingPoolIsCreatedOnAWholeDisk(t *testing.T) {
 
 // With no value, the pool takes ws-pool in root's group, by its LVM path.
 func TestAMissingPoolIsCreatedOnRootsPoolVolume(t *testing.T) {
+	t.Parallel()
 	m := rootOn("ext4", 232, 0)
 	m.Results[poolList] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus storage create ws zfs"] = effecttest.Result{}
@@ -90,6 +93,7 @@ func TestAMissingPoolIsCreatedOnRootsPoolVolume(t *testing.T) {
 // The plan of a fresh host gives ws-pool's path before lvm makes it. The create refuses a device
 // that is still missing, or a link that leads nowhere.
 func TestAMissingPoolDeviceIsRefusedAtCreate(t *testing.T) {
+	t.Parallel()
 	m := rootOn("ext4", 100, 828)
 	m.Results[poolList] = effecttest.Result{Out: []byte("[]")}
 	source, err := PoolSource(t.Context(), m, values.Incus{})
@@ -109,6 +113,7 @@ func TestAMissingPoolDeviceIsRefusedAtCreate(t *testing.T) {
 }
 
 func TestThePoolSourceIsTheValueWhereSet(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	source, err := PoolSource(t.Context(), m, values.Incus{PoolSource: "/dev/loop9"})
 	if err != nil || source != "/dev/loop9" || len(m.Calls) != 0 {
@@ -117,6 +122,7 @@ func TestThePoolSourceIsTheValueWhereSet(t *testing.T) {
 }
 
 func TestThePoolSourceOfARootOnNoLVMIsRefused(t *testing.T) {
+	t.Parallel()
 	m := rootOn("ext4", 100, 828)
 	m.Results[lsblkRun] = effecttest.Result{Out: []byte(`{"blockdevices":[` +
 		`{"name":"sda","path":"/dev/sda","type":"disk","size":1000000000000,"maj:min":"8:0","children":[` +
@@ -129,6 +135,7 @@ func TestThePoolSourceOfARootOnNoLVMIsRefused(t *testing.T) {
 // ZFS's create sets source to the pool's name, so the plan compares the partition with
 // volatile.initial_source, which a pool in sync holds.
 func TestAPoolOnItsPartitionIsLeftAlone(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[poolList] = effecttest.Result{Out: []byte(zfsPool)}
 	if got := poolOn(m, "/dev/disk/by-partuuid/0a1b"); len(got) != 0 {
@@ -138,6 +145,7 @@ func TestAPoolOnItsPartitionIsLeftAlone(t *testing.T) {
 
 // A pool made on a partition, once the value is unset, sits on no ws-pool: Incus moves none.
 func TestAPoolOnAnotherDeviceThanPoolVolumeIsRefused(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[poolList] = effecttest.Result{Out: []byte(zfsPool)}
 	got := poolOn(m, "/dev/ubuntu-vg/ws-pool")
@@ -147,6 +155,7 @@ func TestAPoolOnAnotherDeviceThanPoolVolumeIsRefused(t *testing.T) {
 }
 
 func TestAPoolOnAnotherPartitionIsRefused(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[poolList] = effecttest.Result{Out: []byte(zfsPool)}
 	got := poolOn(m, "/dev/disk/by-partuuid/ffff")
@@ -156,6 +165,7 @@ func TestAPoolOnAnotherPartitionIsRefused(t *testing.T) {
 }
 
 func TestAPoolWithNoInitialSourceHoldsItsPartitionInSource(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[poolList] = effecttest.Result{Out: []byte(`[{"name":"ws","description":"ws's pool","config":{"source":"/dev/vdb1","volume.zfs.remove_snapshots":"true","volume.zfs.reserve_space":"true","volume.zfs.use_refquota":"true"}}]`)}
 	if got := poolOn(m, "/dev/vdb1"); len(got) != 0 {
@@ -164,6 +174,7 @@ func TestAPoolWithNoInitialSourceHoldsItsPartitionInSource(t *testing.T) {
 }
 
 func TestADifferingDescriptionIsEdited(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[poolList] = effecttest.Result{Out: []byte(strings.Replace(zfsPool, "ws's pool", "mine", 1))}
 	got := poolOn(m, "/dev/disk/by-partuuid/0a1b")
@@ -174,6 +185,7 @@ func TestADifferingDescriptionIsEdited(t *testing.T) {
 
 // A quota that counts the snapshots fills with them, and ZFS restores the latest snapshot alone.
 func TestAPoolWithoutRefquotaOrSnapshotRemovalIsEdited(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	old := strings.NewReplacer(`"volume.zfs.remove_snapshots":"true",`, "", `"volume.zfs.use_refquota":"true",`, "").Replace(zfsPool)
 	m.Results[poolList] = effecttest.Result{Out: []byte(old)}
@@ -185,6 +197,7 @@ func TestAPoolWithoutRefquotaOrSnapshotRemovalIsEdited(t *testing.T) {
 
 // A quota that no reservation holds leaves a guest's space to the others' snapshots.
 func TestAPoolThatReservesNoQuotaIsEdited(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[poolList] = effecttest.Result{Out: []byte(strings.Replace(zfsPool, `"volume.zfs.reserve_space":"true",`, "", 1))}
 	got := poolOn(m, "/dev/disk/by-partuuid/0a1b")
@@ -194,6 +207,7 @@ func TestAPoolThatReservesNoQuotaIsEdited(t *testing.T) {
 }
 
 func TestPoolBytesReadsTheZpool(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["zpool list -H -p -o size ws"] = effecttest.Result{Out: []byte("103079215104\n")}
 	if n, err := PoolBytes(t.Context(), m); err != nil || n != 96<<30 {
@@ -212,6 +226,7 @@ func TestPoolBytesReadsTheZpool(t *testing.T) {
 // The pool's free share counts its root's available bytes over its size less the reservations, a
 // dataset's larger one alone.
 func TestPoolFreeCountsTheReservations(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["zpool list -H -p -o size ws"] = effecttest.Result{Out: []byte("1000\n")}
 	m.Results["zfs get -Hp -o value available ws"] = effecttest.Result{Out: []byte("300\n")}

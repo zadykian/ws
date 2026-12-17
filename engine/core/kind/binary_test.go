@@ -27,6 +27,7 @@ func binaryMachine(m *effecttest.Machine, arch, body string) {
 }
 
 func TestBinaryDownloadsByTheArchsSum(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	binaryMachine(m, "arm64", "bin")
 	units := loadOne(t, e, binarySpecText(""), nil)
@@ -39,6 +40,7 @@ func TestBinaryDownloadsByTheArchsSum(t *testing.T) {
 }
 
 func TestBinaryWrongSumLeavesNoFile(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	binaryMachine(m, "amd64", "not the pinned file")
 	err := applyOnce(t, loadOne(t, e, binarySpecText(""), nil)[0].Step)
@@ -51,6 +53,7 @@ func TestBinaryWrongSumLeavesNoFile(t *testing.T) {
 }
 
 func TestBinaryCurrentPlansNothing(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	binaryMachine(m, "amd64", "bin")
 	units := loadOne(t, e, binarySpecText(""), nil)
@@ -66,6 +69,7 @@ func TestBinaryCurrentPlansNothing(t *testing.T) {
 }
 
 func TestBinaryArchNamesSpellTheURL(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	binaryMachine(m, "amd64", "bin")
 	units := loadOne(t, e, binarySpecText("arch_names = { amd64 = \"x86_64\" }\n"), nil)
@@ -78,6 +82,7 @@ func TestBinaryArchNamesSpellTheURL(t *testing.T) {
 }
 
 func TestBinaryAllForEveryArch(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Pages["https://x/v1.2/x-all"] = []byte("bin")
 	spec := fmt.Sprintf("[binary.x]\nversion = \"1.2\"\nurl = \"https://x/v{version}/x-{arch}\"\npath = %q\nsha256 = { all = \"%x\" }\n",
@@ -91,6 +96,7 @@ func TestBinaryAllForEveryArch(t *testing.T) {
 }
 
 func TestBinaryModeDefaults755(t *testing.T) {
+	t.Parallel()
 	for extra, want := range map[string]uint32{"": 0o755, "mode = 0o700\n": 0o700} {
 		e, m, _, _ := testEnv()
 		binaryMachine(m, "amd64", "bin")
@@ -105,6 +111,7 @@ func TestBinaryModeDefaults755(t *testing.T) {
 }
 
 func TestBinaryRefusesARelativePath(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for _, p := range []string{"bin/x", "/usr/../x", "/", "/usr/local/"} {
 		spec := strings.Replace(binarySpecText(""), binaryPath, p, 1)
@@ -115,6 +122,7 @@ func TestBinaryRefusesARelativePath(t *testing.T) {
 }
 
 func TestBinaryRefusesABadSum(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for spec, want := range map[string]string{
 		"[binary.x]\nversion = \"1\"\nurl = \"https://u\"\npath = \"/x\"\n":                             "a sha256 for each",
@@ -128,6 +136,7 @@ func TestBinaryRefusesABadSum(t *testing.T) {
 }
 
 func TestBinaryRefusesAnHTTPURL(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	spec := strings.Replace(binarySpecText(""), "https://", "http://", 1)
 	if _, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": spec})); err == nil || !strings.Contains(err.Error(), "is no https URL") {

@@ -14,6 +14,7 @@ import (
 // Each registry mirror is a device of the guest. Its port on the guest's loopback leads to the same
 // port on the host's, and its proxy runs as the guest's own id.
 func TestGuestHoldsADeviceAMirror(t *testing.T) {
+	t.Parallel()
 	devices := launchedDevices(t, lab, 900002, handles.Mirrors(2)...)
 	want := map[string]string{
 		"type": "proxy", "bind": "instance", "listen": "tcp:127.0.0.1:14402", "connect": "tcp:127.0.0.1:14402",
@@ -30,6 +31,7 @@ func TestGuestHoldsADeviceAMirror(t *testing.T) {
 // The build cache is a device of the guest as a mirror is, at port 14400 on both ends, and the
 // proxy runs as the guest's own id.
 func TestGuestHoldsTheCacheDevice(t *testing.T) {
+	t.Parallel()
 	devices := launchedDevices(t, lab, 900002, handles.RegistryCache)
 	want := map[string]string{
 		"type": "proxy", "bind": "instance", "listen": "tcp:127.0.0.1:14400", "connect": "tcp:127.0.0.1:14400",
@@ -43,6 +45,7 @@ func TestGuestHoldsTheCacheDevice(t *testing.T) {
 // A guest that holds a device for each of three mirrors loses the third where the list holds two,
 // and keeps the others as they stand. Incus keeps what an edit leaves out.
 func TestAGuestLosesTheDeviceOfAMirrorThatTheListDropped(t *testing.T) {
+	t.Parallel()
 	var held string
 	for _, h := range handles.Mirrors(3) {
 		b, err := json.Marshal(h.Proxy(GuestDir{Name: "lab"}.Path(), 900001))
@@ -76,6 +79,7 @@ func TestAGuestLosesTheDeviceOfAMirrorThatTheListDropped(t *testing.T) {
 // Every guest is pushed the file that names the mirrors, before its setup reads it. The host's
 // unit makes it, so a missing file fails and names that unit.
 func TestSetUpPushesTheMirrorsFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	want := Pushed{M: m, Guest: "lab", From: values.MirrorsFile, To: values.MirrorsFile, Mode: "0644", MadeBy: "state/registry-instances"}
 	pushed, setup := -1, -1

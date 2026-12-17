@@ -22,6 +22,7 @@ func caddyRoot(m *effecttest.Machine, args ...string) error {
 
 // The root's zone is the host's name, which the command reads from /etc/hostname.
 func TestCaddyRootChecksThenMakesTheRootOfTheHostsName(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/etc/hostname"] = []byte("box\n")
 	m.Results["systemd-creds encrypt --with-key=host --name=caddy-root-key - -"] = effecttest.Result{Out: []byte("sealed")}
@@ -38,6 +39,7 @@ func TestCaddyRootChecksThenMakesTheRootOfTheHostsName(t *testing.T) {
 }
 
 func TestCaddyRootRefusesAnEmptyHostsName(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/etc/hostname"] = []byte("\n")
 	if err := caddyRoot(m); err == nil || !strings.Contains(err.Error(), "/etc/hostname is empty") || len(m.Inputs) != 0 {
@@ -47,6 +49,7 @@ func TestCaddyRootRefusesAnEmptyHostsName(t *testing.T) {
 
 // ws ubuntu host ca prints the root that caddy root made, as a profile of the host's name.
 func TestCAPrintsTheRootAsAProfile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/etc/hostname"] = []byte("box\n")
 	m.Results["systemd-creds encrypt --with-key=host --name=caddy-root-key - -"] = effecttest.Result{Out: []byte("sealed")}

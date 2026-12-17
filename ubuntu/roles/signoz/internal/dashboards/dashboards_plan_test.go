@@ -60,6 +60,7 @@ func fromFile(t *testing.T, name, id string) dashboard {
 }
 
 func TestDashboardsCreateWhatSigNozLacks(t *testing.T) {
+	t.Parallel()
 	f := &fakeDashboards{have: map[string]dashboard{"1": fromFile(t, "host", "1")}}
 	s, _ := dashboardsFixture(t, f, "host", "claude")
 	p, err := s.Plan(t.Context())
@@ -75,6 +76,7 @@ func TestDashboardsCreateWhatSigNozLacks(t *testing.T) {
 }
 
 func TestDashboardsReplaceOneThatDiffers(t *testing.T) {
+	t.Parallel()
 	d := fromFile(t, "host", "7")
 	d.Tags = json.RawMessage(`[]`)
 	s, _ := dashboardsFixture(t, &fakeDashboards{have: map[string]dashboard{"7": d}}, "host")
@@ -85,6 +87,7 @@ func TestDashboardsReplaceOneThatDiffers(t *testing.T) {
 }
 
 func TestDashboardsLeaveOneLockedAndSayso(t *testing.T) {
+	t.Parallel()
 	d := fromFile(t, "host", "7")
 	d.Tags, d.Locked = json.RawMessage(`[]`), true
 	s, out := dashboardsFixture(t, &fakeDashboards{have: map[string]dashboard{"7": d}}, "host")
@@ -95,6 +98,7 @@ func TestDashboardsLeaveOneLockedAndSayso(t *testing.T) {
 }
 
 func TestDashboardsHaveNoChangeWhereTheyMatch(t *testing.T) {
+	t.Parallel()
 	f := &fakeDashboards{have: map[string]dashboard{"1": fromFile(t, "host", "1"), "2": fromFile(t, "claude", "2")}}
 	s, _ := dashboardsFixture(t, f, "host", "claude")
 	if p, err := s.Plan(t.Context()); err != nil || len(p.Changes) != 0 {

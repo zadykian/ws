@@ -69,6 +69,7 @@ func eventHost(t *testing.T) (*Service, *effecttest.Machine, *counting) {
 
 // A start or a stop that Incus makes alone runs the fork's Started or Stopped hooks, once.
 func TestEventStartRunsStarted(t *testing.T) {
+	t.Parallel()
 	svc, m, c := eventHost(t)
 	for _, ev := range []struct{ action, name, status string }{
 		{"instance-started", "a-1", "Running"}, {"instance-started", "a-1", "Running"},
@@ -87,6 +88,7 @@ func TestEventStartRunsStarted(t *testing.T) {
 // A listed guest's start runs no fork's hook, nor does an instance of another project, an action
 // on no instance, or a line that is no event.
 func TestEventOfAListedGuestRunsNoForkPart(t *testing.T) {
+	t.Parallel()
 	svc, _, c := eventHost(t)
 	for _, line := range []string{
 		eventLine("instance-started", "a"),
@@ -107,6 +109,7 @@ func TestEventOfAListedGuestRunsNoForkPart(t *testing.T) {
 // The event of the service's own start or stop runs no hook a second time, and a stop that Incus
 // then makes alone runs Stopped.
 func TestEventOfAnOwnStartRunsNoSecondStarted(t *testing.T) {
+	t.Parallel()
 	svc, m, c := eventHost(t)
 	m.Results["incus start a-1"] = effecttest.Result{}
 	m.Results["incus exec a-1 -- sh -c "+incusrole.ReadyScript] = effecttest.Result{}
@@ -134,6 +137,7 @@ func TestEventOfAnOwnStartRunsNoSecondStarted(t *testing.T) {
 // An event that Incus's list no longer bears out runs no hook. So a stop's event, read after the
 // next start, runs none, nor a start's, read after the next stop.
 func TestAStaleEventRunsNoHook(t *testing.T) {
+	t.Parallel()
 	svc, m, c := eventHost(t)
 	m.Results["incus start a-1"] = effecttest.Result{}
 	m.Results["incus exec a-1 -- sh -c "+incusrole.ReadyScript] = effecttest.Result{}
@@ -155,6 +159,7 @@ func TestAStaleEventRunsNoHook(t *testing.T) {
 
 // An event of a fork that the service is starting runs no hook beside the start's.
 func TestAnEventDuringTheServicesStartRunsNoHook(t *testing.T) {
+	t.Parallel()
 	svc, m, c := eventHost(t)
 	m.Results[listCommand] = familyAt(t, "Stopped")
 	m.Results["incus start a-1"] = effecttest.Result{}
@@ -173,6 +178,7 @@ func TestAnEventDuringTheServicesStartRunsNoHook(t *testing.T) {
 
 // A failed start leaves the fork's state unknown, so Incus's event of it runs Started.
 func TestEventAfterAFailedStartRunsStarted(t *testing.T) {
+	t.Parallel()
 	svc, m, c := eventHost(t)
 	m.Results["incus start a-1"] = effecttest.Result{}
 	m.Results["incus exec a-1 -- sh -c "+incusrole.ReadyScript] = effecttest.Result{Err: fmt.Errorf("exit status 1")}
@@ -189,11 +195,13 @@ func TestEventAfterAFailedStartRunsStarted(t *testing.T) {
 // passed while the stream was down. Its events run their hooks, even of a fork that the service
 // started last, as a stop may have passed too.
 func TestEventStreamRestartsAndReconciles(t *testing.T) {
+	t.Parallel()
 	svc, m, c := eventHost(t)
 	var ok error
 	svc.events.begin("a-1", true)
 	svc.events.end("a-1", &ok)
-	svc.events.first, svc.events.most, svc.events.settle = time.Millisecond, 4*time.Millisecond, time.Millisecond
+	// No stream settles, so each reconciles once: the third reconcile is the third stream's.
+	svc.events.first, svc.events.most, svc.events.settle = time.Millisecond, 4*time.Millisecond, time.Minute
 	m.Results["incus monitor --type=lifecycle --format=json"] = effecttest.Result{Out: []byte(eventLine("instance-started", "a-1") + "\n\n")}
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan struct{})
@@ -220,6 +228,7 @@ func TestEventStreamRestartsAndReconciles(t *testing.T) {
 
 // The service follows Incus's events once it runs: the parts reconcile as the stream starts.
 func TestRunFollowsIncusEvents(t *testing.T) {
+	t.Parallel()
 	h := newHost(t, family(t), "a")
 	c := &counting{}
 	h.svc.Parts = []Part{c.part()}
@@ -253,6 +262,7 @@ func (l late) PassLines(ctx context.Context, _ []byte, take func(string) bool, _
 // A stream that connects past the settle missed what passed between the reconcile's list and its
 // connection, so the parts reconcile again at its first line.
 func TestEventStreamReconcilesAtItsFirstLine(t *testing.T) {
+	t.Parallel()
 	svc, m, c := eventHost(t)
 	svc.M = late{Machine: m, delay: 200 * time.Millisecond}
 	svc.events.first, svc.events.most, svc.events.settle = time.Second, time.Minute, time.Millisecond

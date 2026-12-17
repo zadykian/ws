@@ -64,6 +64,7 @@ func writes(m *effecttest.Machine) []string {
 }
 
 func TestKeyAddsWhatTheAccountLacks(t *testing.T) {
+	t.Parallel()
 	m := keyMac("4\tlaptop ws-auth\t" + oldKey + "\n")
 	lines := applyKey(t, authKeyOf(m))
 	if want := []string{"would add /Users/v/.ssh/ws-auth.pub to GitHub as the authentication key " + title}; !slices.Equal(lines, want) {
@@ -76,6 +77,7 @@ func TestKeyAddsWhatTheAccountLacks(t *testing.T) {
 
 // GitHub takes a key once, so one that the runbook's steps added under another title stays.
 func TestAKeyTheAccountHoldsUnderAnyTitleIsInSync(t *testing.T) {
+	t.Parallel()
 	m := keyMac("4\tlaptop ws-auth\t" + oldKey + "\n5\tby hand\t" + authKey + " me@studio\n")
 	if lines := applyKey(t, authKeyOf(m)); len(lines) > 0 {
 		t.Errorf("changes = %q; want none", lines)
@@ -88,6 +90,7 @@ func TestAKeyTheAccountHoldsUnderAnyTitleIsInSync(t *testing.T) {
 // A new key of seward's replaces the key of the Mac's title and its kind. A guest's key, one of
 // another title, another Mac's of the same name and the signing keys stay.
 func TestANewKeyReplacesTheKeyOfTheMacsTitleAlone(t *testing.T) {
+	t.Parallel()
 	m := keyMac("4\t" + title + "\t" + oldKey + "\n6\tmain@studio\tssh-ed25519 AAAAGuest\n" +
 		"7\tstudio\tssh-ed25519 AAAAName\n8\tstudio ws-sign 1A2B3C4D\tssh-ed25519 AAAASign\n" +
 		"9\tstudio ws-auth 9F8E7D6C\tssh-ed25519 AAAAOtherMac\n")
@@ -105,6 +108,7 @@ func TestANewKeyReplacesTheKeyOfTheMacsTitleAlone(t *testing.T) {
 }
 
 func TestTheSigningKeyGoesToItsOwnKind(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/Users/v/.ssh/ws-sign.pub"] = []byte(authKey + " ws-sign\n")
 	m.Results["scutil --get LocalHostName"] = effecttest.Result{Out: []byte("studio\n")}
@@ -119,6 +123,7 @@ func TestTheSigningKeyGoesToItsOwnKind(t *testing.T) {
 }
 
 func TestKeyRefuses(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string]struct {
 		set  func(m *effecttest.Machine)
 		want string
@@ -149,6 +154,7 @@ func TestKeyRefuses(t *testing.T) {
 // The new key is on the account before the old one goes, so a failed delete leaves both, and names
 // the page where a person deletes it.
 func TestAFailedDeleteNamesThePage(t *testing.T) {
+	t.Parallel()
 	m := keyMac("4\t" + title + "\t" + oldKey + "\n")
 	m.Results[ghcli.GH+" api -X DELETE user/keys/4"] = effecttest.Result{Err: errors.New("exit status 1")}
 	changes, err := authKeyOf(m).Plan(t.Context())
@@ -165,6 +171,7 @@ func TestAFailedDeleteNamesThePage(t *testing.T) {
 
 // A delete that failed leaves the old key beside the new one, and the next run deletes it alone.
 func TestTheNextRunDeletesAnOldKeyThatStayed(t *testing.T) {
+	t.Parallel()
 	m := keyMac("4\t" + title + "\t" + oldKey + "\n9\t" + title + "\t" + authKey + "\n")
 	m.Results[ghcli.GH+" api -X DELETE user/keys/4"] = effecttest.Result{}
 	lines := applyKey(t, authKeyOf(m))

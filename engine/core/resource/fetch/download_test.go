@@ -11,6 +11,7 @@ import (
 )
 
 func TestDownload(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Pages["https://x/y.deb"] = []byte("deb")
 	d := fetch.Download{M: m, URL: "https://x/y.deb", Path: "/tmp/y.deb", Mode: 0o644,
@@ -29,6 +30,7 @@ func TestDownload(t *testing.T) {
 }
 
 func TestDownloadWrongSumKeepsTheFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Pages["u"] = []byte("evil")
 	m.Files["/f"] = []byte("good")
@@ -39,6 +41,7 @@ func TestDownloadWrongSumKeepsTheFile(t *testing.T) {
 }
 
 func TestDownloadSetsAttributesOfAMatchingFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/f"] = []byte("deb")
 	d := fetch.Download{M: m, Path: "/f", Mode: 0o600, SHA256: fmt.Sprintf("%x", sha256.Sum256([]byte("deb")))}

@@ -33,6 +33,7 @@ func planReload(t *testing.T, r Reload) []string {
 }
 
 func TestReloadRunsGenerateThenNetworkctlOnce(t *testing.T) {
+	t.Parallel()
 	m, u := portMachine()
 	m.Files[cablePath] = []byte(liveFile)
 	r := Reload{M: m, U: u}
@@ -58,6 +59,7 @@ func TestReloadRunsGenerateThenNetworkctlOnce(t *testing.T) {
 }
 
 func TestReloadLeavesOtherNetplanFilesAlone(t *testing.T) {
+	t.Parallel()
 	m, u := portMachine()
 	m.Files["/etc/netplan/50-cloud-init.yaml"] = []byte("an uplink's edit, not yet applied\n")
 	if got := planReload(t, Reload{M: m, U: u}); got != nil {
@@ -74,6 +76,7 @@ func TestReloadLeavesOtherNetplanFilesAlone(t *testing.T) {
 }
 
 func TestReloadAfterTheFileWent(t *testing.T) {
+	t.Parallel()
 	m, u := portMachine()
 	m.Files[inForceMark] = []byte(sumOfText(liveFile) + "\n")
 	changes, err := Reload{M: m, U: u}.Plan(t.Context())
@@ -103,6 +106,7 @@ func TestReloadAfterTheFileWent(t *testing.T) {
 }
 
 func TestReloadRefusesAnotherEntryOnThePort(t *testing.T) {
+	t.Parallel()
 	m, u := portMachine()
 	m.Files[cablePath] = []byte(liveFile)
 	m.Results["netplan get --root-dir "+scratchDir] = effecttest.Result{Out: []byte("network:\n  ethernets:\n    enp5s0: {}\n    lan:\n      match:\n        name: enp*\n")}

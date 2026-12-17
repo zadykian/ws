@@ -3,6 +3,7 @@ package cable
 import "testing"
 
 func TestUplinkRouter(t *testing.T) {
+	t.Parallel()
 	for info, want := range map[string]string{
 		"Router: (null)":      "",
 		"Router: 10.77.0.1":   "",

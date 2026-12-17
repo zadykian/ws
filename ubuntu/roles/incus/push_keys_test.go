@@ -27,6 +27,7 @@ const withKeys = "WS_NVIDIA_GPU: true\nWS_VPN_DNS: 10.20.0.53\n"
 // The guest's copy is the file with the keys after it, which the guest compares and the push
 // writes whole through incus exec.
 func TestTheKeysAfterAFileGoInTheGuestsCopy(t *testing.T) {
+	t.Parallel()
 	p, _ := keysPush(fmt.Sprintf("%x", sha256.Sum256([]byte(withKeys))))
 	if changes, err := p.Plan(t.Context()); err != nil || len(changes) != 0 {
 		t.Errorf("a copy that holds the keys: changes = %v, err = %v, want none", changes, err)
@@ -49,6 +50,7 @@ func TestTheKeysAfterAFileGoInTheGuestsCopy(t *testing.T) {
 // them, a guest with no file of its own too. On a host whose VPN is off, each pushes them as they
 // are.
 func TestEachGuestsSetupPushesTheResolver(t *testing.T) {
+	t.Parallel()
 	vpn := "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
 	for host, want := range map[string]string{
 		sourcesGuests + vpn:                     "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n",
@@ -75,6 +77,7 @@ func TestEachGuestsSetupPushesTheResolver(t *testing.T) {
 // A guest with no file of its own, whose copy took the VPN's resolver, loses it once the host's VPN
 // is off: the copy is then empty.
 func TestAGuestWithNoFileLosesTheResolverWithTheVPN(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/etc/ws/values.yml"] = []byte(sourcesGuests)
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
@@ -121,6 +124,7 @@ func (l *limited) RunInput(ctx context.Context, stdin []byte, name string, args 
 
 // A push with lines after the file is a file's push, so it takes a file's push's limit.
 func TestAPushWithLinesAfterTakesAFilesLimit(t *testing.T) {
+	t.Parallel()
 	p, m := keysPush("")
 	m.Results[key(inGuest("lab", writeScript, "/etc/ws/values.yml", "0600"))] = effecttest.Result{}
 	l := &limited{Machine: m}
@@ -136,6 +140,7 @@ func TestAPushWithLinesAfterTakesAFilesLimit(t *testing.T) {
 // Where the host holds no file, a push that takes keys writes them alone as the guest's copy, as
 // review's WS_REVIEW does. One with no keys empties the copy.
 func TestPushedWritesTheKeysWhereTheHostHoldsNoFile(t *testing.T) {
+	t.Parallel()
 	p, m := keysPush(fmt.Sprintf("%x", sha256.Sum256([]byte("WS_NVIDIA_GPU: true"))))
 	delete(m.Files, p.From)
 	p.After = "WS_REVIEW: {}\n"

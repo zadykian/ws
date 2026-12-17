@@ -11,6 +11,7 @@ import (
 // The facts beside the board's and the GPU's.
 
 func TestExistsHoldsWhereThePathIs(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/etc/a.conf"] = nil
 	if got, _ := planGated(t, m, `{ exists = "/etc/a.conf" }`); got == nil {
@@ -28,6 +29,7 @@ func TestExistsHoldsWhereThePathIs(t *testing.T) {
 }
 
 func TestInterfaceHoldsWhereTheLinkExists(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs[netDevices+"/cab0"] = 0o755
 	if got, _ := planGated(t, m, `{ interface = "cab0" }`); got == nil {
@@ -40,6 +42,7 @@ func TestInterfaceHoldsWhereTheLinkExists(t *testing.T) {
 }
 
 func TestInterfaceRefusesAPath(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for want, ok := range map[string]bool{
 		"eth0": true, "enp1s0f0np0": true, ".x": true, "...": true, strings.Repeat("a", 15): true, "": true,
@@ -53,6 +56,7 @@ func TestInterfaceRefusesAPath(t *testing.T) {
 }
 
 func TestSetHoldsForAnyText(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	for _, want := range []string{"/root/vpn/vpnclient", "x", "a b"} {
 		if got, said := planGated(t, m, `{ set = "`+want+`" }`); got == nil || said != nil {
@@ -65,6 +69,7 @@ func TestSetHoldsForAnyText(t *testing.T) {
 }
 
 func TestSetEmptyIsOff(t *testing.T) {
+	t.Parallel()
 	got, said := planGated(t, effecttest.NewMachine(), `{ set = "" }`)
 	if want := []string{"say: file/a: off on this machine, as its when gives no set"}; got != nil || !slices.Equal(said, want) {
 		t.Errorf("plan = %q, said %q; want none and %q", got, said, want)
@@ -77,6 +82,7 @@ func TestSetEmptyIsOff(t *testing.T) {
 }
 
 func TestWhenContainerHoldsOnEachMark(t *testing.T) {
+	t.Parallel()
 	for _, mark := range []string{"/.dockerenv", "/run/.containerenv", "/run/systemd/container"} {
 		m := effecttest.NewMachine()
 		m.Files[mark] = nil
@@ -97,6 +103,7 @@ func TestWhenContainerHoldsOnEachMark(t *testing.T) {
 }
 
 func TestWhenContainerRefusesAnotherWant(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for _, want := range []string{"no", "true", "!no"} {
 		_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": gatedFile(`{ container = "` + want + `" }`), "r/a": "x"}))
@@ -107,6 +114,7 @@ func TestWhenContainerRefusesAnotherWant(t *testing.T) {
 }
 
 func TestWhenTPMHoldsWhereTheResourceManagerIs(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/dev/tpmrm0"] = nil
 	if got, _ := planGated(t, m, `{ tpm = "yes" }`); got == nil {
@@ -129,6 +137,7 @@ func TestWhenTPMHoldsWhereTheResourceManagerIs(t *testing.T) {
 }
 
 func TestWhenTPMRefusesAnotherWant(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for _, want := range []string{"no", "tpm2", "!no"} {
 		_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": gatedFile(`{ tpm = "` + want + `" }`), "r/a": "x"}))

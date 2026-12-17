@@ -13,6 +13,7 @@ import (
 // A call that is not the fork service's, in a fork of the reviewer guest, exits 64 and runs no
 // query.
 func TestRoundRefusesABadCall(t *testing.T) {
+	t.Parallel()
 	var slept []time.Duration
 	for name, c := range map[string]struct {
 		edit  func(*effecttest.Machine)
@@ -42,6 +43,7 @@ func TestRoundRefusesABadCall(t *testing.T) {
 
 // The fork writes its pull request at its first call, and takes the same one in any case later.
 func TestRoundBindsTheForkToItsPullRequest(t *testing.T) {
+	t.Parallel()
 	var slept []time.Duration
 	m := fork(t)
 	serve(t, m, marked(openPR(), 1, head, "APPROVED"))
@@ -60,6 +62,7 @@ func TestRoundBindsTheForkToItsPullRequest(t *testing.T) {
 // [R] takes no round of a pull request that is not open, or by another author than the author's
 // bot and the maintainer.
 func TestRoundRefusesAClosedOrForeignPullRequest(t *testing.T) {
+	t.Parallel()
 	var slept []time.Duration
 	closed := openPR()
 	closed.State = "MERGED"
@@ -95,6 +98,7 @@ func TestRoundRefusesAClosedOrForeignPullRequest(t *testing.T) {
 
 // A call at a head that [R] reviewed prints that round, and runs no claude.
 func TestRoundAnswersAReviewedHead(t *testing.T) {
+	t.Parallel()
 	var slept []time.Duration
 	m := fork(t)
 	p := marked(openPR(), 1, head, "COMMENTED")
@@ -117,6 +121,7 @@ func TestRoundAnswersAReviewedHead(t *testing.T) {
 
 // Past WS_REVIEW rounds, a call prints that [R] stopped, and its last round.
 func TestRoundStopsPastTheRounds(t *testing.T) {
+	t.Parallel()
 	var slept []time.Duration
 	m := fork(t)
 	serve(t, m, marked(marked(openPR(), 1, base, "COMMENTED"), 2, oldHead, "COMMENTED"))

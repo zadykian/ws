@@ -11,6 +11,7 @@ import (
 )
 
 func TestKeysStartsTheAgentsSockets(t *testing.T) {
+	t.Parallel()
 	m, u := keysMachine(false), &effecttest.Units{}
 	got, err := settle(m, u, "ci")
 	if err != nil {
@@ -24,6 +25,7 @@ func TestKeysStartsTheAgentsSockets(t *testing.T) {
 }
 
 func TestKeysServesTheValuesGuestsAlone(t *testing.T) {
+	t.Parallel()
 	m := keysMachine(false)
 	for _, d := range []string{"/var/lib/ws/keys", "/var/lib/ws/keys/guests", "/var/lib/ws/keys/guests/old"} {
 		m.Dirs[d] = 0o750
@@ -53,6 +55,7 @@ func TestKeysServesTheValuesGuestsAlone(t *testing.T) {
 }
 
 func TestKeysRestartsAnAgentOnAReplacedBinary(t *testing.T) {
+	t.Parallel()
 	for _, tpm := range []bool{false, true} {
 		m := keysMachine(tpm)
 		binary := map[bool]string{false: WS, true: "/usr/bin/ssh-tpm-agent"}[tpm]
@@ -84,6 +87,7 @@ func TestKeysRestartsAnAgentOnAReplacedBinary(t *testing.T) {
 }
 
 func TestKeysOpensTheDirectoriesAboveTheSockets(t *testing.T) {
+	t.Parallel()
 	m := keysMachine(false)
 	got, err := settle(m, &effecttest.Units{}, "ci")
 	if err != nil {

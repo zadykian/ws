@@ -118,6 +118,7 @@ func payloads(t *testing.T, top map[string]any) map[string]map[string]any {
 }
 
 func TestAPlistEscapesItsText(t *testing.T) {
+	t.Parallel()
 	data := plist(dict{{"a<b", "x & \"y\""}, {"n", []string{"<"}}})
 	top, _ := decode(t, data).(map[string]any)
 	if top["a<b"] != "x & \"y\"" || top["n"].([]any)[0] != "<" {

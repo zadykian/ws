@@ -69,6 +69,7 @@ func dkmsMachine(t *testing.T) (Env, *effecttest.Machine, *effecttest.Out, []byt
 }
 
 func TestDkmsRefusesBadFields(t *testing.T) {
+	t.Parallel()
 	e, _, _, body := dkmsMachine(t)
 	for _, tc := range []struct {
 		over map[string]string
@@ -95,6 +96,7 @@ func TestDkmsRefusesBadFields(t *testing.T) {
 }
 
 func TestDkmsFetchesTheSourceTree(t *testing.T) {
+	t.Parallel()
 	e, m, _, body := dkmsMachine(t)
 	units := loadOne(t, e, dkmsText(body, nil), map[string]string{"dkms.conf": dkmsConf})
 	got := headlines(t, units[0].Step)
@@ -109,6 +111,7 @@ func TestDkmsFetchesTheSourceTree(t *testing.T) {
 }
 
 func TestDkmsRefusesAWrongSHA256(t *testing.T) {
+	t.Parallel()
 	e, m, _, body := dkmsMachine(t)
 	m.Pages[dkmsURL] = []byte("not the pinned tarball")
 	err := applyOnce(t, loadOne(t, e, dkmsText(body, nil), map[string]string{"dkms.conf": dkmsConf})[0].Step)
@@ -121,6 +124,7 @@ func TestDkmsRefusesAWrongSHA256(t *testing.T) {
 }
 
 func TestDkmsWritesItsConf(t *testing.T) {
+	t.Parallel()
 	e, m, _, body := dkmsMachine(t)
 	m.Results["dkms add m/1"] = effecttest.Result{}
 	m.Results["dkms install m/1 -k "+dkmsKernel] = effecttest.Result{}
@@ -147,6 +151,7 @@ func TestDkmsWritesItsConf(t *testing.T) {
 }
 
 func TestDkmsPlansWhatItLacks(t *testing.T) {
+	t.Parallel()
 	build := "build and install m/1 for " + dkmsKernel
 	for _, tc := range []struct {
 		name, status string
@@ -179,6 +184,7 @@ func TestDkmsPlansWhatItLacks(t *testing.T) {
 }
 
 func TestDkmsRemovesAnotherVersionWithItsSource(t *testing.T) {
+	t.Parallel()
 	_, m, out, _ := dkmsMachine(t)
 	m.Files[dkmsBinary] = []byte("x")
 	m.Files["/usr/src/m-old/m.c"] = []byte("x")
@@ -199,6 +205,7 @@ func TestDkmsRemovesAnotherVersionWithItsSource(t *testing.T) {
 }
 
 func TestParseDKMS(t *testing.T) {
+	t.Parallel()
 	const v, k = "1", dkmsKernel
 	for _, tc := range []struct {
 		name, out string

@@ -48,6 +48,7 @@ func readFirewall(t *testing.T, path string) firewall {
 // TestFirewallLetsSSHIn holds ufw, incoming denied, outgoing allowed, and the rule ssh as sshRule
 // gives it. No CI job logs in over SSH, so this test is the guard.
 func TestFirewallLetsSSHIn(t *testing.T) {
+	t.Parallel()
 	fw := readFirewall(t, firewallFile)
 	if fw.Backend != "ufw" || fw.DefaultIncoming != "deny" || fw.DefaultOutgoing != "allow" {
 		t.Errorf("the firewall is %q, incoming %q, outgoing %q; want ufw, deny, allow",
@@ -67,6 +68,7 @@ func TestFirewallLetsSSHIn(t *testing.T) {
 // TestFirewallSSHRuleIsSecuritysAlone fails where another role's mise file names the rule ssh, or
 // a rule on port 22. As mise merges rules by name, such a rule could replace or undo sshRule.
 func TestFirewallSSHRuleIsSecuritysAlone(t *testing.T) {
+	t.Parallel()
 	for _, name := range roleFiles {
 		files, err := filepath.Glob(filepath.Join(rolesDir, "*", name))
 		if err != nil {

@@ -15,6 +15,7 @@ import (
 // A round that posted is the round, though [R]'s summary quotes claude's line of a usage limit, as
 // a pull request's own text may hold it.
 func TestRoundTakesAPostThatQuotesTheLimitLine(t *testing.T) {
+	t.Parallel()
 	var slept []time.Duration
 	cfg := config(&slept)
 	m := fork(t)
@@ -32,6 +33,7 @@ func TestRoundTakesAPostThatQuotesTheLimitLine(t *testing.T) {
 
 // A pull request that GitHub does not show [R] is refused at once, and draws no comment.
 func TestRoundRefusesAPullRequestThatGitHubDoesNotShow(t *testing.T) {
+	t.Parallel()
 	for name, reply := range map[string]effecttest.Result{
 		"null": {Out: []byte(`{"data":{"repository":{"pullRequest":null}}}`)},
 		"not found": {Out: []byte(`{"data":{"repository":null},"errors":[{"type":"NOT_FOUND","message":"Could not resolve to a Repository"}]}`),
@@ -51,6 +53,7 @@ func TestRoundRefusesAPullRequestThatGitHubDoesNotShow(t *testing.T) {
 
 // Three tries that never read the pull request post no comment: no round was reached to name.
 func TestRoundThatNeverReadThePullRequestPostsNoComment(t *testing.T) {
+	t.Parallel()
 	var slept []time.Duration
 	m := fork(t)
 	m.Starts["gh api graphql"] = effecttest.Result{Err: errors.New("exit status 1: connection refused")}
@@ -62,6 +65,7 @@ func TestRoundThatNeverReadThePullRequestPostsNoComment(t *testing.T) {
 
 // A clone that an earlier try left, with or without its remote, gets its init and origin again.
 func TestRoundSetsUpALeftCloneAgain(t *testing.T) {
+	t.Parallel()
 	var slept []time.Duration
 	cfg := config(&slept)
 	m := fork(t)
@@ -92,6 +96,7 @@ func (u *unbounded) Run(ctx context.Context, name string, args ...string) ([]byt
 
 // The bound of a try holds each of its commands, git's and gh's as well as claude's.
 func TestEachCommandOfATryIsBounded(t *testing.T) {
+	t.Parallel()
 	var slept []time.Duration
 	cfg := config(&slept)
 	m := fork(t)

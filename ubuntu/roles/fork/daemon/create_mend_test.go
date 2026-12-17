@@ -12,6 +12,7 @@ import (
 // The birth is the create's last write, after every Created hook, so that a fork with none is a
 // create that stopped halfway.
 func TestCopyWritesTheBirthLast(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
 	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err != nil {
@@ -31,6 +32,7 @@ func TestCopyWritesTheBirthLast(t *testing.T) {
 // At its start the service removes a fork with no birth, which a stop or a crash left halfway, and
 // keeps one whose create ended.
 func TestStartRemovesAForkWhoseCreateStoppedHalfway(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
 	whole := Instance{Name: "a-1", Status: "Stopped", Profiles: []string{handles.ForkProfile},
@@ -50,6 +52,7 @@ func TestStartRemovesAForkWhoseCreateStoppedHalfway(t *testing.T) {
 // A fork takes the highest free id, and a guest the lowest. A host's run that read the instances
 // before a copy so gives its new guest another id.
 func TestForksTakeTheHighestFreeID(t *testing.T) {
+	t.Parallel()
 	tree := treeOf(t, family(t))
 	if got := freeID(tree, nil); got != handles.IDTop-1 {
 		t.Errorf("freeID = %d, want %d", got, handles.IDTop-1)
@@ -62,6 +65,7 @@ func TestForksTakeTheHighestFreeID(t *testing.T) {
 // A fork's Docker volume whose fork has no instance, which a create cut before its instance left,
 // is deleted at the start. A guest's volume and a fork's with its instance stay.
 func TestStartDeletesTheDockerVolumeOfAForkWithNoInstance(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
 	whole := Instance{Name: "a-1", Status: "Stopped", Profiles: []string{handles.ForkProfile},
@@ -80,6 +84,7 @@ func TestStartDeletesTheDockerVolumeOfAForkWithNoInstance(t *testing.T) {
 
 // The sweep lists the volumes once for all its deletes, as it deletes only those it listed.
 func TestSweepListsTheVolumesOnce(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	m.Results["incus storage volume list ws type=custom --format csv --columns n"] = effecttest.Result{Out: []byte("a-docker\na-1-docker\na-2-docker\n")}
 	for _, vol := range []string{"a-1-docker", "a-2-docker"} {
@@ -107,6 +112,7 @@ func unborn(name, parent string, id int, label string) Instance {
 // A fork whose create stopped halfway, as its undo failed, keeps its label but hands it to no
 // create: its parts' Created hooks may not have run.
 func TestCreateRefusesALabelThatAHalfMadeForkHolds(t *testing.T) {
+	t.Parallel()
 	svc, m := createHost(t, roomy, guestA(), unborn("a-1", "a", 900002, "fix"))
 	r, err := svc.Create(t.Context(), "a", "fix", "/src")
 	if f := failIn(err); f.Code != "halfway" || f.Exit != wire.ExitSoftware || !strings.Contains(f.Message, "remove it") || len(m.copies) != 0 {
@@ -117,6 +123,7 @@ func TestCreateRefusesALabelThatAHalfMadeForkHolds(t *testing.T) {
 // A start, as an exec's, refuses a fork whose create stopped halfway, and one whose create is in
 // flight is busy for now.
 func TestStartRefusesAForkWithNoBirth(t *testing.T) {
+	t.Parallel()
 	svc, m := createHost(t, roomy, guestA(), unborn("a-1", "a", 900002, ""))
 	if _, err := svc.StartFork(t.Context(), func(string) {}, "a-1"); failIn(err).Code != "halfway" {
 		t.Errorf("StartFork of a half-made a-1 = %v, want halfway", err)

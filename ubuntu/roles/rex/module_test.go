@@ -26,6 +26,7 @@ const (
 // The module is the role's file, whole, at 0644, and Rex's own check reads it first. A check that
 // refuses fails the unit and leaves the live file.
 func TestTheModuleIsTheRolesFileChecked(t *testing.T) {
+	t.Parallel()
 	want, err := os.ReadFile(moduleSource)
 	if err != nil {
 		t.Fatal(err)
@@ -58,6 +59,7 @@ func TestTheModuleIsTheRolesFileChecked(t *testing.T) {
 // The load line goes at the top of root's init.lua, above the user's text, which stays, and Rex's
 // check reads the new text first.
 func TestTheLineGoesAtTheTopOfInit(t *testing.T) {
+	t.Parallel()
 	m, us := units(t)
 	users := "rex.bind(\"ctrl+cmd+n\", \"mine\")\n"
 	m.Files[rex.Init] = []byte(users)
@@ -79,6 +81,7 @@ func TestTheLineGoesAtTheTopOfInit(t *testing.T) {
 // A load line below a line of the user's lets ws's binds win over theirs. The has refuses it: the
 // plan fails, and the file stays.
 func TestTheInitRefusesALoadLineBelowTheUsers(t *testing.T) {
+	t.Parallel()
 	m, us := units(t)
 	text := "rex.bind(\"ctrl+cmd+n\", \"mine\")\n" + loadLine + "\n"
 	m.Files[rex.Init] = []byte(text)
@@ -94,6 +97,7 @@ func TestTheInitRefusesALoadLineBelowTheUsers(t *testing.T) {
 // The reload waits on the load line. The order test misses a reload that waits on the module
 // alone, as both orders list the same.
 func TestTheConfigReloadsAfterTheLoadLine(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile("units.toml.tmpl")
 	if err != nil {
 		t.Fatal(err)
@@ -115,6 +119,7 @@ func TestTheConfigReloadsAfterTheLoadLine(t *testing.T) {
 // never starts a second claude in a live fork. A pane closed before its line is passed over. A stub
 // trial of the module shows the logic.
 func TestReentryLeavesALiveForksLabel(t *testing.T) {
+	t.Parallel()
 	data, err := os.ReadFile(moduleSource)
 	if err != nil {
 		t.Fatal(err)
@@ -129,6 +134,7 @@ func TestReentryLeavesALiveForksLabel(t *testing.T) {
 
 // The module names what its actions and its line need, and it calls nothing that Rex's Lua raises.
 func TestModuleHoldsTheNamesAndTheLine(t *testing.T) {
+	t.Parallel()
 	data, err := os.ReadFile(moduleSource)
 	if err != nil {
 		t.Fatal(err)
@@ -167,6 +173,7 @@ func TestModuleHoldsTheNamesAndTheLine(t *testing.T) {
 // A press in the second of a live session's label does nothing, so the first session's end never
 // removes the fork of a second.
 func TestModuleRefusesASecondPressInOneSecond(t *testing.T) {
+	t.Parallel()
 	data, err := os.ReadFile(moduleSource)
 	if err != nil {
 		t.Fatal(err)
@@ -181,6 +188,7 @@ func TestModuleRefusesASecondPressInOneSecond(t *testing.T) {
 // The re-entry reads the panes by Rex's own CLI, session by session, as rex block ls takes one
 // session for JSON: -A is refused.
 func TestModuleReadsPanesByRexsCLI(t *testing.T) {
+	t.Parallel()
 	data, err := os.ReadFile(moduleSource)
 	if err != nil {
 		t.Fatal(err)
@@ -210,6 +218,7 @@ func TestModuleReadsPanesByRexsCLI(t *testing.T) {
 // root's. The re-entry walks a guest's server by /usr/bin/rex, so only a machine that has that file
 // defines it.
 func TestModuleDefinesReenterOnTheGuestAlone(t *testing.T) {
+	t.Parallel()
 	data, err := os.ReadFile(moduleSource)
 	if err != nil {
 		t.Fatal(err)
@@ -237,6 +246,7 @@ func TestModuleDefinesReenterOnTheGuestAlone(t *testing.T) {
 // On the Mac, an action that no pane runs would make its session on the Mac's own server, so the
 // guard refuses it there. A guest's run of it, as by rex do with no -b, passes.
 func TestModuleRefusesOnTheMacAnActionThatNoPaneRuns(t *testing.T) {
+	t.Parallel()
 	data, err := os.ReadFile(moduleSource)
 	if err != nil {
 		t.Fatal(err)

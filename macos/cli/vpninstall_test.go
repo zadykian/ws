@@ -23,6 +23,7 @@ func rooted(calls []string) bool {
 
 // Each failure stops before the profile is opened, and names what to do.
 func TestVPNInstallRefusesAndSaysWhatToDo(t *testing.T) {
+	t.Parallel()
 	for name, tt := range map[string]struct {
 		set   func(*secretstest.Mac)
 		reads string
@@ -57,6 +58,7 @@ func TestVPNInstallRefusesAndSaysWhatToDo(t *testing.T) {
 
 // Each fnox get is a process of its own, so the Nano asks its PIN for each: the help says so.
 func TestVPNInstallHelpSaysEachReadAsksThePIN(t *testing.T) {
+	t.Parallel()
 	long := newVPNInstallCmd(enginecli.Env{}).Long
 	if strings.Contains(long, "PIN once") || !strings.Contains(long, "asks its PIN and a touch for each") {
 		t.Errorf("the help says %q, want the PIN asked for each read", long)
@@ -65,6 +67,7 @@ func TestVPNInstallHelpSaysEachReadAsksThePIN(t *testing.T) {
 
 // The Mac's WS_VPN: false, or a file that ws refuses, stops install before the Nano's touches.
 func TestVPNInstallRefusesWhereTheMacTakesNoVPN(t *testing.T) {
+	t.Parallel()
 	for text, reads := range map[string]string{
 		"WS_VPN: false\n": "/etc/ws/values.yml sets WS_VPN: false",
 		"WS_VPN: off\n":   "WS_VPN=off is not true or false",

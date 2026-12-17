@@ -43,6 +43,7 @@ func callers(hs []wire.Holder) []string {
 }
 
 func TestSemGrantsInArrivalOrder(t *testing.T) {
+	t.Parallel()
 	s := semsOf(map[string]int{"itest": 1})
 	a, b, c := enter(t, s, "itest", "a"), enter(t, s, "itest", "b"), enter(t, s, "itest", "c")
 	if !holds(s, a) || holds(s, b) || holds(s, c) {
@@ -59,6 +60,7 @@ func TestSemGrantsInArrivalOrder(t *testing.T) {
 }
 
 func TestSemCountBoundsHolders(t *testing.T) {
+	t.Parallel()
 	s := semsOf(map[string]int{"itest": 2})
 	a, b, c := enter(t, s, "itest", "a"), enter(t, s, "itest", "b"), enter(t, s, "itest", "c")
 	if !holds(s, a) || !holds(s, b) || holds(s, c) {
@@ -67,6 +69,7 @@ func TestSemCountBoundsHolders(t *testing.T) {
 }
 
 func TestSemWaiterThatLeavesLosesItsPlace(t *testing.T) {
+	t.Parallel()
 	s := semsOf(map[string]int{"itest": 1})
 	a, b, c := enter(t, s, "itest", "a"), enter(t, s, "itest", "b"), enter(t, s, "itest", "c")
 	b.Release()
@@ -78,6 +81,7 @@ func TestSemWaiterThatLeavesLosesItsPlace(t *testing.T) {
 }
 
 func TestSemUnknownNameFailsAndHoldsNothing(t *testing.T) {
+	t.Parallel()
 	s := semsOf(map[string]int{"itest": 1})
 	var f wire.Fail
 	if _, err := s.Enter("itset", "a"); !errors.As(err, &f) || f.Code != "sem-unknown" || f.Exit != 70 {
@@ -90,6 +94,7 @@ func TestSemUnknownNameFailsAndHoldsNothing(t *testing.T) {
 
 // A caller that holds a name and asks for it again waits behind itself.
 func TestSemIsNotReentrant(t *testing.T) {
+	t.Parallel()
 	s := semsOf(map[string]int{"itest": 1})
 	first, again := enter(t, s, "itest", "a"), enter(t, s, "itest", "a")
 	if !holds(s, first) || holds(s, again) {
@@ -99,6 +104,7 @@ func TestSemIsNotReentrant(t *testing.T) {
 
 // A lowered count keeps its holders, and the next waiter waits until they fall below it.
 func TestSemReloadHoldsForLaterLeases(t *testing.T) {
+	t.Parallel()
 	s := semsOf(map[string]int{"itest": 2})
 	a, b, c := enter(t, s, "itest", "a"), enter(t, s, "itest", "b"), enter(t, s, "itest", "c")
 	s.SetCounts(map[string]int{"itest": 1})
@@ -123,6 +129,7 @@ func TestSemReloadHoldsForLaterLeases(t *testing.T) {
 // A name that a reload drops keeps its holders until they end. Its waiters fail as for a name
 // unknown, and so does a new caller.
 func TestSemReloadDropsAName(t *testing.T) {
+	t.Parallel()
 	s := semsOf(map[string]int{"itest": 1, "build": 1})
 	a, b := enter(t, s, "itest", "a"), enter(t, s, "itest", "b")
 	s.SetCounts(map[string]int{"build": 1})
@@ -148,6 +155,7 @@ func TestSemReloadDropsAName(t *testing.T) {
 
 // A waiter is told whom it waits for, and again each time its place changes.
 func TestSemNotesWhileWaiting(t *testing.T) {
+	t.Parallel()
 	s := semsOf(map[string]int{"itest": 1})
 	a, b, c := enter(t, s, "itest", "ci"), enter(t, s, "itest", "ci-1"), enter(t, s, "itest", "ci-2")
 	var mu sync.Mutex
@@ -176,6 +184,7 @@ func TestSemNotesWhileWaiting(t *testing.T) {
 }
 
 func TestSemListShowsHoldersAndWaiters(t *testing.T) {
+	t.Parallel()
 	s := semsOf(map[string]int{"itest": 1, "build": 4})
 	enter(t, s, "itest", "ci")
 	enter(t, s, "itest", "ci-1")
@@ -195,6 +204,7 @@ func TestSemListShowsHoldersAndWaiters(t *testing.T) {
 // A change of one name leaves the waiters of another asleep. A holder renamed behind the
 // semaphores' back shows in a waiter's note only where a change wakes it.
 func TestSemChangeWakesItsNameAlone(t *testing.T) {
+	t.Parallel()
 	s := semsOf(map[string]int{"itest": 1, "build": 1})
 	h, w := enter(t, s, "itest", "ci"), enter(t, s, "itest", "ci-1")
 	notes := make(chan string, 4)

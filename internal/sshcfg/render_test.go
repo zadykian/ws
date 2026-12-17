@@ -18,6 +18,7 @@ func inputs() sshcfg.Inputs {
 const identity = "    IdentityFile ~/.ssh/k.pub\n    IdentitiesOnly yes\n    IdentityAgent \"~/.ssh/a.sock\"\n"
 
 func TestConfigTriesTheTailnetFirstAndFallsBackToTheNameOnTheLAN(t *testing.T) {
+	t.Parallel()
 	got := sshcfg.Config(inputs())
 	// The Match line comes first: ssh keeps the first value of a setting, so it beats Host's.
 	want := "Match originalhost host.ws exec \"nc -z -G 1 100.64.0.7 22\"\n    HostName 100.64.0.7\n    Port 22\n" +
@@ -32,6 +33,7 @@ func TestConfigTriesTheTailnetFirstAndFallsBackToTheNameOnTheLAN(t *testing.T) {
 }
 
 func TestConfigWithNoTailnetNodeHoldsTheFallbackAlone(t *testing.T) {
+	t.Parallel()
 	in := inputs()
 	in.Hosts[0].Tailnet = netip.Addr{}
 	got := sshcfg.Config(in)
@@ -41,6 +43,7 @@ func TestConfigWithNoTailnetNodeHoldsTheFallbackAlone(t *testing.T) {
 }
 
 func TestConfigFallsBackToACloudVMsNameAndPort(t *testing.T) {
+	t.Parallel()
 	in := inputs()
 	in.Hosts[0] = sshcfg.Host{Name: "box", Fallback: "box.example.com", Port: 2222}
 	got := sshcfg.Config(in)
@@ -50,6 +53,7 @@ func TestConfigFallsBackToACloudVMsNameAndPort(t *testing.T) {
 }
 
 func TestConfigReachesAGuestThroughItsHostByOnePattern(t *testing.T) {
+	t.Parallel()
 	got := sshcfg.Config(inputs())
 	want := "Host *.ws\n    ProxyJump host.ws\n    Port 22\n    User root\n" + identity + "    ServerAliveInterval 30\n"
 	if !strings.Contains(got, want) {
@@ -65,6 +69,7 @@ func TestConfigReachesAGuestThroughItsHostByOnePattern(t *testing.T) {
 }
 
 func TestConfigTwoHostsInNameOrder(t *testing.T) {
+	t.Parallel()
 	in := inputs()
 	in.Hosts = []sshcfg.Host{
 		{Name: "ws", Tailnet: netip.MustParseAddr("100.64.0.7"), Fallback: "ws.local", Port: 22},
@@ -92,6 +97,7 @@ func TestConfigTwoHostsInNameOrder(t *testing.T) {
 }
 
 func TestConfigReachesMainByTheServersName(t *testing.T) {
+	t.Parallel()
 	got := sshcfg.Config(inputs())
 	want := "Host ws\n    HostName main.ws\n    ProxyJump host.ws\n    Port 22\n    User root\n" + identity +
 		"    ServerAliveInterval 30\n"
@@ -107,6 +113,7 @@ func TestConfigReachesMainByTheServersName(t *testing.T) {
 // host.ws matches *.ws too, and ssh keeps a setting's first value. So the host's block comes first,
 // with its own port and no jump: ssh would jump through the host to reach it otherwise.
 func TestConfigPutsTheHostFirstWithNoJump(t *testing.T) {
+	t.Parallel()
 	in := inputs()
 	in.Hosts[0].Port = 2222
 	got := sshcfg.Config(in)
@@ -122,6 +129,7 @@ func TestConfigPutsTheHostFirstWithNoJump(t *testing.T) {
 }
 
 func TestHostOfNamesTheHost(t *testing.T) {
+	t.Parallel()
 	if got := sshcfg.HostOf("ws"); got != "host.ws" {
 		t.Errorf("HostOf(ws) = %q, want host.ws", got)
 	}

@@ -69,6 +69,7 @@ func changes(t *testing.T, u kind.Unit) []string {
 }
 
 func TestShellUnitsPutTheLinesAtTheTopOfRootsFiles(t *testing.T) {
+	t.Parallel()
 	m, e := machine(t)
 	m.Files["/root/.bashrc"] = []byte("# stock\n")
 	want := []string{"file/shell-atuin", "file/shell-atuin-config", "file/shell-bashrc-line", "file/shell-env",

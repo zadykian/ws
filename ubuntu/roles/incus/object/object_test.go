@@ -50,6 +50,7 @@ func plan(t *testing.T, r resource.Resource) []resource.Change {
 }
 
 func TestAMissingObjectIsCreatedFromItsKeys(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[listLine] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus network acl create ws-egress"] = effecttest.Result{}
@@ -72,6 +73,7 @@ func TestAMissingObjectIsCreatedFromItsKeys(t *testing.T) {
 }
 
 func TestAnObjectWithItsKeysIsLeftAlone(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[listLine] = effecttest.Result{Out: []byte(oneACL)}
 	o := acl(m, declared())
@@ -82,6 +84,7 @@ func TestAnObjectWithItsKeysIsLeftAlone(t *testing.T) {
 }
 
 func TestAnEmptyListMatchesAKeyThatIncusLeavesOut(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[listLine] = effecttest.Result{Out: []byte(`[{"name":"ws-egress","description":"x"}]`)}
 	want := map[string]any{"description": "x", "ingress": []any{}, "config": map[string]any{}}
@@ -91,6 +94,7 @@ func TestAnEmptyListMatchesAKeyThatIncusLeavesOut(t *testing.T) {
 }
 
 func TestADifferingKeyIsPatchedIntoWhatIncusHolds(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[listLine] = effecttest.Result{Out: []byte(oneACL)}
 	m.Results["incus network acl edit ws-egress"] = effecttest.Result{}
@@ -121,6 +125,7 @@ func TestADifferingKeyIsPatchedIntoWhatIncusHolds(t *testing.T) {
 }
 
 func TestASecondRunAfterAnEditChangesNothing(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[listLine] = effecttest.Result{Out: []byte(`[{"name":"ws-egress","description":"old"}]`)}
 	m.After = map[string]map[string]effecttest.Result{
@@ -141,6 +146,7 @@ func TestASecondRunAfterAnEditChangesNothing(t *testing.T) {
 }
 
 func TestANumberIsComparedAsText(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[listLine] = effecttest.Result{Out: []byte(`[{"name":"ws-egress","config":{"size":1000000}}]`)}
 	want := map[string]any{"config": map[string]any{"size": "1000000"}}
@@ -150,6 +156,7 @@ func TestANumberIsComparedAsText(t *testing.T) {
 }
 
 func TestACheckRefusesAnObjectThatExists(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[listLine] = effecttest.Result{Out: []byte(oneACL)}
 	o := acl(m, declared())
@@ -161,6 +168,7 @@ func TestACheckRefusesAnObjectThatExists(t *testing.T) {
 }
 
 func TestAFailedListIsNoMissingObject(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[listLine] = effecttest.Result{Err: errors.New("incus: the daemon is down")}
 	if _, err := acl(m, declared()).Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "daemon is down") {
@@ -169,6 +177,7 @@ func TestAFailedListIsNoMissingObject(t *testing.T) {
 }
 
 func TestAListThatIsNoArrayFails(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[listLine] = effecttest.Result{Out: []byte("Name  DESCRIPTION\n")}
 	if _, err := acl(m, declared()).Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "no JSON array") {
@@ -177,6 +186,7 @@ func TestAListThatIsNoArrayFails(t *testing.T) {
 }
 
 func TestACommandWithoutTheNameIsRefused(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	o := acl(m, declared())
 	o.Kind.Edit = []string{"network", "acl", "edit"}
@@ -186,6 +196,7 @@ func TestACommandWithoutTheNameIsRefused(t *testing.T) {
 }
 
 func TestACreateTakesItsArgsAfterTheName(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["incus storage list --format json"] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus storage create ws zfs"] = effecttest.Result{}
@@ -203,6 +214,7 @@ func TestACreateTakesItsArgsAfterTheName(t *testing.T) {
 }
 
 func TestAMissingKeyIsPatchedIn(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[listLine] = effecttest.Result{Out: []byte(`[{"name":"ws-egress","config":{"a":"1"}}]`)}
 	want := map[string]any{"config": map[string]any{"a": "1", "b.c": "2", "d": "3", "e": "4", "f": "5", "g": "6"}}
@@ -217,6 +229,7 @@ func TestAMissingKeyIsPatchedIn(t *testing.T) {
 }
 
 func TestAMissingObjectCanBeRefusedBeforeItsCreate(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[listLine] = effecttest.Result{Out: []byte("[]")}
 	o := acl(m, declared())

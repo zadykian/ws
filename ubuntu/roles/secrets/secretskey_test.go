@@ -61,6 +61,7 @@ func settle(m *effecttest.Machine) ([]string, error) {
 // A missing secrets key is made in memory. The host's key and its TPM seal it, or the key alone where there is none.
 // Its recipient is written beside it, for anyone to read.
 func TestSecretsKeyIsMadeWhereMissingByTheFactsKey(t *testing.T) {
+	t.Parallel()
 	for tpm, key := range map[bool]string{false: "host", true: "host+tpm2"} {
 		m := secretsKeyMachine(key)
 		if tpm {
@@ -87,6 +88,7 @@ func TestSecretsKeyIsMadeWhereMissingByTheFactsKey(t *testing.T) {
 
 // A secrets key that opens to its recipient plans nothing, and its identity is discarded.
 func TestSecretsKeyThatOpensPlansNothing(t *testing.T) {
+	t.Parallel()
 	m, _ := standing(t)
 	if got, err := settle(m); err != nil || got != nil {
 		t.Errorf("run = %q, %v; want none", got, err)
@@ -94,6 +96,7 @@ func TestSecretsKeyThatOpensPlansNothing(t *testing.T) {
 }
 
 func TestSecretsKeyWritesItsRecipientBack(t *testing.T) {
+	t.Parallel()
 	m, r := standing(t)
 	delete(m.Files, agekey.SecretsKeyPub)
 	got, err := settle(m)
@@ -108,6 +111,7 @@ func TestSecretsKeyWritesItsRecipientBack(t *testing.T) {
 // A secrets key that stands but does not open fails, names the reset and makes nothing. A new one would
 // not open what the Mac sealed to the old recipient.
 func TestSecretsKeyThatDoesNotOpenFailsAndMakesNothing(t *testing.T) {
+	t.Parallel()
 	for name, res := range map[string]effecttest.Result{
 		"refused": {Err: errors.New("the seal does not open")},
 		"garbled": {Out: []byte("no identity\n")},

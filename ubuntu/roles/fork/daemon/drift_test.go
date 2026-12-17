@@ -9,6 +9,7 @@ import (
 // A host run that changed a guest's ACLs leaves a running fork's NIC unchanged, so a reload's check
 // names the fork and changes nothing. Once its ACLs are its root's, it names none.
 func TestReloadCheckNamesAForkThatLacksItsRootsACLs(t *testing.T) {
+	t.Parallel()
 	svc, m, part := tablesHost(t, guestACLs, guestACLs, "Running")
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)

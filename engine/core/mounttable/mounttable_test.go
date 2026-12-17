@@ -16,6 +16,7 @@ broken line
 // Each line of the known form gives its point, its source, its type, its device number and its
 // options, with the kernel's escapes decoded.
 func TestParse(t *testing.T) {
+	t.Parallel()
 	got := Parse(table)
 	want := []Mount{
 		{Point: "/", Source: "ws/containers/a", Type: "zfs", Dev: "0:21", Options: []string{"rw", "relatime"}},
@@ -32,6 +33,7 @@ func TestParse(t *testing.T) {
 
 // A point is mounted where a line names it whole, and an escape that is no octal byte stays.
 func TestMounted(t *testing.T) {
+	t.Parallel()
 	for point, want := range map[string]bool{"/mnt/a b\\c": true, "/run/ws/forks/a-1": true, "/run/ws/forks/a": false, `/mnt/a\040b\134c`: false} {
 		if got := Mounted(table, point); got != want {
 			t.Errorf("Mounted(%q) = %v, want %v", point, got, want)

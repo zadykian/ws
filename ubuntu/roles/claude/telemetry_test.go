@@ -16,6 +16,7 @@ var rootUser = account.User{Name: "root", Home: "/root"}
 const rootPrefix = "env -i -C /root HOME=/root " + account.SystemPath
 
 func TestTelemetryPlan(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	tel := Telemetry{M: m, User: rootUser, Env: map[string]string{"A": "1"}}
 	claudecfgtest.ExpectWrite(m, rootPrefix, tel.file().Path())
@@ -37,6 +38,7 @@ func TestTelemetryPlan(t *testing.T) {
 
 // mise's merge holds cleanupPeriodDays, so telemetry leaves it as it stands.
 func TestTelemetryLeavesTheCleanupPeriod(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[rootUser.Home+"/.claude/settings.json"] = []byte(`{"env":{"A":"1"},"cleanupPeriodDays":30}`)
 	tel := Telemetry{M: m, User: rootUser, Env: map[string]string{"A": "1"}}
@@ -46,6 +48,7 @@ func TestTelemetryLeavesTheCleanupPeriod(t *testing.T) {
 }
 
 func TestTelemetryRefusesOtherShape(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[rootUser.Home+"/.claude/settings.json"] = []byte(`[]`)
 	tel := Telemetry{M: m, User: rootUser, Env: map[string]string{"A": "1"}}
@@ -56,6 +59,7 @@ func TestTelemetryRefusesOtherShape(t *testing.T) {
 
 // A write through a link to no file would make the file it names, so the plan refuses it.
 func TestTelemetryRefusesADanglingLink(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Links[rootUser.Home+"/.claude/settings.json"] = "/nowhere"
 	tel := Telemetry{M: m, User: rootUser, Env: map[string]string{"A": "1"}}

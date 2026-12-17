@@ -8,6 +8,7 @@ import (
 )
 
 func TestLink(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	l := file.Link{M: m, Path: "/usr/local/bin/x", Target: "/opt/x"}
 	if got := applyAll(t, l); len(got) != 1 || got[0] != "link /usr/local/bin/x to /opt/x" {

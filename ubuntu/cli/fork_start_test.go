@@ -80,6 +80,7 @@ func runFork(socket string, console *clitest.Console, stdin string, args ...stri
 
 // On a terminal stop asks where a command runs, and on yes stops the fork by force.
 func TestForkStopAsksOnATerminal(t *testing.T) {
+	t.Parallel()
 	svc := &stopService{}
 	out, errs, err := runFork(svc.listen(t), &clitest.Console{Terminal: true}, "yes\n", "stop", "x")
 	if err != nil || out != "fork: x is stopped\n" || !strings.Contains(errs, "x runs 1 commands") || !strings.Contains(errs, "Stop it all the same?") {
@@ -97,6 +98,7 @@ func TestForkStopAsksOnATerminal(t *testing.T) {
 // One reader serves each question, so each fork of a stop gets its own answer, and with no answer
 // the fork runs on.
 func TestForkStopAsksOfEachFork(t *testing.T) {
+	t.Parallel()
 	svc := &stopService{}
 	out, _, err := runFork(svc.listen(t), &clitest.Console{Terminal: true}, "yes\nyes\n", "stop", "x", "y")
 	if err != nil || out != "fork: x is stopped\nfork: y is stopped\n" {
@@ -110,6 +112,7 @@ func TestForkStopAsksOfEachFork(t *testing.T) {
 
 // Off a terminal stop fails with exit 4, the service's words and --force, as an agent has none.
 func TestForkStopOffATerminalNamesForce(t *testing.T) {
+	t.Parallel()
 	svc := &stopService{}
 	_, _, err := runFork(svc.listen(t), &clitest.Console{}, "yes\n", "stop", "x")
 	if exitOf(err) != wire.ExitRunning || !strings.Contains(err.Error(), "x runs 1 commands") || !strings.Contains(err.Error(), "--force") {
@@ -123,6 +126,7 @@ func TestForkStopOffATerminalNamesForce(t *testing.T) {
 // Off a terminal stop goes past a fork that holds work, so --all stops the rest, and fails with
 // exit 4 once, naming each fork that runs on.
 func TestForkStopOffATerminalGoesPastARefusedFork(t *testing.T) {
+	t.Parallel()
 	svc := &stopService{}
 	_, _, err := runFork(svc.listen(t), &clitest.Console{}, "", "stop", "x", "y")
 	if exitOf(err) != wire.ExitRunning || !strings.Contains(err.Error(), "x runs 1 commands") || !strings.Contains(err.Error(), "y runs 1 commands") {
@@ -136,6 +140,7 @@ func TestForkStopOffATerminalGoesPastARefusedFork(t *testing.T) {
 // stop goes on past a fork that fails for another cause too, then fails with that code, naming each
 // fork. stop --all counts a fork gone since its list as stopped.
 func TestForkStopGoesPastAFailedFork(t *testing.T) {
+	t.Parallel()
 	svc := &stopService{list: []wire.Entry{{Name: "x", State: "running"}, {Name: "gone", State: "running"}, {Name: "y", State: "running"}}}
 	sock := svc.listen(t)
 	_, _, err := runFork(sock, &clitest.Console{}, "", "stop", "x", "gone", "y")
@@ -149,6 +154,7 @@ func TestForkStopGoesPastAFailedFork(t *testing.T) {
 
 // fork start prints the service's notes on stderr, and each fork once it runs.
 func TestForkStartPrintsEachFork(t *testing.T) {
+	t.Parallel()
 	svc := &stopService{}
 	out, errs, err := runFork(svc.listen(t), &clitest.Console{}, "", "start", "x", "y")
 	if err != nil || out != "fork: x runs\nfork: y runs\n" || errs != "fork: starting x\nfork: starting y\n" {
@@ -158,6 +164,7 @@ func TestForkStartPrintsEachFork(t *testing.T) {
 
 // start goes on past a fork that fails, as stop does, then fails with its code, naming it.
 func TestForkStartGoesPastAFailedFork(t *testing.T) {
+	t.Parallel()
 	svc := &stopService{}
 	out, _, err := runFork(svc.listen(t), &clitest.Console{}, "", "start", "x", "gone", "y")
 	if exitOf(err) != 66 || err == nil || !strings.Contains(err.Error(), "no such fork") || !strings.HasPrefix(out, "fork: x runs\nfork: y runs\n") {
@@ -168,6 +175,7 @@ func TestForkStartGoesPastAFailedFork(t *testing.T) {
 // The host's start and stop call root's socket, and stop --all takes each fork that runs, the
 // deepest first.
 func TestForksStartStopUseTheRootSocket(t *testing.T) {
+	t.Parallel()
 	svc := &stopService{list: []wire.Entry{{Name: "a-1", State: "running"}, {Name: "a-2", State: "stopped"}, {Name: "a-1-1", State: "running"}}}
 	sock := svc.listen(t)
 	if out, err := runForks(t, sock, "start", "a-2"); err != nil || out != "fork: a-2 runs\n" {

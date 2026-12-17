@@ -12,6 +12,7 @@ const forkJSON = `"fork":{"type":"proxy","bind":"instance","listen":"unix:/var/l
 // Each guest reaches the fork service by a socket of its own directory on the host, as its own id.
 // The socket in the guest is root's alone.
 func TestGuestForkDeviceConnectsToItsDirectory(t *testing.T) {
+	t.Parallel()
 	devices := launchedDevices(t, lab, 900002)
 	want := map[string]string{
 		"type": "proxy", "bind": "instance", "listen": "unix:/var/lib/ws/handles/fork.sock",

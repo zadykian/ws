@@ -7,6 +7,7 @@ import (
 )
 
 func TestRunTicksUntilCancelledThenHandsTheFansBack(t *testing.T) {
+	t.Parallel()
 	root := driver(t)
 	writeAll(t, root+"/hwmon0", map[string]string{"name": "coretemp", "temp1_label": "Package id 0", "temp1_input": "50000"})
 	cfg, _ := Parse([]byte(dtConfig))

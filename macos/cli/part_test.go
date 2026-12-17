@@ -18,6 +18,7 @@ func partEnv(m *effecttest.Machine) func(args ...string) (int, string, string) {
 }
 
 func TestCableLeavesAMacWithNoCable(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	writeWsValues(m, values.Text("WS_SLOT", "0"))
 	if status, stdout, stderr := partEnv(m)("cable", "--check"); status != 0 || stdout != "" {
@@ -31,6 +32,7 @@ func TestCableLeavesAMacWithNoCable(t *testing.T) {
 }
 
 func TestCableReadsTheServersService(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	writeWsValues(m, values.Text("WS_SLOT", "0", "WS_CABLE_SERVICE", "Dock"))
 	// networksetup is macOS's: where PATH lacks it, the read names it.

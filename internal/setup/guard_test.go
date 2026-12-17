@@ -21,6 +21,7 @@ func guarded() (*effecttest.Machine, setup.Guard) {
 }
 
 func TestGuardPassesATreeThatRootOwnsAlone(t *testing.T) {
+	t.Parallel()
 	_, g := guarded()
 	changes, err := g.Plan(t.Context())
 	if err != nil || len(changes) != 0 {
@@ -29,6 +30,7 @@ func TestGuardPassesATreeThatRootOwnsAlone(t *testing.T) {
 }
 
 func TestGuardPassesATreeThatDoesNotExist(t *testing.T) {
+	t.Parallel()
 	m, g := guarded()
 	delete(m.Dirs, "/opt/ws")
 	if _, err := g.Plan(t.Context()); err != nil {
@@ -37,6 +39,7 @@ func TestGuardPassesATreeThatDoesNotExist(t *testing.T) {
 }
 
 func TestGuardPassesADirectoryAboveThatIsMissing(t *testing.T) {
+	t.Parallel()
 	m, g := guarded()
 	delete(m.Dirs, "/opt/ws")
 	delete(m.Dirs, "/opt/ws/roles")
@@ -47,6 +50,7 @@ func TestGuardPassesADirectoryAboveThatIsMissing(t *testing.T) {
 }
 
 func TestGuardRefuses(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		change func(m *effecttest.Machine)
 		want   string
@@ -86,6 +90,7 @@ func TestGuardRefuses(t *testing.T) {
 }
 
 func TestGuardPassesALinkToAFileOfRoots(t *testing.T) {
+	t.Parallel()
 	m, g := guarded()
 	m.Links["/opt/ws/roles/latest"] = "/opt/ws/mise.toml"
 	if _, err := g.Plan(t.Context()); err != nil {
@@ -94,6 +99,7 @@ func TestGuardPassesALinkToAFileOfRoots(t *testing.T) {
 }
 
 func TestGuardRefusesALinkByItsTarget(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		change func(m *effecttest.Machine)
 		want   string
@@ -125,6 +131,7 @@ func TestGuardRefusesALinkByItsTarget(t *testing.T) {
 }
 
 func TestGuardRefusesADirectoryAboveThatIsALink(t *testing.T) {
+	t.Parallel()
 	m, g := guarded()
 	m.Dirs["/srv/opt"] = 0o755
 	m.Links["/opt"] = "/srv/opt"
@@ -134,6 +141,7 @@ func TestGuardRefusesADirectoryAboveThatIsALink(t *testing.T) {
 }
 
 func TestGuardWantsTheFileOfATreeThatRunsAsItStands(t *testing.T) {
+	t.Parallel()
 	m, g := guarded()
 	g.Holds = "mise.toml"
 	if _, err := g.Plan(t.Context()); err != nil {

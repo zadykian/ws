@@ -30,7 +30,7 @@ func typed(t *testing.T, text string) {
 	})
 }
 
-func TestOSMachinePassStdin(t *testing.T) {
+func TestOSMachinePassStdin(t *testing.T) { //nolint:paralleltest // it sets os.Stdin, which other tests read
 	typed(t, "typed\n")
 	tests := []struct {
 		name  string
@@ -75,7 +75,7 @@ func TestOSMachineStdinStopsGitAndSSHAsking(t *testing.T) {
 
 // A PIN that a command asks for comes from ws's own stdin, nil Stdin as the Mac's, and its prompt
 // shows. The value it prints comes back, never shown and never in an error.
-func TestOSMachineRunTerminalShowsThePromptAndKeepsTheOutput(t *testing.T) {
+func TestOSMachineRunTerminalShowsThePromptAndKeepsTheOutput(t *testing.T) { //nolint:paralleltest // it sets os.Stdin, which other tests read
 	typed(t, "1234\n")
 	var shown bytes.Buffer
 	m := local.OSMachine{Stderr: &shown}
@@ -91,6 +91,7 @@ func TestOSMachineRunTerminalShowsThePromptAndKeepsTheOutput(t *testing.T) {
 
 // The input goes to the command that sudo runs, as a password that ikeward reads on stdin.
 func TestOSMachineRunRootInputGivesTheCommandItsInput(t *testing.T) {
+	t.Parallel()
 	m := local.OSMachine{Sudo: []string{"env", "WS_TEST=1"}}
 	out, err := m.RunRootInput(t.Context(), []byte("pw\n"), "sh", "-c", `read -r p; echo "$WS_TEST $p"`)
 	if err != nil || string(out) != "1 pw\n" {

@@ -8,6 +8,7 @@ import (
 )
 
 func TestServerFansRefusesAConfigThatFailsItsCheck(t *testing.T) {
+	t.Parallel()
 	p := fakeProcess()
 	p.Machine.(*effecttest.Machine).Files["/ws-fans.json"] = []byte(`{"interval": 0}`)
 	status, _, stderr := runWs(p, "", "ubuntu", "host", "fans", "/ws-fans.json")

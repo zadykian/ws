@@ -53,6 +53,7 @@ func chainRules(table, head string) []string {
 // slot too. No guest forwards the VPN's replies, and Incus's NAT would let it reach the LAN
 // unchanged.
 func TestSourcesTableDropsAForeignSource(t *testing.T) {
+	t.Parallel()
 	got := guestChain(t)
 	want := []string{
 		"ether type ip ip saddr . iifname @owned4 accept",
@@ -68,6 +69,7 @@ func TestSourcesTableDropsAForeignSource(t *testing.T) {
 // The table's hooks see the frames of every bridge of the host, Docker's too. A frame enters the
 // chain from Incus's bridge alone, as the chain's last rule would cut Docker's containers off.
 func TestSourcesTableFiltersIncusBridgeAlone(t *testing.T) {
+	t.Parallel()
 	table := sourcesTable(t, sourcesGuests)
 	scoped := `meta ibrname "` + BridgeName + `" jump from_guest`
 	if jumps, ours := strings.Count(table, "jump from_guest"), strings.Count(table, scoped); jumps != 2 || ours != 2 {
@@ -81,6 +83,7 @@ const dockerDrop = `iifname { "docker0", "br-*" } oifname "` + BridgeName + `" c
 // bridge's address, which ws-ingress allows on TCP 22. So the table drops a container's new
 // connection into the bridge, and a spoofed 100.64.0.0/10 source with it.
 func TestGuestOutDropsWhatDockerForwardsIntoTheBridge(t *testing.T) {
+	t.Parallel()
 	for name, yml := range map[string]string{"no guest": "WS_INCUS_GUESTS: []\n", "two guests": sourcesGuests} {
 		_, out, _ := strings.Cut(sourcesTable(t, yml), "table ip ws_guest_out {\n")
 		rules := chainRules(out, "    chain forward {\n")

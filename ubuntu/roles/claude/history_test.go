@@ -50,6 +50,7 @@ func applyAll(t *testing.T, r resource.Resource) []resource.Change {
 // A line older than claudecfg.KeepDays goes, a newer one stays, and the next run has nothing to drop. The
 // plan shows no prompt, as one may hold a token.
 func TestHistoryDropsTheEntriesOlderThanItsDays(t *testing.T) {
+	t.Parallel()
 	day := 24 * time.Hour
 	old := entry("old", historyNow.Add(-(claudecfg.KeepDays+1)*day))
 	edge := entry("edge", historyNow.Add(-claudecfg.KeepDays*day+time.Minute))
@@ -73,6 +74,7 @@ func TestHistoryDropsTheEntriesOlderThanItsDays(t *testing.T) {
 // A file with nothing old is not written, and a missing one is not made. A line whose time the
 // command cannot read stays, as does a last line that claude is still writing.
 func TestHistoryWritesOnlyWhereItDropsALine(t *testing.T) {
+	t.Parallel()
 	recent := entry("recent", historyNow.Add(-time.Hour))
 	for name, body := range map[string]string{
 		"recent":     recent,
@@ -97,6 +99,7 @@ func TestHistoryWritesOnlyWhereItDropsALine(t *testing.T) {
 
 // claude's timestamp is milliseconds since the epoch; an RFC 3339 string counts too.
 func TestHistoryReadsATimestampStringToo(t *testing.T) {
+	t.Parallel()
 	old := fmt.Sprintf(`{"timestamp":%q}`+"\n", historyNow.Add(-(claudecfg.KeepDays+1)*24*time.Hour).Format(time.RFC3339))
 	m, h := historyMachine(old)
 	applyAll(t, h)
@@ -107,6 +110,7 @@ func TestHistoryReadsATimestampStringToo(t *testing.T) {
 
 // The file is root's home's: a link on the way fails the plan.
 func TestHistoryRefusesALink(t *testing.T) {
+	t.Parallel()
 	m, h := historyMachine("")
 	delete(m.Dirs, "/root/.claude")
 	m.Links["/root/.claude"] = "/etc"

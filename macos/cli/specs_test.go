@@ -65,6 +65,7 @@ func macSpecNames(t *testing.T, f facts.Mac) []string {
 // --whole-plan checks on a Mac. A Mac with no server and one with two give the same units, as the
 // lines do not follow the servers: a unit's spec loops over them within it.
 func TestMacSpecsMatchMiseLines(t *testing.T) {
+	t.Parallel()
 	want := macSpecNames(t, twoServerFacts())
 	if alone := macSpecNames(t, macFacts()); !slices.Equal(alone, want) {
 		t.Errorf("the units of a Mac with no server, %v, differ from those of two, %v", alone, want)
@@ -86,6 +87,7 @@ func TestMacSpecsMatchMiseLines(t *testing.T) {
 // TestTheAppsEnvHoldsNoUnit keeps ws's units out of the env apps' files. The units run in the first
 // bootstrap, and a unit's line that only the second loads would fail the run that lacks it.
 func TestTheAppsEnvHoldsNoUnit(t *testing.T) {
+	t.Parallel()
 	if lines := clitest.MiseLines(t, macRolesDir+"/*/"+appsFile); len(lines) > 0 {
 		t.Errorf("a file %s holds the units' lines %v: they belong in %s", appsFile, lines, macRoleFile)
 	}
@@ -124,6 +126,7 @@ func macRoleDirs(t *testing.T) []string {
 // from a directory of conf.d alone, and a file there in every env. A link elsewhere would drop
 // every role's lines with no error.
 func TestTheMacLinksItsRoles(t *testing.T) {
+	t.Parallel()
 	clitest.LinksRoles(t, macConfDir, "../roles")
 	if dirs := macRoleDirs(t); !slices.Contains(dirs, "frame") {
 		t.Errorf("the Mac's roles %v lack the frame", dirs)
@@ -133,6 +136,7 @@ func TestTheMacLinksItsRoles(t *testing.T) {
 // TestNoMacRoleSetsAFramesKey keeps each of the Mac's roles off the keys of its frame, which loads
 // before the roles through the side's link.
 func TestNoMacRoleSetsAFramesKey(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"mise.toml", macRoleFile, appsFile} {
 		clitest.FrameKeys(t, []string{macTreeRoot + "/mise.toml", macTreeRoot + "/" + macRoleFile}, macRolesDir+"/*/"+name)
 	}
@@ -142,6 +146,7 @@ func TestNoMacRoleSetsAFramesKey(t *testing.T) {
 // that may replace the user's own file. ws's units hold root's files, readable by all, which no
 // read takes sudo for. mise reads and writes a path under ~/ with no owner or group as the user.
 func TestMacConfigHoldsNoRootPath(t *testing.T) {
+	t.Parallel()
 	for _, f := range append(macMiseFiles(t), macTreeRoot+"/"+macRoleFile) {
 		c := macHomeParts(t, f)
 		for table, paths := range map[string]map[string]map[string]any{"files": c.Bootstrap.Files, "directories": c.Bootstrap.Directories} {
@@ -167,6 +172,7 @@ func TestMacConfigHoldsNoRootPath(t *testing.T) {
 // TestMacDotfilesNameTheirSource fails on a [dotfiles] source that is not beside its mise file,
 // where mise looks for a relative one, through macos/mise/conf.d.
 func TestMacDotfilesNameTheirSource(t *testing.T) {
+	t.Parallel()
 	for _, f := range append(macMiseFiles(t), macTreeRoot+"/"+macRoleFile) {
 		for target, entry := range macHomeParts(t, f).Dotfiles {
 			part, _ := entry.(map[string]any)
@@ -216,6 +222,7 @@ func keepsTheUsersFile(entry any) bool {
 }
 
 func TestAMergeKeepsTheUsersFile(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		entry map[string]any
 		keeps bool

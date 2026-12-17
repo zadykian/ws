@@ -15,6 +15,7 @@ const hint = "Name another."
 const supported = "# comment\nC.UTF-8 UTF-8\nde_DE@euro ISO-8859-15\nen_US.UTF-8 UTF-8\n"
 
 func TestLocaleRefusals(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"", "en_US.UTF-8 UTF-8", "english", "en_us.utf8", "en_US.UTF-8\n#", "xx_YY.UTF-8", "en_US"} {
 		m := effecttest.NewMachine()
 		m.Files[supportedFile] = []byte(supported)
@@ -26,6 +27,7 @@ func TestLocaleRefusals(t *testing.T) {
 }
 
 func TestLocale(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name, gen, avail string
 		generates        bool
@@ -68,6 +70,7 @@ func TestLocale(t *testing.T) {
 }
 
 func TestLocaleOfOtherForms(t *testing.T) {
+	t.Parallel()
 	for name, line := range map[string]string{"C.UTF-8": "C.UTF-8 UTF-8", "de_DE@euro": "de_DE@euro ISO-8859-15"} {
 		m := effecttest.NewMachine()
 		m.Files[supportedFile] = []byte(supported)

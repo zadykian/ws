@@ -51,6 +51,7 @@ const (
 // Each link names the program that mise installed at the role's pin, as mise names its directory,
 // and the guest's env file lists both units and their configs.
 func TestShellLinksNameThePinnedPrograms(t *testing.T) {
+	t.Parallel()
 	m, e := machine(t)
 	if err := write(t, e, units(t, e, "file/shell-starship", "file/shell-atuin")); err != nil {
 		t.Fatal(err)
@@ -74,6 +75,7 @@ func TestShellLinksNameThePinnedPrograms(t *testing.T) {
 
 // The role's own mise.toml, the shared file, pins both tools that the links name.
 func TestTheRolesPinsNameBothTools(t *testing.T) {
+	t.Parallel()
 	pins, err := os.ReadFile("mise.toml")
 	if err != nil {
 		t.Fatal(err)
@@ -90,6 +92,7 @@ func TestTheRolesPinsNameBothTools(t *testing.T) {
 // bashrc runs each program where its link puts it. The guest alone keeps atuin's database on the
 // volume that the guest and its forks share.
 func TestShellConfigsAreShellcfgs(t *testing.T) {
+	t.Parallel()
 	var u unitsFile
 	readTOML(t, "units.toml.tmpl", &u)
 	rc, err := os.ReadFile("files/bashrc")
@@ -123,6 +126,7 @@ func TestShellConfigsAreShellcfgs(t *testing.T) {
 // starship's init follows ble.sh's, so that it hooks ble.sh, and ws's history drop is in
 // PROMPT_COMMAND before it.
 func TestBashrcKeepsTheHistoryDropFirst(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile("files/bashrc")
 	if err != nil {
 		t.Fatal(err)
@@ -140,6 +144,7 @@ func TestBashrcKeepsTheHistoryDropFirst(t *testing.T) {
 // The lock of the shared files holds starship's and atuin's releases for both platforms, each with
 // its sum. The sums are the lock's, which mise writes, so the test repeats none.
 func TestShellLockHoldsTheTools(t *testing.T) {
+	t.Parallel()
 	var lock struct {
 		Tools map[string][]map[string]any `toml:"tools"`
 	}
@@ -167,6 +172,7 @@ func TestShellLockHoldsTheTools(t *testing.T) {
 // fzf lists files and directories by fd, which skips what git ignores. ble.sh's imports run at
 // once: with -d the keys' would load after atuin's init and take Ctrl+R from it.
 func TestBashrcListsByFd(t *testing.T) {
+	t.Parallel()
 	var c miseConfig
 	readTOML(t, "mise.guest.toml", &c)
 	for _, pkg := range []string{"apt:fzf", "apt:zoxide"} {

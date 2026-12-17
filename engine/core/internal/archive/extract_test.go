@@ -83,6 +83,7 @@ func extractTo(t *testing.T, data []byte, strip int) (string, error) {
 }
 
 func TestExtractStripsTheTopDirectory(t *testing.T) {
+	t.Parallel()
 	for _, c := range []codec{gzipped, zstded, plain} {
 		data := tarball(t, c,
 			entry{name: "go/", typ: tar.TypeDir, mode: 0o755},
@@ -117,6 +118,7 @@ func TestExtractStripsTheTopDirectory(t *testing.T) {
 }
 
 func TestExtractKeepsTheNamesWithNoStrip(t *testing.T) {
+	t.Parallel()
 	dir, err := extractTo(t, tarball(t, gzipped, entry{name: "a/b", body: "x", mode: 0o600}), 0)
 	if err != nil {
 		t.Fatal(err)
@@ -127,6 +129,7 @@ func TestExtractKeepsTheNamesWithNoStrip(t *testing.T) {
 }
 
 func TestExtractRefuses(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name    string
 		entries []entry
@@ -168,6 +171,7 @@ func TestExtractRefuses(t *testing.T) {
 }
 
 func TestExtractFailsOnACutArchive(t *testing.T) {
+	t.Parallel()
 	for _, c := range []codec{gzipped, zstded} {
 		data := tarball(t, c, entry{name: "a/b", body: strings.Repeat("x", 5000)})
 		if _, err := extractTo(t, data[:len(data)/2], 1); err == nil {

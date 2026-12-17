@@ -31,6 +31,7 @@ var unsetByDefault = map[string]string{
 // TestEveryKeyTakesADefaultOrSaysWhyNone holds a new key of either side's file to a default, or to
 // a line of unsetByDefault.
 func TestEveryKeyTakesADefaultOrSaysWhyNone(t *testing.T) {
+	t.Parallel()
 	seen := map[string]bool{}
 	for _, side := range []any{Default(), DefaultHost()} {
 		v := reflect.ValueOf(side)

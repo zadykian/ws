@@ -14,6 +14,7 @@ var packages = []string{"ansible-core", "ca-certificates", "python3-apt"}
 const queryLine = "dpkg-query -W -f " + dpkgFormat + " ansible-core ca-certificates python3-apt"
 
 func TestPackagesPlan(t *testing.T) {
+	t.Parallel()
 	exit1 := exec.Command("sh", "-c", "exit 1").Run()
 	exit2 := exec.Command("sh", "-c", "exit 2").Run()
 	tests := []struct {

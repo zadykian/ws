@@ -38,6 +38,7 @@ func newTTL(traces, metrics int) *fakeTTL {
 }
 
 func TestRetentionPlansWhatDiffers(t *testing.T) {
+	t.Parallel()
 	days := 15
 	r := signozAPI(t, newTTL(360, 2160), &days)
 	p, err := r.Plan(t.Context())
@@ -47,6 +48,7 @@ func TestRetentionPlansWhatDiffers(t *testing.T) {
 }
 
 func TestRetentionSetsWhatDiffersAndThenHasNoChange(t *testing.T) {
+	t.Parallel()
 	days := 15
 	r := signozAPI(t, newTTL(360, 2160), &days)
 	p, err := r.Plan(t.Context())
@@ -62,6 +64,7 @@ func TestRetentionSetsWhatDiffersAndThenHasNoChange(t *testing.T) {
 }
 
 func TestRetentionHasNoChangeWhereSigNozKeepsTheDays(t *testing.T) {
+	t.Parallel()
 	days := 90
 	r := signozAPI(t, newTTL(2160, 2160), &days)
 	if changed, err := step.Run(t.Context(), []step.Step{noWaitRetention{r}}, &effecttest.Out{}, true); err != nil || changed {
@@ -75,6 +78,7 @@ type noWaitRetention struct{ Retention }
 func (noWaitRetention) WaitsOn() string { return "" }
 
 func TestRetentionNamesTheSignalsItWouldSet(t *testing.T) {
+	t.Parallel()
 	days := 90
 	r := signozAPI(t, newTTL(2160, 720), &days)
 	p, _ := r.Plan(t.Context())

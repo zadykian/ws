@@ -15,6 +15,7 @@ func runNames(m *effecttest.Machine, args ...string) (int, string, string) {
 
 // The check names the zone by the host's name, so an empty one stops it before any query.
 func TestNamesCheckRefusesAnEmptyHostsName(t *testing.T) {
+	t.Parallel()
 	for name, file := range map[string][]byte{"empty": []byte("\n"), "missing": nil} {
 		m := effecttest.NewMachine()
 		if file != nil {
@@ -28,6 +29,7 @@ func TestNamesCheckRefusesAnEmptyHostsName(t *testing.T) {
 }
 
 func TestNamesCheckSaysWhatItAsks(t *testing.T) {
+	t.Parallel()
 	status, stdout, _ := runNames(effecttest.NewMachine(), "check", "--help")
 	if status != 0 || !strings.Contains(stdout, "HOST.internal") || !strings.Contains(stdout, "exits 1") {
 		t.Errorf("status = %d, help %q", status, stdout)

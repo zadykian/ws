@@ -19,6 +19,7 @@ func (f *fixture) fetched() {
 // fnox loads every fnox file of the clone, an ignored one too, so the task runs on origin's main
 // alone. Each refusal names the clone, and a run after its removal clones it again.
 func TestTaskRefusesAChangeOfTheClones(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name   string
 		want   string
@@ -69,6 +70,7 @@ func TestTaskRefusesAChangeOfTheClones(t *testing.T) {
 
 // A fetch without + refuses a main that origin rewrote, so a forced push reaches no server.
 func TestTaskRefusesARewrittenOrigin(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	f.fetched()
 	f.git(f.seed, "checkout", "-q", "--orphan", "other")
@@ -79,6 +81,7 @@ func TestTaskRefusesARewrittenOrigin(t *testing.T) {
 }
 
 func TestTaskRefusesAnotherOrigin(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	f.fetched()
 	f.git(f.clone(), "remote", "set-url", "origin", filepath.Join(f.root, "elsewhere.git"))

@@ -12,6 +12,7 @@ import (
 // punches the image hollow. A read-only remount on an error stops ClickHouse's writes and spares
 // the root.
 func TestTheMountUnitMountsTheImageWhereTheVolumeIs(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile("files/var-lib-ws-signoz-clickhouse.mount")
 	if err != nil {
 		t.Fatal(err)

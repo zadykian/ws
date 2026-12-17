@@ -7,6 +7,7 @@ import (
 )
 
 func TestParseEmptyGivesDefault(t *testing.T) {
+	t.Parallel()
 	for _, in := range []string{"", "---\n", "# nothing\n"} {
 		got, err := Parse([]byte(in))
 		if err != nil {
@@ -22,6 +23,7 @@ func TestParseEmptyGivesDefault(t *testing.T) {
 // SigNoz on the host holds all that claude can send of a session: each content key and each
 // attribute that claude leaves off by default is on.
 func TestDefaultTelemetrySendsAllThatClaudeLeavesOff(t *testing.T) {
+	t.Parallel()
 	env := Default().Claude.TelemetryEnv
 	for key, want := range map[string]string{
 		"OTEL_LOG_USER_PROMPTS": "1", "OTEL_LOG_TOOL_DETAILS": "1",
@@ -37,6 +39,7 @@ func TestDefaultTelemetrySendsAllThatClaudeLeavesOff(t *testing.T) {
 }
 
 func TestParseReadsZedNofile(t *testing.T) {
+	t.Parallel()
 	for in, want := range map[string]int{"": 65536, "WS_ZED_NOFILE: 4096\n": 4096} {
 		got, err := Parse([]byte(in))
 		if err != nil || got.Zed.Nofile != want {
@@ -46,6 +49,7 @@ func TestParseReadsZedNofile(t *testing.T) {
 }
 
 func TestParseReadsTheGPUSwitch(t *testing.T) {
+	t.Parallel()
 	for in, want := range map[string]bool{"": false, "WS_NVIDIA_GPU: true\n": true, "WS_NVIDIA_GPU: false\n": false} {
 		got, err := Parse([]byte(in))
 		if err != nil || got.Nvidia.GPU != want {
@@ -55,6 +59,7 @@ func TestParseReadsTheGPUSwitch(t *testing.T) {
 }
 
 func TestParseKeepsDefaultsBesideAGivenKey(t *testing.T) {
+	t.Parallel()
 	got, err := Parse([]byte("WS_BASE_SWAP_SIZE_MIB: 64\nWS_BASE_SWAPPINESS: 20\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -68,6 +73,7 @@ func TestParseKeepsDefaultsBesideAGivenKey(t *testing.T) {
 }
 
 func TestParseRefusesAnOldKey(t *testing.T) {
+	t.Parallel()
 	for _, old := range []string{
 		"docker_log_max_size: 1m", "ws_user: ada", "WS_USER: root", "WS_HOME: /root", "wireguard_peers: []",
 		"network_direct_link_interface: enp5s0", "WS_SHELL_GIT_CLONES: []", "WS_GIT_SIGNING_PUB_KEY: /root/.ssh/k.pub",
@@ -80,6 +86,7 @@ func TestParseRefusesAnOldKey(t *testing.T) {
 }
 
 func TestParseRefuses(t *testing.T) {
+	t.Parallel()
 	tests := map[string]string{
 		"unknown key":      "nonsense: 1\n",
 		"a dropped key":    "shell_git_signing: false\n",

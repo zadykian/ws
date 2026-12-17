@@ -9,6 +9,7 @@ import (
 )
 
 func TestEveryOperationDeclaresItsScope(t *testing.T) {
+	t.Parallel()
 	seen := map[string]bool{}
 	for _, op := range operations() {
 		if seen[op.Name] {
@@ -40,6 +41,7 @@ var foreignForms = map[string]func(name string) json.RawMessage{
 // Each operation on a subtree refuses a sibling's name, as it refuses a missing one, before its
 // code runs. An operation that has no form here fails the test, so a new one cannot skip the check.
 func TestEveryOperationRefusesAForeignName(t *testing.T) {
+	t.Parallel()
 	tree := treeOf(t, family(t))
 	for _, op := range operations() {
 		if op.Scope != OnSubtree {
@@ -61,6 +63,7 @@ func TestEveryOperationRefusesAForeignName(t *testing.T) {
 
 // A handler runs after the check alone, and a request's own fields name no caller.
 func TestHandleChecksBeforeItRuns(t *testing.T) {
+	t.Parallel()
 	type args struct {
 		Name string `json:"name"`
 	}
@@ -88,6 +91,7 @@ func TestHandleChecksBeforeItRuns(t *testing.T) {
 // A label stands where a fork's name does: the operation gets the fork's name, and a label of
 // another guest's fork reaches nothing.
 func TestLabelStandsForAName(t *testing.T) {
+	t.Parallel()
 	type args struct {
 		Name string `json:"name"`
 	}
@@ -121,6 +125,7 @@ func TestLabelStandsForAName(t *testing.T) {
 }
 
 func TestAnOperationOnASubtreeMustNameItsTargets(t *testing.T) {
+	t.Parallel()
 	defer func() {
 		if recover() == nil {
 			t.Error("Handle took an operation on a subtree that names none")

@@ -47,6 +47,7 @@ func upped(t *testing.T, running ...string) (*effecttest.Machine, []Unit) {
 }
 
 func TestComposeUpsWithoutASum(t *testing.T) {
+	t.Parallel()
 	m, units := composeMachine(t, "s")
 	if got := headlines(t, units[0].Step); !slices.Equal(got, []string{recreateP}) {
 		t.Fatalf("plan = %q, want the recreation", got)
@@ -70,6 +71,7 @@ func TestComposeUpsWithoutASum(t *testing.T) {
 }
 
 func TestComposeKeepsItsSum(t *testing.T) {
+	t.Parallel()
 	m, units := upped(t, "s")
 	if got := headlines(t, units[0].Step); got != nil {
 		t.Errorf("plan = %q, want none", got)
@@ -80,6 +82,7 @@ func TestComposeKeepsItsSum(t *testing.T) {
 }
 
 func TestComposeRecreatesWhenAFileChanges(t *testing.T) {
+	t.Parallel()
 	for name, change := range map[string]func(m *effecttest.Machine){
 		"a byte of a nested file": func(m *effecttest.Machine) { m.Files["/srv/p/conf/a.yaml"] = []byte("a: 2\n") },
 		"a new file":              func(m *effecttest.Machine) { m.Files["/srv/p/empty/b"] = nil },
@@ -99,6 +102,7 @@ func TestComposeRecreatesWhenAFileChanges(t *testing.T) {
 }
 
 func TestComposeRecreatesForARootOnlyFile(t *testing.T) {
+	t.Parallel()
 	m, units := upped(t, "s")
 	m.Files["/srv/p/root.env"] = []byte("PASSWORD=x\n")
 	m.Root["/srv/p/root.env"] = effect.Attrs{Mode: 0o600}
@@ -111,6 +115,7 @@ func TestComposeRecreatesForARootOnlyFile(t *testing.T) {
 }
 
 func TestComposeUpsWhenAServiceIsDown(t *testing.T) {
+	t.Parallel()
 	m, units := upped(t)
 	if got := headlines(t, units[0].Step); !slices.Equal(got, []string{startP}) {
 		t.Fatalf("plan = %q, want the up of what is down", got)
@@ -124,6 +129,7 @@ func TestComposeUpsWhenAServiceIsDown(t *testing.T) {
 }
 
 func TestComposeIgnoresOneShots(t *testing.T) {
+	t.Parallel()
 	_, units := upped(t, "s")
 	if got := headlines(t, units[0].Step); got != nil {
 		t.Errorf("plan with the one-shot once down = %q, want none", got)
@@ -131,6 +137,7 @@ func TestComposeIgnoresOneShots(t *testing.T) {
 }
 
 func TestComposeKeepsTheOldSumOnAFailedUp(t *testing.T) {
+	t.Parallel()
 	m, units := upped(t, "s")
 	old := string(m.Files[composeSumFile])
 	m.Files["/srv/p/conf/a.yaml"] = []byte("a: 2\n")
@@ -147,6 +154,7 @@ func TestComposeKeepsTheOldSumOnAFailedUp(t *testing.T) {
 }
 
 func TestComposeRefusesABadSpec(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for fields, want := range map[string]string{
 		"dir = \"srv/p\"\nproject = \"p\"\n":      `dir "srv/p" is no clean absolute path`,
@@ -169,6 +177,7 @@ func TestComposeRefusesABadSpec(t *testing.T) {
 }
 
 func TestComposeArgs(t *testing.T) {
+	t.Parallel()
 	p := composeProject{dir: "/srv/p", project: "p"}
 	for _, c := range []struct {
 		up   composeUp

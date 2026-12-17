@@ -49,6 +49,7 @@ func indexOf(m *effecttest.Machine, call string) int {
 }
 
 func TestSetupChecksTheTagOutAndRunsTheBootstrapAfterTheSteps(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	if status, stderr := runSetup(p, rel); status != 0 {
@@ -68,6 +69,7 @@ func TestSetupChecksTheTagOutAndRunsTheBootstrapAfterTheSteps(t *testing.T) {
 }
 
 func TestSetupRunsTheBootstrapAfterEachRunAndWritesNothingTwice(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	standing(m, rel)
@@ -88,6 +90,7 @@ func TestSetupRunsTheBootstrapAfterEachRunAndWritesNothingTwice(t *testing.T) {
 }
 
 func TestSetupRefusesAVersionThatNamesNoTag(t *testing.T) {
+	t.Parallel()
 	for _, version := range []string{"devel", "v0.13.1-0.20261101120000-abcdef123456+dirty", "v1.2.3+dirty"} {
 		t.Run(version, func(t *testing.T) {
 			rel := setupRelease(miseBody)
@@ -103,6 +106,7 @@ func TestSetupRefusesAVersionThatNamesNoTag(t *testing.T) {
 }
 
 func TestSetupInPlaceRunsTheTreeThatStandsOfAnyVersion(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	standing(m, rel)
@@ -122,6 +126,7 @@ func TestSetupInPlaceRunsTheTreeThatStandsOfAnyVersion(t *testing.T) {
 }
 
 func TestSetupInPlaceWantsATreeBeforeAnyWrite(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	status, stderr := runSetup(p, rel, "--in-place")
@@ -132,6 +137,7 @@ func TestSetupInPlaceWantsATreeBeforeAnyWrite(t *testing.T) {
 }
 
 func TestSetupGuardsTheTreeBeforeAnyWrite(t *testing.T) {
+	t.Parallel()
 	for name, change := range map[string]func(m *effecttest.Machine){
 		"a file of another owner": func(m *effecttest.Machine) { m.Owners["/opt/ws/mise.toml"] = [2]int{1000, 1000} },
 		"a tree others write":     func(m *effecttest.Machine) { m.Dirs["/opt/ws"] = 0o777 },
@@ -160,6 +166,7 @@ func TestSetupGuardsTheTreeBeforeAnyWrite(t *testing.T) {
 }
 
 func TestSetupEntersBeforeItsSteps(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	entered := false
@@ -174,6 +181,7 @@ func TestSetupEntersBeforeItsSteps(t *testing.T) {
 }
 
 func TestSetupStopsWhereTheBootstrapFails(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	m.Results[bootstrapLine] = effecttest.Result{Err: errors.New("a unit failed")}
@@ -184,6 +192,7 @@ func TestSetupStopsWhereTheBootstrapFails(t *testing.T) {
 }
 
 func TestSetupPlanSaysWhatItWouldDoAndChangesNothing(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	status, stderr := runSetup(p, rel, "--plan")
@@ -194,6 +203,7 @@ func TestSetupPlanSaysWhatItWouldDoAndChangesNothing(t *testing.T) {
 }
 
 func TestSetupPlanAsksMisesPlanWhereTheStepsHaveNothingToDo(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		result effecttest.Result
 		status int
@@ -221,6 +231,7 @@ func TestSetupPlanAsksMisesPlanWhereTheStepsHaveNothingToDo(t *testing.T) {
 }
 
 func TestSetupPlanLeavesMisesPlanOutWhereAStepIsDue(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	standing(m, rel)

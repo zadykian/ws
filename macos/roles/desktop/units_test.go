@@ -41,6 +41,7 @@ func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 }
 
 func TestWallpaperIsSetAsTheUserWhereTheCheckFails(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[check] = effecttest.Result{Err: exec.Command("sh", "-c", "exit 1").Run()}
 	m.Results[set] = effecttest.Result{}
@@ -61,6 +62,7 @@ func TestWallpaperIsSetAsTheUserWhereTheCheckFails(t *testing.T) {
 }
 
 func TestWallpaperAsksNoSudoWhereTheCheckHolds(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[check] = effecttest.Result{}
 	if _, err := step.Run(t.Context(), kind.Steps(macUnits(t, m)), &effecttest.Out{}, false); err != nil {
@@ -76,6 +78,7 @@ func TestWallpaperAsksNoSudoWhereTheCheckHolds(t *testing.T) {
 // TestCheckReadsEachScreen runs the check on canned output of wallpaper get, a line per screen,
 // and on a failure. The pipe has no pipefail, so awk's exit alone decides.
 func TestCheckReadsEachScreen(t *testing.T) {
+	t.Parallel()
 	other := "/System/Library/Desktop Pictures/Solid Colors/Black.png"
 	for _, tc := range []struct {
 		name, out string
@@ -92,9 +95,7 @@ func TestCheckReadsEachScreen(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
 			text := "#!/bin/sh\ncat <<'END'\n" + tc.out + "END\nexit " + strconv.Itoa(tc.status) + "\n"
-			if err := os.WriteFile(dir+"/wallpaper", []byte(text), 0o700); err != nil { //nolint:gosec // a script that the test runs
-				t.Fatal(err)
-			}
+			effecttest.WriteProgram(t, dir+"/wallpaper", text)
 			cmd := exec.CommandContext(t.Context(), "sh", "-c", script)
 			cmd.Env = []string{"PATH=" + dir + ":/usr/bin:/bin"}
 			if got := cmd.Run() == nil; got != tc.want {

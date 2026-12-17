@@ -10,6 +10,7 @@ import (
 )
 
 func TestLine(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct{ name, before, match, want string }{
 		{"missing file", "", "", "PermitRootLogin no\n"},
 		{"appended", "a\nb", "", "a\nb\nPermitRootLogin no\n"},
@@ -33,6 +34,7 @@ func TestLine(t *testing.T) {
 }
 
 func TestTwoLinesOfOneFileKeepEachOther(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/f"] = []byte("a\n")
 	one := file.Line{M: m, Path: "/f", Text: "one", Mode: 0o644}

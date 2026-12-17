@@ -24,6 +24,7 @@ const checkSeward = "[ ! -e /usr/local/bin/.seward.restart ] && cmp -s \"$1\" /u
 	"[ \"$(stat -f %u:%g:%Lp /usr/local/bin/seward)\" = 0:0:755 ]"
 
 func TestSSHUnitCopiesSewardAsRoot(t *testing.T) {
+	t.Parallel()
 	const runs = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin sh -c "
 	check := runs + checkSeward + " sh " + misesSeward
 	cp := runs + copySeward + " sh " + misesSeward + " v"
@@ -62,6 +63,7 @@ func TestSSHUnitCopiesSewardAsRoot(t *testing.T) {
 // launchd has it loaded, and leaves it to mise where not. A failed restart fails the unit, and its
 // mark fails the check until a later run restarts the agent.
 func TestSewardsCopyRestartsALoadedAgent(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name      string
 		marked    bool
@@ -125,7 +127,5 @@ func shLine(env []string, line string, args ...string) ([]byte, error) {
 
 // standIn writes an executable of the name into dir, whose body is a shell script.
 func standIn(t *testing.T, dir, name, body string) {
-	if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"+body+"\n"), 0o755); err != nil { //nolint:gosec // G306: the test's own stand-in runs
-		t.Fatal(err)
-	}
+	effecttest.WriteProgram(t, filepath.Join(dir, name), "#!/bin/sh\n"+body+"\n")
 }

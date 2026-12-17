@@ -10,6 +10,7 @@ import (
 
 // A guest's GPU switch is its own values': Guests reads it off the resolved guest.
 func TestGuestsGiveTheGPUToAGuestWhoseValuesSetIt(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}

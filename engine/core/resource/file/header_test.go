@@ -8,6 +8,7 @@ import (
 )
 
 func TestHeaderStartsWithTheSignAndTheMark(t *testing.T) {
+	t.Parallel()
 	for _, sign := range []string{"#", "//"} {
 		got := file.Header(sign)
 		if !strings.HasPrefix(got, sign+" "+file.Mark+", ") || strings.Contains(got, "\n") {
@@ -17,6 +18,7 @@ func TestHeaderStartsWithTheSignAndTheMark(t *testing.T) {
 }
 
 func TestOursReadsTheFirstLine(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name string
 		text string

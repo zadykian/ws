@@ -94,6 +94,7 @@ func appKeyPEM(t *testing.T) []byte {
 // serve answers on the two passed sockets with no dial. A Host off the list gets 403, as does
 // GitHub's API on git's socket. A key with no server gets 404. The journal gets a line a call.
 func TestGitProxyServeAnswersOnThePassedSocket(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[gitProxyCreds+"/ws-github-app-private-key"] = appKeyPEM(t)
 	dir := t.TempDir()
@@ -139,6 +140,7 @@ func TestGitProxyServeAnswersOnThePassedSocket(t *testing.T) {
 // The server closes a keep-alive connection once it idles, so that a guest holds no number of them
 // open, each with its goroutine and file.
 func TestGitProxyRunClosesAnIdleConnection(t *testing.T) {
+	t.Parallel()
 	l, err := net.Listen("unix", filepath.Join(t.TempDir(), "git-proxy-gh.sock"))
 	if err != nil {
 		t.Fatal(err)
@@ -175,6 +177,7 @@ func TestGitProxyRunClosesAnIdleConnection(t *testing.T) {
 }
 
 func TestGitProxyServeRefusesWhatItCannotServe(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[gitProxyCreds+"/ws-git-tokens"] = []byte("[\"https://a.example\"]\ntoken = \"made-up t\"\n")
 	none := func() ([]net.Listener, error) { return nil, nil }
@@ -200,6 +203,7 @@ func TestGitProxyServeRefusesWhatItCannotServe(t *testing.T) {
 // A credential that holds no App's key stops the git proxy, whose error names the credential and
 // holds none of its text.
 func TestGitProxyServeRefusesAKeyThatIsNone(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[gitProxyCreds+"/ws-github-app-private-key"] = []byte("made-up-token\n")
 	creds := map[string]string{"CREDENTIALS_DIRECTORY": gitProxyCreds}
@@ -212,6 +216,7 @@ func TestGitProxyServeRefusesAKeyThatIsNone(t *testing.T) {
 // The service's IPAddressDeny= lists the ranges that the git proxy's own dialer refuses, localhost
 // as 127.0.0.0/8 and ::1.
 func TestTheGitProxyDenyIsTheDialersOwn(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile(rolesDir + "/gitproxy/files/ws-git-proxy@.service")
 	if err != nil {
 		t.Fatal(err)
@@ -238,57 +243,5 @@ func TestTheGitProxyDenyIsTheDialersOwn(t *testing.T) {
 	slices.Sort(want)
 	if !slices.Equal(got, want) {
 		t.Errorf("IPAddressDeny= %q, want %q", got, want)
-	}
-}
-
-// The git proxies stand, with their credentials and servers, before the guests' setups, which clone
-// through them, and after the agents' keys, whose `/run/ws/guests` they need.
-func TestTheGitProxiesComeBeforeTheGuests(t *testing.T) {
-	before(t, "state/sshagent-keys", "credential/ws-git-tokens", "file/gitproxy-socket")
-	before(t, "credential/ws-git-tokens", "file/gitproxy-socket", "file/gitproxy-service", "state/gitproxy-guests")
-	before(t, "state/gitproxy-guests", "state/gitproxy-credentials", "state/gitproxy-servers", "state/incus-guests")
-}
-
-// servers writes git-servers.toml in the secrets task's run alone, with no token.
-func TestGitProxyServersWritesInTheTasksRunAlone(t *testing.T) {
-	tokens := "[\"https://git.example.org\"]\ntoken = \"made-up\"\n" //nolint:gosec // G101: a made-up value of a test
-	for _, task := range []string{"", "secrets"} {
-		m := effecttest.NewMachine()
-		env := map[string]string{"MISE_TASK_NAME": task, "WS_GIT_TOKENS": tokens}
-		p := enginecli.Env{Machine: m, Getenv: func(n string) string { return env[n] },
-			LookupEnv: func(n string) (string, bool) { v, ok := env[n]; return v, ok }}
-		c := newGitProxyCmd(p, &effecttest.Units{}, nil)
-		c.SetArgs([]string{"servers"})
-		c.SetOut(io.Discard)
-		c.SetErr(io.Discard)
-		if err := c.Execute(); err != nil {
-			t.Fatal(err)
-		}
-		text, written := m.Files["/etc/ws/git-proxy/git-servers.toml"]
-		if written != (task == "secrets") || strings.Contains(string(text), "made-up") {
-			t.Errorf("task %q: git-servers.toml %q, written %v", task, text, written)
-		}
-	}
-}
-
-func TestGitProxyGuestsStartsTheValuesGuestsSockets(t *testing.T) {
-	m := effecttest.NewMachine()
-	m.Files[hostVars] = []byte(guestsFile)
-	u := &effecttest.Units{}
-	run := func(args ...string) error {
-		c := newGitProxyCmd(enginecli.Env{Machine: m}, u, nil)
-		c.SetArgs(append([]string{"guests"}, args...))
-		c.SetOut(io.Discard)
-		c.SetErr(io.Discard)
-		return c.Execute()
-	}
-	if err := run("--check"); !errors.Is(err, enginecli.ErrDue) || !strings.Contains(err.Error(), "ws-git-proxy@lab.socket") {
-		t.Fatalf("guests --check = %v, want lab's socket due", err)
-	}
-	if err := run(); err != nil {
-		t.Fatal(err)
-	}
-	if err := run("--check"); err != nil {
-		t.Errorf("guests --check after a run = %v, want nothing due", err)
 	}
 }

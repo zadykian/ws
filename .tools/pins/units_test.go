@@ -38,6 +38,7 @@ var fakeSpecs = map[string]string{
 }
 
 func TestUnitsBumpsEachReleaseToItsLatest(t *testing.T) {
+	t.Parallel()
 	root := writeTree(t, fakeSpecs)
 	f := newFakeGitHub(t, map[string]fakeRelease{
 		"o/a": {tag: "v2.0.0", files: map[string]string{"a-linux-amd64": "a", "a-linux-arm64": "b"}},
@@ -82,6 +83,7 @@ func TestUnitsBumpsEachReleaseToItsLatest(t *testing.T) {
 }
 
 func TestUnitsSpellsTheArchitecturesAsTheTreeDoes(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	spec := "[tree.x]\npath = \"/opt/x\"\narch_names = { amd64 = \"x64\" }\n\n[[tree.x.archive]]\nversion = \"1.0.0\"\n" +
 		"url = \"https://github.com/o/x/releases/download/{version}/x-{version}-{arch}.tgz\"\n" +
@@ -105,6 +107,7 @@ func TestUnitsSpellsTheArchitecturesAsTheTreeDoes(t *testing.T) {
 }
 
 func TestUnitsLeavesALatestOlderThanItsPin(t *testing.T) {
+	t.Parallel()
 	root := writeTree(t, map[string]string{"ubuntu/roles/a/units.toml.tmpl": binarySpec})
 	f := newFakeGitHub(t, map[string]fakeRelease{"o/a": {tag: "v0.9.0", files: map[string]string{
 		"a-linux-amd64": "a", "a-linux-arm64": "b",
@@ -122,6 +125,7 @@ func TestUnitsLeavesALatestOlderThanItsPin(t *testing.T) {
 }
 
 func TestUnitsFailsOnAMissingFile(t *testing.T) {
+	t.Parallel()
 	root := writeTree(t, map[string]string{"ubuntu/roles/a/units.toml.tmpl": binarySpec})
 	f := newFakeGitHub(t, map[string]fakeRelease{"o/a": {tag: "v2.0.0", files: map[string]string{"a-linux-amd64": "a"}}})
 	err := (&tree{root: root, gh: f.client()}).units(context.Background())
@@ -131,6 +135,7 @@ func TestUnitsFailsOnAMissingFile(t *testing.T) {
 }
 
 func TestTreesUnitPinsAreFound(t *testing.T) {
+	t.Parallel()
 	var release, held, other []string
 	for _, glob := range unitSpecs {
 		files, err := filepath.Glob(filepath.Join(realRoot, glob))

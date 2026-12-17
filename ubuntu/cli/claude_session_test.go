@@ -44,6 +44,7 @@ func tempDir(t *testing.T) string {
 // session replaces ws by claude, the pty and the exit code claude's, with the record's id before
 // the arguments after --.
 func TestClaudeSessionExecsClaude(t *testing.T) {
+	t.Parallel()
 	dir := tempDir(t)
 	m := forkOf(t, dir)
 	p := clitest.WithEnv(clitest.Env(), map[string]string{"PATH": "/usr/bin"})
@@ -62,6 +63,7 @@ func TestClaudeSessionExecsClaude(t *testing.T) {
 
 // claude's own directory is the physical path, so a link to it finds the record of the directory.
 func TestClaudeSessionFollowsALinkToTheDirectory(t *testing.T) {
+	t.Parallel()
 	dir := tempDir(t)
 	link := filepath.Join(t.TempDir(), "link")
 	if err := os.Symlink(dir, link); err != nil {
@@ -80,6 +82,7 @@ func TestClaudeSessionFollowsALinkToTheDirectory(t *testing.T) {
 
 // A transcript that is gone says so on stderr, and claude starts anew.
 func TestClaudeSessionSaysATranscriptIsGone(t *testing.T) {
+	t.Parallel()
 	dir := tempDir(t)
 	m := forkOf(t, dir)
 	delete(m.Files, "/root/.claude/projects/-p/"+sessionID+".jsonl")

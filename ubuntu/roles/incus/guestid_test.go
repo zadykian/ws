@@ -28,6 +28,7 @@ func named(names ...string) []values.Guest {
 }
 
 func TestANewGuestTakesTheLowestIDThatNoInstanceHolds(t *testing.T) {
+	t.Parallel()
 	held := []Instance{heldWith("a", "900002"), {Name: "foreign", Profiles: []string{"default"}, Config: map[string]string{handles.IDKey: "900003"}}}
 	ids, err := guestIDs(held, named("a", "b", "c", "d"))
 	if want := []int{900002, 900001, 900004, 900005}; err != nil || !slices.Equal(ids, want) {
@@ -37,6 +38,7 @@ func TestANewGuestTakesTheLowestIDThatNoInstanceHolds(t *testing.T) {
 
 // A guest's removal frees its id, and moves no other guest's: each keeps the id its instance holds.
 func TestEachGuestKeepsItsIDWhereAnotherGoes(t *testing.T) {
+	t.Parallel()
 	held := []Instance{heldWith("a", "900001"), heldWith("c", "900003")}
 	ids, err := guestIDs(held, named("c", "a", "d", "e"))
 	if want := []int{900003, 900001, 900002, 900004}; err != nil || !slices.Equal(ids, want) {
@@ -46,6 +48,7 @@ func TestEachGuestKeepsItsIDWhereAnotherGoes(t *testing.T) {
 
 // A stray, which the list lacks, still holds its instance and its id.
 func TestAStraysIDIsNoNewGuests(t *testing.T) {
+	t.Parallel()
 	ids, err := guestIDs([]Instance{heldWith("old", "900001")}, named("new"))
 	if err != nil || !slices.Equal(ids, []int{900002}) {
 		t.Errorf("ids = %v, err = %v, want [900002]", ids, err)
@@ -53,6 +56,7 @@ func TestAStraysIDIsNoNewGuests(t *testing.T) {
 }
 
 func TestAHeldGuestWithNoIDTakesTheLowestFree(t *testing.T) {
+	t.Parallel()
 	ids, err := guestIDs([]Instance{heldWith("a", ""), heldWith("b", "900001")}, named("a", "b"))
 	if err != nil || !slices.Equal(ids, []int{900002, 900001}) {
 		t.Errorf("ids = %v, err = %v, want [900002 900001]", ids, err)
@@ -60,6 +64,7 @@ func TestAHeldGuestWithNoIDTakesTheLowestFree(t *testing.T) {
 }
 
 func TestAGuestsIDOutOfRangeOrSharedIsRefused(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		held []Instance
@@ -77,6 +82,7 @@ func TestAGuestsIDOutOfRangeOrSharedIsRefused(t *testing.T) {
 }
 
 func TestAnotherProfilesInstanceWithABadIDIsNoGuestsConcern(t *testing.T) {
+	t.Parallel()
 	held := []Instance{{Name: "foreign", Profiles: []string{"default"}, Config: map[string]string{handles.IDKey: "x"}}}
 	if ids, err := guestIDs(held, named("a")); err != nil || !slices.Equal(ids, []int{900001}) {
 		t.Errorf("ids = %v, err = %v, want [900001]", ids, err)
@@ -85,6 +91,7 @@ func TestAnotherProfilesInstanceWithABadIDIsNoGuestsConcern(t *testing.T) {
 
 // A held guest with no id gets one by an edit, which keeps its other keys.
 func TestGuestsGiveAHeldGuestWithNoIDOneByAnEdit(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results[guestList] = effecttest.Result{Out: []byte(strings.Replace(heldAtSlot1(), `"user.ws.uid":"900001",`, "", 1))}

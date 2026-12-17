@@ -7,6 +7,7 @@ import (
 
 // The vectors of Drepper's spec at the default rounds, which openssl passwd -6 prints too.
 func TestSHA512CryptMatchesTheSpecsVectors(t *testing.T) {
+	t.Parallel()
 	for _, v := range []struct{ pw, salt, want string }{
 		{"Hello world!", "saltstring",
 			"$6$saltstring$svn8UoSVapNtMuq1ukKS4tPQd8iKwSMHWjl/O817G3uBnIFNjnQJuesI68u4OTLiBFdcbYEdFCoEOfaS35inz1"},
@@ -20,6 +21,7 @@ func TestSHA512CryptMatchesTheSpecsVectors(t *testing.T) {
 }
 
 func TestHashPasswordSaltsEachHash(t *testing.T) {
+	t.Parallel()
 	pw := []byte("made-up console password")
 	a, errA := HashPassword(pw)
 	b, errB := HashPassword(pw)

@@ -20,6 +20,7 @@ func uninstallMachine(profiles string) *effecttest.Machine {
 }
 
 func TestUninstallWithNoProfileAsksNoPassword(t *testing.T) {
+	t.Parallel()
 	// Another profile whose identifier starts alike is not ws's.
 	m := uninstallMachine(noProfile + "_computerlevel[1] attribute: profileIdentifier: ws.vpn.lab\n")
 	if took, err := Uninstall(t.Context(), m); took || err != nil || len(m.Calls) != 2 {
@@ -28,6 +29,7 @@ func TestUninstallWithNoProfileAsksNoPassword(t *testing.T) {
 }
 
 func TestUninstallRemovesTheProfileBySudoAndChecksItGone(t *testing.T) {
+	t.Parallel()
 	m := uninstallMachine(shown)
 	took, err := Uninstall(t.Context(), m)
 	if !took || err != nil || m.Calls[2] != "root "+removeLine || len(m.Calls) != 5 {
@@ -36,6 +38,7 @@ func TestUninstallRemovesTheProfileBySudoAndChecksItGone(t *testing.T) {
 }
 
 func TestUninstallFailsWhereTheProfileStays(t *testing.T) {
+	t.Parallel()
 	m := uninstallMachine(shown)
 	m.After = nil
 	if _, err := Uninstall(t.Context(), m); err == nil || !strings.Contains(err.Error(), "still stands") {
@@ -49,6 +52,7 @@ func TestUninstallFailsWhereTheProfileStays(t *testing.T) {
 }
 
 func TestHoldsTakesAServiceByItsQuotedName(t *testing.T) {
+	t.Parallel()
 	for services, want := range map[string]bool{
 		`* (Disconnected)   0A1B   IPSec   "ws VPN"   [IPSec]`:     true,
 		`* (Disconnected)   0A1B   IPSec   "ws VPN 2"   [IPSec]`:   false,

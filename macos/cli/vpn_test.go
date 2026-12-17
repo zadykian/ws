@@ -44,6 +44,7 @@ func vpnFixture(t *testing.T) (enginecli.Env, *secretstest.Mac) {
 }
 
 func TestVPNInstallReadsTheSharedSecretsThenOpensTheProfile(t *testing.T) {
+	t.Parallel()
 	p, mac := vpnFixture(t)
 	status, stdout, stderr := runWs(p, "macos", "vpn", "install")
 	if status != 0 {
@@ -75,6 +76,7 @@ func TestVPNInstallReadsTheSharedSecretsThenOpensTheProfile(t *testing.T) {
 
 // Each refusal comes before the Nano's touches.
 func TestVPNInstallRefusesBeforeTheSecrets(t *testing.T) {
+	t.Parallel()
 	for name, set := range map[string]func(enginecli.Env) enginecli.Env{
 		"no TMPDIR": func(p enginecli.Env) enginecli.Env { return withEnv(p, map[string]string{"HOME": "/h"}) },
 		"root":      func(p enginecli.Env) enginecli.Env { p.Euid = 0; return p },
@@ -88,6 +90,7 @@ func TestVPNInstallRefusesBeforeTheSecrets(t *testing.T) {
 }
 
 func TestVPNUninstallWithNoProfileAsksNoSudo(t *testing.T) {
+	t.Parallel()
 	p, mac := vpnFixture(t)
 	status, stdout, stderr := runWs(p, "macos", "vpn", "uninstall")
 	if status != 0 || rooted(mac.Calls) || !strings.Contains(stdout, "uninstall changes nothing") {
@@ -96,6 +99,7 @@ func TestVPNUninstallWithNoProfileAsksNoSudo(t *testing.T) {
 }
 
 func TestVPNUninstallTakesTheProfile(t *testing.T) {
+	t.Parallel()
 	p, mac := vpnFixture(t)
 	mac.Results["profiles list"] = effecttest.Result{Out: []byte(vpnShown)}
 	status, stdout, stderr := runWs(p, "macos", "vpn", "uninstall")

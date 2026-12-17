@@ -3,6 +3,7 @@ package netplan
 import "testing"
 
 func TestErrorLine(t *testing.T) {
+	t.Parallel()
 	const root = "/tmp/abc.netplan"
 	tests := []struct {
 		name string

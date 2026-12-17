@@ -66,6 +66,7 @@ func applyConfig(t *testing.T, m *effecttest.Machine) error {
 
 // A running server reads the files again, and both sums are stamped, so that a second plan is empty.
 func TestConfigReloadsARunningServer(t *testing.T) {
+	t.Parallel()
 	m := configMachine(effecttest.Result{}, effecttest.Result{})
 	if got, err := configPlan(t, m); err != nil || len(got) != 1 || !strings.Contains(got[0], "reload") {
 		t.Fatalf("plan = %q, %v; want the reload", got, err)
@@ -89,6 +90,7 @@ func TestConfigReloadsARunningServer(t *testing.T) {
 
 // Without a server the files are read at its start: no reload runs, and the stamp is written.
 func TestConfigStampsWithNoServer(t *testing.T) {
+	t.Parallel()
 	m := configMachine(effecttest.Result{Err: effecttest.ExitError(1)}, effecttest.Result{})
 	if err := applyConfig(t, m); err != nil {
 		t.Fatal(err)
@@ -103,6 +105,7 @@ func TestConfigStampsWithNoServer(t *testing.T) {
 
 // A reload that fails leaves no stamp, so the next run tries again.
 func TestConfigFailsWhereTheReloadFails(t *testing.T) {
+	t.Parallel()
 	m := configMachine(effecttest.Result{}, effecttest.Result{Err: effecttest.ExitError(1)})
 	if err := applyConfig(t, m); err == nil {
 		t.Error("the reload failed, and the apply did not")
@@ -114,6 +117,7 @@ func TestConfigFailsWhereTheReloadFails(t *testing.T) {
 
 // A status that is neither running nor stopped fails, and runs no reload.
 func TestConfigFailsOnAnotherStatus(t *testing.T) {
+	t.Parallel()
 	m := configMachine(effecttest.Result{Err: effecttest.ExitError(3)}, effecttest.Result{})
 	if err := applyConfig(t, m); err == nil {
 		t.Error("status 3 passed")
@@ -129,6 +133,7 @@ func TestConfigFailsOnAnotherStatus(t *testing.T) {
 // A fork runs no server of its own and reads its files at no time: nothing is planned, and no
 // command runs.
 func TestConfigLeavesAFork(t *testing.T) {
+	t.Parallel()
 	m := configMachine(effecttest.Result{}, effecttest.Result{})
 	m.Files[handles.ForkMark] = []byte("a-1\n")
 	if got, err := configPlan(t, m); err != nil || got != nil {
@@ -141,6 +146,7 @@ func TestConfigLeavesAFork(t *testing.T) {
 
 // A change of either file makes the reload due again; a missing file counts as an empty one.
 func TestConfigReloadsWhereAFileChanges(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ name, module, init string }{
 		{"module", "-- changed\n", initText},
 		{"init", moduleText, "-- changed\n"},
@@ -162,6 +168,7 @@ func TestConfigReloadsWhereAFileChanges(t *testing.T) {
 
 // A file that cannot be read fails the plan.
 func TestConfigFailsOnAnUnreadableFile(t *testing.T) {
+	t.Parallel()
 	m := configMachine(effecttest.Result{}, effecttest.Result{})
 	m.Root[rex.Module] = m.Root[rex.Init]
 	if _, err := configPlan(t, m); err == nil || !strings.Contains(err.Error(), rex.Module) {

@@ -28,6 +28,7 @@ type part []resource.Change
 func (p part) Plan(context.Context) ([]resource.Change, error) { return p, nil }
 
 func TestGroupAppliesInOrder(t *testing.T) {
+	t.Parallel()
 	var log []string
 	g := resource.Group{Title: "T", After: "A", Parts: []resource.Resource{
 		part{change{"one", &log, nil}, change{"two", &log, nil}}, part{change{"three", &log, nil}},
@@ -42,6 +43,7 @@ func TestGroupAppliesInOrder(t *testing.T) {
 }
 
 func TestGroupStopsAtAFailure(t *testing.T) {
+	t.Parallel()
 	var log []string
 	boom := errors.New("boom")
 	p := step.Plan{Changes: []step.Change{change{"one", &log, boom}, change{"two", &log, nil}}}
@@ -56,6 +58,7 @@ type forced struct{ change }
 func (forced) Forced() bool { return true }
 
 func TestGroupStillAppliesAForcedChange(t *testing.T) {
+	t.Parallel()
 	var log []string
 	boom := errors.New("boom")
 	p := step.Plan{Changes: []step.Change{

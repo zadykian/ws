@@ -7,6 +7,7 @@ import (
 )
 
 func TestIncludedAtTheTop(t *testing.T) {
+	t.Parallel()
 	_, sm, _ := gitFixture()
 	sm.paths["[include]"] = "/etc/ws/gitconfig\n"
 	sm.answers["[include]"] = "include.path\nuser.name\n"
@@ -16,6 +17,7 @@ func TestIncludedAtTheTop(t *testing.T) {
 }
 
 func TestIncludedMissing(t *testing.T) {
+	t.Parallel()
 	_, sm, _ := gitFixture()
 	sm.answers["[user]"] = "user.name\n"
 	if holds, err := Included(t.Context(), sm, "~/.gitconfig", []byte("[user]\n\tname = x\n")); holds || err != nil {
@@ -24,6 +26,7 @@ func TestIncludedMissing(t *testing.T) {
 }
 
 func TestIncludedRefusesBelowOrTwice(t *testing.T) {
+	t.Parallel()
 	_, sm, _ := gitFixture()
 	sm.answers["[user]"] = "user.name\ninclude.path\n"
 	sm.paths["[user]"] = "/etc/ws/gitconfig\n"

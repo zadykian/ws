@@ -49,6 +49,7 @@ func unitsOn(t *testing.T, m *effecttest.Machine, vm bool) []kind.Unit {
 }
 
 func TestSSHUnitsWriteTheHostsAndTheInclude(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["ssh -G -F /etc/ws/ssh_config.ws-check localhost"] = effecttest.Result{}
 	m.Results["/ws macos ssh included"] = effecttest.Result{Err: exited("exit 1")}
@@ -91,6 +92,7 @@ func TestSSHUnitsWriteTheHostsAndTheInclude(t *testing.T) {
 // through sudo, and with --store file on a virtual machine alone. It runs where the key or its .pub
 // is missing, as keygen writes a lost .pub again, and not where both are there.
 func TestSSHKeyUnitsMakeTheKeysAsTheUser(t *testing.T) {
+	t.Parallel()
 	const runs = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin /usr/local/bin/seward keygen "
 	for _, vm := range []bool{false, true} {
 		store := ""
@@ -130,6 +132,7 @@ func TestSSHKeyUnitsMakeTheKeysAsTheUser(t *testing.T) {
 // TestSSHConfigFollowsTheLoginKey: ssh's text names the login key's .pub, so the file goes in once
 // the unit that makes the key has run.
 func TestSSHConfigFollowsTheLoginKey(t *testing.T) {
+	t.Parallel()
 	var names []string
 	for _, u := range macUnits(t, effecttest.NewMachine()) {
 		names = append(names, u.Name)
@@ -143,6 +146,7 @@ func TestSSHConfigFollowsTheLoginKey(t *testing.T) {
 // may write to, as a hosted runner's is. So the unit mends one in place, as the user, after
 // seward's copy and before each key's unit.
 func TestSSHDirLosesOthersWriteBitsBeforeTheKeys(t *testing.T) {
+	t.Parallel()
 	const runs = userPath + "sh -c "
 	check := runs + "[ -d \"$1\" ] && [ $((0$(stat -f %Lp \"$1\") & 022)) = 0 ] sh /Users/v/.ssh"
 	mend := runs + "mkdir -p -m 700 \"$1\" && chmod go-w \"$1\" sh /Users/v/.ssh"
@@ -193,6 +197,7 @@ func unitNamed(t *testing.T, units []kind.Unit, name string) kind.Unit {
 }
 
 func TestSSHIncludeRefusesAnIncludeBelow(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/Users/v/.ssh/config"] = []byte("Host *\n    User me\nInclude /etc/ws/ssh_config\n")
 	m.Results["/ws macos ssh included"] = effecttest.Result{Err: exited("echo line 3 below >&2; exit 2")}
@@ -209,6 +214,7 @@ func TestSSHIncludeRefusesAnIncludeBelow(t *testing.T) {
 // A dotfiles manager's link at ~/.ssh/config whose file holds the Include is in sync: the user
 // reads through it. The fake's file at the path stands for what that read gives.
 func TestSSHIncludeTakesALinkThatHoldsIt(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Links["/Users/v/.ssh/config"] = "/Users/v/dots/ssh_config"
 	m.Files["/Users/v/.ssh/config"] = []byte("Include /etc/ws/ssh_config\n")

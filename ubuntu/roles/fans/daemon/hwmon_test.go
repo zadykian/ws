@@ -23,6 +23,7 @@ func coretemp(t *testing.T) string {
 }
 
 func TestTemperatureReadsTheLabelledChannel(t *testing.T) {
+	t.Parallel()
 	got, err := Hwmon{OSSysfs{}, coretemp(t)}.Temperature("coretemp", "Package id 0")
 	if err != nil || got != 45.5 {
 		t.Errorf("Temperature = %v, %v; want 45.5", got, err)
@@ -30,6 +31,7 @@ func TestTemperatureReadsTheLabelledChannel(t *testing.T) {
 }
 
 func TestTemperatureIsMissingWhereTheDeviceOrLabelIs(t *testing.T) {
+	t.Parallel()
 	h := Hwmon{OSSysfs{}, coretemp(t)}
 	for _, tc := range [][2]string{{"k10temp", "Tctl"}, {"coretemp", "Core 0"}} {
 		_, err := h.Temperature(tc[0], tc[1])

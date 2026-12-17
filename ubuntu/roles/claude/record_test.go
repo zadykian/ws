@@ -27,6 +27,7 @@ func forkMachine() *effecttest.Machine {
 
 // A fork's hook writes its own record of the directory: root's, owner only, in a directory of the same.
 func TestRecordWritesTheForksRecord(t *testing.T) {
+	t.Parallel()
 	m := forkMachine()
 	if err := Record(m, strings.NewReader(startup(idOne, "/root/p", "startup")), ""); err != nil {
 		t.Fatal(err)
@@ -43,6 +44,7 @@ func TestRecordWritesTheForksRecord(t *testing.T) {
 // Two hooks that start together both make the directory: the second takes the one there and still
 // writes its record.
 func TestRecordTakesADirectoryMadeByAnotherHook(t *testing.T) {
+	t.Parallel()
 	m := forkMachine()
 	m.Dirs[SessionsDir] = 0o700
 	if err := Record(m, strings.NewReader(startup(idOne, "/root/p", "startup")), ""); err != nil {
@@ -55,6 +57,7 @@ func TestRecordTakesADirectoryMadeByAnotherHook(t *testing.T) {
 
 // A clear starts another conversation in the directory, and the record follows it.
 func TestRecordMovesAtAClear(t *testing.T) {
+	t.Parallel()
 	m := forkMachine()
 	for _, in := range []string{startup(idOne, "/root/p", "startup"), startup(idTwo, "/root/p", "clear")} {
 		if err := Record(m, strings.NewReader(in), ""); err != nil {
@@ -69,6 +72,7 @@ func TestRecordMovesAtAClear(t *testing.T) {
 // The cwd follows a cd, but `claude session` looks up the folder claude started in: a clear in a
 // subfolder moves the record of the project.
 func TestRecordKeysOnTheProjectDirectory(t *testing.T) {
+	t.Parallel()
 	m := forkMachine()
 	if err := Record(m, strings.NewReader(startup(idTwo, "/root/p/sub", "clear")), "/root/p/"); err != nil {
 		t.Fatal(err)
@@ -79,6 +83,7 @@ func TestRecordKeysOnTheProjectDirectory(t *testing.T) {
 }
 
 func TestRecordWithoutTheMarkWritesNothing(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	if err := Record(m, strings.NewReader(startup(idOne, "/root/p", "startup")), ""); err != nil {
 		t.Fatal(err)
@@ -90,6 +95,7 @@ func TestRecordWithoutTheMarkWritesNothing(t *testing.T) {
 
 // An input of another form is an error and no write: the id becomes a file name.
 func TestRecordRefusesABadInput(t *testing.T) {
+	t.Parallel()
 	for name, in := range map[string]string{
 		"no JSON":      "not json",
 		"another id":   startup("../../etc/passwd", "/root/p", "startup"),

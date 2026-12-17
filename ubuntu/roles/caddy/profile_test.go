@@ -91,6 +91,7 @@ func parse(t *testing.T, data []byte) map[string]any {
 // The profile installs the root alone, by an identifier of the host's, which the install of a new
 // root replaces. The same root gives the same bytes.
 func TestTheProfileHoldsTheRootAsItsOnePayload(t *testing.T) {
+	t.Parallel()
 	m, _ := made(t, "box")
 	cert, err := caddy.Read(m)
 	if err != nil {
@@ -125,6 +126,7 @@ func TestTheProfileHoldsTheRootAsItsOnePayload(t *testing.T) {
 }
 
 func TestTheProfileRefusesACertificateThatIsNoRootOfWss(t *testing.T) {
+	t.Parallel()
 	m, _ := made(t, "box")
 	cert, _ := caddy.Read(m)
 	leaf := *cert

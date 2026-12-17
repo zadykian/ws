@@ -41,6 +41,7 @@ func fleetMachine(key string) *effecttest.Machine {
 // The identities are sealed as sent, by the host's key and its TPM where it has one, into a file of
 // root's alone.
 func TestFleetIsSealedByTheFactsKey(t *testing.T) {
+	t.Parallel()
 	for tpm, key := range map[bool]string{false: "host", true: "host+tpm2"} {
 		m := fleetMachine(key)
 		if tpm {
@@ -62,6 +63,7 @@ func TestFleetIsSealedByTheFactsKey(t *testing.T) {
 
 // A second enroll sends the same identities, and the host writes nothing.
 func TestFleetThatMatchesTheSealedOneWritesNothing(t *testing.T) {
+	t.Parallel()
 	m := fleetMachine("host")
 	in := fleetLines(t, 1)
 	m.Files[secrets.FleetCred], m.Modes[secrets.FleetCred] = []byte("fleet-sealed"), 0o600
@@ -74,6 +76,7 @@ func TestFleetThatMatchesTheSealedOneWritesNothing(t *testing.T) {
 
 // A cred that does not open, or holds others, is sealed anew from what the Mac sends.
 func TestFleetOverACredThatDoesNotOpenSealsAnew(t *testing.T) {
+	t.Parallel()
 	for name, res := range map[string]effecttest.Result{
 		"refused": {Err: errors.New("the seal does not open")},
 		"another": {Out: []byte("AGE-SECRET-KEY-OF-ANOTHER\n")},
@@ -91,6 +94,7 @@ func TestFleetOverACredThatDoesNotOpenSealsAnew(t *testing.T) {
 
 // Input other than one or two identities is refused, and the error quotes none of it.
 func TestFleetRefusesInputButOneOrTwoIdentities(t *testing.T) {
+	t.Parallel()
 	recipient, err := age.GenerateX25519Identity()
 	if err != nil {
 		t.Fatal(err)
@@ -118,6 +122,7 @@ func TestFleetRefusesInputButOneOrTwoIdentities(t *testing.T) {
 
 // A host that setup has not reached has no directory for the seal.
 func TestFleetRefusesAHostWithoutItsKeyDir(t *testing.T) {
+	t.Parallel()
 	m := fleetMachine("host")
 	delete(m.Dirs, secrets.KeyDir)
 	changed, err := secrets.SealFleet(context.Background(), m, []byte(fleetLines(t, 1)))

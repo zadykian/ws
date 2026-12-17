@@ -98,6 +98,7 @@ func keyMade(m *effecttest.Machine) {
 }
 
 func TestGitUnitsWriteTheFilesAndTheInclude(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["/ws macos git included"] = effecttest.Result{Err: exitOne()}
 	m.Results[ghCheck] = effecttest.Result{}
@@ -123,6 +124,7 @@ func TestGitUnitsWriteTheFilesAndTheInclude(t *testing.T) {
 // TestGitSignersFollowTheSigningKey: the file names the key that seward's unit makes, so it runs
 // after that unit, and before the key's .pub exists it holds the header alone.
 func TestGitSignersFollowTheSigningKey(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["/ws macos git included"] = effecttest.Result{}
 	m.Results[ghCheck] = effecttest.Result{}
@@ -142,6 +144,7 @@ func TestGitSignersFollowTheSigningKey(t *testing.T) {
 }
 
 func TestGitKeygenIsExecutable(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["/ws macos git included"] = effecttest.Result{}
 	m.Results[ghCheck] = effecttest.Result{}
@@ -152,6 +155,7 @@ func TestGitKeygenIsExecutable(t *testing.T) {
 }
 
 func TestGhUnitCopiesMisesGh(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["/ws macos git included"] = effecttest.Result{}
 	m.Results[ghCheck] = effecttest.Result{Err: exitOne()}

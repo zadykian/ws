@@ -52,6 +52,7 @@ func applyRoutes(t *testing.T, r Routes) []string {
 
 // Each server's URL goes to the git proxy's route of its key, and no section names a program.
 func TestRoutesLeadEachServerToTheGitProxy(t *testing.T) {
+	t.Parallel()
 	m, r := routesFixture(twoServers)
 	applyRoutes(t, r)
 	want, err := os.ReadFile("testdata/routes.gitconfig")
@@ -68,6 +69,7 @@ func TestRoutesLeadEachServerToTheGitProxy(t *testing.T) {
 }
 
 func TestRoutesFollowTheFileWhole(t *testing.T) {
+	t.Parallel()
 	m, r := routesFixture(twoServers)
 	applyRoutes(t, r)
 	m.Files[serversPath] = []byte(twoServers[strings.Index(twoServers, "\n\n")+2:])
@@ -85,6 +87,7 @@ func TestRoutesFollowTheFileWhole(t *testing.T) {
 }
 
 func TestRoutesWithoutTheFileChangeNothing(t *testing.T) {
+	t.Parallel()
 	_, r := routesFixture("")
 	if got := applyRoutes(t, r); got != nil {
 		t.Errorf("plan = %q", got)
@@ -94,6 +97,7 @@ func TestRoutesWithoutTheFileChangeNothing(t *testing.T) {
 // A URL with a quote would break its line, and one with a # or a ; would cut it short. A key off its
 // form would break the git proxy's route.
 func TestRoutesRefuseABadServerBeforeWriting(t *testing.T) {
+	t.Parallel()
 	for _, text := range []string{
 		"[[server]]\nurl = 'https://a.example/\"x'\nkey = 'a.example_x'\n",
 		"[[server]]\nurl = 'https://a.example/x;y'\nkey = 'a.example_x'\n",

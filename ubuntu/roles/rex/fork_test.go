@@ -23,6 +23,7 @@ const (
 // Each drop-in is a file of the role's spec, at its unit's path. Its source skips the unit where
 // the fork's mark is and sets nothing else, so a moved mark fails here.
 func TestForkDropInsHoldTheForksMark(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile("units.toml.tmpl")
 	if err != nil {
 		t.Fatal(err)
@@ -66,6 +67,7 @@ func TestForkDropInsHoldTheForksMark(t *testing.T) {
 // The drop-ins are written after the server, root's at 0644, a second plan changes nothing, and a
 // file there that ws did not write fails the plan.
 func TestForkDropInsFollowTheServer(t *testing.T) {
+	t.Parallel()
 	m, us := units(t)
 	names := kind.Names(us)
 	if i, j := slices.Index(names, "state/rex-server"), slices.Index(names, "file/rex-fork-socket"); j < i || slices.Index(names, "file/rex-fork-service") < i {

@@ -8,6 +8,7 @@ import (
 )
 
 func TestIkewardStatusPassesAHostWithTheVPNOff(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	status, stdout, _ := runIkeward(m, nil, "status")
 	if status != 0 || stdout != "ikeward: the VPN is off, so the host runs none\n" {
@@ -21,6 +22,7 @@ func TestIkewardStatusPassesAHostWithTheVPNOff(t *testing.T) {
 }
 
 func TestIkewardStatusRunsTheStatusOnce(t *testing.T) {
+	t.Parallel()
 	m := ikewardMachine()
 	m.Results[ikewardBin+" status"] = effecttest.Result{Out: []byte("connected to the made-up peer\n")}
 	if status, stdout, _ := runIkeward(m, nil, "status"); status != 0 || stdout != "ikeward: the VPN is up\n" {

@@ -11,6 +11,7 @@ import (
 // A host's ufw lets Docker's networks reach the collector's socket on the bridge address, and a
 // guest, which holds no filter, has no such rule.
 func TestHostLetsDockersContainersSendToTheCollector(t *testing.T) {
+	t.Parallel()
 	got, err := planned(t, hostSpecs(t, effecttest.NewMachine()), "state/otelcol-docker-ufw")
 	want := []string{
 		"ufw allow in on docker0 from any to 172.17.0.1 port 4317 proto tcp",

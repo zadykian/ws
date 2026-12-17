@@ -6,6 +6,7 @@ import (
 )
 
 func TestParseRefusesACacheValueDockerdCantRead(t *testing.T) {
+	t.Parallel()
 	for in, key := range map[string]string{
 		"WS_DOCKER_BUILD_CACHE_KEEP_DAYS: -1\n":           "WS_DOCKER_BUILD_CACHE_KEEP_DAYS",
 		"WS_DOCKER_BUILD_CACHE_KEEP_DAYS: 100000\n":       "WS_DOCKER_BUILD_CACHE_KEEP_DAYS",
@@ -22,6 +23,7 @@ func TestParseRefusesACacheValueDockerdCantRead(t *testing.T) {
 }
 
 func TestParseTakesTheCacheFormats(t *testing.T) {
+	t.Parallel()
 	for _, in := range []string{
 		"WS_DOCKER_BUILD_CACHE_RESERVED_SPACE: 50G\n",
 		"WS_DOCKER_BUILD_CACHE_MAX_USED_SPACE: 50GB\n",

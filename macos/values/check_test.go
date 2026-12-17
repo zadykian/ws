@@ -6,6 +6,7 @@ import (
 )
 
 func TestCheckPassesFilesThatHoldNoRefusal(t *testing.T) {
+	t.Parallel()
 	m := machineWith("ws", "lab")
 	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_SLOT", "0"))
 	m.Files[ServerPath(dirPath, "lab")] = []byte(Text("WS_SLOT", "1"))
@@ -15,6 +16,7 @@ func TestCheckPassesFilesThatHoldNoRefusal(t *testing.T) {
 }
 
 func TestCheckPassesAMacWithNoServerYet(t *testing.T) {
+	t.Parallel()
 	m := machineWith()
 	if err := Check(m, dirPath); err != nil {
 		t.Errorf("Check = %v, want none", err)
@@ -22,6 +24,7 @@ func TestCheckPassesAMacWithNoServerYet(t *testing.T) {
 }
 
 func TestCheckNamesEachBadKeyWithItsFileOnce(t *testing.T) {
+	t.Parallel()
 	m := machineWith("ws", "lab")
 	lab, ws := ServerPath(dirPath, "lab"), ServerPath(dirPath, "ws")
 	m.Files[ws] = []byte(Text("WS_SLOT", "999"))
@@ -38,6 +41,7 @@ func TestCheckNamesEachBadKeyWithItsFileOnce(t *testing.T) {
 }
 
 func TestCheckNamesAServerFileThatLacksItsPair(t *testing.T) {
+	t.Parallel()
 	m := machineWith("ws")
 	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_REMOTE_SSH_PORT", "22"))
 	err := Check(m, dirPath)
@@ -47,6 +51,7 @@ func TestCheckNamesAServerFileThatLacksItsPair(t *testing.T) {
 }
 
 func TestCheckRefusesWhatTwoServersShare(t *testing.T) {
+	t.Parallel()
 	m := machineWith("ws", "lab")
 	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_SLOT", "1"))
 	m.Files[ServerPath(dirPath, "lab")] = []byte(Text("WS_SLOT", "1"))
@@ -57,6 +62,7 @@ func TestCheckRefusesWhatTwoServersShare(t *testing.T) {
 }
 
 func TestCheckNamesTheServerAndTheWayOutOfItsFile(t *testing.T) {
+	t.Parallel()
 	m := machineWith("ws", "lab")
 	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_SLOT", "1"))
 	m.Files[ServerPath(dirPath, "lab")] = []byte(Text("WS_SLOT", "999"))

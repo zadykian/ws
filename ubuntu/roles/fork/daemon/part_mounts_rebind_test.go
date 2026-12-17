@@ -14,6 +14,7 @@ import (
 // Incus binds a disk as an instance starts, with no mount of the fork on the host: a shows the
 // host's empty directory. So a's device goes and comes back over the mount.
 func TestAStartThatShowsNoRootTakesTheDeviceAgain(t *testing.T) {
+	t.Parallel()
 	all := tree3()[:3]
 	all[0].Devices["fork-7"] = shown("a-2")
 	all[2].Devices = map[string]map[string]string{}
@@ -34,6 +35,7 @@ func TestAStartThatShowsNoRootTakesTheDeviceAgain(t *testing.T) {
 // An instance that shows the root of each fork below it keeps its devices, and the host mounts
 // none.
 func TestAStartThatShowsTheRootsKeepsTheDevices(t *testing.T) {
+	t.Parallel()
 	all := tree3()[:3]
 	all[0].Devices["fork-7"] = shown("a-2")
 	m, part := devicesHost(t, all)
@@ -48,6 +50,7 @@ func TestAStartThatShowsTheRootsKeepsTheDevices(t *testing.T) {
 
 // An instance that stopped since Incus listed it holds no mounts to read, and keeps its devices.
 func TestAnInstanceGoneSinceTheListKeepsItsDevices(t *testing.T) {
+	t.Parallel()
 	all := tree3()[:3]
 	all[0].Devices["fork-7"] = shown("a-2")
 	m, part := devicesHost(t, all)
@@ -63,6 +66,7 @@ func TestAnInstanceGoneSinceTheListKeepsItsDevices(t *testing.T) {
 // After a boot Incus started a with no mount on the host: each device of a goes and comes back,
 // so that a binds the mount. Once a shows each root, a reconcile changes none.
 func TestReconcileRebindsAfterABoot(t *testing.T) {
+	t.Parallel()
 	all := tree3()
 	all[0].Devices = map[string]map[string]string{"fork-3": shown("a-1"), "fork-7": shown("a-2"), "fork-9": shown("a-2-1")}
 	all[2].Devices = map[string]map[string]string{"fork-9": shown("a-2-1")}
@@ -88,6 +92,7 @@ func TestReconcileRebindsAfterABoot(t *testing.T) {
 // Reconcile adds a missing device, and drops one of a fork that is gone, as at a removal that the
 // service missed, and one that a copy took.
 func TestReconcileAddsAMissingDeviceAndDropsAGoneOne(t *testing.T) {
+	t.Parallel()
 	all := tree3()[:3]
 	all[0].Devices = map[string]map[string]string{"fork-3": shown("a-1"), "fork-11": shown("a-9")}
 	m, part := devicesHost(t, all)
@@ -104,6 +109,7 @@ func TestReconcileAddsAMissingDeviceAndDropsAGoneOne(t *testing.T) {
 // A start that the service makes shows the roots of the fork's forks before it returns, so the
 // exec's command finds them. A failed rebind fails no start, as the start's event tries again.
 func TestAServiceStartShowsTheForksRoots(t *testing.T) {
+	t.Parallel()
 	all := tree3()
 	all[2].Status, all[2].State.PID = "Running", 4343
 	all[2].Devices = map[string]map[string]string{"fork-9": shown("a-2-1")}
@@ -126,6 +132,7 @@ func TestAServiceStartShowsTheForksRoots(t *testing.T) {
 
 // Incus's start of a listed guest, which runs no Started hook, runs InstanceStarted.
 func TestAGuestsStartRunsInstanceStarted(t *testing.T) {
+	t.Parallel()
 	svc, _, _ := eventHost(t)
 	var seen []string
 	svc.Parts = append(svc.Parts, Part{Name: "seen", InstanceStarted: func(_ context.Context, name string) error {
@@ -140,6 +147,7 @@ func TestAGuestsStartRunsInstanceStarted(t *testing.T) {
 
 // A guest writes its own table of mounts, so a pass reads it once, whatever the forks below it.
 func TestAPassReadsAGuestsMountsOnce(t *testing.T) {
+	t.Parallel()
 	all := tree3()
 	all[0].Devices = map[string]map[string]string{"fork-3": shown("a-1"), "fork-7": shown("a-2"), "fork-9": shown("a-2-1")}
 	m, part := devicesHost(t, all)
@@ -163,6 +171,7 @@ func TestAPassReadsAGuestsMountsOnce(t *testing.T) {
 
 // A table past the cap fails the pass for its guest, named, which then takes no device again.
 func TestAGuestsMountsPastTheCapFail(t *testing.T) {
+	t.Parallel()
 	all := tree3()[:3]
 	all[0].Devices["fork-7"] = shown("a-2")
 	m, part := devicesHost(t, all)

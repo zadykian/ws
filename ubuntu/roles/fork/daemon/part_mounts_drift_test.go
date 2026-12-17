@@ -12,6 +12,7 @@ import (
 // A host run's edit of a from an older read dropped a-2's device, and gave a-2 back a copy's. A
 // reload's check names both, and once they are in line, none.
 func TestReloadCheckNamesTheDevicesOutOfLine(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	all := tree3()[:3]
 	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, all...)}
@@ -30,6 +31,7 @@ func TestReloadCheckNamesTheDevicesOutOfLine(t *testing.T) {
 
 // A reconcile between a-2's Removing and Incus's delete gives a no device of a-2 again.
 func TestReconcileAddsNoDeviceOfAForkWhoseRemovalIsInFlight(t *testing.T) {
+	t.Parallel()
 	m, part := devicesHost(t, tree3()[:3])
 	aShows(m, "a-1", "a-2")
 	if err := part.Removing(t.Context(), Fork{Name: "a-2", ID: 900007, Parent: "a"}); err != nil {
@@ -45,6 +47,7 @@ func TestReconcileAddsNoDeviceOfAForkWhoseRemovalIsInFlight(t *testing.T) {
 
 // An instance outside ws, which holds no id, keeps a device of the prefix.
 func TestAStrayOutsideWsStays(t *testing.T) {
+	t.Parallel()
 	lab := Instance{Name: "lab", Status: "Running", Devices: map[string]map[string]string{"fork-1": {"type": "disk", "path": "/srv"}}}
 	m, part := devicesHost(t, append(tree3()[:3], lab))
 	aShows(m, "a-1", "a-2")
@@ -59,6 +62,7 @@ func TestAStrayOutsideWsStays(t *testing.T) {
 // a's device of the gone a-9 does not go, so a-9's directory stays: a stopped a's start would fail
 // on its missing source.
 func TestReconcileKeepsTheDirectoryWhereADeviceStays(t *testing.T) {
+	t.Parallel()
 	all := tree3()[:3]
 	all[0].Devices["fork-11"] = shown("a-9")
 	m, part := devicesHost(t, all)

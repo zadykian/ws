@@ -54,6 +54,7 @@ func sharedFiles(t *testing.T) (fresh, zed, macZed map[string]any) {
 }
 
 func TestTheEditorsShareTheirChoices(t *testing.T) {
+	t.Parallel()
 	fresh, zed, macZed := sharedFiles(t)
 	if a, b := at(fresh, "theme"), at(macZed, "theme", "dark"); a != b {
 		t.Errorf("theme %v, Zed's %v", a, b)
@@ -100,6 +101,7 @@ func TestTheEditorsShareTheirChoices(t *testing.T) {
 }
 
 func TestEachServerIsNamedInBothFiles(t *testing.T) {
+	t.Parallel()
 	fresh, zed, _ := sharedFiles(t)
 	for name, path := range devtools.ServerPaths("/root") {
 		for editor, file := range map[string]map[string]any{"Zed": zed, "Fresh": fresh} {

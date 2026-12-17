@@ -9,6 +9,7 @@ import (
 )
 
 func TestRunBumpsEachKindAndWritesTheBody(t *testing.T) {
+	t.Parallel()
 	// Each gate's and each unit's release is its pin's but a's, so that the others stay. mise's
 	// tool s moves, and with it the gate f that follows it.
 	releases := gateReleases(t, map[string]string{"a": "v2.0.0", "b": "b-v1.0.0", "c": "v1.0.0", "d": "v1.0.0"})
@@ -53,6 +54,7 @@ func TestRunBumpsEachKindAndWritesTheBody(t *testing.T) {
 }
 
 func TestBodyOfNoMoveSaysSo(t *testing.T) {
+	t.Parallel()
 	body := (&report{}).body()
 	if !strings.Contains(body, "found each pin it reads at its newest release.\n\n## Changes\n\n- Out of scope") ||
 		strings.Contains(body, "```") || strings.Count(body, "\n#") != 2 {
@@ -61,6 +63,7 @@ func TestBodyOfNoMoveSaysSo(t *testing.T) {
 }
 
 func TestBodyNamesTheStepOfAMoveOnce(t *testing.T) {
+	t.Parallel()
 	r := &report{moves: []move{{"guest:github:sinelaw/fresh", "1.0.0", "2.0.0"},
 		{"host:github:sinelaw/fresh", "1.0.0", "2.0.0"}, {"macos:github:sinelaw/fresh", "1.0.0", "2.0.0"}}}
 	if body := r.body(); strings.Count(body, "`internal/fresh/actions.txt`") != 1 {
@@ -71,7 +74,7 @@ func TestBodyNamesTheStepOfAMoveOnce(t *testing.T) {
 	}
 }
 
-func TestBodyNamesEachHold(t *testing.T) {
+func TestBodyNamesEachHold(t *testing.T) { //nolint:paralleltest // it sets holds, which other tests read
 	holdGate(t, "a")
 	if body := (&report{}).body(); !strings.Contains(body, "\n- Holds, by `.tools/pins/holds.go`: `a`, as a test's hold.\n") {
 		t.Errorf("the body lacks the hold:\n%s", body)

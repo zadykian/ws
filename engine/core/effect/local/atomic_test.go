@@ -13,6 +13,7 @@ import (
 )
 
 func TestWriteAtomic(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "f")
 	if err := os.WriteFile(path, []byte("old"), 0o600); err != nil {
 		t.Fatal(err)
@@ -34,6 +35,7 @@ func TestWriteAtomic(t *testing.T) {
 }
 
 func TestWriteNewMakesTheFileAndLeavesNothingBeside(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "f")
 	a := effect.Attrs{UID: os.Getuid(), GID: os.Getgid(), Mode: 0o600}
 	if err := (local.OSMachine{}).WriteNew(path, []byte("new"), a); err != nil {
@@ -50,6 +52,7 @@ func TestWriteNewMakesTheFileAndLeavesNothingBeside(t *testing.T) {
 }
 
 func TestWriteNewReplacesNothing(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	file, link := filepath.Join(dir, "f"), filepath.Join(dir, "l")
 	if err := os.WriteFile(file, []byte("old"), 0o600); err != nil {
@@ -73,6 +76,7 @@ func TestWriteNewReplacesNothing(t *testing.T) {
 }
 
 func TestWriteNewRefusesAnotherOwner(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "f")
 	err := (local.OSMachine{}).WriteNew(path, []byte("x"), effect.Attrs{UID: os.Geteuid() + 1, GID: 0, Mode: 0o600})
 	if err == nil {
@@ -104,6 +108,7 @@ func TestWriteAtomicOfNoOwnerKeepsWsOwnOffSudo(t *testing.T) {
 }
 
 func TestSymlinkReplaces(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "l")
 	if err := os.WriteFile(path, []byte("file"), 0o600); err != nil {

@@ -56,6 +56,7 @@ func (s *runService) answer(conn net.Conn, req wire.Request) {
 // fork run makes or takes the fork by its label for the directory, then runs CMD there, its flags
 // its own, with TERM alone of the env.
 func TestForkRunCreatesThenExecs(t *testing.T) {
+	t.Parallel()
 	s := &runService{}
 	sock := s.listen(t)
 	e := clitest.WithEnv(clitest.Env(), map[string]string{"TERM": "xterm-256color", "HOME": "/root"})
@@ -71,6 +72,7 @@ func TestForkRunCreatesThenExecs(t *testing.T) {
 
 // With no CMD the service runs a login shell, in the directory that ws runs in.
 func TestForkRunDefaultsToALoginShell(t *testing.T) {
+	t.Parallel()
 	s := &runService{existing: true}
 	sock := s.listen(t)
 	e := clitest.Env()
@@ -83,6 +85,7 @@ func TestForkRunDefaultsToALoginShell(t *testing.T) {
 // The exit code is CMD's, with nothing of ws's own on stderr. CMD is what follows the --, as a
 // ProxyCommand writes it.
 func TestForkExitCodeIsCMDs(t *testing.T) {
+	t.Parallel()
 	s := &runService{exit: 7}
 	sock := s.listen(t)
 	e := clitest.Env()
@@ -95,6 +98,7 @@ func TestForkExitCodeIsCMDs(t *testing.T) {
 // A terminal on stdin alone gets three streams apart, as a pseudo-terminal would send stderr and
 // CRLF line ends to a redirected stdout.
 func TestForkExecToARedirectTakesNoTerminal(t *testing.T) {
+	t.Parallel()
 	s := &runService{}
 	sock := s.listen(t)
 	e := clitest.Env()
@@ -107,6 +111,7 @@ func TestForkExecToARedirectTakesNoTerminal(t *testing.T) {
 
 // The guest's command fork runs ws's fork run, with its arguments whole.
 func TestForkCommandRunsForkRun(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile("../roles/fork/files/fork")
 	if err != nil {
 		t.Fatal(err)
@@ -125,6 +130,7 @@ func TestForkCommandRunsForkRun(t *testing.T) {
 // A command too long for the service's first frame fails as a usage error that names the bound,
 // before a fork is made, so --rm leaves none behind.
 func TestForkRunRefusesAnOverlongCommandBeforeCreate(t *testing.T) {
+	t.Parallel()
 	s := &runService{}
 	sock := s.listen(t)
 	e := clitest.Env()

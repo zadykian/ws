@@ -9,6 +9,7 @@ import (
 
 // The VPN's profile is the fleet's, not the server's, so a removal leaves it, and reads no profile.
 func TestRemoveLeavesTheVPNProfile(t *testing.T) {
+	t.Parallel()
 	p, m := removeFixture()
 	m.Results["profiles list"] = effecttest.Result{Out: []byte(vpnShown)}
 	m.Results[bootstrapLine] = effecttest.Result{}

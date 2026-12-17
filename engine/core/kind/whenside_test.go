@@ -24,6 +24,7 @@ source = "a"
 `
 
 func TestSideKeepsTheUnitsOfItsSide(t *testing.T) {
+	t.Parallel()
 	for side, want := range map[string][]string{
 		"host":  {"file/both", "file/host-only"},
 		"guest": {"file/both", "file/other"},
@@ -53,6 +54,7 @@ when = { side = "host", set = "yes" }
 `
 
 func TestSideTurnsAUnitOffAsItPlans(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	e.Side = "host"
 	units := loadOne(t, e, sideGatedSpec, map[string]string{"a": "x"})
@@ -72,6 +74,7 @@ func TestSideTurnsAUnitOffAsItPlans(t *testing.T) {
 }
 
 func TestSideRefusesAWantOfAnotherForm(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for _, want := range []string{"Host", "a b", "host/guest"} {
 		_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": gatedFile(`{ side = "` + want + `" }`), "r/a": "x"}))

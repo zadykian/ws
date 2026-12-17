@@ -60,6 +60,7 @@ func listed(t *testing.T, tree map[string]string) effecttest.Result {
 }
 
 func TestTheHostsTreeIsWhatGitListsWithTheDirectoriesAboveIt(t *testing.T) {
+	t.Parallel()
 	m := hostTree()
 	tree, err := Tree{M: m, Guest: "lab", Dir: "/opt/ws"}.host(t.Context())
 	if err != nil {
@@ -75,6 +76,7 @@ func TestTheHostsTreeIsWhatGitListsWithTheDirectoriesAboveIt(t *testing.T) {
 }
 
 func TestATreeThatTheGuestHoldsAlikeIsNotPushed(t *testing.T) {
+	t.Parallel()
 	m := hostTree()
 	m.Results[listKey()] = listed(t, hostManifest())
 	if changes, err := (Tree{M: m, Guest: "lab", Dir: "/opt/ws"}).Plan(t.Context()); err != nil || len(changes) != 0 {
@@ -99,6 +101,7 @@ func entries(t *testing.T, tarball string) map[string]*tar.Header {
 }
 
 func TestAChangedOrExtraPathPushesTheWholeTreeAsRoots(t *testing.T) {
+	t.Parallel()
 	m := hostTree()
 	have := hostManifest()
 	have["mise.toml"] = "f 644 00"
@@ -136,6 +139,7 @@ func TestAChangedOrExtraPathPushesTheWholeTreeAsRoots(t *testing.T) {
 }
 
 func TestAGuestThatHoldsNoTreeOrDoesNotRunIsPushed(t *testing.T) {
+	t.Parallel()
 	m := hostTree()
 	m.Results[listKey()] = effecttest.Result{Err: exit(Missing)}
 	if changes, err := (Tree{M: m, Guest: "lab", Dir: "/opt/ws"}).Plan(t.Context()); err != nil || len(changes) != 1 {
@@ -148,6 +152,7 @@ func TestAGuestThatHoldsNoTreeOrDoesNotRunIsPushed(t *testing.T) {
 }
 
 func TestAHostsTreeThatIsNoCheckoutFailsThePlan(t *testing.T) {
+	t.Parallel()
 	m := hostTree()
 	m.Results[lsFiles] = effecttest.Result{Err: errors.New("fatal: not a git repository")}
 	_, err := Tree{M: m, Guest: "lab", Dir: "/opt/ws"}.Plan(t.Context())
@@ -159,6 +164,7 @@ func TestAHostsTreeThatIsNoCheckoutFailsThePlan(t *testing.T) {
 // TestTheGuestListsATreeAsTheHostDoes runs listProgram on a tree of the test's own, as a guest's
 // python3 does, and compares its manifest with the host's of the same files.
 func TestTheGuestListsATreeAsTheHostDoes(t *testing.T) {
+	t.Parallel()
 	python, err := exec.LookPath("python3")
 	if err != nil {
 		t.Skip("no python3 to run the guest's program")
@@ -211,6 +217,7 @@ func TestTheGuestListsATreeAsTheHostDoes(t *testing.T) {
 // The tree goes, and the setup runs in place, where the host's ws names no release. A release's
 // ws checks its own tag out in the guest.
 func TestAGuestTakesTheHostsTreeWhereItsWsNamesNoRelease(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	for version, inPlace := range map[string]bool{release: false, "v1.0.0-rc.2": false, "devel": true, "v1.0.1-0.20261129-abcdef": true} {
 		steps := SetUp(m, values.Guest{Name: "lab"}, version, false, &effecttest.Out{})

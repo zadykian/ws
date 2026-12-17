@@ -67,6 +67,7 @@ func runUpdateOf(p cli.Env, s cli.Setups, root bool, args ...string) (status int
 }
 
 func TestUpdateRunsTheSetupOfTheWsItWrote(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		version string
 		args    []string
@@ -96,6 +97,7 @@ func TestUpdateRunsTheSetupOfTheWsItWrote(t *testing.T) {
 }
 
 func TestUpdateOfTheMacRunsItsSetup(t *testing.T) {
+	t.Parallel()
 	p, m := updateEnv("v0.9.0", serveRelease(t, "v0.10.0", "new ws"), 501)
 	m.Results[copied+" version"] = effecttest.Result{Out: []byte("v0.10.0\n")}
 	if status, _, stderr := runUpdate(p, "macos", false); status != 0 {
@@ -107,6 +109,7 @@ func TestUpdateOfTheMacRunsItsSetup(t *testing.T) {
 }
 
 func TestUpdateOfTheReleaseAloneRunsSetup(t *testing.T) {
+	t.Parallel()
 	// The release holds no file: a download would fail.
 	p, m := updateEnv("v0.10.0-rc.1", serveRelease(t, "v0.10.0-rc.1", ""), 0)
 	status, stdout, stderr := runUpdate(p, "ubuntu", true, "--version", "0.10.0-rc.1")
@@ -121,6 +124,7 @@ func TestUpdateOfTheReleaseAloneRunsSetup(t *testing.T) {
 // TestUpdateBringsTheInstalledWs checks that the release of the file the units run counts, not
 // that of a ws run from elsewhere. The update brings that file to the release, or refuses.
 func TestUpdateBringsTheInstalledWs(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		running, installed, latest string
 		status                     int
@@ -161,6 +165,7 @@ func indexOf(calls []string, call string) int {
 }
 
 func TestUpdateRefusesBeforeItRunsSetup(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		version, latest string
 		args            []string
@@ -187,6 +192,7 @@ func TestUpdateRefusesBeforeItRunsSetup(t *testing.T) {
 }
 
 func TestUpdateOfTheMacRefusesRoot(t *testing.T) {
+	t.Parallel()
 	p, m := updateEnv("v0.9.0", serveRelease(t, "v0.10.0", "new ws"), 0)
 	if status, _, stderr := runUpdate(p, "macos", false); status != 1 || !strings.Contains(stderr, "not root") || len(m.Calls) != 0 {
 		t.Errorf("status = %d, stderr = %q, calls %v; want the refusal and no call", status, stderr, m.Calls)
@@ -194,6 +200,7 @@ func TestUpdateOfTheMacRefusesRoot(t *testing.T) {
 }
 
 func TestUpdateOfAWrongSumRunsNoSetup(t *testing.T) {
+	t.Parallel()
 	p, m := updateEnv("v0.9.0", serveRelease(t, "v0.10.0", "another ws", "new ws"), 0)
 	status, _, stderr := runUpdate(p, "ubuntu", true, "--version", "0.10.0")
 	if status != 1 || !strings.Contains(stderr, "does not match") {
@@ -216,6 +223,7 @@ func sideOf(envs map[string][]string, names ...string) cli.Setups {
 }
 
 func TestUpdateWithNoSideRunsNoSetupAndNamesTheOnesToRun(t *testing.T) {
+	t.Parallel()
 	p, m := updateEnv("v0.9.0", serveRelease(t, "v0.10.0", "new ws"), 0)
 	m.Results[copied+" version"] = effecttest.Result{Out: []byte("v0.10.0\n")}
 	s := sideOf(map[string][]string{"a": {"a", "setup"}}, "ws a setup", "ws b setup")
@@ -230,6 +238,7 @@ func TestUpdateWithNoSideRunsNoSetupAndNamesTheOnesToRun(t *testing.T) {
 }
 
 func TestUpdateRunsTheSetupOfTheSideThatTheMachineHolds(t *testing.T) {
+	t.Parallel()
 	p, m := updateEnv("v0.9.0", serveRelease(t, "v0.10.0", "new ws"), 0)
 	m.Results[copied+" version"] = effecttest.Result{Out: []byte("v0.10.0\n")}
 	m.Files["/etc/mise/miserc.toml"] = []byte("a")
@@ -243,6 +252,7 @@ func TestUpdateRunsTheSetupOfTheSideThatTheMachineHolds(t *testing.T) {
 }
 
 func TestUpdateHelpSaysNoSetupOnlyWhereASideMayBeMissing(t *testing.T) {
+	t.Parallel()
 	p, _ := updateEnv("v0.9.0", serveRelease(t, "v0.10.0", "new ws"), 0)
 	const none = "and none where it has no side yet"
 	if _, stdout, _ := runUpdateOf(p, cli.FixedSetup("a", "setup"), true, "--help"); strings.Contains(stdout, none) {

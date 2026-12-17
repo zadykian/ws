@@ -107,6 +107,7 @@ func cloned(calls []string) bool { return callAt(calls, " git clone ") >= 0 }
 // add needs no admin rights of gh's, and runs nothing on the host: its timer or enroll runs the
 // setup.
 func TestSecretsAddLandsTheProfileAndRunsNothing(t *testing.T) {
+	t.Parallel()
 	p, mac := addFixture(nil)
 	status, stdout, stderr := addWs(p, "yes\n", "lab")
 	if status != 0 {
@@ -145,6 +146,7 @@ func scannable(m *secretstest.Mac, target string) {
 }
 
 func TestSecretsAddScansAndRecordsTheKeyOnYes(t *testing.T) {
+	t.Parallel()
 	p, mac := addFixture(nil)
 	scannable(mac, "host.lab")
 	status, _, stderr := addWs(p, "yes\nyes\n", "lab")
@@ -160,6 +162,7 @@ func TestSecretsAddScansAndRecordsTheKeyOnYes(t *testing.T) {
 }
 
 func TestSecretsAddGoesDirectWithAnAddress(t *testing.T) {
+	t.Parallel()
 	p, mac := addFixture(nil)
 	target := "-o HostName=192.0.2.7 -o Port=22022 host.lab"
 	scannable(mac, target)
@@ -178,6 +181,7 @@ func TestSecretsAddGoesDirectWithAnAddress(t *testing.T) {
 }
 
 func TestSecretsAddStopsWhereTheFingerprintDiffers(t *testing.T) {
+	t.Parallel()
 	for _, stdin := range []string{"no\n", ""} {
 		p, mac := addFixture(nil)
 		scannable(mac, "host.lab")
@@ -192,6 +196,7 @@ func TestSecretsAddStopsWhereTheFingerprintDiffers(t *testing.T) {
 }
 
 func TestSecretsAddOpensNoPullRequestWhereNothingChanged(t *testing.T) {
+	t.Parallel()
 	p, mac := addFixture(heldBy(labRecipient))
 	status, stdout, stderr := addWs(p, "", "lab")
 	if status != 0 || !strings.Contains(stdout, "the secrets already hold the secrets key of ws-a") ||
@@ -204,6 +209,7 @@ func TestSecretsAddOpensNoPullRequestWhereNothingChanged(t *testing.T) {
 }
 
 func TestSecretsAddRefuses(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name, want string
 		args       []string
@@ -254,6 +260,7 @@ func TestSecretsAddRefuses(t *testing.T) {
 
 // fnox prints a plain value, as where it passes and where it fails, and ws passes none of it on.
 func TestSecretsAddKeepsTheValuesOutOfItsOutput(t *testing.T) {
+	t.Parallel()
 	for _, fail := range []error{nil, errors.New("exit status 1")} {
 		p, mac := addFixture(heldBy(olderRecipient))
 		mac.FnoxErr = fail

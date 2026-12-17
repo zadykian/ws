@@ -13,6 +13,7 @@ func testCurve() *Curve {
 }
 
 func TestSpeedAt(t *testing.T) {
+	t.Parallel()
 	c := testCurve()
 	for temperature, want := range map[float64]float64{10: 20, 30: 20, 40: 25, 50: 30, 65: 45, 80: 60, 95: 60} {
 		if got := c.SpeedAt(temperature); got != want {
@@ -22,6 +23,7 @@ func TestSpeedAt(t *testing.T) {
 }
 
 func TestUpdateHoldsWithinTheHysteresisAndTheResponseTime(t *testing.T) {
+	t.Parallel()
 	c, start := testCurve(), time.Unix(0, 0)
 	at := func(s int) time.Time { return start.Add(time.Duration(s) * time.Second) }
 	steps := []struct {
@@ -49,6 +51,7 @@ func TestUpdateHoldsWithinTheHysteresisAndTheResponseTime(t *testing.T) {
 }
 
 func TestUpdateFollowsAtOnceBeyondTheEndPoints(t *testing.T) {
+	t.Parallel()
 	c, now := testCurve(), time.Unix(0, 0)
 	c.Update(60, true, now)
 	c.Update(85, true, now)
@@ -58,6 +61,7 @@ func TestUpdateFollowsAtOnceBeyondTheEndPoints(t *testing.T) {
 }
 
 func TestUpdateForgetsTheSpeedWithoutATemperature(t *testing.T) {
+	t.Parallel()
 	c, now := testCurve(), time.Unix(0, 0)
 	c.Update(60, true, now)
 	c.Update(0, false, now)

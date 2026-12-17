@@ -35,6 +35,7 @@ func planGated(t *testing.T, m *effecttest.Machine, cond string) ([]string, []st
 }
 
 func TestWhenBoardVendor(t *testing.T) {
+	t.Parallel()
 	cond := `{ board_vendor = "` + acme + `" }`
 	for _, tc := range []struct {
 		name  string
@@ -58,6 +59,7 @@ func TestWhenBoardVendor(t *testing.T) {
 }
 
 func TestWhenGPUVendor(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name          string
 		class, vendor string
@@ -87,6 +89,7 @@ func TestWhenGPUVendor(t *testing.T) {
 }
 
 func TestWhenOffPlansNothing(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	withBoard(m, "QEMU")
 	got, said := planGated(t, m, `{ board_vendor = "`+acme+`" }`)
@@ -100,6 +103,7 @@ func TestWhenOffPlansNothing(t *testing.T) {
 }
 
 func TestWhenEmptyWantSaysSo(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	withBoard(m, acme)
 	withPCIDevice(m, "0x030000", "0x1234")
@@ -114,6 +118,7 @@ func TestWhenEmptyWantSaysSo(t *testing.T) {
 }
 
 func TestWhenOnPlansAsWithout(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	withBoard(m, acme)
 	withPCIDevice(m, "0x030000", "0x1234")
@@ -124,6 +129,7 @@ func TestWhenOnPlansAsWithout(t *testing.T) {
 }
 
 func TestWhenNegatedWant(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, vendor, cond string
 		said               []string
@@ -147,6 +153,7 @@ func TestWhenNegatedWant(t *testing.T) {
 }
 
 func TestWhenIsReadAtPlan(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	units := loadOne(t, Env{M: m, Out: &effecttest.Out{}}, gatedFile(`{ board_vendor = "`+acme+`" }`), map[string]string{"a": "x"})
 	if got := headlines(t, units[0].Step); got != nil {
@@ -159,6 +166,7 @@ func TestWhenIsReadAtPlan(t *testing.T) {
 }
 
 func TestWhenRefusesAnUnknownFact(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for cond, want := range map[string]string{
 		`{ gpu = "x" }`:        `when: no fact "gpu"; the facts are board_vendor, container, exists, gpu_vendor`,
@@ -172,6 +180,7 @@ func TestWhenRefusesAnUnknownFact(t *testing.T) {
 }
 
 func TestWhenRefusesAWantOfAnotherForm(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for _, tc := range []struct {
 		want string
@@ -188,6 +197,7 @@ func TestWhenRefusesAWantOfAnotherForm(t *testing.T) {
 }
 
 func TestWhenOnEveryKind(t *testing.T) {
+	t.Parallel()
 	const off = "when = { board_vendor = \"" + acme + "\" }\n"
 	sum := strings.Repeat("0", 64)
 	samples := map[string]string{

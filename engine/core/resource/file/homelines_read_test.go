@@ -21,6 +21,7 @@ func (rootReads) ReadRootFile(string) ([]byte, error) { return []byte("root:x\n"
 func (rootReads) RootAttrs(string) (effect.Attrs, error) { return effect.Attrs{Mode: 0o777}, nil }
 
 func TestHomeLinesPlansACreateWithNoSecondRead(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	l := homeLinesIn(m, true)
 	l.M = rootReads{m}
@@ -38,6 +39,7 @@ func TestHomeLinesPlansACreateWithNoSecondRead(t *testing.T) {
 }
 
 func TestHomeLinesKeepTakesTheAttributesOfItsRead(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/home/ws/f"], m.Modes["/home/ws/f"] = []byte("a\n"), 0o640
 	m.Owners["/home/ws/f"] = [2]int{1002, 1003}
@@ -56,6 +58,7 @@ func TestHomeLinesKeepTakesTheAttributesOfItsRead(t *testing.T) {
 }
 
 func TestHomeLinesKeepFailsWhereTheFileWentAfterThePlan(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/home/ws/f"] = []byte("a\n")
 	cs, err := homeLinesIn(m, true).Plan(context.Background())

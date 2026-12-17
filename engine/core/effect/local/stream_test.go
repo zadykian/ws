@@ -27,6 +27,7 @@ func stream(ctx context.Context, spec effect.StreamSpec, script string) (int, st
 }
 
 func TestStreamKeepsStdoutAndStderrApart(t *testing.T) {
+	t.Parallel()
 	exit, out, errs, err := stream(t.Context(), effect.StreamSpec{}, "echo o; echo e >&2; echo o2")
 	if err != nil || exit != 0 || out != "o\no2\n" || errs != "e\n" {
 		t.Errorf("exit %d, out %q, err %q, %v", exit, out, errs, err)
@@ -35,6 +36,7 @@ func TestStreamKeepsStdoutAndStderrApart(t *testing.T) {
 
 // Every byte value passes through as it came, both ways.
 func TestStreamPassesEveryByte(t *testing.T) {
+	t.Parallel()
 	var all []byte
 	for i := range 4 {
 		for b := range 256 {
@@ -48,6 +50,7 @@ func TestStreamPassesEveryByte(t *testing.T) {
 }
 
 func TestStreamReturnsTheExitCode(t *testing.T) {
+	t.Parallel()
 	for script, want := range map[string]int{"exit 7": 7, "true": 0, "kill -TERM $$": 143} {
 		if exit, _, _, err := stream(t.Context(), effect.StreamSpec{}, script); err != nil || exit != want {
 			t.Errorf("%s = %d, %v, want %d", script, exit, err, want)
@@ -70,6 +73,7 @@ func TestStreamSetsTERMFromEnvAlone(t *testing.T) {
 
 // A command that never reads its input still ends, and its end waits on no read of Stdin.
 func TestStreamEndsWhileStdinIsOpen(t *testing.T) {
+	t.Parallel()
 	stdin, open := io.Pipe()
 	defer func() { _ = open.Close() }()
 	done := make(chan error, 1)
@@ -90,6 +94,7 @@ func TestStreamEndsWhileStdinIsOpen(t *testing.T) {
 // A file for stdin reaches the command as itself, with no copy that reads it first. Else ws, in
 // the background of a shell, would stop on the terminal's SIGTTIN while the command reads nothing.
 func TestStreamGivesAFileStdinAsItIs(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "stdin")
 	if err := os.WriteFile(path, []byte("in"), 0o600); err != nil {
 		t.Fatal(err)
@@ -106,6 +111,7 @@ func TestStreamGivesAFileStdinAsItIs(t *testing.T) {
 }
 
 func TestStreamStopsOnCancel(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithCancel(t.Context())
 	time.AfterFunc(100*time.Millisecond, cancel)
 	start := time.Now()
@@ -116,6 +122,7 @@ func TestStreamStopsOnCancel(t *testing.T) {
 }
 
 func TestStreamThatDoesNotStartFails(t *testing.T) {
+	t.Parallel()
 	exit, err := local.OSMachine{}.Stream(t.Context(), effect.StreamSpec{}, "/no/such/command")
 	if err == nil || !strings.Contains(err.Error(), "/no/such/command") || exit != -1 {
 		t.Errorf("exit %d, %v, want the command's failure", exit, err)

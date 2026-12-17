@@ -148,7 +148,6 @@ jobs:
               '{message: $m, tree: $t, parents: [$p]}' |
               gh api "repos/$GH_REPO/git/commits" --input - --jq .sha)
           echo "sha=$commit" >>"$GITHUB_OUTPUT"
-      # The pull request opens ready, so the long jobs run on it.
       - name: The pull request
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}

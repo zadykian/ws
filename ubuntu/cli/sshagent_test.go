@@ -59,6 +59,7 @@ func sealedKey(t *testing.T, m *effecttest.Machine) ssh.PublicKey {
 }
 
 func TestSSHAgentServesTheCredentialOnThePassedSocket(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	pub := sealedKey(t, m)
 	l, err := net.Listen("unix", filepath.Join(t.TempDir(), "agent.sock"))
@@ -91,6 +92,7 @@ func TestSSHAgentServesTheCredentialOnThePassedSocket(t *testing.T) {
 }
 
 func TestSSHAgentServeRefusesWhatSystemdDidNotGive(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	sealedKey(t, m)
 	none := func() ([]net.Listener, error) { return nil, nil }
@@ -110,6 +112,7 @@ func TestSSHAgentServeRefusesWhatSystemdDidNotGive(t *testing.T) {
 }
 
 func TestSSHAgentKeysChecksThenMakesTheValuesGuestsKeys(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Files["/etc/group"] = []byte("tss:x:107:\n")

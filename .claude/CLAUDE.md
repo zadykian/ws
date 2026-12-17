@@ -7,19 +7,21 @@ mise's config and ws's units, which `mise bootstrap` applies.
 ## Commands
 
 ```sh
-make lint                         # every gate, as CI's lint job runs it; -k goes past a failure
+make lint                         # every linter, as CI's lint job runs it; -k goes past a failure
 make vale FILES=README.md         # one gate alone; the gates that check files take FILES
 make shell                        # ShellCheck and shfmt -d -i 4 on every shell script
-make gotest                       # the Go gates run at the root, the module; so do govet and gofmt
+make govet                        # the Go gates run at the root, the module; so does gofmt
+make test                         # every test, as CI's test job runs it
 ```
 
 - [The gates](../.tools/README.md) says what each gate runs. `make lint` needs Python 3.12 to 3.14
   and unzip, on Linux or on macOS on arm64. It installs yamllint into `.cache`, and `.tools/run`
   downloads the rest there.
-- Go's `./...` leaves out a dot directory, so the Go gates name the packages of `.tools/` too. Name
+- An agent runs `make test` before a push, as no hook runs a test.
+- Go's `./...` leaves out a dot directory, so the Makefile names the packages of `.tools/` too. Name
   them in any `go test` or `go vet` of your own.
-- The other tests are CI's jobs ([Checks](../.github/workflows/README.md)). `host` and `client`
-  set up the runner they run on.
+- The other tests are CI's post-merge jobs ([Checks](../.github/workflows/README.md)). `host` and
+  `client` set up the runner they run on.
 
 The hooks check a commit for the local list's words. This checks any other text, such as a pull
 request's body, as they do, and prints 0 where it holds none:
@@ -41,14 +43,19 @@ LC_ALL=C tr _ ' ' <FILE | grep -ciwF -f <(sed -e 'y/_/ /' -e 's/^[[:space:]]*//'
 
 ## How changes land
 
-- Pull requests are stacked, each on the one below it. CI runs `lint` on each, whatever its
-  base, and the longest jobs on a stack's top one alone
+- Pull requests are stacked, each on the one below it. CI runs `lint` and `test` on each,
+  whatever its base.
+- `host`, `client` and `install` are post-merge jobs, in `e2e.yml`: they run on `main`'s push, each
+  night, on a release's tag and by hand, and on no pull request
   ([Checks](../.github/workflows/README.md#checks)).
-- They land on `main` by GitHub's merge commits, as
+- A run of `e2e.yml` by hand is the maintainer's call, and no agent starts one.
+- Merges go on while `main`'s run of `e2e.yml` is red.
+- Pull requests land on `main` by GitHub's merge commits, as
   [`/flow:land`](https://github.com/zadykian/toolkit/blob/main/skills/land/SKILL.md) does. A pull
   request's signed commits land as they are, under a merge commit that GitHub signs.
-- The ruleset on `main` allows the merge method alone. It requires signed commits, the `lint`
-  check, and branches up to date, so that a merge's tree is the tree CI checked.
+- The ruleset on `main` allows the merge method alone. It requires signed commits, the checks
+  `lint`, `test`, `rules` and `words`, and branches up to date, so that a merge's tree is the tree
+  `lint` and `test` checked.
 - A pull request that changes `.github/workflows` lands like any other.
 - `.claude/settings.json` denies the usual forms of a push to `main`, but not `gh pr merge`, which
   `/flow:land` runs. A rule matches the command as written, so the ruleset on `main` stays the
@@ -60,8 +67,9 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
 
 - `mise bootstrap`, each `setup` and `install.sh` set up the machine that runs them. CI runs them
   on its runners ([The host job](../.github/workflows/README.md#the-host-job)).
-- A second run changes nothing. CI's `host` job fails where `ws ubuntu host setup --plan` does not
-  exit 0 after a run ([host-checks.sh](../.github/host-checks.sh)). `client` fails on the same of
+- A second run changes nothing. After the merge, CI's `host` job fails where
+  `ws ubuntu host setup --plan` does not exit 0 after a run
+  ([host-checks.sh](../.github/host-checks.sh)). `client` fails on the same of
   `ws macos setup --plan`, and on a sudo in its second run
   ([28-bootstrap.sh](../.github/client/28-bootstrap.sh)).
 - A download is checked before use against what ws pins. That is its SHA-256, or else a key's
@@ -87,7 +95,7 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
   [The fetch](../ubuntu/roles/secrets/README.md#the-fetch)).
 - Generated files are never edited by hand:
   - SigNoz's compose files, which foundryctl forges from `casting.yaml`. Change the casting and
-    forge again: CI's `signoz` job fails where they differ
+    forge again. This holds by convention, as no check compares them
     ([The compose files](../ubuntu/roles/signoz/README.md#the-compose-files));
   - Vale's styles in `.tools/lint/vale/styles/`, errata-ai's word lists;
   - `.github/pull_request_template.md` and `.github/ISSUE_TEMPLATE/`, which the toolkit's

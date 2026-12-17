@@ -17,6 +17,7 @@ func query(m *effecttest.Machine, names ...string) ([]byte, error) {
 }
 
 func TestMachineAnswersDpkgQueryInNameOrder(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Packages = effecttest.Packages{"rex": {"1.0.1", "ii"}, "curl": {"8.1", "rc"}}
 	out, err := query(m, "rex", "curl")
@@ -29,6 +30,7 @@ func TestMachineAnswersDpkgQueryInNameOrder(t *testing.T) {
 }
 
 func TestMachineDpkgQueryPrintsTheRestAndExitsOne(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Packages = effecttest.Packages{"rex": {"1.0.1", "ii"}}
 	out, err := query(m, "rex", "absent")
@@ -42,6 +44,7 @@ func TestMachineDpkgQueryPrintsTheRestAndExitsOne(t *testing.T) {
 }
 
 func TestMachineDpkgQueryNeedsATableAndAResultWins(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	if _, err := query(m, "rex"); err == nil {
 		t.Error("a nil table answered")
@@ -54,6 +57,7 @@ func TestMachineDpkgQueryNeedsATableAndAResultWins(t *testing.T) {
 }
 
 func TestMachineDpkgQueryMatchesGlobsOncePerPackage(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Packages = effecttest.Packages{"linux-image-6.8": {"6.8", "ii"}, "linux-image-6.9": {"6.9", "rc"}, "rex": {"1.0.1", "ii"}}
 	out, err := query(m, "linux-image-*", "linux-image-6.8", "rex")
@@ -69,6 +73,7 @@ func TestMachineDpkgQueryMatchesGlobsOncePerPackage(t *testing.T) {
 }
 
 func TestMachineDpkgQueryRefusesAnUnknownField(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Packages = effecttest.Packages{}
 	if _, err := m.Run(context.Background(), "dpkg-query", "-W", "-f", "${Depends}", "rex"); err == nil {

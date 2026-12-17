@@ -9,6 +9,7 @@ import (
 )
 
 func TestPresentIsTheHypervisorBit(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		result effecttest.Result
 		want   bool

@@ -6,6 +6,7 @@ import (
 )
 
 func TestGoMirrorErrors(t *testing.T) {
+	t.Parallel()
 	src := "package p\n\n" +
 		"var a = errors.New(\"é is \\\"x\\\" here\")\n" +
 		"var b = fmt.Errorf(\"  %s lacks it: \"+\n\t\"run ws\", n)\n" +
@@ -31,6 +32,7 @@ func TestGoMirrorErrors(t *testing.T) {
 }
 
 func TestSentences(t *testing.T) {
+	t.Parallel()
 	for text, want := range map[string]int{
 		"x is missing":                       1,
 		"x is missing: run ws setup":         1,
@@ -57,6 +59,7 @@ func TestSentences(t *testing.T) {
 }
 
 func TestErrorFinding(t *testing.T) {
+	t.Parallel()
 	src := "package p\n\nvar a = errors.New(\"one. two\")\nvar b = errors.New(\"one\")\n"
 	m, err := goMirror([]byte(src), true)
 	if err != nil {

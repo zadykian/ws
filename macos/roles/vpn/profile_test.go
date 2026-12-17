@@ -30,6 +30,7 @@ func build(t *testing.T, n Network, sswan string) (map[string]any, string, vpnte
 }
 
 func TestTheProfileIsASystemOneThatAReinstallReplaces(t *testing.T) {
+	t.Parallel()
 	top, _, _ := build(t, corp, vpntest.Sswan)
 	for key, want := range map[string]any{"PayloadType": "Configuration", "PayloadIdentifier": "ws.vpn",
 		"PayloadScope": "System", "PayloadRemovalDisallowed": false, "PayloadVersion": 1} {
@@ -44,6 +45,7 @@ func TestTheProfileIsASystemOneThatAReinstallReplaces(t *testing.T) {
 }
 
 func TestTheVPNTakesTheSswansAddressAndTheSecretsDNS(t *testing.T) {
+	t.Parallel()
 	top, _, _ := build(t, corp, vpntest.Sswan)
 	by := payloads(t, top)
 	vpn := by["com.apple.vpn.managed"]
@@ -80,6 +82,7 @@ func TestTheVPNTakesTheSswansAddressAndTheSecretsDNS(t *testing.T) {
 }
 
 func TestTheSswansIdentitiesWinOverTheDefaults(t *testing.T) {
+	t.Parallel()
 	sswan := `{"remote": {"addr": "vpn.example", "id": "@server"}, "local": {"id": "@client"}}`
 	top, _, _ := build(t, corp, sswan)
 	ikev2, _ := payloads(t, top)["com.apple.vpn.managed"]["IKEv2"].(map[string]any)
@@ -90,6 +93,7 @@ func TestTheSswansIdentitiesWinOverTheDefaults(t *testing.T) {
 
 // The .p12 inside opens by the one-time password alone, and the profile holds no password.
 func TestTheKeyGoesInANewP12UnderTheOneTimePassword(t *testing.T) {
+	t.Parallel()
 	top, password, in := build(t, corp, vpntest.Sswan)
 	by := payloads(t, top)
 	p12, _ := by["com.apple.security.pkcs12"]["PayloadContent"].([]byte)
@@ -121,6 +125,7 @@ func TestTheKeyGoesInANewP12UnderTheOneTimePassword(t *testing.T) {
 
 // Each refusal names the input, never its value.
 func TestBuildRefusesAndKeepsTheValuesOut(t *testing.T) {
+	t.Parallel()
 	in := vpntest.New(t)
 	other := vpntest.New(t)
 	for name, tt := range map[string]struct {
@@ -150,6 +155,7 @@ func TestBuildRefusesAndKeepsTheValuesOut(t *testing.T) {
 
 // The CA comes from the .sswan where the .p12 lacks it.
 func TestTheCAComesFromTheSswanToo(t *testing.T) {
+	t.Parallel()
 	in := vpntest.New(t)
 	data, _, err := Build(corp, Secrets{P12: stripped(t, in), Password: []byte(vpntest.Password), Sswan: []byte(remoteCert(in))})
 	if err != nil {
@@ -181,6 +187,7 @@ func remoteCert(in vpntest.Inputs) string {
 
 // plutil runs on macOS alone: CI's client job runs this test there.
 func TestTheProfilePassesPlutil(t *testing.T) {
+	t.Parallel()
 	if _, err := exec.LookPath("plutil"); err != nil {
 		t.Skip("plutil is macOS's")
 	}

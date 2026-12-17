@@ -13,6 +13,7 @@ import (
 const statusTableLine = appsBase + " status --missing"
 
 func TestSetupPlanAsksMisesStatusAfterAPlanWithNothingToDo(t *testing.T) {
+	t.Parallel()
 	report := `{"defaults": [{"state": "differs"}]}`
 	for name, tc := range map[string]struct {
 		result effecttest.Result
@@ -52,6 +53,7 @@ func TestSetupPlanAsksMisesStatusAfterAPlanWithNothingToDo(t *testing.T) {
 }
 
 func TestSetupPlanAsksNoStatusWhereThePlanHasAChange(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	standing(m, rel)

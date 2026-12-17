@@ -32,6 +32,7 @@ func readDisksLines(t *testing.T) disksLines {
 // smartd's config and its hook go in before the package, whose postinst starts smartd on them. No
 // service of mise's holds smartd, which skips itself on a virtual machine.
 func TestHostRunsSmartdOnWsFiles(t *testing.T) {
+	t.Parallel()
 	f := readDisksLines(t)
 	if f.Bootstrap.Packages["apt:smartmontools"] != "latest" {
 		t.Errorf("packages = %v, want smartmontools", f.Bootstrap.Packages)
@@ -53,6 +54,7 @@ func TestHostRunsSmartdOnWsFiles(t *testing.T) {
 
 // smartd warns of each problem once, by the role's hook alone: <nomailer> sends no mail.
 func TestSmartdWarnsByTheBot(t *testing.T) {
+	t.Parallel()
 	conf, err := os.ReadFile(rolesDir + "/disks/files/smartd.conf")
 	if err != nil {
 		t.Fatal(err)

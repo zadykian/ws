@@ -27,6 +27,7 @@ func settle(rs []resource.Resource) ([]string, error) {
 
 // A second run of Guests plans nothing.
 func TestGuestsStartsEachGuestsSocketAndStopsAGonesOne(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs[socketsWants] = 0o755
 	m.Links[socketsWants+"/ws-apt-cache@gone.socket"] = "/etc/systemd/system/ws-apt-cache@.socket"
@@ -58,6 +59,7 @@ func TestGuestsStartsEachGuestsSocketAndStopsAGonesOne(t *testing.T) {
 }
 
 func TestStopGuestStopsTheSocketThenTheProxy(t *testing.T) {
+	t.Parallel()
 	u := &effecttest.Units{}
 	if err := StopGuest(context.Background(), u, "old"); err != nil {
 		t.Fatal(err)

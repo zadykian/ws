@@ -31,6 +31,7 @@ func start(t *testing.T, m *effecttest.Machine, args ...string) Launch {
 
 // The fork's own conversation resumes before the person's arguments, with Rex's server off.
 func TestSessionResumesTheForksRecord(t *testing.T) {
+	t.Parallel()
 	l := start(t, inFork(), "-x")
 	if want := []string{"--resume", idOne, "-x"}; !slices.Equal(l.Args, want) {
 		t.Errorf("args %q, want %q", l.Args, want)
@@ -41,6 +42,7 @@ func TestSessionResumesTheForksRecord(t *testing.T) {
 }
 
 func TestSessionStartsAnewWithoutARecord(t *testing.T) {
+	t.Parallel()
 	m := inFork()
 	delete(m.Files, SessionsDir+"/"+pHash+".json")
 	if l := start(t, m, "-x"); !slices.Equal(l.Args, []string{"-x"}) || l.Note != "" || len(l.Env) != 1 {
@@ -50,6 +52,7 @@ func TestSessionStartsAnewWithoutARecord(t *testing.T) {
 
 // A fork of a fork starts with its parent's record, which names the parent: that is none.
 func TestSessionIgnoresAnotherForksRecord(t *testing.T) {
+	t.Parallel()
 	m := inFork()
 	m.Files[handles.ForkMark] = []byte("ci-3-1\n")
 	if l := start(t, m); len(l.Args) != 0 || l.Note != "" {
@@ -64,6 +67,7 @@ func TestSessionIgnoresAnotherForksRecord(t *testing.T) {
 
 // claude's resume of an id that no project holds reports an error, so ws checks the transcript first.
 func TestSessionStartsAnewWhereTheTranscriptIsGone(t *testing.T) {
+	t.Parallel()
 	m := inFork()
 	delete(m.Files, transcript)
 	l := start(t, m, "-x")
@@ -74,6 +78,7 @@ func TestSessionStartsAnewWhereTheTranscriptIsGone(t *testing.T) {
 
 // Another project of claude may hold the transcript, as a directory's name is cut past 200 characters.
 func TestSessionFindsTheTranscriptInAnyProject(t *testing.T) {
+	t.Parallel()
 	m := inFork()
 	delete(m.Files, transcript)
 	m.Dirs["/root/.claude/projects/-root-other"] = 0o700
@@ -85,6 +90,7 @@ func TestSessionFindsTheTranscriptInAnyProject(t *testing.T) {
 
 // The person's own choice of a conversation stands, in each form of its flag.
 func TestSessionLeavesTheResumeToTheCaller(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{{"--resume", "x"}, {"-r", "x"}, {"--continue"}, {"-c"}, {"--session-id", idTwo}, {"--resume=x"}, {"--session-id=" + idTwo}} {
 		if l := start(t, inFork(), args...); !slices.Equal(l.Args, args) || len(l.Env) != 1 {
 			t.Errorf("%q: launch %+v", args, l)
@@ -98,6 +104,7 @@ func TestSessionLeavesTheResumeToTheCaller(t *testing.T) {
 
 // A listed guest has no mark: claude runs plain, its env untouched, and nothing is read of a record.
 func TestSessionOnAListedGuestRunsPlainClaude(t *testing.T) {
+	t.Parallel()
 	m := inFork()
 	delete(m.Files, handles.ForkMark)
 	l := start(t, m, "-x")
@@ -113,6 +120,7 @@ func TestSessionOnAListedGuestRunsPlainClaude(t *testing.T) {
 
 // PATH's first claude runs, a regular file that can run, else the installer's.
 func TestSessionFindsClaude(t *testing.T) {
+	t.Parallel()
 	m := inFork()
 	m.Files["/opt/a/claude"] = nil
 	m.Files["/opt/b/claude"] = nil

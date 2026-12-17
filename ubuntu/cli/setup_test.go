@@ -87,6 +87,7 @@ func leftNothing(t *testing.T, m *effecttest.Machine, tried bool) {
 }
 
 func TestSetupRefusesAUser(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	p.Euid = 1000
@@ -98,6 +99,7 @@ func TestSetupRefusesAUser(t *testing.T) {
 }
 
 func TestSetupRefusesABadValueBeforeAnyWrite(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{nil, {"--plan"}} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			rel := setupRelease(miseBody)
@@ -115,6 +117,7 @@ func TestSetupRefusesABadValueBeforeAnyWrite(t *testing.T) {
 // A guest runs under a host, so setup refuses a machine outside a container, before any write,
 // and names the host's setup.
 func TestSetupRefusesAMachineOutsideAContainer(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{nil, {"--plan"}} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			rel := setupRelease(miseBody)
@@ -131,6 +134,7 @@ func TestSetupRefusesAMachineOutsideAContainer(t *testing.T) {
 
 // setup refuses WS_SELF_CONTAINED as any unknown key, before any write.
 func TestSetupRefusesTheSelfContainedKey(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	m.Files[guestVars] = []byte("---\nWS_SELF_CONTAINED: true\n")
@@ -142,6 +146,7 @@ func TestSetupRefusesTheSelfContainedKey(t *testing.T) {
 }
 
 func TestSetupRefusesASystemButUbuntu2604(t *testing.T) {
+	t.Parallel()
 	for name, text := range map[string]string{
 		"24.04":  "ID=ubuntu\nVERSION_ID=\"24.04\"\n",
 		"debian": "ID=debian\nVERSION_ID=\"13\"\n",
@@ -165,6 +170,7 @@ func TestSetupRefusesASystemButUbuntu2604(t *testing.T) {
 }
 
 func TestSetupRefusesAnArchitectureButAmd64AndArm64(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("i386\n")}
@@ -176,6 +182,7 @@ func TestSetupRefusesAnArchitectureButAmd64AndArm64(t *testing.T) {
 }
 
 func TestSetupRefusesAMiseOfAnotherSHA256(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease("the mise that the release pins")
 	p, m := setupProcess(rel)
 	status, stderr := runSetup(p, rel)
@@ -186,6 +193,7 @@ func TestSetupRefusesAMiseOfAnotherSHA256(t *testing.T) {
 }
 
 func TestSetupInstallsMiseAndWritesItsFiles(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	status, stderr := runSetup(p, rel)
@@ -204,6 +212,7 @@ func TestSetupInstallsMiseAndWritesItsFiles(t *testing.T) {
 }
 
 func TestSetupAgainWritesNothing(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	if status, stderr := runSetup(p, rel); status != 0 {
@@ -228,6 +237,7 @@ func TestSetupAgainWritesNothing(t *testing.T) {
 }
 
 func TestSetupInstallsMiseAgainWhereTheVersionDrifts(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	m.Files[setup.MisePath] = []byte("an older mise")

@@ -49,6 +49,7 @@ func planLogin(t *testing.T, m *effecttest.Machine, terminal bool) []string {
 }
 
 func TestLoginLogsInWhereGhHoldsNone(t *testing.T) {
+	t.Parallel()
 	for name, status := range map[string]string{
 		"no login":          `{"hosts":{}}`,
 		"a 401 from GitHub": `{"hosts":{"github.com":[{"state":"error","error":"HTTP 401: refused"}]}}`,
@@ -65,6 +66,7 @@ func TestLoginLogsInWhereGhHoldsNone(t *testing.T) {
 }
 
 func TestLoginAddsTheScopesItLacks(t *testing.T) {
+	t.Parallel()
 	m := loginMac(loggedIn("gist, read:org, repo, workflow"))
 	lines := planLogin(t, m, true)
 	if want := []string{"would give gh's login the scopes admin:public_key, admin:ssh_signing_key, in the browser"}; !slices.Equal(lines, want) {
@@ -76,6 +78,7 @@ func TestLoginAddsTheScopesItLacks(t *testing.T) {
 }
 
 func TestLoginWithEveryScopeChangesNothing(t *testing.T) {
+	t.Parallel()
 	m := loginMac(loggedIn("admin:public_key, admin:ssh_signing_key, gist, read:org, repo, workflow"))
 	if lines := planLogin(t, m, false); len(lines) > 0 {
 		t.Errorf("changes = %q; want none", lines)
@@ -84,6 +87,7 @@ func TestLoginWithEveryScopeChangesNothing(t *testing.T) {
 
 // With no terminal, gh would wait on nobody until its code expires: the run fails at once.
 func TestLoginWithNoTerminalFailsAndRunsNoGh(t *testing.T) {
+	t.Parallel()
 	for _, status := range [][]byte{[]byte(`{"hosts":{}}`), loggedIn("repo")} {
 		m := loginMac(status)
 		changes, err := git.Login{M: m}.Plan(t.Context())
@@ -100,6 +104,7 @@ func TestLoginWithNoTerminalFailsAndRunsNoGh(t *testing.T) {
 }
 
 func TestAFailedLoginNamesTheNextRun(t *testing.T) {
+	t.Parallel()
 	m := loginMac([]byte(`{"hosts":{}}`))
 	m.Results[loginLine] = effecttest.Result{Err: errors.New("exit status 1")}
 	changes, err := git.Login{M: m, Terminal: true}.Plan(t.Context())
@@ -112,6 +117,7 @@ func TestAFailedLoginNamesTheNextRun(t *testing.T) {
 }
 
 func TestLoginFailsWhereGitHubGivesNoAnswer(t *testing.T) {
+	t.Parallel()
 	m := loginMac([]byte(`{"hosts":{"github.com":[{"state":"timeout","error":"context deadline exceeded"}]}}`))
 	_, err := git.Login{M: m, Terminal: true}.Plan(t.Context())
 	if err == nil || !strings.Contains(err.Error(), "GitHub gave timeout") || !strings.Contains(err.Error(), "once GitHub answers") {

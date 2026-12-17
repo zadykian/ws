@@ -39,6 +39,7 @@ func serversCheck(t *testing.T, edit func(m *effecttest.Machine), args ...string
 }
 
 func TestServersCheckLogsInToEachHostAndMain(t *testing.T) {
+	t.Parallel()
 	status, stdout, stderr := serversCheck(t, nil)
 	want := "ws servers: checked\n"
 	if status != 0 || stdout != want || stderr != "" {
@@ -48,6 +49,7 @@ func TestServersCheckLogsInToEachHostAndMain(t *testing.T) {
 
 // ssh refuses main's key where no login has trusted it yet, and says so last on its stderr.
 func TestServersCheckNamesTheLoginThatFails(t *testing.T) {
+	t.Parallel()
 	status, stdout, _ := serversCheck(t, func(m *effecttest.Machine) {
 		m.Results[loginLine("ws")] = effecttest.Result{Err: &exec.ExitError{
 			Stderr: []byte("No ED25519 host key is known for main.host.ws and you have requested strict checking.\n" +
@@ -61,6 +63,7 @@ func TestServersCheckNamesTheLoginThatFails(t *testing.T) {
 
 // A login with no stderr names ssh's error.
 func TestServersCheckNamesAnErrorWithNoStderr(t *testing.T) {
+	t.Parallel()
 	status, stdout, _ := serversCheck(t, func(m *effecttest.Machine) {
 		m.Results[loginLine("host.lab")] = effecttest.Result{Err: effecttest.ExitError(255)}
 	})
@@ -71,6 +74,7 @@ func TestServersCheckNamesAnErrorWithNoStderr(t *testing.T) {
 
 // A refused file gives its server one failed line, which names the key, and the others still log in.
 func TestServersCheckFailsARefusedServer(t *testing.T) {
+	t.Parallel()
 	status, stdout, _ := serversCheck(t, func(m *effecttest.Machine) {
 		m.Files["/e/servers/lab/values.yml"] = []byte(values.Text("WS_TARGET", "moon"))
 	})
@@ -82,6 +86,7 @@ func TestServersCheckFailsARefusedServer(t *testing.T) {
 }
 
 func TestServersCheckRefusesAServerFlag(t *testing.T) {
+	t.Parallel()
 	status, stdout, stderr := serversCheck(t, nil, "--server", "ws")
 	if want := "ws macos servers check: servers check takes no --server\n"; status != 1 || stdout != "" || stderr != want {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want 1, %q", status, stdout, stderr, want)
@@ -89,6 +94,7 @@ func TestServersCheckRefusesAServerFlag(t *testing.T) {
 }
 
 func TestServersCheckWithNoneSaysHowToAddOne(t *testing.T) {
+	t.Parallel()
 	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": "/e/servers"})
 	status, _, stderr := runWs(p, "macos", "servers", "check")
 	if status != 1 || !strings.Contains(stderr, "no server in /e/servers: add one by ws macos servers add NAME") {
@@ -106,6 +112,7 @@ func (hangingMachine) Run(ctx context.Context, _ string, _ ...string) ([]byte, e
 
 // A login that gets no answer fails at its own deadline, well before its parent's.
 func TestServersCheckStopsALoginAtItsDeadline(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 	start := time.Now()
@@ -137,6 +144,7 @@ func (b barrierMachine) Run(ctx context.Context, _ string, _ ...string) ([]byte,
 
 // Every login starts at once, so a host that hangs delays the others by its own deadline at most.
 func TestServersCheckLogsInAtOnce(t *testing.T) {
+	t.Parallel()
 	m := barrierMachine{effecttest.NewMachine(), new(atomic.Int32), make(chan struct{})}
 	m.left.Store(4)
 	servers := []values.Server{{Name: "lab"}, {Name: "ws"}}

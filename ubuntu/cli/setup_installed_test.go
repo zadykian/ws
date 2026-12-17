@@ -15,6 +15,7 @@ const installedWs = "/usr/local/bin/ws"
 // ws the units run is missing or another version. The tree would be this ws's, and that ws would
 // read it. The refusal names the fix.
 func TestSetupRefusesWhereTheInstalledWsDiffers(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		version string
 		run     effecttest.Result

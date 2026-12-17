@@ -14,6 +14,7 @@ const (
 )
 
 func TestMirrors(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name    string
 		sources string

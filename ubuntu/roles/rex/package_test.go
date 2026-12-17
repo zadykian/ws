@@ -63,6 +63,7 @@ func readGuest(t *testing.T) guest {
 // rex comes from Superlogical's repository, whose key mise takes only where its primary
 // fingerprint is Superlogical's.
 func TestRexComesFromSuperlogicalsSourceByItsPinnedKey(t *testing.T) {
+	t.Parallel()
 	g := readGuest(t)
 	src, ok := g.Bootstrap.Apt.Sources["rex"]
 	if !ok {
@@ -85,6 +86,7 @@ func TestRexComesFromSuperlogicalsSourceByItsPinnedKey(t *testing.T) {
 // Ubuntu's archive holds another rex of a higher version. The pin is in place before mise's
 // packages, so that the first install takes Superlogical's or fails.
 func TestThePinHoldsRexToSuperlogicalBeforeTheInstall(t *testing.T) {
+	t.Parallel()
 	f, ok := readGuest(t).Bootstrap.Files[pinPath]
 	if !ok {
 		t.Fatalf("no file %s", pinPath)

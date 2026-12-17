@@ -61,6 +61,7 @@ func plan(t *testing.T, m *effecttest.Machine, v values.Signoz) ([]string, error
 }
 
 func TestAMissingImageIsMadeOfTheWantedSizeAndTakesItsBlocks(t *testing.T) {
+	t.Parallel()
 	m := host(50)
 	for _, line := range []string{
 		"mkdir -p -m 0700 " + signoz.VolumeDir, "mkdir -m 0755 " + signoz.VolumeImage + ".seed",
@@ -96,6 +97,7 @@ func TestAMissingImageIsMadeOfTheWantedSizeAndTakesItsBlocks(t *testing.T) {
 }
 
 func TestTheWantedSizeIsTheSmallerOfTheGiBAndTheDiskShare(t *testing.T) {
+	t.Parallel()
 	m := host(50)
 	if _, err := plan(t, m, volumeOf(512, 5)); err != nil {
 		t.Fatal(err)
@@ -109,6 +111,7 @@ func TestTheWantedSizeIsTheSmallerOfTheGiBAndTheDiskShare(t *testing.T) {
 // A share of 1025 MiB ends a MiB past a block group. mkfs leaves out a last group that small, so
 // the filesystem would stay short of the file, and each run would plan a resize.
 func TestTheWantedSizeIsWholeBlockGroups(t *testing.T) {
+	t.Parallel()
 	m := host(50)
 	m.Results["stat -f -c %S %b %a /var/lib/ws"] = effecttest.Result{Out: fmt.Appendf(nil, "4096 %d %d\n", 4100*256, 3000*256)}
 	withImage(m, 1, 1, 1, false)
@@ -118,6 +121,7 @@ func TestTheWantedSizeIsWholeBlockGroups(t *testing.T) {
 }
 
 func TestARootThatWouldKeepUnderATenthFreeRefusesTheImage(t *testing.T) {
+	t.Parallel()
 	m := host(20)
 	_, err := plan(t, m, volumeOf(15, 100))
 	if err == nil || !strings.Contains(err.Error(), "the volume fits it at 10.0 GiB at most") {
@@ -129,6 +133,7 @@ func TestARootThatWouldKeepUnderATenthFreeRefusesTheImage(t *testing.T) {
 }
 
 func TestAHostInAContainerRefusesTheVolume(t *testing.T) {
+	t.Parallel()
 	m := host(50)
 	delete(m.Files, "/dev/loop-control")
 	_, err := plan(t, m, volumeOf(4, 50))
@@ -138,6 +143,7 @@ func TestAHostInAContainerRefusesTheVolume(t *testing.T) {
 }
 
 func TestAnImageOverTheWantedSizeIsRefusedWithTheRunbook(t *testing.T) {
+	t.Parallel()
 	m := host(50)
 	withImage(m, 8, 8, 8, true)
 	_, err := plan(t, m, volumeOf(4, 50))
@@ -147,6 +153,7 @@ func TestAnImageOverTheWantedSizeIsRefusedWithTheRunbook(t *testing.T) {
 }
 
 func TestAnImageOfTheWantedSizePlansNothingMountedOrNot(t *testing.T) {
+	t.Parallel()
 	for _, mounted := range []bool{false, true} {
 		m := host(50)
 		withImage(m, 4, 4, 4, mounted)
@@ -157,6 +164,7 @@ func TestAnImageOfTheWantedSizePlansNothingMountedOrNot(t *testing.T) {
 }
 
 func TestAMountedImageGrowsOnline(t *testing.T) {
+	t.Parallel()
 	m := host(50)
 	withImage(m, 2, 2, 2, true)
 	for _, line := range []string{"fallocate -l 3221225472 " + signoz.VolumeImage, "losetup -c /dev/loop3", "resize2fs /dev/loop3"} {
@@ -177,6 +185,7 @@ func TestAMountedImageGrowsOnline(t *testing.T) {
 }
 
 func TestAnUnmountedImageGrowsAfterAFsck(t *testing.T) {
+	t.Parallel()
 	m := host(50)
 	withImage(m, 2, 0, 0, false)
 	for _, line := range []string{"fallocate -l 3221225472 " + signoz.VolumeImage,
@@ -199,6 +208,7 @@ func TestAnUnmountedImageGrowsAfterAFsck(t *testing.T) {
 }
 
 func TestAGrowthThatLeavesTheRootUnderATenthFreeIsRefused(t *testing.T) {
+	t.Parallel()
 	m := host(12)
 	withImage(m, 2, 2, 2, true)
 	if _, err := plan(t, m, volumeOf(5, 100)); err == nil {
@@ -207,6 +217,7 @@ func TestAGrowthThatLeavesTheRootUnderATenthFreeIsRefused(t *testing.T) {
 }
 
 func TestADataDirectoryOfAnotherOwnerIsSetRight(t *testing.T) {
+	t.Parallel()
 	m := host(50)
 	withImage(m, 4, 4, 4, true)
 	m.Owners[signoz.VolumeData] = [2]int{0, 0}
@@ -227,6 +238,7 @@ func TestADataDirectoryOfAnotherOwnerIsSetRight(t *testing.T) {
 }
 
 func TestAFilesystemShortOfItsDeviceIsResized(t *testing.T) {
+	t.Parallel()
 	m := host(50)
 	withImage(m, 4, 4, 3, true)
 	if got, err := plan(t, m, volumeOf(4, 50)); err != nil || len(got) != 1 || !strings.Contains(got[0], "/dev/loop3") {
@@ -235,6 +247,7 @@ func TestAFilesystemShortOfItsDeviceIsResized(t *testing.T) {
 }
 
 func TestAFailedFallocateIsNamed(t *testing.T) {
+	t.Parallel()
 	m := host(50)
 	withImage(m, 2, 2, 2, true)
 	m.Results["fallocate -l 3221225472 "+signoz.VolumeImage] = effecttest.Result{Err: errors.New("no space")}

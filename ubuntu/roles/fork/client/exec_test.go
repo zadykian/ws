@@ -65,6 +65,7 @@ func execOf(t *testing.T, req wire.Request) wire.ExecRequest {
 // The client's stdin goes as In frames and one InEnd after Started, Out and Err go to their own
 // streams, and the reply's exit code is Run's.
 func TestExecCopiesStreamsAndExit(t *testing.T) {
+	t.Parallel()
 	sock := wiretest.Serve(t, func(conn net.Conn, req wire.Request) {
 		if args := execOf(t, req); args.TTY || args.Name != "fix" {
 			t.Errorf("request %+v", args)
@@ -97,6 +98,7 @@ func TestExecCopiesStreamsAndExit(t *testing.T) {
 // On a terminal the request takes its size, the terminal is raw after Started alone, a resize sends
 // Size, and the terminal is restored at the reply.
 func TestExecSendsSizeOnResize(t *testing.T) {
+	t.Parallel()
 	term := &fakeTerminal{changes: make(chan struct{}, 1)}
 	sock := wiretest.Serve(t, func(conn net.Conn, req wire.Request) {
 		if args := execOf(t, req); !args.TTY || args.Rows != 24 || args.Cols != 80 {
@@ -134,6 +136,7 @@ func TestExecSendsSizeOnResize(t *testing.T) {
 }
 
 func TestExecSendsASizeChangedBeforeStarted(t *testing.T) {
+	t.Parallel()
 	term := &fakeTerminal{}
 	sock := wiretest.Serve(t, func(conn net.Conn, req wire.Request) {
 		execOf(t, req)
@@ -158,6 +161,7 @@ func TestExecSendsASizeChangedBeforeStarted(t *testing.T) {
 
 // A fail after Started restores the terminal, and is the service's.
 func TestExecRestoresTheTerminal(t *testing.T) {
+	t.Parallel()
 	term := &fakeTerminal{}
 	sock := wiretest.Serve(t, func(conn net.Conn, _ wire.Request) {
 		_ = wire.WriteFrame(conn, wire.TypeStarted, nil)
@@ -173,6 +177,7 @@ func TestExecRestoresTheTerminal(t *testing.T) {
 }
 
 func TestExecWithNoHandleIsAFault(t *testing.T) {
+	t.Parallel()
 	if _, err := Run(t.Context(), t.TempDir()+"/fork.sock", Exec{}); !errors.Is(err, ErrNoHandle) {
 		t.Errorf("Run = %v, want ErrNoHandle", err)
 	}
@@ -181,6 +186,7 @@ func TestExecWithNoHandleIsAFault(t *testing.T) {
 // With fork run --rm, Ended gives the terminal back before the Reply, which waits on the fork's
 // removal.
 func TestExecRestoresTheTerminalAtEnded(t *testing.T) {
+	t.Parallel()
 	term := &fakeTerminal{}
 	restores := func() int {
 		term.mu.Lock()
@@ -209,6 +215,7 @@ func TestExecRestoresTheTerminalAtEnded(t *testing.T) {
 // Check counts a fork's longest name, as fork run checks before the service names the fork. A
 // request at the bound with that name passes, and one a byte past it fails.
 func TestCheckCountsTheLongestName(t *testing.T) {
+	t.Parallel()
 	base, _ := wire.Call(wire.OpExec, wire.ExecRequest{Name: strings.Repeat("a", wire.MaxName), Argv: []string{""}})
 	at := strings.Repeat("x", wire.MaxRequest-len(base))
 	if err := (Exec{Request: wire.ExecRequest{Argv: []string{at}}}).Check(); err != nil {

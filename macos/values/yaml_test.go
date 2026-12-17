@@ -6,6 +6,7 @@ import (
 )
 
 func TestEntries(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name, text string
 		want       []entry
@@ -51,6 +52,7 @@ func TestEntries(t *testing.T) {
 }
 
 func TestEntriesRefuseWhatTheWritersCannotEdit(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		text string
 		line int

@@ -9,6 +9,7 @@ import (
 )
 
 func TestConfigSharesTheSettingsUnderItsHeader(t *testing.T) {
+	t.Parallel()
 	in := gitcfg.Inputs{Key: "/h/k.pub", Gh: "/opt/gh"}
 	got := config(in)
 	for _, want := range []string{
@@ -33,6 +34,7 @@ func TestConfigSharesTheSettingsUnderItsHeader(t *testing.T) {
 }
 
 func TestWrapperSetsSewardsSocket(t *testing.T) {
+	t.Parallel()
 	got := wrapper("/Users/v")
 	if !strings.HasPrefix(got, "#!/bin/sh\n"+file.Header("#")+"\n") {
 		t.Errorf("Wrapper = %q, want the header on line 2", got)
@@ -44,6 +46,7 @@ func TestWrapperSetsSewardsSocket(t *testing.T) {
 
 // The texts name seward's signing key and the wrapper that holds its agent, for any user.
 func TestTextsSignWithSewardsKeyThroughTheWrapper(t *testing.T) {
+	t.Parallel()
 	texts := TextsOf("/Users/v")
 	for _, want := range []string{"\tsigningkey = \"/Users/v/.ssh/ws-sign.pub\"\n", "\tprogram = \"/etc/ws/agent-ssh-keygen\"\n"} {
 		if !strings.Contains(texts.Config, want) {

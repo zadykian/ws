@@ -9,6 +9,7 @@ import (
 )
 
 func TestLineAtEndGoesLastAndKeepsACopy(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	withAccount(m)
 	m.Files["/home/u/.bashrc"], m.Owners["/home/u/.bashrc"] = []byte("mine"), [2]int{1001, 1001}
@@ -28,6 +29,7 @@ func TestLineAtEndGoesLastAndKeepsACopy(t *testing.T) {
 }
 
 func TestLineAtEndRefusesALink(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	withAccount(m)
 	m.Links["/home/u/.bashrc"] = "/home/u/dots/bashrc"
@@ -42,6 +44,7 @@ func TestLineAtEndRefusesALink(t *testing.T) {
 }
 
 func TestLineAtRefusesAnotherPlace(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for spec, want := range map[string]string{
 		lineSpec("line_at = \"middle\"\n"):                             "line_at \"middle\" is top or end",
@@ -67,6 +70,7 @@ func zedSpec(extra string) string {
 const zedKeymap = "// " + file.Mark + ", whose next run replaces any change made here.\n[]\n"
 
 func TestRequireMarkOnAnAccountFile(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	withAccount(m)
 	units := loadOne(t, e, zedSpec(""), map[string]string{"k": zedKeymap})
@@ -88,6 +92,7 @@ func TestRequireMarkOnAnAccountFile(t *testing.T) {
 }
 
 func TestRequireMarkTakesItsCommentSign(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	withAccount(m)
 	m.Files["/home/u/.config/zed/keymap.json"] = []byte("# " + file.Mark + "\n[]\n")
@@ -109,6 +114,7 @@ func TestRequireMarkTakesItsCommentSign(t *testing.T) {
 }
 
 func TestKeepForeignSkipsWithAWarning(t *testing.T) {
+	t.Parallel()
 	e, m, _, out := testEnv()
 	withAccount(m)
 	p := "/home/u/.config/zed/keymap.json"
@@ -131,6 +137,7 @@ func TestKeepForeignSkipsWithAWarning(t *testing.T) {
 }
 
 func TestForeignFailsWithoutKeep(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	withAccount(m)
 	p := "/home/u/.config/zed/keymap.json"
@@ -148,6 +155,7 @@ func TestForeignFailsWithoutKeep(t *testing.T) {
 const seedSpec = "[file.s]\npath = \"/home/u/.config/zed/settings.json\"\nowner = \"u\"\nsource = \"s\"\nseed = true\n"
 
 func TestSeedWritesWhereMissing(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	withAccount(m)
 	units := loadOne(t, e, seedSpec, map[string]string{"s": "{}\n"})
@@ -170,6 +178,7 @@ func TestSeedWritesWhereMissing(t *testing.T) {
 }
 
 func TestSeedLeavesAnEditedFile(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	withAccount(m)
 	p := "/home/u/.config/zed/settings.json"

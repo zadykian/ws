@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
 // tool is the name of Fresh in mise's [tools].
@@ -47,9 +49,7 @@ func run(t *testing.T, w []byte, config bool) (out string, same bool, code int) 
 	dir := t.TempDir()
 	stub := filepath.Join(dir, "editor")
 	write := func(path, body string) {
-		if err := os.WriteFile(path, []byte("#!/bin/sh\n"+body), 0o755); err != nil { //nolint:gosec // a test's stub runs
-			t.Fatal(err)
-		}
+		effecttest.WriteProgram(t, path, "#!/bin/sh\n"+body)
 	}
 	write(stub, "echo \"$$ editor $*\"\nexit 7\n")
 	if config {
@@ -88,6 +88,7 @@ func run(t *testing.T, w []byte, config bool) (out string, same bool, code int) 
 // The wrapper becomes Fresh, with the user's config ahead of the arguments: Fresh's PID is the
 // wrapper's, and nothing else is written.
 func TestTheWrapperBecomesFreshWithTheUsersConfig(t *testing.T) {
+	t.Parallel()
 	for side, w := range wrappers(t) {
 		out, same, code := run(t, w, true)
 		if want := "editor --config ~/.config/fresh/config.json a b c\n"; out != want {
@@ -100,6 +101,7 @@ func TestTheWrapperBecomesFreshWithTheUsersConfig(t *testing.T) {
 }
 
 func TestTheWrapperPassesNoConfigWhereThereIsNone(t *testing.T) {
+	t.Parallel()
 	for side, w := range wrappers(t) {
 		if out, _, _ := run(t, w, false); out != "editor a b c\n" {
 			t.Errorf("%s: out %q", side, out)
@@ -110,6 +112,7 @@ func TestTheWrapperPassesNoConfigWhereThereIsNone(t *testing.T) {
 // The two sides' wrappers differ in the program they run alone: a guest's runs mise's Fresh at the
 // role's pin, and the Mac's root's copy.
 func TestTheWrappersDifferInTheirProgramAlone(t *testing.T) {
+	t.Parallel()
 	w := wrappers(t)
 	if got := execLine.FindSubmatch(w["guest"]); got == nil || string(got[1]) != "/root/.local/share/mise/installs/github-sinelaw-fresh/VERSION/fresh" {
 		t.Errorf("the guest's wrapper runs %q, want mise's Fresh at its pin", got)

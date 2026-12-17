@@ -3,6 +3,7 @@ package signoz
 import "testing"
 
 func TestPasswordsDiffer(t *testing.T) {
+	t.Parallel()
 	a, errA := randomPassword()
 	b, errB := randomPassword()
 	if errA != nil || errB != nil || a == b {

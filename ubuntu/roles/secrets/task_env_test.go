@@ -9,6 +9,7 @@ import (
 // fnox passes its environment on. So the task's umask and the fetch's settings of git stay the
 // task's, where the bootstrap's own git and files would take them.
 func TestTaskLeavesTheBootstrapTheCallersUmaskAndNoGitSettings(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	mask, err := exec.CommandContext(t.Context(), "bash", "-c", "umask").Output()
 	if err != nil {

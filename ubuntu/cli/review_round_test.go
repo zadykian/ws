@@ -41,6 +41,7 @@ func runRound(m *effecttest.Machine, socket string, args ...string) (int, string
 // A pull request is OWNER/REPO#N, or N in the repository that gh finds where ws runs. Either asks
 // the service for a round, prints the reply's output, and exits with the round's code.
 func TestReviewRoundAsksForTheRoundOfThePullRequest(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		arg, gh, want string
 	}{
@@ -65,6 +66,7 @@ func TestReviewRoundAsksForTheRoundOfThePullRequest(t *testing.T) {
 
 // A posted round exits 0 with its text on stdout.
 func TestReviewRoundPrintsThePostedRound(t *testing.T) {
+	t.Parallel()
 	sock := roundService(t, make(chan string, 1), func(conn net.Conn) {
 		wiretest.Reply(conn, wire.ReviewReply{Out: "round 1 of 5 at 0123abc: APPROVED\nopen threads: 0\n"})
 	})
@@ -76,6 +78,7 @@ func TestReviewRoundPrintsThePostedRound(t *testing.T) {
 
 // The service's refusal exits with its code and says why, as a host with no reviewer does.
 func TestReviewRoundExitsWithTheServicesRefusal(t *testing.T) {
+	t.Parallel()
 	sock := roundService(t, make(chan string, 1), func(conn net.Conn) {
 		wiretest.Fail(conn, wire.Fail{Code: "no-review", Exit: wire.ExitUnavailable, Message: "no guest takes WS_REVIEW"})
 	})
@@ -88,6 +91,7 @@ func TestReviewRoundExitsWithTheServicesRefusal(t *testing.T) {
 // A pull request that does not read, or a number where gh finds no repository, exits 64 and asks
 // the service nothing.
 func TestReviewRoundRefusesABadPullRequest(t *testing.T) {
+	t.Parallel()
 	asked := make(chan string, 1)
 	sock := roundService(t, asked, func(conn net.Conn) { wiretest.Reply(conn, wire.ReviewReply{}) })
 	for arg, want := range map[string]string{"acme/ws": "not a pull request", "0": "not a pull request",
@@ -108,6 +112,7 @@ func TestReviewRoundRefusesABadPullRequest(t *testing.T) {
 // A call that the service drops with no answer exits 75, so the skill runs it again and joins the
 // round. A guest with no fork service exits 69, which the skill reports.
 func TestReviewRoundExitsForACallWithNoAnswer(t *testing.T) {
+	t.Parallel()
 	dropped := roundService(t, make(chan string, 1), func(net.Conn) {})
 	missing := filepath.Join(t.TempDir(), "fork.sock")
 	for sock, want := range map[string]int{dropped: wire.ExitTempFail, missing: wire.ExitUnavailable} {

@@ -5,6 +5,7 @@ import "testing"
 // A stop keeps the guard's answer before Incus stops the fork, and stamps the stop after. A start
 // stamps itself before Incus starts the fork.
 func TestStopPhaseChecksAndStamps(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = []Part{guardPart(svc)}
 	startResults(t, m, "10.100.0.50")
@@ -27,6 +28,7 @@ func TestStopPhaseChecksAndStamps(t *testing.T) {
 
 // A removal's stop keeps no answer, as the fork goes.
 func TestRemovalKeepsNoAnswer(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = []Part{guardPart(svc)}
 	copyResults(t, m)

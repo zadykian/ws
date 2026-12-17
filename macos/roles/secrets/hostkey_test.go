@@ -46,6 +46,7 @@ func recipientsOf(t *testing.T, text []byte) map[string]string {
 // A host opens fnox.toml by the fleet key, so its secrets key goes in its profile alone, and
 // fnox.toml stays unchanged.
 func TestSetHostKeyAddsTheKeyToTheProfileAlone(t *testing.T) {
+	t.Parallel()
 	f, changed, err := secrets.SetHostKey(repository(), "ws-b", otherRecipient)
 	if err != nil {
 		t.Fatal(err)
@@ -69,6 +70,7 @@ func TestSetHostKeyAddsTheKeyToTheProfileAlone(t *testing.T) {
 }
 
 func TestSetHostKeyReplacesTheHostsOlderKey(t *testing.T) {
+	t.Parallel()
 	f, changed, err := secrets.SetHostKey(repository(), "ws-a", newerRecipient)
 	if err != nil {
 		t.Fatal(err)
@@ -83,6 +85,7 @@ func TestSetHostKeyReplacesTheHostsOlderKey(t *testing.T) {
 }
 
 func TestSetHostKeyMovesAKeyFromAnotherLabel(t *testing.T) {
+	t.Parallel()
 	f, changed, err := secrets.SetHostKey(repository(), "ws-b", hostRecipient)
 	if err != nil {
 		t.Fatal(err)
@@ -103,6 +106,7 @@ func TestSetHostKeyMovesAKeyFromAnotherLabel(t *testing.T) {
 }
 
 func TestSetHostKeyChangesNothingWhereTheKeyIsInPlace(t *testing.T) {
+	t.Parallel()
 	in := repository()
 	f, changed, err := secrets.SetHostKey(in, "ws-a", hostRecipient)
 	if err != nil || len(changed) != 0 {
@@ -116,6 +120,7 @@ func TestSetHostKeyChangesNothingWhereTheKeyIsInPlace(t *testing.T) {
 }
 
 func TestSetHostKeyKeepsEveryOtherByte(t *testing.T) {
+	t.Parallel()
 	in := repository()
 	f, _, err := secrets.SetHostKey(in, "ws-a", newerRecipient)
 	if err != nil {
@@ -130,6 +135,7 @@ func TestSetHostKeyKeepsEveryOtherByte(t *testing.T) {
 }
 
 func TestSetHostKeyRefusesARepositoryWithoutNanoOrBackup(t *testing.T) {
+	t.Parallel()
 	for name, f := range map[string]secrets.Files{
 		"no fnox.toml": {},
 		"no nano":      {secrets.SharedFile: []byte(strings.Replace(fnoxWrote, "nano = ", "yubi = ", 1))},
@@ -142,6 +148,7 @@ func TestSetHostKeyRefusesARepositoryWithoutNanoOrBackup(t *testing.T) {
 }
 
 func TestSetHostKeyRefusesAHostnameOrKeyOfAnotherForm(t *testing.T) {
+	t.Parallel()
 	for _, c := range [][2]string{{"ws.lan", otherRecipient}, {"nano", otherRecipient}, {"ws-b", "ssh-rsa AAAA"}, {"ws-b", otherHost},
 		{"ws-b", hostRecipient + "q"}} {
 		if _, _, err := secrets.SetHostKey(repository(), c[0], c[1]); err == nil {
@@ -153,6 +160,7 @@ func TestSetHostKeyRefusesAHostnameOrKeyOfAnotherForm(t *testing.T) {
 // A secrets key that equals the Nano's, the backup's or the fleet's recipient is no host's alone. A
 // host that gave one must not hold a profile by a key that opens more.
 func TestSetHostKeyRefusesTheNanoTheBackupAndTheFleet(t *testing.T) {
+	t.Parallel()
 	nano, backup, fleet := "age1"+strings.Repeat("q", 58), "age1"+strings.Repeat("p", 58), "age1"+strings.Repeat("z", 58)
 	in := repository()
 	in[secrets.SharedFile] = []byte(strings.NewReplacer(recipientB, nano, backupKey, backup, fleetKey, fleet).

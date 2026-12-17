@@ -7,6 +7,7 @@ import (
 )
 
 func TestOwnListsEachSettingOnce(t *testing.T) {
+	t.Parallel()
 	names := []string{"core.editor", "user.name", "gpg.format", "user.name", "user.signingkey", "gpg.ssh.program"}
 	if got, want := gitcfg.Own(names), "user.name, gpg.format, user.signingkey, gpg.ssh.program"; got != want {
 		t.Errorf("Own = %q, want %q", got, want)

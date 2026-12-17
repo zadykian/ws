@@ -83,6 +83,7 @@ func defaults(t *testing.T) values.Values {
 // TestSpecsMatchMiseLines holds mise's lines and the specs together, so that mise plans each unit
 // ws knows, as ws unit verify checks on a machine. The server's files hold each unit of the specs.
 func TestSpecsMatchMiseLines(t *testing.T) {
+	t.Parallel()
 	for side, v := range sideValues(t) {
 		file := "mise." + side + ".toml"
 		lines := clitest.MiseLines(t, treeRoot+"/"+file)
@@ -110,6 +111,7 @@ var hostOwn = []string{
 }
 
 func TestOnlyAHostRunsSigNoz(t *testing.T) {
+	t.Parallel()
 	for side, v := range sideValues(t) {
 		names := specLines(t, side, v)
 		for _, unit := range hostOwn {
@@ -128,6 +130,7 @@ var kernelOwn = []string{
 }
 
 func TestOnlyAHostRunsTheKernelsUnits(t *testing.T) {
+	t.Parallel()
 	for side, v := range sideValues(t) {
 		names := specLines(t, side, v)
 		for _, unit := range kernelOwn {
@@ -160,6 +163,7 @@ func turnable(t reflect.Type, at []int) [][]int {
 // spec would have a line on a machine where ws unit read refuses it. Such a unit stays, and its
 // when turns it off. Each bool is negated, and each string emptied or set, one at a time.
 func TestUnitsFollowNoValue(t *testing.T) {
+	t.Parallel()
 	for side, base := range sideValues(t) {
 		t.Run(side, func(t *testing.T) { unitsFollowNoValue(t, side, base) })
 	}
@@ -227,6 +231,7 @@ func roleDirs(t *testing.T) []string {
 // files from a directory of conf.d alone, and a file there in every env. A link elsewhere
 // would drop every role's lines with no error.
 func TestTheSideLinksItsRoles(t *testing.T) {
+	t.Parallel()
 	for _, side := range []string{"guest", "host"} {
 		clitest.LinksRoles(t, fmt.Sprintf(confDir, side), "../../roles")
 	}
