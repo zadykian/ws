@@ -7,8 +7,8 @@ import (
 	"github.com/zadykian/ws/internal/e2e"
 )
 
-// sealed is the file of the DNS token that the step dns-token.sh sealed.
-var sealed = flag.String("sealed", "", "the file of the DNS token that dns-token.sh sealed, for TestCases")
+// sealed is the file of the DNS token that the step program e2e/host/dnstoken sealed.
+var sealed = flag.String("sealed", "", "the file of the DNS token that e2e/host/dnstoken sealed, for TestCases")
 
 // alpine is the image of the containers that the cases run, by its tag and digest, as
 // .github/alpine.sh pins it for the shell's cases.

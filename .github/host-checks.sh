@@ -2,7 +2,7 @@
 # The host job's cases on the host, as root (.github/workflows/README.md#the-host-job). Its ws is
 # .tools/install-build's, in /usr/local/bin, and its tree is /opt/ws. A must case fails the job,
 # and a try case, which waits on a service outside the runner, warns alone (case-checks.sh). Its
-# arguments are the DNS token that dns-token.sh sealed and e2e/host's test binary, which e2e.yml
+# arguments are the DNS token that e2e/host/dnstoken sealed and e2e/host's test binary, which e2e.yml
 # builds.
 set -euo pipefail
 

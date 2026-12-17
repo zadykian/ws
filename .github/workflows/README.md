@@ -91,7 +91,8 @@ An empty token fails the job at its first step.
 
 - The environment and its two rules stand in the repository's settings, by hand. Each run of
   `host` shows in the repository's deployments of `dns`.
-- [dns-token.sh](../dns-token.sh) seals it by the runner's key, and no later step reads the secret.
+- The step program [dnstoken](../../e2e/host/dnstoken/main.go) seals it by the runner's key, and
+  no later step reads the secret.
 - The first setup runs with no token and must leave Caddy off
   ([caddy-off-checks.sh](../caddy-off-checks.sh)). The second must start it.
 - The certificate is a `must`, though it waits on two services outside the runner, for 5 minutes:

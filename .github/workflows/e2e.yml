@@ -40,7 +40,9 @@ jobs:
       # First, as it needs neither the tree's build nor the host, and fails the job on an empty
       # secret. This step alone reads the token: the next ones take the sealed file.
       - name: Seal the DNS token
-        run: bash .github/dns-token.sh "$RUNNER_TEMP/ws-dns-token"
+        run: |
+          go=$(sh .tools/run -path go)
+          "$go" run ./e2e/host/dnstoken "$RUNNER_TEMP/ws-dns-token"
         env:
           WS_CI_DNS_TOKEN: ${{ secrets.WS_CI_DNS_TOKEN }}
       # The tree's build, never a release's: the build names no release, so the guests take the

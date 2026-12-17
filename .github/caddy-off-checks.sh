@@ -1,7 +1,7 @@
 #!/bin/bash
 # The host job's cases of a host with no DNS token, as root after the first setup, which runs
 # with none as a new host's first boot. Usage: caddy-off-checks.sh LOG SEALED. LOG is that setup's
-# output. SEALED is the token that dns-token.sh sealed, which takes its place last, as a run under
+# output. SEALED is the token that e2e/host/dnstoken sealed, which takes its place last, as a run under
 # the secrets puts it. So the second setup starts Caddy.
 set -euo pipefail
 

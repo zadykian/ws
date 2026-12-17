@@ -14,8 +14,8 @@ import (
 const sealedDir = "/etc/credstore.encrypted"
 
 // caddyOff checks the host that the first setup left with no DNS token, as on a new host's first
-// boot. The token that dns-token.sh sealed then takes its place last, as a run under the secrets
-// puts it, so the second setup starts Caddy.
+// boot. The token that e2e/host/dnstoken sealed then takes its place last, as a run under the
+// secrets puts it, so the second setup starts Caddy.
 func (r *runner) caddyOff(t *testing.T) {
 	t.Helper()
 	e2e.Check(t, "the first setup says that Caddy is off for lack of a token", func(context.Context) error {
