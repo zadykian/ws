@@ -88,6 +88,11 @@ func (m *mac) keyboard(t *testing.T) {
 		"com.apple.CharacterPaletteIM", "string"))
 	e2e.Error(t, inputSource(ctx, "com.apple.HIToolbox", "AppleEnabledInputSources.3.Bundle ID",
 		"com.apple.PressAndHold", "string"))
+
+	// The bundle holds no file but the role's, and every hotkey of keyboard's holds, not the few
+	// above alone.
+	e2e.Error(t, layoutAlone(bundle, "macos/roles/keyboard/files/ws.bundle"))
+	hotkeysHeld(t)
 }
 
 // plistValue gives the value at the key path of the plist, as plutil prints it raw, and its type,
