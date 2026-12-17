@@ -154,8 +154,15 @@ jobs:
         env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
         with:
           persist-credentials: false
+      # The tests build and run as the runner's user, and a case runs sudo where a command needs
+      # root. Each step's -test.timeout fits in what the job's 15 minutes leave it.
+      - name: Build the tests
+        run: |
+          go=$(sh .tools/run -path go)
+          "$go" test -c -o "$RUNNER_TEMP/e2e-install" ./e2e/install
       - name: install.sh's cases
-        run: .github/install-checks.sh
+        run: |
+          "$RUNNER_TEMP/e2e-install" -e2e -test.v -test.run '^TestInstall$' -test.timeout 3m
       - name: ws update's cases
         run: .github/update-checks.sh
       # The runner's cloud-init is Ubuntu 26.04's, as the installer's. A step program writes the

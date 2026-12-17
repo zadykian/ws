@@ -54,7 +54,7 @@ Run `ws update`, as root on a server and as the user on a Mac, where it asks sud
 
 ## The install job
 
-CI's `install` job runs [install-checks.sh](../install-checks.sh) and
+CI's `install` job runs `TestInstall` of [e2e/install](../../e2e/install) and
 [update-checks.sh](../update-checks.sh) as a user with sudo on GitHub's `ubuntu-26.04` runner,
 against stubs of ws that [serve-releases](../../.tools/serve-releases/main.go) serves on loopback. A
 step writes the answers by the step program [answers](../../e2e/install/answers/main.go), and
