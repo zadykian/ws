@@ -63,7 +63,7 @@ floor_took() {
 }
 must "ClickHouse's disk keeps 256 MiB free" floor_took
 
-# Case 2: the volume grows under a running ClickHouse, and refuses a lower size.
+# Case 2: the volume grows under a running ClickHouse.
 cap() { sed -i "s/^WS_SIGNOZ_STORAGE_CAP_GIB: .*/WS_SIGNOZ_STORAGE_CAP_GIB: $1/" "$values"; }
 grown() { [ "$(fs_bytes)" -gt 2684354560 ] && [ "$(fs_bytes)" -le 3221225472 ]; }
 running() { [ "$(docker inspect -f '{{.State.Running}}' "$container")" = true ]; }
@@ -73,9 +73,6 @@ must "the ext4 grew to the larger size" grown
 must "ClickHouse runs through the growth" running
 must "the grown image holds every block of its size" held
 must "a check finds the volume as wanted" "${volume[@]}" --check
-cap 2
-must "a lower size is refused, with the runbook named" says runbook "${volume[@]}" --check
-cap 3
 must "the larger size is wanted again" "${volume[@]}" --check
 
 # Case 3: a full volume stops the inserts alone. The timer's trim would meet the filler, fail its

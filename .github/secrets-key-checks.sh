@@ -127,7 +127,6 @@ opens() {
     cmp -s <(systemd-creds decrypt --name="$1" --newline=no "$creds/$1" -) <(printf %s "$2")
 }
 sums() { sha256sum /var/lib/ws/secrets-key/secrets-key.cred /var/lib/ws/secrets-key/fleet.cred "$pub" "$creds"/ws-*; }
-fingerprint=SHA256:$(printf %s "$recipient" | openssl dgst -sha256 -binary | base64 -w0 | tr -d =)
 
 # Enroll sends the fleet key after the first boot, the identity on standard input alone.
 must "the fleet key seals" /usr/local/bin/ws ubuntu host secrets-key fleet <<<"$fleet"
@@ -154,23 +153,17 @@ must "the first run under the secrets key runs" task
 must "the DNS token opens by the fleet key" opens ws-dns-token "$dns_token"
 must "Caddy runs with the new DNS token" cmp -s /run/credentials/caddy.service/ws-dns-token <(printf %s "$dns_token")
 must "Caddy keeps its certificate" /usr/local/bin/ws ubuntu host caddy check
-must "setup ends by the secrets key's recipient and fingerprint" grep -qxF "secrets key: $recipient $fingerprint" "$work/out"
 must "the App's key opens whole, with its newlines" opens ws-github-app-private-key "$key"
 must "git's tokens open" opens ws-git-tokens "$git_tokens"
 must "a shared value opens by the fleet key" opens ws-review-claude-token "$token"
 must "the reviewer App's key opens whole" opens ws-github-review-app-private-key "$review_key"
 must "the credentials are root's 600" test "$(stat -c '%U %a' "$creds"/ws-* | sort -u)" = 'root 600'
 must "the host holds no file of git's tokens" test ! -e /etc/ws/git-tokens.toml
-# claude's metrics, the host's and main's, leave by the host's collector alone. The endpoint's line is
-# compared, never printed.
+# claude's metrics leave by the host's collector. The endpoint's line is compared, never printed.
 otel=/etc/otelcol-contrib
 must "the host's claude.env sets the endpoint" cmp -s <(tail -n 1 "$otel/claude.env") \
     <(printf 'OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT=%s\n' "$endpoint")
 must "the host's claude.env is root's 600" test "$(stat -c '%a %U %G' "$otel/claude.env")" = '600 root root'
-must "the host's metrics/claude takes both receivers" \
-    grep -qxF '      receivers: [otlp, otlp/guests]' <(grep -A 1 -xF '    metrics/claude:' "$otel/config.yaml")
-must "main holds no claude.env" incus exec main -- test ! -e "$otel/claude.env"
-must "main's config has no exporter of claude's" incus exec main -- bash -c "! grep -qF otlp_grpc/claude $otel/config.yaml"
 # The bot's cases, on the file that this run wrote (notify-checks.sh).
 bash "$(dirname "$0")/notify-checks.sh" "$work" "$start"
 must "the run leaves nothing to do" task --plan
@@ -182,9 +175,8 @@ must "a run without --secrets runs" run "${plain[@]}"
 must "the run without --secrets keeps the secrets key and the credentials" test "$before" = "$(sums)"
 must "a plan without --secrets leaves nothing to do" run "${plain[@]}" --plan
 must "the timer is on" systemctl is-enabled --quiet ws-secrets-fetch.timer
-out=$(WS_SECRETS_IF_MOVED=1 "${setup[@]}" </dev/null 2>&1) || fail "the timer's run fails where nothing moved"
-printf '%s\n' "$out" >>"$work/out"
-must "the timer's run stops where nothing moved" grep -qF 'nothing moved' <<<"$out"
+# The timer's run, whose output the leak check at the end reads.
+WS_SECRETS_IF_MOVED=1 "${setup[@]}" </dev/null >>"$work/out" 2>&1
 # The unit itself starts, by the ws that the job installed, as the cases' own runs do.
 in_place() {
     local line

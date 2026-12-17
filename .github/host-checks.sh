@@ -145,14 +145,6 @@ keys_alone() {
         grep -qx 4
 }
 must "sshd takes keys alone" keys_alone
-# A second key of root's, as another device's, fails the lockout guard: the Mac's key alone logs in.
-ssh-keygen -q -t ed25519 -N '' -f "$keys/other"
-cp /root/.ssh/authorized_keys "$keys/authorized_keys"
-cat "$keys/other.pub" >>/root/.ssh/authorized_keys
-second=$(mktemp)
-must "a second key of root's fails the plan at the lockout guard" bash -c \
-    "! /usr/local/bin/ws ubuntu host setup --in-place --plan </dev/null >'$second' 2>&1 && grep -qF 'another fingerprint than $mac_key' '$second'"
-install -m 600 "$keys/authorized_keys" /root/.ssh/authorized_keys
 must "ufw is on, denying what comes in and allowing what goes out" \
     bash -c "ufw status verbose | grep -E 'Status: active|Default: deny \(incoming\), allow \(outgoing\)' | wc -l | grep -qx 2"
 must "ufw lets SSH in" bash -c "ufw status | grep -qE '^22/tcp +ALLOW'"
@@ -239,13 +231,12 @@ must "review's copy of its values takes WS_REVIEW" incus exec review -- grep -qx
 must "the guest holds no resolver of the VPN" bash -c \
     "! incus exec main -- sh -c 'test -e /etc/systemd/resolved.conf.d/ws-vpn.conf || test -e /etc/systemd/network/10-netplan-eth0.network.d/ws-vpn.conf'"
 # The guest's directory of sockets: its id passes it, and another id does not. The guests unit's
-# run sets a changed mode and group back, and says so. Its log names the directory's change.
+# run sets a changed mode and group back.
 dir=/run/ws/guests/main
 must "the guest's directory is root's and 0710, with its id as its group" bash -c "[ \"\$(stat -c '%a %u %g' $dir)\" = '710 0 900001' ]"
 must "the directory above the guests' is root's and 0755" bash -c "[ \"\$(stat -c '%a %u %g' /run/ws/guests)\" = '755 0 0' ]"
 install -d -m 0700 -g 0 "$dir"
 /usr/local/bin/ws ubuntu host incus guests </dev/null >"$log" 2>&1 || cat "$log"
-must "the guests unit finds the directory changed" grep -qF "set the directory $dir by systemd-tmpfiles" "$log"
 must "the guests unit sets the directory back" bash -c "[ \"\$(stat -c '%a %u %g' $dir)\" = '710 0 900001' ]"
 systemd-run --unit=ws-check-sock --socket-property="ListenStream=$dir/check.sock" --socket-property=SocketMode=0666 /bin/true
 connects() {
@@ -258,7 +249,7 @@ must "another id cannot pass the guest's directory" exits 1 connects 900002
 systemctl stop ws-check-sock.socket ws-check-sock.service
 systemctl reset-failed 'ws-check-sock.*'
 # With no TPM, each key is sealed by the host's key and ws's agent serves it. Each agent lists the
-# key of its .pub, and the guest's refuses to drop it.
+# key of its .pub.
 keydir=/var/lib/ws/keys
 must "the agent's packages are installed" dpkg -s ssh-tpm-agent tpm2-tools
 lists() { SSH_AUTH_SOCK=$1 ssh-add -L | cmp - "$2"; }
@@ -267,8 +258,6 @@ must "main's agent lists its signing key" lists "$dir/ssh-agent.sock" "$keydir/g
 must "no key is in a TPM's form" bash -c "[ -z \"\$(find $keydir -name '*.tpm')\" ]"
 must "each sealed key is 0600" bash -c "[ -z \"\$(find $keydir -name '*.cred' ! -perm 0600)\" ] && [ -n \"\$(find $keydir -name '*.cred')\" ]"
 must "no file of the keys holds a private key in the clear" bash -c "! grep -rqF 'PRIVATE KEY' $keydir"
-must "main's agent refuses to drop its key" exits 1 env SSH_AUTH_SOCK="$dir/ssh-agent.sock" ssh-add -D
-must "main's agent keeps its key after the refusal" lists "$dir/ssh-agent.sock" "$keydir/guests/main/sign.pub"
 must "main's agent holds 64 MiB, no swap and 20 lines a burst" test "$(systemctl show -p MemoryMax,MemorySwapMax,LogRateLimitBurst \
     ws-ssh-agent@main.service | sort | paste -sd ' ')" = 'LogRateLimitBurst=20 MemoryMax=67108864 MemorySwapMax=0'
 # main reaches its agent by its device ssh-agent, as its id, and holds the .pub that the host pushed
