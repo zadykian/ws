@@ -12,8 +12,8 @@ import (
 	"github.com/zadykian/ws/internal/e2e"
 )
 
-// alpine is the image of the containers that the cases run, by its tag and digest, as
-// .github/alpine.sh pins it for the real machine's checks.
+// alpine is the image of the containers that the cases run, by its tag and digest. e2e/host's
+// cases pin the same, and a bump by hand changes both.
 const alpine = "alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a"
 
 // web is a container's web server on its port 80, by netcat.

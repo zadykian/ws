@@ -95,8 +95,7 @@ func protoField(number uint64, data []byte) []byte {
 
 func TestLogFrameIsTheShellsFrame(t *testing.T) {
 	t.Parallel()
-	// The frame that the real machine's guest.sh built by hand for the body ws-check-0a1b2c3d at
-	// the time 0x0102030405060708 ns.
+	// The frame of the body ws-check-0a1b2c3d at the time 0x0102030405060708 ns, byte by byte.
 	want := "0000000024" + "0a22" + "1220" + "121e" + "09" + "0807060504030201" + "2a13" + "0a11" +
 		hex.EncodeToString([]byte("ws-check-0a1b2c3d"))
 	if got := hex.EncodeToString(logFrame("ws-check-0a1b2c3d", time.Unix(0, 0x0102030405060708))); got != want {

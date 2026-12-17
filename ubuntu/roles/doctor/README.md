@@ -79,8 +79,7 @@ and exits 1 where any stands.
 
 ## Limits
 
-- A check reads the running host alone, and no value of the secrets. Trial 15's scan of each guest
-  for them stays by hand ([The real machine's checks](../../checks/README.md)).
+- A check reads the running host alone, and no value of the secrets.
 - A host that no run joined to the tailnet with a key passes `tailnet` with a note, so the check
   holds where a run of `ws ubuntu host tailscale up` held the key.
 - mise runs the checks side by side. Each read of a guest stops after 10 s, so a guest that

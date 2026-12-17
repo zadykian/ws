@@ -35,9 +35,9 @@ type update struct {
 	run, stop, sha, invocation string
 }
 
-// acrossUpdate holds check 24 of the real machine's forks, which ubuntu/checks/forks-life.sh ran,
-// and the sem run that forks.md holds across it. A host's ws update reaches the running fork at
-// once, and the stopped one at its start. The update is the second build's ws and a setup.
+// acrossUpdate holds check 24 of the real machine's forks, and a sem run held across it. A host's
+// ws update reaches the running fork at once, and the stopped one at its start. The update is the
+// second build's ws and a setup.
 func acrossUpdate(t *testing.T) {
 	const run, stop = "ws-check-24-run", "ws-check-24-stop"
 	e2e.Cleanup(t, 2*(boot+5*time.Minute), func(ctx context.Context) {
@@ -89,7 +89,7 @@ func acrossUpdate(t *testing.T) {
 	})
 }
 
-// verify checks the forks of the prepare after the update, as forks-life.sh's verify did.
+// verify checks the forks of the prepare after the update.
 func verify(t *testing.T, u update) {
 	t.Helper()
 	e2e.Must(t, "24 a prepare ran", func(context.Context) error {
@@ -148,8 +148,8 @@ func differs(was, now string, err error) error {
 	return nil
 }
 
-// holdSem starts a sem run in main that holds ci1 across the update, as forks.md has a person do,
-// and waits for main to hold it.
+// holdSem starts a sem run in main that holds ci1 across the update, and waits for main to hold
+// it.
 func holdSem(t *testing.T) {
 	t.Helper()
 	ctx := t.Context()

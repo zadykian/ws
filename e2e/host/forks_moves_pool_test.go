@@ -27,9 +27,8 @@ const (
 // fillScript writes 1 GiB files in a fork till a write fails, and prints that error.
 const fillScript = `i=0; while dd if=/dev/urandom of=/root/fill-$i bs=1M count=1024 status=none 2>/root/dd.err; do i=$((i + 1)); done; grep -i error /root/dd.err | tail -n 1`
 
-// poolFull holds check 26 of the real machine's forks, which ubuntu/checks/forks-pool.sh ran. Forks
-// fill the pool till a write fails for it, and main still writes beside them. The pool's space
-// comes back as they go.
+// poolFull holds check 26 of the real machine's forks. Forks fill the pool till a write fails for
+// it, and main still writes beside them. The pool's space comes back as they go.
 func poolFull(t *testing.T) {
 	e2e.Cleanup(t, poolForks*(boot+5*time.Minute), func(ctx context.Context) { sweep(ctx, "ws-check-26-") })
 	free, err := poolFree(t.Context())
