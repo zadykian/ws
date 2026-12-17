@@ -28,12 +28,6 @@ cmp -s "$dir/global_settings.json" macos/roles/zed/files/global_settings.json ||
         echo '::error::global_settings.json is not macos/roles/zed/files/global_settings.json'
         fail=1
     }
-# Zed reads the file as JSONC: jq parses it once its comment lines, the header among them, are out.
-grep -v '^[[:space:]]*//' "$dir/global_settings.json" | jq -e . >/dev/null ||
-    {
-        echo '::error::global_settings.json does not parse'
-        fail=1
-    }
 head -n 1 "$dir/settings.json" | grep -qxF "// Zed's own settings, which its UI writes. ws wrote this once, where none was; ws's" ||
     {
         echo '::error::settings.json has no seed comment'

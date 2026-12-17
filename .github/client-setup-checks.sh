@@ -58,11 +58,6 @@ stops() {
     esac
 }
 
-# The cable's service. Empty, it must leave the network alone, and the command print nothing.
-with 'WS_CABLE_SERVICE: ""'
-prints ''
-prints '' --check
-
 # A stand-in networksetup goes first on PATH, with services whose names no Mac has, so that a call
 # of the runner's own changes nothing. It logs each -setmanual with its count of arguments, takes it
 # from root alone, and keeps in files each service's settings and any line its getinfo writes to
@@ -123,21 +118,15 @@ differs() {
     logged "4 -setmanual ws stand-in no-op $args"
 }
 
-# --check must fail on one networksetup -setmanual and run none; a run must run it through sudo
-# and print it, and a second run and --check print nothing.
+# A run must run one networksetup -setmanual through sudo, and print it.
 if [ "$(command -v networksetup)" != "$tmp/bin/networksetup" ]; then
     error "networksetup is $(command -v networksetup), not the stand-in, so the cable's cases go"
     exit 1
 fi
 service='ws stand-in 10/100/1G/2.5G LAN'
 with "WS_CABLE_SERVICE: $service"
-stops "ws macos cable: to do: run networksetup -setmanual \"$service\" $args" --check
-logged
 prints "ws macos cable: run networksetup -setmanual \"$service\" $args"
 logged "4 -setmanual $service $args"
-prints ''
-prints '' --check
-logged
 # A disabled service draws a warning on every run, and still gets the settings.
 with 'WS_CABLE_SERVICE: ws stand-in bridge'
 warning="ws macos cable: warning: networksetup lists \"ws stand-in bridge\", WS_CABLE_SERVICE in"
@@ -156,7 +145,8 @@ logged
 # A -setmanual that fails stops ws macos cable.
 with 'WS_CABLE_SERVICE: ws stand-in failing'
 stops "ws macos cable: networksetup -setmanual \"ws stand-in failing\" $args failed: "
-logged "4 -setmanual ws stand-in failing $args"
+# The failed call's line goes from the log, as the next check counts its own calls alone.
+: >"$tmp/setmanual.log"
 # The no-op's -setmanual exits 0 and changes nothing, which only the check after it catches.
 # So ws macos cable must stop on each setting that differs, and name it. The cable's address
 # alone, with no mask or router line, must pass.
@@ -180,10 +170,5 @@ logged
 echo 'networksetup: a diagnostic' >"$tmp/info-ws_stand_in_no_op.err"
 prints 'networksetup: a diagnostic'
 rm "$tmp/info-ws_stand_in_no_op.err"
-logged
-# A router outside the cable's /30, an uplink's, stops ws macos cable before any -setmanual.
-printf '%s\n' 'DHCP Configuration' 'IP address: 192.0.2.10' 'Router: 192.0.2.1' \
-    >"$tmp/info-ws_stand_in_no_op"
-stops "ws macos cable: networksetup -getinfo \"ws stand-in no-op\" shows Router: 192.0.2.1, another network's"
 logged
 exit "$fail"

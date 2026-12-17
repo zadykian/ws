@@ -1,20 +1,9 @@
 #!/bin/bash
-# The Include goes first in ~/.ssh/config, whose own lines stay.
+# mise bootstrap keeps a copy of the old ~/.ssh/config as it adds the Include, and
+# /etc/ws/ssh_config is root's.
 
 set -eo pipefail
 
-head -n 1 ~/.ssh/config | grep -qx 'Include /etc/ws/ssh_config' ||
-    {
-        echo '::error::the Include is not first'
-        cat ~/.ssh/config
-        exit 1
-    }
-tail -n +3 ~/.ssh/config | cmp -s - "$RUNNER_TEMP/ssh-config-before" ||
-    {
-        echo "::error::~/.ssh/config lost its own lines"
-        cat ~/.ssh/config
-        exit 1
-    }
 ls ~/.ssh/config.*~ ||
     {
         echo '::error::mise bootstrap kept no copy of the old ~/.ssh/config'

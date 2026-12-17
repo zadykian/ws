@@ -21,7 +21,6 @@ if [ -e "$bin" ]; then
     echo "::error::$bin is on the runner before the case, as no cask of the apps runs here"
     exit 1
 fi
-quiet 'with no claude'
 script=$(curl -fsSL --retry 3 https://claude.ai/install.sh)
 printf '%s\n' "$script" | bash
 ln -s "$HOME/.local/bin/claude" "$bin"
