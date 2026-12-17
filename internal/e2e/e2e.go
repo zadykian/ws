@@ -24,7 +24,7 @@
 //
 // In GitHub Actions, each case of a top-level test prints in a group of its name. A failure prints
 // as an error annotation, and a Try's failure as a warning. [Group] prints a text of no case, as a
-// failed case's journal, in a group of its own. The harness knows Actions by
-// GITHUB_ACTIONS=true, which sudo drops: a step that runs a test binary under sudo passes it on, as
-// sudo GITHUB_ACTIONS=true does.
+// failed case's journal, in a group of its own. [Mask] hides a made-up secret in the job's log. The
+// harness knows Actions by GITHUB_ACTIONS=true, which sudo drops: a step that runs a test binary
+// under sudo passes it on, as sudo GITHUB_ACTIONS=true does.
 package e2e
