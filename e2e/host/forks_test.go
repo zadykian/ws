@@ -33,6 +33,11 @@ func TestForks(t *testing.T) {
 		{"70-remove", forkRemove},
 		{"80-idle", forkIdle},
 		{"90-sem", forkSem},
+		{"91-mark", forkMark},
+		{"92-claude-session", forkClaude},
+		{"93-rex-session", forkRexSession},
+		{"94-rex-reenter", forkReenter},
+		{"95-review", forkReview},
 	} {
 		j.script(t, c.name, c.cases)
 	}

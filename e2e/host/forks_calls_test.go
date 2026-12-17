@@ -46,6 +46,20 @@ func hostPlan(ctx context.Context) error {
 	return e2e.Run(ctx, ws, "ubuntu", "host", "setup", "--in-place", "--plan").Exits(0)
 }
 
+// rootPath is the PATH of a command that runs as root with no session's env, as a probe of Rex's:
+// Rex finds root's socket by the uid.
+const rootPath = "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+// inAt gives the arguments that run a command as root in the instance, with no session's env.
+func inAt(at string, args ...string) []string {
+	return append([]string{"incus", "exec", at, "--", "env", "-i", "HOME=/root", rootPath}, args...)
+}
+
+// rexMain runs rex in main as root with no session's env.
+func rexMain(ctx context.Context, args ...string) e2e.Result {
+	return e2e.Run(ctx, inAt("main", append([]string{"rex"}, args...)...)...)
+}
+
 // ran is a case whose command exits 0 within a call's bound.
 func ran(args ...string) func(context.Context) error {
 	return func(ctx context.Context) error { return e2e.Run(ctx, args...).Exits(0) }
