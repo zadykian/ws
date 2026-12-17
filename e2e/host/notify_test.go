@@ -79,7 +79,9 @@ func (w *secretsWork) notify(t *testing.T) {
 	e2e.Check(t, "the notifier's unit hides the drop-in", printing("", "systemctl", "show", "-P", "OnFailure",
 		"ws-notify@x.service.service"))
 	w.failures(t, b)
+	w.transient(t, b)
 	w.verdicts(t, b)
+	w.stoppedUnit(t, b)
 	// The journal is read whole first, so that a failed read fails the case.
 	e2e.Check(t, "the journal since the cases' start holds no token", func(ctx context.Context) error {
 		r := e2e.Run(ctx, "journalctl", "--no-pager", "-q", "--since", fmt.Sprintf("@%d", w.start.Unix()))
