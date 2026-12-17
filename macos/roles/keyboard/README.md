@@ -26,8 +26,3 @@ layout's files.
   Assistant's ABC, which neither ws nor mise writes. Where a log in carries it into the user's
   sources, setup's plan shows a change after each log in.
 - The role sets no key of the source in use, as macOS rewrites it at each switch.
-
-## See also
-
-- [The Mac's checks](../../checks/README.md#the-trials): trials 3 and 4 try the layout and the
-  hotkeys on a real Mac.

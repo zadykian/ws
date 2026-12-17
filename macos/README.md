@@ -107,4 +107,3 @@ key, which leaves the service alone.
 
 - [The runbook](runbook.md): the Mac's steps by hand.
 - [The Mac's frame](roles/frame/README.md): how a role sits in mise's config.
-- [The Mac's checks](checks/README.md): the trials that only a real Mac settles.

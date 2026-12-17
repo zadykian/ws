@@ -122,6 +122,10 @@ func (m *mac) devtools(t *testing.T) {
 	}
 	e2e.Error(t, stats(ctx, m.home+"/.gnupg", "%Lp", "700"))
 	e2e.Error(t, hasLine(m.home+"/.gnupg/gpg-agent.conf", "pinentry-program /opt/homebrew/bin/pinentry-mac"))
+	// ykman runs, and gpg's agent answers, as gpg-connect-agent starts it: no check above runs either.
+	for _, script := range []string{"ykman --version", "gpg-connect-agent /bye"} {
+		e2e.Error(t, m.login(ctx, "", script).Exits(0))
+	}
 }
 
 // startsWithStdio holds where the language server's output names --stdio, as it does where it
@@ -177,6 +181,13 @@ func (m *mac) docker(t *testing.T) {
 			config, got.Dirs, got.Store))
 	}
 	e2e.Error(t, stats(ctx, config, "%Lp", "600"))
+	// colima answers, then docker and its two plugins, each in turn: the checks above find colima alone.
+	for _, script := range []string{"colima version", "docker --version", "docker compose version", "docker buildx version"} {
+		if err := m.login(ctx, "", script).Exits(0); err != nil {
+			e2e.Error(t, err)
+			break
+		}
+	}
 }
 
 // usage matches the line of ws's help that starts its usage.

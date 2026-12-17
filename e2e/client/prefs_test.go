@@ -88,6 +88,11 @@ func (m *mac) keyboard(t *testing.T) {
 		"com.apple.CharacterPaletteIM", "string"))
 	e2e.Error(t, inputSource(ctx, "com.apple.HIToolbox", "AppleEnabledInputSources.3.Bundle ID",
 		"com.apple.PressAndHold", "string"))
+
+	// The bundle holds no file but the role's, and every hotkey of keyboard's holds, not the few
+	// above alone.
+	e2e.Error(t, layoutAlone(bundle, "macos/roles/keyboard/files/ws.bundle"))
+	hotkeysHeld(t)
 }
 
 // plistValue gives the value at the key path of the plist, as plutil prints it raw, and its type,
@@ -138,11 +143,11 @@ func preference(ctx context.Context, args ...string) (kind, value string, err er
 	return kind, value, errors.Join(ended(typed), ended(printed))
 }
 
-// desktop reads some of desktop's preferences back with their types. The Dock and Finder run on:
+// desktop reads each of desktop's preferences back with its type. The Dock and Finder run on:
 // mise restarts neither.
 func (m *mac) desktop(t *testing.T) {
 	ctx := t.Context()
-	for _, c := range []struct{ domain, key, kind, want string }{
+	preferences(t, []preferred{
 		{"com.apple.dock", "tilesize", "integer", "74"},
 		{"com.apple.dock", "show-recents", "boolean", "0"},
 		{"com.apple.dock", "minimize-to-application", "boolean", "1"},
@@ -157,8 +162,44 @@ func (m *mac) desktop(t *testing.T) {
 		{"NSGlobalDomain", "com.apple.sound.beep.volume", "float", "0"},
 		{"NSGlobalDomain", "com.apple.trackpad.scaling", "float", "0.5"},
 		{"NSGlobalDomain", "com.apple.sound.uiaudio.enabled", "integer", "0"},
-	} {
-		kind, value, err := preference(ctx, c.domain, c.key)
+	})
+	// The screen saver's delay is the current host's.
+	kind, idle, err := preference(ctx, "-currentHost", "com.apple.screensaver", "idleTime")
+	if err != nil {
+		e2e.Error(t, err)
+	} else if kind != "integer" || idle != "7200" {
+		e2e.Error(t, fmt.Errorf("the current host's screen saver idleTime is %q (%s), not 7200 (integer)", idle, kind))
+	}
+	// The rest of what desktop writes, which no check above reads.
+	preferences(t, []preferred{
+		{"com.apple.dock", "wvous-br-corner", "integer", "1"},
+		{"com.apple.finder", "ShowRecentTags", "boolean", "0"},
+		{"com.apple.assistant.support", "Assistant Enabled", "boolean", "0"},
+		{"com.apple.screencapture", "target-screenshot", "string", "clipboard"},
+		{"com.apple.screencapture", "target-screenrecording", "string", "file"},
+		{"com.apple.screencapture", "style", "string", "selection"},
+		{"com.apple.WindowManager", "EnableStandardClickToShowDesktop", "boolean", "0"},
+		{"com.apple.WindowManager", "EnableTiledWindowMargins", "boolean", "0"},
+		{"com.apple.WindowManager", "EnableTopTilingByEdgeDrag", "boolean", "0"},
+		{"com.apple.WindowManager", "EnableTilingOptionAccelerator", "boolean", "0"},
+		{"com.apple.WindowManager", "StageManagerHideWidgets", "boolean", "1"},
+		{"NSGlobalDomain", "AppleShowAllExtensions", "boolean", "1"},
+		{"NSGlobalDomain", "AppleShowScrollBars", "string", "Always"},
+		{"NSGlobalDomain", "AppleEnableSwipeNavigateWithScrolls", "boolean", "0"},
+		{"NSGlobalDomain", "com.apple.sound.beep.sound", "string", "/System/Library/Sounds/Tink.aiff"},
+	})
+}
+
+// preferred is a preference as a role writes it: its type, as defaults read-type names it, and its
+// value. defaults read prints a boolean as 1 or 0.
+type preferred struct{ domain, key, kind, want string }
+
+// preferences reads each preference back, and fails t where its type or its value differs. A
+// number compares as a number.
+func preferences(t *testing.T, prefs []preferred) {
+	t.Helper()
+	for _, c := range prefs {
+		kind, value, err := preference(t.Context(), c.domain, c.key)
 		if err != nil {
 			e2e.Error(t, err)
 			continue
@@ -170,13 +211,6 @@ func (m *mac) desktop(t *testing.T) {
 		if kind != c.kind || !equal {
 			e2e.Error(t, fmt.Errorf("%s %s is %s (%s), want %s (%s)", c.domain, c.key, value, kind, c.want, c.kind))
 		}
-	}
-	// The screen saver's delay is the current host's.
-	kind, idle, err := preference(ctx, "-currentHost", "com.apple.screensaver", "idleTime")
-	if err != nil {
-		e2e.Error(t, err)
-	} else if kind != "integer" || idle != "7200" {
-		e2e.Error(t, fmt.Errorf("the current host's screen saver idleTime is %q (%s), not 7200 (integer)", idle, kind))
 	}
 }
 

@@ -79,7 +79,3 @@ line it held stays until `atuin search --delete TEXT` removes it.
 - `bootstrap status --missing` shows a missing line, and `bootstrap plan` does not.
 - Deleting the line's entry from `mise.macos.toml` leaves the line. `mise dot unapply --force` takes
   it out, as a plain line has no marker to prove that mise added it.
-
-## See also
-
-- [The Mac's checks](../../checks/README.md): trial 10 tries a new shell on a real Mac.

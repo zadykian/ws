@@ -178,8 +178,7 @@ Secrets are never in this repository. Beside the steps above, these stay by hand
 - A plan runs no file's check, such as `sshd -G` or `nft -c`: a unit runs it only as it writes the
   file.
 - No CI runner is a host of the real kind. So some of what a host and its guests do is
-  [checked by hand](ubuntu/checks/README.md), as is what a clean macOS shows of
-  [the Mac](macos/checks/README.md).
+  [checked by hand](ubuntu/checks/README.md).
 
 ## See also
 

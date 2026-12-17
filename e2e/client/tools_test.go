@@ -67,6 +67,31 @@ func (m *mac) sudo(t *testing.T) {
 	if err := e2e.Run(ctx, "sudo", "-n", "true").Exits(0); err != nil {
 		e2e.Error(t, fmt.Errorf("sudo -n true fails with /etc/pam.d/sudo_local in place: %w", err))
 	}
+	// macOS's own sudo file includes sudo_local at its first auth line, so pam_tid's line comes first.
+	e2e.Error(t, includesFirst("/etc/pam.d/sudo"))
+}
+
+// includesFirst holds where the first auth line of the PAM file includes sudo_local.
+func includesFirst(path string) error {
+	text, err := read(path)
+	if err != nil {
+		return err
+	}
+	if err := e2e.Equal(firstAuth(text), "auth include sudo_local"); err != nil {
+		return fmt.Errorf("%s's first auth line: %w", path, err)
+	}
+	return nil
+}
+
+// firstAuth gives the first three fields of the PAM text's first auth line, a blank between, or
+// nothing where it has none.
+func firstAuth(text string) string {
+	for line := range strings.Lines(text) {
+		if f := strings.Fields(line); len(f) > 0 && f[0] == "auth" {
+			return strings.Join(f[:min(3, len(f))], " ")
+		}
+	}
+	return ""
 }
 
 // updates reads updates' units as the user after 28's run, as their checks read. defaults prints a
@@ -167,5 +192,20 @@ func (m *mac) lazygit(t *testing.T) {
 	delta := e2e.Cmd{Args: []string{"delta", "--dark", "--paging=never"}, Stdin: strings.NewReader(diff.Stdout)}
 	if err := delta.Run(ctx).Exits(0); err != nil {
 		e2e.Error(t, fmt.Errorf("delta fails on a diff: %w", err))
+	}
+}
+
+func TestFirstAuthReadsTheFirstAuthLine(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct{ text, want string }{
+		"macOS's sudo": {"# sudo: auth account password session\nauth       include        sudo_local\n" +
+			"auth       sufficient     pam_smartcard.so\nauth       required       pam_opendirectory.so\n", "auth include sudo_local"},
+		"another first": {"auth       sufficient     pam_smartcard.so\nauth       include        sudo_local\n",
+			"auth sufficient pam_smartcard.so"},
+		"no auth line": {"account    required       pam_permit.so\n", ""},
+	} {
+		if got := firstAuth(c.text); got != c.want {
+			t.Errorf("%s: got %q, want %q", name, got, c.want)
+		}
 	}
 }
