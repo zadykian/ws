@@ -29,6 +29,7 @@ func slot(t *testing.T) {
 			return holds(regexp.MustCompile(`^10\.99\.2\.10 `), "getent", "hosts", "main."+strings.TrimRight(string(host), "\n"))(ctx)
 		})
 		e2e.Script(t, "Caddy serves main's port to the tailnet alone", caddyCases)
+		e2e.Check(t, "8 nothing listens beyond SSH, Tailscale, Caddy and avahi", noExposure)
 	})
 }
 

@@ -104,6 +104,7 @@ func (r *runner) pool(t *testing.T) {
 	e2e.Check(t, "Incus's pool is ZFS, on the loop device", func(ctx context.Context) error {
 		return valueIs(ctx, []string{"incus", "storage", "show", "ws"}, "driver", "zfs", "volatile.initial_source", r.loop)
 	})
+	e2e.Check(t, "34 the pool's vdev takes ashift 12 or more", ashift)
 	e2e.Check(t, "the bridge is managed, at .1 of slot 2", func(ctx context.Context) error {
 		if err := valueIs(ctx, []string{"incus", "network", "show", "incusbr0"}, "managed", "true"); err != nil {
 			return err
@@ -124,5 +125,6 @@ func bridge(t *testing.T) {
 	e2e.Check(t, "the guests' way out is loaded", ran("nft", "list", "table", "ip", "ws_guest_out"))
 	e2e.Check(t, "ufw lets the guests' DHCP in on the bridge", holds(
 		regexp.MustCompile(`allow in on incusbr0 .*port 67`), "ufw", "show", "added"))
+	e2e.Check(t, "8 ufw holds no allow that ws's roles do not open", noStrayRules)
 	e2e.Check(t, "nothing loads br_netfilter", lacks(regexp.MustCompile(`^br_netfilter`), "lsmod"))
 }
