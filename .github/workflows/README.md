@@ -209,11 +209,17 @@ local list, and a staged secret where gitleaks is installed.
 1. In a clone's checkout, run `git config core.hooksPath "$PWD/.githooks"`. The path is absolute,
    so that each worktree runs the checkout's hooks, never those of the branch it holds.
 
+Each hook runs the checkout's `.tools/words` with `go run`, by the Go that `.tools/run` pins, so
+the first commit of a clone downloads Go. A hook refuses the commit where Go cannot be fetched or
+the check does not build. A pass there would leave a word in a pushed commit by the time the
+`words` job finds it.
+
 ## The `words` job
 
 `words.yml` checks a pull request's commits, branch's name, title and body for the list's words,
 from the secret `FORBIDDEN_WORDS`, and an issue's title and body. It fails on an empty secret, and
-`main` requires it.
+`main` requires it. It builds `.tools/words` from the head's tree, as the hooks run it, and takes
+its files by `git archive`, with no checkout.
 
 - It skips a pull request from a fork, and an issue that neither the owner nor `ws-author[bot]`
   opened. A skipped job passes the required check.

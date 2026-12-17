@@ -125,6 +125,14 @@ linters:
           deny:
             - pkg: github.com/zadykian/ws/
               desc: cmd composes the cli packages, and effect/local's machine at the root
+        # The hooks build the words check with go run at each commit, so that a build downloads no
+        # module.
+        words:
+          list-mode: strict
+          files:
+            - "${base-path}/.tools/words/**"
+          allow:
+            - $gostd
     nolintlint:
       require-explanation: true
       require-specific: true
