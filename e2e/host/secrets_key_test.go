@@ -170,6 +170,7 @@ func (w *secretsWork) runs(t *testing.T) {
 		}
 		return nil
 	})
+	journalKept(t, "the journal keeps the fetch's tokens out", secretsUnit)
 }
 
 // broken holds the cases of a credential whose bytes changed: the run fails, names the reset and

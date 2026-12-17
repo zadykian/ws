@@ -1,0 +1,49 @@
+package host
+
+import (
+	"context"
+	"regexp"
+	"testing"
+
+	"github.com/zadykian/ws/e2e/probe"
+	"github.com/zadykian/ws/internal/e2e"
+)
+
+// noCore crashes a shell that raised its own limit of cores, in a directory of its own, and holds
+// where neither that directory nor /var/crash gained a file. It runs on the host and in main alike.
+const noCore = `dir=$(mktemp -d)
+crashes=$(ls -A /var/crash 2>/dev/null || true)
+(cd "$dir" && bash -c 'ulimit -c unlimited 2>/dev/null; kill -SEGV $$') || true
+[ -z "$(ls -A "$dir")" ] && [ "$(ls -A /var/crash 2>/dev/null || true)" = "$crashes" ]`
+
+// base checks the host's base system: apt's reboot, cores, zram and Fresh. A crash leaves no core, though
+// root raises its own limit: the pipe to false keeps none, and apport, masked, writes none to
+// /var/crash. The same holds in a guest, whose core settings are the host's.
+func base(t *testing.T) {
+	t.Helper()
+	e2e.Check(t, "apt reboots the host after an upgrade that asks for it", holds(
+		regexp.MustCompile(regexp.QuoteMeta(`Unattended-Upgrade::Automatic-Reboot "true";`)), "apt-config", "dump"))
+	e2e.Check(t, "apport is masked", func(ctx context.Context) error {
+		// is-enabled exits 1 on a masked unit.
+		got, err := said(ctx, "systemctl", "is-enabled", "apport.service")
+		if err != nil {
+			return err
+		}
+		return e2e.Equal(got, "masked")
+	})
+	e2e.Check(t, "a crash on the host leaves no core", ran("bash", "-c", noCore))
+	e2e.Check(t, "a crash in the guest leaves no core", ran(inMain("bash", "-c", noCore)...))
+	e2e.Check(t, "zram is the one swap", printing("/dev/zram0", "swapon", "--show=NAME", "--noheadings"))
+	e2e.Script(t, "Fresh loads its config, and a login shell names it the editor", func(t *testing.T) {
+		// Fresh loads a malformed config with its defaults and exits 0, so this reads what it loaded.
+		e2e.Check(t, "Fresh loads the config that ws wrote", func(ctx context.Context) error {
+			r := e2e.Cmd{Args: []string{"fresh", "--cmd", "config", "show"}}.Run(ctx)
+			if err := r.Exits(0); err != nil {
+				return err
+			}
+			return probe.FreshConfig("/root/.config/fresh/config.json", r.Stdout)
+		})
+		e2e.Check(t, "a login shell's editor is ws's Fresh", printing("fresh fresh /usr/local/bin/fresh",
+			"env", "-u", "EDITOR", "-u", "VISUAL", "bash", "-lc", `echo "$EDITOR $VISUAL $(command -v fresh)"`))
+	})
+}
