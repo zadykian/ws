@@ -109,7 +109,8 @@ An empty token fails the job at its first step.
 
 The case "the fork service serves main" of `TestCases` runs the cases of the fork service, after
 the host's apt cache ([forks_test.go](../../e2e/host/forks_test.go)). Each is a scripted case of its
-own, named by its number.
+own, named by its number. The job builds ws a second time, with another SHA-256, which a case
+installs as the host's ws before a setup, as an update would.
 
 - Each case takes the host as the one before left it, so a case that changes state stops the rest
   where it fails. A probe that only reads fails its case, and the rest go on, unless it ran out of

@@ -88,6 +88,7 @@ func forkIdle(t *testing.T) {
 	e2e.Check(t, "the plan exits 0 and warns of no fork", planClean)
 	e2e.Check(t, "guests list shows no stopped fork", guestsLack(i2))
 	e2e.Check(t, "guests list shows no running fork", guestsLack(i4))
+	acrossUpdate(t)
 }
 
 // pause waits until at, or until the test ends.

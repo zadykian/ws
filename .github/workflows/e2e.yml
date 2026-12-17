@@ -54,7 +54,8 @@ jobs:
           .tools/install-build
       # The host's Go tests build as the runner's user, and run as root in the steps of their cases.
       # e2e/guest's run in main, for linux/amd64 with no libc. The step programs of e2e/host build
-      # beside them.
+      # beside them. The fork cases update the host to a second build of ws, whose SHA-256 differs
+      # from the host's, as it holds no stamp of install.sh.
       - name: Build the tests
         run: |
           go=$(sh .tools/run -path go)
@@ -63,6 +64,7 @@ jobs:
               "$go" test -c -o "$RUNNER_TEMP/e2e-guest" ./e2e/guest
           "$go" build -o "$RUNNER_TEMP/host-apt" ./e2e/host/apt
           "$go" build -o "$RUNNER_TEMP/host-failure" ./e2e/host/failure
+          CGO_ENABLED=0 "$go" build -trimpath -o "$RUNNER_TEMP/ws-next" ./cmd/ws
       # apt's packages from main's last save, as a source that is down failed the first setup:
       # Launchpad's 503s, in #1511. The run's ID matches no key, so the newest save of the prefix
       # comes back. The action can't write apt's directory, root's, so the files wait in temp,
@@ -96,7 +98,8 @@ jobs:
         id: cases
         run: |
           sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
-              -test.run '^TestCases$' -test.timeout 45m -sealed "$RUNNER_TEMP/ws-dns-token"
+              -test.run '^TestCases$' -test.timeout 45m -sealed "$RUNNER_TEMP/ws-dns-token" \
+              -next-ws "$RUNNER_TEMP/ws-next"
       # A push to main and a night save the packages. A run by hand only reads them, as does a
       # release's call, whose event is the tag's push. The save runs where the cases failed, as a
       # failure in the guest main's apt came after the host's own downloads.
