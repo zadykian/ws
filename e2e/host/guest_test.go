@@ -41,9 +41,14 @@ func launched(t *testing.T) {
 	e2e.Check(t, "the guest's cloud-init finishes from its seed", seeded)
 }
 
-// quarter holds where main's root volume takes a quarter of the pool, in whole MiB, as both its
-// refquota and its refreservation.
+// quarter holds where main's root volume takes a quarter of the pool.
 func quarter(ctx context.Context) error {
+	return poolShare(ctx, 25, "ws/containers/main")
+}
+
+// poolShare holds where the dataset takes the percent of the pool, in whole MiB, as both its
+// refquota and its refreservation.
+func poolShare(ctx context.Context, percent int64, dataset string) error {
 	size, err := text(ctx, "zpool", "list", "-Hp", "-o", "size", "ws")
 	if err != nil {
 		return err
@@ -52,8 +57,8 @@ func quarter(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("the pool's size: %w", err)
 	}
-	want := strconv.FormatInt(pool*25/100/mib*mib, 10)
-	return prints(ctx, want+"\n"+want, "zfs", "get", "-Hp", "-o", "value", "refquota,refreservation", "ws/containers/main")
+	want := strconv.FormatInt(pool*percent/100/mib*mib, 10)
+	return prints(ctx, want+"\n"+want, "zfs", "get", "-Hp", "-o", "value", "refquota,refreservation", dataset)
 }
 
 // seeded holds where main's cloud-init says done. Its exit is not read, as the shell's pipe
