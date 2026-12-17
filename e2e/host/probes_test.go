@@ -2,7 +2,9 @@ package host
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"regexp"
 	"strings"
@@ -100,4 +102,40 @@ func fileIs(file, want string) func(context.Context) error {
 		}
 		return nil
 	}
+}
+
+// said gives the command's stdout less its trailing newlines, whatever its exit code, as the
+// shell's $(...) read it. It fails where the command did not exit by itself, as at its bound.
+func said(ctx context.Context, args ...string) (string, error) {
+	r := e2e.Run(ctx, args...)
+	if r.Code < 0 {
+		return "", r.Exits(0)
+	}
+	return r.Text(), nil
+}
+
+// missing is a case whose path does not exist, as test ! -e holds.
+func missing(path string) func(context.Context) error {
+	return func(context.Context) error {
+		_, err := os.Stat(path)
+		if err == nil {
+			return fmt.Errorf("%s exists", path)
+		}
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		return err
+	}
+}
+
+// fileHolds holds where a line of the file holds text, as grep -qF does.
+func fileHolds(file, text string) error {
+	b, err := os.ReadFile(file) //nolint:gosec // a file of the host's that the case names
+	if err != nil {
+		return err
+	}
+	if !strings.Contains(string(b), text) {
+		return fmt.Errorf("%s holds no line with %q", file, text)
+	}
+	return nil
 }
