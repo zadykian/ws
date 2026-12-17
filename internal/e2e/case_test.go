@@ -42,6 +42,7 @@ var scripts = map[string]func(t *testing.T){
 	"try hits":    func(t *testing.T) { Try(t, "a case", stalled); after() },
 	"gated":       func(t *testing.T) { Gate(t); Must(t, "a case", call("true")) },
 	"two lines":   func(t *testing.T) { Check(t, "a case", func(context.Context) error { return errors.New("50%\nb") }) },
+	"group":       func(*testing.T) { Group("a journal", "in\n"); after() },
 	"script fails": func(t *testing.T) {
 		Script(t, "10-case", func(t *testing.T) {
 			Must(t, "a call", call("false"))
@@ -149,6 +150,9 @@ func TestCases(t *testing.T) {
 		{"an annotation keeps a failure's lines in one", "two lines", nil, ran(
 			"::error::a case: 50%25%0Ab", "::endgroup::", "FAIL TestScript", "FAIL TestScript/a_case",
 			"exit 1")},
+		{"a group of free text folds in Actions", "group", nil, []string{
+			"RUN TestScript", "::group::a journal", "in", "::endgroup::", "after", "PASS TestScript",
+			"exit 0"}},
 		{"a scripted case's failure stops it and its test, in its group alone", "script fails", nil, []string{
 			"RUN TestScript", "::group::10-case", "RUN TestScript/10-case", "RUN TestScript/10-case/a_call",
 			"::error::a call: false exited 1, want exit 0", "::endgroup::", "FAIL TestScript",
@@ -186,6 +190,13 @@ func TestCleanupRunsOnALiveContext(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := Equal(got.Text(), "cleaned"); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestGroupPrintsUnderItsNameOutsideActions(t *testing.T) {
+	t.Parallel()
+	if err := Equal(group(false, "a journal", "one\ntwo\n\n"), "a journal:\none\ntwo\n"); err != nil {
 		t.Error(err)
 	}
 }
