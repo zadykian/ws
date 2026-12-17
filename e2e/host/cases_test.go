@@ -10,6 +10,10 @@ import (
 // sealed is the file of the DNS token that the step dns-token.sh sealed.
 var sealed = flag.String("sealed", "", "the file of the DNS token that dns-token.sh sealed, for TestCases")
 
+// alpine is the image of the containers that the cases run, by its tag and digest, as
+// .github/alpine.sh pins it for the shell's cases.
+const alpine = "alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a"
+
 // TestCases sets the runner up as a host, as on a new machine, by ws's setup run twice, and checks
 // the host and main after it. Each case takes the host as the one before left it. Its tree is
 // /opt/ws, and its ws /usr/local/bin/ws, .tools/install-build's.
@@ -24,4 +28,11 @@ func TestCases(t *testing.T) {
 	r.firstSetup(t)
 	secondSetup(t)
 	priorities(t)
+	firewall(t)
+	containers(t)
+	r.pool(t)
+	bridge(t)
+	launched(t)
+	reaches(t)
+	values(t)
 }
