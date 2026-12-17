@@ -16,7 +16,8 @@ import (
 
 // The real machine's check 22: ssh reaches a fork through its guest, as the Mac does, by a
 // ProxyCommand of fork exec's nc. The runner stands for the Mac, by a key that main and the fork
-// let in. Then check 20's stop of the fork, by the host's command.
+// let in. Then check 20's stop of the fork, by the host's command, once the ssh cases' execs have
+// ended.
 
 const (
 	// mainAddress is main's address in the host's slot, where the host's ssh jumps.
@@ -25,6 +26,11 @@ const (
 	tunnelPort = "127.0.0.1:47022"
 	// tunnelBound bounds the wait for the tunnel's banner.
 	tunnelBound = 10 * time.Second
+	// execsBound bounds the wait for the ssh cases' execs to end. As an ssh ends, main's sshd
+	// closes its ProxyCommand's streams. nc in the fork ends on its stdin's end, which takes a
+	// moment to pass through fork exec and the service. A stop refuses a fork that runs a command,
+	// with exit 4.
+	execsBound = 30 * time.Second
 )
 
 // forkSSH lets a key made here in to main and to the fork. It logs in to the fork through main,
@@ -54,7 +60,9 @@ func forkSSH(t *testing.T, fork string) {
 	e2e.Check(t, "22 ssh -L reaches the sshd of "+fork, func(ctx context.Context) error {
 		return tunnel(ctx, append(through, "-N", "-o", "ExitOnForwardFailure=yes", "-L", tunnelPort+":127.0.0.1:22", fork))
 	})
-	e2e.Must(t, "20 a stop of "+fork, ran(ws, "ubuntu", "host", "forks", "stop", fork))
+	e2e.Must(t, "20 a stop of "+fork, func(ctx context.Context) error {
+		return e2e.Poll(ctx, execsBound, e2e.Step, ran(ws, "ubuntu", "host", "forks", "stop", fork))
+	})
 }
 
 // tunnel runs ssh -L and holds where its local port answers with sshd's banner within its bound.
