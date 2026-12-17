@@ -16,6 +16,7 @@ func ciServices(t *testing.T) {
 	e2e.Script(t, "main's Docker volume holds Docker's data and no snapshot", dockerVolume)
 	e2e.Script(t, "the host's apt cache serves main", aptCache)
 	e2e.Script(t, "the host's mirrors serve main's second pull", mirrors)
+	e2e.Script(t, "main pushes a build cache to the host's registry and reads it back", buildCache)
 }
 
 // listeners gives the addresses that listen on the TCP port, as ss lists them, a blank between two.
