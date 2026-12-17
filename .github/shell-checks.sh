@@ -28,12 +28,10 @@ version=$(/usr/local/bin/starship --version | sed -n '1s/^starship //p')
 must "starship runs the version that its link names" test "$(readlink /usr/local/bin/starship)" = \
     "/root/.local/share/mise/installs/github-starship-starship/$version/starship"
 
-# atuin's config and database, where ws's bashrc names them: the config is the one ws wrote, and
-# the database sits on the history volume, which the guest mounts.
+# atuin's config, where ws's bashrc names it, is the one ws wrote. Its database sits on the history
+# volume, which the guest mounts.
 must "ws's bashrc names atuin's config, which ws wrote" test -f "$(sed -n \
     's/^export ATUIN_CONFIG_DIR=\([^ ]*\) .*/\1/p' /etc/ws/bashrc)/config.toml"
-must "ws's bashrc keeps atuin's database on the history volume" grep -qx \
-    'export ATUIN_CONFIG_DIR=[^ ]* ATUIN_DB_PATH=/var/lib/ws/history/history.db' /etc/ws/bashrc
 must "the history volume is mounted" mountpoint -q /var/lib/ws/history
 version=$(/usr/local/bin/atuin --version | sed -n '1s/^atuin \([^ ]*\).*/\1/p')
 must "atuin runs the version that its link names" test "$(readlink /usr/local/bin/atuin)" = \

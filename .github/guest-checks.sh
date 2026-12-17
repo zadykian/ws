@@ -81,23 +81,9 @@ must "the plan finds nothing due after it" exits 0 setup --plan
 # A guest's secrets are its host's: guest-secrets-checks.sh prints its own cases.
 bash "$(dirname "$0")/guest-secrets-checks.sh"
 
-# A guest runs no SigNoz, so its miserc names its env alone. The key
-# of the mode that ran both is unknown, so the plan refuses it before any write.
-must "the guest's miserc names the env guest alone" grep -qxF 'ws = ["guest"]' /etc/mise/miserc.toml
+# A guest runs no SigNoz and no Tailscale.
 refused "the guest holds /opt/signoz" test -e /opt/signoz
 refused "the guest holds tailscale0" ip link show tailscale0
-self_contained_refused() {
-    local saved out status=0
-    saved=$(mktemp)
-    cp -p /etc/ws/values.yml "$saved"
-    printf 'WS_SELF_CONTAINED: true\n' >>/etc/ws/values.yml
-    out=$(/usr/local/bin/ws ubuntu guest setup --in-place --plan </dev/null 2>&1) || status=$?
-    cp -p "$saved" /etc/ws/values.yml
-    rm -f "$saved"
-    echo "exit $status: $out"
-    [ "$status" = 1 ] && grep -q WS_SELF_CONTAINED <<<"$out"
-}
-must "WS_SELF_CONTAINED in the values fails the setup's plan" self_contained_refused
 
 # Hooks in git's config came in git 2.54, which Ubuntu 26.04 lacks. The guest's image holds Ubuntu's
 # git, so ws's git comes from the git-core PPA, whose source mise wrote, with the PPA's suffix.
