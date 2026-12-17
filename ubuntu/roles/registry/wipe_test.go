@@ -62,6 +62,7 @@ func wipe(m *effecttest.Machine, targets []Target, log *[]string) (*effecttest.O
 }
 
 func TestWipeTargetsAreTheTwoDatasets(t *testing.T) {
+	t.Parallel()
 	got := Targets(twoFile)
 	if len(got) != 2 || got[0].Dataset != "ws/registry/mirrors" || got[0].Mount != MirrorsMount || got[1].Dataset != "ws/registry/cache" || got[1].Mount != CacheMount {
 		t.Fatalf("Targets = %+v", got)
@@ -76,6 +77,7 @@ func TestWipeTargetsAreTheTwoDatasets(t *testing.T) {
 
 // A dataset at the mark or under it keeps its data, and no unit stops.
 func TestWipeUnderTheMarkChangesNothing(t *testing.T) {
+	t.Parallel()
 	m := zfsHolds("800\n1000\n", "100\n1000\n")
 	var log []string
 	out, err := wipe(m, Targets(twoFile), &log)
@@ -86,6 +88,7 @@ func TestWipeUnderTheMarkChangesNothing(t *testing.T) {
 
 // Past the mark, the units stop before the mount is emptied, and start after it, and the run says so.
 func TestWipePastTheMarkStopsEmptiesStarts(t *testing.T) {
+	t.Parallel()
 	m := zfsHolds("801\n1000\n", "100\n1000\n")
 	var log []string
 	out, err := wipe(m, Targets(twoFile), &log)
@@ -100,6 +103,7 @@ func TestWipePastTheMarkStopsEmptiesStarts(t *testing.T) {
 
 // The mount stays, and what is below it goes whatever its name.
 func TestWipeKeepsTheMountPoint(t *testing.T) {
+	t.Parallel()
 	m := zfsHolds("999\n1000\n", "100\n1000\n")
 	var log []string
 	if _, err := wipe(m, Targets(twoFile), &log); err != nil {
@@ -117,6 +121,7 @@ func TestWipeKeepsTheMountPoint(t *testing.T) {
 
 // Every mirror stops before the dataset is emptied: they share it.
 func TestWipeStopsEveryMirrorBeforeEmptyingTheirDataset(t *testing.T) {
+	t.Parallel()
 	m := zfsHolds("1\n1000\n", "900\n1000\n")
 	var log []string
 	if _, err := wipe(m, Targets(twoFile), &log); err != nil {
@@ -133,6 +138,7 @@ func TestWipeStopsEveryMirrorBeforeEmptyingTheirDataset(t *testing.T) {
 
 // A dataset that zfs does not hold fails the run and names it, and the other dataset is still checked.
 func TestWipeFailsWithoutTheDataset(t *testing.T) {
+	t.Parallel()
 	m := zfsHolds("", "900\n1000\n")
 	delete(m.Results, getCache)
 	var log []string
@@ -153,6 +159,7 @@ func TestWipeFailsWithoutTheDataset(t *testing.T) {
 
 // A removal that fails leaves the unit started, and the error names the mount.
 func TestWipeStartsTheUnitAfterAFailedRemoval(t *testing.T) {
+	t.Parallel()
 	m := zfsHolds("999\n1000\n", "1\n1000\n")
 	m.Results[findCache] = effecttest.Result{Err: errors.New("busy")}
 	var log []string
@@ -168,6 +175,7 @@ func TestWipeStartsTheUnitAfterAFailedRemoval(t *testing.T) {
 // The timer runs the wipe each 15 minutes from its start, and its service runs the command that
 // wipes only past the mark. No OnBootSec: one already past as setup starts the timer elapses at once.
 func TestWipeTimerRunsTheCommandEvery15Minutes(t *testing.T) {
+	t.Parallel()
 	for file, wants := range map[string][]string{
 		"ws-registry-wipe.timer":   {"\nOnActiveSec=15min\n", "\nOnUnitActiveSec=15min\n", "\nWantedBy=timers.target\n"},
 		"ws-registry-wipe.service": {"\nType=oneshot\n", "\nExecStart=/usr/local/bin/ws ubuntu host registry wipe\n"},

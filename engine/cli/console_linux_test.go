@@ -14,6 +14,7 @@ import (
 
 // Raw takes the terminal's echo and line mode, and its restore gives them back.
 func TestConsoleRawRestores(t *testing.T) {
+	t.Parallel()
 	pty, err := os.OpenFile("/dev/ptmx", os.O_RDWR|syscall.O_NOCTTY, 0)
 	if err != nil {
 		t.Skipf("no pseudo-terminal here: %v", err)
@@ -51,6 +52,7 @@ func TestConsoleRawRestores(t *testing.T) {
 }
 
 func TestIsTerminalTakesAFileOnOne(t *testing.T) {
+	t.Parallel()
 	pty, err := os.OpenFile("/dev/ptmx", os.O_RDWR|syscall.O_NOCTTY, 0)
 	if err != nil {
 		t.Skipf("no pseudo-terminal here: %v", err)
@@ -67,6 +69,7 @@ func TestIsTerminalTakesAFileOnOne(t *testing.T) {
 }
 
 func TestClampSize(t *testing.T) {
+	t.Parallel()
 	for n, want := range map[int]uint16{-1: 0, 24: 24, 70000: 65535} {
 		if got := clampSize(n); got != want {
 			t.Errorf("clampSize(%d) = %d", n, got)
@@ -75,6 +78,7 @@ func TestClampSize(t *testing.T) {
 }
 
 func TestStdinConsoleRefusesAPasswordFromAPipe(t *testing.T) {
+	t.Parallel()
 	r, w, err := os.Pipe()
 	if err != nil {
 		t.Fatal(err)

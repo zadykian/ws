@@ -10,6 +10,7 @@ import (
 )
 
 func TestParseStatusTakesJSONOfANonZeroExit(t *testing.T) {
+	t.Parallel()
 	s, err := tailnet.ParseStatus([]byte(`{"BackendState":"NeedsLogin"}`), errors.New("exit status 1"))
 	if err != nil || s.BackendState != "NeedsLogin" {
 		t.Errorf("ParseStatus = %+v, %v; want the state, with no error", s, err)
@@ -17,6 +18,7 @@ func TestParseStatusTakesJSONOfANonZeroExit(t *testing.T) {
 }
 
 func TestParseStatusFailsWhereNoJSONComes(t *testing.T) {
+	t.Parallel()
 	run := errors.New("tailscale status: no answer in 5s")
 	_, err := tailnet.ParseStatus([]byte("privkey:made-up-leak not json"), run)
 	if !errors.Is(err, run) || err.Error() != run.Error() {
@@ -29,6 +31,7 @@ func TestParseStatusFailsWhereNoJSONComes(t *testing.T) {
 }
 
 func TestParseStatusReadsSelfAndPeers(t *testing.T) {
+	t.Parallel()
 	s, err := tailnet.ParseStatus([]byte(`{"BackendState":"Running","Self":{"Tags":["`+tailnet.HostTag+`"]},`+
 		`"Peer":{"k":{"HostName":"h","TailscaleIPs":["100.64.0.7"],"Tags":["`+tailnet.HostTag+`"],"Online":true,"CurAddr":"1.2.3.4:5"}}}`), nil)
 	if err != nil || s.BackendState != tailnet.Running || s.Self.Tags[0] != tailnet.HostTag {
@@ -41,6 +44,7 @@ func TestParseStatusReadsSelfAndPeers(t *testing.T) {
 
 // PrimaryRoutes is read from Tailscale's own key, which lists an approved route alone.
 func TestParseStatusReadsTheRoutesThatTheNodeServes(t *testing.T) {
+	t.Parallel()
 	s, err := tailnet.ParseStatus([]byte(`{"BackendState":"Running","Self":{"PrimaryRoutes":["10.99.3.0/24"]}}`), nil)
 	if err != nil || len(s.Self.PrimaryRoutes) != 1 || s.Self.PrimaryRoutes[0] != "10.99.3.0/24" {
 		t.Errorf("ParseStatus = %+v, %v; want the route", s, err)
@@ -49,6 +53,7 @@ func TestParseStatusReadsTheRoutesThatTheNodeServes(t *testing.T) {
 
 // LastSeen is read from Tailscale's own key and form, an RFC 3339 time, so a rename fails here.
 func TestParseStatusReadsLastSeenOfAPeer(t *testing.T) {
+	t.Parallel()
 	s, err := tailnet.ParseStatus([]byte(`{"Peer":{"k":{"Online":false,"LastSeen":"2026-12-05T10:30:00.5Z"}}}`), nil)
 	want := time.Date(2026, time.December, 5, 10, 30, 0, 500_000_000, time.UTC)
 	if err != nil || !s.Peer["k"].LastSeen.Equal(want) {
@@ -57,6 +62,7 @@ func TestParseStatusReadsLastSeenOfAPeer(t *testing.T) {
 }
 
 func TestParsePrefsRefusesAMissingPref(t *testing.T) {
+	t.Parallel()
 	for name, out := range map[string]string{
 		"RouteAll": `{"CorpDNS":false}`,
 		"CorpDNS":  `{"RouteAll":true}`,
@@ -70,6 +76,7 @@ func TestParsePrefsRefusesAMissingPref(t *testing.T) {
 }
 
 func TestParsePrefsFailsWhereNoJSONComes(t *testing.T) {
+	t.Parallel()
 	_, err := tailnet.ParsePrefs([]byte("PrivateNodeKey-made-up"))
 	if err == nil || strings.Contains(err.Error(), "made-up") {
 		t.Errorf("ParsePrefs error = %v; want one with none of the output", err)
@@ -77,6 +84,7 @@ func TestParsePrefsFailsWhereNoJSONComes(t *testing.T) {
 }
 
 func TestParsePrefsReadsTheTwoSettingsAndLeavesTheRestOptional(t *testing.T) {
+	t.Parallel()
 	p, err := tailnet.ParsePrefs([]byte(`{"RouteAll":true,"CorpDNS":false,"Config":{"PrivateNodeKey":"x"}}`))
 	if err != nil || !p.RouteAll || p.CorpDNS || p.NetfilterMode != nil || p.NoSNAT != nil {
 		t.Errorf("ParsePrefs = %+v, %v; want RouteAll alone and no host pref required", p, err)

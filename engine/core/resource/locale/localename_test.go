@@ -3,6 +3,7 @@ package locale
 import "testing"
 
 func TestListed(t *testing.T) {
+	t.Parallel()
 	const have = "C\nC.utf8\nen_US.utf8\nde_DE@euro\nPOSIX\n"
 	for name, want := range map[string]bool{
 		"en_US.UTF-8": true,

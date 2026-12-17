@@ -17,6 +17,7 @@ func pinned(m *effecttest.Machine, sums map[string]string) fetch.PinnedFile {
 }
 
 func TestPinnedFilePicksTheArchitecturesURLAndSum(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("arm64\n")}
 	m.Pages["https://x/1.2/x-arm64"] = []byte("arm")
@@ -30,6 +31,7 @@ func TestPinnedFilePicksTheArchitecturesURLAndSum(t *testing.T) {
 }
 
 func TestPinnedFileReadsTheArchitectureByItsArch(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["uname -m"] = effecttest.Result{Out: []byte("arm64\n")}
 	m.Pages["https://x/1.2/x-arm64"] = []byte("arm")
@@ -41,6 +43,7 @@ func TestPinnedFileReadsTheArchitectureByItsArch(t *testing.T) {
 }
 
 func TestPinnedFileAllReadsNoArchitecture(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Pages["https://x/1.2/x-all"] = []byte("any")
 	p := pinned(m, map[string]string{"all": sumOf("any")})
@@ -55,6 +58,7 @@ func TestPinnedFileAllReadsNoArchitecture(t *testing.T) {
 }
 
 func TestPinnedFileWithNoPinFailsBeforeAURL(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("riscv64\n")}
 	p := pinned(m, map[string]string{"amd64": sumOf("amd")})

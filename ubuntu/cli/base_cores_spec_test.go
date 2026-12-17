@@ -35,6 +35,7 @@ func coresUnits(t *testing.T, m effect.Machine, u *effecttest.Units) []kind.Unit
 }
 
 func TestBaseCoresFilesAreTodays(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	units := coresUnits(t, m, &effecttest.Units{})
 	for name, want := range map[string][2]string{
@@ -55,6 +56,7 @@ func TestBaseCoresFilesAreTodays(t *testing.T) {
 // apport's stop writes core and 0 back, so its mask runs before the restart that writes ws's
 // values.
 func TestBaseApportMaskedBeforeTheCores(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[apportCheck] = effecttest.Result{Out: []byte("enabled\n")}
 	m.Results[apportMask] = effecttest.Result{}
@@ -74,6 +76,7 @@ func TestBaseApportMaskedBeforeTheCores(t *testing.T) {
 }
 
 func TestBaseCoreLimitTakesAReexec(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[limitCheck] = effecttest.Result{Out: []byte("infinity\n")}
 	m.Results[limitReexec] = effecttest.Result{}
@@ -88,6 +91,7 @@ func TestBaseCoreLimitTakesAReexec(t *testing.T) {
 }
 
 func TestBaseCoresRestartOnDrift(t *testing.T) {
+	t.Parallel()
 	for now, restart := range map[string]bool{"2\n|/usr/share/apport/apport -p%p\n": true, "0\n|/bin/false\n": false} {
 		m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{
 			"systemd-sysctl.service": {Active: true},
@@ -104,6 +108,7 @@ func TestBaseCoresRestartOnDrift(t *testing.T) {
 }
 
 func TestBaseCoresOnAHostAlone(t *testing.T) {
+	t.Parallel()
 	units, _ := baseUnits(t, "guest", effecttest.NewMachine(), &effecttest.Units{})
 	for _, name := range []string{"file/base-cores", "file/base-core-limit", "state/base-core-limit", "state/base-apport", "service/base-cores"} {
 		if slices.Contains(kind.Names(units), name) {

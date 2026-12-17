@@ -7,6 +7,7 @@ import (
 )
 
 func TestDisksKeepFifteenPercentFreeByDefault(t *testing.T) {
+	t.Parallel()
 	if d := DefaultHost().Disks; d.RootFreePercent != 15 || d.PoolFreePercent != 15 {
 		t.Errorf("the floors = %+v, want 15 each", d)
 	}
@@ -14,6 +15,7 @@ func TestDisksKeepFifteenPercentFreeByDefault(t *testing.T) {
 
 // A floor takes 1 to 99: 0 fails no space, and 100 fails each.
 func TestDisksFloorsTakeOneToNinetyNine(t *testing.T) {
+	t.Parallel()
 	for _, key := range []string{"WS_DISKS_ROOT_FREE_PERCENT", "WS_DISKS_POOL_FREE_PERCENT"} {
 		for percent, ok := range map[int]bool{-1: false, 0: false, 1: true, 15: true, 99: true, 100: false} {
 			h, err := ParseHost(fmt.Appendf(nil, "%s: %d\n", key, percent))

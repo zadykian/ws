@@ -8,6 +8,7 @@ import (
 )
 
 func TestParsePub(t *testing.T) {
+	t.Parallel()
 	good := []string{
 		"ssh-ed25519", "ssh-rsa", "sk-ssh-ed25519@openssh.com", "sk-ecdsa-sha2-nistp256@openssh.com",
 		"ecdsa-sha2-nistp256", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp521",

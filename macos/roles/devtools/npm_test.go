@@ -85,6 +85,7 @@ func npmUnit(t *testing.T, units []kind.Unit) kind.Unit {
 
 // npm ci runs under mise's Node, as the user, where the stamp's check fails, and not where it holds.
 func TestNpmCiRunsUnderMisesNodeWhereTheStampFails(t *testing.T) {
+	t.Parallel()
 	run, check := npmLines(t)
 	if !strings.HasPrefix(run, "env "+userPath+" mise -C /opt/ws/macos exec -- sh -c ") ||
 		!strings.HasSuffix(run, " sh "+serversDir) {
@@ -113,6 +114,7 @@ func TestNpmCiRunsUnderMisesNodeWhereTheStampFails(t *testing.T) {
 // holds both files' sums: the check fails where either changes, or node_modules goes. A failed npm
 // ci leaves no stamp.
 func TestNpmStampCoversBothFiles(t *testing.T) {
+	t.Parallel()
 	shasum, err := exec.LookPath("shasum")
 	if err != nil {
 		t.Fatalf("shasum, which the check runs as macOS has it: %v", err)
@@ -127,9 +129,7 @@ func TestNpmStampCoversBothFiles(t *testing.T) {
 		"npm":    `[ "$1" = ci ] && rm -rf node_modules && mkdir node_modules && [ ! -e fail ]`,
 		"shasum": `exec ` + shasum + ` "$@"`,
 	} {
-		if err := os.WriteFile(filepath.Join(bin, name), []byte("#!/bin/sh\n"+body+"\n"), 0o755); err != nil { //nolint:gosec // G306: the test's own fake runs
-			t.Fatal(err)
-		}
+		effecttest.WriteProgram(t, filepath.Join(bin, name), "#!/bin/sh\n"+body+"\n")
 	}
 	sh := func(argv []string) bool {
 		cmd := exec.Command(argv[0], argv[1], argv[2], argv[3], dir) //nolint:gosec // G204: the role's own line
@@ -181,6 +181,7 @@ func TestNpmStampCoversBothFiles(t *testing.T) {
 // Each npm server starts by `env node`, and mise's Node is on no PATH: /usr/local/bin, which
 // /etc/paths names, links to the Node of [tools]. The link names its version by tool, as Go's does.
 func TestNodeIsLinkedToMisesInstall(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	npmInstalls(t, m)
 	m.Dirs["/usr/local/bin"] = 0o755

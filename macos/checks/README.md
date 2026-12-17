@@ -239,7 +239,7 @@ It needs the Mac's Touch ID, with the lid open. A failure changes [sudo](../role
 
 ## Limits
 
-- The scripts run nothing in CI. [checks-test.sh](checks-test.sh) tries their functions in `lint`,
+- The scripts run nothing in CI. [checks-test.sh](checks-test.sh) tries their functions in `test`,
   against stand-ins for the tools and on the real roles' files.
 - mise reads the login items by `LSSharedFileList` alone. The records' format is macOS's, so where
   every count of trial 5 is 0, read `sudo sfltool dumpbtm` first: the match is the script's.

@@ -9,6 +9,7 @@ import (
 )
 
 func TestOSSysfsReads(t *testing.T) {
+	t.Parallel()
 	path := t.TempDir() + "/pwm1"
 	if err := os.WriteFile(path, []byte("128\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -19,6 +20,7 @@ func TestOSSysfsReads(t *testing.T) {
 }
 
 func TestOSSysfsMissesAFileThatIsNotThere(t *testing.T) {
+	t.Parallel()
 	_, err := OSSysfs{}.Read(t.TempDir() + "/none")
 	if !missing.Is(err) || !strings.Contains(err.Error(), "no such file") {
 		t.Errorf("Read = %v, want a missing error that says no such file", err)
@@ -26,6 +28,7 @@ func TestOSSysfsMissesAFileThatIsNotThere(t *testing.T) {
 }
 
 func TestOSSysfsWrites(t *testing.T) {
+	t.Parallel()
 	path := t.TempDir() + "/pwm1"
 	if err := os.WriteFile(path, []byte("128\n"), 0o600); err != nil {
 		t.Fatal(err)

@@ -32,6 +32,7 @@ func wrapper(t *testing.T) []byte {
 // The role's own mise.toml, the shared file, pins both tools that the wrapper and delta's link
 // name, so each unit writes.
 func TestTheRolesPinsNameBothTools(t *testing.T) {
+	t.Parallel()
 	pins, err := os.ReadFile("mise.toml")
 	if err != nil {
 		t.Fatal(err)
@@ -46,6 +47,7 @@ func TestTheRolesPinsNameBothTools(t *testing.T) {
 
 // The config runs delta by its name, which the role's link puts on the PATH.
 func TestThePagerIsDeltaOnThePath(t *testing.T) {
+	t.Parallel()
 	_, _, config := loadUnits(t)
 	var c struct {
 		Git struct {

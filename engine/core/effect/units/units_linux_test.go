@@ -13,6 +13,7 @@ import (
 )
 
 func TestUnitState(t *testing.T) {
+	t.Parallel()
 	unit := func(active string) []dbus.UnitStatus {
 		return []dbus.UnitStatus{{Name: "a.service", ActiveState: active}}
 	}
@@ -26,6 +27,8 @@ func TestUnitState(t *testing.T) {
 		{"static", unit("inactive"), effect.UnitState{Enabled: true}},
 		{"disabled", unit("failed"), effect.UnitState{Failed: true}},
 		{"masked", unit("activating"), effect.UnitState{}},
+		{"enabled", unit("reloading"), effect.UnitState{Enabled: true, Active: true}},
+		{"enabled", unit("refreshing"), effect.UnitState{Enabled: true, Active: true}},
 	} {
 		if got := unitState(tt.file, tt.units, "a.service"); got != tt.want {
 			t.Errorf("unitState(%q, %v) = %+v, want %+v", tt.file, tt.units, got, tt.want)
@@ -36,6 +39,7 @@ func TestUnitState(t *testing.T) {
 var _ effect.Units = OSUnits{}
 
 func TestOSUnitsRefuseABareName(t *testing.T) {
+	t.Parallel()
 	ctx, u := context.Background(), OSUnits{}
 	_, state := u.State(ctx, "docker")
 	if state == nil || !strings.Contains(state.Error(), "suffix") {
@@ -72,6 +76,7 @@ func (instances) units(context.Context, string) ([]dbus.UnitStatus, error) { ret
 func (instances) needsReload(context.Context, string) (bool, error) { return false, nil }
 
 func TestReadStateEnabledInstance(t *testing.T) {
+	t.Parallel()
 	m := instances{enabled: map[string]bool{"ws-ssh-agent@g.socket": true}}
 	for name, want := range map[string]bool{"ws-ssh-agent@g.socket": true, "ws-ssh-agent@h.socket": false} {
 		got, err := readState(context.Background(), m, name)

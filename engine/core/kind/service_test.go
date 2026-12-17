@@ -11,6 +11,7 @@ import (
 )
 
 func TestServiceEnablesAndRuns(t *testing.T) {
+	t.Parallel()
 	for state, want := range map[string][]string{
 		"running":   {"enable a.service", "start a.service"},
 		"stopped":   {"enable a.service", "stop a.service"},
@@ -30,6 +31,7 @@ func TestServiceEnablesAndRuns(t *testing.T) {
 }
 
 func TestServiceFilesGiveOneRestart(t *testing.T) {
+	t.Parallel()
 	e, m, u, _ := testEnv()
 	m.Dirs["/etc"] = 0o755
 	m.Files["/etc/a.conf"], m.Files["/etc/b.conf"] = []byte("old"), []byte("old")
@@ -50,6 +52,7 @@ func TestServiceFilesGiveOneRestart(t *testing.T) {
 }
 
 func TestServicePartTakesAnOwner(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	withAccount(m)
 	units := loadOne(t, e, "[service.a]\nunit = \"a.service\"\n"+
@@ -63,6 +66,7 @@ func TestServicePartTakesAnOwner(t *testing.T) {
 }
 
 func TestServiceRestartsOnDrift(t *testing.T) {
+	t.Parallel()
 	const spec = "[service.a]\nunit = \"a.service\"\nrun = \"running\"\nlive = [\"show\"]\nconfigured = [\"load\", \"/etc/a.conf\"]\n" +
 		"[[service.a.file]]\npath = \"/etc/a.conf\"\nsource = \"a\"\n"
 	for _, c := range []struct {
@@ -97,6 +101,7 @@ func TestServiceRestartsOnDrift(t *testing.T) {
 }
 
 func TestServiceRefusesFieldsNoPlanTakes(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for spec, want := range map[string]string{
 		"unit = \"a\"\n":                                            "type's suffix",
@@ -114,6 +119,7 @@ func TestServiceRefusesFieldsNoPlanTakes(t *testing.T) {
 }
 
 func TestServiceFilesInOneNewDirectoryMakeItOnce(t *testing.T) {
+	t.Parallel()
 	e, m, u, _ := testEnv()
 	m.Dirs["/etc"] = 0o755
 	u.States = map[string]effect.UnitState{"a.service": {Enabled: true, Active: true}}
@@ -131,6 +137,7 @@ func TestServiceFilesInOneNewDirectoryMakeItOnce(t *testing.T) {
 // A file that goes waits for the files written after it in the spec: a refused check of one of
 // them keeps it.
 func TestServiceRemovesAFileAfterThoseItWrites(t *testing.T) {
+	t.Parallel()
 	e, m, u, _ := testEnv()
 	m.Dirs["/etc"] = 0o755
 	m.Files["/etc/a.env"], m.Files["/etc/b.conf"] = []byte("A=1\n"), []byte("old")

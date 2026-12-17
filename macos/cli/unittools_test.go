@@ -14,6 +14,7 @@ import (
 // TestTheMacReadsThePlainToolsFile: the Mac's tool reads a role's plain mise.toml, which a shared
 // file links, beside the Mac's own file, and never a server's.
 func TestTheMacReadsThePlainToolsFile(t *testing.T) {
+	t.Parallel()
 	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
 	roles := fstest.MapFS{
 		"r/units.toml.tmpl": file("[file.a]\npath = \"/Users/v/{{ tool \"go\" }}-{{ tool \"rg\" }}\"\nsource = \"a\"\n"),
@@ -40,5 +41,6 @@ func TestTheMacReadsThePlainToolsFile(t *testing.T) {
 // TestAMacRolesPlainFileLinksSharedTools holds each of the Mac's roles' plain mise.toml, which
 // every env of the Mac loads, to a link to a shared file of [tools] alone.
 func TestAMacRolesPlainFileLinksSharedTools(t *testing.T) {
+	t.Parallel()
 	clitest.SharedTools(t, macTreeRoot, macRolesDir+"/*/mise.toml", "internal/*/tools.toml")
 }

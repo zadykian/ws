@@ -10,6 +10,7 @@ import (
 )
 
 func TestReadShowsAPlan(t *testing.T) {
+	t.Parallel()
 	log := []string{}
 	s := &fake{name: "a", todo: []step.Change{removal{"remove /a"}, change("b")}, log: &log}
 	got, err := step.Read(t.Context(), []step.Step{s})
@@ -30,6 +31,7 @@ func (t titled) String() string { return string(t) }
 func (titled) Title() string    { return "would write /a" }
 
 func TestPendingOfPutsATitleFirst(t *testing.T) {
+	t.Parallel()
 	if got, want := step.PendingOf(titled("+a\n")).Text, "would write /a\n+a\n"; got != want {
 		t.Errorf("text = %q, want %q", got, want)
 	}
@@ -44,6 +46,7 @@ type quoting struct{ titled }
 func (quoting) Excerpt() string { return "+ws\n" }
 
 func TestPendingOfHoldsAnExcerpt(t *testing.T) {
+	t.Parallel()
 	if got, want := step.PendingOf(quoting{"+ws\n the user's text\n"}).Text, "would write /a\n+ws\n"; got != want {
 		t.Errorf("text = %q, want %q", got, want)
 	}
@@ -53,6 +56,7 @@ func TestPendingOfHoldsAnExcerpt(t *testing.T) {
 }
 
 func TestReadAppliesNothing(t *testing.T) {
+	t.Parallel()
 	log := []string{}
 	if _, err := step.Read(t.Context(), []step.Step{&fake{name: "a", todo: []step.Change{change("x")}, log: &log}}); err != nil {
 		t.Fatal(err)
@@ -63,6 +67,7 @@ func TestReadAppliesNothing(t *testing.T) {
 }
 
 func TestReadSkipsAStepWhoseAwaitedStepHasChanges(t *testing.T) {
+	t.Parallel()
 	log := []string{}
 	got, err := step.Read(t.Context(), []step.Step{
 		&fake{name: "a", todo: []step.Change{change("x")}, log: &log},
@@ -80,6 +85,7 @@ func TestReadSkipsAStepWhoseAwaitedStepHasChanges(t *testing.T) {
 }
 
 func TestReadGoesPastAFailure(t *testing.T) {
+	t.Parallel()
 	log := []string{}
 	boom := errors.New("two routes")
 	got, err := step.Read(t.Context(), []step.Step{
@@ -101,6 +107,7 @@ func TestReadGoesPastAFailure(t *testing.T) {
 }
 
 func TestReadNamesAStepWaitingOnNoEarlierOne(t *testing.T) {
+	t.Parallel()
 	log := []string{}
 	got, err := step.Read(t.Context(), []step.Step{&fake{name: "a", waitsOn: "z", log: &log}})
 	if err != nil {
@@ -112,6 +119,7 @@ func TestReadNamesAStepWaitingOnNoEarlierOne(t *testing.T) {
 }
 
 func TestReadEndsWithItsContext(t *testing.T) {
+	t.Parallel()
 	log := []string{}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()

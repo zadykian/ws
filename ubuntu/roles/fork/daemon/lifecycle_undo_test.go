@@ -11,6 +11,7 @@ import (
 
 // A create that fails at any step leaves no instance, volume, directory or listener.
 func TestFailedCreateLeavesNoInstanceVolumeOrDirectory(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		fail     string
 		copyErr  error
@@ -52,6 +53,7 @@ func TestFailedCreateLeavesNoInstanceVolumeOrDirectory(t *testing.T) {
 // A guest's launch may take the fork's id while the copy runs: the create then fails and undoes
 // the fork.
 func TestIDTakenDuringTheCopyFails(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
 	b := Instance{Name: "b", Status: "Running", Profiles: []string{"ws"}, Config: map[string]string{KeyID: "900007"}}
@@ -67,6 +69,7 @@ func TestIDTakenDuringTheCopyFails(t *testing.T) {
 
 // A parent with no Docker volume gives a fork none, and the copy names no device of it.
 func TestAParentWithNoDockerVolumeGivesNone(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
 	a := nodeOf(guestA())

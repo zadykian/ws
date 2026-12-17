@@ -13,6 +13,7 @@ import (
 // The reviewer's git proxy opens the reviewer App's key alone: with none, it sends no token, and
 // never the author App's. Another value of the switch stops it.
 func TestGitProxyConfigTakesTheReviewersKeyAlone(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[gitProxyCreds+"/ws-github-app-private-key"] = []byte("made-up-author-key\n")
 	env := map[string]string{"CREDENTIALS_DIRECTORY": gitProxyCreds, "WS_GIT_PROXY_APP": "review"}
@@ -45,6 +46,7 @@ func TestGitProxyConfigTakesTheReviewersKeyAlone(t *testing.T) {
 // The credentials command finds the reviewer by WS_REVIEW in a guest's own values on the host, and
 // gives its instance the reviewer App's drop-in.
 func TestGitProxyCredentialsFindTheReviewer(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_REVIEW: {}\n")
@@ -65,6 +67,7 @@ func TestGitProxyCredentialsFindTheReviewer(t *testing.T) {
 // A guest whose own values do not read fails the credentials, so that a reviewer whose file turned
 // bad keeps its drop-in and never mints as the author.
 func TestGitProxyCredentialsFailOnAGuestsBadFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_REVIEW: {}\n")
@@ -91,6 +94,7 @@ func TestGitProxyCredentialsFailOnAGuestsBadFile(t *testing.T) {
 // Every guest's git proxy loads git's other tokens and dials the floors of a host whose VPN is on, by
 // the template's drop-in. A host whose VPN is off gives the floors to none.
 func TestGitProxyCredentialsGiveEveryGuestGitsTokens(t *testing.T) {
+	t.Parallel()
 	const conf = "/etc/systemd/system/ws-git-proxy@.service.d/ws-git-tokens.conf"
 	const floors = "WS_VPN_FLOORS: [10.20.0.0/16]\n"
 	for yml, allowed := range map[string]bool{guestsFile + vpnOn + floors + vpnResolver: true, guestsFile + floors + vpnResolver: false} {

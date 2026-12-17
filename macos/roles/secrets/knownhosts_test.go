@@ -28,6 +28,7 @@ func knowing(out string) *effecttest.Machine {
 }
 
 func TestHostKeyTakesTheEd25519Line(t *testing.T) {
+	t.Parallel()
 	m := knowing("# Host host.lab found: line 2 \n" +
 		"host.lab ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTY=\n" +
 		"# Host host.lab found: line 3 \n" +
@@ -41,6 +42,7 @@ func TestHostKeyTakesTheEd25519Line(t *testing.T) {
 }
 
 func TestHostKeyIsEmptyWithoutTheFileOrTheEntry(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	if key, err := secrets.HostKey(context.Background(), m, "/h", "host.lab"); err != nil || key != "" {
 		t.Errorf("HostKey without known_hosts gives %q, %v, want nothing", key, err)
@@ -56,6 +58,7 @@ func TestHostKeyIsEmptyWithoutTheFileOrTheEntry(t *testing.T) {
 }
 
 func TestHostKeyFailsWhereSshKeygenFails(t *testing.T) {
+	t.Parallel()
 	m := knowing("")
 	m.Results[findLine] = effecttest.Result{Err: errors.New("exit status 255: Cannot stat")}
 	if key, err := secrets.HostKey(context.Background(), m, "/h", "host.lab"); err == nil {
@@ -64,6 +67,7 @@ func TestHostKeyFailsWhereSshKeygenFails(t *testing.T) {
 }
 
 func TestHostKeyRefusesTwoEd25519Keys(t *testing.T) {
+	t.Parallel()
 	m := knowing("host.lab " + hostKey + "\nhost.lab " + newerKey + "\n")
 	_, err := secrets.HostKey(context.Background(), m, "/h", "host.lab")
 	if err == nil || !strings.Contains(err.Error(), "two ed25519 keys") {
@@ -73,6 +77,7 @@ func TestHostKeyRefusesTwoEd25519Keys(t *testing.T) {
 
 // known_hosts files a host's key under host.NAME alone: the server's name is its guest main's.
 func TestKnownHostsRefuseAnyNameButTheHosts(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"lab", "-lab", "host.", "host.-lab", "main.lab", "host.lab.x"} {
 		m := knowing("")
 		_, err := secrets.HostKey(context.Background(), m, "/h", name)
@@ -89,6 +94,7 @@ func TestKnownHostsRefuseAnyNameButTheHosts(t *testing.T) {
 }
 
 func TestKnownKeysTakesEveryHostsEd25519Key(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	if keys, err := secrets.KnownKeys(m, "/h"); err != nil || len(keys) != 0 {
 		t.Errorf("KnownKeys without known_hosts gives %v, %v, want none", keys, err)
@@ -103,6 +109,7 @@ func TestKnownKeysTakesEveryHostsEd25519Key(t *testing.T) {
 }
 
 func TestRecordHostKeyAppendsALine(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs["/h"] = 0o755
 	if err := secrets.RecordHostKey(m, "/h", "host.lab", hostKey); err != nil {
@@ -124,6 +131,7 @@ func TestRecordHostKeyAppendsALine(t *testing.T) {
 }
 
 func TestRecordHostKeyRefusesALink(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/h/dotfiles/known_hosts"] = []byte("box " + otherHost + "\n")
 	m.Links[knownHosts] = "/h/dotfiles/known_hosts"
@@ -137,6 +145,7 @@ func TestRecordHostKeyRefusesALink(t *testing.T) {
 }
 
 func TestRecordHostKeyRefusesAKeyOfAnotherForm(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	for _, key := range []string{"ssh-rsa AAAAB3", hostKey + "\nhost.lab " + otherHost, ""} {
 		if err := secrets.RecordHostKey(m, "/h", "host.lab", key); err == nil {
@@ -152,6 +161,7 @@ func TestRecordHostKeyRefusesAKeyOfAnotherForm(t *testing.T) {
 const dropLine = "ssh-keygen -R host.lab -f " + knownHosts
 
 func TestReplaceHostKeyDropsTheOldLinesFirst(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[knownHosts] = []byte("box " + otherHost + "\nhost.lab " + hostKey + "\n")
 	m.Results[dropLine] = effecttest.Result{}
@@ -166,6 +176,7 @@ func TestReplaceHostKeyDropsTheOldLinesFirst(t *testing.T) {
 }
 
 func TestReplaceHostKeyWritesNothingWhereItCannotDrop(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[knownHosts] = []byte("host.lab " + hostKey + "\n")
 	m.Results[dropLine] = effecttest.Result{Err: errors.New("exit 255")}
@@ -176,6 +187,7 @@ func TestReplaceHostKeyWritesNothingWhereItCannotDrop(t *testing.T) {
 }
 
 func TestReplaceHostKeyRefusesALink(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/h/dotfiles/known_hosts"] = []byte("host.lab " + hostKey + "\n")
 	m.Links[knownHosts] = "/h/dotfiles/known_hosts"
@@ -190,6 +202,7 @@ func TestReplaceHostKeyRefusesALink(t *testing.T) {
 }
 
 func TestScanHostKeyTakesTheEd25519Line(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[scanLine] = effecttest.Result{Out: []byte("[192.0.2.7]:22022 " + hostKey + "\n")}
 	key, err := secrets.ScanHostKey(context.Background(), m, "192.0.2.7", 22022)
@@ -199,6 +212,7 @@ func TestScanHostKeyTakesTheEd25519Line(t *testing.T) {
 }
 
 func TestScanHostKeyWithNoKeyFails(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[scanLine] = effecttest.Result{}
 	if key, err := secrets.ScanHostKey(context.Background(), m, "192.0.2.7", 22022); err == nil {
@@ -211,6 +225,7 @@ func TestScanHostKeyWithNoKeyFails(t *testing.T) {
 }
 
 func TestScanHostKeyRefusesABadTarget(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	for _, tc := range []struct {
 		host string
@@ -226,6 +241,7 @@ func TestScanHostKeyRefusesABadTarget(t *testing.T) {
 }
 
 func TestFingerprintGivesTheKeyOnStdin(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	const line = "256 SHA256:VGc8S0NoA9ZOJ4miob/XKIfRhlAe01DG9Zhy61iO4Qc no comment (ED25519)"
 	m.Results["ssh-keygen -l -f -"] = effecttest.Result{Out: []byte(line + "\n")}
@@ -240,6 +256,7 @@ func TestFingerprintGivesTheKeyOnStdin(t *testing.T) {
 }
 
 func TestPubKeyTakesTheEd25519KeyOfAPubFile(t *testing.T) {
+	t.Parallel()
 	for text, want := range map[string]string{
 		"ssh-ed25519 AAAAC3Nza root@lab\n": "ssh-ed25519 AAAAC3Nza",
 		"ssh-ed25519 AAAAC3Nza\n":          "ssh-ed25519 AAAAC3Nza",

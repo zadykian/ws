@@ -16,6 +16,7 @@ func tree(long string) *cobra.Command {
 }
 
 func TestTextsOfEachCommandOnce(t *testing.T) {
+	t.Parallel()
 	got := texts([]*cobra.Command{tree("Have b first."), tree("Have b first."), tree("Have c first.")})
 	want := []text{
 		{"ws", "short help", "set up"}, {"ws a", "short help", "do a"},

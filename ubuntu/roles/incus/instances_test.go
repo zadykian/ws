@@ -11,6 +11,7 @@ import (
 )
 
 func TestAStoppedGuestIsStartedAndARunningOneIsLeftAlone(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(`[{"name":"a","status":"Stopped"},{"name":"lab","status":"Stopped"},{"name":"b","status":"Running"}]`)}
 	m.Results["incus start lab"] = effecttest.Result{}
@@ -31,6 +32,7 @@ func TestAStoppedGuestIsStartedAndARunningOneIsLeftAlone(t *testing.T) {
 // The fork service reads an instance's own devices, its expanded ones and its init's PID by this
 // list too.
 func TestInstancesReadTheDevicesAndThePID(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(`[{"name":"a","status":"Running",
 		"devices":{"fork-3":{"type":"disk"}},"expanded_devices":{"eth0":{"ipv4.address":"10.99.0.10"}},
@@ -46,6 +48,7 @@ func TestInstancesReadTheDevicesAndThePID(t *testing.T) {
 }
 
 func TestStraysAreTheInstancesOfWsThatTheListLacks(t *testing.T) {
+	t.Parallel()
 	all := []Instance{
 		{Name: "lab", Profiles: []string{"ws"}}, {Name: "old", Profiles: []string{"ws"}},
 		{Name: "docker-box", Profiles: []string{"default"}},
@@ -59,6 +62,7 @@ func TestStraysAreTheInstancesOfWsThatTheListLacks(t *testing.T) {
 // A fork names its parent, so the fork service holds it and no stray, whether it takes the profile
 // ws or ws-fork.
 func TestStraysSkipAFork(t *testing.T) {
+	t.Parallel()
 	all := []Instance{
 		{Name: "lab", Profiles: []string{"ws"}},
 		{Name: "lab-1", Profiles: []string{"ws"}, Config: map[string]string{handles.ParentKey: "lab"}},
@@ -72,6 +76,7 @@ func TestStraysSkipAFork(t *testing.T) {
 // A guest is stale where its newest snapshot, and its own create, are both past two days. A new
 // guest with none passes; a fork, which no list names, is left out.
 func TestStaleNamesTheGuestsWithNoFreshSnapshot(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)
 	ago := func(h int) time.Time { return now.Add(-time.Duration(h) * time.Hour) }
 	all := []Instance{
@@ -97,6 +102,7 @@ func TestStaleNamesTheGuestsWithNoFreshSnapshot(t *testing.T) {
 
 // incus list holds an instance's create and its snapshots, which may be null.
 func TestInstancesReadTheSnapshots(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(`[{"name":"a","created_at":"2026-12-01T10:00:00Z",
 		"snapshots":[{"name":"snap0","created_at":"2026-12-12T00:00:05.123Z"}]},{"name":"b","snapshots":null}]`)}

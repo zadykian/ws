@@ -26,11 +26,13 @@ func body(t *testing.T) string {
 }
 
 func TestSettingsAreJSONUnderTheirCommentLine(t *testing.T) {
+	t.Parallel()
 	body(t)
 }
 
 // A terminal is Zed's own: the settings name no program for it, and mise writes no file for it.
 func TestATerminalIsZedsOwn(t *testing.T) {
+	t.Parallel()
 	var top struct {
 		Terminal *json.RawMessage
 	}
@@ -59,6 +61,7 @@ func TestATerminalIsZedsOwn(t *testing.T) {
 }
 
 func TestSettingsNameTheSQLAndDockerServersWithNoDuplicateKey(t *testing.T) {
+	t.Parallel()
 	text := body(t)
 	var top map[string]map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(text), &top); err != nil {
@@ -77,6 +80,7 @@ func TestSettingsNameTheSQLAndDockerServersWithNoDuplicateKey(t *testing.T) {
 }
 
 func TestSettingsNameTheNpmServersUnderRootsHome(t *testing.T) {
+	t.Parallel()
 	text := body(t)
 	for _, name := range []string{"ansible-language-server", "vscode-html-language-server", "docker-langserver"} {
 		want := `"/root/.local/lib/language-servers/node_modules/.bin/` + name + `"`

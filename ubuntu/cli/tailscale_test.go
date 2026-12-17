@@ -43,6 +43,7 @@ func runTailscale(m *effecttest.Machine, env map[string]string, args ...string) 
 // The input is the secrets task's alone: a shell that holds a stale key, or a run of no task, joins
 // no node.
 func TestTailscaleUpPlansOnlyUnderTheTask(t *testing.T) {
+	t.Parallel()
 	stale := map[string]string{tailscale.AuthKeyVar: tailscaleKey}
 	for name, env := range map[string]map[string]string{"stale shell": stale, "other task": {"MISE_TASK_NAME": "build", tailscale.AuthKeyVar: tailscaleKey},
 		"empty key": tailscaleTask("")} {
@@ -58,6 +59,7 @@ func TestTailscaleUpPlansOnlyUnderTheTask(t *testing.T) {
 }
 
 func TestTailscaleUpCheckFindsALoggedOutNodeDue(t *testing.T) {
+	t.Parallel()
 	m := loggedOutHost()
 	status, _, stderr := runTailscale(m, tailscaleTask(tailscaleKey), "up", "--check")
 	if status != 1 || !strings.Contains(stderr, "to do: run tailscale up, as the node is NeedsLogin") {
@@ -72,6 +74,7 @@ func TestTailscaleUpCheckFindsALoggedOutNodeDue(t *testing.T) {
 }
 
 func TestTailscaleUpRunsTheClient(t *testing.T) {
+	t.Parallel()
 	m := loggedOutHost()
 	m.Results[tailscaleBin+" up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags="+tailnet.HostTag+" --reset "+
 		"--netfilter-mode=off --accept-dns=false --accept-routes=false --snat-subnet-routes=false --advertise-routes=10.99.0.0/24"] = effecttest.Result{}
@@ -90,6 +93,7 @@ func TestTailscaleUpRunsTheClient(t *testing.T) {
 
 // The OAuth client's secret is the host's input, which tailscale's file declares.
 func TestTailscalesInputIsTheSecretsKeys(t *testing.T) {
+	t.Parallel()
 	if in, has := secretsKeyFiles(t)["tailscale"].Bootstrap.Secrets[tailscale.AuthKeyVar]; !has || !in.AllowEmpty {
 		t.Errorf("tailscale's mise.secrets.toml declares no %s that allows empty", tailscale.AuthKeyVar)
 	}
@@ -97,6 +101,7 @@ func TestTailscalesInputIsTheSecretsKeys(t *testing.T) {
 
 // A host's slot is the route that the node advertises: the host's file gives it to the command.
 func TestTailscaleUpAdvertisesTheHostsSlot(t *testing.T) {
+	t.Parallel()
 	m := loggedOutHost()
 	m.Files[hostVars] = []byte("WS_SLOT: 2\n")
 	m.Results[tailscaleBin+" up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags="+tailnet.HostTag+" --reset "+
@@ -111,6 +116,7 @@ func TestTailscaleUpAdvertisesTheHostsSlot(t *testing.T) {
 // A host with a VPN advertises its floors after its slot, each once, and one whose VPN is off its
 // slot alone. The check names a floor that the console has not approved.
 func TestTailscaleAdvertisesTheVPNsFloors(t *testing.T) {
+	t.Parallel()
 	const floors = "WS_SLOT: 2\nWS_VPN_FLOORS: [10.20.0.0/16, 198.51.100.0/24]\n"
 	const twice = "WS_SLOT: 2\nWS_VPN_FLOORS: [10.20.0.0/16, 10.20.9.0/16]\n"
 	for yml, routes := range map[string]string{
@@ -139,6 +145,7 @@ func TestTailscaleAdvertisesTheVPNsFloors(t *testing.T) {
 
 // The check prints a line for each problem and exits 1, and a host with no mark passes with a note.
 func TestTailscaleCheckSaysWhatFails(t *testing.T) {
+	t.Parallel()
 	m := loggedOutHost()
 	status, stdout, _ := runTailscale(m, nil, "check")
 	if status != 1 || !strings.Contains(stdout, "the node is NeedsLogin, not Running\n") ||

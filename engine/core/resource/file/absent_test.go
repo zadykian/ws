@@ -9,6 +9,7 @@ import (
 )
 
 func TestAbsent(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/srv/old"] = []byte("x")
 	m.Results["rm -rf -- /srv/old"] = effecttest.Result{}
@@ -24,6 +25,7 @@ func TestAbsent(t *testing.T) {
 }
 
 func TestLineAbsent(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/f"] = []byte("a\nswap\nb\n/swapfile none swap sw 0 0\n")
 	m.Modes["/f"] = 0o600

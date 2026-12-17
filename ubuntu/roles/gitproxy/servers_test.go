@@ -10,6 +10,7 @@ import (
 )
 
 func TestServersWritesNoToken(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	tokens := "[\"https://git.example.org/group\"]\ntoken = \"made-up-a\"\nusername = \"me\"\n" //nolint:gosec // G101: a made-up value of a test
 	for _, tc := range []struct {

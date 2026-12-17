@@ -19,6 +19,7 @@ var (
 )
 
 func TestMachinePassLines(t *testing.T) {
+	t.Parallel()
 	boom := errors.New("boom")
 	m := effecttest.NewMachine()
 	m.Results["ssh ws"] = effecttest.Result{Out: []byte("event\nlog\n\nlast"), Err: boom}
@@ -35,6 +36,7 @@ func TestMachinePassLines(t *testing.T) {
 }
 
 func TestMachineAfterChangesTheNextResult(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["launchctl print x"], m.Results["launchctl bootout x"] = effecttest.Result{Out: []byte("x")}, effecttest.Result{}
 	m.After = map[string]map[string]effecttest.Result{"launchctl bootout x": {"launchctl print x": {Out: []byte("gone")}}}
@@ -49,6 +51,7 @@ func TestMachineAfterChangesTheNextResult(t *testing.T) {
 }
 
 func TestMachineRootMkdirRecordsTheDirectory(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs["/etc/old"] = 0o700
 	for _, args := range [][]string{{"-m", "750", "/etc/new"}, {"-p", "--", "/var/x", "/etc/old"}} {
@@ -64,6 +67,7 @@ func TestMachineRootMkdirRecordsTheDirectory(t *testing.T) {
 }
 
 func TestMachineReadHomeFileRefusesLinksDirectoriesAndOversize(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/h/f"] = []byte("one")
 	m.Owners["/h/f"] = [2]int{1000, 1001}
@@ -97,6 +101,7 @@ func TestMachineReadHomeFileRefusesLinksDirectoriesAndOversize(t *testing.T) {
 }
 
 func TestHandRecordsTheNamesOfEachCommand(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["ws x"], m.Results["sh y"] = effecttest.Result{}, effecttest.Result{}
 	ctx := context.Background()
@@ -119,6 +124,7 @@ func TestHandRecordsTheNamesOfEachCommand(t *testing.T) {
 }
 
 func TestMachineRunRootInputRecordsRootsLineAndTheInput(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["ikeward install"] = effecttest.Result{}
 	if _, err := m.RunRootInput(context.Background(), []byte("pw"), "ikeward", "install"); err != nil {
@@ -131,6 +137,7 @@ func TestMachineRunRootInputRecordsRootsLineAndTheInput(t *testing.T) {
 
 // A line that Results lacks takes the result of the longest start it begins with, and Results wins.
 func TestMachineAnswersByALinesStart(t *testing.T) {
+	t.Parallel()
 	short, long := errors.New("short"), errors.New("long")
 	m := effecttest.NewMachine()
 	m.Starts["sh -c x "], m.Starts["sh -c x a "] = effecttest.Result{Err: short}, effecttest.Result{Err: long}

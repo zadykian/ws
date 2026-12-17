@@ -61,7 +61,7 @@ func TestAnotherOwnersFilesGoThroughSudo(t *testing.T) {
 	}
 }
 
-func TestOwnFilesStayOffSudo(t *testing.T) {
+func TestOwnFilesStayOffSudo(t *testing.T) { //nolint:paralleltest // it sets euid, which other tests read
 	m, log := loggedSudo(t)
 	dir, own := t.TempDir(), effect.Attrs{UID: os.Getuid(), GID: os.Getgid(), Mode: 0o640}
 	local.RunAs(t, own.UID, true)

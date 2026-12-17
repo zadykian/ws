@@ -50,6 +50,7 @@ func raceTree(t *testing.T) (home, outside string) {
 }
 
 func TestOSMachineReadHomeFileRacesALinkAtTheFile(t *testing.T) {
+	t.Parallel()
 	home, outside := raceTree(t)
 	path := filepath.Join(home, "f")
 	race(t, home, path, func(stop *atomic.Bool) {
@@ -65,6 +66,7 @@ func TestOSMachineReadHomeFileRacesALinkAtTheFile(t *testing.T) {
 }
 
 func TestOSMachineReadHomeFileRacesAFileSwappedWithALink(t *testing.T) {
+	t.Parallel()
 	home, outside := raceTree(t)
 	path, link := filepath.Join(home, "f"), filepath.Join(home, "l")
 	if err := os.Symlink(outside, link); err != nil {
@@ -78,6 +80,7 @@ func TestOSMachineReadHomeFileRacesAFileSwappedWithALink(t *testing.T) {
 }
 
 func TestOSMachineReadHomeFileRacesADirectoryExchangedWithALink(t *testing.T) {
+	t.Parallel()
 	home, outside := raceTree(t)
 	dir, link := filepath.Join(home, "d"), filepath.Join(home, "l")
 	if err := os.Symlink(filepath.Dir(outside), link); err != nil {

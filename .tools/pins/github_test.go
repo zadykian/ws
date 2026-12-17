@@ -83,6 +83,7 @@ func sumOf(content string) string {
 }
 
 func TestSumTakesTheDigestElseTheDownload(t *testing.T) {
+	t.Parallel()
 	f := newFakeGitHub(t, map[string]fakeRelease{"o/r": {
 		tag:      "v1.0.0",
 		files:    map[string]string{"a": "first", "b": "second"},
@@ -111,6 +112,7 @@ func TestSumTakesTheDigestElseTheDownload(t *testing.T) {
 }
 
 func TestLatestFailsOnAMissingRelease(t *testing.T) {
+	t.Parallel()
 	f := newFakeGitHub(t, nil)
 	if _, err := f.client().latest(context.Background(), "o/none"); err == nil || !strings.Contains(err.Error(), "404") {
 		t.Errorf("latest of a missing release: %v; want its status", err)

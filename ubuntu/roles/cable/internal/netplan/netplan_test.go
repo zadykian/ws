@@ -13,6 +13,7 @@ func ok() Result { return Result{} }
 func settingsOf(yaml string) Result { return Result{Stdout: yaml} }
 
 func TestNetplanProblems(t *testing.T) {
+	t.Parallel()
 	const own = "network:\n  version: 2\n  ethernets:\n    enp5s0:\n      addresses: [10.77.0.1/30]\n"
 	tests := []struct {
 		name string
@@ -62,6 +63,7 @@ func TestNetplanProblems(t *testing.T) {
 }
 
 func TestNetplanProblemsRefusals(t *testing.T) {
+	t.Parallel()
 	const root = "/tmp/root"
 	tests := []struct {
 		name           string

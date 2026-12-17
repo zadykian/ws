@@ -25,6 +25,7 @@ const ran = "ConditionResult=yes\nConditionTimestampMonotonic=4242\n"
 
 // On a virtual machine smartd's unit skips itself, and the read reads no drive.
 func TestSmartPassesWhereSmartdSkips(t *testing.T) {
+	t.Parallel()
 	m := smartHost("ConditionResult=no\nConditionTimestampMonotonic=4242\n", "")
 	faults, notes, err := Smart(t.Context(), m)
 	if err != nil || faults != nil || !slices.Equal(notes, []string{"smartd's unit is skipped, as on a virtual machine"}) {
@@ -37,6 +38,7 @@ func TestSmartPassesWhereSmartdSkips(t *testing.T) {
 
 // A unit that never started holds no result, which reads as no: its drives are read.
 func TestSmartReadsTheDrivesOfAUnitThatNeverStarted(t *testing.T) {
+	t.Parallel()
 	m := smartHost("ConditionResult=no\nConditionTimestampMonotonic=0\n", "")
 	if _, notes, err := Smart(t.Context(), m); err != nil || !slices.Equal(notes, []string{"smartctl finds no drive"}) {
 		t.Errorf("notes %q, err %v; want the scan read", notes, err)
@@ -45,6 +47,7 @@ func TestSmartReadsTheDrivesOfAUnitThatNeverStarted(t *testing.T) {
 
 // A drive that fails is a fault, whatever smartctl's exit; one that passes says nothing.
 func TestSmartNamesAFailingDrive(t *testing.T) {
+	t.Parallel()
 	m := smartHost(ran, `{"name":"/dev/sda","type":"sat"},{"name":"/dev/nvme0","type":"nvme"}`)
 	m.Results["smartctl -H -j -n standby -d sat /dev/sda"] = effecttest.Result{Out: []byte(`{"smart_status":{"passed":true}}`)}
 	m.Results["smartctl -H -j -n standby -d nvme /dev/nvme0"] = effecttest.Result{
@@ -58,6 +61,7 @@ func TestSmartNamesAFailingDrive(t *testing.T) {
 
 // A drive with no status, as one in standby or behind a bridge that passes no SMART, is a note.
 func TestSmartNotesADriveWithNoStatus(t *testing.T) {
+	t.Parallel()
 	m := smartHost(ran, `{"name":"/dev/sdb","type":"sat"}`)
 	m.Results["smartctl -H -j -n standby -d sat /dev/sdb"] = effecttest.Result{
 		Out: []byte(`{"smartctl":{"messages":[{"string":"Device is in STANDBY mode, exit(2)"}]}}`), Err: effecttest.ExitError(2),
@@ -70,6 +74,7 @@ func TestSmartNotesADriveWithNoStatus(t *testing.T) {
 
 // Output that is no JSON is an error, with smartctl's own where it failed.
 func TestSmartFailsOnOutputThatIsNoJSON(t *testing.T) {
+	t.Parallel()
 	m := smartHost(ran, `{"name":"/dev/sda","type":"sat"}`)
 	m.Results["smartctl -H -j -n standby -d sat /dev/sda"] = effecttest.Result{Out: []byte("smartctl 7.5\n")}
 	if _, _, err := Smart(t.Context(), m); err == nil || !strings.Contains(err.Error(), "smartctl -H /dev/sda: its output is no JSON") {

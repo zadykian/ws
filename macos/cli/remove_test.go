@@ -74,6 +74,7 @@ func recordAlone(stdout string) bool {
 }
 
 func TestRemoveDeletesTheServersFilesAndItsHostKey(t *testing.T) {
+	t.Parallel()
 	p, m := removeFixture()
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	if !strings.HasPrefix(stdout, "removed lab\n") {
@@ -92,6 +93,7 @@ func TestRemoveDeletesTheServersFilesAndItsHostKey(t *testing.T) {
 // A new machine under the name offers other keys, so the guests' lines go with the host's. The
 // default guests' go by name, hashed or not, and another guest's where it stands in plain text.
 func TestRemoveDropsTheGuestsOfTheServerFromKnownHosts(t *testing.T) {
+	t.Parallel()
 	p, m := removeFixture()
 	m.Files["/h/.ssh/known_hosts"] = []byte("host.ws ssh-ed25519 AAAA\nhost.lab ssh-ed25519 BBBB\n" +
 		"main.ws ssh-ed25519 CCCC\nmain.lab ssh-ed25519 DDDD\n|1|c2FsdA==|aGFzaA== ssh-ed25519 EEEE\n" +
@@ -116,6 +118,7 @@ func TestRemoveDropsTheGuestsOfTheServerFromKnownHosts(t *testing.T) {
 // TestRemoveKeepsTheServerWhereTheHostCannotBeForgotten checks that a failed ssh-keygen -R stops
 // remove before it deletes the server's files, so that a second remove finds the server whole.
 func TestRemoveKeepsTheServerWhereTheHostCannotBeForgotten(t *testing.T) {
+	t.Parallel()
 	p, m := removeFixture()
 	m.Results["ssh-keygen -R host.lab"] = effecttest.Result{Err: errors.New("exit 1")}
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
@@ -134,6 +137,7 @@ func TestRemoveKeepsTheServerWhereTheHostCannotBeForgotten(t *testing.T) {
 }
 
 func TestRemoveLeavesAKnownHostsThatIsALink(t *testing.T) {
+	t.Parallel()
 	p, m := removeFixture()
 	m.Links["/h/.ssh/known_hosts"] = "/d/known_hosts"
 	m.Files["/d/known_hosts"] = []byte("host.lab ssh-ed25519 BBBB\n")
@@ -148,6 +152,7 @@ func TestRemoveLeavesAKnownHostsThatIsALink(t *testing.T) {
 }
 
 func TestRemoveWithNoKnownHostsHasNoKeyToDrop(t *testing.T) {
+	t.Parallel()
 	p, m := removeFixture()
 	delete(m.Files, "/h/.ssh/known_hosts")
 	if _, stdout, _ := runWs(p, "macos", "servers", "remove", "lab"); !strings.HasPrefix(stdout, "removed lab\n") {
@@ -158,6 +163,7 @@ func TestRemoveWithNoKnownHostsHasNoKeyToDrop(t *testing.T) {
 // TestRemoveRunsTheBootstrap checks that the bootstrap takes the rest of the server off, and that
 // its failure says to run it again.
 func TestRemoveRunsTheBootstrap(t *testing.T) {
+	t.Parallel()
 	p, _ := removeFixture()
 	status, _, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	if want := "mise -C /opt/ws/macos bootstrap: "; status != 1 || !strings.Contains(stderr, want) || !strings.Contains(stderr, "run it again to take lab's host off") {
@@ -171,6 +177,7 @@ func TestRemoveRunsTheBootstrap(t *testing.T) {
 }
 
 func TestRemoveRefusesWhereAServerThatStaysHasABadFile(t *testing.T) {
+	t.Parallel()
 	p, m := removeFixture()
 	m.Files["/etc/ws/servers/abc/values.yml"] = []byte(values.Text("WS_SLOT", "99"))
 	m.Dirs["/etc/ws/servers/abc"] = 0o755
@@ -189,6 +196,7 @@ func TestRemoveRefusesWhereAServerThatStaysHasABadFile(t *testing.T) {
 // TestRemoveHintsAtNoRemovalThatItRefuses checks that a server whose file is refused is named with
 // the way out. Remove refuses another server while a file stays refused.
 func TestRemoveHintsAtNoRemovalThatItRefuses(t *testing.T) {
+	t.Parallel()
 	p, m := removeFixture()
 	m.Files["/etc/ws/servers/ws/values.yml"] = []byte(values.Text("WS_SLOT", "99"))
 	status, _, stderr := runWs(p, "macos", "servers", "remove", "lab")
@@ -199,6 +207,7 @@ func TestRemoveHintsAtNoRemovalThatItRefuses(t *testing.T) {
 }
 
 func TestRemoveNamesTheFirstServerThatStaysAndIsRefused(t *testing.T) {
+	t.Parallel()
 	p, m := removeFixture()
 	for _, name := range []string{"abc", "def"} {
 		m.Files["/etc/ws/servers/"+name+"/values.yml"] = []byte(values.Text("WS_SLOT", "99"))
@@ -211,6 +220,7 @@ func TestRemoveNamesTheFirstServerThatStaysAndIsRefused(t *testing.T) {
 }
 
 func TestRemoveTakesAServerWhoseOwnFileIsRefused(t *testing.T) {
+	t.Parallel()
 	p, m := removeFixture()
 	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "99"))
 	if _, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab"); !strings.HasPrefix(stdout, "removed lab\n") {
@@ -219,6 +229,7 @@ func TestRemoveTakesAServerWhoseOwnFileIsRefused(t *testing.T) {
 }
 
 func TestRemoveRefusesABadNameInServers(t *testing.T) {
+	t.Parallel()
 	p, m := removeFixture()
 	m.Files["/etc/ws/servers/Abc/values.yml"] = []byte(values.Text("WS_SLOT", "2"))
 	m.Dirs["/etc/ws/servers/Abc"] = 0o755
@@ -231,6 +242,7 @@ func TestRemoveRefusesABadNameInServers(t *testing.T) {
 // TestRemoveTakesAServerThatClashesWithOneThatStays checks that a clash with the gone server's file
 // stops no removal, as remove is the way out of the clash.
 func TestRemoveTakesAServerThatClashesWithOneThatStays(t *testing.T) {
+	t.Parallel()
 	p, m := removeFixture()
 	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "0"))
 	if _, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab"); !strings.HasPrefix(stdout, "removed lab\n") {
@@ -239,6 +251,7 @@ func TestRemoveTakesAServerThatClashesWithOneThatStays(t *testing.T) {
 }
 
 func TestRemoveNamesTheCableOfTheGoneServer(t *testing.T) {
+	t.Parallel()
 	p, m := removeFixture()
 	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text(
 		"WS_SLOT", "1",

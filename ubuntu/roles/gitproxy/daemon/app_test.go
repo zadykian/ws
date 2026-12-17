@@ -22,6 +22,7 @@ func (c *clock) now() time.Time { return c.t }
 // The App finds its installation once and mints a token once an hour. It mints the next before the
 // hour ends. Each JWT holds the client ID and ten minutes at most.
 func TestTheAppMintsBeforeTheTokenEnds(t *testing.T) {
+	t.Parallel()
 	u := newUpstream(t, ok)
 	rt := u.transport("140.82.112.6")
 	clk := &clock{time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)}
@@ -51,6 +52,7 @@ func TestTheAppMintsBeforeTheTokenEnds(t *testing.T) {
 
 // The reviewer App's JWT names its own client ID, so that GitHub mints its installation's token.
 func TestTheReviewerAppSignsAsItself(t *testing.T) {
+	t.Parallel()
 	u := newUpstream(t, ok)
 	clk := &clock{time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)}
 	u.app.expires = clk.t.Add(time.Hour)
@@ -69,6 +71,7 @@ func TestTheReviewerAppSignsAsItself(t *testing.T) {
 
 // Calls at once wait for one another, so one mint serves them all.
 func TestCallsAtOnceMintOnce(t *testing.T) {
+	t.Parallel()
 	u := newUpstream(t, ok)
 	rt := u.transport("140.82.112.6")
 	a := testApp(time.Now)
@@ -89,6 +92,7 @@ func TestCallsAtOnceMintOnce(t *testing.T) {
 // A failure gives an error that holds no key, JWT, token or body, and the next call after the wait
 // tries again, finding the installation anew.
 func TestAFailedMintErrsWithNoSecretAndIsTriedAgain(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name  string
 		setup func(*fakeApp)
@@ -126,6 +130,7 @@ func TestAFailedMintErrsWithNoSecretAndIsTriedAgain(t *testing.T) {
 // A renewal that fails leaves the held token to serve until a minute before it ends. Past that, the
 // call fails.
 func TestAFailedRenewalKeepsTheHeldToken(t *testing.T) {
+	t.Parallel()
 	u := newUpstream(t, ok)
 	rt := u.transport("140.82.112.6")
 	clk := &clock{time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)}
@@ -151,6 +156,7 @@ func TestAFailedRenewalKeepsTheHeldToken(t *testing.T) {
 // A failed mint holds the next back for retryFirst, doubled at each failure in a row up to
 // retryMost, and a mint ends the wait. A call that its guest dropped holds none back.
 func TestAFailedMintHoldsTheNextBack(t *testing.T) {
+	t.Parallel()
 	u := newUpstream(t, ok)
 	rt := u.transport("140.82.112.6")
 	clk := &clock{time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)}
@@ -200,6 +206,7 @@ func TestAFailedMintHoldsTheNextBack(t *testing.T) {
 
 // A redirect of GitHub's API is no call to follow: the JWT goes to the API alone.
 func TestARedirectOfTheAPIIsNotFollowed(t *testing.T) {
+	t.Parallel()
 	u := newUpstream(t, ok)
 	u.app.redirect = true
 	if _, err := testApp(time.Now).Token(context.Background(), u.transport("140.82.112.6")); err == nil || len(u.calls) != 0 {
@@ -209,6 +216,7 @@ func TestARedirectOfTheAPIIsNotFollowed(t *testing.T) {
 
 // A JWT of another key is 401, and its error names the status alone.
 func TestAnotherKeyIsRefused(t *testing.T) {
+	t.Parallel()
 	u := newUpstream(t, ok)
 	other := testApp(time.Now)
 	k, err := rsa.GenerateKey(rand.Reader, 2048)
@@ -224,6 +232,7 @@ func TestAnotherKeyIsRefused(t *testing.T) {
 // ParseApp takes a PKCS#1 RSA key's PEM, with whitespace around it, and no other text. Its error
 // holds no byte of the input.
 func TestParseAppTakesPKCS1Only(t *testing.T) {
+	t.Parallel()
 	pkcs8, err := x509.MarshalPKCS8PrivateKey(testKey())
 	if err != nil {
 		t.Fatal(err)

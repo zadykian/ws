@@ -55,17 +55,16 @@ Run `ws update`, as root on a server and as the user on a Mac, where it asks sud
 ## The install job
 
 CI's `install` job runs [install-checks.sh](../install-checks.sh) and
-[update-checks.sh](../update-checks.sh) as a user with sudo on GitHub's runner, against stubs of
-ws that [serve-releases](../../.tools/serve-releases/main.go) serves on loopback. A step writes the
-answers by `TestWriteAnswers` of [autoinstall](../../internal/autoinstall), and checks them by
-[autoinstall-checks.sh](../autoinstall-checks.sh) in an Ubuntu 26.04 container with the
-installer's cloud-init. `client`'s [16-install.sh](../client/16-install.sh) runs `install.sh` on
-macOS with the tree's build.
+[update-checks.sh](../update-checks.sh) as a user with sudo on GitHub's `ubuntu-26.04` runner,
+against stubs of ws that [serve-releases](../../.tools/serve-releases/main.go) serves on loopback. A
+step writes the answers by `TestWriteAnswers` of [autoinstall](../../internal/autoinstall), and
+checks them by [autoinstall-checks.sh](../autoinstall-checks.sh) with the runner's cloud-init, which
+is the installer's. `client`'s [16-install.sh](../client/16-install.sh) runs `install.sh` on macOS
+with the tree's build.
 
-- The job runs on Ubuntu 24.04's runner, whose system refuses the setup that `ws update` starts.
-- update-checks.sh deletes `/usr/local/bin/ws` as it ends. Its test,
-  [update-checks-test.sh](../update-checks-test.sh), checks that a run its guards refuse deletes
-  nothing.
+update-checks.sh deletes `/usr/local/bin/ws` as it ends. Its test,
+[update-checks-test.sh](../update-checks-test.sh), checks that a run its guards refuse deletes
+nothing.
 
 ## Cutting a release
 
@@ -79,9 +78,9 @@ caller, marked `!`, bumps y, and any other bumps z.
    git tag -s v0.2.0 && git push origin v0.2.0
    ```
 
-1. Watch `release.yml`, which checks the tag, runs `ci.yml` on it, builds, and publishes. A tag
-   that fails a job publishes nothing, and the ruleset keeps the tag: fix the branch, and tag the
-   next patch version.
+1. Watch `release.yml`, which checks the tag, runs `ci.yml` and `e2e.yml` on it, builds, and
+   publishes. A tag that fails a job publishes nothing, and the ruleset keeps the tag: fix the
+   branch, and tag the next patch version.
 
 `publish` checks the release's files and notes for the words of the secret `FORBIDDEN_WORDS`, as
 ws is public. It fails where one holds a word, and on an empty secret.

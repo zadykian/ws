@@ -30,7 +30,7 @@ func typed(t *testing.T, text string) {
 	})
 }
 
-func TestOSMachinePassStdin(t *testing.T) {
+func TestOSMachinePassStdin(t *testing.T) { //nolint:paralleltest // it sets os.Stdin, which other tests read
 	typed(t, "typed\n")
 	tests := []struct {
 		name  string
@@ -75,6 +75,7 @@ func TestOSMachineStdinStopsGitAndSSHAsking(t *testing.T) {
 
 // The input goes to the command that sudo runs, as a password that ikeward reads on stdin.
 func TestOSMachineRunRootInputGivesTheCommandItsInput(t *testing.T) {
+	t.Parallel()
 	m := local.OSMachine{Sudo: []string{"env", "WS_TEST=1"}}
 	out, err := m.RunRootInput(t.Context(), []byte("pw\n"), "sh", "-c", `read -r p; echo "$WS_TEST $p"`)
 	if err != nil || string(out) != "1 pw\n" {

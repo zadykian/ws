@@ -8,6 +8,7 @@ import (
 )
 
 func TestTerminalOut(t *testing.T) {
+	t.Parallel()
 	var w bytes.Buffer
 	term := effect.NewTerminal(&w)
 	term.Say("hello %s", "mac")

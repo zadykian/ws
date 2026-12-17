@@ -18,6 +18,7 @@ func runDisks(m *effecttest.Machine, euid int, args ...string) (int, string, str
 
 // smart prints each failing drive and exits 1; a skipped smartd passes with its note.
 func TestDisksSmartPrintsEachFailingDrive(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[smartShow] = effecttest.Result{Out: []byte("ConditionResult=yes\nConditionTimestampMonotonic=7\n")}
 	m.Results["smartctl --scan -j"] = effecttest.Result{Out: []byte(`{"devices":[{"name":"/dev/sda","type":"sat"},{"name":"/dev/sdb","type":"sat"}]}`)}
@@ -35,6 +36,7 @@ func TestDisksSmartPrintsEachFailingDrive(t *testing.T) {
 }
 
 func TestDisksRefusesAnyoneButRoot(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	status, _, stderr := runDisks(m, 1000, "smart")
 	if status != 1 || !strings.Contains(stderr, "run it as root") || len(m.Calls) != 0 {
@@ -56,6 +58,7 @@ func spaceHost(rootAvail, poolAvail string) *effecttest.Machine {
 // space prints each share beside its floor, and exits 1 where one falls under it. The floors come
 // from the values.
 func TestDisksSpaceHoldsEachFloor(t *testing.T) {
+	t.Parallel()
 	m := spaceHost("40", "200")
 	status, stdout, _ := runDisks(m, 0, "space")
 	want := "/ keeps 40% free, at least WS_DISKS_ROOT_FREE_PERCENT's 15%\n" +
@@ -82,6 +85,7 @@ func TestDisksSpaceHoldsEachFloor(t *testing.T) {
 
 // snapshots names each guest of the list with no fresh snapshot, and leaves out a fork.
 func TestDisksSnapshotsNamesAStaleGuest(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
 	stamp := func(h int) string { return time.Now().Add(-time.Duration(h) * time.Hour).UTC().Format(time.RFC3339) }

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Tries the checks' functions against stand-ins for the Mac's tools, on the tree's real roles.
-# CI's lint job runs it. The checks themselves run on the Mac alone: macos/checks/README.md.
+# CI's test job runs it. The checks themselves run on the Mac alone: macos/checks/README.md.
 # shellcheck disable=SC2016 # each stand-in's body expands its variables when it runs, not here
 set -uo pipefail
 

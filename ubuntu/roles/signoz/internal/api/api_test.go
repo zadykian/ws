@@ -9,6 +9,7 @@ import (
 )
 
 func TestAPIDecodesTheAnswer(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = io.WriteString(w, `{"status":"success"}`)
 	}))
@@ -20,6 +21,7 @@ func TestAPIDecodesTheAnswer(t *testing.T) {
 }
 
 func TestAPIFailsOnAnotherStatusAndSaysWhatItGot(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "locked", http.StatusForbidden)
 	}))
@@ -31,6 +33,7 @@ func TestAPIFailsOnAnotherStatusAndSaysWhatItGot(t *testing.T) {
 }
 
 func TestAPISendsTheBodyAsJSON(t *testing.T) {
+	t.Parallel()
 	var got, kind string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)

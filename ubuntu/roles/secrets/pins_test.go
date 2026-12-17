@@ -16,6 +16,7 @@ const githubFingerprint = "SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU"
 // must be the one GitHub publishes. ssh's fingerprint is the SHA-256 of the key's blob, in base64
 // with no padding.
 func TestGitHubHostKeyMatchesItsFingerprint(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile("github_known_hosts")
 	if err != nil {
 		t.Fatal(err)

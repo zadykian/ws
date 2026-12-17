@@ -20,6 +20,7 @@ func decode(t *testing.T, text string) map[string]any {
 }
 
 func TestDiffersNamesTheDeclaredKeysThatDiffer(t *testing.T) {
+	t.Parallel()
 	have := decode(t, `{"config":{"a":"1","b":"2","c":"x"},"devices":{"eth0":{"type":"nic","name":"eth0"}},"extra":1}`)
 	for _, tc := range []struct {
 		name string
@@ -46,6 +47,7 @@ func TestDiffersNamesTheDeclaredKeysThatDiffer(t *testing.T) {
 }
 
 func TestDiffersComparesAListWhole(t *testing.T) {
+	t.Parallel()
 	have := decode(t, `{"egress":[{"action":"drop","state":"enabled","description":"d"},{"action":"allow"}]}`)
 	rule := func(action string) any { return map[string]any{"action": action} }
 	for _, tc := range []struct {
@@ -65,6 +67,7 @@ func TestDiffersComparesAListWhole(t *testing.T) {
 }
 
 func TestDiffersTakesAnEmptyListForANullOne(t *testing.T) {
+	t.Parallel()
 	have := decode(t, `{"ingress":null}`)
 	if got := differs(map[string]any{"ingress": []any{}}, have, ""); got != nil {
 		t.Errorf("differs = %q, want none: incus says null for no rules", got)
@@ -75,6 +78,7 @@ func TestDiffersTakesAnEmptyListForANullOne(t *testing.T) {
 }
 
 func TestDiffersTakesAnEmptyMapForANullOne(t *testing.T) {
+	t.Parallel()
 	have := decode(t, `{"config":null}`)
 	if got := differs(map[string]any{"config": map[string]any{}}, have, ""); got != nil {
 		t.Errorf("differs = %q, want none: incus says null for no keys", got)
@@ -85,6 +89,7 @@ func TestDiffersTakesAnEmptyMapForANullOne(t *testing.T) {
 }
 
 func TestMergeLaysTheDeclaredKeysOnTheBase(t *testing.T) {
+	t.Parallel()
 	base := map[string]any{"config": map[string]any{"a": "1", "volatile.x": "9"}, "ingress": []any{"old"}}
 	over := map[string]any{"config": map[string]any{"a": "2", "b": "3"}, "ingress": []any{"new"}}
 	want := map[string]any{"config": map[string]any{"a": "2", "b": "3", "volatile.x": "9"}, "ingress": []any{"new"}}
@@ -97,6 +102,7 @@ func TestMergeLaysTheDeclaredKeysOnTheBase(t *testing.T) {
 }
 
 func TestMergeRemovesAKeyDeclaredAbsent(t *testing.T) {
+	t.Parallel()
 	base := map[string]any{"devices": map[string]any{"eth0": map[string]any{"type": "nic"}, "gpu": map[string]any{"type": "gpu"}}}
 	over := map[string]any{"devices": map[string]any{"gpu": nil, "other": nil}}
 	want := map[string]any{"devices": map[string]any{"eth0": map[string]any{"type": "nic"}}}
@@ -112,6 +118,7 @@ func TestMergeRemovesAKeyDeclaredAbsent(t *testing.T) {
 }
 
 func TestPickKeepsTheKeysThatExist(t *testing.T) {
+	t.Parallel()
 	got := pick(map[string]any{"config": 1, "used_by": 2}, []string{"config", "description"})
 	if !reflect.DeepEqual(got, map[string]any{"config": 1}) {
 		t.Errorf("pick = %v", got)
@@ -119,6 +126,7 @@ func TestPickKeepsTheKeysThatExist(t *testing.T) {
 }
 
 func TestPlainTurnsJSONNumbersIntoNumbers(t *testing.T) {
+	t.Parallel()
 	got := decode(t, `{"n":1000000,"f":1.5,"l":[2]}`)
 	want := map[string]any{"n": int64(1000000), "f": 1.5, "l": []any{int64(2)}}
 	if !reflect.DeepEqual(got, want) {

@@ -42,6 +42,7 @@ func treeText(t *testing.T, m *effecttest.Machine, arch, spelled string) string 
 }
 
 func TestTreeUnpacksItsArchivesByDpkgsArch(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	units := loadOne(t, e, treeText(t, m, "amd64", "x64"), nil)
@@ -62,6 +63,7 @@ func TestTreeUnpacksItsArchivesByDpkgsArch(t *testing.T) {
 }
 
 func TestTreeOnMacOSReadsUnameAndCachesInLibrary(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	e.System, e.User = MacOS, "v"
 	m.Results["uname -m"] = effecttest.Result{Out: []byte("arm64\n")}
@@ -79,6 +81,7 @@ func TestTreeOnMacOSReadsUnameAndCachesInLibrary(t *testing.T) {
 }
 
 func TestTreeRefusesABadSpec(t *testing.T) {
+	t.Parallel()
 	sum := strings.Repeat("a", 64)
 	archive := "[[tree.t.archive]]\nversion = \"1\"\nurl = \"https://x/t.tar\"\nsha256 = { all = \"" + sum + "\" }\n"
 	for spec, want := range map[string]string{

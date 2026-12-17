@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/pelletier/go-toml/v2"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
 // doctorCheck is an entry of mise's [doctor.checks].
@@ -50,6 +52,7 @@ func macDoctorChecks(t *testing.T) map[string]doctorCheck {
 // Each check sets its keys, as mise prints the hint alone of a fail, and ends a check at 10 s where
 // it sets none. run, description and hint are templates of mise's, so none holds a tag.
 func TestMacDoctorChecksHoldTheirKeys(t *testing.T) {
+	t.Parallel()
 	checks := macDoctorChecks(t)
 	if got, want := slices.Sorted(maps.Keys(checks)), []string{"agent", "servers", "tailnet", "values"}; !slices.Equal(got, want) {
 		t.Errorf("the Mac's checks are %q, want %q", got, want)
@@ -69,6 +72,7 @@ func TestMacDoctorChecksHoldTheirKeys(t *testing.T) {
 // The check agent passes where seward's agent lists both keys of the .pub files, and fails where it
 // lists one, the same one twice, or none.
 func TestMacDoctorAgentCheckWantsBothKeys(t *testing.T) {
+	t.Parallel()
 	run := macDoctorChecks(t)["agent"].Run
 	auth, sign := "ssh-ed25519 AAAAauth ws-auth", "ssh-ed25519 AAAAsign ws-sign"
 	for _, c := range []struct {
@@ -93,9 +97,7 @@ func TestMacDoctorAgentCheckWantsBothKeys(t *testing.T) {
 				if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 					t.Fatal(err)
 				}
-				if err := os.WriteFile(path, []byte(text), 0o700); err != nil { //nolint:gosec // ssh-add is a stand-in that sh runs
-					t.Fatal(err)
-				}
+				effecttest.WriteProgram(t, path, text)
 			}
 			cmd := exec.Command("sh", "-c", run) //nolint:gosec // the role's own check, read from the tree
 			cmd.Env = []string{"HOME=" + home, "PATH=" + bin + ":/usr/bin:/bin"}

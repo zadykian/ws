@@ -3,6 +3,7 @@ package effect
 import "testing"
 
 func TestCheckUnitName(t *testing.T) {
+	t.Parallel()
 	for name, ok := range map[string]bool{
 		"docker.service": true, "apt-daily.timer": true, "docker.socket": true, "multi-user.target": true,
 		"docker": false, "": false, ".service": false, "docker.conf": false, "ssh.service.d": false,

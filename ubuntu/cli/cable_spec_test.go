@@ -78,6 +78,7 @@ func applyUnit(t *testing.T, units []kind.Unit, name string) []string {
 }
 
 func TestCableSpecWritesTodaysBytes(t *testing.T) {
+	t.Parallel()
 	m := cableMachine()
 	units, _ := cableUnits(t, m, cableValues)
 	applyUnit(t, units, "file/cable")
@@ -90,6 +91,7 @@ func TestCableSpecWritesTodaysBytes(t *testing.T) {
 }
 
 func TestCableFileIsRootsAnd600(t *testing.T) {
+	t.Parallel()
 	m := cableMachine()
 	units, _ := cableUnits(t, m, cableValues)
 	applyUnit(t, units, "file/cable")
@@ -99,6 +101,7 @@ func TestCableFileIsRootsAnd600(t *testing.T) {
 }
 
 func TestCableSpecIsAbsentWithoutAPort(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs["/etc/netplan"] = 0o755
 	m.Files[cableFile] = []byte(cableBytes)
@@ -112,6 +115,7 @@ func TestCableSpecIsAbsentWithoutAPort(t *testing.T) {
 }
 
 func TestCableSpecIsOffWithoutTheInterface(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	units, out := cableUnits(t, m, cableValues)
 	for _, name := range []string{"guard/cable", "file/cable"} {
@@ -128,6 +132,7 @@ func TestCableSpecIsOffWithoutTheInterface(t *testing.T) {
 }
 
 func TestCableFileWaitsOnTheGuard(t *testing.T) {
+	t.Parallel()
 	units, _ := cableUnits(t, cableMachine(), cableValues)
 	var names []string
 	for _, u := range units {
@@ -140,6 +145,7 @@ func TestCableFileWaitsOnTheGuard(t *testing.T) {
 }
 
 func TestCableGuardRunsTheCheck(t *testing.T) {
+	t.Parallel()
 	m := cableMachine()
 	m.Results[selfPath+" ubuntu host cable check"] = effecttest.Result{}
 	units, _ := cableUnits(t, m, cableValues)

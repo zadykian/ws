@@ -39,6 +39,7 @@ func addrs(list ...string) []netip.Addr {
 }
 
 func TestPlaceKeepsAWrittenAddress(t *testing.T) {
+	t.Parallel()
 	held := Held{Guests: map[string]netip.Addr{"lab": netip.MustParseAddr("10.99.0.20")}, Taken: addrs("10.99.0.20")}
 	in, err := placeList(t, held, "name: lab, address: 10.99.0.30")
 	if err != nil || addresses(in) != "lab 10.99.0.30" {
@@ -47,6 +48,7 @@ func TestPlaceKeepsAWrittenAddress(t *testing.T) {
 }
 
 func TestPlaceKeepsAHeldGuestsNIC(t *testing.T) {
+	t.Parallel()
 	held := Held{Guests: map[string]netip.Addr{"review": netip.MustParseAddr("10.99.0.10")}, Taken: addrs("10.99.0.10")}
 	in, err := placeList(t, held, "name: main", "name: review")
 	if err != nil || addresses(in) != "main 10.99.0.11 picked, review 10.99.0.10" {
@@ -55,6 +57,7 @@ func TestPlaceKeepsAHeldGuestsNIC(t *testing.T) {
 }
 
 func TestPlacePicksTheLowestFreeFromTen(t *testing.T) {
+	t.Parallel()
 	held := Held{Guests: map[string]netip.Addr{}, Taken: addrs("10.99.0.2", "10.99.0.10", "10.99.0.12")}
 	in, err := placeList(t, held, "name: main", "name: review")
 	if err != nil || addresses(in) != "main 10.99.0.11 picked, review 10.99.0.13 picked" {
@@ -67,6 +70,7 @@ func TestPlacePicksTheLowestFreeFromTen(t *testing.T) {
 }
 
 func TestPlaceSkipsAnAddressAnotherGuestWrites(t *testing.T) {
+	t.Parallel()
 	in, err := placeList(t, Held{}, "name: main", "name: lab, address: 10.99.0.10")
 	if err != nil || addresses(in) != "main 10.99.0.11 picked, lab 10.99.0.10" {
 		t.Errorf("Place = %q, %v, want main past lab's written .10", addresses(in), err)
@@ -74,6 +78,7 @@ func TestPlaceSkipsAnAddressAnotherGuestWrites(t *testing.T) {
 }
 
 func TestPlaceRefusesAWrittenAddressThatAnotherGuestHolds(t *testing.T) {
+	t.Parallel()
 	held := Held{Guests: map[string]netip.Addr{"main": netip.MustParseAddr("10.99.0.10")}, Taken: addrs("10.99.0.10")}
 	_, err := placeList(t, held, "name: main", "name: lab, address: 10.99.0.10")
 	if err == nil || !strings.Contains(err.Error(), "lab writes 10.99.0.10, which the guest main holds") {
@@ -83,6 +88,7 @@ func TestPlaceRefusesAWrittenAddressThatAnotherGuestHolds(t *testing.T) {
 
 // A placed list that Incus then holds places the same again, so a second run plans nothing.
 func TestPlaceIsStable(t *testing.T) {
+	t.Parallel()
 	first, err := placeList(t, Held{Taken: addrs("10.99.0.10")}, "name: main", "name: review", "name: lab, address: 10.99.0.40")
 	if err != nil {
 		t.Fatal(err)
@@ -119,6 +125,7 @@ func TestPlaceRefusesAHeldGuestOutsideTheHostsSlot(t *testing.T) {
 
 // A slot's .254 is its last host, so the pick stops there, short of the broadcast.
 func TestPlaceRefusesAFullBridge(t *testing.T) {
+	t.Parallel()
 	h, err := ParseHost([]byte("WS_INCUS_GUESTS:\n  - {name: main}\n  - {name: lab}\n"))
 	if err != nil {
 		t.Fatal(err)

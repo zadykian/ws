@@ -10,7 +10,7 @@ import (
 )
 
 // A signal ends the context with itself as the cause, and stop ends it with none.
-func TestUntilSignalEndsWithTheSignalAsItsCause(t *testing.T) {
+func TestUntilSignalEndsWithTheSignalAsItsCause(t *testing.T) { //nolint:paralleltest // it sends a signal to its own process
 	ctx, stop := UntilSignal(context.Background())
 	defer stop()
 	if _, ok := SignalCause(ctx); ok {
@@ -36,7 +36,7 @@ func TestUntilSignalEndsWithTheSignalAsItsCause(t *testing.T) {
 
 // Before running, QUIT ends the wait as INT does. After it, INT is the command's and is dropped,
 // and TERM ends the context.
-func TestUntilSignalInGroupLeavesTheGroupsSignalsOnceRunning(t *testing.T) {
+func TestUntilSignalInGroupLeavesTheGroupsSignalsOnceRunning(t *testing.T) { //nolint:paralleltest // it sends a signal to its own process
 	ctx, _, stop := UntilSignalInGroup(context.Background())
 	defer stop()
 	if err := syscall.Kill(syscall.Getpid(), syscall.SIGQUIT); err != nil {

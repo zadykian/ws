@@ -67,6 +67,7 @@ func dirHolds(t *testing.T, dir string, want ...string) {
 
 // A new file and its missing ~/.claude are made at claude's modes.
 func TestWriteMakesTheFileAndItsDirectory(t *testing.T) {
+	t.Parallel()
 	home := t.TempDir()
 	if err := writeIn(home, []byte("{}\n"), nil); err != nil {
 		t.Fatal(err)
@@ -82,6 +83,7 @@ func TestWriteMakesTheFileAndItsDirectory(t *testing.T) {
 
 // A file is replaced whole and keeps its own mode.
 func TestWriteReplacesTheFileAndKeepsItsMode(t *testing.T) {
+	t.Parallel()
 	home := t.TempDir()
 	path := home + "/.claude/settings.json"
 	if err := os.Mkdir(home+"/.claude", 0o700); err != nil {
@@ -101,6 +103,7 @@ func TestWriteReplacesTheFileAndKeepsItsMode(t *testing.T) {
 
 // A write through a link, relative or not, writes the file it names and keeps each link.
 func TestWriteKeepsALinkToAFile(t *testing.T) {
+	t.Parallel()
 	home := t.TempDir()
 	if err := os.MkdirAll(home+"/dotfiles/claude", 0o700); err != nil {
 		t.Fatal(err)
@@ -134,6 +137,7 @@ func TestWriteKeepsALinkToAFile(t *testing.T) {
 
 // A write whose input fails leaves the old file whole, and no temp file beside it.
 func TestAFailedWriteKeepsTheOldFile(t *testing.T) {
+	t.Parallel()
 	home := t.TempDir()
 	path := home + "/.claude/settings.json"
 	if err := os.Mkdir(home+"/.claude", 0o700); err != nil {
@@ -160,6 +164,7 @@ func TestAFailedWriteKeepsTheOldFile(t *testing.T) {
 // A write whose input ends early, as where ws is killed before it sends the data whole, leaves the
 // old file whole, and no temp file beside it.
 func TestAShortWriteKeepsTheOldFile(t *testing.T) {
+	t.Parallel()
 	for _, in := range []string{"", `{"a"`} {
 		home := t.TempDir()
 		path := home + "/.claude/settings.json"

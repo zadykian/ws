@@ -18,6 +18,7 @@ func account(state, errText, scopes string) string {
 }
 
 func TestReadLoginTellsEachState(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string]struct {
 		json string
 		want ghcli.Login
@@ -38,6 +39,7 @@ func TestReadLoginTellsEachState(t *testing.T) {
 }
 
 func TestReadLoginFailsWhereGitHubGivesNoAnswer(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string]struct {
 		r    effecttest.Result
 		want string
@@ -56,6 +58,7 @@ func TestReadLoginFailsWhereGitHubGivesNoAnswer(t *testing.T) {
 }
 
 func TestLacksNamesTheScopesOfWsAlone(t *testing.T) {
+	t.Parallel()
 	l := ghcli.Login{In: true, Scopes: []string{"repo", "admin:public_key", "write:ssh_signing_key"}}
 	if got, want := l.Lacks(), []string{"workflow", "admin:ssh_signing_key"}; !slices.Equal(got, want) {
 		t.Errorf("Lacks = %q; want %q", got, want)
@@ -66,6 +69,7 @@ func TestLacksNamesTheScopesOfWsAlone(t *testing.T) {
 }
 
 func TestTheLoginAndTheRefreshAskForWsScopes(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	login := ghcli.GH + " auth login --hostname github.com --web --git-protocol https --scopes " +
 		"workflow,admin:public_key,admin:ssh_signing_key"

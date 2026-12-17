@@ -33,6 +33,7 @@ func hostSpecs(t *testing.T) fstest.MapFS {
 
 // The role's own mise.toml, the shared file, pins the Fresh that the wrapper names, on each side.
 func TestTheRolesPinsNameFresh(t *testing.T) {
+	t.Parallel()
 	pins, err := os.ReadFile("mise.toml")
 	if err != nil {
 		t.Fatal(err)
@@ -66,6 +67,7 @@ func editors(t *testing.T, profile []byte) string {
 // A login shell on either side edits by ws's wrapper. The profile names the wrapper's file for both
 // variables, and the side writes the wrapper in /usr/local/bin. A second plan changes nothing.
 func TestTheProfileNamesWsWrapper(t *testing.T) {
+	t.Parallel()
 	gm, gus := loadUnits(t)
 	if err := runUnits(t, gus, "file/fresh-wrapper", "file/fresh-profile"); err != nil {
 		t.Fatal(err)

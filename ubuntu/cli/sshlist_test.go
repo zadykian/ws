@@ -69,6 +69,7 @@ func hostPub(t *testing.T, m *effecttest.Machine, name string) (private []byte, 
 
 // A guest's ws-sign.pub alone, with no key file, is the host's key, which the host's agent serves.
 func TestSSHListShowsAPubThatTheHostsAgentHoldsAsHost(t *testing.T) {
+	t.Parallel()
 	p, m := sshProcess()
 	private, line := hostPub(t, m, "ws-sign")
 	status, stdout, stderr := runList(p, hostAgent(t, private))
@@ -78,6 +79,7 @@ func TestSSHListShowsAPubThatTheHostsAgentHoldsAsHost(t *testing.T) {
 }
 
 func TestSSHListMarksAPubThatTheHostsAgentLacksAsError(t *testing.T) {
+	t.Parallel()
 	p, m := sshProcess()
 	hostPub(t, m, "ws-sign")
 	other, _, err := newKey("other")
@@ -94,6 +96,7 @@ func TestSSHListMarksAPubThatTheHostsAgentLacksAsError(t *testing.T) {
 
 // A socket with no listener stands for an agent that does not answer, which the reason names.
 func TestSSHListNamesAHostsAgentThatDoesNotAnswer(t *testing.T) {
+	t.Parallel()
 	p, m := sshProcess()
 	hostPub(t, m, "ws-sign")
 	sock := filepath.Join(t.TempDir(), "agent.sock")
@@ -113,6 +116,7 @@ func TestSSHListNamesAHostsAgentThatDoesNotAnswer(t *testing.T) {
 }
 
 func TestSSHListShowsEachKeyInATabSeparatedLine(t *testing.T) {
+	t.Parallel()
 	p, m := sshProcess()
 	one := sshPair(t, m, "ws-auth")
 	two := sshPair(t, m, "ws-sign")
@@ -126,6 +130,7 @@ func TestSSHListShowsEachKeyInATabSeparatedLine(t *testing.T) {
 }
 
 func TestSSHListOfNoKeysIsEmpty(t *testing.T) {
+	t.Parallel()
 	p, m := sshProcess()
 	delete(m.Dirs, "/root/.ssh")
 	for range 2 {
@@ -137,6 +142,7 @@ func TestSSHListOfNoKeysIsEmpty(t *testing.T) {
 }
 
 func TestSSHListSkipsAPubWhoseNameBreaksTheRule(t *testing.T) {
+	t.Parallel()
 	p, m := sshProcess()
 	m.Files[sshHome+"seward.sock.pub"] = []byte("x\n")
 	m.Files[sshHome+"a b.pub"] = []byte("x\n")
@@ -147,6 +153,7 @@ func TestSSHListSkipsAPubWhoseNameBreaksTheRule(t *testing.T) {
 }
 
 func TestSSHListMarksAPubWithNoKeyAsErrorAndExitsOne(t *testing.T) {
+	t.Parallel()
 	p, m := sshProcess()
 	m.Files[sshHome+"a.pub"] = []byte("ssh-ed25519 AAAA a\n")
 	hostPub(t, m, "c")
@@ -159,6 +166,7 @@ func TestSSHListMarksAPubWithNoKeyAsErrorAndExitsOne(t *testing.T) {
 }
 
 func TestSSHListMarksAnUnreadableKeyAsError(t *testing.T) {
+	t.Parallel()
 	for name, set := range map[string]func(*testing.T, *effecttest.Machine){
 		"a pub that holds no key":    func(_ *testing.T, m *effecttest.Machine) { m.Files[sshHome+"k.pub"] = []byte("junk\n") },
 		"a key of no OpenSSH format": func(_ *testing.T, m *effecttest.Machine) { m.Files[sshHome+"k"] = []byte("junk\n") },
@@ -179,6 +187,7 @@ func TestSSHListMarksAnUnreadableKeyAsError(t *testing.T) {
 }
 
 func TestSSHListRefusesALinkAtTheDirectory(t *testing.T) {
+	t.Parallel()
 	p, m := sshProcess()
 	m.Links["/root/.ssh"] = "/etc/ssh"
 	status, stdout, stderr := runWs(p, "", "ubuntu", "ssh", "list")

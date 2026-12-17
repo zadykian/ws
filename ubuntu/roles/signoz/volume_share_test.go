@@ -24,6 +24,7 @@ func onDrive(m *effecttest.Machine, size int64) {
 
 // With no percent, the share is B of the drive that holds root: an eighth of it, up to 256 GiB.
 func TestTheCapIsAnEighthOfTheDriveWhereThePercentIsUnset(t *testing.T) {
+	t.Parallel()
 	for drive, want := range map[int64]int{4_000_000_000_000: 256, 400 * gibBytes: 50} {
 		m := host(50)
 		withImage(m, want, 0, 0, false)
@@ -36,6 +37,7 @@ func TestTheCapIsAnEighthOfTheDriveWhereThePercentIsUnset(t *testing.T) {
 
 // The GiB value stays a cap over the drive's share, as CI's runner sets 2.
 func TestTheGiBCapsTheDrivesShare(t *testing.T) {
+	t.Parallel()
 	m := host(50)
 	withImage(m, 8, 8, 8, true)
 	onDrive(m, 4_000_000_000_000)
@@ -47,6 +49,7 @@ func TestTheGiBCapsTheDrivesShare(t *testing.T) {
 // A btrfs root mounts from a number that lsblk lists for no device: the error names the percent,
 // which reads the root's filesystem alone.
 func TestARootThatLsblkDoesNotListNamesThePercent(t *testing.T) {
+	t.Parallel()
 	m := host(50)
 	withImage(m, 10, 0, 0, false)
 	onDrive(m, 400*gibBytes)
@@ -58,6 +61,7 @@ func TestARootThatLsblkDoesNotListNamesThePercent(t *testing.T) {
 
 // A percent that is set reads the root's filesystem, not the drive, which no lsblk then reads.
 func TestTheCapIsThePercentOfTheRootWhereSet(t *testing.T) {
+	t.Parallel()
 	m := host(50)
 	withImage(m, 10, 0, 0, false)
 	if got, err := plan(t, m, volumeOf(256, 10)); err != nil || len(got) != 0 {
@@ -68,6 +72,7 @@ func TestTheCapIsThePercentOfTheRootWhereSet(t *testing.T) {
 // Where WS_INCUS_POOL_SOURCE is set, the incus role grows no root, so an unset percent takes a
 // quarter of the root it has, and no lsblk reads the drive.
 func TestTheCapIsAQuarterOfARootThatNeverGrew(t *testing.T) {
+	t.Parallel()
 	m := host(90)
 	withImage(m, 25, 0, 0, false)
 	onDrive(m, 4_000_000_000_000)

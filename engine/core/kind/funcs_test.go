@@ -22,6 +22,7 @@ func factsMachine() *effecttest.Machine {
 }
 
 func TestFactsReadTheMachine(t *testing.T) {
+	t.Parallel()
 	m := factsMachine()
 	m.Files["/etc/ws/env"] = []byte("A=1\nexport A=\"two\"\nB='three'\n")
 	dir := fstest.MapFS{"t.tmpl": {Data: []byte(
@@ -37,6 +38,7 @@ func TestFactsReadTheMachine(t *testing.T) {
 // A variable that the side hides is an input, which mise writes to the env file in the same run.
 // Where the run's env sets it, envvar takes it from there, so a plan sees what the run writes.
 func TestEnvvarTakesAnInputOfTheRun(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/etc/ws/env"] = []byte("export A='old'\nB=old\n")
 	dir := fstest.MapFS{"t.tmpl": {Data: []byte(`{{envvar "/etc/ws/env" "A"}}|{{envvar "/etc/ws/env" "B"}}`)}}
@@ -63,6 +65,7 @@ func TestEnvvarTakesAnInputOfTheRun(t *testing.T) {
 }
 
 func TestRootFileReadsAsRoot(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/etc/k/a.pub"] = []byte("  key\n")
 	dir := fstest.MapFS{"t.tmpl": {Data: []byte(`[{{root_file "/etc/k/a.pub"}}]`)}}
@@ -76,6 +79,7 @@ func TestRootFileReadsAsRoot(t *testing.T) {
 }
 
 func TestRootFileMissingIsEmpty(t *testing.T) {
+	t.Parallel()
 	dir := fstest.MapFS{"t.tmpl": {Data: []byte(`[{{with root_file "/etc/k/b.pub"}}x{{end}}]`)}}
 	got, err := render(t.Context(), Env{M: effecttest.NewMachine()}, dir, "t.tmpl")
 	if err != nil || string(got) != "[]" {
@@ -84,6 +88,7 @@ func TestRootFileMissingIsEmpty(t *testing.T) {
 }
 
 func TestFactsFailWhereTheMachineLacksThem(t *testing.T) {
+	t.Parallel()
 	for _, text := range []string{`{{mem_mib}}`, `{{cpus}}`, `{{fs_bytes "/none"}}`, `{{div 1 0}}`,
 		`{{installed_version "a"}}`} {
 		dir := fstest.MapFS{"t.tmpl": {Data: []byte(text)}}
@@ -94,6 +99,7 @@ func TestFactsFailWhereTheMachineLacksThem(t *testing.T) {
 }
 
 func TestRenderFailsOnAMissingKey(t *testing.T) {
+	t.Parallel()
 	type values struct{ User string }
 	for _, c := range []struct {
 		data any
@@ -113,12 +119,14 @@ func TestRenderFailsOnAMissingKey(t *testing.T) {
 }
 
 func TestSpecFuncsReadNothing(t *testing.T) {
+	t.Parallel()
 	if _, err := fill("t", []byte("{{mem_mib}}"), pure(), nil); err == nil {
 		t.Error("a spec's text took mem_mib, which reads the machine before any unit ran")
 	}
 }
 
 func TestJSONQuotesAsGosEncoder(t *testing.T) {
+	t.Parallel()
 	got, err := fill("t", []byte(`{{ json "a\"b<" }} {{ json 3 }} {{ json .User }}`), pure(), map[string]string{"User": "u&"})
 	if want := `"a\"b\u003c" 3 "u\u0026"`; err != nil || string(got) != want {
 		t.Errorf("fill = %s, %v; want %s", got, err, want)
@@ -126,6 +134,7 @@ func TestJSONQuotesAsGosEncoder(t *testing.T) {
 }
 
 func TestInstalledVersion(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Packages = effecttest.Packages{"a": {Version: "1.2-3", Status: "ii"}, "b": {Version: "4.5", Status: "rc"}}
 	dir := fstest.MapFS{"t.tmpl": {Data: []byte(`{{installed_version "a"}}|{{installed_version "b"}}|{{installed_version "c"}}`)}}
@@ -135,6 +144,7 @@ func TestInstalledVersion(t *testing.T) {
 }
 
 func TestFailStopsTheRender(t *testing.T) {
+	t.Parallel()
 	got, err := fill("t", []byte(`a{{if true}}{{fail "no kernel fits"}}{{end}}`), pure(), nil)
 	if err == nil || !strings.Contains(err.Error(), "no kernel fits") {
 		t.Errorf("fill = %q, %v; want the render stopped with fail's message", got, err)
@@ -142,6 +152,7 @@ func TestFailStopsTheRender(t *testing.T) {
 }
 
 func TestKernelRelease(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["uname -r"] = effecttest.Result{Out: []byte("7.0.0-1-generic\n")}
 	dir := fstest.MapFS{"t.tmpl": {Data: []byte(`linux-headers-{{kernel_release}}`)}}
@@ -154,6 +165,7 @@ func TestKernelRelease(t *testing.T) {
 }
 
 func TestHasPrefix(t *testing.T) {
+	t.Parallel()
 	got, err := fill("t", []byte(`{{ if has_prefix "http://a" "http://" }}yes{{ end }}{{ if has_prefix "https://a" "http://" }}no{{ end }}`), pure(), nil)
 	if err != nil || string(got) != "yes" {
 		t.Errorf("fill = %q, %v; want yes", got, err)
@@ -161,6 +173,7 @@ func TestHasPrefix(t *testing.T) {
 }
 
 func TestTrimSuffix(t *testing.T) {
+	t.Parallel()
 	got, err := fill("t", []byte(`{{ trim_suffix "/h/.ssh/k.pub" ".pub" }} {{ trim_suffix "/h/k" ".pub" }}`), pure(), nil)
 	if want := "/h/.ssh/k /h/k"; err != nil || string(got) != want {
 		t.Errorf("fill = %q, %v; want %q", got, err, want)
@@ -168,6 +181,7 @@ func TestTrimSuffix(t *testing.T) {
 }
 
 func TestDNSLabelTakesOneLowerCaseLabel(t *testing.T) {
+	t.Parallel()
 	long := strings.Repeat("a", 63)
 	for text, want := range map[string]bool{
 		"ws": true, "a": true, "a-b": true, "runner-1": true, long: true,

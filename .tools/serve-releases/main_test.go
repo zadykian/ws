@@ -10,6 +10,7 @@ import (
 )
 
 func TestLatestRedirectsToTheTagInTheLatestFile(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "latest"), []byte("v0.2.0\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -22,6 +23,7 @@ func TestLatestRedirectsToTheTagInTheLatestFile(t *testing.T) {
 }
 
 func TestOtherPathsServeTheirFile(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(dir, "download", "v1"), 0o750); err != nil {
 		t.Fatal(err)
@@ -37,6 +39,7 @@ func TestOtherPathsServeTheirFile(t *testing.T) {
 }
 
 func TestMissingLatestFails(t *testing.T) {
+	t.Parallel()
 	rec := httptest.NewRecorder()
 	handler(t.TempDir()).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/latest", nil))
 	if rec.Code != http.StatusInternalServerError {
@@ -45,6 +48,7 @@ func TestMissingLatestFails(t *testing.T) {
 }
 
 func TestCommandTakesTwoOrThreeArguments(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{{}, {"dir"}, {"dir", "0", "port", "extra"}} {
 		c := newCommand()
 		c.SetArgs(args)

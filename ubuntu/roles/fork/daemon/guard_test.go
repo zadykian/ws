@@ -67,6 +67,7 @@ func guardHost(t *testing.T, dirs ...string) (*Service, *effecttest.Machine, Nod
 // A parent's dirty tree, whose paths changed before the birth or in its second, and its commits,
 // which a reflog held at the birth, guard no fork.
 func TestGuardParentsDirtGuardsNothing(t *testing.T) {
+	t.Parallel()
 	svc, m, n := guardHost(t, "/src")
 	repoAt(m, []string{"/src"}, "0", " M a\x00?? b\x00?? c\x00")
 	m.Results[statLine("/src/a", "/src/b", "/src/c")] = effecttest.Result{Out: []byte("1796399000\t/src/a\x001796399999\t/src/b\x001796400000\t/src/c\x00")}
@@ -78,6 +79,7 @@ func TestGuardParentsDirtGuardsNothing(t *testing.T) {
 // A path that changed past the birth's second guards the fork, by its name. A rename's first path,
 // in the index or in the worktree, is its source, which names no path of its own.
 func TestGuardChangedPathGuards(t *testing.T) {
+	t.Parallel()
 	svc, m, n := guardHost(t, "/src")
 	repoAt(m, []string{"/src"}, "0", " M a\x00R  new\x00old\x00 R moved\x00old.go\x00")
 	m.Results[statLine("/src/a", "/src/new", "/src/moved")] = effecttest.Result{Out: []byte("1796399000\t/src/a\x001796400001\t/src/new\x001796400001\t/src/moved\x00")}
@@ -89,6 +91,7 @@ func TestGuardChangedPathGuards(t *testing.T) {
 
 // A path that is gone reads by the nearest directory that stands, whose ctime its removal set.
 func TestGuardDeletedPathByItsDirectory(t *testing.T) {
+	t.Parallel()
 	svc, m, n := guardHost(t, "/src")
 	repoAt(m, []string{"/src"}, "0", " D d/e/x\x00")
 	m.Results[statLine("/src/d/e/x")] = effecttest.Result{Err: effecttest.ExitError(1)}
@@ -101,6 +104,7 @@ func TestGuardDeletedPathByItsDirectory(t *testing.T) {
 
 // A commit that no remote holds and no reflog held at the birth guards the fork, by its count.
 func TestGuardUnpushedCommitGuards(t *testing.T) {
+	t.Parallel()
 	svc, m, n := guardHost(t, "/src")
 	repoAt(m, []string{"/src"}, "2", "")
 	g := svc.check(t.Context(), n)
@@ -112,6 +116,7 @@ func TestGuardUnpushedCommitGuards(t *testing.T) {
 // The commits that the refs held at the birth are each reflog's newest entry at or before it. A
 // ref made since holds none, and a commit two refs held counts once.
 func TestGuardSnapshotsCommitsGuardNothing(t *testing.T) {
+	t.Parallel()
 	out := "HEAD@{1796400001}\tc3\nHEAD@{1796400000}\tc2\nHEAD@{1796399000}\tc1\n" +
 		"refs/heads/main@{1796399500}\tc2\nrefs/heads/new@{1796400200}\tc3\nrefs/heads/x@y@{1796300000}\tc0\nno selector\n"
 	if got := reflogTips(out, born); !slices.Equal(got, []string{"c2", "c0"}) {
@@ -121,6 +126,7 @@ func TestGuardSnapshotsCommitsGuardNothing(t *testing.T) {
 
 // Two directories of one repository read it once.
 func TestGuardOneRepositoryForTwoDirectories(t *testing.T) {
+	t.Parallel()
 	svc, m, n := guardHost(t, "/src", "/src/sub")
 	repoAt(m, []string{"/src", "/src/sub"}, "1", "")
 	g := svc.check(t.Context(), n)
@@ -132,6 +138,7 @@ func TestGuardOneRepositoryForTwoDirectories(t *testing.T) {
 // A directory outside git guards nothing. A git that fails otherwise, by a broken config too,
 // leaves the fork unchecked, which is not clean.
 func TestGuardOutsideGitGuardsNothing(t *testing.T) {
+	t.Parallel()
 	svc, m, n := guardHost(t, "/tmp")
 	gitExits(m, "/tmp", gitNoRepo, "fatal: not a git repository (or any of the parent directories): .git\n")
 	if g := svc.check(t.Context(), n); !g.Clean {
@@ -148,6 +155,7 @@ func TestGuardOutsideGitGuardsNothing(t *testing.T) {
 // A directory that is gone reads by the nearest one above it that stands, so the repository that
 // held it still guards the fork.
 func TestGuardGoneDirectoryReadsItsRepository(t *testing.T) {
+	t.Parallel()
 	svc, m, n := guardHost(t, "/src/pkg/sub")
 	repoAt(m, []string{"/src"}, "2", "")
 	gitExits(m, "/src/pkg/sub", gitNoRepo, "fatal: cannot change to '/src/pkg/sub': No such file or directory\n")
@@ -161,6 +169,7 @@ func TestGuardGoneDirectoryReadsItsRepository(t *testing.T) {
 // A gone dir whose walk up meets no repository reads clean where its record found it outside git.
 // It reads unchecked where the record found it in a repository, or never read it.
 func TestGuardGoneDirectoryOutsideGitByItsRecord(t *testing.T) {
+	t.Parallel()
 	svc, m, n := guardHost(t, "/app")
 	gitExits(m, "/app", gitNoRepo, "fatal: cannot change to '/app': No such file or directory\n")
 	gitExits(m, "/", gitNoRepo, "fatal: not a git repository (or any of the parent directories): .git\n")
@@ -175,6 +184,7 @@ func TestGuardGoneDirectoryOutsideGitByItsRecord(t *testing.T) {
 
 // A fork's own paths reach the host's root with no control character.
 func TestGuardTextIsPrintable(t *testing.T) {
+	t.Parallel()
 	svc, m, n := guardHost(t, "/src")
 	repoAt(m, []string{"/src"}, "0", "?? \x1b[2Jx\x00")
 	m.Results[statLine("/src/\x1b[2Jx")] = effecttest.Result{Out: []byte("1796400100\t/src/\x1b[2Jx\x00")}
@@ -188,6 +198,7 @@ func TestGuardTextIsPrintable(t *testing.T) {
 
 // An answer past its bound drops paths, then repositories, and stays unclean.
 func TestGuardFitsItsBound(t *testing.T) {
+	t.Parallel()
 	long := strings.Repeat("p", 4000)
 	g := Guard{At: born}
 	for range 4 {

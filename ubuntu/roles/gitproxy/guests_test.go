@@ -28,6 +28,7 @@ func settle(rs []resource.Resource) ([]string, error) {
 // Each guest's socket is enabled and started; a gone guest's socket and git proxy stop, and a
 // second run plans nothing.
 func TestGuestsStartsEachGuestsSocketAndStopsAGonesOne(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs[socketsWants] = 0o755
 	m.Links[socketsWants+"/ws-git-proxy@gone.socket"] = unitsDir + "/ws-git-proxy@.socket"
@@ -59,6 +60,7 @@ func TestGuestsStartsEachGuestsSocketAndStopsAGonesOne(t *testing.T) {
 }
 
 func TestStopGuestStopsTheSocketThenTheGitProxy(t *testing.T) {
+	t.Parallel()
 	u := &effecttest.Units{}
 	if err := StopGuest(context.Background(), u, "old"); err != nil {
 		t.Fatal(err)

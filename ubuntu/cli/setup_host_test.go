@@ -43,6 +43,7 @@ func runHostSetup(p enginecli.Env, rel setup.MiseRelease, args ...string) (statu
 // The host's setup ends by its secrets key's recipient and fingerprint, which the Mac's add
 // compares.
 func TestHostSetupWritesTheHostsMiseAndRunsItsBootstrap(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := hostProcess(rel)
 	status, stdout, stderr := runHostSetup(p, rel)
@@ -63,6 +64,7 @@ func TestHostSetupWritesTheHostsMiseAndRunsItsBootstrap(t *testing.T) {
 // The host keeps its guests' secrets: its setup alone runs the task, where the clone stands or by
 // --secrets.
 func TestHostSetupRunsTheTaskWhereTheClonesStandsOrBySecrets(t *testing.T) {
+	t.Parallel()
 	for name, mend := range map[string]func(m *effecttest.Machine) []string{
 		"clone":     func(m *effecttest.Machine) []string { m.Dirs[cloneDir] = 0o700; return nil },
 		"--secrets": func(*effecttest.Machine) []string { return []string{"--secrets"} },
@@ -81,6 +83,7 @@ func TestHostSetupRunsTheTaskWhereTheClonesStandsOrBySecrets(t *testing.T) {
 // A run that ended well without the secrets key's recipient fails, as the Mac would add no host by
 // it.
 func TestHostSetupFailsWithoutTheSecretsKeysRecipient(t *testing.T) {
+	t.Parallel()
 	for name, text := range map[string][]byte{"missing": nil, "garbled": []byte("ssh-ed25519 AAAA\n")} {
 		rel := setupRelease(miseBody)
 		p, m := hostProcess(rel)
@@ -98,6 +101,7 @@ func TestHostSetupFailsWithoutTheSecretsKeysRecipient(t *testing.T) {
 const hostPlanLine = hostBootstrapLine + " plan --detailed-exitcode"
 
 func TestHostSetupPlansTheHostsBootstrap(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := hostProcess(rel)
 	standing(m, rel)
@@ -112,6 +116,7 @@ func TestHostSetupPlansTheHostsBootstrap(t *testing.T) {
 }
 
 func TestHostSetupChecksTheHostsValuesBeforeAnyWrite(t *testing.T) {
+	t.Parallel()
 	for _, file := range []string{"---\nWS_BASE_SWAPPINESS: 400\n", "---\nWS_ZED_NOFILE: 1\n"} {
 		rel := setupRelease(miseBody)
 		p, m := hostProcess(rel)
@@ -125,6 +130,7 @@ func TestHostSetupChecksTheHostsValuesBeforeAnyWrite(t *testing.T) {
 }
 
 func TestHostSetupRefusesAUser(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := hostProcess(rel)
 	p.Euid = 1000
@@ -137,6 +143,7 @@ func TestHostSetupRefusesAUser(t *testing.T) {
 // A host's plan fetches the secrets' clone, which --plan's line says, and a guest's changes
 // nothing.
 func TestSetupsPlanSaysWhatItChanges(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		side setupSide
 		want string

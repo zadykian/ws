@@ -20,6 +20,7 @@ const userRules = `*filter
 `
 
 func TestParseReadsTheCommentedIPv4Tuples(t *testing.T) {
+	t.Parallel()
 	want := []ufw.Rule{
 		{Action: "allow", Proto: "any", ToPort: "53", To: "172.17.0.1", FromPort: "any", From: ufw.Any,
 			Dir: "in", Interface: "docker0", Comment: "DNS from containers"},
@@ -32,6 +33,7 @@ func TestParseReadsTheCommentedIPv4Tuples(t *testing.T) {
 }
 
 func TestParseReadsARouteRuleAsRouteDoes(t *testing.T) {
+	t.Parallel()
 	text := "### tuple ### route:allow any any 0.0.0.0/0 any 10.99.0.2 in_tailscale0!out_ikeward0 comment=696b6577617264\n"
 	got := ufw.Parse(text)
 	if want := []ufw.Rule{ufw.Route("allow", "tailscale0", "ikeward0", "10.99.0.2", "ikeward")}; !slices.Equal(got, want) {
@@ -40,6 +42,7 @@ func TestParseReadsARouteRuleAsRouteDoes(t *testing.T) {
 }
 
 func TestParseReadsARouteRuleOfSlotOne(t *testing.T) {
+	t.Parallel()
 	text := "### tuple ### route:allow any any 0.0.0.0/0 any 10.99.1.2 in_tailscale0!out_ikeward0 comment=696b6577617264\n"
 	got := ufw.Parse(text)
 	if want := []ufw.Rule{ufw.Route("allow", "tailscale0", "ikeward0", "10.99.1.2", "ikeward")}; !slices.Equal(got, want) {
@@ -48,6 +51,7 @@ func TestParseReadsARouteRuleOfSlotOne(t *testing.T) {
 }
 
 func TestParseReadsARouteRuleWithNoOutAsRouteInDoes(t *testing.T) {
+	t.Parallel()
 	text := "### tuple ### route:allow any any 0.0.0.0/0 any 0.0.0.0/0 in_incusbr0 comment=677565737473\n"
 	got := ufw.Parse(text)
 	if want := []ufw.Rule{ufw.RouteIn("allow", "incusbr0", ufw.Any, "guests")}; !slices.Equal(got, want) {

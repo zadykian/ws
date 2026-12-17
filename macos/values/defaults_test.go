@@ -13,6 +13,7 @@ var unsetByDefault = map[string]string{
 // TestEveryKeyTakesADefaultOrSaysWhyNone holds a new key to a default, or to a line of
 // unsetByDefault. A cloud VM's file shows WS_REMOTE_SSH_PORT's, which the LAN's way takes none of.
 func TestEveryKeyTakesADefaultOrSaysWhyNone(t *testing.T) {
+	t.Parallel()
 	lan, errs := Lines("")
 	if len(errs) > 0 {
 		t.Fatal(errs)

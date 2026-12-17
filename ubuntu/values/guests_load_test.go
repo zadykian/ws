@@ -53,6 +53,7 @@ func loadedHost(t *testing.T, hostFile string, files map[string]string) Host {
 
 // A WS_TUNNEL_* key fails on each side, as any unknown key does.
 func TestATunnelKeyIsAnUnknownKeyOnEachSide(t *testing.T) {
+	t.Parallel()
 	for _, key := range []string{"WS_TUNNEL_ADDRESS: 10.99.1.1/24\n", "WS_TUNNEL_PORT: 51820\n", "WS_TUNNEL_PEERS: []\n"} {
 		if _, err := Parse([]byte(key)); err == nil || !strings.Contains(err.Error(), "field "+strings.SplitN(key, ":", 2)[0]+" not found") {
 			t.Errorf("Parse(%q) = %v, want the unknown key refused", key, err)
@@ -66,6 +67,7 @@ func TestATunnelKeyIsAnUnknownKeyOnEachSide(t *testing.T) {
 // The load holds a bad guest file as the guest's reason, so that the roles that need no values of
 // the guest's run with it. Own names the file, and another guest keeps its own values.
 func TestTheLoadKeepsAGuestWithABadFileAndOwnNamesIt(t *testing.T) {
+	t.Parallel()
 	h := loadedHost(t, labAndBuild, map[string]string{"lab": "WS_NO_SUCH_KEY: x\n", "build": "WS_BASE_TIMEZONE: UTC\n"})
 	if len(h.Incus.Guests) != 2 {
 		t.Fatalf("guests = %+v, want both", h.Incus.Guests)
@@ -79,6 +81,7 @@ func TestTheLoadKeepsAGuestWithABadFileAndOwnNamesIt(t *testing.T) {
 }
 
 func TestAGuestHoldsItsOwnValuesInMemoryAndAnUnloadedOneHasNone(t *testing.T) {
+	t.Parallel()
 	own := Default()
 	own.Nvidia.GPU = true
 	g := Guest{Name: "lab", Address: "10.99.0.10"}.WithOwn(own)

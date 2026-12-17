@@ -19,6 +19,7 @@ func unitFixture() (*effecttest.Machine, *effecttest.Units) {
 }
 
 func TestUnitEnablesAndStarts(t *testing.T) {
+	t.Parallel()
 	m, u := unitFixture()
 	unit := systemd.Unit{M: m, U: u, Name: "a.service", Enabled: true, Run: systemd.Running}
 	if got := applyAll(t, unit); !slices.Equal(got, []string{"enable a.service", "start a.service"}) {
@@ -30,6 +31,7 @@ func TestUnitEnablesAndStarts(t *testing.T) {
 }
 
 func TestUnitRestartsAfterAWatchedChange(t *testing.T) {
+	t.Parallel()
 	m, u := unitFixture()
 	u.States = map[string]effect.UnitState{"a.service": {Enabled: true, Active: true}}
 	conf := file.File{M: m, Path: "/srv/a.conf", Content: []byte("x"), Mode: 0o644}
@@ -44,6 +46,7 @@ func TestUnitRestartsAfterAWatchedChange(t *testing.T) {
 }
 
 func TestUnitResetsAFailureThenStarts(t *testing.T) {
+	t.Parallel()
 	m, u := unitFixture()
 	u.States = map[string]effect.UnitState{"a.service": {Failed: true}, "b.service": {Active: true}}
 	a := systemd.Unit{M: m, U: u, Name: "a.service", Run: systemd.Running}
@@ -56,6 +59,7 @@ func TestUnitResetsAFailureThenStarts(t *testing.T) {
 }
 
 func TestDaemonReloadFollowsAUnitFile(t *testing.T) {
+	t.Parallel()
 	m, u := unitFixture()
 	unitFile := file.File{M: m, Path: "/srv/systemd/system/a.service", Content: []byte("[Unit]\n"), Mode: 0o644}
 	g := resource.Group{Title: "A", Parts: []resource.Resource{unitFile, systemd.DaemonReload{U: u, Watch: []resource.Resource{unitFile}}}}
@@ -70,6 +74,7 @@ func TestDaemonReloadFollowsAUnitFile(t *testing.T) {
 }
 
 func TestUnitReloadsWhereAFileWasWrittenAfterACutShortRun(t *testing.T) {
+	t.Parallel()
 	m, u := unitFixture()
 	u.States = map[string]effect.UnitState{"a.service": {Enabled: true, Active: true, NeedsReload: true}}
 	unit := systemd.Unit{M: m, U: u, Name: "a.service", Enabled: true, Run: systemd.Running}
@@ -82,6 +87,7 @@ func TestUnitReloadsWhereAFileWasWrittenAfterACutShortRun(t *testing.T) {
 }
 
 func TestUnitRestartIsForced(t *testing.T) {
+	t.Parallel()
 	m, u := unitFixture()
 	u.States = map[string]effect.UnitState{"a.service": {Active: true}}
 	conf := file.File{M: m, Path: "/srv/a.conf", Content: []byte("x"), Mode: 0o644}
@@ -93,6 +99,7 @@ func TestUnitRestartIsForced(t *testing.T) {
 }
 
 func TestUnitReloadsAfterAWatchedChange(t *testing.T) {
+	t.Parallel()
 	m, u := unitFixture()
 	u.States = map[string]effect.UnitState{"a.service": {Enabled: true, Active: true}}
 	conf := file.File{M: m, Path: "/srv/a.conf", Content: []byte("x"), Mode: 0o644}
@@ -108,6 +115,7 @@ func TestUnitReloadsAfterAWatchedChange(t *testing.T) {
 }
 
 func TestUnitDisables(t *testing.T) {
+	t.Parallel()
 	m, u := unitFixture()
 	u.States = map[string]effect.UnitState{"a.service": {Enabled: true, Active: true}}
 	unit := systemd.Unit{M: m, U: u, Name: "a.service", Disabled: true, Run: systemd.Stopped}
@@ -120,6 +128,7 @@ func TestUnitDisables(t *testing.T) {
 }
 
 func TestUnitRestartSurvivesACutShortRun(t *testing.T) {
+	t.Parallel()
 	m, u := unitFixture()
 	u.States = map[string]effect.UnitState{"a.service": {Active: true}}
 	conf := file.File{M: m, Path: "/srv/a.conf", Content: []byte("x"), Mode: 0o644}
@@ -144,6 +153,7 @@ func TestUnitRestartSurvivesACutShortRun(t *testing.T) {
 }
 
 func TestUnitFailedRestartStaysOwed(t *testing.T) {
+	t.Parallel()
 	m, u := unitFixture()
 	u.States = map[string]effect.UnitState{"a.service": {Active: true}}
 	conf := file.File{M: m, Path: "/srv/a.conf", Content: []byte("x"), Mode: 0o644}
@@ -158,6 +168,7 @@ func TestUnitFailedRestartStaysOwed(t *testing.T) {
 }
 
 func TestUnitRestartWaitsForARefusedFile(t *testing.T) {
+	t.Parallel()
 	m, u := unitFixture()
 	u.States = map[string]effect.UnitState{"a.service": {Active: true}}
 	m.Files["/srv/a.conf"] = []byte("old")
@@ -186,6 +197,7 @@ type failingRestart struct{ *effecttest.Units }
 func (failingRestart) Restart(context.Context, string) error { return errors.New("boom") }
 
 func TestUnitTriggeredRestartsOnAWatchedChangeAlone(t *testing.T) {
+	t.Parallel()
 	m, u := unitFixture()
 	conf := file.File{M: m, Path: "/srv/a.conf", Content: []byte("x"), Mode: 0o644}
 	unit := systemd.Unit{M: m, U: u, Name: "a.service", Run: systemd.Triggered}
@@ -203,6 +215,7 @@ func TestUnitTriggeredRestartsOnAWatchedChangeAlone(t *testing.T) {
 }
 
 func TestUnitStoppedResetsAFailure(t *testing.T) {
+	t.Parallel()
 	m, u := unitFixture()
 	u.States = map[string]effect.UnitState{"a.service": {Failed: true}}
 	unit := systemd.Unit{M: m, U: u, Name: "a.service", Run: systemd.Stopped}

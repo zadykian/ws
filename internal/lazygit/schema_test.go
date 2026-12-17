@@ -10,12 +10,12 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// lazygitSchema compiles the schema that LAZYGIT_SCHEMA names, which make gotest sets from
+// lazygitSchema compiles the schema that LAZYGIT_SCHEMA names, which make test sets from
 // .tools/run. A go test of its own has none, and skips.
 func lazygitSchema(t *testing.T) *jsonschema.Schema {
 	path := os.Getenv("LAZYGIT_SCHEMA")
 	if path == "" {
-		t.Skip("LAZYGIT_SCHEMA is unset: make gotest sets it to lazygit's schema")
+		t.Skip("LAZYGIT_SCHEMA is unset: make test sets it to lazygit's schema")
 	}
 	schema, err := jsonschema.NewCompiler().Compile(path)
 	if err != nil {
@@ -44,6 +44,7 @@ func instance(t *testing.T, cfg []byte) any {
 // lazygit loads a key it lacks, or a value of another kind, with no error. So the schema of the
 // version that the role pins is the only check of the config.
 func TestTheConfigMeetsLazygitsSchema(t *testing.T) {
+	t.Parallel()
 	schema := lazygitSchema(t)
 	for _, goos := range sides {
 		if err := schema.Validate(instance(t, render(t, goos))); err != nil {

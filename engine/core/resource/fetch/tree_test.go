@@ -49,6 +49,7 @@ func treeFixture(t *testing.T) (*effecttest.Machine, fetch.Tree) {
 }
 
 func TestTreeInstallsStagedAndMovedWhole(t *testing.T) {
+	t.Parallel()
 	m, tree := treeFixture(t)
 	m.Files[treeDir+"/old"] = []byte("old")
 	m.Dirs[treeDir] = 0o755
@@ -75,6 +76,7 @@ func TestTreeInstallsStagedAndMovedWhole(t *testing.T) {
 }
 
 func TestTreeWithTheMarkerAsksNothing(t *testing.T) {
+	t.Parallel()
 	m, tree := treeFixture(t)
 	m.Files[treeDir+"/.ws-source"] = []byte(treeURL + "\n")
 	if got := applyAll(t, tree); got != nil {
@@ -86,6 +88,7 @@ func TestTreeWithTheMarkerAsksNothing(t *testing.T) {
 }
 
 func TestTreeWithAStaleMarkerInstallsAgain(t *testing.T) {
+	t.Parallel()
 	m, tree := treeFixture(t)
 	m.Files[treeDir+"/.ws-source"] = []byte("https://x/1.1/t-amd64.tar\n")
 	if got := applyAll(t, tree); len(got) != 3 || !strings.HasPrefix(got[2], "install ") {
@@ -97,6 +100,7 @@ func TestTreeWithAStaleMarkerInstallsAgain(t *testing.T) {
 }
 
 func TestTreeRemovesWhatACutRunLeft(t *testing.T) {
+	t.Parallel()
 	m, tree := treeFixture(t)
 	m.Files[treeDir+"/.ws-source"] = []byte(treeURL + "\n")
 	m.Files[treeFile] = []byte("part")
@@ -112,6 +116,7 @@ func TestTreeRemovesWhatACutRunLeft(t *testing.T) {
 }
 
 func TestTreeUnpacksAfreshOverAStagingAFailedRunLeft(t *testing.T) {
+	t.Parallel()
 	m, tree := treeFixture(t)
 	m.Dirs["/opt/.t.staging"] = 0o755
 	m.Files["/opt/.t.staging/stray"] = []byte("x")
@@ -155,6 +160,7 @@ func twoArchives(t *testing.T) (*effecttest.Machine, fetch.Tree) {
 }
 
 func TestTreeUnpacksEachArchiveInOrder(t *testing.T) {
+	t.Parallel()
 	m, tree := twoArchives(t)
 	got := applyAll(t, tree)
 	want := []string{"create directory /c, owner 0:0, mode 755",
@@ -180,6 +186,7 @@ func TestTreeUnpacksEachArchiveInOrder(t *testing.T) {
 }
 
 func TestTreeWithOneArchiveChangedInstallsAgain(t *testing.T) {
+	t.Parallel()
 	m, tree := twoArchives(t)
 	m.Files[treeDir+"/.ws-source"] = []byte("https://x/t-1.0-arm64.tar\nhttps://x/t-1.9-arm64.tar\n")
 	if got := applyAll(t, tree); len(got) != 4 || !strings.HasPrefix(got[3], "install ") {
@@ -188,6 +195,7 @@ func TestTreeWithOneArchiveChangedInstallsAgain(t *testing.T) {
 }
 
 func TestTreeRefusesTwoArchivesOfOneName(t *testing.T) {
+	t.Parallel()
 	m, tree := twoArchives(t)
 	tree.Sources[1].URL = tree.Sources[0].URL
 	tree.Sources[1].Version = "1.0"
@@ -201,6 +209,7 @@ func TestTreeRefusesTwoArchivesOfOneName(t *testing.T) {
 }
 
 func TestTreeWithoutArchivesFails(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	if _, err := (fetch.Tree{M: m, Path: treeDir}).Plan(t.Context()); err == nil {
 		t.Error("plan of a tree with no archive passed")

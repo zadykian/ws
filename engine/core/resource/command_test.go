@@ -12,6 +12,7 @@ import (
 )
 
 func TestCommandShowsItsLine(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		c    resource.Command
 		want string
@@ -29,6 +30,7 @@ func TestCommandShowsItsLine(t *testing.T) {
 }
 
 func TestCommandRunsAsRootOrNot(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["brew list"] = effecttest.Result{}
 	m.Results["launchctl list"] = effecttest.Result{Err: errors.New("boom")}

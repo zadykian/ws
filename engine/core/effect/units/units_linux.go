@@ -52,11 +52,16 @@ func (b bus) needsReload(ctx context.Context, name string) (bool, error) {
 	return v, nil
 }
 
+// activeStates are the states of a unit that runs, as systemd's manual defines them. sshd tells
+// systemd that it reloads only after ExecReload's kill, so ssh.service reads "reloading" for some
+// milliseconds past the end of the reload's job.
+var activeStates = []string{"active", "reloading", "refreshing"}
+
 func unitState(fileState string, units []dbus.UnitStatus, name string) effect.UnitState {
 	s := effect.UnitState{Enabled: slices.Contains(enabledFileStates, fileState)}
 	for _, u := range units {
 		if u.Name == name {
-			s.Active, s.Failed = u.ActiveState == "active", u.ActiveState == "failed"
+			s.Active, s.Failed = slices.Contains(activeStates, u.ActiveState), u.ActiveState == "failed"
 		}
 	}
 	return s

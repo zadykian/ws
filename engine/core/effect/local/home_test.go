@@ -34,6 +34,7 @@ func homeTree(t *testing.T) (home, outside string) {
 }
 
 func TestOSMachineReadHomeFileReadsAFileAndItsAttributes(t *testing.T) {
+	t.Parallel()
 	home, _ := homeTree(t)
 	var m local.OSMachine
 	for path, want := range map[string]string{filepath.Join(home, "f"): "one", filepath.Join(home, "d", "g"): "two"} {
@@ -48,6 +49,7 @@ func TestOSMachineReadHomeFileReadsAFileAndItsAttributes(t *testing.T) {
 }
 
 func TestOSMachineReadHomeFileRefusesALinkAtTheFile(t *testing.T) {
+	t.Parallel()
 	home, outside := homeTree(t)
 	var m local.OSMachine
 	for name, target := range map[string]string{"abs": outside, "rel": "f"} {
@@ -62,6 +64,7 @@ func TestOSMachineReadHomeFileRefusesALinkAtTheFile(t *testing.T) {
 }
 
 func TestOSMachineReadHomeFileRefusesALinkOnTheWay(t *testing.T) {
+	t.Parallel()
 	home, outside := homeTree(t)
 	var m local.OSMachine
 	for name, target := range map[string]string{"out": filepath.Dir(outside), "in": "d"} {
@@ -77,6 +80,7 @@ func TestOSMachineReadHomeFileRefusesALinkOnTheWay(t *testing.T) {
 }
 
 func TestOSMachineReadHomeFileRefusesAFIFOWithoutWaiting(t *testing.T) {
+	t.Parallel()
 	home, _ := homeTree(t)
 	var m local.OSMachine
 	if err := syscall.Mkfifo(filepath.Join(home, "p"), 0o600); err != nil {
@@ -109,6 +113,7 @@ func TestOSMachineReadHomeFileRefusesAFIFOWithoutWaiting(t *testing.T) {
 }
 
 func TestOSMachineReadHomeFileRefusesADirectory(t *testing.T) {
+	t.Parallel()
 	home, _ := homeTree(t)
 	var m local.OSMachine
 	if _, _, err := m.ReadHomeFile(home, filepath.Join(home, "d")); !errors.Is(err, effect.ErrNotRegular) {
@@ -117,6 +122,7 @@ func TestOSMachineReadHomeFileRefusesADirectory(t *testing.T) {
 }
 
 func TestOSMachineReadHomeFileRefusesAFileOverTheMax(t *testing.T) {
+	t.Parallel()
 	home, _ := homeTree(t)
 	var m local.OSMachine
 	path := filepath.Join(home, "f")
@@ -135,6 +141,7 @@ func TestOSMachineReadHomeFileRefusesAFileOverTheMax(t *testing.T) {
 }
 
 func TestOSMachineReadHomeFileGivesNotExistForAMissingFile(t *testing.T) {
+	t.Parallel()
 	home, _ := homeTree(t)
 	var m local.OSMachine
 	for _, path := range []string{filepath.Join(home, "none"), filepath.Join(home, "none", "g")} {
@@ -145,6 +152,7 @@ func TestOSMachineReadHomeFileGivesNotExistForAMissingFile(t *testing.T) {
 }
 
 func TestOSMachineReadHomeFileRefusesAPathNotBelowTheHome(t *testing.T) {
+	t.Parallel()
 	home, outside := homeTree(t)
 	var m local.OSMachine
 	for _, path := range []string{outside, home, filepath.Join(home, "..", "outside")} {

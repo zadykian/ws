@@ -43,6 +43,7 @@ func caddyMachine(name string) *effecttest.Machine {
 
 // Caddy ends TLS on the host: a guest runs none.
 func TestCaddyRunsOnTheHostAlone(t *testing.T) {
+	t.Parallel()
 	for side, v := range sideValues(t) {
 		names := specLines(t, side, v)
 		for _, name := range caddyUnits {
@@ -200,6 +201,7 @@ func TestCaddyImportsTheRolesRoutesBeforeTheGuests(t *testing.T) {
 // The host's name reaches the Caddyfile and the public record. So a name that is no DNS label fails
 // the plan, as an empty one does.
 func TestCaddyRefusesAHostsNameThatIsNoLabel(t *testing.T) {
+	t.Parallel()
 	for name, want := range map[string]string{
 		"Bad_Name": `/etc/hostname holds "Bad_Name", no DNS label of lower case: rename the host with hostnamectl`,
 		"":         "/etc/hostname is empty",

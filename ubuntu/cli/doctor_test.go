@@ -30,6 +30,7 @@ func runDoctor(m *effecttest.Machine, euid int, args ...string) (int, string, st
 
 // The doctor passes mise's report on, and its status: 0 where each check passes.
 func TestDoctorRunsMisesDoctor(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{nil, {"--json"}} {
 		line := strings.Join(append([]string{doctorCmd}, args...), " ")
 		m := doctorHost(line, effecttest.Result{Out: []byte("report\n")})
@@ -43,6 +44,7 @@ func TestDoctorRunsMisesDoctor(t *testing.T) {
 // A failed check is mise's exit 1, which the doctor exits with, after the report and with no line
 // of its own.
 func TestDoctorExitsWithMisesStatus(t *testing.T) {
+	t.Parallel()
 	m := doctorHost(doctorCmd+" --json", effecttest.Result{Out: []byte(`{"checks":[]}`), Err: effecttest.ExitError(1)})
 	status, stdout, stderr := runDoctor(m, 0, "--json")
 	if status != 1 || stdout != `{"checks":[]}` || stderr != "" {
@@ -51,6 +53,7 @@ func TestDoctorExitsWithMisesStatus(t *testing.T) {
 }
 
 func TestDoctorRefusesAnyoneButRoot(t *testing.T) {
+	t.Parallel()
 	m := doctorHost(doctorCmd, effecttest.Result{})
 	status, _, stderr := runDoctor(m, 1000)
 	if status != 1 || !strings.Contains(stderr, "run it as root") || len(m.Calls) != 0 {
@@ -61,6 +64,7 @@ func TestDoctorRefusesAnyoneButRoot(t *testing.T) {
 // The host's timer runs the doctor each hour by notify doctor, as a oneshot that a failed check
 // leaves clean. Its unit writes both files and starts the timer, and a second run changes nothing.
 func TestDoctorTimerRunsTheDoctorHourly(t *testing.T) {
+	t.Parallel()
 	v, err := values.ParseHost(nil)
 	if err != nil {
 		t.Fatal(err)
@@ -106,6 +110,7 @@ func TestDoctorTimerRunsTheDoctorHourly(t *testing.T) {
 
 // The service's command is ws's own notify doctor, which runs the doctor.
 func TestDoctorServiceRunsTheDoctor(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile(rolesDir + "/doctor/files/ws-doctor.service")
 	if err != nil {
 		t.Fatal(err)

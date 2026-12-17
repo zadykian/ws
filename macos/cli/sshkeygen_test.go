@@ -7,6 +7,7 @@ import (
 )
 
 func TestSSHKeygenHandsSewardTheNameAndTheStore(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		args []string
 		want string
@@ -24,6 +25,7 @@ func TestSSHKeygenHandsSewardTheNameAndTheStore(t *testing.T) {
 }
 
 func TestSSHKeygenRefusesABadNameBeforeAnyRun(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"", "../x", "a/b", "id.pub", "a b", "seward.sock", "seward.lock"} {
 		status, stderr, ran := sshKeys(501, "keygen", name)
 		if status != 2 || len(ran) != 0 || !strings.Contains(stderr, "name") {
@@ -33,6 +35,7 @@ func TestSSHKeygenRefusesABadNameBeforeAnyRun(t *testing.T) {
 }
 
 func TestSSHKeygenTakesOneName(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{{"keygen"}, {"keygen", "a", "b"}} {
 		if status, _, ran := sshKeys(501, args...); status != 2 || len(ran) != 0 {
 			t.Errorf("%q: status = %d, execs = %q; want 2 and no run", args, status, ran)
@@ -41,6 +44,7 @@ func TestSSHKeygenTakesOneName(t *testing.T) {
 }
 
 func TestSSHKeygenRefusesRoot(t *testing.T) {
+	t.Parallel()
 	status, stderr, ran := sshKeys(0, "keygen", "ws-auth")
 	if status != 1 || len(ran) != 0 || !strings.Contains(stderr, "not root") {
 		t.Errorf("status = %d, stderr = %q, execs = %q; want 1, the refusal and no run", status, stderr, ran)

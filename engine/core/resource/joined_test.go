@@ -15,6 +15,7 @@ type failing struct{}
 func (failing) Plan(context.Context) ([]resource.Change, error) { return nil, errors.New("boom") }
 
 func TestJoinedPlansThePartsInOrder(t *testing.T) {
+	t.Parallel()
 	var log []string
 	j := resource.Joined{part{change{"a", &log, nil}}, part{}, part{change{"b", &log, nil}, change{"c", &log, nil}}}
 	cs, err := j.Plan(t.Context())

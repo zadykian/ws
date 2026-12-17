@@ -10,6 +10,7 @@ import (
 )
 
 func TestTimezone(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name       string
 		legacy     bool
@@ -36,6 +37,7 @@ func TestTimezone(t *testing.T) {
 }
 
 func TestTimezoneRefusals(t *testing.T) {
+	t.Parallel()
 	for _, zone := range []string{"", "/Etc/UTC", "../x", "Etc/../../x", "Etc//UTC", "..", "Europe/Pariss", "Europe"} {
 		m := effecttest.NewMachine()
 		m.Files["/usr/share/zoneinfo/Europe/Paris"] = []byte("tz")

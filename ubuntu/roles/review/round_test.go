@@ -14,6 +14,7 @@ import (
 // A round fetches the pull request into its clone and writes the input that the filter leaves. It
 // runs claude with the token in its env alone, and prints the round that claude posted.
 func TestRoundRunsClaudeAndPrintsItsRound(t *testing.T) {
+	t.Parallel()
 	var slept []time.Duration
 	cfg := config(&slept)
 	m := fork(t)
@@ -69,6 +70,7 @@ func TestRoundRunsClaudeAndPrintsItsRound(t *testing.T) {
 // A later round resumes the pull request's session where its transcript is on the shared volume,
 // and names the head that [R] last reviewed.
 func TestRoundResumesItsSession(t *testing.T) {
+	t.Parallel()
 	var slept []time.Duration
 	cfg := config(&slept)
 	m := fork(t)
@@ -91,6 +93,7 @@ func TestRoundResumesItsSession(t *testing.T) {
 
 // A try that failed but posted is answered by the next try's read, with no second run of claude.
 func TestRoundTakesAPostThatAFailedTryMade(t *testing.T) {
+	t.Parallel()
 	var slept []time.Duration
 	cfg := config(&slept)
 	m := fork(t)
@@ -110,6 +113,7 @@ func TestRoundTakesAPostThatAFailedTryMade(t *testing.T) {
 
 // Three failed tries tag the maintainer on the pull request with the cause, and exit 1.
 func TestRoundCommentsAfterThreeFailures(t *testing.T) {
+	t.Parallel()
 	var slept []time.Duration
 	cfg := config(&slept)
 	m := fork(t)
@@ -128,6 +132,7 @@ func TestRoundCommentsAfterThreeFailures(t *testing.T) {
 
 // claude's usage limit ends the round at once with its reset, and posts nothing.
 func TestRoundStopsAtAUsageLimit(t *testing.T) {
+	t.Parallel()
 	var slept []time.Duration
 	cfg := config(&slept)
 	m := fork(t)
@@ -145,6 +150,7 @@ func TestRoundStopsAtAUsageLimit(t *testing.T) {
 
 // A base that is no branch's name stops the try before git takes it as an option.
 func TestRoundRefusesABaseThatIsAnOption(t *testing.T) {
+	t.Parallel()
 	var slept []time.Duration
 	m := fork(t)
 	p := openPR()
@@ -161,6 +167,7 @@ func TestRoundRefusesABaseThatIsAnOption(t *testing.T) {
 
 // The session's id is a UUID of version 5, the same for a pull request's every round.
 func TestSessionIDIsAVersion5UUID(t *testing.T) {
+	t.Parallel()
 	id := sessionID("acme/ws#7")
 	if len(id) != 36 || id[14] != '5' || !strings.ContainsRune("89ab", rune(id[19])) || id != sessionID("acme/ws#7") || id == sessionID("acme/ws#8") {
 		t.Errorf("sessionID = %q", id)
@@ -168,6 +175,7 @@ func TestSessionIDIsAVersion5UUID(t *testing.T) {
 }
 
 func TestClaudeVarsNamesClaudesAccountAlone(t *testing.T) {
+	t.Parallel()
 	got := ClaudeVars([]string{"PATH=/bin", "ANTHROPIC_API_KEY=x", "CLAUDE_CONFIG_DIR=/x", "MY_CLAUDE=1"})
 	if !slices.Equal(got, []string{"ANTHROPIC_API_KEY", "CLAUDE_CONFIG_DIR"}) {
 		t.Errorf("ClaudeVars = %q", got)

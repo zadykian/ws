@@ -27,6 +27,7 @@ func netplanMachine() *effecttest.Machine {
 }
 
 func TestCheckNetplan(t *testing.T) {
+	t.Parallel()
 	m := netplanMachine()
 	problems, err := Check(context.Background(), m, []byte("file"), cable)
 	if err != nil || len(problems) != 0 {
@@ -53,6 +54,7 @@ func TestCheckNetplan(t *testing.T) {
 }
 
 func TestCheckNetplanWordsNetplansRefusal(t *testing.T) {
+	t.Parallel()
 	m := netplanMachine()
 	m.Results["/usr/libexec/netplan/configure --root-dir "+scratch] = effecttest.Result{
 		Err: &exec.ExitError{Stderr: []byte("Command failed: bad key.\n  password: hunter2\n")},
@@ -70,6 +72,7 @@ func TestCheckNetplanWordsNetplansRefusal(t *testing.T) {
 }
 
 func TestCheckNetplanFails(t *testing.T) {
+	t.Parallel()
 	m := netplanMachine()
 	m.Results["cp -a /etc/netplan/. "+scratch+"/etc/netplan/"] = effecttest.Result{Err: fs.ErrPermission}
 	if _, err := Check(context.Background(), m, nil, cable); !errors.Is(err, fs.ErrPermission) {
@@ -81,6 +84,7 @@ func TestCheckNetplanFails(t *testing.T) {
 }
 
 func TestRunRootKeepsAFailureToStart(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["netplan get"] = effecttest.Result{Err: errors.New("exec: not found")}
 	if got := runRoot(context.Background(), m, "netplan", "get"); got.RC == 0 || got.Msg != "exec: not found" {

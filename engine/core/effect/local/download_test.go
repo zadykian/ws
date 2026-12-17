@@ -19,6 +19,7 @@ import (
 )
 
 func TestDownloadRenamesOnAMatchAlone(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/f" {
 			http.NotFound(w, r)
@@ -49,6 +50,7 @@ func TestDownloadRenamesOnAMatchAlone(t *testing.T) {
 }
 
 func TestDownloadRefusesARedirectToPlainHTTP(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/f" {
 			_, _ = w.Write([]byte("body"))
@@ -68,7 +70,7 @@ func TestDownloadRefusesARedirectToPlainHTTP(t *testing.T) {
 	}
 }
 
-func TestDownloadGivesUpOnAServerThatNeverAnswers(t *testing.T) {
+func TestDownloadGivesUpOnAServerThatNeverAnswers(t *testing.T) { //nolint:paralleltest // it changes the timeout of web, which other tests share
 	release := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { <-release }))
 	defer srv.Close()

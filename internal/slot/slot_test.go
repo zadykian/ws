@@ -7,6 +7,7 @@ import (
 )
 
 func TestSlots(t *testing.T) {
+	t.Parallel()
 	for s, want := range map[slot.Slot]string{0: "10.99.0.0/24", 1: "10.99.1.0/24", 15: "10.99.15.0/24"} {
 		if got := s.Net().String(); got != want {
 			t.Errorf("slot %d = %s, want %s", s, got, want)
@@ -15,6 +16,7 @@ func TestSlots(t *testing.T) {
 }
 
 func TestRangeHoldsEverySlot(t *testing.T) {
+	t.Parallel()
 	for s := slot.Slot(0); s <= slot.Last; s++ {
 		if !slot.Range.Contains(s.Net().Addr()) {
 			t.Errorf("slot %d is outside %s", s, slot.Range)
@@ -26,6 +28,7 @@ func TestRangeHoldsEverySlot(t *testing.T) {
 }
 
 func TestParse(t *testing.T) {
+	t.Parallel()
 	for text, want := range map[string]slot.Slot{"0": 0, "1": 1, "15": 15} {
 		if got, ok := slot.Parse(text); !ok || got != want {
 			t.Errorf("Parse(%q) = %d, %t", text, got, ok)
@@ -39,6 +42,7 @@ func TestParse(t *testing.T) {
 }
 
 func TestAtGivesTheAddressWithTheLastByte(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		s    slot.Slot
 		last byte
@@ -51,6 +55,7 @@ func TestAtGivesTheAddressWithTheLastByte(t *testing.T) {
 }
 
 func TestOfTakesZeroToLastAlone(t *testing.T) {
+	t.Parallel()
 	for n, want := range map[int]bool{-1: false, 0: true, slot.Last: true, slot.Last + 1: false, 256: false} {
 		if s, ok := slot.Of(n); ok != want || ok && int(s) != n {
 			t.Errorf("Of(%d) = %d, %v; want ok %v", n, s, ok, want)

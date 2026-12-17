@@ -6,6 +6,7 @@ import (
 )
 
 func TestAssignments(t *testing.T) {
+	t.Parallel()
 	got := Conf{Target: "lan", Slot: "0", CableService: "O'Neil $(x)"}.Assignments()
 	lines := strings.Split(strings.TrimSuffix(got, "\n"), "\n")
 	if len(lines) != len(keys) {

@@ -50,6 +50,7 @@ func existing(dropped string) []byte {
 }
 
 func TestAMissingEgressACLDropsThePrivateRangesAndAllowsTheRest(t *testing.T) {
+	t.Parallel()
 	body := created(t, privateAddrs)
 	// The private, link-local, multicast and broadcast ranges, and Azure's platform address.
 	for _, r := range []string{"10.0.0.0/8", "100.64.0.0/10", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16", "224.0.0.0/4", "255.255.255.255/32", "168.63.129.16/32"} {
@@ -68,6 +69,7 @@ func TestAMissingEgressACLDropsThePrivateRangesAndAllowsTheRest(t *testing.T) {
 
 // A cloud VM's public address lies in no private range, so the drop names it.
 func TestAPublicAddressOfTheHostsIsDropped(t *testing.T) {
+	t.Parallel()
 	body := created(t, `[{"ifindex":2,"ifname":"ens3","addr_info":[{"family":"inet","local":"203.0.113.5","prefixlen":24,"broadcast":"203.0.113.255","scope":"global","dynamic":true}]},
 {"ifindex":3,"ifname":"incusbr0","addr_info":[{"family":"inet","local":"10.99.0.1","prefixlen":24,"scope":"global"}]},
 {"ifindex":4,"ifname":"ens4","addr_info":[{"family":"inet","local":"198.51.100.7","prefixlen":32,"scope":"global"},{"family":"inet","local":"203.0.113.5","prefixlen":24,"scope":"global"}]}]`)
@@ -80,6 +82,7 @@ func TestAPublicAddressOfTheHostsIsDropped(t *testing.T) {
 // ip prints `{}` for each address that its scope filter drops from a link that keeps a global one,
 // as a link-local address beside DHCP's.
 func TestAnEmptyAddressEntryOfALinkIsSkipped(t *testing.T) {
+	t.Parallel()
 	body := created(t, `[{"ifindex":2,"ifname":"ens3","addr_info":[{},{"family":"inet","local":"203.0.113.5","prefixlen":24,"scope":"global"}]}]`)
 	want := strings.Join(append(append(slices.Clone(values.PrivateRanges), values.PlatformAddresses...), "203.0.113.5/32"), ",")
 	if !strings.Contains(body, "destination: "+want+"\n") {
@@ -103,6 +106,7 @@ func TestTheEgressACLAllowsIPv4Alone(t *testing.T) {
 }
 
 func TestAnEgressACLWithItsRulesIsLeftAlone(t *testing.T) {
+	t.Parallel()
 	m := aclMachine(privateAddrs)
 	m.Results[aclList] = effecttest.Result{Out: existing(strings.Join(append(slices.Clone(values.PrivateRanges), values.PlatformAddresses...), ","))}
 	changes, err := EgressACL(m, nil).Plan(context.Background())
@@ -113,6 +117,7 @@ func TestAnEgressACLWithItsRulesIsLeftAlone(t *testing.T) {
 
 // A host whose public address moved, as a VM's after a stop, edits the drop.
 func TestAnEgressACLOfAnotherAddressIsEdited(t *testing.T) {
+	t.Parallel()
 	m := aclMachine(`[{"ifname":"ens3","addr_info":[{"family":"inet","local":"203.0.113.6","prefixlen":24,"scope":"global"}]}]`)
 	m.Results[aclList] = effecttest.Result{Out: existing(strings.Join(append(slices.Clone(values.PrivateRanges), values.PlatformAddresses[0], "203.0.113.5/32"), ","))}
 	changes, err := EgressACL(m, nil).Plan(context.Background())
@@ -122,6 +127,7 @@ func TestAnEgressACLOfAnotherAddressIsEdited(t *testing.T) {
 }
 
 func TestAnEgressACLFailsWhereTheHostsAddressesAreUnread(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[hostAddrs] = effecttest.Result{Err: errors.New("exit status 1")}
 	if _, err := EgressACL(m, nil).Plan(context.Background()); err == nil || !strings.Contains(err.Error(), "ip -j -4 address show") {
@@ -134,6 +140,7 @@ func TestAnEgressACLFailsWhereTheHostsAddressesAreUnread(t *testing.T) {
 }
 
 func TestAnEgressACLWithAnAllowedRangeIsEdited(t *testing.T) {
+	t.Parallel()
 	m := aclMachine(privateAddrs)
 	m.Results[aclList] = effecttest.Result{Out: []byte(`[{"name":"ws-egress","egress":[{"action":"allow","state":"enabled"}]}]`)}
 	changes, err := EgressACL(m, nil).Plan(context.Background())

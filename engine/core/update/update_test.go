@@ -69,6 +69,7 @@ func onlyItsVersion(calls []string) bool {
 }
 
 func TestDownload(t *testing.T) {
+	t.Parallel()
 	u, _ := newUpdater("v1.0.0", release(t, "v2.0.0", good()), "v2.0.0")
 	got, err := u.download(t.Context(), u.URL+"/download/v2.0.0/")
 	if err != nil || string(got) != string(newBinary) {
@@ -77,6 +78,7 @@ func TestDownload(t *testing.T) {
 }
 
 func TestDownloadFails(t *testing.T) {
+	t.Parallel()
 	wrong := good()
 	wrong[binary] = []byte("another binary")
 	for name, tc := range map[string]struct {
@@ -113,6 +115,7 @@ func (c checking) Run(ctx context.Context, name string, args ...string) ([]byte,
 }
 
 func TestReplaceRenamesTheCopyItChecked(t *testing.T) {
+	t.Parallel()
 	u, m := newUpdater("v1.0.0", release(t, "v2.0.0", good()), "v2.0.0")
 	u.M = checking{m}
 	if err := u.replace(t.Context(), "v2.0.0"); err != nil {
@@ -140,6 +143,7 @@ func TestReplaceRenamesTheCopyItChecked(t *testing.T) {
 // TestReplaceKeepsWhatStandsAtTheFile checks that a directory at the file, which mv would move the
 // copy into, and a rename that fails leave the file, and no copy.
 func TestReplaceKeepsWhatStandsAtTheFile(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		change func(m *effecttest.Machine)
 		fails  string
@@ -169,6 +173,7 @@ func TestReplaceKeepsWhatStandsAtTheFile(t *testing.T) {
 
 // TestReplaceFails checks that a binary that fails its run leaves ws unchanged, and no copy.
 func TestReplaceFails(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		run   effecttest.Result
 		fails string
@@ -205,6 +210,7 @@ func (c cancelling) Run(ctx context.Context, name string, args ...string) ([]byt
 }
 
 func TestReplaceCancelled(t *testing.T) {
+	t.Parallel()
 	u, m := newUpdater("v1.0.0", release(t, "v2.0.0", good()), "v2.0.0")
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
@@ -217,6 +223,7 @@ func TestReplaceCancelled(t *testing.T) {
 }
 
 func TestRunReplaces(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct{ version, tag, latest string }{
 		// v0.10.0 is the later by number, and the earlier as text.
 		"the latest":           {"v0.9.0", "", "v0.10.0"},
@@ -243,6 +250,7 @@ func TestRunReplaces(t *testing.T) {
 }
 
 func TestRunStays(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct{ version, tag, latest string }{
 		"the latest":  {"v1.2.3", "", "v1.2.3"},
 		"a named one": {"v1.2.3-rc.1", "v1.2.3-rc.1", "v1.2.0"},
@@ -260,6 +268,7 @@ func TestRunStays(t *testing.T) {
 }
 
 func TestRunRefuses(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		version, tag, latest, fails string
 		calls                       int

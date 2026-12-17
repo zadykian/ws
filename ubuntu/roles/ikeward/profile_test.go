@@ -23,6 +23,7 @@ func lookupOf(env map[string]string) func(string) (string, bool) {
 }
 
 func TestProfileFromUnset(t *testing.T) {
+	t.Parallel()
 	p, set := ProfileFrom(lookupOf(map[string]string{PasswordVar: "hunter2"}))
 	if set || len(p.Sswan)+len(p.Password) != 0 {
 		t.Errorf("ProfileFrom = %v, %v; want nothing, unset", p, set)
@@ -76,6 +77,7 @@ func TestWithRemovesTheSswanWhereFFailsAndKeepsItsError(t *testing.T) {
 }
 
 func TestWithTakesAwayWhatALostRunLeft(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs[runDir] = 0o755
 	m.Files[runDir+"/old.sswan"] = []byte("old")

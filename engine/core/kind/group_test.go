@@ -8,6 +8,7 @@ import (
 const groupSpec = "[file.a]\npath = \"/etc/n/a.conf\"\nmode = 0o640\ngroup = \"net\"\nsource = \"f\"\n"
 
 func TestFileGroupIsTheGroupsGID(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Files["/etc/group"] = []byte("root:x:0:\nnet:x:998:\n")
 	units := loadOne(t, e, groupSpec, map[string]string{"f": "x\n"})
@@ -23,6 +24,7 @@ func TestFileGroupIsTheGroupsGID(t *testing.T) {
 }
 
 func TestFileGroupMissingFailsThePlan(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Files["/etc/group"] = []byte("root:x:0:\n")
 	units := loadOne(t, e, groupSpec, map[string]string{"f": "x\n"})
@@ -35,6 +37,7 @@ func TestFileGroupMissingFailsThePlan(t *testing.T) {
 }
 
 func TestFileGroupRefusedAtLoad(t *testing.T) {
+	t.Parallel()
 	for spec, want := range map[string]string{
 		"owner = \"u\"\npath = \"/home/u/a\"\ngroup = \"net\"\nsource = \"f\"\n": "group takes a file of root's",
 		"path = \"/etc/a\"\ngroup = \"net\"\nabsent = true\n":                    "an absent file takes",

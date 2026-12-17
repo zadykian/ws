@@ -77,6 +77,7 @@ func service(t *testing.T, m *effecttest.Machine, f *fakeListen) *Service {
 }
 
 func TestListenersReconcile(t *testing.T) {
+	t.Parallel()
 	m, f := effecttest.NewMachine(), &fakeListen{}
 	// The guests' directories are tmpfiles', so they are there. A fork's is the service's to make.
 	m.Dirs["/run/ws/guests/a"], m.Dirs["/run/ws/guests/b"] = 0o710, 0o710
@@ -119,6 +120,7 @@ func TestListenersReconcile(t *testing.T) {
 
 // A guest whose directory the tmpfiles have not made has no listener, and reconcile says so.
 func TestReconcileNamesAGuestWithNoDirectory(t *testing.T) {
+	t.Parallel()
 	m, f := effecttest.NewMachine(), &fakeListen{}
 	svc := service(t, m, f)
 	list := incusList(t, held{name: "a", id: 900001})
@@ -136,6 +138,7 @@ func TestReconcileNamesAGuestWithNoDirectory(t *testing.T) {
 // A stale socket of a service that died is replaced, a file that is no socket is not, and the mode
 // is set.
 func TestListenUnixReplacesAStaleSocketAndSetsItsMode(t *testing.T) {
+	t.Parallel()
 	dir, err := os.MkdirTemp("", "fk")
 	if err != nil {
 		t.Fatal(err)
@@ -174,6 +177,7 @@ func TestListenUnixReplacesAStaleSocketAndSetsItsMode(t *testing.T) {
 // A listener whose socket went with its guest's directory is named by a check and bound again by a
 // run.
 func TestReconcileBindsAgainWhereTheSocketIsGone(t *testing.T) {
+	t.Parallel()
 	m, f := effecttest.NewMachine(), &fakeListen{gone: map[string]bool{}}
 	m.Dirs["/run/ws/guests/a"] = 0o710
 	svc := service(t, m, f)
@@ -197,6 +201,7 @@ func TestReconcileBindsAgainWhereTheSocketIsGone(t *testing.T) {
 
 // A directory that a removal left, cut before its rm, takes the group of the new fork of its name.
 func TestEnsureDirGivesAStaleForksDirectoryItsGroup(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	svc := service(t, m, &fakeListen{})
 	m.Dirs["/run/ws/guests/a-2"] = 0o700

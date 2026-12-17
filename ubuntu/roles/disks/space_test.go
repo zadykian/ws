@@ -11,6 +11,7 @@ const statRoot = "stat -f -c %S %b %a /"
 
 // Root's share is its available blocks over its size, as df's.
 func TestRootFreeReadsTheBlocks(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[statRoot] = effecttest.Result{Out: []byte("4096 1000 90\n")}
 	if avail, size, err := RootFree(t.Context(), m); err != nil || avail != 4096*90 || size != 4096*1000 {
@@ -26,6 +27,7 @@ func TestRootFreeReadsTheBlocks(t *testing.T) {
 
 // A share under the floor fails; one at it or over passes.
 func TestShareHoldsItsFloor(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		avail, size int64
 		line        string

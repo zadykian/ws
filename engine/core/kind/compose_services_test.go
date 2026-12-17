@@ -6,6 +6,7 @@ import (
 )
 
 func TestKeepRunningReadsRestartPolicies(t *testing.T) {
+	t.Parallel()
 	compose := []byte(`services:
   web:
     image: busybox
@@ -29,6 +30,7 @@ func TestKeepRunningReadsRestartPolicies(t *testing.T) {
 }
 
 func TestKeepRunningResolvesAnchors(t *testing.T) {
+	t.Parallel()
 	compose := []byte(`x-common: &common
   image: busybox
   restart: unless-stopped
@@ -48,6 +50,7 @@ services:
 }
 
 func TestKeepRunningNeedsNoEnvFile(t *testing.T) {
+	t.Parallel()
 	compose := []byte(`services:
   s:
     image: busybox
@@ -64,6 +67,7 @@ func TestKeepRunningNeedsNoEnvFile(t *testing.T) {
 }
 
 func TestKeepRunningRefusesABadFile(t *testing.T) {
+	t.Parallel()
 	if _, err := keepRunning(t.Context(), "p", []byte("services: [\n")); err == nil {
 		t.Error("a file that is no YAML loaded")
 	}

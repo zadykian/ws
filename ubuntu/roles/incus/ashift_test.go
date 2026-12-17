@@ -7,6 +7,7 @@ import (
 )
 
 func TestAshiftUnderTwelveIsRaised(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[AshiftParameter] = []byte("9\n")
 	changes, err := Ashift(m).Plan(t.Context())
@@ -23,12 +24,14 @@ func TestAshiftUnderTwelveIsRaised(t *testing.T) {
 
 // The option of modprobe.d holds as the pool's create loads the module.
 func TestAshiftWithNoModuleChangesNothing(t *testing.T) {
+	t.Parallel()
 	if changes, err := Ashift(effecttest.NewMachine()).Plan(t.Context()); err != nil || len(changes) != 0 {
 		t.Errorf("changes = %v, err = %v; want none", changes, err)
 	}
 }
 
 func TestAshiftOfTwelveOrMoreChangesNothing(t *testing.T) {
+	t.Parallel()
 	for _, v := range []string{"12\n", "13\n"} {
 		m := effecttest.NewMachine()
 		m.Files[AshiftParameter] = []byte(v)

@@ -11,6 +11,7 @@ import (
 )
 
 func TestANewGuestsRootTakesTheAccountsKeysAtItsFirstBoot(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus launch local:"+guestAlias+" lab"] = effecttest.Result{}

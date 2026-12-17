@@ -30,6 +30,7 @@ func held(parent, mirrors string) *effecttest.Machine {
 
 // The cache's dataset is the mirrors' beside its own size, which is made as they are.
 func TestDatasetsMadeWithQuotaAndReserve(t *testing.T) {
+	t.Parallel()
 	m := held("", "")
 	m.Results["zfs create -o canmount=off -o mountpoint=none ws/registry"] = effecttest.Result{}
 	m.Results["zfs create -o mountpoint=legacy -o refquota=107374182400 -o refreservation=107374182400 ws/registry/mirrors"] = effecttest.Result{}
@@ -46,6 +47,7 @@ func TestDatasetsMadeWithQuotaAndReserve(t *testing.T) {
 }
 
 func TestDatasetsSetAChangedSize(t *testing.T) {
+	t.Parallel()
 	m := held("ws/registry\toff\tnone\n", "ws/registry/mirrors\tlegacy\t53687091200\t107374182400\nws/registry/cache\tlegacy\t10737418240\t5368709120\n")
 	m.Results["zfs set refquota=107374182400 ws/registry/mirrors"] = effecttest.Result{}
 	m.Results["zfs set refreservation=10737418240 ws/registry/cache"] = effecttest.Result{}
@@ -57,6 +59,7 @@ func TestDatasetsSetAChangedSize(t *testing.T) {
 }
 
 func TestDatasetsPlanNothingWhenHeld(t *testing.T) {
+	t.Parallel()
 	m := held("ws/registry\toff\tnone\n", "ws/registry/mirrors\tlegacy\t107374182400\t107374182400\nws/registry/cache\tlegacy\t10737418240\t10737418240\n")
 	if got := resourcetest.Settle(t, Datasets(m, hundredGiB, tenGiB)); len(got) != 0 {
 		t.Errorf("changes %q, want none", got)
@@ -65,6 +68,7 @@ func TestDatasetsPlanNothingWhenHeld(t *testing.T) {
 
 // A pool that zfs cannot list fails the plan, and names the pool.
 func TestDatasetsFailWithoutThePool(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	_, err := Datasets(m, hundredGiB, tenGiB)[0].Plan(context.Background())
 	if err == nil || !strings.Contains(err.Error(), "the pool ws") {
@@ -75,6 +79,7 @@ func TestDatasetsFailWithoutThePool(t *testing.T) {
 // Each mount file names the dataset and the path that Go holds. A rename in Go that the files miss
 // fails here, not on a host that mounts nothing.
 func TestMountFilesNameTheDatasetsAndPathsOfGo(t *testing.T) {
+	t.Parallel()
 	for file, want := range map[string][2]string{
 		"var-lib-registry-mirrors.mount": {handles.Pool + "/" + Mirrors, MirrorsMount},
 		"var-lib-registry-cache.mount":   {handles.Pool + "/" + Cache, CacheMount},

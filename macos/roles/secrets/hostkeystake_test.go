@@ -31,6 +31,7 @@ func addAnswering(t *testing.T, mac *secretstest.Mac, answer error) ([]secrets.T
 
 // Add shows what it takes from other hosts before fnox, and a no keeps each of them whole.
 func TestAddAsksBeforeItTakesFromAnotherHost(t *testing.T) {
+	t.Parallel()
 	inWsB := map[string]string{
 		secrets.SharedFile:          sprintf(startText, ""),
 		secrets.ProfileFile("ws-b"): sprintf(profileText, "ws-b = \""+hostRecipient+"\"\n"),
@@ -80,6 +81,7 @@ func deployAnswering(t *testing.T, mac *secretstest.Mac, answer error) ([]secret
 // Deploy shows the deploy keys that it takes from other hosts before any changes, and a no keeps
 // each of them.
 func TestDeployAsksBeforeItTakesFromAnotherHost(t *testing.T) {
+	t.Parallel()
 	older := secrets.DeployKey{ID: 7, Title: "ws-a", Key: olderDeploy, ReadOnly: true}
 	underWsB := secrets.DeployKey{ID: 8, Title: "ws-b", Key: labDeploy, ReadOnly: true}
 	for name, key := range map[string]secrets.DeployKey{"another key under the title": older, "the key under another title": underWsB} {
@@ -101,6 +103,7 @@ func TestDeployAsksBeforeItTakesFromAnotherHost(t *testing.T) {
 // The host's own deploy key with write access goes and comes back read-only, which takes from no
 // other host.
 func TestDeployAsksNothingWhereItTakesFromNoOtherHost(t *testing.T) {
+	t.Parallel()
 	mac := addMac(holding(hostRecipient), labKnown)
 	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy}}
 	asked, err := deployAnswering(t, mac, errNo)

@@ -21,6 +21,7 @@ func withServerDirs(m *effecttest.Machine) *effecttest.Machine {
 }
 
 func TestValuesPrintCommand(t *testing.T) {
+	t.Parallel()
 	env := map[string]string{"HOME": "/h", "WS_SERVERS": ""}
 	tests := []struct {
 		name       string
@@ -68,6 +69,7 @@ func TestValuesPrintCommand(t *testing.T) {
 }
 
 func TestValuesPrintReportsEachLineOfARefusedFile(t *testing.T) {
+	t.Parallel()
 	p := withEnv(fakeProcess(), map[string]string{})
 	m := effecttest.NewMachine()
 	m.Files["/bad/servers/ws/values.yml"] = []byte(values.Text("WS_NOPE", "1", "WS_NOPE2", "1"))

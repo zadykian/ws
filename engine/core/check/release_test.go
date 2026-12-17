@@ -3,6 +3,7 @@ package check
 import "testing"
 
 func TestRelease(t *testing.T) {
+	t.Parallel()
 	for s, want := range map[string]bool{
 		"v0.0.0": true, "v1.20.3": true, "v10.0.1": true, "v0.13.0-rc.1": true, "v1.0.0-rc.12": true,
 		"": false, "1.2.3": false, "v1.2": false, "v01.2.3": false, "v1.2.3\n": false,
@@ -16,6 +17,7 @@ func TestRelease(t *testing.T) {
 }
 
 func TestReleasesURL(t *testing.T) {
+	t.Parallel()
 	for s, want := range map[string]bool{
 		"https://github.com/zadykian/ws/releases": true,
 		"http://127.0.0.1:22080":                  true,

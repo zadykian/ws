@@ -75,6 +75,7 @@ func removeOldForks(m *effecttest.Machine, u effect.Units, forks guestForks, ans
 // A guest's end takes its listener of the fork service with it: remove asks the service to read the
 // directories again once the guest's is gone. A service that is down only warns.
 func TestGuestsRemoveReloadsTheForkService(t *testing.T) {
+	t.Parallel()
 	forks := &fakeForks{}
 	if _, _, err := removeOldForks(removeMachine(), &effecttest.Units{}, forks, "yes\n"); err != nil || forks.reloads != 1 {
 		t.Errorf("err = %v, asked %d times, want once", err, forks.reloads)
@@ -100,6 +101,7 @@ func oldsForks() *fakeForks {
 // A guest with forks asks once, naming them and the work they hold as a guest's fork remove does.
 // Its yes removes them, each subtree whole, before the guest.
 func TestGuestsRemoveAsksOnceForItsForks(t *testing.T) {
+	t.Parallel()
 	m, forks := removeMachine(), oldsForks()
 	out, errs, err := removeOldForks(m, &effecttest.Units{}, forks, "yes\n")
 	if err != nil || strings.Count(errs, "? (yes/no)") != 1 ||
@@ -118,6 +120,7 @@ func TestGuestsRemoveAsksOnceForItsForks(t *testing.T) {
 // A fork that the guest makes during the question, or as its forks go, goes too, so that none
 // outlives the guest.
 func TestGuestsRemoveTakesTheForksMadeMeanwhile(t *testing.T) {
+	t.Parallel()
 	m, forks := removeMachine(), oldsForks()
 	forks.made = map[int][]wire.Entry{2: {{Name: "old-3", Parent: "old"}}, 3: {{Name: "old-4", Parent: "old"}}}
 	out, _, err := removeOldForks(m, &effecttest.Units{}, forks, "yes\n")
@@ -132,6 +135,7 @@ func TestGuestsRemoveTakesTheForksMadeMeanwhile(t *testing.T) {
 // A fork that the sweep after the guest fails to remove stops no other, and a rerun, which finds no
 // guest, asks for the forks it left and removes them. A name that Incus holds is no removed guest.
 func TestGuestsRemoveRerunTakesTheForksLeft(t *testing.T) {
+	t.Parallel()
 	m, forks := removeMachine(), oldsForks()
 	forks.made = map[int][]wire.Entry{3: {{Name: "old-3", Parent: "old"}, {Name: "old-4", Parent: "old"}}}
 	forks.fails = map[string]error{"old-3": errors.New("busy")}
@@ -156,6 +160,7 @@ func TestGuestsRemoveRerunTakesTheForksLeft(t *testing.T) {
 
 // A fork that goes between the list and its check is no fault: the question leaves it out.
 func TestGuestsRemoveSkipsAForkGoneBeforeItsCheck(t *testing.T) {
+	t.Parallel()
 	m, forks := removeMachine(), oldsForks()
 	forks.fails = map[string]error{"old-2": &client.Error{Fail: wire.Fail{Code: "not-found", Message: "no such fork"}}}
 	_, errs, err := removeOldForks(m, &effecttest.Units{}, forks, "yes\n")
@@ -166,6 +171,7 @@ func TestGuestsRemoveSkipsAForkGoneBeforeItsCheck(t *testing.T) {
 
 // A no keeps the guest and its forks.
 func TestGuestsRemoveNoKeepsTheForks(t *testing.T) {
+	t.Parallel()
 	m, forks := removeMachine(), oldsForks()
 	if _, _, err := removeOldForks(m, &effecttest.Units{}, forks, "no\n"); err == nil || len(forks.removed) > 0 {
 		t.Errorf("err %v, removed %q, want a refusal and none removed", err, forks.removed)
@@ -175,6 +181,7 @@ func TestGuestsRemoveNoKeepsTheForks(t *testing.T) {
 // Where the service does not answer and Incus holds a fork of the guest, the guest stays, so that
 // no fork outlives it.
 func TestGuestsRemoveRefusesWhereTheServiceIsDown(t *testing.T) {
+	t.Parallel()
 	m := removeMachine()
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Stopped","profiles":["ws"]},` +
 		`{"name":"old-1","status":"Stopped","profiles":["ws-fork"],"config":{"user.ws.parent":"old"}}]`)}
@@ -186,6 +193,7 @@ func TestGuestsRemoveRefusesWhereTheServiceIsDown(t *testing.T) {
 
 // A fork names its parent, so the list shows it neither as a guest nor as a stray.
 func TestGuestsListShowsNoFork(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running","profiles":["ws"]},` +

@@ -46,6 +46,7 @@ func exitOne() error {
 }
 
 func TestFirewallUnitEnablesBlockAllThroughSudo(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[check] = effecttest.Result{Err: exitOne()}
 	m.Results[enable] = effecttest.Result{}
@@ -64,6 +65,7 @@ func TestFirewallUnitEnablesBlockAllThroughSudo(t *testing.T) {
 }
 
 func TestFirewallUnitChangesNothingWhereBothAreOn(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[check] = effecttest.Result{}
 	if _, err := step.Run(t.Context(), kind.Steps(macUnits(t, m)), &effecttest.Out{}, false); err != nil {
@@ -77,6 +79,7 @@ func TestFirewallUnitChangesNothingWhereBothAreOn(t *testing.T) {
 // TestFirewallCheckReadsTheText runs the check's script on canned output of socketfilterfw's
 // get options, as macOS 26 prints it in each state. The options exit 0 in each.
 func TestFirewallCheckReadsTheText(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, global, blockAll string
 		want                   bool
@@ -93,9 +96,7 @@ func TestFirewallCheckReadsTheText(t *testing.T) {
 			fakeText := "#!/bin/sh\ncase \"$1\" in\n--getglobalstate) echo '" + tc.global + "' ;;\n--getblockall) echo '" +
 				tc.blockAll + "' ;;\nesac\n"
 			fake := dir + "/socketfilterfw"
-			if err := os.WriteFile(fake, []byte(fakeText), 0o700); err != nil { //nolint:gosec // a script that the test runs
-				t.Fatal(err)
-			}
+			effecttest.WriteProgram(t, fake, fakeText)
 			//nolint:gosec // the check's own script, pointed at the fake in the test's directory
 			err := exec.CommandContext(t.Context(), "sh", "-c", strings.ReplaceAll(script, socketfilterfw, fake)).Run()
 			if got := err == nil; got != tc.want {

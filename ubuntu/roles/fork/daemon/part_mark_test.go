@@ -17,6 +17,7 @@ const (
 
 // A create leaves the fork's own name in /etc/ws/fork, after the machine-id and before the birth.
 func TestCreateLeavesTheMarkBeforeTheBirth(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
 	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err != nil {
@@ -33,6 +34,7 @@ func TestCreateLeavesTheMarkBeforeTheBirth(t *testing.T) {
 
 // A create leaves claude's rules of a fork after the mark, ws's file with its header, read-only.
 func TestCreateLeavesTheForksRulesAfterTheMark(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
 	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err != nil {
@@ -56,6 +58,7 @@ func TestCreateLeavesTheForksRulesAfterTheMark(t *testing.T) {
 
 // A clone of a fork holds its parent's mark, and the create replaces it by the fork's own name.
 func TestTheMarkOfAForksForkIsItsOwnName(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	m.Results["incus file push --uid 0 --gid 0 --mode 0444 - a-2-1/etc/ws/fork"] = effecttest.Result{}
 	m.Results["incus file push --uid 0 --gid 0 --mode 0444 - a-2-1/root/.claude/rules/ws-fork.md"] = effecttest.Result{}

@@ -11,6 +11,7 @@ import (
 // The host fetches by its agent's deploy key. It opens by its secrets key and its fleet key, whose
 // identities live in one file of the tmpfs for the run alone. A good run records its commit.
 func TestHostTaskRunsTheBootstrapUnderTheSecretsKey(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	if code, out := f.run(); code != 0 {
 		t.Fatalf("the task exits %d, want 0:\n%s", code, out)
@@ -42,6 +43,7 @@ func TestHostTaskRunsTheBootstrapUnderTheSecretsKey(t *testing.T) {
 // The timer's run stops after the fetch where nothing moved since the last run that ended well, and
 // a plan records nothing.
 func TestHostTaskStopsWhereNothingMoved(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	if code, out := f.run("plan", "--detailed-exitcode"); code != 0 {
 		t.Fatalf("the plan exits %d:\n%s", code, out)
@@ -68,6 +70,7 @@ func TestHostTaskStopsWhereNothingMoved(t *testing.T) {
 
 // A run waits for another, such as the timer's, to end before it fetches.
 func TestHostTaskWaitsForTheLock(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	lock, err := os.OpenFile(f.prefix+hostLock, os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
@@ -96,6 +99,7 @@ func TestHostTaskWaitsForTheLock(t *testing.T) {
 
 // A run that was killed leaves its identity in the tmpfs, which the next run clears under the lock.
 func TestHostTaskClearsAKilledRunsIdentity(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	stale := f.prefix + hostKeep + "/tmp.killed"
 	if err := os.WriteFile(stale, []byte("IDENTITY-OF-A-KILLED-RUN\n"), 0o600); err != nil {
@@ -113,6 +117,7 @@ func TestHostTaskClearsAKilledRunsIdentity(t *testing.T) {
 // does not open, which names the reset. A host without its fleet key names the command that seals
 // it.
 func TestHostTaskRefusesAHostWithoutItsParts(t *testing.T) {
+	t.Parallel()
 	for name, mend := range map[string]func(f *fixture){
 		"no agent":       func(f *fixture) { _ = os.Remove(f.prefix + hostAgent) },
 		"no deploy":      func(f *fixture) { _ = os.Remove(f.prefix + hostDeploy) },

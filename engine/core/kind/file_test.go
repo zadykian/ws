@@ -28,6 +28,7 @@ func run(t *testing.T, e Env, units []Unit) error {
 }
 
 func TestFileWritesItsTemplate(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Dirs["/etc"] = 0o755
 	units := loadOne(t, e, "[file.a]\npath = \"/etc/x/y/a.conf\"\nmode = 0o640\ntemplate = \"a.tmpl\"\n",
@@ -50,6 +51,7 @@ func TestFileWritesItsTemplate(t *testing.T) {
 }
 
 func TestFileRefusalLeavesTheLiveFile(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Files["/etc/a.conf"] = []byte("old\n")
 	m.Results["checker -t /etc/a.conf.ws-check"] = effecttest.Result{Err: errors.New("exit status 1")}
@@ -68,6 +70,7 @@ func TestFileRefusalLeavesTheLiveFile(t *testing.T) {
 }
 
 func TestFileRefusalOwesTheRestart(t *testing.T) {
+	t.Parallel()
 	e, m, u, _ := testEnv()
 	u.States = map[string]effect.UnitState{"a.service": {Active: true}}
 	m.Files["/etc/a.conf"] = []byte("old\n")
@@ -93,6 +96,7 @@ type failingRestart struct{ *effecttest.Units }
 func (failingRestart) Restart(context.Context, string) error { return errors.New("boom") }
 
 func TestFileRestartIsOwedAfterAFailedRun(t *testing.T) {
+	t.Parallel()
 	e, m, u, _ := testEnv()
 	u.States = map[string]effect.UnitState{"a.service": {Enabled: true, Active: true}}
 	e.U = failingRestart{u}
@@ -116,6 +120,7 @@ func TestFileRestartIsOwedAfterAFailedRun(t *testing.T) {
 }
 
 func TestFileUnderSystemdSystemReloadsTheDaemon(t *testing.T) {
+	t.Parallel()
 	e, m, u, _ := testEnv()
 	m.Dirs["/etc/systemd/system"] = 0o755
 	units := loadOne(t, e, "[file.a]\npath = \"/etc/systemd/system/a.service\"\nsource = \"a\"\n", map[string]string{"a": "[Unit]\n"})
@@ -128,6 +133,7 @@ func TestFileUnderSystemdSystemReloadsTheDaemon(t *testing.T) {
 }
 
 func TestFileOfAnotherOwnerStaysInItsHome(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	withAccount(m)
 	units := loadOne(t, e, "[file.a]\npath = \"/home/u/.config/a/a.conf\"\nowner = \"u\"\nsource = \"a\"\n", map[string]string{"a": "x"})
@@ -152,6 +158,7 @@ func TestFileOfAnotherOwnerStaysInItsHome(t *testing.T) {
 }
 
 func TestFileOfAnotherOwnerOnMacOS(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	e.System = MacOS
 	m.Results["id -u u"] = effecttest.Result{Out: []byte("501\n")}
@@ -177,6 +184,7 @@ func TestFileOfAnotherOwnerOnMacOS(t *testing.T) {
 }
 
 func TestFileAbsentRemoves(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Files["/etc/a.conf"] = []byte("x")
 	units := loadOne(t, e, "[file.a]\npath = \"/etc/a.conf\"\nabsent = true\n", nil)
@@ -192,6 +200,7 @@ func TestFileAbsentRemoves(t *testing.T) {
 }
 
 func TestFileRefusesFieldsNoPlanTakes(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for spec, want := range map[string]string{
 		"path = \"/a\"\nabsent = true\ntemplate = \"f\"\n":  "an absent file takes a path, an owner and require_mark alone",
@@ -212,6 +221,7 @@ func TestFileRefusesFieldsNoPlanTakes(t *testing.T) {
 }
 
 func TestFileSecretKeepsTheDiffOut(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Dirs["/etc"] = 0o755
 	m.Files["/etc/a.env"] = []byte("TOKEN=old\n")
@@ -226,6 +236,7 @@ func TestFileSecretKeepsTheDiffOut(t *testing.T) {
 }
 
 func TestTemplateRendersAtPlan(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Dirs["/etc"] = 0o755
 	m.Files["/etc/a"] = []byte("x")

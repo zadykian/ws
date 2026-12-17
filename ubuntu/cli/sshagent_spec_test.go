@@ -20,6 +20,7 @@ func agentUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 }
 
 func TestTheAgentsKeysComeBeforeTheGuests(t *testing.T) {
+	t.Parallel()
 	names := kind.Names(agentUnits(t, effecttest.NewMachine()))
 	at := func(name string) int { return slices.Index(names, name) }
 	order := append([]string{"service/incus-guest-out"}, append(slices.Clone(sshAgentUnits), "state/incus-guests")...)
@@ -31,6 +32,7 @@ func TestTheAgentsKeysComeBeforeTheGuests(t *testing.T) {
 }
 
 func TestTheFactTPMPicksEachServicesForm(t *testing.T) {
+	t.Parallel()
 	for _, tpm := range []bool{false, true} {
 		m := effecttest.NewMachine()
 		m.Dirs["/etc/systemd/system"] = 0o755
@@ -50,6 +52,7 @@ func TestTheFactTPMPicksEachServicesForm(t *testing.T) {
 }
 
 func TestTheLockoutGuardRunsWhereATPMIs(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[kind.TPMDevice] = nil
 	m.Results[selfPath+" ubuntu host tpm lockout"] = effecttest.Result{}

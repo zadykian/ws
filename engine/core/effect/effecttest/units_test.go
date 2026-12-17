@@ -10,6 +10,7 @@ import (
 )
 
 func TestUnits(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	u := &effecttest.Units{}
 	_ = u.Enable(ctx, "a.service")
@@ -29,6 +30,7 @@ func TestUnits(t *testing.T) {
 }
 
 func TestUnitsRefuseABareName(t *testing.T) {
+	t.Parallel()
 	ctx, u := context.Background(), &effecttest.Units{}
 	_, state := u.State(ctx, "docker")
 	if state == nil || !strings.Contains(state.Error(), "suffix") {

@@ -22,6 +22,7 @@ func validatedFile(m *effecttest.Machine) file.Validated {
 }
 
 func TestValidatedWritesAGoodFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/srv/d.json"] = []byte("old")
 	m.Results["check --file /srv/d.json.ws-check"] = effecttest.Result{}
@@ -37,6 +38,7 @@ func TestValidatedWritesAGoodFile(t *testing.T) {
 }
 
 func TestValidatedKeepsTheOldFileOnARefusal(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/srv/d.json"] = []byte("old")
 	m.Results["check --file /srv/d.json.ws-check"] = effecttest.Result{Out: []byte("bad key\n"), Err: errors.New("exit 1")}
@@ -54,6 +56,7 @@ func TestValidatedKeepsTheOldFileOnARefusal(t *testing.T) {
 }
 
 func TestValidatedSecretHidesTheOutput(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/srv/d.env"] = []byte("old")
 	m.Results["check --file /srv/d.env.ws-check"] = effecttest.Result{Out: []byte("bad VALUE\n"), Err: errors.New("exit 1")}
@@ -80,6 +83,7 @@ func TestValidatedSecretHidesTheOutput(t *testing.T) {
 
 // The real machine's error quotes the checker's stderr, which may hold the content.
 func TestValidatedSecretHidesTheCheckersStderr(t *testing.T) {
+	t.Parallel()
 	_, err := exec.CommandContext(t.Context(), "sh", "-c", "echo VALUE >&2; exit 3").Output()
 	var ee *exec.ExitError
 	if !errors.As(err, &ee) {

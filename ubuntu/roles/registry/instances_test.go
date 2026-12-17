@@ -20,6 +20,7 @@ var twoMirrors = values.Registry{Mirrors: []string{"docker.io", "ghcr.io"}, Mirr
 // A mirror's config names its upstream and its ports, holds no credential, and keeps its data below
 // the mount, in a directory of its own.
 func TestInstanceConfigOfGHCR(t *testing.T) {
+	t.Parallel()
 	got := string(Config("ghcr.io", 2))
 	for _, want := range []string{
 		"remoteurl: https://ghcr.io\n", "addr: 127.0.0.1:14402\n", "addr: 127.0.0.1:14502\n",
@@ -41,6 +42,7 @@ func TestInstanceConfigOfGHCR(t *testing.T) {
 
 // The build cache's config has no proxy, so that it takes a push, and its data is the mount's root.
 func TestInstanceConfigOfTheCacheHasNoProxy(t *testing.T) {
+	t.Parallel()
 	got := string(CacheConfig())
 	for _, want := range []string{"rootdirectory: /var/lib/registry/cache\n", "addr: 127.0.0.1:14400\n", "addr: 127.0.0.1:14500\n", "enabled: false\n", "version: 0.1\n"} {
 		if !strings.Contains(got, want) {
@@ -56,6 +58,7 @@ func TestInstanceConfigOfTheCacheHasNoProxy(t *testing.T) {
 
 // The build cache runs before the mirrors, whatever the list holds, and a list of none leaves it.
 func TestInstancesStartTheCache(t *testing.T) {
+	t.Parallel()
 	m, u := effecttest.NewMachine(), &effecttest.Units{}
 	rs, err := Instances(m, u, values.Registry{})
 	if err != nil {
@@ -67,6 +70,7 @@ func TestInstancesStartTheCache(t *testing.T) {
 }
 
 func TestInstancesStartEachMirrorAndWriteTheFile(t *testing.T) {
+	t.Parallel()
 	m, u := effecttest.NewMachine(), &effecttest.Units{}
 	rs, err := Instances(m, u, twoMirrors)
 	if err != nil {
@@ -98,6 +102,7 @@ func TestInstancesStartEachMirrorAndWriteTheFile(t *testing.T) {
 
 // The file that names the mirrors holds no credential, and its first line names ws as its writer.
 func TestInstancesWriteTheMirrorsFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	rs, err := Instances(m, &effecttest.Units{}, twoMirrors)
 	if err != nil {
@@ -112,6 +117,7 @@ func TestInstancesWriteTheMirrorsFile(t *testing.T) {
 
 // A config that changed restarts its running mirror, and only that one.
 func TestInstancesRestartAChangedOne(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[ConfigFile("docker.io")] = Config("docker.io", 1)
 	m.Files[ConfigFile("ghcr.io")] = []byte("# an old config\n")
@@ -133,6 +139,7 @@ func TestInstancesRestartAChangedOne(t *testing.T) {
 // A mirror that the list lacks stops, and its config and data go. The build cache stays as it
 // stands, as its name is no mirror's.
 func TestInstancesStopAGoneOne(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	for _, f := range []string{ConfigFile("quay.io"), MirrorsMount + "/quay.io/x"} {
 		m.Files[f] = []byte("x")
@@ -172,6 +179,7 @@ func TestInstancesStopAGoneOne(t *testing.T) {
 // The cache's drop-in is part of its instance: a changed drop-in reloads systemd and restarts the
 // running cache once, and no other registry.
 func TestInstancesRestartTheCacheOnAChangedDropIn(t *testing.T) {
+	t.Parallel()
 	m, u := threeRunning(t)
 	m.Files[cacheDropInDir+"/data.conf"] = []byte("old\n")
 	u.States[Service(CacheName)] = effect.UnitState{Enabled: true, Active: true}
@@ -210,6 +218,7 @@ func threeRunning(t *testing.T) (*effecttest.Machine, *effecttest.Units) {
 // A mirror that stays keeps its port where another goes from before it, and its unit never restarts.
 // So no guest finds another registry at a port that its hosts.toml names.
 func TestInstancesKeepThePortOfAMirrorThatStays(t *testing.T) {
+	t.Parallel()
 	m, u := threeRunning(t)
 	rs, err := Instances(m, u, values.Registry{Mirrors: []string{"docker.io", "mcr.microsoft.com"}, Mirror: "4GiB"})
 	if err != nil {
@@ -233,6 +242,7 @@ func TestInstancesKeepThePortOfAMirrorThatStays(t *testing.T) {
 // A mirror that goes stops before a new one starts, as the new one takes its port where no other is
 // free. Its data goes before its config, which is what the next run finds it by.
 func TestInstancesStopAGoneOneBeforeAStart(t *testing.T) {
+	t.Parallel()
 	m, u := threeRunning(t)
 	rs, err := Instances(m, u, values.Registry{Mirrors: []string{"docker.io", "quay.io", "mcr.microsoft.com"}, Mirror: "4GiB"})
 	if err != nil {
@@ -255,6 +265,7 @@ func TestInstancesStopAGoneOneBeforeAStart(t *testing.T) {
 
 // Data that stays after a failed removal is still a gone mirror's, though its config has gone.
 func TestInstancesFindAGoneOneByItsData(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs[MirrorsMount], m.Dirs[MirrorsMount+"/quay.io"], m.Dirs[MirrorsMount+"/lost+found"] = 0o755, 0o700, 0o700
 	rs, err := Instances(m, &effecttest.Units{}, values.Registry{})
@@ -269,6 +280,7 @@ func TestInstancesFindAGoneOneByItsData(t *testing.T) {
 
 // A file of the last run that is no TOML fails the run and names itself, as no port could be kept.
 func TestInstancesRefuseAFileOfTheLastRunThatIsNoTOML(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[values.MirrorsFile] = []byte("not toml")
 	if _, err := Instances(m, &effecttest.Units{}, twoMirrors); err == nil || !strings.Contains(err.Error(), values.MirrorsFile) {

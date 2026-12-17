@@ -30,6 +30,7 @@ func sideUnits(t *testing.T, m effect.Machine, u *effecttest.Units, side string)
 // On each side, the drop-in that replaces Ubuntu's turns journald's forward to rsyslog off, a
 // change restarts journald once, and a second run changes nothing.
 func TestBaseJournaldForwardsNothingToSyslog(t *testing.T) {
+	t.Parallel()
 	for _, side := range []string{"guest", "host"} {
 		m := effecttest.NewMachine()
 		u := &effecttest.Units{States: map[string]effect.UnitState{"systemd-journald.service": {Active: true}}}

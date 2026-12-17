@@ -10,6 +10,7 @@ import (
 
 // The unit's check fails where a link saves power and sets nothing, and its run sets it off.
 func TestWifiCheckFailsWhereALinkSavesPower(t *testing.T) {
+	t.Parallel()
 	p := rootProcess()
 	m := p.Machine.(*effecttest.Machine)
 	m.Dirs["/sys/class/net"] = 0o755

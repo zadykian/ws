@@ -6,6 +6,7 @@ import (
 )
 
 func TestSizeTakesAShare(t *testing.T) {
+	t.Parallel()
 	for size, want := range map[Size]int{"25%": 25, "1%": 1, "100%": 100} {
 		if n, ok := size.Share(); !ok || n != want || !size.valid() {
 			t.Errorf("%q: Share = %d, %t, want %d", size, n, ok, want)
@@ -22,6 +23,7 @@ func TestSizeTakesAShare(t *testing.T) {
 }
 
 func TestAShareIsWholeMiBOfThePool(t *testing.T) {
+	t.Parallel()
 	pool := int64(100<<30 + 3)
 	if got := Size("25%").text(pool); got != "25600MiB" {
 		t.Errorf("25%% of 100 GiB and 3 bytes = %q, want 25600MiB", got)
@@ -36,6 +38,7 @@ func TestAShareIsWholeMiBOfThePool(t *testing.T) {
 
 // ZFS keeps a slop of 1/32 of the pool that no reservation takes, so the shares stop at 96%.
 func TestSharesOverWhatZFSReservesAreRefused(t *testing.T) {
+	t.Parallel()
 	data := "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.0.10, cpu: 4, memory: 8GiB, disk: 60%, docker: 30%}\n" +
 		"WS_REGISTRY: {mirror: 1%, cache: 5%}\n"
 	if _, err := ParseHost([]byte(data)); err != nil {
@@ -51,6 +54,7 @@ func TestSharesOverWhatZFSReservesAreRefused(t *testing.T) {
 }
 
 func TestSizesThatPassThePoolAreRefused(t *testing.T) {
+	t.Parallel()
 	data := "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.0.10, cpu: 4, memory: 8GiB, disk: 90GiB, docker: 25%}\n" +
 		"WS_REGISTRY: {mirror: 1GiB, cache: 1GiB}\n"
 	h, err := ParseHost([]byte(data))
@@ -70,6 +74,7 @@ func TestSizesThatPassThePoolAreRefused(t *testing.T) {
 }
 
 func TestSizedResolvesEachShareAndKeepsTheGuestsLoad(t *testing.T) {
+	t.Parallel()
 	data := "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.0.10, cpu: 4, memory: 8GiB, disk: 25%, docker: 8GiB}\n" +
 		"WS_REGISTRY: {mirror: 5%, cache: 1GiB}\n"
 	h := loadedHost(t, data, nil)
@@ -89,6 +94,7 @@ func TestSizedResolvesEachShareAndKeepsTheGuestsLoad(t *testing.T) {
 // Sizes in bytes that fill the pool but for its slop are refused, as the last volume's create would
 // fail after the others were made.
 func TestSizesInBytesOverWhatZFSReservesAreRefused(t *testing.T) {
+	t.Parallel()
 	h := loadedHost(t, "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.0.10, cpu: 4, memory: 8GiB, disk: 60GiB, docker: 30GiB}\n"+
 		"WS_REGISTRY: {mirror: 2GiB, cache: 1GiB}\n", nil)
 	if err := h.Fit(96 << 30); err == nil || !strings.Contains(err.Error(), "take 93.0 GiB, over the 92.0 GiB") {

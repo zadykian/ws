@@ -39,6 +39,7 @@ func guestUnits(t *testing.T) (*effecttest.Machine, []kind.Unit) {
 // A guest's one unit removes its clone of old, and plans nothing where none stands. The host keeps
 // its clone, as its mise.host.toml lacks the unit (TestSpecsMatchMiseLines).
 func TestAGuestRemovesItsCloneOfOld(t *testing.T) {
+	t.Parallel()
 	m, units := guestUnits(t)
 	if got := kind.Names(units); !slices.Equal(got, []string{"state/secrets-clone-gone"}) {
 		t.Fatalf("the guest's units are %q, want the clone's removal alone", got)

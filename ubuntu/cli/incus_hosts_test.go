@@ -13,6 +13,7 @@ const (
 )
 
 func TestHostsFileNamesEachGuestAtItsAddressInTheHostsSlot(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/etc/hostname"] = []byte("box\n")
 	m.Dirs["/etc"] = 0o755
@@ -33,6 +34,7 @@ func TestHostsFileNamesEachGuestAtItsAddressInTheHostsSlot(t *testing.T) {
 }
 
 func TestHostsFileFailsWhereTheHostsNameIsEmpty(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	units := slotUnits(t, m)
 	for _, u := range units {
@@ -50,6 +52,7 @@ func TestHostsFileFailsWhereTheHostsNameIsEmpty(t *testing.T) {
 
 // A host with no WS_SLOT is in slot 0, so its hosts file is written as any other's.
 func TestHostsFileIsWrittenWhereNoSlotIsSet(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/etc/hostname"] = []byte("box\n")
 	m.Dirs["/etc"] = 0o755
@@ -62,6 +65,7 @@ func TestHostsFileIsWrittenWhereNoSlotIsSet(t *testing.T) {
 // asks for it. No setting of the machine's own wins over them. So the template holds the guests'
 // names too, where the machine has cloud-init's directory of templates.
 func TestCloudInitsTemplateHoldsTheGuestsNamesWhereItsDirectoryIsThere(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/etc/hostname"] = []byte("box\n")
 	units := slotUnits(t, m)

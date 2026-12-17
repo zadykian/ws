@@ -84,6 +84,7 @@ func changes(t *testing.T, u kind.Unit) []string {
 // Each command runs as root in its home.
 // roslyn's finds dotnet's tools first on its PATH, and npm's mise's Node.
 func TestDevtoolsUnitsRunAsRoot(t *testing.T) {
+	t.Parallel()
 	m, e := machine(t)
 	names := kind.Names(units(t, e))
 	for _, chain := range [][]string{
@@ -114,6 +115,7 @@ func TestDevtoolsUnitsRunAsRoot(t *testing.T) {
 
 // The npm files go in as root's, with the directories that a new home lacks.
 func TestNpmFilesAreRootsWithTheirDirectories(t *testing.T) {
+	t.Parallel()
 	m, e := machine(t)
 	write(t, e, units(t, e, "file/devtools-npm-lock", "file/devtools-npm-package"))
 	dir := "/root/.local/lib/language-servers"
@@ -134,6 +136,7 @@ func TestNpmFilesAreRootsWithTheirDirectories(t *testing.T) {
 }
 
 func TestRustupCreatesItsBinaryOnce(t *testing.T) {
+	t.Parallel()
 	m, e := machine(t)
 	u := units(t, e, "state/devtools-rustup")[0]
 	if got := changes(t, u); len(got) != 1 || !strings.Contains(got[0], "sh.rustup.rs") {

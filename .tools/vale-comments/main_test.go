@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-func TestRun(t *testing.T) {
+func TestRun(t *testing.T) { //nolint:paralleltest // inDir changes the directory of the process
 	inDir(t, fakeVale, map[string]string{"a.sh": "# Says why.\n", "b.md": "# Title\n"})
 	if out, err := exec.Command("git", "init", "-q").CombinedOutput(); err != nil {
 		t.Fatalf("git init: %v: %s", err, out)

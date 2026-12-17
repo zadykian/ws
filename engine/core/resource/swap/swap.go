@@ -5,6 +5,7 @@ package swap
 
 import (
 	"context"
+	"path"
 	"time"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -16,7 +17,9 @@ import (
 const (
 	// confPath stands over the package's /usr/lib/systemd/zram-generator.conf, which the generator
 	// then leaves unread.
-	confPath  = "/etc/systemd/zram-generator.conf"
+	confPath = "/etc/systemd/zram-generator.conf"
+	// stopPath is the setup unit's drop-in, whose stop no refused reset fails (stopText).
+	stopPath  = "/etc/systemd/system/" + setupUnit + ".d/ws-stop.conf"
 	setupUnit = "systemd-zram-setup@zram0.service"
 	swapUnit  = "dev-zram0.swap"
 	zramDev   = "/dev/zram0"
@@ -60,13 +63,16 @@ func (z Zram) Plan(ctx context.Context) ([]resource.Change, error) {
 // A device of another size than its config's is made again (device).
 func (z Zram) parts(st swapState) []resource.Resource {
 	conf := file.File{M: z.M, Path: confPath, Content: confText(st.WantMiB), Mode: 0o644}
-	reload := systemd.DaemonReload{U: z.U, Watch: []resource.Resource{conf}}
-	var parts []resource.Resource
+	dir := file.Dir{M: z.M, Path: path.Dir(stopPath), Mode: 0o755, CreateOnly: true}
+	stop := file.File{M: z.M, Path: stopPath, Content: []byte(stopText), Mode: 0o644}
+	reload := func(of ...resource.Resource) systemd.DaemonReload { return systemd.DaemonReload{U: z.U, Watch: of} }
+	parts := []resource.Resource{conf, dir, stop, reload(conf, stop), device{z: z, st: st}}
 	if st.WantMiB == 0 {
-		// The device stops before the reload that drops its units, while systemd knows how.
-		parts = []resource.Resource{systemd.Unit{M: z.M, U: z.U, Name: setupUnit, Run: systemd.Stopped}, conf, reload}
-	} else {
-		parts = []resource.Resource{conf, reload, device{z: z, st: st}}
+		// The unit stops by the drop-in's stop, and before the reload that drops the device's units.
+		parts = []resource.Resource{
+			dir, stop, reload(stop), systemd.Unit{M: z.M, U: z.U, Name: setupUnit, Run: systemd.Stopped},
+			conf, reload(conf),
+		}
 	}
 	for _, a := range st.others() {
 		parts = append(parts, swapoff{m: z.M, path: a.Path})

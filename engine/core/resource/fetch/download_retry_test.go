@@ -36,7 +36,7 @@ func fetchOnce(ctx context.Context, t *testing.T, m effect.Machine, sum string) 
 
 const bodySum = "230d8358dc8e8890b4c58deeb62912ee2f20357ae92a5cc861b98e68fe31acb5" // SHA-256 of "body"
 
-func TestDownloadRetriesAFailedFetch(t *testing.T) {
+func TestDownloadRetriesAFailedFetch(t *testing.T) { //nolint:paralleltest // it sets retryWait, which other tests read
 	defer fetch.FixRetryWait(time.Millisecond)()
 	m := effecttest.NewMachine()
 	m.Pages["u"] = []byte("body")
@@ -46,7 +46,7 @@ func TestDownloadRetriesAFailedFetch(t *testing.T) {
 	}
 }
 
-func TestDownloadGivesUpAfterFiveTriesAndKeepsEachError(t *testing.T) {
+func TestDownloadGivesUpAfterFiveTriesAndKeepsEachError(t *testing.T) { //nolint:paralleltest // it sets retryWait, which other tests read
 	defer fetch.FixRetryWait(time.Millisecond)()
 	m := effecttest.NewMachine()
 	f := &flaky{Machine: m, fails: 9, err: errors.New("503")}
@@ -56,7 +56,7 @@ func TestDownloadGivesUpAfterFiveTriesAndKeepsEachError(t *testing.T) {
 	}
 }
 
-func TestDownloadDoesNotRetryAWrongSum(t *testing.T) {
+func TestDownloadDoesNotRetryAWrongSum(t *testing.T) { //nolint:paralleltest // it sets retryWait, which other tests read
 	defer fetch.FixRetryWait(time.Millisecond)()
 	m := effecttest.NewMachine()
 	m.Pages["u"] = []byte("body")
@@ -67,7 +67,7 @@ func TestDownloadDoesNotRetryAWrongSum(t *testing.T) {
 	}
 }
 
-func TestDownloadStopsOnADoneContext(t *testing.T) {
+func TestDownloadStopsOnADoneContext(t *testing.T) { //nolint:paralleltest // it sets retryWait, which other tests read
 	defer fetch.FixRetryWait(time.Hour)()
 	m := effecttest.NewMachine()
 	f := &flaky{Machine: m, fails: 9, err: errors.New("503")}

@@ -70,6 +70,7 @@ func dial(t *testing.T, sock string) net.Conn {
 }
 
 func TestTheAgentListsAndSignsWithItsKey(t *testing.T) {
+	t.Parallel()
 	key, pub := newKey(t)
 	a, err := New(key, "ci")
 	if err != nil {
@@ -98,6 +99,7 @@ func TestTheAgentListsAndSignsWithItsKey(t *testing.T) {
 }
 
 func TestTheAgentRefusesToChange(t *testing.T) {
+	t.Parallel()
 	key, _ := newKey(t)
 	a, err := New(key, "ci")
 	if err != nil {
@@ -140,6 +142,7 @@ func (f *failing) Accept() (net.Conn, error) {
 }
 
 func TestTheAgentOutlivesAFailedAccept(t *testing.T) {
+	t.Parallel()
 	key, _ := newKey(t)
 	a, err := New(key, "ci")
 	if err != nil {
@@ -157,6 +160,7 @@ func TestTheAgentOutlivesAFailedAccept(t *testing.T) {
 }
 
 func TestNewRefusesWhatIsNoKey(t *testing.T) {
+	t.Parallel()
 	if _, err := New([]byte("no key"), "ci"); err == nil {
 		t.Error("New of no key passed, want an error")
 	}

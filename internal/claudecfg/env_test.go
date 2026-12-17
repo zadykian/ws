@@ -6,6 +6,7 @@ import (
 )
 
 func TestMergeEnv(t *testing.T) {
+	t.Parallel()
 	set := map[string]string{"B": "2", "A": "é/1"}
 	cases := []struct {
 		name, in, want string
@@ -37,6 +38,7 @@ func TestMergeEnv(t *testing.T) {
 }
 
 func TestMergeEnvRefusesOtherShapes(t *testing.T) {
+	t.Parallel()
 	for _, in := range []string{`[]`, `{"env":[]}`, `{"env":{}} x`, `{`} {
 		if _, _, err := MergeEnv([]byte(in), map[string]string{"A": "1"}, nil); err == nil {
 			t.Errorf("%q: no error", in)
@@ -45,6 +47,7 @@ func TestMergeEnvRefusesOtherShapes(t *testing.T) {
 }
 
 func TestMergeEnvKeepsAKeySetAndRemoved(t *testing.T) {
+	t.Parallel()
 	in := []byte(`{"env":{"A":"1"}}`)
 	_, edit, err := MergeEnv(in, map[string]string{"A": "1"}, []string{"A"})
 	if err != nil || !edit.None() {

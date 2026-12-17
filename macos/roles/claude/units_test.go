@@ -32,6 +32,7 @@ func roleFiles(t *testing.T) fstest.MapFS {
 // The units run ws macos claude settings, then plugins, as the user where a check fails, and run
 // nothing where the checks pass.
 func TestUnitsRunTheirCommandsAsTheUser(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["id -u v"] = effecttest.Result{Out: []byte("501\n")}
 	m.Results["id -g v"] = effecttest.Result{Out: []byte("20\n")}

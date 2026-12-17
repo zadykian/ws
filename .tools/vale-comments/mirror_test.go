@@ -20,6 +20,7 @@ func expect(t *testing.T, m *mirror, want map[string]origin) {
 }
 
 func TestGoMirror(t *testing.T) {
+	t.Parallel()
 	src := `// Package p is a test.
 package p
 
@@ -51,6 +52,7 @@ of two lines */
 }
 
 func TestHashMirror(t *testing.T) {
+	t.Parallel()
 	src := `#!/bin/sh
 # Says why,
   # indented.
@@ -67,6 +69,7 @@ echo "# not a comment" # nor this
 }
 
 func TestLuaMirror(t *testing.T) {
+	t.Parallel()
 	src := "-- Says why.\nlocal s = \"-- no\" -- nor this\n  -- indented.\n# not Lua's\n"
 	m, err := mirrorOf("plugins/ws/lib/ws.lua", []byte(src))
 	if err != nil {
@@ -76,6 +79,7 @@ func TestLuaMirror(t *testing.T) {
 }
 
 func TestMirrorOf(t *testing.T) {
+	t.Parallel()
 	for file, src := range map[string]string{"a.json": "// a\n# b\n", "c.json.tmpl": " // a\n", "Makefile": "# a\n// b\n"} {
 		if m, err := mirrorOf(file, []byte(src)); err != nil || m.texts != 1 {
 			t.Errorf("%s: got %v, %v, want one comment", file, m, err)
@@ -84,6 +88,7 @@ func TestMirrorOf(t *testing.T) {
 }
 
 func TestUnchecked(t *testing.T) {
+	t.Parallel()
 	for file, want := range map[string]bool{
 		"docs/a.md": true, ".tools/lint/vale/styles/a.yml": true, ".github/ISSUE_TEMPLATE/change.yml": true, "go.sum": true,
 		"ubuntu/roles/signoz/deployment/a.yaml": true, "ubuntu/roles/signoz/casting.yaml.lock": true,
@@ -97,6 +102,7 @@ func TestUnchecked(t *testing.T) {
 }
 
 func TestGoMirrorMasksDocNames(t *testing.T) {
+	t.Parallel()
 	src := `package p
 
 // Validate checks it.
@@ -129,6 +135,7 @@ var é = 1
 }
 
 func TestMirrorHidesNothing(t *testing.T) {
+	t.Parallel()
 	m := newMirror()
 	m.add("~~~ opens no fence", origin{1, 3})
 	m.add("```go", origin{2, 3})

@@ -55,6 +55,7 @@ func runGuests(m *effecttest.Machine, stdin string, args ...string) (string, err
 // A build that names no release pushes the host's tree too, by the guests unit's rule. Here the
 // host's tree is no checkout, so the setup stops there.
 func TestGuestsSetupOfABuildTakesTheHostsTree(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Files["/usr/local/bin/ws"] = []byte("binary")
@@ -73,6 +74,7 @@ func TestGuestsSetupOfABuildTakesTheHostsTree(t *testing.T) {
 }
 
 func TestGuestsListShowsTheListThenTheStrays(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile + "  - {name: build, address: 10.99.9.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}\n")
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(
@@ -85,6 +87,7 @@ func TestGuestsListShowsTheListThenTheStrays(t *testing.T) {
 }
 
 func TestGuestsSetupRunsTheGuestsSetupWhateverItsPlanSays(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Files["/usr/local/bin/ws"] = []byte("binary")
@@ -128,6 +131,7 @@ func TestGuestsSetupRunsTheGuestsSetupWhateverItsPlanSays(t *testing.T) {
 }
 
 func TestGuestsRemoveAsksThenDeletes(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Stopped","profiles":["ws"]},{"name":"x","profiles":["default"]}]`)}
@@ -185,6 +189,7 @@ func removeOldWith(m *effecttest.Machine, u effect.Units, answer string) (string
 }
 
 func TestGuestsRemoveStopsTheSocketsBeforeTheirDirectory(t *testing.T) {
+	t.Parallel()
 	m, u := removeMachine(), &effecttest.Units{}
 	out, _, err := removeOldWith(m, u, "yes\n")
 	if err != nil || !strings.Contains(out, "stopped and disabled its agent's socket ws-ssh-agent@old.socket") ||
@@ -206,6 +211,7 @@ func TestGuestsRemoveStopsTheSocketsBeforeTheirDirectory(t *testing.T) {
 }
 
 func TestGuestsRemoveFailsWhereTheDirectoryStays(t *testing.T) {
+	t.Parallel()
 	m := removeMachine()
 	m.Results["rm -rf -- /run/ws/guests/old"] = effecttest.Result{Err: errors.New("busy")}
 	out, _, err := removeOld(m, "yes\n")
@@ -217,6 +223,7 @@ func TestGuestsRemoveFailsWhereTheDirectoryStays(t *testing.T) {
 // The host's values load with one bad guest file: only the strict list refuses it, so remove still
 // runs.
 func TestGuestsRemoveRunsWhereAListedGuestHoldsABadFile(t *testing.T) {
+	t.Parallel()
 	m := removeMachine()
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_NOPE: 1\n")
 	if out, _, err := removeOld(m, "yes\n"); err != nil || !strings.Contains(out, "deleted the guest old") {
@@ -225,6 +232,7 @@ func TestGuestsRemoveRunsWhereAListedGuestHoldsABadFile(t *testing.T) {
 }
 
 func TestGuestsRemoveRefusesAListedGuestAndAnInstanceOfAnotherProfile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","profiles":["ws"]},{"name":"x","profiles":["default"]}]`)}

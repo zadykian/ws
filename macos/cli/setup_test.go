@@ -134,6 +134,7 @@ func leftNothing(t *testing.T, m *effecttest.Machine) {
 }
 
 func TestSetupInstallsMiseWritesItsFilesAndRunsTheBootstrapLast(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	if status, stderr := runSetup(p, rel); status != 0 {
@@ -159,6 +160,7 @@ func TestSetupInstallsMiseWritesItsFilesAndRunsTheBootstrapLast(t *testing.T) {
 }
 
 func TestSetupMakesTheDirectoriesAMacLacks(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	for _, dir := range []string{"/usr/local", "/usr/local/bin", "/usr/local/share", "/opt"} {
@@ -175,6 +177,7 @@ func TestSetupMakesTheDirectoriesAMacLacks(t *testing.T) {
 }
 
 func TestSetupAgainChangesNothingAndAsksNoSudo(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	standing(m, rel)
@@ -188,6 +191,7 @@ func TestSetupAgainChangesNothingAndAsksNoSudo(t *testing.T) {
 }
 
 func TestSetupInPlaceRunsTheTreeThatStandsOfAnyVersion(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	standing(m, rel)
@@ -200,6 +204,7 @@ func TestSetupInPlaceRunsTheTreeThatStandsOfAnyVersion(t *testing.T) {
 }
 
 func TestSetupEntersBeforeItsSteps(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	entered := false
@@ -214,6 +219,7 @@ func TestSetupEntersBeforeItsSteps(t *testing.T) {
 }
 
 func TestSetupStopsWhereTheBootstrapFails(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	m.Results[miseLine] = effecttest.Result{Err: errors.New("a unit failed")}
@@ -227,6 +233,7 @@ func TestSetupStopsWhereTheBootstrapFails(t *testing.T) {
 }
 
 func TestSetupFailsWhereTheAppsFailAfterTheUnits(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	m.Results[appsLine] = effecttest.Result{Err: errors.New("a cask failed")}
@@ -240,6 +247,7 @@ func TestSetupFailsWhereTheAppsFailAfterTheUnits(t *testing.T) {
 }
 
 func TestSetupPlanSaysWhatItWouldDoAndChangesNothing(t *testing.T) {
+	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	status, stderr := runSetup(p, rel, "--plan")
@@ -250,6 +258,7 @@ func TestSetupPlanSaysWhatItWouldDoAndChangesNothing(t *testing.T) {
 }
 
 func TestSetupPlanAsksMisesPlanWhereTheStepsHaveNothingToDo(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		result effecttest.Result
 		status int

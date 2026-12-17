@@ -7,6 +7,7 @@ import (
 )
 
 func TestIncusDefaults(t *testing.T) {
+	t.Parallel()
 	h, err := ParseHost(nil)
 	if err != nil {
 		t.Fatal(err)
@@ -18,6 +19,7 @@ func TestIncusDefaults(t *testing.T) {
 }
 
 func TestParseHostRefusesABadIncusValue(t *testing.T) {
+	t.Parallel()
 	for data, want := range map[string]string{
 		"WS_INCUS_POOL_SOURCE: sdb1\n":                  "as /dev/disk/by-partuuid/ID or /dev/disk/by-id/ID",
 		"WS_INCUS_POOL_SOURCE: /dev/sdb1 x\n":           "WS_INCUS_POOL_SOURCE",
@@ -39,6 +41,7 @@ func TestParseHostRefusesABadIncusValue(t *testing.T) {
 }
 
 func TestParseHostTakesTheHostsSlot(t *testing.T) {
+	t.Parallel()
 	h, err := ParseHost([]byte("WS_SLOT: 2\n"))
 	if err != nil || h.Incus.Slot != 2 {
 		t.Fatalf("Slot = %v, err = %v, want 2", h.Incus.Slot, err)
@@ -49,6 +52,7 @@ func TestParseHostTakesTheHostsSlot(t *testing.T) {
 }
 
 func TestSlotDefaultsToZero(t *testing.T) {
+	t.Parallel()
 	h, err := ParseHost([]byte("WS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.0.10}\n"))
 	if err != nil || h.Incus.Slot != 0 {
 		t.Fatalf("a file of guests with no WS_SLOT: Slot = %d, err = %v, want 0", h.Incus.Slot, err)
@@ -56,6 +60,7 @@ func TestSlotDefaultsToZero(t *testing.T) {
 }
 
 func TestParseHostRefusesABadHostSlot(t *testing.T) {
+	t.Parallel()
 	for data, want := range map[string]string{
 		"WS_SLOT: 16\n":  "WS_SLOT is 16",
 		"WS_SLOT: -1\n":  "WS_SLOT is -1",
@@ -68,6 +73,7 @@ func TestParseHostRefusesABadHostSlot(t *testing.T) {
 }
 
 func TestParseHostTakesAnIncusPartition(t *testing.T) {
+	t.Parallel()
 	data := "WS_INCUS_POOL_SOURCE: /dev/disk/by-partuuid/0a1b\nWS_INCUS_BRIDGE_DNS: [8.8.8.8]\n"
 	h, err := ParseHost([]byte(data))
 	if err != nil {
@@ -79,6 +85,7 @@ func TestParseHostTakesAnIncusPartition(t *testing.T) {
 }
 
 func TestParseHostTakesAWholeDiskForThePool(t *testing.T) {
+	t.Parallel()
 	h, err := ParseHost([]byte("WS_INCUS_POOL_SOURCE: /dev/disk/by-id/virtio-ws-pool\n"))
 	if err != nil || h.Incus.PoolSource != "/dev/disk/by-id/virtio-ws-pool" {
 		t.Errorf("PoolSource = %q, err = %v, want the disk", h.Incus.PoolSource, err)
@@ -86,6 +93,7 @@ func TestParseHostTakesAWholeDiskForThePool(t *testing.T) {
 }
 
 func TestIncusKeysAreTheHostsAlone(t *testing.T) {
+	t.Parallel()
 	for _, k := range Keys() {
 		if strings.HasPrefix(k.Name, "WS_INCUS_") || k.Name == "WS_SLOT" {
 			t.Errorf("the guest holds %s", k.Name)

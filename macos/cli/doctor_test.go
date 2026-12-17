@@ -26,6 +26,7 @@ func runMacDoctor(m *effecttest.Machine, euid int, args ...string) (status int, 
 // The doctor runs mise's doctor as the user, and passes its report on with its status: 0 where each
 // check passes.
 func TestMacDoctorRunsMisesDoctor(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{nil, {"--json"}} {
 		line := strings.Join(append([]string{macDoctorCmd}, args...), " ")
 		m := doctorMac(line, effecttest.Result{Out: []byte("report\n")})
@@ -39,6 +40,7 @@ func TestMacDoctorRunsMisesDoctor(t *testing.T) {
 // A failed check is mise's exit 1, which the doctor exits with, after the report and with no line
 // of its own.
 func TestMacDoctorExitsWithMisesStatus(t *testing.T) {
+	t.Parallel()
 	m := doctorMac(macDoctorCmd+" --json", effecttest.Result{Out: []byte(`{"checks":[]}`), Err: effecttest.ExitError(1)})
 	status, stdout, stderr := runMacDoctor(m, 501, "--json")
 	if status != 1 || stdout != `{"checks":[]}` || stderr != "" {
@@ -47,6 +49,7 @@ func TestMacDoctorExitsWithMisesStatus(t *testing.T) {
 }
 
 func TestMacDoctorRefuses(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name, uname string
 		euid        int

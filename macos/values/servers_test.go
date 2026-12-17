@@ -19,6 +19,7 @@ func machineWith(names ...string) *effecttest.Machine {
 }
 
 func TestIsName(t *testing.T) {
+	t.Parallel()
 	for s, want := range map[string]bool{
 		"ws": true, "a": true, "box-2": true, "abcdefghijkl": true,
 		"direct": false, "first": false, "key": false, "local": false, "first2": true, "locale": true,
@@ -31,6 +32,7 @@ func TestIsName(t *testing.T) {
 }
 
 func TestIsHostAlias(t *testing.T) {
+	t.Parallel()
 	for s, want := range map[string]bool{
 		"host.ws": true, "host.box-2": true,
 		"ws": false, "host.": false, "host.local": false, "main.ws": false, "host.ws.x": false, "hostws": false,
@@ -42,6 +44,7 @@ func TestIsHostAlias(t *testing.T) {
 }
 
 func TestServersListsTheDirectoriesThatHoldAServerFile(t *testing.T) {
+	t.Parallel()
 	m := machineWith("ws", "box")
 	m.Dirs[dirPath+"/.git"] = 0o755
 	m.Files[ServerPath(dirPath, ".git")] = nil
@@ -54,6 +57,7 @@ func TestServersListsTheDirectoriesThatHoldAServerFile(t *testing.T) {
 }
 
 func TestServersFindsNoneWithNoDirectory(t *testing.T) {
+	t.Parallel()
 	got, err := Servers(effecttest.NewMachine(), dirPath)
 	if err != nil || len(got) != 0 {
 		t.Errorf("Servers = %v, %v; want none", got, err)
@@ -61,6 +65,7 @@ func TestServersFindsNoneWithNoDirectory(t *testing.T) {
 }
 
 func TestServersRefusesABadNameThatHoldsAServerFile(t *testing.T) {
+	t.Parallel()
 	_, err := Servers(machineWith("Lab"), dirPath)
 	want := dirPath + "/Lab is not a server's name: " + NameForm + ": rename it"
 	if err == nil || err.Error() != want {
@@ -73,6 +78,7 @@ func TestServersRefusesABadNameThatHoldsAServerFile(t *testing.T) {
 	}
 }
 func TestPickTakesTheOneServerOrTheNamedOne(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		names []string
 		flag  string
@@ -90,6 +96,7 @@ func TestPickTakesTheOneServerOrTheNamedOne(t *testing.T) {
 }
 
 func TestPickRefuses(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		names []string
 		flag  string

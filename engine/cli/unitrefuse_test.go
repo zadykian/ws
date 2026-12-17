@@ -15,6 +15,7 @@ import (
 )
 
 func TestUnitReadNeedsRoot(t *testing.T) {
+	t.Parallel()
 	e, _ := unitEnv(t, map[string]string{"r/units.toml.tmpl": fileUnit("a", "/etc/a", "")})
 	e.Euid = 1000
 	for _, verb := range []string{"read", "write"} {
@@ -25,6 +26,7 @@ func TestUnitReadNeedsRoot(t *testing.T) {
 }
 
 func TestUnitPlatformRefusesReadAndWrite(t *testing.T) {
+	t.Parallel()
 	e, m := unitEnv(t, map[string]string{"r/units.toml.tmpl": fileUnit("a", "/etc/a", ""), "r/a": "1\n"})
 	side := cli.UnitSide{
 		Dir: "/nowhere",

@@ -25,6 +25,7 @@ func homeLinesIn(m *effecttest.Machine, top bool) HomeLines {
 }
 
 func TestHomeLinesFailsOnAHasError(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/home/ws/f"] = []byte("late\nws\n")
 	l := homeLinesIn(m, true)
@@ -36,6 +37,7 @@ func TestHomeLinesFailsOnAHasError(t *testing.T) {
 }
 
 func TestHomeLinesReadsNothingThroughALinkAtTheFileThatHoldsTheLines(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/h/real"], m.Links["/home/ws/f"] = []byte("ws\n"), "/h/real"
 	l := homeLinesIn(m, false)
@@ -55,6 +57,7 @@ func TestHomeLinesReadsNothingThroughALinkAtTheFileThatHoldsTheLines(t *testing.
 }
 
 func TestHomeLinesRefusesALinkOnTheWay(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Links["/home/ws"] = "/srv"
 	l := homeLinesIn(m, true)
@@ -80,6 +83,7 @@ func (h linkHidden) Stat(path string) (effect.Info, error) {
 }
 
 func TestHomeLinesReadsNoFileThroughALinkSwappedInAfterTheCheck(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/etc/shadow"], m.Links["/home/ws/f"] = []byte("root:x\n"), "/etc/shadow"
 	l := homeLinesIn(m, true)
@@ -115,6 +119,7 @@ func applyAll(t *testing.T, l HomeLines) int {
 }
 
 func TestHomeLinesCreatesAMissingFileOwnedByTheAccount(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	l := homeLinesIn(m, true)
 	if n := applyAll(t, l); n != 1 {
@@ -129,6 +134,7 @@ func TestHomeLinesCreatesAMissingFileOwnedByTheAccount(t *testing.T) {
 }
 
 func TestHomeLinesPlansNothingWhereTheFileHoldsTheLines(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/home/ws/f"] = []byte("a\nws\n")
 	if n := applyAll(t, homeLinesIn(m, true)); n != 0 {
@@ -137,6 +143,7 @@ func TestHomeLinesPlansNothingWhereTheFileHoldsTheLines(t *testing.T) {
 }
 
 func TestHomeLinesRefusesALinkAtTheFileThatLacksTheLines(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/h/real"], m.Links["/home/ws/f"] = []byte("a\n"), "/h/real"
 	_, err := homeLinesIn(m, true).Plan(context.Background())
@@ -148,6 +155,7 @@ func TestHomeLinesRefusesALinkAtTheFileThatLacksTheLines(t *testing.T) {
 // With Follow, as on the Mac, the user reads through a link at the file. The fake's file at the
 // path stands for that read.
 func TestHomeLinesFollowsALinkAtTheFile(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name, text string
 		want       error
@@ -171,6 +179,7 @@ func TestHomeLinesFollowsALinkAtTheFile(t *testing.T) {
 }
 
 func TestHomeLinesKeepsAndRewritesAFileThatLacksTheLines(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name, old, want string
 		top             bool
@@ -201,6 +210,7 @@ func TestHomeLinesKeepsAndRewritesAFileThatLacksTheLines(t *testing.T) {
 }
 
 func TestHomeLinesShowsOnlyWsLines(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/home/ws/f"] = []byte("secret\n")
 	cs, err := homeLinesIn(m, false).Plan(context.Background())
@@ -214,6 +224,7 @@ func TestHomeLinesShowsOnlyWsLines(t *testing.T) {
 }
 
 func TestHomeLinesDryRunAndReadShowOnlyWsLines(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/home/ws/f"] = []byte("[http]\n\textraHeader = bearer T\n")
 	cs, err := homeLinesIn(m, true).Plan(context.Background())

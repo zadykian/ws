@@ -14,6 +14,7 @@ const netList = "incus network list --format json"
 var bridgeValues = values.Incus{BridgeDNS: []string{"9.9.9.9", "1.1.1.1"}}
 
 func TestAMissingBridgeIsCreatedManagedNATedAndWithNoIPv6(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[netList] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus network create incusbr0 --type bridge"] = effecttest.Result{}
@@ -51,6 +52,7 @@ func heldACLs() string {
 // A bridge that holds the ACLs, as before each NIC held them, loses them once the guests' NICs
 // hold theirs, and not at the bridge's own unit.
 func TestABridgeThatHoldsTheACLsLosesThemAfterTheGuests(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[netList] = effecttest.Result{Out: []byte(heldACLs())}
 	if changes, err := Bridge(m, bridgeValues).Plan(context.Background()); err != nil || len(changes) != 0 {
@@ -67,6 +69,7 @@ func TestABridgeThatHoldsTheACLsLosesThemAfterTheGuests(t *testing.T) {
 }
 
 func TestABridgeThatHoldsItsKeysIsLeftAlone(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[netList] = effecttest.Result{Out: []byte(oneBridge)}
 	if changes, err := Bridge(m, bridgeValues).Plan(context.Background()); err != nil || len(changes) != 0 {
@@ -96,6 +99,7 @@ func TestABridgeMovesNotUnderAnInstance(t *testing.T) {
 
 // A bridge that the profile alone names moves: no guest stands on it.
 func TestABridgeOnAnotherSubnetIsEdited(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[netList] = effecttest.Result{Out: []byte(oneBridge)}
 	moved := bridgeValues
@@ -110,6 +114,7 @@ func TestABridgeOnAnotherSubnetIsEdited(t *testing.T) {
 }
 
 func TestANetworkOfTheNameThatIsNoManagedBridgeIsRefused(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[netList] = effecttest.Result{Out: []byte(`[{"name":"incusbr0","type":"bridge","managed":false,"config":{}}]`)}
 	if _, err := Bridge(m, bridgeValues).Plan(context.Background()); err == nil || !strings.Contains(err.Error(), "no managed bridge") {

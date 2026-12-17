@@ -6,6 +6,7 @@ import (
 )
 
 func TestParse(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name, text string
 		want       Conf
@@ -74,6 +75,7 @@ func TestParse(t *testing.T) {
 }
 
 func TestLines(t *testing.T) {
+	t.Parallel()
 	if _, errs := Lines(Text("WS_REMOTE_SSH_PORT", "22")); len(errs) != 0 {
 		t.Errorf("Lines refused a key that goes with another: %v", errs)
 	}
@@ -83,6 +85,7 @@ func TestLines(t *testing.T) {
 }
 
 func TestValue(t *testing.T) {
+	t.Parallel()
 	c, errs := Lines(Text("WS_REMOTE", "r.example"))
 	if len(errs) > 0 {
 		t.Fatal(errs)

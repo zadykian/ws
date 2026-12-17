@@ -6,6 +6,7 @@ import (
 )
 
 func TestValuesCheckPassesAGoodFileAndNone(t *testing.T) {
+	t.Parallel()
 	for name, file := range map[string]string{"a good file": "---\nWS_BASE_LOCALE: C\n", "an empty file": ""} {
 		t.Run(name, func(t *testing.T) {
 			p, _ := valuesProcess(file)
@@ -23,6 +24,7 @@ func TestValuesCheckPassesAGoodFileAndNone(t *testing.T) {
 }
 
 func TestValuesCheckNamesTheKeyItsRuleAndTheFile(t *testing.T) {
+	t.Parallel()
 	p, m := valuesProcess("---\nWS_BASE_LOCALE: C\nWS_BASE_SWAPPINESS: 400\n")
 	status, stdout, stderr := runWs(p, "", "ubuntu", "guest", "values", "check")
 	if status != 1 || stdout != "" {

@@ -17,6 +17,7 @@ var ikewardUnits = []string{"guard/ikeward", "binary/ikeward", "file/ikeward-jou
 
 // The VPN is a host's: a guest loads none of its units.
 func TestIkewardRunsOnTheHostAlone(t *testing.T) {
+	t.Parallel()
 	for side, v := range sideValues(t) {
 		names := specLines(t, side, v)
 		for _, name := range ikewardUnits {
@@ -29,6 +30,7 @@ func TestIkewardRunsOnTheHostAlone(t *testing.T) {
 
 // No VPN's file, or one with no WS_VPN in the host's own, turns every unit of the host's off.
 func TestIkewardSpecOffWithTheVPNOff(t *testing.T) {
+	t.Parallel()
 	for _, yml := range []string{"---\n", vpnOn, ikewardNoSwitch} {
 		ikewardSpecOff(t, yml)
 	}
@@ -52,6 +54,7 @@ func ikewardSpecOff(t *testing.T, yml string) {
 }
 
 func TestIkewardGuardRunsTheCheck(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[selfPath+" ubuntu host ikeward check"] = effecttest.Result{Err: errors.New("WS_VPN_SSWAN is empty")}
 	units, _ := cableUnits(t, m, ikewardValues)
@@ -62,6 +65,7 @@ func TestIkewardGuardRunsTheCheck(t *testing.T) {
 }
 
 func TestIkewardOrder(t *testing.T) {
+	t.Parallel()
 	units, _ := cableUnits(t, effecttest.NewMachine(), ikewardValues)
 	names := kind.Names(units)
 	at := func(name string) int { return slices.Index(names, name) }
@@ -82,6 +86,7 @@ func TestIkewardOrder(t *testing.T) {
 // journald drops a line of the VPN's daemon with a token's shape by the collector's patterns. The
 // drop-in comes before the install, and systemd reads it at once.
 func TestIkewardJournalFiltersTheDaemon(t *testing.T) {
+	t.Parallel()
 	const dropIn = "/etc/systemd/system/strongswan.service.d/ws-tokens.conf"
 	patterns := func(text []byte) []string {
 		var got []string
@@ -115,6 +120,7 @@ func TestIkewardJournalFiltersTheDaemon(t *testing.T) {
 // charon takes the score of the host's daemons by a drop-in that the install's first start reads,
 // so the run restarts no VPN for it.
 func TestIkewardScoresTheDaemon(t *testing.T) {
+	t.Parallel()
 	const dropIn = "/etc/systemd/system/strongswan.service.d/ws-oom.conf"
 	m := effecttest.NewMachine()
 	u := &effecttest.Units{}

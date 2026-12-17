@@ -13,6 +13,7 @@ const dtConfig = `{"interval": 1, "step": {"up": 100, "down": 100},
  "controls": [{"name": "pump", "hwmon": "nct6687", "label": "Pump Fan", "curve": "c"}]}`
 
 func TestTickSetsTheFanFromTheTemperatureAndLogsChangesOnce(t *testing.T) {
+	t.Parallel()
 	root := driver(t)
 	cfg, err := Parse([]byte(dtConfig))
 	if err != nil {
@@ -33,6 +34,7 @@ func TestTickSetsTheFanFromTheTemperatureAndLogsChangesOnce(t *testing.T) {
 }
 
 func TestTickFollowsTheCurve(t *testing.T) {
+	t.Parallel()
 	root := driver(t)
 	core := root + "/hwmon0"
 	writeAll(t, core, map[string]string{"name": "coretemp", "temp1_label": "Package id 0", "temp1_input": "50000"})

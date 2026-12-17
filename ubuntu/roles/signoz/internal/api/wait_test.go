@@ -16,6 +16,7 @@ func countingWait(tries int, slept *int) Wait {
 }
 
 func TestPollStopsWhenDone(t *testing.T) {
+	t.Parallel()
 	var slept, calls int
 	err := countingWait(5, &slept).Poll(t.Context(), "x", func() (bool, string, error) {
 		calls++
@@ -27,6 +28,7 @@ func TestPollStopsWhenDone(t *testing.T) {
 }
 
 func TestPollGivesUpWithTheLastReason(t *testing.T) {
+	t.Parallel()
 	var slept int
 	err := countingWait(3, &slept).Poll(t.Context(), "readyz", func() (bool, string, error) {
 		return false, "status 503", nil
@@ -40,6 +42,7 @@ func TestPollGivesUpWithTheLastReason(t *testing.T) {
 }
 
 func TestPollReturnsAnErrorAtOnce(t *testing.T) {
+	t.Parallel()
 	var slept int
 	boom := errors.New("boom")
 	err := countingWait(3, &slept).Poll(t.Context(), "x", func() (bool, string, error) { return false, "", boom })

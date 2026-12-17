@@ -7,6 +7,7 @@ import (
 )
 
 func TestGuard(t *testing.T) {
+	t.Parallel()
 	const at8 = 8192 << 20
 	for _, tt := range []struct {
 		name, want string
@@ -37,6 +38,7 @@ func TestGuard(t *testing.T) {
 }
 
 func TestStale(t *testing.T) {
+	t.Parallel()
 	on := []area{{zramDev, false, 0}}
 	for _, tt := range []struct {
 		name string
@@ -56,6 +58,7 @@ func TestStale(t *testing.T) {
 }
 
 func TestFilesThatGo(t *testing.T) {
+	t.Parallel()
 	s := swapState{Areas: []area{{"/mnt/swapfile", true, 0}, {"/dev/sda2", false, 0}, {zramDev, false, 0}, {"/swap.img", true, 0}}}
 	if got, want := s.files(), []string{"/swap.img", "/mnt/swapfile"}; !slices.Equal(got, want) {
 		t.Errorf("files = %q, want %q: the installer's and each other area's file, never a device", got, want)
@@ -63,6 +66,7 @@ func TestFilesThatGo(t *testing.T) {
 }
 
 func TestConfText(t *testing.T) {
+	t.Parallel()
 	if got := string(confText(64)); !strings.HasPrefix(got, "# Written by github.com/zadykian/ws") || !strings.HasSuffix(got, "\n[zram0]\nzram-size = 64\n") {
 		t.Errorf("config of 64 MiB:\n%s", got)
 	}

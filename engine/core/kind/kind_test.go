@@ -57,6 +57,7 @@ func headlines(t *testing.T, s step.Step) []string {
 }
 
 func TestLoadReadsEachRolesSpec(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	units, err := Load(e, tree(map[string]string{
 		"a/units.toml.tmpl":     "[file.one]\npath = \"/x/1\"\nsource = \"f\"\n",
@@ -74,6 +75,7 @@ func TestLoadReadsEachRolesSpec(t *testing.T) {
 }
 
 func TestLoadRefusesAnUnknownField(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": "[file.a]\npth = \"/x\"\n"}))
 	if err == nil || !strings.Contains(err.Error(), "file.a.pth") || !strings.Contains(err.Error(), "r/units.toml.tmpl") {
@@ -90,6 +92,7 @@ func TestLoadRefusesAnUnknownField(t *testing.T) {
 }
 
 func TestLoadRefusesANameInTwoSpecs(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	spec := "[file.a]\npath = \"/x\"\nsource = \"f\"\n"
 	_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": spec, "r/f": "", "s/units.toml.tmpl": spec, "s/f": ""}))
@@ -99,6 +102,7 @@ func TestLoadRefusesANameInTwoSpecs(t *testing.T) {
 }
 
 func TestLoadRefusesANameThatIsNoPlainWord(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for _, name := range []string{`"a/b"`, `""`, `"a b"`, `"-a"`} {
 		_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": "[file." + name + "]\npath = \"/x\"\nsource = \"f\"\n", "r/f": ""}))
@@ -109,6 +113,7 @@ func TestLoadRefusesANameThatIsNoPlainWord(t *testing.T) {
 }
 
 func TestOrderMovesAUnitAfterItsAfter(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	spec := ""
 	for _, u := range []struct{ name, after string }{{"a", "file/c"}, {"b", ""}, {"c", ""}, {"d", "file/a"}, {"e", "file/c"}, {"f", ""}} {
@@ -124,6 +129,7 @@ func TestOrderMovesAUnitAfterItsAfter(t *testing.T) {
 }
 
 func TestOrderRefusesAnUnknownAfterAndALoop(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for spec, want := range map[string]string{
 		"[file.a]\npath = \"/a\"\nsource = \"f\"\nafter = \"file/z\"\n": "file/a waits on file/z, which no spec holds",
@@ -138,6 +144,7 @@ func TestOrderRefusesAnUnknownAfterAndALoop(t *testing.T) {
 }
 
 func TestSpecTextIsATemplateOverTheValues(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	units := loadOne(t, e, "[file.a]\npath = \"{{.Dir}}/{{.User}}/{{add 1 2}}\"\nsource = \"f\"\n", map[string]string{"f": "x"})
 	if got := headlines(t, units[0].Step); !slices.Contains(got, "create /srv/u/3") {
@@ -150,6 +157,7 @@ func TestSpecTextIsATemplateOverTheValues(t *testing.T) {
 }
 
 func TestClosureAddsWhatAUnitWaitsOn(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	spec := "[file.a]\npath = \"/a\"\nsource = \"f\"\nafter = \"file/b\"\n" +
 		"[file.b]\npath = \"/b\"\nsource = \"f\"\nafter = \"file/c\"\n" +
@@ -162,6 +170,7 @@ func TestClosureAddsWhatAUnitWaitsOn(t *testing.T) {
 }
 
 func TestClosureRefusesAnUnknownUnit(t *testing.T) {
+	t.Parallel()
 	_, err := Closure(nil, []string{"file/x"})
 	var unknown *UnknownUnit
 	if !errors.As(err, &unknown) || unknown.Name != "file/x" {
@@ -170,6 +179,7 @@ func TestClosureRefusesAnUnknownUnit(t *testing.T) {
 }
 
 func TestEveryKindFieldIsAKind(t *testing.T) {
+	t.Parallel()
 	kind := reflect.TypeFor[unitKind]()
 	for f := range reflect.TypeFor[spec]().Fields() {
 		if f.Type.Kind() != reflect.Map || f.Type.Key().Kind() != reflect.String || !f.Type.Elem().Implements(kind) {
@@ -182,6 +192,7 @@ func TestEveryKindFieldIsAKind(t *testing.T) {
 }
 
 func TestSelfIsEnvSelf(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Dirs["/etc"] = 0o755
 	e.Self = "/opt/ws/bin/ws"
@@ -192,6 +203,7 @@ func TestSelfIsEnvSelf(t *testing.T) {
 }
 
 func TestSelfWithoutAPathFailsTheLoad(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": "[file.a]\npath = \"{{ self }}\"\nsource = \"a\"\n", "r/a": "x"}))
 	if err == nil || !strings.Contains(err.Error(), "self: the path of the running ws is unknown") {
@@ -200,6 +212,7 @@ func TestSelfWithoutAPathFailsTheLoad(t *testing.T) {
 }
 
 func TestSideIsEnvSide(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Dirs["/etc"] = 0o755
 	e.Side = "host"
@@ -210,6 +223,7 @@ func TestSideIsEnvSide(t *testing.T) {
 }
 
 func TestSideWithoutASideFailsTheLoad(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": "[file.a]\npath = \"/{{ side }}\"\nsource = \"a\"\n", "r/a": "x"}))
 	if err == nil || !strings.Contains(err.Error(), "side: ws unit names no side here") {

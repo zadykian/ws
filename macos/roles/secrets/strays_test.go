@@ -9,6 +9,7 @@ import (
 )
 
 func TestStraysAreTheHostKeysThatKnownHostsLacks(t *testing.T) {
+	t.Parallel()
 	in := repository()
 	for name, text := range in {
 		in[name] = bytes.ReplaceAll(text, []byte(hostRecipient), []byte(hostKey))
@@ -34,6 +35,7 @@ func TestStraysAreTheHostKeysThatKnownHostsLacks(t *testing.T) {
 }
 
 func TestStraysFailOnATableOfAnotherForm(t *testing.T) {
+	t.Parallel()
 	f := repository()
 	f[secrets.SharedFile] = append(f[secrets.SharedFile], "\n[providers.age.recipients.more]\n"...)
 	if _, err := secrets.Strays(f, nil, nil); err == nil {
@@ -44,6 +46,7 @@ func TestStraysFailOnATableOfAnotherForm(t *testing.T) {
 // A secrets key is no deploy key, so a secrets key and its agent's key pair by label and title. A
 // deploy key with no profile is no stray. The Nano, the backup and the fleet pair with none.
 func TestStraysAreTheSecretsKeysAndDeployKeysOfNoPair(t *testing.T) {
+	t.Parallel()
 	in := repository()
 	in[secrets.SharedFile] = bytes.Replace(in[secrets.SharedFile], []byte("ws-a = "),
 		[]byte("fleet = \""+newIdentity(t).Recipient().String()+"\"\nws-a = "), 1)

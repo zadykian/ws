@@ -14,6 +14,7 @@ import (
 var sharedVolumes = []struct{ what, vol string }{{"claude volume", "old-claude"}, {"history volume", "old-history"}}
 
 func TestGuestsRemoveDeletesTheSharedVolumesAfterTheGuest(t *testing.T) {
+	t.Parallel()
 	m := removeMachine()
 	out, _, err := removeOld(m, "yes\n")
 	if err != nil {
@@ -32,6 +33,7 @@ func TestGuestsRemoveDeletesTheSharedVolumesAfterTheGuest(t *testing.T) {
 
 // Where the forks still name one shared volume, the other goes, and the error names the one left.
 func TestGuestsRemoveSaysThatForksStillNameASharedVolume(t *testing.T) {
+	t.Parallel()
 	for i, v := range sharedVolumes {
 		m := removeMachine()
 		m.Results["incus storage volume delete ws "+v.vol] = effecttest.Result{Err: errors.New("The storage volume is still in use")}
@@ -52,6 +54,7 @@ func TestGuestsRemoveSaysThatForksStillNameASharedVolume(t *testing.T) {
 // of the same name would take as its own. With no fork left it deletes the volumes alone, and with
 // neither it finds no guest.
 func TestGuestsRemoveRerunDeletesTheSharedVolumesLeft(t *testing.T) {
+	t.Parallel()
 	m, forks := removeMachine(), oldsForks()
 	forks.made = map[int][]wire.Entry{3: {{Name: "old-3", Parent: "old"}}}
 	forks.fails = map[string]error{"old-3": errors.New("busy")}

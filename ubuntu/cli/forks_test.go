@@ -54,6 +54,7 @@ func runForks(t *testing.T, socket string, args ...string) (string, error) {
 // The service takes the bridge and the listed guests' addresses, so that no fork's start gives one
 // of them.
 func TestForksServePassesBridgeAndReserved(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(`WS_SLOT: 9
 WS_INCUS_GUESTS:
@@ -71,6 +72,7 @@ WS_INCUS_GUESTS:
 // where the file is missing. The default guests, main and review, take .10 and .11 before Incus is
 // in, and review runs the rounds.
 func TestForksServeUsesTheValues(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	load := forksLimits(enginecli.Env{Machine: m})
 	got, err := load(t.Context())
@@ -97,6 +99,7 @@ func TestForksServeUsesTheValues(t *testing.T) {
 // The guest whose own file takes WS_REVIEW runs the review rounds, and two such guests are refused,
 // as the host's setup refuses them.
 func TestForksServeTakesTheReviewer(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(`WS_SLOT: 2
 WS_INCUS_GUESTS:
@@ -124,6 +127,7 @@ WS_INCUS_GUESTS:
 }
 
 func TestForksListPrintsTheService(t *testing.T) {
+	t.Parallel()
 	sock := forkServer(t, wire.TypeReply, reply(t, wire.ListReply{Forks: []wire.Entry{{Name: "a-1", Parent: "a", State: "running"}}}))
 	out, err := runForks(t, sock, "list")
 	if err != nil || out != "a-1  a  -  running  -\n" {
@@ -133,6 +137,7 @@ func TestForksListPrintsTheService(t *testing.T) {
 
 // A fail leaves with the exit code that the service set.
 func TestForksListExitsWithTheFailsExit(t *testing.T) {
+	t.Parallel()
 	sock := forkServer(t, wire.TypeFail, wire.Fail{Code: "refused", Message: "no", Exit: 77})
 	_, err := runForks(t, sock, "list")
 	var st engine.ExitStatus
@@ -142,6 +147,7 @@ func TestForksListExitsWithTheFailsExit(t *testing.T) {
 }
 
 func TestForksReloadCheckExitsWhereAGuestHasNoListener(t *testing.T) {
+	t.Parallel()
 	sock := forkServer(t, wire.TypeReply, reply(t, wire.ReloadReply{Missing: []string{"lab"}}))
 	_, err := runForks(t, sock, "reload", "--check")
 	var st engine.ExitStatus
@@ -157,6 +163,7 @@ func TestForksReloadCheckExitsWhereAGuestHasNoListener(t *testing.T) {
 // The unit's check fails where a fork's device is out of line, as a host run's edit of a guest
 // leaves. The run then reloads, and the service mends it.
 func TestForksReloadCheckExitsWhereADeviceIsOutOfLine(t *testing.T) {
+	t.Parallel()
 	sock := forkServer(t, wire.TypeReply, reply(t, wire.ReloadReply{Drift: []string{"lab lacks fork-7"}}))
 	_, err := runForks(t, sock, "reload", "--check")
 	var st engine.ExitStatus
@@ -169,6 +176,7 @@ func TestForksReloadCheckExitsWhereADeviceIsOutOfLine(t *testing.T) {
 // changed WS_FORKS, WS_FORKS_SEMAPHORES, bridge or guest's address reaches the service by the
 // unit's run. The default guests, main and review, reserve .10 and .11, and review runs the rounds.
 func TestForksReloadCheckExitsWhereTheLimitsDiffer(t *testing.T) {
+	t.Parallel()
 	same := daemon.Limits{Running: 32, Total: 256, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour,
 		Bridge:   netip.MustParsePrefix("10.99.0.1/24"),
 		Reserved: []netip.Addr{netip.MustParseAddr("10.99.0.10"), netip.MustParseAddr("10.99.0.11")},
@@ -192,6 +200,7 @@ func TestForksReloadCheckExitsWhereTheLimitsDiffer(t *testing.T) {
 
 // forks prune calls root's socket, and prints the forks removed and those kept.
 func TestForksPruneCallsTheRootSocket(t *testing.T) {
+	t.Parallel()
 	sock := forkServer(t, wire.TypeReply, reply(t, wire.PruneReply{Removed: []string{"a-1"}, Kept: []wire.Work{{Name: "a-2", Unchecked: true, Fault: "no answer"}}}))
 	out, err := runForks(t, sock, "prune")
 	if err != nil || out != "fork: removed a-1\nfork: kept a-2 past keep, as it is unchecked: no answer\n" {
@@ -201,6 +210,7 @@ func TestForksPruneCallsTheRootSocket(t *testing.T) {
 
 // The daily timer's service runs forks prune, a command of the tree, after the fork service.
 func TestPruneTimerRunsForksPrune(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile("../roles/fork/files/ws-forks-prune.service")
 	if err != nil {
 		t.Fatal(err)

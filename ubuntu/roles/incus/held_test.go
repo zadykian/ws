@@ -13,6 +13,7 @@ import (
 )
 
 func TestHeldReadsEachGuestsNIC(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[Socket] = nil
 	nic := func(addr string) string {
@@ -41,6 +42,7 @@ func TestHeldReadsEachGuestsNIC(t *testing.T) {
 }
 
 func TestHeldReadsNothingWithNoIncus(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	held, err := Held(t.Context(), m)
 	if err != nil || len(held.Guests) != 0 || len(held.Taken) != 0 {
@@ -52,6 +54,7 @@ func TestHeldReadsNothingWithNoIncus(t *testing.T) {
 }
 
 func TestGuestsNotesAPickedAddress(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}

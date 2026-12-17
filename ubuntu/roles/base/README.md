@@ -53,6 +53,9 @@ before stay until logrotate ends them.
   run swaps off every other area, and removes its file and its line in `/etc/fstab`.
 - A run stops before it changes the swap where swapping off would bring back more than half the
   memory available.
+- udev opens `/dev/zram0` as its swap goes off, and the kernel resets no open device. So a run
+  writes the setup unit a drop-in, `ws-stop.conf`: a refused reset does not fail the unit's stop.
+  ws resets the device itself, and tries again for 5 seconds.
 - On a host under Azure's waagent, the run turns waagent's swap file off.
 - A guest shares its host's kernel, and so its swap and its swappiness. Its own values for either
   change nothing.

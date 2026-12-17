@@ -17,6 +17,7 @@ func runIncluded(role, text string) (status int, stderr string) {
 }
 
 func TestSSHIncludedSaysByItsStatus(t *testing.T) {
+	t.Parallel()
 	for text, want := range map[string]int{
 		"Include /etc/ws/ssh_config\n\nHost *\n    User me\n": 0,
 		"# mine\ninclude \"/etc/ws/ssh_config\"\n":            0,
@@ -32,6 +33,7 @@ func TestSSHIncludedSaysByItsStatus(t *testing.T) {
 }
 
 func TestRexLoadedSaysByItsStatus(t *testing.T) {
+	t.Parallel()
 	bind := "rex.bind(\"ctrl+cmd+n\", \"mine\")\n"
 	for text, want := range map[string]int{
 		"dofile(\"/etc/ws/rex.lua\")\n\n" + bind: 0,
@@ -47,6 +49,7 @@ func TestRexLoadedSaysByItsStatus(t *testing.T) {
 }
 
 func TestGitIncludedSaysByItsStatus(t *testing.T) {
+	t.Parallel()
 	p := fakeProcess()
 	m := effecttest.NewMachine()
 	p.Machine = m

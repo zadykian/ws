@@ -33,6 +33,7 @@ func sdkTar(t *testing.T, body string) []byte {
 // The SDKs are the shared file's: a guest unpacks each of its versions in its order, each checked
 // against the file's sum for the machine's platform. The test's own file holds fake versions.
 func TestDotnetUnpacksTheSharedFilesSDKs(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct{ arch, platform string }{{"amd64", "linux-x64"}, {"arm64", "linux-arm64"}} {
 		m, e := machine(t)
 		m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte(c.arch + "\n")}
@@ -74,6 +75,7 @@ func TestDotnetUnpacksTheSharedFilesSDKs(t *testing.T) {
 
 // Both sides read one file: the role's is a link to internal/'s.
 func TestDotnetSDKsAreTheSharedFile(t *testing.T) {
+	t.Parallel()
 	if got, err := os.Readlink("files/dotnet/sdks.toml"); err != nil || got != "../../../../../internal/dotnet/sdks.toml" {
 		t.Errorf("files/dotnet/sdks.toml links to %q, %v; want internal/dotnet/sdks.toml", got, err)
 	}

@@ -12,6 +12,7 @@ import (
 // Each fork takes the history volume of its listed guest, at any depth, so one database holds the
 // tree's history.
 func TestForkTakesItsRootsHistoryVolume(t *testing.T) {
+	t.Parallel()
 	tree := []Instance{guestA(), forkOfA("a-1", "a", "900003"), forkOfA("a-3", "a-1", "900005")}
 	for parent, depth := range map[string]int{"a": 1, "a-1": 2, "a-3": 3} {
 		svc, m, _ := lifecycleHost(t)
@@ -29,6 +30,7 @@ func TestForkTakesItsRootsHistoryVolume(t *testing.T) {
 
 // The copy names the root's history volume on Incus's command line.
 func TestCreateCopiesWithTheRootsHistoryVolume(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
 	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err != nil {
@@ -41,6 +43,7 @@ func TestCreateCopiesWithTheRootsHistoryVolume(t *testing.T) {
 
 // A guest that holds no history device fails the create before it makes any volume or copy.
 func TestCreateFailsWhereTheRootHasNoHistoryVolume(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
 	a := guestA()
@@ -58,6 +61,7 @@ func TestCreateFailsWhereTheRootHasNoHistoryVolume(t *testing.T) {
 // A fork cut before the volume holds no history device, so a cut from it names the fix: Incus
 // would refuse a device that the copied parent lacks.
 func TestCutFailsFromAForkWithNoHistoryDevice(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	old := forkOfA("a-1", "a", "900003")
 	delete(old.Devices, handles.HistoryDevice)
@@ -76,6 +80,7 @@ func TestCutFailsFromAForkWithNoHistoryDevice(t *testing.T) {
 
 // A fork's removal leaves the guest's history volume, which every fork of its tree mounts.
 func TestForkRemovalKeepsTheHistoryVolume(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
 	fork := forkOfA("a-2", "a", "900007")

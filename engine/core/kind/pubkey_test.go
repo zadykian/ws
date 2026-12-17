@@ -17,6 +17,7 @@ func renderPub(t *testing.T, m *effecttest.Machine, user, path string) (string, 
 }
 
 func TestSSHPubIsTheKeysTypeAndData(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	withAccount(m)
 	m.Dirs["/home/u/.ssh"] = 0o700
@@ -27,6 +28,7 @@ func TestSSHPubIsTheKeysTypeAndData(t *testing.T) {
 }
 
 func TestSSHPubOfAMissingFileIsEmpty(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	withAccount(m)
 	if got, err := renderPub(t, m, "u", "/home/u/.ssh/k.pub"); err != nil || got != "" {
@@ -35,6 +37,7 @@ func TestSSHPubOfAMissingFileIsEmpty(t *testing.T) {
 }
 
 func TestSSHPubRefusesALinkOnTheWay(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	withAccount(m)
 	m.Links["/home/u/.ssh"] = "/etc/ssh"
@@ -45,6 +48,7 @@ func TestSSHPubRefusesALinkOnTheWay(t *testing.T) {
 }
 
 func TestSSHPubRefusesTwoKeysAndAPathOutsideTheHome(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	withAccount(m)
 	m.Files["/home/u/k.pub"] = []byte("ssh-ed25519 AAAA\nssh-ed25519 BBBB\n")
@@ -57,6 +61,7 @@ func TestSSHPubRefusesTwoKeysAndAPathOutsideTheHome(t *testing.T) {
 }
 
 func TestSSHPubOfRootReadsRootsHome(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0:root:/root:/bin/bash\n")}
 	m.Dirs["/root"], m.Dirs["/root/.ssh"] = 0o700, 0o700

@@ -7,6 +7,7 @@ import (
 )
 
 func TestSemaphoresDefaultEmpty(t *testing.T) {
+	t.Parallel()
 	h, err := ParseHost(nil)
 	if err != nil {
 		t.Fatal(err)
@@ -17,6 +18,7 @@ func TestSemaphoresDefaultEmpty(t *testing.T) {
 }
 
 func TestSemaphoresFromTheFile(t *testing.T) {
+	t.Parallel()
 	h, err := ParseHost([]byte("WS_FORKS_SEMAPHORES: {itest: 2, build-go: 4}\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -27,6 +29,7 @@ func TestSemaphoresFromTheFile(t *testing.T) {
 }
 
 func TestSemaphoresRefuse(t *testing.T) {
+	t.Parallel()
 	long := strings.Repeat("a", 33)
 	for in, want := range map[string]string{
 		"{itest: 0}":        "itest is 0",
@@ -45,6 +48,7 @@ func TestSemaphoresRefuse(t *testing.T) {
 }
 
 func TestHostRefusesAnUnknownSemaphoresKey(t *testing.T) {
+	t.Parallel()
 	if _, err := ParseHost([]byte("WS_SEMAPHORE: {itest: 1}\n")); err == nil || !strings.Contains(err.Error(), "WS_SEMAPHORE") {
 		t.Errorf("ParseHost = %v, want the key refused", err)
 	}

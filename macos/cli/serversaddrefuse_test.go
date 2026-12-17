@@ -36,6 +36,7 @@ func refusedAdd(t *testing.T, want string, change func(*effecttest.Machine), arg
 }
 
 func TestServersAddRefusesFlagsOfTheOtherTarget(t *testing.T) {
+	t.Parallel()
 	vol := []string{"--volume", "/Volumes/CIDATA"}
 	for want, args := range map[string][]string{
 		"servers add takes the server's name alone, not --server": append([]string{"lab", "--server", "ws"}, vol...),
@@ -54,6 +55,7 @@ func TestServersAddRefusesFlagsOfTheOtherTarget(t *testing.T) {
 }
 
 func TestServersAddRefusesTheRootUser(t *testing.T) {
+	t.Parallel()
 	p, _, _ := serverAddFixture(t)
 	p.Euid = 0
 	if status, _, stderr := runWs(p, "macos", "servers", "add", "lab", "--volume", "/Volumes/CIDATA"); status != 1 ||
@@ -63,6 +65,7 @@ func TestServersAddRefusesTheRootUser(t *testing.T) {
 }
 
 func TestServersAddRefusesAVolumeThatIsNotCIDATA(t *testing.T) {
+	t.Parallel()
 	answer := func(out []byte) func(*effecttest.Machine) {
 		return func(m *effecttest.Machine) {
 			m.Results["diskutil info -plist /Volumes/CIDATA"] = effecttest.Result{Out: out}
@@ -80,10 +83,12 @@ func TestServersAddRefusesAVolumeThatIsNotCIDATA(t *testing.T) {
 }
 
 func TestServersAddRefusesABuildOfNoRelease(t *testing.T) {
+	t.Parallel()
 	refusedAdd(t, "this ws is", nil, "lab", "--volume", "/Volumes/CIDATA")
 }
 
 func TestServersAddRefusesANameTheMacHolds(t *testing.T) {
+	t.Parallel()
 	refusedAdd(t, "server ws is the Mac's already: pass --rewrite to write its answers again", nil,
 		"ws", "--volume", "/Volumes/CIDATA")
 	refusedAdd(t, "no server named lab in /etc/ws/servers to write again: drop --rewrite", nil,
@@ -91,6 +96,7 @@ func TestServersAddRefusesANameTheMacHolds(t *testing.T) {
 }
 
 func TestServersAddRefusesWhatTheFleetRefuses(t *testing.T) {
+	t.Parallel()
 	server := func(name, text string) func(*effecttest.Machine) {
 		return func(m *effecttest.Machine) {
 			m.Files["/etc/ws/servers/"+name+"/values.yml"] = []byte(text)
@@ -113,6 +119,7 @@ func TestServersAddRefusesWhatTheFleetRefuses(t *testing.T) {
 }
 
 func TestServersAddRefusesPasswordsThatDiffer(t *testing.T) {
+	t.Parallel()
 	for want, typed := range map[string][]string{
 		"the two passwords differ: nothing is written": {"one", "two"},
 		"root's password is empty":                     {"", ""},

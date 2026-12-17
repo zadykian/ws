@@ -13,6 +13,7 @@ const containerdDropIn = "/etc/systemd/system/containerd.service.d/ws.conf"
 
 // A guest's containerd keeps its root on the volume of Docker's data, and runs before Docker.
 func TestGuestsContainerdKeepsItsRootOnDockersVolume(t *testing.T) {
+	t.Parallel()
 	m := dockerMachine()
 	units := loadSpecs(t, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: defaults(t), Side: "guest", Self: selfPath})
 	applyUnit(t, units, "service/containerd")
@@ -28,6 +29,7 @@ func TestGuestsContainerdKeepsItsRootOnDockersVolume(t *testing.T) {
 
 // A host's containerd keeps its default root: its Docker data is no volume's.
 func TestHostsContainerdKeepsItsRoot(t *testing.T) {
+	t.Parallel()
 	if slices.Contains(specLines(t, "host", sideValues(t)["host"]), "service/containerd") {
 		t.Error("the host's units hold service/containerd, want none")
 	}

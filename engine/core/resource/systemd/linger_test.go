@@ -10,6 +10,7 @@ import (
 )
 
 func TestLingerPlan(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	l := systemd.Linger{M: m, User: account.User{Name: "ws"}}
 	if got, err := l.Plan(context.Background()); err != nil || len(got) != 1 {

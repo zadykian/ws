@@ -24,6 +24,7 @@ func rexDryRun(m *effecttest.Machine, skill, hook string) {
 }
 
 func TestRexLoadedExits(t *testing.T) {
+	t.Parallel()
 	bind := "rex.bind(\"ctrl+cmd+n\", \"mine\")\n"
 	for text, want := range map[string]int{`dofile("/etc/ws/rex.lua")` + "\n" + bind: 0, bind: 1, bind + `dofile("/etc/ws/rex.lua")` + "\n": 2} {
 		p, _ := valuesProcess("")
@@ -36,6 +37,7 @@ func TestRexLoadedExits(t *testing.T) {
 
 // --check names what the dry run would change and runs no setup; the command runs it.
 func TestRexSkillCheckNamesTheChangeAndTheCommandRunsIt(t *testing.T) {
+	t.Parallel()
 	p, m := valuesProcess("---\n")
 	rexDryRun(m, "unchanged", "updated")
 	status, stdout, stderr := runWs(p, "", "ubuntu", "guest", "rex", "skill", "--check")
@@ -63,6 +65,7 @@ const rexCommand = "env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/b
 // --check names the reload and runs no rex; the command reloads a running server and stamps, after
 // which --check holds.
 func TestRexConfigCheckNamesTheReloadAndTheCommandRunsIt(t *testing.T) {
+	t.Parallel()
 	p, m := valuesProcess("---\n")
 	m.Files["/etc/ws/rex.lua"] = []byte("-- module\n")
 	m.Results[rexCommand+"server status"] = effecttest.Result{}
@@ -86,6 +89,7 @@ func TestRexConfigCheckNamesTheReloadAndTheCommandRunsIt(t *testing.T) {
 
 // Rex's module types commands of ws, so a rename of one fails here and not in a guest's session.
 func TestRexModuleNamesGuestCommands(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile(filepath.Join("..", "roles", "rex", "files", "ws.lua"))
 	if err != nil {
 		t.Fatal(err)
@@ -107,6 +111,7 @@ func TestRexModuleNamesGuestCommands(t *testing.T) {
 // The module's pattern for a forked pane's label takes each name that the fork service takes.
 // So a fork that the service made is one that the re-entry finds.
 func TestModuleLabelPatternTakesForkNames(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile(filepath.Join("..", "roles", "rex", "files", "ws.lua"))
 	if err != nil {
 		t.Fatal(err)

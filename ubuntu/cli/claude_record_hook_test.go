@@ -12,6 +12,7 @@ import (
 // The hook that the role adds runs a command of ws, so a rename of the command fails here and not
 // in a guest's session.
 func TestRecordHookNamesTheCommand(t *testing.T) {
+	t.Parallel()
 	var hook struct {
 		Hooks map[string][]struct {
 			Hooks []struct{ Command string }

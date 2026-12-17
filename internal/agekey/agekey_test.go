@@ -9,6 +9,7 @@ import (
 )
 
 func TestFingerprintIsTheSHA256OfTheRecipientsText(t *testing.T) {
+	t.Parallel()
 	id, err := age.GenerateX25519Identity()
 	if err != nil {
 		t.Fatal(err)
@@ -24,6 +25,7 @@ func TestFingerprintIsTheSHA256OfTheRecipientsText(t *testing.T) {
 }
 
 func TestRecipientRefusesAnotherForm(t *testing.T) {
+	t.Parallel()
 	for _, r := range []string{"", "age1", "AGE1" + string(make([]byte, 58)), "age1qqqb" + "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",
 		"age1" + "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\n"} {
 		if Recipient.MatchString(r) {

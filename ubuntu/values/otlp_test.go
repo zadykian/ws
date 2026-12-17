@@ -9,6 +9,7 @@ import (
 // One exporter endpoint on each side. The host's own SigNoz is on loopback. A guest reaches it by
 // the socket that its device makes.
 func TestTheExportersEndpointFollowsTheSide(t *testing.T) {
+	t.Parallel()
 	guest, err := Parse(nil)
 	if err != nil {
 		t.Fatal(err)
@@ -29,6 +30,7 @@ func TestTheExportersEndpointFollowsTheSide(t *testing.T) {
 
 // A guest's sysfs shows the host's hwmon, so only the host reads the sensors.
 func TestOnlyTheHostScrapesTheSensors(t *testing.T) {
+	t.Parallel()
 	guest, _ := Parse(nil)
 	host, _ := ParseHost(nil)
 	if guest.Sensors() || !host.Sensors() {
@@ -39,6 +41,7 @@ func TestOnlyTheHostScrapesTheSensors(t *testing.T) {
 // The host's collector takes the guests' data on a port of its own, which their devices connect
 // to: SigNoz's intake is another.
 func TestOnlyTheHostReceivesTheGuests(t *testing.T) {
+	t.Parallel()
 	guest, _ := Parse(nil)
 	host, _ := ParseHost(nil)
 	if guest.ReceivesGuests() || !host.ReceivesGuests() {

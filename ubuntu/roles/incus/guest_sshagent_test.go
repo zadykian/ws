@@ -17,6 +17,7 @@ const sshAgentJSON = `"ssh-agent":{"type":"proxy","bind":"instance","listen":"un
 // Each guest reaches the agent of its own key, by its own directory on the host, as its own id.
 // Its socket in the guest is root's alone.
 func TestAGuestsAgentConnectsToItsOwnDirectoryAsItsID(t *testing.T) {
+	t.Parallel()
 	dev := values.Guest{Name: "dev", Address: "10.99.0.11", CPU: 2, Memory: "4GiB", Disk: "100GiB", Docker: "100GiB"}
 	for _, c := range []struct {
 		guest values.Guest
@@ -37,6 +38,7 @@ func TestAGuestsAgentConnectsToItsOwnDirectoryAsItsID(t *testing.T) {
 
 // A guest's setup gets the .pub of its key from the host, before the setup that signs with it.
 func TestAGuestsSetupTakesItsSigningPubFromTheHostFirst(t *testing.T) {
+	t.Parallel()
 	steps := SetUp(effecttest.NewMachine(), values.Guest{Name: "lab"}, release, false, &effecttest.Out{})
 	pub, setup := -1, -1
 	for i, s := range steps {
@@ -61,6 +63,7 @@ func TestAGuestsSetupTakesItsSigningPubFromTheHostFirst(t *testing.T) {
 // Every host makes a guest's key before its launch, so a missing .pub is a fault, which names the
 // unit that makes it.
 func TestAMissingSigningPubFailsTheSetupAndNamesItsUnit(t *testing.T) {
+	t.Parallel()
 	p := Pushed{M: effecttest.NewMachine(), Guest: "lab", From: "/var/lib/ws/keys/guests/lab/sign.pub", To: "/root/.ssh/ws-sign.pub",
 		Mode: "0644", MadeBy: "state/sshagent-keys"}
 	if _, err := p.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "state/sshagent-keys") {

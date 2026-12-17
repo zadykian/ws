@@ -103,6 +103,7 @@ func hostValuesOf(t *testing.T, answers []byte, cloud bool) string {
 }
 
 func TestServersAddWritesTheAnswersToTheVolume(t *testing.T) {
+	t.Parallel()
 	p, m, fingerprint := serverAddFixture(t)
 	status, stdout, stderr := runWs(p, "macos", "servers", "add", "lab", "--volume", "/Volumes/CIDATA")
 	if status != 0 {
@@ -130,6 +131,7 @@ func TestServersAddWritesTheAnswersToTheVolume(t *testing.T) {
 }
 
 func TestServersAddTakesTheSmallestFreeSlot(t *testing.T) {
+	t.Parallel()
 	p, m, _ := serverAddFixture(t)
 	for name, s := range map[string]string{"box": "1", "db": "3"} {
 		m.Files["/etc/ws/servers/"+name+"/values.yml"] = []byte(values.Text("WS_SLOT", s))
@@ -144,6 +146,7 @@ func TestServersAddTakesTheSmallestFreeSlot(t *testing.T) {
 }
 
 func TestServersAddRewriteKeepsTheSlot(t *testing.T) {
+	t.Parallel()
 	p, m, fingerprint := serverAddFixture(t)
 	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "5", "WS_CABLE_SERVICE", "USB LAN"))
 	m.Dirs["/etc/ws/servers/lab"] = 0o755
@@ -164,6 +167,7 @@ func TestServersAddRewriteKeepsTheSlot(t *testing.T) {
 // A rewrite keeps the cable's keys for the LAN, and drops them for a cloud VM, which takes none.
 // Then it names the service that keeps the cable's address, as remove does.
 func TestServersAddRewriteKeepsTheCableOnTheLANAlone(t *testing.T) {
+	t.Parallel()
 	cable := []string{"WS_CABLE_SERVICE", "USB LAN", "WS_CABLE_INTERFACE", "enp5s0"}
 	byHand := "By hand: the cable's service USB LAN keeps 10.77.0.2"
 	for _, c := range []struct {
@@ -189,6 +193,7 @@ func TestServersAddRewriteKeepsTheCableOnTheLANAlone(t *testing.T) {
 }
 
 func TestServersAddCloudPrintsTheConfigAlone(t *testing.T) {
+	t.Parallel()
 	p, m, fingerprint := serverAddFixture(t)
 	status, stdout, stderr := runWs(p, "macos", "servers", "add", "lab", "--target", "cloud",
 		"--address", "vm.example", "--pool-source", "/dev/sdb")
@@ -217,6 +222,7 @@ func TestServersAddCloudPrintsTheConfigAlone(t *testing.T) {
 }
 
 func TestServersAddKeepsThePasswordOutOfEveryWrite(t *testing.T) {
+	t.Parallel()
 	p, m, _ := serverAddFixture(t)
 	_, stdout, stderr := runWs(p, "macos", "servers", "add", "lab", "--volume", "/Volumes/CIDATA")
 	seen := append([]string{stdout, stderr}, m.Calls...)

@@ -27,6 +27,7 @@ func (j *journal) Observe(e step.Event) {
 }
 
 func TestRunWithReportsEachStep(t *testing.T) {
+	t.Parallel()
 	x := []step.Change{change("x")}
 	tests := []struct {
 		name  string
@@ -62,6 +63,7 @@ func TestRunWithReportsEachStep(t *testing.T) {
 }
 
 func TestRunWithEndsEveryStepOfAFailedRun(t *testing.T) {
+	t.Parallel()
 	boom := errors.New("boom")
 	x := []step.Change{change("x")}
 	tests := []struct {
@@ -96,6 +98,7 @@ func TestRunWithEndsEveryStepOfAFailedRun(t *testing.T) {
 }
 
 func TestRunWithTakesNoObserver(t *testing.T) {
+	t.Parallel()
 	var log []string
 	if _, err := step.RunWith(context.Background(), []step.Step{&fake{name: "a", log: &log}}, step.Options{}); err != nil {
 		t.Error(err)
@@ -103,6 +106,7 @@ func TestRunWithTakesNoObserver(t *testing.T) {
 }
 
 func TestPrinter(t *testing.T) {
+	t.Parallel()
 	two := []step.Change{change("x"), change("y")}
 	tests := []struct {
 		name string
