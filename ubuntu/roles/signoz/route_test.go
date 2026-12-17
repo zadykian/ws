@@ -79,6 +79,7 @@ func TestTheRoutePassesSignozsNameToTheUI(t *testing.T) {
 
 // The route's reload would start a Caddy that is off, so the route waits for the token.
 func TestTheRouteWaitsForCaddysToken(t *testing.T) {
+	t.Parallel()
 	m, units, u := routeUnit(t, "box")
 	delete(m.Files, caddySealed)
 	units.States["caddy.service"] = effect.UnitState{}

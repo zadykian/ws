@@ -112,6 +112,7 @@ func TestIncusKeysAreTheHostsAlone(t *testing.T) {
 
 // The slot alone gives the bridge: its .1, its subnet, and the address as Incus takes it.
 func TestTheBridgeTakesTheSlotsFirstAddress(t *testing.T) {
+	t.Parallel()
 	for file, want := range map[string][3]string{
 		"":              {"10.99.0.1/24", "10.99.0.1", "10.99.0.0/24"},
 		"WS_SLOT: 2\n":  {"10.99.2.1/24", "10.99.2.1", "10.99.2.0/24"},

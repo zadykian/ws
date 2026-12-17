@@ -18,6 +18,7 @@ import (
 
 // The build takes its tools from the mise of the host's tree.
 func TestCaddyBuildChecksByTheHostsGo(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Packages = effecttest.Packages{"caddy": {Version: "2.0.1", Status: "ii"}}
 	for line, out := range map[string]string{
@@ -48,6 +49,7 @@ func runCaddyCheck(m *effecttest.Machine) (int, string, string) {
 
 // The doctor stays green on a host that no run under the secrets has reached yet.
 func TestCaddyCheckPassesWithNoTokenSealed(t *testing.T) {
+	t.Parallel()
 	if status, stdout, stderr := runCaddyCheck(effecttest.NewMachine()); status != 0 || !strings.Contains(stdout, "caddy: off, as no DNS token") {
 		t.Errorf("status = %d, stdout %q, stderr %q; want Caddy said to be off", status, stdout, stderr)
 	}
@@ -55,6 +57,7 @@ func TestCaddyCheckPassesWithNoTokenSealed(t *testing.T) {
 
 // A value that does not read is a fail of its own, never a check of the default's zone.
 func TestCaddyCheckRefusesABadValue(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte("WS_DOMAIN: bad\n")
 	if status, _, stderr := runCaddyCheck(m); status != 1 || !strings.Contains(stderr, "WS_DOMAIN") {
@@ -64,6 +67,7 @@ func TestCaddyCheckRefusesABadValue(t *testing.T) {
 
 // The check names the zone by the host's name, so an empty one stops it before any request.
 func TestCaddyCheckRefusesAnEmptyHostsName(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/etc/hostname"] = []byte("\n")
 	if status, stdout, stderr := runCaddyCheck(m); status != 1 || stdout != "" || !strings.Contains(stderr, "/etc/hostname is empty") {
@@ -74,6 +78,7 @@ func TestCaddyCheckRefusesAnEmptyHostsName(t *testing.T) {
 // Once a token is sealed, the check asks Caddy on loopback for the zone under WS_DOMAIN, and the
 // resolver for its record once the host is on a tailnet. A fault of either fails it.
 func TestCaddyCheckAsksForTheZoneOnceATokenIsSealed(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name         string
 		tailnet      string

@@ -9,6 +9,7 @@ import (
 // A LAN that holds the host's slot stops the run before the bridge takes the subnet. The bridge's
 // own route passes, as on a second run.
 func TestALANOverTheHostsSlotIsRefused(t *testing.T) {
+	t.Parallel()
 	plan := func(routes string) error {
 		m := effecttest.NewMachine()
 		m.Results["ip -j -4 route show table all"] = effecttest.Result{Out: []byte(routes)}

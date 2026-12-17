@@ -103,12 +103,14 @@ func TestAshiftRunsBeforeThePool(t *testing.T) {
 
 // The bridge takes the slot's subnet once no route of the host overlaps it.
 func TestTheRoutesAreReadBeforeTheBridge(t *testing.T) {
+	t.Parallel()
 	before(t, "state/incus-routes", "state/incus-bridge")
 }
 
 // The bridge's refusal of a changed slot comes before the ingress ACL, whose allows at the new slot
 // would cut the guests off at the old one.
 func TestTheBridgeRefusesAChangedSlotBeforeTheIngressACLMoves(t *testing.T) {
+	t.Parallel()
 	before(t, "state/incus-bridge", "state/incus-ingress")
 	before(t, "state/incus-ingress", "state/incus-profile")
 }

@@ -27,6 +27,7 @@ func copyArgs(t *testing.T) []string {
 // The copy clones the running parent with no snapshot, on the fork's profile, with its own keys.
 // It drops the parent's address and its vendor-data.
 func TestCopyFlagsDropTheParentsAddressAndVendorData(t *testing.T) {
+	t.Parallel()
 	args := strings.Join(copyArgs(t), "\x00")
 	for _, want := range []string{
 		"copy\x00a\x00a-2\x00--instance-only\x00-p\x00ws-fork",
@@ -45,6 +46,7 @@ func TestCopyFlagsDropTheParentsAddressAndVendorData(t *testing.T) {
 // The copy changes the NIC's port and address alone, so a fork's NIC holds its parent's filters and
 // ACLs.
 func TestCopyKeepsTheNICsFilters(t *testing.T) {
+	t.Parallel()
 	var changed []string
 	for _, a := range copyArgs(t) {
 		if kv, ok := strings.CutPrefix(a, nic+","); ok {

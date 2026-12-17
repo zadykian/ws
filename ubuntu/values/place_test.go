@@ -112,6 +112,7 @@ func TestPlaceIsStable(t *testing.T) {
 // After WS_SLOT changes, a held guest's address sits outside the host's slot: the refusal names the
 // guest that Incus holds, and both ways out.
 func TestPlaceRefusesAHeldGuestOutsideTheHostsSlot(t *testing.T) {
+	t.Parallel()
 	h, err := ParseHost([]byte("WS_SLOT: 3\nWS_INCUS_GUESTS:\n  - {name: main}\n"))
 	if err != nil {
 		t.Fatal(err)

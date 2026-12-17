@@ -47,6 +47,7 @@ func TestRemovalKeepsNoAnswer(t *testing.T) {
 
 // A start that Incus made alone takes the guard's stamp, so no older clean answer holds.
 func TestOutsideStartIsStamped(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = []Part{guardPart(svc)}
 	fork := addressed("a-2", "10.99.0.50")

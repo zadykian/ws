@@ -124,6 +124,7 @@ func cleared(m *effecttest.Machine) bool {
 }
 
 func TestBuildPutsItsBinaryInPlaceOfThePackagesOnce(t *testing.T) {
+	t.Parallel()
 	m := buildMachine(t)
 	got, err := runBuild(t, m, true)
 	want := "build Caddy " + caddyAt + " by xcaddy as /usr/bin/caddy with " + strings.Join(pins(t), " and ") + ": the package's own stands there"
@@ -155,6 +156,7 @@ func TestBuildPutsItsBinaryInPlaceOfThePackagesOnce(t *testing.T) {
 
 // Each version that moves builds anew over ws's own binary, and keeps the diversion.
 func TestBuildRunsAnewWhereAVersionMoves(t *testing.T) {
+	t.Parallel()
 	mods, core := pins(t), "github.com/caddyserver/caddy/v2@"
 	name, version, _ := strings.Cut(mods[0], "@")
 	for why, have := range map[string]effecttest.Result{
@@ -177,6 +179,7 @@ func TestBuildRunsAnewWhereAVersionMoves(t *testing.T) {
 
 // A build that fails, or whose binary lacks a module, changes nothing and leaves no files.
 func TestBuildKeepsTheBinaryInPlaceWhereTheNewOneIsNotRight(t *testing.T) {
+	t.Parallel()
 	for want, spoil := range map[string]func(*effecttest.Machine){
 		"building Caddy " + caddyAt + ": no network": func(m *effecttest.Machine) {
 			m.Results[buildLine(t)] = effecttest.Result{Err: errors.New("no network")}
@@ -197,6 +200,7 @@ func TestBuildKeepsTheBinaryInPlaceWhereTheNewOneIsNotRight(t *testing.T) {
 }
 
 func TestBuildRefusesAnotherDiversionAndAMissingPackage(t *testing.T) {
+	t.Parallel()
 	m := buildMachine(t)
 	m.Results[truename] = effecttest.Result{Out: []byte("/usr/bin/caddy.mine\n")}
 	if got, err := runBuild(t, m, true); err == nil || !strings.Contains(err.Error(),
@@ -212,6 +216,7 @@ func TestBuildRefusesAnotherDiversionAndAMissingPackage(t *testing.T) {
 
 // A check plans alone: it builds nothing, and asks for no xcaddy.
 func TestBuildsPlanChangesNothing(t *testing.T) {
+	t.Parallel()
 	m := buildMachine(t)
 	if got, err := runBuild(t, m, false); err != nil || len(got) != 1 {
 		t.Fatalf("plan = %q, %v; want the build due", got, err)

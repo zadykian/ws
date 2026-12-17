@@ -83,6 +83,7 @@ var joined = strings.Replace(oneBridge, `["/1.0/profiles/ws"]`,
 	`["/1.0/profiles/ws","/1.0/instances/lab","/1.0/instances/lab-1?project=x"]`, 1)
 
 func TestABridgeMovesNotUnderAnInstance(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[netList] = effecttest.Result{Out: []byte(joined)}
 	if changes, err := Bridge(m, bridgeValues).Plan(context.Background()); err != nil || len(changes) != 0 {

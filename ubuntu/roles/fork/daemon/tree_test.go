@@ -188,6 +188,7 @@ func TestParseStateReadsItsKeysAndIgnoresABadOne(t *testing.T) {
 }
 
 func TestRootWalksUpToTheListedGuest(t *testing.T) {
+	t.Parallel()
 	tree := treeOf(t, family(t))
 	for name, want := range map[string]string{"a": "a", "a-1": "a", "a-1-1": "a", "b-1": "b", "gone": ""} {
 		if got, _ := tree.Root(name); got != want {

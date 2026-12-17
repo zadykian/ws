@@ -8,6 +8,7 @@ import (
 // An input that its role lets be empty is available to mise, which prints the rest by their state.
 // The task names each before any change, and the description says where its value comes from.
 func TestTaskRefusesAnInputWithNoValue(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{nil, {"plan", "--detailed-exitcode"}} {
 		f := newFixture(t)
 		f.env["FAKE_INPUTS"] = `[
@@ -35,6 +36,7 @@ func TestTaskRefusesAnInputWithNoValue(t *testing.T) {
 
 // A state that does not read is no empty list.
 func TestTaskStopsWhereTheInputsStateFails(t *testing.T) {
+	t.Parallel()
 	f := newFixture(t)
 	f.env["FAKE_INPUTS_STATUS"] = "1"
 	code, out := f.run()

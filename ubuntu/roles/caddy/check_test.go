@@ -57,6 +57,7 @@ func serve(t *testing.T, end time.Time, names ...string) (netip.AddrPort, <-chan
 }
 
 func TestCheckReadsTheCertificateThatCaddyServes(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		names []string
 		end   time.Time
@@ -90,6 +91,7 @@ func TestCheckReadsTheCertificateThatCaddyServes(t *testing.T) {
 
 // A Caddy that is down gives no certificate.
 func TestCheckSaysWhereNothingListens(t *testing.T) {
+	t.Parallel()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)

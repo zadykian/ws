@@ -46,6 +46,7 @@ func TestIncusPoolIsInSyncWhereItsCheckPasses(t *testing.T) {
 }
 
 func TestIncusUnitsRunTheObjectsThenTheGuests(t *testing.T) {
+	t.Parallel()
 	units := incusUnits(t, effecttest.NewMachine())
 	var order []string
 	for _, u := range units {

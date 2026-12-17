@@ -32,6 +32,7 @@ func TestLoadHostTakesTheVPN(t *testing.T) {
 // so a run without the task drops the relay too. That file is then no part of the load: a broken one
 // fails nothing.
 func TestAFileWithoutWSVPNTurnsTheVPNOff(t *testing.T) {
+	t.Parallel()
 	for _, own := range []string{"---\n", "WS_VPN: false\n"} {
 		m := effecttest.NewMachine()
 		m.Files["/etc/ws/values.yml"] = []byte(own)

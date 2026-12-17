@@ -64,6 +64,7 @@ func TestStartKeepsAHeldAddress(t *testing.T) {
 // A fork that was started keeps its address over a stop: neither the stop nor the next start edits
 // its device. Another fork's first start takes the next free address.
 func TestAStoppedForkKeepsItsAddress(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = []Part{addressPart(svc)}
 	startResults(t, m, "10.99.0.254")
@@ -88,6 +89,7 @@ func TestAStoppedForkKeepsItsAddress(t *testing.T) {
 
 // A failed start leaves the fork the address that it gave, which the next start takes again.
 func TestAFailedStartLeavesTheAddress(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = []Part{addressPart(svc)}
 	startResults(t, m, "")
@@ -101,6 +103,7 @@ func TestAFailedStartLeavesTheAddress(t *testing.T) {
 // With every address held, by stopped forks too, a fork's first start fails before Incus starts it.
 // The caller reads why, and that a removal frees one.
 func TestAStartWithNoFreeAddressSaysToRemoveAFork(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = []Part{addressPart(svc)}
 	svc.limits.Bridge = netip.MustParsePrefix("10.99.0.9/29")

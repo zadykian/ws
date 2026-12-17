@@ -44,6 +44,7 @@ func guestAt(name string, last int) values.Guest {
 // dials its server from it. The rule names no guest, so a fork takes it too, and it stands with no
 // guest.
 func TestTheHostReachesEveryPortOfTheBridgesSubnet(t *testing.T) {
+	t.Parallel()
 	body := ingressBody(t, values.Incus{Slot: 2})
 	want := "    - action: allow\n      description: " + hostDescription + "\n      destination: 10.99.2.0/24\n" +
 		"      source: 10.99.2.1\n      state: enabled\n"
@@ -55,6 +56,7 @@ func TestTheHostReachesEveryPortOfTheBridgesSubnet(t *testing.T) {
 // The tailnet's allows name the listed guests alone, so a fork of the same subnet takes none. No
 // source but the tailnet's range and the host's bridge address is let in.
 func TestTheTailnetReachesEachListedGuestAndNoFork(t *testing.T) {
+	t.Parallel()
 	body := ingressBody(t, values.Incus{Slot: 2, Guests: []values.Guest{guestAt("lab", 10), guestAt("other", 11)}})
 	var acl struct {
 		Ingress []struct{ Action, Source, Destination string }

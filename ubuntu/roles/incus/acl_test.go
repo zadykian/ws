@@ -93,6 +93,7 @@ func TestAnEmptyAddressEntryOfALinkIsSkipped(t *testing.T) {
 // An allow with no destination accepts a frame of any ether type. One in a VLAN tag then passes with
 // a source that no filter reads, so a held ACL with such an allow is edited.
 func TestTheEgressACLAllowsIPv4Alone(t *testing.T) {
+	t.Parallel()
 	if body := created(t, privateAddrs); !strings.Contains(body, "destination: 0.0.0.0/0\n") {
 		t.Errorf("the allow names no IPv4 destination:\n%s", body)
 	}

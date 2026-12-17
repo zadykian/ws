@@ -29,6 +29,7 @@ func guestOutMachine(in string) (*effecttest.Machine, *effecttest.Units) {
 }
 
 func TestGuestOutIsRequiredByIncus(t *testing.T) {
+	t.Parallel()
 	m, _ := guestOutMachine("chain\n")
 	applyUnit(t, incusUnits(t, m), "service/incus-guest-out")
 	unit := string(m.Files["/etc/systemd/system/incus-guest-out.service"])
@@ -38,6 +39,7 @@ func TestGuestOutIsRequiredByIncus(t *testing.T) {
 }
 
 func TestGuestOutIsCheckedByNftBeforeItGoesLive(t *testing.T) {
+	t.Parallel()
 	m, _ := guestOutMachine("chain\n")
 	applyUnit(t, incusUnits(t, m), "service/incus-guest-out")
 	if !slices.Contains(m.Calls, "root /usr/sbin/nft -c -f "+guestOutFile+".ws-check") {
@@ -46,6 +48,7 @@ func TestGuestOutIsCheckedByNftBeforeItGoesLive(t *testing.T) {
 }
 
 func TestGuestOutReloadsWhereTheTableInForceDiffers(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		in      string
 		reloads bool

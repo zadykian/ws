@@ -157,6 +157,7 @@ func TestAStaleEventRunsNoHook(t *testing.T) {
 // A fork that the service started and that someone deleted outside may have run still, so the parts
 // reconcile at its delete's event. One that the service stopped first leaves them nothing.
 func TestTheDeleteOfARunningForkReconciles(t *testing.T) {
+	t.Parallel()
 	for up, want := range map[bool]int{true: 1, false: 0} {
 		svc, _, c := eventHost(t)
 		var ok error
