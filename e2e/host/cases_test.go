@@ -49,4 +49,6 @@ func TestCases(t *testing.T) {
 	sockets(t)
 	keys(t)
 	ciServices(t)
+	disks(t)
+	doctor(t)
 }
