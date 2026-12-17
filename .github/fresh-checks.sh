@@ -1,6 +1,6 @@
 #!/bin/bash
-# The host job's cases of ws's Fresh, run as root after setup on the host and in main. Both take
-# the same wrapper and config template (ubuntu/roles/fresh/README.md).
+# The host job's cases of ws's Fresh, run as root after setup on the host
+# (ubuntu/roles/fresh/README.md).
 set -euo pipefail
 
 # shellcheck source=.github/case-checks.sh
