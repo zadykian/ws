@@ -40,6 +40,7 @@ func TestCases(t *testing.T) {
 	ports(t)
 	kept(t)
 	shell(t)
+	aptCache(t)
 }
 
 // setup runs main's setup on the tree in place, its output shown as it runs, and wants it to exit

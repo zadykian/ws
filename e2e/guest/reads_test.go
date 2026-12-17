@@ -105,3 +105,16 @@ func TestExportedTakesTheValueOfEachLineThatMatches(t *testing.T) {
 		}
 	}
 }
+
+func TestCodenameReadsOsRelease(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ release, want string }{
+		{"NAME=\"Ubuntu\"\nVERSION_CODENAME=resolute\nID=ubuntu\n", "resolute"},
+		{"VERSION_CODENAME=\"resolute\"\n", "resolute"},
+		{"NAME=Ubuntu\n", ""},
+	} {
+		if got := codename(c.release); got != c.want {
+			t.Errorf("codename(%q): got %q, want %q", c.release, got, c.want)
+		}
+	}
+}
