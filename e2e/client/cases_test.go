@@ -1,0 +1,78 @@
+// Package client holds the client job's e2e cases, which it runs as the runner's user on the Mac
+// runner, from the checkout's root.
+package client
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"testing"
+
+	"github.com/zadykian/ws/internal/e2e"
+)
+
+// ws is the Mac's ws, which the job's build and install.sh write.
+const ws = "/usr/local/bin/ws"
+
+// font is the file of the regular style of the font that Zed's settings name.
+const font = "JetBrainsMonoNerdFontMono-Regular.ttf"
+
+// mac is the runner as the cases share it, each taking it as the one before left it.
+type mac struct {
+	// home is the user's home, where the shell's ~ led.
+	home string
+}
+
+// TestCases runs the client job's cases in order, a scripted case a file of the shell's. A check
+// inside a case takes no name, as the shell printed none.
+//
+//nolint:paralleltest // the cases share one machine
+func TestCases(t *testing.T) {
+	e2e.Gate(t)
+	// The cases compare the tree's files, and build and archive it, from the checkout's root.
+	if _, err := os.Stat("install.sh"); err != nil {
+		t.Fatalf("the client's cases run from the checkout's root: %v", err)
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := &mac{home: home}
+	for _, c := range []struct {
+		name  string
+		cases func(t *testing.T)
+	}{
+		{"10-runner", m.runner},
+		{"15-usr-local", m.usrLocal},
+		{"16-install", m.install},
+	} {
+		e2e.Script(t, c.name, c.cases)
+	}
+}
+
+// shown runs the command with its output shown as it runs, as the shell printed it.
+func shown(ctx context.Context, args ...string) e2e.Result {
+	return e2e.Cmd{Args: args, Show: os.Stdout}.Run(ctx)
+}
+
+// same holds where the files hold the same bytes, as cmp -s does.
+func same(got, want string) error {
+	a, err := read(got)
+	if err != nil {
+		return err
+	}
+	b, err := read(want)
+	if err != nil {
+		return err
+	}
+	if a != b {
+		return fmt.Errorf("%s is not %s", got, want)
+	}
+	return nil
+}
+
+// read gives the file's text.
+func read(path string) (string, error) {
+	b, err := os.ReadFile(path) //nolint:gosec // a case reads the paths it names
+	return string(b), err
+}
