@@ -133,6 +133,24 @@ linters:
             - "${base-path}/.tools/words/**"
           allow:
             - $gostd
+        # The harness serves every e2e test, on Ubuntu's side and the Mac's, and names neither.
+        harness:
+          list-mode: strict
+          files:
+            - "${base-path}/internal/e2e/**"
+          allow:
+            - $gostd
+        # An e2e test writes ws's paths and names as literals, so that it checks what ws does rather
+        # than what its code says. A step program, a main package under e2e/, may import ws.
+        e2e:
+          list-mode: strict
+          files:
+            - "${base-path}/e2e/**/*_test.go"
+            - "${base-path}/e2e/probe/**"
+          allow:
+            - $gostd
+            - github.com/zadykian/ws/internal/e2e$
+            - github.com/zadykian/ws/e2e/probe$
     nolintlint:
       require-explanation: true
       require-specific: true
