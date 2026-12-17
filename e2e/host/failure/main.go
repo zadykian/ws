@@ -1,0 +1,104 @@
+// Command failure prints what a failed host job leaves to read: the host's swap, its guest main,
+// and each guest's failed units and sshd. Each command prints in a group of its own. Root runs it
+// on the runner. A command may fail, as a guest may not exist, so it goes on past one and exits 0.
+//
+//	sudo failure
+package main
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"strings"
+	"time"
+)
+
+// bound is how long one command may run, so that a guest that hangs costs its command alone.
+const bound = 2 * time.Minute
+
+// kept is how many of a command's last lines print.
+const kept = 400
+
+func main() {
+	ctx := context.Background()
+	show := func(args ...string) { run(ctx, os.Stdout, args...) }
+	// A reset of zram0 that the kernel refuses is read here: the swap on it, its size and its units.
+	// Their journal follows, as a status ends at ten lines, short of the generator's own error and
+	// of what started the setup unit again. The notifier's instances are what a failed unit starts.
+	show("cat", "/proc/swaps")
+	show("cat", "/sys/block/zram0/disksize")
+	show("systemctl", "status", "--no-pager", "--full", "systemd-zram-setup@zram0.service", "dev-zram0.swap")
+	show("journalctl", "--no-pager", "-o", "short-precise", "-n", "120", "-u", "systemd-zram-setup@zram0.service",
+		"-u", "dev-zram0.swap", "-u", "ws-notify@*")
+	// The shares of root and the pool beside their floors, as the doctor's check disks-space reads them.
+	show("/usr/local/bin/ws", "ubuntu", "host", "disks", "space")
+	show("df", "-h", "/")
+	show("incus", "list")
+	show("incus", "config", "show", "main", "--expanded")
+	show("incus", "exec", "main", "--", "cloud-init", "status", "--long")
+	show("incus", "exec", "main", "--", "tail", "-n", "80", "/var/log/cloud-init-output.log")
+	show("incus", "exec", "main", "--", "ip", "-brief", "address")
+	show("incus", "exec", "main", "--", "ip", "route")
+	show("incus", "exec", "main", "--", "resolvectl", "status")
+	show("incus", "exec", "main", "--", "resolvectl", "query", "github.com")
+	show("incus", "exec", "main", "--", "curl", "-sS", "-m", "10", "-o", "/dev/null", "-w", `%{http_code}\n`,
+		"https://github.com")
+	show("incus", "network", "show", "incusbr0")
+	show("incus", "network", "acl", "show", "ws-egress")
+	show("incus", "network", "acl", "show", "ws-ingress")
+	show("nft", "list", "ruleset")
+	show("ufw", "status", "verbose")
+	show("journalctl", "-n", "60", "--no-pager", "-u", "incus.service")
+	show("journalctl", "-n", "60", "--no-pager", "-u", "caddy.service")
+	// The host holds the guest due where the guest's plan does, and prints none of it.
+	show("incus", "exec", "main", "--", "sh", "-c",
+		`/usr/local/bin/ws ubuntu guest setup --plan --in-place 2>&1 | grep -v "^unchanged "`)
+	// Each failed unit of a guest says why it failed, as the doctor's check guests names it alone.
+	for _, guest := range []string{"main", "review"} {
+		show("incus", "exec", guest, "--", "systemctl", "--failed", "--no-pager")
+		show("incus", "exec", guest, "--", "sh", "-c",
+			`for unit in $(systemctl list-units --state=failed --no-legend --plain | cut -d " " -f 1); do
+        systemctl status --no-pager --full -n 40 "$unit"
+    done`)
+		// sshd's starts and reloads, as a setup that fails at ssh.service may leave no unit failed.
+		show("incus", "exec", guest, "--", "journalctl", "--no-pager", "-o", "short-precise", "-n", "120",
+			"-u", "ssh.service", "-u", "ssh.socket")
+	}
+}
+
+// run writes the last lines of the command's output, its stdout and stderr joined, to w in a group
+// of the command's own line. A command that does not start or runs out of its bound says so there.
+func run(ctx context.Context, w io.Writer, args ...string) {
+	ctx, cancel := context.WithTimeout(ctx, bound)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, args[0], args[1:]...) //nolint:gosec // the step's own commands
+	cmd.WaitDelay = 10 * time.Second
+	out, err := cmd.CombinedOutput()
+	text := string(out)
+	if err != nil && cmd.ProcessState == nil {
+		text += err.Error() + "\n"
+	} else if ctx.Err() != nil {
+		text += fmt.Sprintf("stopped at its bound of %s\n", bound)
+	}
+	printGroup(w, strings.Join(args, " "), text)
+}
+
+// printGroup writes text's last lines under name, in a group of Actions.
+func printGroup(w io.Writer, name, text string) {
+	_, _ = fmt.Fprintf(w, "::group::%s\n%s::endgroup::\n", name, tail(text, kept))
+}
+
+// tail gives text's last n lines, each with its newline.
+func tail(text string, n int) string {
+	if text == "" {
+		return ""
+	}
+	if !strings.HasSuffix(text, "\n") {
+		text += "\n"
+	}
+	lines := strings.SplitAfter(text, "\n")
+	lines = lines[:len(lines)-1]
+	return strings.Join(lines[max(0, len(lines)-n):], "")
+}

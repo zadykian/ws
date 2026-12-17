@@ -61,6 +61,7 @@ jobs:
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
               "$go" test -c -o "$RUNNER_TEMP/e2e-guest" ./e2e/guest
           "$go" build -o "$RUNNER_TEMP/host-apt" ./e2e/host/apt
+          "$go" build -o "$RUNNER_TEMP/host-failure" ./e2e/host/failure
       # apt's packages from main's last save, as a source that is down failed the first setup:
       # Launchpad's 503s, in #1511. The run's ID matches no key, so the newest save of the prefix
       # comes back. The action can't write apt's directory, root's, so the files wait in temp,
@@ -132,9 +133,10 @@ jobs:
           sudo journalctl -n 80 --no-pager -u docker.service
           sudo incus exec main -- journalctl -n 80 --no-pager -u docker.service || true
       # A guest that never came up says why in cloud-init's log, and a refused swap in its state.
+      # The step program e2e/host/failure prints them, where the tests' step built it.
       - name: The host's swap and the guest's first boot
         if: failure()
-        run: sudo bash .github/host-failure.sh || true
+        run: sudo "$RUNNER_TEMP/host-failure" || true
 
   client:
     runs-on: macos-latest
