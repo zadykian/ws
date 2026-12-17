@@ -117,8 +117,10 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
   exclusion or keep a baseline. Never weaken a linter's config in `.tools/lint/`.
 - ws's layers import downward: cobra lives in `cmd`, the `cli` packages and `.tools/`;
   `engine/core` imports itself alone; a role imports `engine/core`, `internal` and its own
-  side, but not that side's `cli`. The Mac imports nothing of Ubuntu's side.
-  depguard's lists in [golangci.yml](../.tools/lint/golangci.yml) fail an import across them.
+  side, but not that side's `cli`. The Mac imports nothing of Ubuntu's side. The e2e harness,
+  `internal/e2e`, imports the standard library alone, and an e2e test the harness and
+  `e2e/probe` beside it. depguard's lists in [golangci.yml](../.tools/lint/golangci.yml) fail an
+  import across them.
 - The caps are those of the
   [writing](https://github.com/zadykian/toolkit/blob/main/skills/writing/SKILL.md#the-caps-and-vale)
   skill, which `make sizecheck`, `make vale` and `make rumdl` check. This file and those of
