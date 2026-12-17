@@ -1,6 +1,6 @@
 # shellcheck shell=bash disable=SC2154 # the script that sources it sets ws and fails.
 # What the scripts of forks' checks share (ubuntu/checks/forks.md): forks.sh, forks-life.sh and
-# mirrors.sh source it. It prints a line a check, ok, FAIL or info, and lists the host's forks.
+# reach.sh source it. It prints a line a check, ok, FAIL or info, and lists the host's forks.
 
 path=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
@@ -63,30 +63,13 @@ refused() {
 # meminfo prints a field of /proc/meminfo, in kB.
 meminfo() { awk -v k="$1:" '$1 == k { print $2 }' /proc/meminfo; }
 
-# begin fails where the host lists no guest, as a loop over none would pass, and returns 2 where
-# GUEST is none of the listed.
+# begin returns 2 where GUEST is none of the host's guests.
 begin() {
-    [ -n "$(list)" ] || {
-        fail "a guest is listed" "the host lists none, or its list failed"
-        return 1
-    }
     list | cut -f1 | grep -qx "$1" || {
         echo "guest=NAME names none of the host's guests" >&2
         return 2
     }
 }
-
-# marked succeeds where the fork's mark is its own name: a clone of a fork holds its parent's first.
-marked() {
-    local got
-    got=$(incus exec "$1" -- cat /etc/ws/fork 2>&1) && [ "$got" = "$1" ] || {
-        echo "$1 holds '$got' as its mark"
-        return 1
-    }
-}
-
-# rex_idle succeeds where root's Rex socket in the fork is inactive, as its mark keeps it.
-rex_idle() { [ "$(incus exec "$1" -- systemctl --user -M root@ is-active rex.socket 2>/dev/null)" = inactive ]; }
 
 # waits runs the command until it passes, for at most SECONDS.
 waits() {

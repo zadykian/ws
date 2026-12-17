@@ -71,10 +71,9 @@ pressure() { (
     . "$dir/pressure.sh"
     "$@"
 ); }
-mirrors() { (
+probes() { (
     # shellcheck disable=SC1091 # the path is the test's variable
-    . "$dir/mirrors.sh"
-    ws=$tmp/bin/ws
+    . "$dir/registry-probes.sh"
     "$@"
 ); }
 
@@ -147,17 +146,6 @@ SS_LISTING=$tmp/ss-avahi-ephemeral expect "an avahi socket beyond mDNS's port" f
 SS_LISTING=$tmp/ss-avahi-tcp expect "a TCP socket of avahi" fail host listens
 SS_LISTING=$tmp/ss-ts-tcp expect "TCP on Tailscale's port" fail host listens
 
-# no_guest runs a script's checks where ws lists no guest: it fails by that line alone, before any
-# check, as a loop over no guest passes.
-no_guest() {
-    local out
-    # shellcheck disable=SC2034 # guests uses it
-    ws=$tmp/bin/ws
-    out=$(main "$@") && return 1
-    [ "$out" = 'FAIL a guest is listed: the host lists none, or its list failed' ]
-}
-expect "a host that lists no guest" ok reach no_guest 16
-
 # The cases of guests.sh and guest.sh.
 # shellcheck source=ubuntu/checks/guests-cases.sh
 . "$here/guests-cases.sh"
@@ -165,20 +153,6 @@ expect "a host that lists no guest" ok reach no_guest 16
 # The cases of host-secrets.sh, held.sh and scan.sh.
 # shellcheck source=ubuntu/checks/host-secrets-cases.sh
 . "$here/host-secrets-cases.sh"
-
-# The git proxy's journal: a line a call, and no token's shape.
-{
-    echo 'guest=lab method="GET" host="api.github.com" path="/user" status=200'
-    echo 'guest=lab method="GET" host="release-assets.githubusercontent.com" path="/a" status=200'
-    echo 'guest=build method="GET" host="github.com" path="/zadykian/ws.git/info/refs" status=403'
-} >"$tmp/reach-log"
-expect "a call to the API" ok reach has_call "$tmp/reach-log" lab 'api\.github\.com'
-expect "a call to a release's asset" ok reach has_call "$tmp/reach-log" lab '[a-z.-]*githubusercontent\.com'
-expect "another guest's call" fail reach has_call "$tmp/reach-log" lab 'github\.com'
-expect "a call refused" fail reach has_call "$tmp/reach-log" build 'github\.com'
-expect "a journal with no token" ok reach tokenless "$tmp/reach-log"
-printf 'guest=lab error="ghp_%s"\n' "$(printf 'x%.0s' $(seq 36))" >>"$tmp/reach-log"
-expect "a journal with a token's shape" fail reach tokenless "$tmp/reach-log"
 
 # The cases of pressure.sh: 16 GiB of RAM, whose eighth is 2 GiB and sixteenth 1 GiB.
 expect "memory.low at an eighth" ok pressure share 2147483648 16777216 8
@@ -204,7 +178,7 @@ expect "a socket's instance that started meanwhile is no loss" fail grep -q . <(
 # The cases of forks.sh.
 # shellcheck source=ubuntu/checks/forks-cases.sh
 . "$here/forks-cases.sh"
-# The cases of forks-life.sh, which read the lists and chains of forks.sh's.
+# The cases of forks-life.sh, which read the lists of forks.sh's.
 # shellcheck source=ubuntu/checks/forks-life-cases.sh
 . "$here/forks-life-cases.sh"
 

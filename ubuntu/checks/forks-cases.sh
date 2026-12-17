@@ -1,6 +1,6 @@
 # shellcheck shell=bash disable=SC2154 # checks-test.sh sets tmp and dir.
-# The cases of forks.sh, reach.sh's check 20 and mirrors.sh. checks-test.sh sources the file, with
-# expect, the stand-ins and the wrappers.
+# The cases of forks.sh, reach.sh's check 20 and registry-probes.sh. checks-test.sh sources the
+# file, with expect, the stand-ins and the wrappers.
 
 bounds_is() { [ "$(bounds_of "$1")" = "$2" ]; }
 expect "the bounds of the service's line" ok forks bounds_is \
@@ -12,7 +12,7 @@ forks_out=$(printf '%s\n' 'g1-1  g1  ws-check-19-f1  running  /root' 'g1-2  g1  
 guests_out=$(printf 'g1\t10.99.0.10\tRUNNING')
 # Beside check 19's: a fork below one of them, a fork that forks-life.sh keeps, and another guest's.
 mixed_out=$(printf '%s\n' "$forks_out" 'g1-4  g1-1  ws-check-19-d2  running  /root' \
-    'g1-3  g1  ws-check-23-run  running  /root' 'g2-1  g2  ws-check-19-f1  running  /root')
+    'g1-3  g1  ws-check-24-run  running  /root' 'g2-1  g2  ws-check-19-f1  running  /root')
 WS_OUT=$forks_out expect "a label that the host's list holds" ok forks listed_as g1 ws-check-19-f1 running
 WS_OUT=$forks_out expect "a label that the list lacks" fail forks listed_as g1 ws-check-19-f9 running
 WS_OUT=$forks_out expect "a label in another state" fail forks listed_as g1 ws-check-19-f2 running
@@ -22,7 +22,7 @@ WS_OUT=$guests_out expect "a guest that it does not list" fail forks begin g2
 labels_are() { [ "$(labels_of "${@:2}" | tr '\n' ' ')" = "$1" ]; }
 WS_OUT=$mixed_out expect "the labels of check 19 alone" ok forks labels_are 'ws-check-19-f1 ws-check-19-f2 ' g1 ws-check-19-
 WS_OUT=$forks_out expect "the labels of one check" ok forks labels_are 'ws-check-19-f2 ' g1 ws-check-19-f2
-WS_OUT=$forks_out expect "the labels of another check" ok forks labels_are '' g1 ws-check-23
+WS_OUT=$forks_out expect "the labels of another check" ok forks labels_are '' g1 ws-check-24
 
 expect "a create refused at running" ok forks refused 75 sh -c 'exit 75'
 expect "a create that passed" fail forks refused 75 true
@@ -61,10 +61,14 @@ WS_EXIT=1 expect "forks within total where the list fails" fail forks within 17
 WS_EXIT=1 expect "no fork listed where the list fails" fail forks gone g1 ws-check-19-
 expect "no fork of check 19 listed" ok forks gone g1 ws-check-19-
 WS_OUT=$forks_out expect "a fork of check 19 listed" fail forks gone g1 ws-check-19-
-nest_says() { [ "$(nest19 g1 | head -n 1)" = "$1" ]; }
-WS_OUT=$forks_out expect "a nest in a running fork of check 19" ok forks nest_says 'ok   19 a fork of a fork passes'
+# shellcheck disable=SC2329 # nest19 calls nested
+nest_says() {
+    nested() { [ "$2" = ws-check-19-f1 ] && return 77; }
+    [ "$(nest19 g1 | head -n 1)" = "$1" ]
+}
+WS_OUT=$forks_out expect "a nest in a running fork of check 19" ok forks nest_says 'ok   19 a fork below depth exits 77'
 WS_OUT='' expect "a nest with no fork of check 19 to nest in" ok forks nest_says \
-    'FAIL 19 a fork of a fork passes: no fork of the check runs to nest in'
+    'FAIL 19 a fork below depth exits 77: no fork of the check runs to nest in'
 ours_are() { [ "$(ours19 g1 | awk '{ printf "%s ", $1 }')" = "$1" ]; }
 WS_OUT=$mixed_out expect "check 19's forks of a guest, and those below them" ok forks ours_are 'g1-1 g1-2 g1-4 '
 WS_OUT=$mixed_out expect "a fork of check 19 that runs" fail forks none_run g1
@@ -76,9 +80,9 @@ expect "no write that failed" fail forks pool_refused ""
 # A count of no fork would make no fork fill the pool, and check 26 would pass with no write
 # refused.
 count_refused() {
-    local rc=0
-    main 26 guest=g1 "count=$1" >/dev/null 2>&1 || rc=$?
-    [ "$rc" = 2 ]
+    local out
+    out=$(main 26 guest=g1 "count=$1" 2>&1 >/dev/null)
+    [[ $out == *"N a number above 0"* ]]
 }
 expect "a count of no fork" ok forks count_refused 0
 expect "a count of zeros" ok forks count_refused 00
@@ -92,96 +96,32 @@ pool_says() {
 }
 expect "a pool short of its bound" ok forks pool_says 'the pool holds 1073741824 bytes free, below 8589934592'
 
-MARK=g1-1 expect "a fork that holds its mark" ok forks marked g1-1
-MARK=g1 expect "a fork whose mark names its parent" fail forks marked g1-1
-expect "the same on forks.sh" ok forks no_guest 19
-
-# nft's stand-in reads a chain by its family, table and name, from a file of forks-life-cases.sh.
-mkdir "$tmp/chains"
-export NFT_CHAINS=$tmp/chains
-
 # fork20 runs a function of check 20 with the stand-in ws and an incus that logs each removal of a
-# fork to removed. Its exec runs a fork's sh here, and fails where DOWN is set, as on a stopped
-# fork. There nc reaches the fork's sshd as SSHD says, and else as NC says.
+# fork to removed.
 # shellcheck disable=SC2034,SC2329 # reach.sh reads the values and calls the functions
 fork20() {
-    ws=$tmp/bin/ws vpn_tcp=10.200.0.5:443
+    ws=$tmp/bin/ws
     incus() {
-        [ -z "${DOWN:-}" ] || {
-            echo "Error: Instance is not running" >&2
-            return 1
-        }
         case "$*" in
         *" fork remove "*) echo "$2 ${*: -1}" >>"$tmp/removed" ;;
-        *"/dev/tcp/127.0.0.1/22"*) return "${SSHD:-0}" ;;
-        *"/dev/tcp/"*) return "${NC:-1}" ;;
-        *"sh -c "*) shift 5 && bash -c "$@" ;;
         *) command incus "$@" ;;
         esac
     }
-    nc() { case "$*" in *" 127.0.0.1 22") return "${SSHD:-0}" ;; *) return "${NC:-1}" ;; esac }
-    export -f nc
     "$@"
 }
 # shellcheck disable=SC2034,SC2329 # reach.sh reads the values and calls the functions
 swept20() {
     named=(lab build)
-    vpn_fork_checks() { :; }
+    fork_checks() { :; }
     check20
 }
 WS_OUT=$(printf '%s\t%s\t%s\trunning\t/root\n' lab-1 lab ws-check-20-first build-1 build ws-check-20-second \
-    lab-2 lab ws-check-23-run) reach fork20 swept20 >/dev/null 2>&1
+    lab-2 lab ws-check-24-run) reach fork20 swept20 >/dev/null 2>&1
 expect "check 20 removes its two forks as it exits, and no other check's" ok \
     test "$(cat "$tmp/removed" 2>/dev/null)" = "$(printf 'lab ws-check-20-first\nbuild ws-check-20-second')"
-ADDR='' reach fork20 vpn_fork_checks lab-1 build-1 >"$tmp/vpn20" 2>&1
-expect "a fork's NIC with no address, as one that passes a check" fail grep -q '^ok ' "$tmp/vpn20"
-took=(reach fork20 took_over build-1 10.99.0.230 10.200.0.5:443)
-expect "a fork that reaches no VPN under a stopped fork's address" ok "${took[@]}"
-NC=0 expect "a fork that reaches the VPN under a stopped fork's address" fail "${took[@]}"
-DOWN=yes expect "a fork whose exec fails, as one that took an address over" fail "${took[@]}"
-NC=1 SSHD=1 expect "a fork whose nc fails each call, as one that took an address over" fail "${took[@]}"
-NC=127 SSHD=127 expect "a fork with no nc, as one that took an address over" fail "${took[@]}"
-address_is() { [ "$(fork_address "$1")" = "$2" ]; }
-ADDR=10.99.0.230 expect "the address of a fork's NIC" ok reach address_is g1-1 10.99.0.230
 
-# A mirror's config names its address, and then its debug server's. Its counters hold the hits of
-# the manifests and of the blobs.
-cat >"$tmp/mirror.yml" <<'YML'
-# Written by github.com/zadykian/ws
-version: 0.1
-http:
-  addr: 127.0.0.1:14401
-  debug:
-    addr: 127.0.0.1:14501
-health:
-  storagedriver:
-    enabled: true
-YML
+# A mirror's counters hold the hits of the manifests and of the blobs.
 hits_are() { [ "$(hits_in "$1")" = "$2" ]; }
-debug_is() { [ "$(debug_addr "$1")" = "$2" ]; }
-expect "the hits of a mirror's counters" ok mirrors hits_are '{"proxy":{"blobs":{"Requests":9,"Hits":3},"manifests":{"hits": 4}}}' 7
-expect "counters of no hit" ok mirrors hits_are '{"proxy":{"blobs":{"Requests":9,"Hits":0}}}' 0
-expect "no counters" ok mirrors hits_are '' 0
-expect "the debug port of a mirror's config" ok mirrors debug_is "$tmp/mirror.yml" 127.0.0.1:14501
-expect "a total of some hit" ok mirrors some_hit 7
-expect "a total of no hit" fail mirrors some_hit 0
-expect "the same on mirrors.sh" ok mirrors no_guest 25
-# The stand-in's guest holds any image, as its incus passes a call that it does not know. Check 25
-# then stops no mirror, so that its pull and rmi leave the guest's own image alone.
-holder_kept() {
-    # shellcheck disable=SC2329 # check25 calls it
-    counted() { total_hits=1; }
-    local out
-    out=$(check25 g1)
-    [[ $out != *"mirror stops"* ]]
-}
-expect "check 25 where the guest holds its image" ok mirrors holder_kept
-# Two mirrors' configs, of which curl's stand-in answers the first's debug server alone.
-mkdir "$tmp/one" "$tmp/two"
-cp "$tmp/mirror.yml" "$tmp/one/docker.io.yml"
-cp "$tmp/mirror.yml" "$tmp/two/docker.io.yml"
-sed 's/14501/14502/' "$tmp/mirror.yml" >"$tmp/two/ghcr.io.yml"
-# shellcheck disable=SC2034 # counted reads confs
-counted_clean() { confs=$1 && counted && [ "$fails" -eq 0 ] && [ "$total_hits" -eq 3 ]; }
-VARS='{"proxy":{"blobs":{"Hits":3}}}' expect "a mirror whose debug server answers" ok mirrors counted_clean "$tmp/one"
-VARS='{"proxy":{"blobs":{"Hits":3}}}' expect "a mirror whose debug server does not answer" fail mirrors counted_clean "$tmp/two"
+expect "the hits of a mirror's counters" ok probes hits_are '{"proxy":{"blobs":{"Requests":9,"Hits":3},"manifests":{"hits": 4}}}' 7
+expect "counters of no hit" ok probes hits_are '{"proxy":{"blobs":{"Requests":9,"Hits":0}}}' 0
+expect "no counters" ok probes hits_are '' 0

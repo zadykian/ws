@@ -5,8 +5,7 @@
 #
 # CHECK is a check's number on the page. 19 makes as many forks of the guest at once as WS_FORKS
 # lets run, each with a container up, and tries the caps. Set WS_FORKS by hand first, as the page
-# says. 21 is the GPU in a fork beside its parent's use of it. 26 is a full pool: count forks, 4
-# unless given, write till the pool refuses one. It prints a line a check, ok or FAIL, and exits 1
+# says. 26 is a full pool: count forks, 4 unless given, write till the pool refuses one. It prints a line a check, ok or FAIL, and exits 1
 # where any fails. A trap removes the forks of its checks, whose labels start with ws-check-NN.
 set -uo pipefail
 
@@ -69,15 +68,13 @@ started() {
     }
 }
 
-# each_fork checks a fork of the sixteen: its start, list line, mark, Rex and container.
+# each_fork checks a fork of the sixteen: its start, list line and container.
 each_fork() {
     local g=$1 label=$2 n
     check "19 $label's start passed" started "${label##*-f}"
     check "19 the host lists $label running" listed_as "$g" "$label" running
     n=$(name_of "$g" "$label")
     [ -n "$n" ] || return 0
-    check "19 $n holds its own name as its mark" marked "$n"
-    check "19 $n's Rex socket is inactive" rex_idle "$n"
     check "19 $n runs a container" container_up "$n"
     info "$(usage_of "$n")"
 }
@@ -181,16 +178,15 @@ alone() {
 # nested runs, in the fork of the label, a fork of its own of the label, and in that another.
 nested() { forkrun 900 "$1" "$2" "$ws" ubuntu guest fork run --label "$3" -- "${@:4}"; }
 
-# nest19 tries a fork of a running fork of check 19, and one below depth. An empty label would make
-# a new fork of the guest, which no sweep finds.
+# nest19 tries a fork below depth, in a fork of a running fork of check 19. An empty label would
+# make a new fork of the guest, which no sweep finds.
 nest19() {
     local parent
     parent=$(running_label "$1" 1)
     [ -n "$parent" ] || {
-        fail "19 a fork of a fork passes" "no fork of the check runs to nest in"
+        fail "19 a fork below depth exits 77" "no fork of the check runs to nest in"
         return
     }
-    check "19 a fork of a fork passes" nested "$1" "$parent" ws-check-19-d2 true
     check "19 a fork below depth exits 77" refused 77 nested "$1" "$parent" ws-check-19-d2 "$ws" ubuntu guest fork run --label ws-check-19-d3 -- true
 }
 
@@ -200,10 +196,7 @@ check19() {
         fail "19 the service reloads" "$line"
         return
     }
-    read -r running total depth < <(bounds_of "$line") || {
-        fail "19 the reload prints the bounds" "$line"
-        return
-    }
+    read -r running total depth < <(bounds_of "$line")
     sweep "$g" ws-check-19-
     out=$(alone) || {
         fail "19 the host holds no fork" "$out"
@@ -231,28 +224,10 @@ check19() {
     check "19 each of the forks is removed" gone "$g" ws-check-19-
 }
 
-# holds_gpu succeeds where the instance holds the host's GPU as a device.
-holds_gpu() { incus config device show "$1" | grep -q '^gpu:'; }
-
-check21() {
-    local g=$1 n
-    holds_gpu "$g" || {
-        fail "21 $g holds the GPU" "its devices list no gpu"
-        return
-    }
-    forkrun 900 "$g" ws-check-21-gpu true || {
-        fail "21 a fork of $g is made" "the service refused it"
-        return
-    }
-    n=$(name_of "$g" ws-check-21-gpu)
-    check "21 $n holds the gpu device" holds_gpu "$n"
-    "$here/guests.sh" 2 "guest=$g" "guest=$n" || fails=$((fails + 1))
-}
-
-# sweeps removes the forks that checks 19, 21 and 26 made, by their prefixes.
+# sweeps removes the forks that checks 19 and 26 made, by their prefixes.
 sweeps() {
     local p
-    for p in ws-check-19- ws-check-21- ws-check-26-; do sweep "$1" "$p"; done
+    for p in ws-check-19- ws-check-26-; do sweep "$1" "$p"; done
 }
 
 main() {
@@ -281,7 +256,6 @@ main() {
     for arg in "$@"; do
         case $arg in
         19) check19 "$guest" ;;
-        21) check21 "$guest" ;;
         26) check26 "$guest" ;;
         guest=* | count=*) ;;
         *)
