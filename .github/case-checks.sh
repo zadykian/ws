@@ -43,8 +43,7 @@ try() {
     fi
 }
 
-# call COMMAND... runs the command unbounded. A script that bounds its calls, as fork/lib.sh, defines
-# it again after it sources this file.
+# call COMMAND... runs the command unbounded.
 call() { "$@"; }
 
 # empty COMMAND... holds where the command passes and prints nothing. A list that fails prints
