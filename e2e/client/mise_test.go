@@ -96,6 +96,27 @@ func (m *mac) mise(args ...string) e2e.Cmd {
 	return m.traced(e2e.Bound, append([]string{"mise", "-C", "/opt/ws/macos"}, args...)...)
 }
 
+// boots runs mise bootstrap, which must pass, and its plan, which must then change nothing.
+func (m *mac) boots(t *testing.T) {
+	t.Helper()
+	ctx := t.Context()
+	if err := m.setup(ctx).Exits(0); err != nil {
+		e2e.Fatal(t, fmt.Errorf("mise bootstrap failed: %w", err))
+	}
+	if err := m.plan(ctx).Exits(0); err != nil {
+		e2e.Error(t, fmt.Errorf("the plan after mise bootstrap: %w", err))
+	}
+}
+
+// which gives the path of mise's tool for /opt/ws, as mise which prints it from /.
+func which(ctx context.Context, tool string) (string, error) {
+	r := e2e.Cmd{Args: []string{"mise", "-C", "/opt/ws/macos", "which", tool}, Dir: "/"}.Run(ctx)
+	if err := r.Exits(0); err != nil {
+		return "", fmt.Errorf("mise has no %s for /opt/ws: %w", tool, err)
+	}
+	return r.Text(), nil
+}
+
 // cask holds where mise's packages status names the cask as a package that mise manages. mise's
 // casks need no Homebrew.
 func (m *mac) cask(ctx context.Context, cask string) error {
