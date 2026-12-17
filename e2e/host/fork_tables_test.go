@@ -34,6 +34,7 @@ func forkTables(t *testing.T) {
 
 	// The name holds the port that main's last shell run printed, as the proof compares names.
 	e2e.Check(t, "the fork's port is ws-f99999", printing(port, "incus", "config", "device", "get", name, "eth0", "host_name"))
+	e2e.Check(t, "20 the NIC of "+name+" holds ws-egress", egressACL(name))
 	e2e.Check(t, "Incus lets the fork send from its address alone", f.filtered)
 	e2e.Check(t, "the fork reaches the bridge's resolver from its own address",
 		ran("incus", "exec", name, "--", "nc", "-z", "-w", "5", resolver, "53"))
