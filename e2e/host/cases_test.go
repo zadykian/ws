@@ -38,6 +38,7 @@ func TestCases(t *testing.T) {
 	avahi(t)
 	bridge(t)
 	launched(t)
+	slot(t)
 	reaches(t)
 	collectorJournal(t)
 	values(t)
