@@ -52,6 +52,9 @@ func main() {
 	show("ufw", "status", "verbose")
 	show("journalctl", "-n", "60", "--no-pager", "-u", "incus.service")
 	show("journalctl", "-n", "60", "--no-pager", "-u", "caddy.service")
+	// Each socket that listens, with its process: a unit whose start finds its port held names
+	// the port alone.
+	show("ss", "-Hlntup")
 	// The host holds the guest due where the guest's plan does, and prints none of it.
 	show("incus", "exec", "main", "--", "sh", "-c",
 		`/usr/local/bin/ws ubuntu guest setup --plan --in-place 2>&1 | grep -v "^unchanged "`)

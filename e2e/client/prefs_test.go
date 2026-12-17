@@ -132,15 +132,26 @@ func inputSource(ctx context.Context, domain, path, want, kind string) error {
 // empty where defaults fails. Its args are the domain and the key, after -currentHost for the
 // current host's. Its error is that of a defaults that did not run to its end.
 func preference(ctx context.Context, args ...string) (kind, value string, err error) {
-	typed := e2e.Run(ctx, append([]string{"defaults", "read-type"}, args...)...)
+	typed := e2e.Run(ctx, defaults("read-type", args...)...)
 	if typed.Code == 0 {
 		kind = strings.TrimPrefix(typed.Text(), "Type is ")
 	}
-	printed := e2e.Run(ctx, append([]string{"defaults", "read"}, args...)...)
+	printed := e2e.Run(ctx, defaults("read", args...)...)
 	if printed.Code == 0 {
 		value = printed.Text()
 	}
 	return kind, value, errors.Join(ended(typed), ended(printed))
+}
+
+// defaults gives the command line of defaults' verb on args, the domain and the key after
+// -currentHost for the current host's. defaults reads -currentHost before its verb alone: after
+// it, the flag reads as a domain that does not exist.
+func defaults(verb string, args ...string) []string {
+	line := []string{"defaults"}
+	if len(args) > 0 && args[0] == "-currentHost" {
+		line, args = append(line, args[0]), args[1:]
+	}
+	return append(append(line, verb), args...)
 }
 
 // desktop reads each of desktop's preferences back with its type. The Dock and Finder run on:
@@ -221,4 +232,19 @@ func number(text string) float64 {
 		return 0
 	}
 	return n
+}
+
+func TestDefaultsPutsTheCurrentHostBeforeTheVerb(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"-currentHost", "com.apple.screensaver", "idleTime"}, "defaults -currentHost read com.apple.screensaver idleTime"},
+		{[]string{"com.apple.dock", "tilesize"}, "defaults read com.apple.dock tilesize"},
+	} {
+		if got := strings.Join(defaults("read", c.args...), " "); got != c.want {
+			t.Errorf("defaults(read, %q) is %q, want %q", c.args, got, c.want)
+		}
+	}
 }
