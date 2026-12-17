@@ -136,7 +136,8 @@ overlay on a ZFS volume in an unprivileged guest, and the volume's IDs with no `
 
 `host` takes apt's packages from GitHub's cache, the host's and `main`'s, as a source that is down
 fails the first setup. A push to `main` and a night save them. A release's call and a run by hand,
-`main`'s too, only read them.
+`main`'s too, only read them. The step program [apt](../../e2e/host/apt/main.go) hands them to apt
+and to the host's apt cache, and back for the save.
 
 - A run of the versions the cache holds downloads none, so it proves none of setup's downloads.
 - A cached package is trusted by its name and size alone. A damaged one fails `main`'s apt with a
