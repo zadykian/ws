@@ -21,7 +21,7 @@ db = sqlite3.connect(sys.argv[1])
 held = "select count(*) from history where instr(command, ?) > 0"
 print(*(db.execute(held, (text,)).fetchone()[0] for text in sys.argv[2:]))`
 
-// kept checks the places that keep text: none holds a line with a token's shape.
+// kept checks the places that keep text, the journal last: none holds a line with a token's shape.
 func kept(t *testing.T) {
 	t.Helper()
 	e2e.Script(t, "the history, claude's files and the journal keep no token's shape", func(t *testing.T) {
@@ -33,6 +33,8 @@ func kept(t *testing.T) {
 		e2e.Check(t, "the history timer is enabled and waits",
 			ran("systemctl", "is-active", "--quiet", "ws-claude-history.timer"))
 		e2e.Must(t, "the history service runs", ran("systemctl", "start", "ws-claude-history.service"))
+		// journald forwards nothing to rsyslog and drops the collector's lines with a token's shape.
+		journalKept(t)
 	})
 }
 
