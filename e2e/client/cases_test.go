@@ -72,6 +72,12 @@ func TestCases(t *testing.T) {
 		{"64-fresh", m.fresh},
 		{"65-lazygit", m.lazygit},
 		{"80-conf-keys", m.cableKeys},
+		{"81-keyboard", m.keyboard},
+		{"82-desktop", m.desktop},
+		{"83-devtools", m.devtools},
+		{"84-docker", m.docker},
+		{"85-ws", m.wsBuild},
+		{"86-dotnet", m.dotnet},
 	} {
 		e2e.Script(t, c.name, c.cases)
 	}
