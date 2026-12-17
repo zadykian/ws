@@ -2,10 +2,12 @@
 # The host job's cases on the host, as root (.github/workflows/README.md#the-host-job). Its ws is
 # .tools/install-build's, in /usr/local/bin, and its tree is /opt/ws. A must case fails the job,
 # and a try case, which waits on a service outside the runner, warns alone (case-checks.sh). Its
-# argument is the DNS token that dns-token.sh sealed.
+# arguments are the DNS token that dns-token.sh sealed and e2e/host's test binary, which e2e.yml
+# builds.
 set -euo pipefail
 
-sealed_token=${1:?usage: host-checks.sh SEALED}
+sealed_token=${1:?usage: host-checks.sh SEALED TESTS}
+tests=${2:?usage: host-checks.sh SEALED TESTS}
 
 # shellcheck source=.github/alpine.sh
 . "$(dirname "$0")/alpine.sh"
@@ -276,4 +278,4 @@ must "ws lists main at .10 and review at .11, both running" bash -c "/usr/local/
     grep -cE '^(main[[:space:]]+10.99.2.10|review[[:space:]]+10.99.2.11)[[:space:]]+Running' | grep -qx 2"
 "$(dirname "$0")/disks-checks.sh"
 "$(dirname "$0")/doctor-checks.sh"
-"$(dirname "$0")/ci-services-checks.sh" "$image"
+"$(dirname "$0")/ci-services-checks.sh" "$image" "$tests"

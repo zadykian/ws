@@ -1,6 +1,6 @@
 # shellcheck shell=bash
-# The probe that forks-life.sh and CI's fork cases share: whether a fork holds the host's ws. Each
-# sources the file and never runs it. It has no pass, fail or must, which the two sides keep apart.
+# forks-life.sh's probe of whether a fork holds the host's ws. forks-life.sh sources the file and
+# never runs it. sameWS of e2e/host repeats it in Go for CI, so a change goes to both.
 
 # host_sha and fork_sha print the SHA-256 of ws on the host and in the fork $1.
 host_sha() { sha256sum /usr/local/bin/ws | cut -d' ' -f1; }

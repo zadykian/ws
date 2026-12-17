@@ -41,11 +41,12 @@ with the default guests, `main` and `review`, at their default sizes on a pool o
 `ws ubuntu host setup` by the tree's build twice, and `main`'s setup again by force, and setup's
 `--plan` must exit 0 after each. Its cases then check both sides:
 [host-checks.sh](../host-checks.sh) on the host, [guest-checks.sh](../guest-checks.sh) in `main`,
-and the scripts that each sources. A failed case turns `main`'s run red, and stops a release.
+the scripts that each sources, and [the fork cases](#the-fork-cases) in Go. A failed case turns
+`main`'s run red, and stops a release.
 
-- A case is a `must` of [case-checks.sh](../case-checks.sh), and fails the job. A case waits on a
-  service outside the runner only as a `try`, which warns alone. Caddy's certificate is the one
-  exception ([The DNS token of CI](#the-dns-token-of-ci)).
+- A case of a script is a `must` of [case-checks.sh](../case-checks.sh), and fails the job. A
+  case waits on a service outside the runner only as a `try`, which warns alone. Caddy's
+  certificate is the one exception ([The DNS token of CI](#the-dns-token-of-ci)).
 - Add a case to the script of its part, as a `must`. A part that adds a `try` lists it under
   [The try cases](#the-try-cases), with the service that it waits on.
 - No step of the job is a `try`, as its cases share the script's state.
@@ -100,9 +101,16 @@ An empty token fails the job at its first step.
 
 ### The fork cases
 
-[fork/checks.sh](../fork/checks.sh) runs the cases of the fork service, `NN-*.sh` beside it, in
-order, after the host's cases. Each takes the host as the one before left it, so the first that
-fails stops the rest. A new case takes the number after the case whose state it needs.
+`TestForks` of [e2e/host](../../e2e/host) runs the cases of the fork service, after the host's
+cases. The job builds its test binary as the runner's user, and
+[ci-services-checks.sh](../ci-services-checks.sh) runs it as root, with a timeout under the job's.
+
+- Each case takes the host as the one before left it, so a case that changes state stops the rest
+  where it fails. A probe that only reads fails its case, and the rest go on, unless it ran out of
+  its bound.
+- `ws-forks.service`'s journal of each failed case prints after the cases.
+- Add a case to `TestForks`'s list after the case whose state it needs, named by the number after
+  that case's.
 
 ### The registry cases
 
