@@ -27,6 +27,9 @@ func TestForks(t *testing.T) {
 		{"20-create", forkCreate},
 		{"30-exec", forkExec},
 		{"40-tables", forkTables},
+		{"50-mounts", forkMounts},
+		{"60-volume", forkVolume},
+		{"61-history", forkHistory},
 	} {
 		j.script(t, c.name, c.cases)
 	}
