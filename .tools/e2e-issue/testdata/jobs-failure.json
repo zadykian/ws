@@ -1,0 +1,8 @@
+{"jobs": [
+    {"name": "later", "conclusion": "skipped", "steps": []},
+    {"name": "install", "conclusion": "success", "steps": [{"name": "Cases", "conclusion": "success"}]},
+    {"name": "host", "conclusion": "failure", "steps": [
+        {"name": "Build ws", "conclusion": "success"}, {"name": "The cases", "conclusion": "failure"},
+        {"name": "The secrets key", "conclusion": "skipped"}]},
+    {"name": "client", "conclusion": "cancelled", "steps": [
+        {"name": "Set up", "conclusion": "cancelled"}, {"name": "Doctor", "conclusion": "cancelled"}]}]}

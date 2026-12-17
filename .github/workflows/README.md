@@ -9,7 +9,8 @@ CI tries ws as far as a runner can, in two workflows:
   tries `install.sh` and `ws update`. They run on no pull request, as `host` can take most of an
   hour.
 
-`e2e-issue.yml` opens an issue where `e2e.yml` ends red on `main`'s push or at night.
+`e2e-issue.yml` opens an issue where `e2e.yml` ends red on `main`'s push or at night, by
+[e2e-issue](../../.tools/e2e-issue/main.go).
 
 ## Use
 
