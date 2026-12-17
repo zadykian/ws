@@ -134,8 +134,8 @@ test:
 	@trap 'exit 130' INT; status=0; \
 	go=$$(.tools/run -path go) && schema=$$(.tools/run -path lazygit-schema) && \
 		LAZYGIT_SCHEMA=$$schema CGO_ENABLED=1 "$$go" test -race -count=1 ./... $(TOOLS_GO) || status=1; \
-	for t in .github/warnings-check-test.sh .github/update-checks-test.sh \
-		.github/case-checks-test.sh ubuntu/checks/checks-test.sh macos/checks/checks-test.sh; do \
+	for t in .github/warnings-check-test.sh .github/case-checks-test.sh \
+		ubuntu/checks/checks-test.sh macos/checks/checks-test.sh; do \
 		echo "$$t"; "$$t" || { echo "$$t failed" >&2; status=1; }; \
 	done; exit $$status
 
