@@ -85,6 +85,21 @@ func Cleanup(t testing.TB, bound time.Duration, f func(context.Context)) {
 	})
 }
 
+// Group prints text under its name, as the journal of a failed case, in Actions in a group of its
+// own. Groups do not nest, so it suits a top-level test's cleanup, where no case's group is open.
+func Group(name, text string) {
+	fmt.Print(group(actions(), name, text))
+}
+
+// group gives text under its name, in a group where folds is set.
+func group(folds bool, name, text string) string {
+	text = strings.TrimRight(text, "\n")
+	if folds {
+		return "::group::" + name + "\n" + text + "\n::endgroup::\n"
+	}
+	return name + ":\n" + text + "\n"
+}
+
 // grouped runs f as the subtest name. In Actions, a case of a top-level test prints in a group of
 // its name. Groups do not nest, so a scripted case's cases print in its group.
 func grouped(t *testing.T, name string, f func(t *testing.T)) bool {
