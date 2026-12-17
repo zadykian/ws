@@ -150,8 +150,9 @@ and a later run must call no sudo.
 
 ## The install job
 
-`install` runs `install.sh` and `ws update` against stubs of releases on loopback, and writes the
-installer's answers and checks them against cloud-init's schema
+`install` runs the Go tests of [e2e/install](../../e2e/install), built once as the runner's user.
+They run `install.sh` and `ws update` against stubs of releases on loopback, and check the
+installer's answers, which a step program writes, against cloud-init's schema
 ([The install job](release.md#the-install-job)). `client` runs `install.sh` on macOS with the
 tree's build ([16-install.sh](../client/16-install.sh)).
 

@@ -172,4 +172,5 @@ jobs:
         run: |
           go=$(sh .tools/run -path go)
           "$go" run ./e2e/install/answers "$RUNNER_TEMP/answers"
-          .github/autoinstall-checks.sh "$RUNNER_TEMP/answers"
+          "$RUNNER_TEMP/e2e-install" -e2e -test.v -test.run '^TestAnswers$' -test.timeout 2m \
+              -answers "$RUNNER_TEMP/answers"
