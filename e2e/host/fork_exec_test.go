@@ -52,6 +52,7 @@ func forkExec(t *testing.T) {
 	e2e.Check(t, "a ProxyCommand's nc reaches the fork's sshd", func(ctx context.Context) error {
 		return banner(ctx, name)
 	})
+	forkSSH(t, name)
 	rows, err := forks(ctx)
 	halt(t, err)
 	e2e.Must(t, "fork --rm runs true", booting(inMain("/usr/local/bin/fork", "--rm", "--", "true")...))

@@ -66,6 +66,7 @@ func containersOTLP(t *testing.T) {
 			return probe.OTLPHTTPShut(ctx, alpine, bridge)
 		})
 	})
+	collectorSocket(t)
 }
 
 // journalKept checks that journald forwards nothing to rsyslog, and drops the collector's lines with

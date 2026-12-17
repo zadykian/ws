@@ -142,8 +142,7 @@ func guestsLack(name string) func(context.Context) error {
 	}
 }
 
-// sameWS is a case that holds where the fork holds the host's ws, by their SHA-256. forks-life.sh
-// runs the same probe on a real host, by ws-sha.sh.
+// sameWS is a case that holds where the fork holds the host's ws, by their SHA-256.
 func sameWS(fork string) func(context.Context) error {
 	return func(ctx context.Context) error {
 		host, err := text(ctx, "sha256sum", ws)

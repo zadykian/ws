@@ -21,9 +21,8 @@ const check19Forks = "s/WS_FORKS: {running: 4, total: 16, depth: 2,/WS_FORKS: {r
 // bounds matches the line of reload that gives the service's bounds.
 var bounds = regexp.MustCompile(`holds running ([0-9]+), total ([0-9]+), depth ([0-9]+)`)
 
-// manyForks holds check 19 of the real machine's forks, which ubuntu/checks/forks.sh ran. main makes
-// as many forks at once as WS_FORKS lets run, each with a container up, and the caps refuse the
-// next. A create at the total removes the oldest clean fork, and a fork below depth is refused.
+// manyForks holds check 19 of the real machine's forks. main makes as many forks at once as
+// WS_FORKS lets run, each with a container up, and the caps refuse the next. A create at the total removes the oldest clean fork, and a fork below depth is refused.
 func manyForks(t *testing.T) {
 	trialValues(t, check19Forks)
 	e2e.Cleanup(t, 2*(boot+5*time.Minute), func(ctx context.Context) { sweep(ctx, "ws-check-19-") })

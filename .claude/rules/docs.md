@@ -17,8 +17,6 @@ What each kind of page holds. Its sections follow the outline of the `writing` s
   what a run replaces, or what a dry run cannot show.
 - A package's page says what the package is for, and how a person or a role uses it.
 - A runbook holds a side's later tasks by hand, and a role's page gives their reasons.
-- A `checks/` page lists the trials that only a real machine settles, with their scripts beside
-  it.
 - CI's page is `.github/workflows/README.md`, never `.github/README.md`, which GitHub would show
   in place of the root's.
 - `GLOSSARY.md` names the terms of Ubuntu's side and of the Mac's: what the code and the docs

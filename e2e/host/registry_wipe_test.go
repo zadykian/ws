@@ -21,8 +21,8 @@ const (
 	bigDockerfile = "FROM docker.io/library/busybox:latest\nRUN dd if=/dev/urandom of=/big bs=1M count=2304\n"
 )
 
-// wipeUnderBuild holds check 25 of the real machine's forks.md: a wipe of the build cache under a
-// build leaves the next build whole. The cache takes 2 GiB, as the page has a person set. A build
+// wipeUnderBuild holds check 25 of the real machine's forks: a wipe of the build cache under a
+// build leaves the next build whole. The cache takes 2 GiB. A build
 // over it pushes its cache, the wipe runs as the push passes the mark, and the next build passes.
 func wipeUnderBuild(t *testing.T) {
 	saved := t.TempDir() + "/values.yml"

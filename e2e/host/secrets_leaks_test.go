@@ -26,6 +26,7 @@ func (w *secretsWork) leaks(t *testing.T) {
 	// main holds no value in a file changed since start, a process's environment or command line,
 	// or its journal. TestScan's mark shows that each reader sees one.
 	e2e.Check(t, "main holds no value in its files, its processes or its journal", w.mainScan)
+	e2e.Check(t, "15 the guest review holds no value that the host sealed", w.reviewScan)
 	e2e.Check(t, "main's config holds no value", func(ctx context.Context) error {
 		r := e2e.Run(ctx, "incus", "config", "show", "main", "--expanded")
 		if err := secretsHidden(r); err != nil {

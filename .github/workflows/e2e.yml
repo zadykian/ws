@@ -28,8 +28,8 @@ jobs:
   # (README.md#the-dns-token-of-ci).
   host:
     runs-on: ubuntu-26.04
-    # An hour, and 33 minutes for the real machine's checks that run among the cases.
-    timeout-minutes: 93
+    # An hour, and 52 minutes for the real machine's checks that run in the job.
+    timeout-minutes: 112
     environment: dns
     permissions:
       contents: read
@@ -92,14 +92,15 @@ jobs:
           sudo systemctl list-units --state=failed --no-legend --plain
           sudo systemctl reset-failed
       # GITHUB_ACTIONS passes sudo, so that each test binary prints its groups, annotations and
-      # masks. A green run takes 63 minutes for the cases, 33 of them the real machine's checks, 7
-      # for the secrets key, and 4 for the rest. Each step's -test.timeout, past the steps before
-      # it at those times, ends within 88 of the job's 93 minutes, so a failure's steps still print.
+      # masks. A green run takes 76 minutes for the cases, 46 of them the real machine's checks,
+      # 10 for the secrets key, and 7 for the rest. Each step's -test.timeout, past the steps
+      # before it at those times, ends within 107 of the job's 112 minutes, so a failure's steps
+      # still print.
       - name: The cases
         id: cases
         run: |
           sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
-              -test.run '^TestCases$' -test.timeout 78m -sealed "$RUNNER_TEMP/ws-dns-token" \
+              -test.run '^TestCases$' -test.timeout 91m -sealed "$RUNNER_TEMP/ws-dns-token" \
               -next-ws "$RUNNER_TEMP/ws-next"
       # A push to main and a night save the packages. A run by hand only reads them, as does a
       # release's call, whose event is the tag's push. The save runs where the cases failed, as a
@@ -120,25 +121,25 @@ jobs:
           key: ${{ steps.kept.outputs.key }}
       # e2e/guest's test runs in main as root, so its probes read main's files and units directly.
       # Its cases took a minute in the shell. Its timeout covers their bounds, and ends past the
-      # host's cases, about 66 minutes in, within the job's 93.
+      # host's cases, about 79 minutes in, within the job's 112.
       - name: The guest's cases
         run: |
           sudo incus file push --mode 0700 "$RUNNER_TEMP/e2e-guest" main/root/e2e-guest
           sudo incus exec main --env "GITHUB_ACTIONS=$GITHUB_ACTIONS" -- \
               /root/e2e-guest -e2e -test.v -test.run '^TestCases$' -test.timeout 20m
       # age-keygen from go.sum's module makes the fleet key. The test pushes e2e/guest's binary into
-      # main, which seeks the made-up values there.
+      # main and review, where its TestScan seeks the made-up values.
       - name: The secrets key
         run: |
           .tools/build linux amd64 "$RUNNER_TEMP/age-keygen" filippo.io/age/cmd/age-keygen
           sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
-              -test.run '^TestSecretsKey$' -test.timeout 20m \
+              -test.run '^TestSecretsKey$' -test.timeout 23m \
               -age-keygen "$RUNNER_TEMP/age-keygen" -guest "$RUNNER_TEMP/e2e-guest"
       # Last, as the cases above count on a guest main that never restarted.
       - name: Rex across main's restart
         run: |
           sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
-              -test.run '^TestRexRestart$' -test.timeout 10m
+              -test.run '^TestRexRestart$' -test.timeout 13m
       # A failed start of Docker points only to its log, on the host and in main.
       - name: The daemon's log
         if: failure()

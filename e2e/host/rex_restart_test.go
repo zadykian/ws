@@ -51,6 +51,7 @@ func TestRexRestart(t *testing.T) {
 		}
 		return nil
 	})
+	restore(t)
 }
 
 // rexListed holds where rex ls in main lists the session.

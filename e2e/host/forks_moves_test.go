@@ -10,7 +10,7 @@ import (
 	"github.com/zadykian/ws/internal/e2e"
 )
 
-// The calls that the real machine's checks of forks share, which ubuntu/checks/forks-lib.sh held.
+// The calls that the real machine's checks of forks share.
 // They read the host's list of forks and act on main's forks, as a person on the host would.
 
 // checkStep is how often a poll of those checks runs its probe, as their waits did.

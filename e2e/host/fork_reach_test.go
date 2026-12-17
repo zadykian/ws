@@ -1,0 +1,49 @@
+package host
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/zadykian/ws/internal/e2e"
+)
+
+// The real machine's check 20 on review: the fork cases fork main alone, and a fork of the second
+// guest must hold the same ACLs.
+
+// reviewLabel is the label of review's fork.
+const reviewLabel = "ws-check-20-second"
+
+// reviewFork makes a fork of review, reads its NIC's ACLs, and removes it with its subtree.
+func reviewFork(t *testing.T) {
+	t.Helper()
+	ctx := t.Context()
+	e2e.Must(t, "20 a fork of review is made",
+		booting(inAt("review", "/usr/local/bin/fork", "--label", reviewLabel, "--", "true")...))
+	name, err := hostFork(ctx, "review", reviewLabel)
+	halt(t, err)
+	e2e.Check(t, "20 the NIC of "+name+" holds ws-egress", egressACL(name))
+	halt(t, e2e.Cmd{Args: []string{"incus", "exec", "review", "--", ws, "ubuntu", "guest", "fork", "remove", "--force",
+		"--tree", reviewLabel}, Bound: boot}.Run(ctx).Exits(0))
+}
+
+// egressACL is a case whose fork's NIC holds the guests' ACLs, as its parent's does.
+func egressACL(name string) func(context.Context) error {
+	return devices(name, "eth0", "security.acls", "ws-egress,ws-ingress")
+}
+
+// hostFork gives the name of the guest's fork of the label, from the host's list: name, parent,
+// label, state and directory a line.
+func hostFork(ctx context.Context, guest, label string) (string, error) {
+	listed, err := text(ctx, ws, "ubuntu", "host", "forks", "list")
+	if err != nil {
+		return "", err
+	}
+	for line := range strings.Lines(listed) {
+		if fields := strings.Fields(line); len(fields) > 2 && fields[1] == guest && fields[2] == label {
+			return fields[0], nil
+		}
+	}
+	return "", fmt.Errorf("the host lists no fork of %s labelled %s", guest, label)
+}

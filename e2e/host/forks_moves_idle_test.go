@@ -24,7 +24,7 @@ const (
 // inIdleRepo matches the process of a pane whose shell runs in idleRepo.
 var inIdleRepo = regexp.MustCompile(`"cwd": ?"` + idleRepo + `"`)
 
-// idleSession holds check 27 of the real machine's forks, which ubuntu/checks/forks-life.sh ran.
+// idleSession holds check 27 of the real machine's forks.
 // A forked session's claude ends, and the guard keeps its fork, which holds a commit. The idle
 // sweep stops the fork, and main's Rex enters the pane again: the fork runs a claude that resumes
 // its record. A stand-in claude, a commit and WS_FORKS idle at a minute make the state that a

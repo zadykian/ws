@@ -66,14 +66,18 @@ stops a release.
   `reboot` by a mise file of its own ([doctor](../../ubuntu/roles/doctor/README.md#limits)). The
   timer's service must run it and pass there too, as the verdict's line in that run's journal says
   ([The timer](../../ubuntu/roles/doctor/README.md#the-timer)).
+- The last of `TestCases` load `review`, which holds the runner's cores and RAM, on each CPU, then
+  fill its RAM till the kernel's OOM killer ends the filler. The host's services must keep up
+  and live on ([pressure_load_test.go](../../e2e/host/pressure_load_test.go)). `TestRexRestart`
+  wrecks `review` and restores it from an older snapshot.
 - The disks' cases expect smartd's unit to skip itself, as the runner is a virtual machine. Each
   read of `ws ubuntu host disks` must pass, as the guests are new and the pool is healthy. The
   runner's root holds its image's tools, so its floor is 5%
   ([disks_test.go](../../e2e/host/disks_test.go), [disks](../../ubuntu/roles/disks/README.md)).
 - The secrets' step builds `age-keygen` from go.sum's module, which makes the fleet key of its
   stand-in repository ([secrets_key_test.go](../../e2e/host/secrets_key_test.go)). Its test pushes
-  [e2e/guest](../../e2e/guest)'s binary into `main`, whose `TestScan` seeks the made-up values
-  there.
+  [e2e/guest](../../e2e/guest)'s binary into `main` and `review`, where its `TestScan` seeks the
+  made-up values.
 - The bot's cases stand a fake of Telegram's Bot API on the runner's loopback, which
   `WS_NOTIFY_API` names, and seed a made-up token and chat. A unit that fails, and a change of the
   doctor's verdict, must reach it, with no token in the journal

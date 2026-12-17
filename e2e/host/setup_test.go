@@ -168,6 +168,7 @@ func namesAlone(ctx context.Context) error {
 func priorities(t *testing.T) {
 	t.Helper()
 	e2e.Check(t, "system.slice weighs 1000", fileIs("/sys/fs/cgroup/system.slice/cpu.weight", "1000"))
+	weights(t)
 	e2e.Check(t, "tailscaled runs at -500", func(ctx context.Context) error {
 		pid, err := text(ctx, "systemctl", "show", "-p", "MainPID", "--value", "tailscaled.service")
 		if err != nil {
@@ -175,4 +176,5 @@ func priorities(t *testing.T) {
 		}
 		return fileIs("/proc/"+pid+"/oom_score_adj", "-500")(ctx)
 	})
+	e2e.Check(t, "35 each daemon of the host's holds -500", scored)
 }
