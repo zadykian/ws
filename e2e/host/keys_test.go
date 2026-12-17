@@ -104,4 +104,5 @@ func keys(t *testing.T) {
 	e2e.Check(t, "the image made the guest's directory of handles", ran(inMain("test", "-d", "/var/lib/ws/handles")...))
 	e2e.Check(t, "ws lists main at .10 and review at .11, both running", matches(2, guestsList,
 		ws, "ubuntu", "host", "guests", "list"))
+	guestNames(t)
 }
