@@ -101,6 +101,7 @@ func reaches(t *testing.T) {
 	e2e.Check(t, "a metric of main's reaches SigNoz under main's name", func(ctx context.Context) error {
 		return e2e.Poll(ctx, metricBound, metricStep, mainMetric)
 	})
+	containerLog(t)
 }
 
 // mainMetric holds where SigNoz holds a metric under main's name.
