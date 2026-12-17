@@ -35,4 +35,6 @@ func TestCases(t *testing.T) {
 	launched(t)
 	reaches(t)
 	values(t)
+	sockets(t)
+	keys(t)
 }
