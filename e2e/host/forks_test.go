@@ -30,6 +30,9 @@ func TestForks(t *testing.T) {
 		{"50-mounts", forkMounts},
 		{"60-volume", forkVolume},
 		{"61-history", forkHistory},
+		{"70-remove", forkRemove},
+		{"80-idle", forkIdle},
+		{"90-sem", forkSem},
 	} {
 		j.script(t, c.name, c.cases)
 	}
