@@ -143,19 +143,23 @@ fails the first setup. A push to `main` and a night save them. A release's call 
 
 `client` sets up a Mac on GitHub's macOS runner by `ws macos setup --in-place`, as the
 [runbook](../../macos/runbook.md) runs it, on the tree in `/opt/ws` with ws's build. Its cases are
-`.github/client/NN-*.sh`, in order. Setup's plan must exit 2 before the first run and 0 after it,
-and a later run must call no sudo.
+`TestCases` of [e2e/client](../../e2e/client), in order. The job builds the test binary and runs
+it as the runner's user, from the checkout's root, with a timeout under the job's. Setup's plan
+must exit 2 before the first run and 0 after it, and a later run must call no sudo.
 
-- Add a case as `.github/client/NN-NAME.sh`, numbered after the case whose state it needs, and
-  nothing in `e2e.yml`. A case that works on a second server sets `conf_server` of
-  [client-conf.sh](../client-conf.sh), and sets it back to `ws`.
+- Each case takes the runner as the one before left it, so a case that changes state stops the
+  rest where it fails. A probe that only reads fails its case, and the rest go on, unless it ran
+  out of its bound.
+- Add a case to `TestCases`'s list, numbered after the case whose state it needs, and nothing in
+  `e2e.yml`. A case that works on a second server passes its name to `confWrite` of
+  [conf_test.go](../../e2e/client/conf_test.go).
 - A case that compares a server's file with the lines it wrote lists no `WS_SLOT`, as
-  `conf_write` adds `WS_SLOT: 0` where the lines hold none.
-- The cases of a second server run before the last bootstrap's case, as the job stops at the first
-  case that fails.
+  `confWrite` adds `WS_SLOT: 0` where the lines hold none.
+- The cases of a second server run before the last bootstrap's case, as a failed setup stops the
+  cases after it.
 - `ws macos doctor` must pass after setup, its checks `values` and `agent` included. The runner has
-  no tailnet login and no server, so [60-doctor.sh](../client/60-doctor.sh) skips `tailnet` and
-  `servers` by a `mise.local.toml` of its own, which its trap removes.
+  no tailnet login and no server, so `60-doctor` ([tools_test.go](../../e2e/client/tools_test.go))
+  skips `tailnet` and `servers` by a `mise.local.toml` of its own, which its cleanup removes.
 
 ## The install job
 
@@ -163,7 +167,7 @@ and a later run must call no sudo.
 They run `install.sh` and `ws update` against stubs of releases on loopback, and check the
 installer's answers, which a step program writes, against cloud-init's schema
 ([The install job](release.md#the-install-job)). `client` runs `install.sh` on macOS with the
-tree's build ([16-install.sh](../client/16-install.sh)).
+tree's build (`16-install` in [runner_test.go](../../e2e/client/runner_test.go)).
 
 ## The release
 

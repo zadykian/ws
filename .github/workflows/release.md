@@ -59,7 +59,8 @@ user with sudo on GitHub's `ubuntu-26.04` runner, against stubs of ws that
 [serve-releases](../../.tools/serve-releases/main.go) serves on loopback. A step writes the answers
 by the step program [answers](../../e2e/install/answers/main.go), and `TestAnswers` checks them
 with the runner's cloud-init, which is the installer's. `client`'s
-[16-install.sh](../client/16-install.sh) runs `install.sh` on macOS with the tree's build.
+`16-install` ([runner_test.go](../../e2e/client/runner_test.go)) runs `install.sh` on macOS with
+the tree's build.
 
 `TestUpdate` deletes `/usr/local/bin/ws` as it ends. `TestARefusedUpdateDeletesNothing`, which
 `make test` runs, checks that a run its guard refuses deletes nothing.
