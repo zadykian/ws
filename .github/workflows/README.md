@@ -218,7 +218,8 @@ the check does not build. A pass there would leave a word in a pushed commit by 
 
 `words.yml` checks a pull request's commits, branch's name, title and body for the list's words,
 from the secret `FORBIDDEN_WORDS`, and an issue's title and body. It fails on an empty secret, and
-`main` requires it.
+`main` requires it. It builds `.tools/words` from the head's tree, as the hooks run it, and takes
+its files by `git archive`, with no checkout.
 
 - It skips a pull request from a fork, and an issue that neither the owner nor `ws-author[bot]`
   opened. A skipped job passes the required check.

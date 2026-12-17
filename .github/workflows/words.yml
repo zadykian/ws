@@ -47,10 +47,18 @@ jobs:
               fetch "+$(jq -r .pull_request.head.sha "$GITHUB_EVENT_PATH"):refs/c/head" \
                   "+$(jq -r .pull_request.base.sha "$GITHUB_EVENT_PATH"):refs/c/base"
           else
-              # An issue's run has the default branch, which holds the script.
+              # An issue's run has the default branch, which holds the check.
               fetch --depth=1 "+$GITHUB_SHA:refs/c/head"
           fi
-          git show refs/c/head:.github/words-check.sh >"$RUNNER_TEMP/words-check.sh"
+          # The check's files alone, from the head's tree, with what .tools/run reads for Go's pin.
+          # Its build needs no module, so no go.sum.
+          mkdir "$RUNNER_TEMP/src"
+          git archive refs/c/head go.mod .tools/run .tools/words internal/devtools/tools.toml \
+              ubuntu/guest/mise/mise.lock | tar -x -C "$RUNNER_TEMP/src"
+          cd "$RUNNER_TEMP/src"
+          go=$(.tools/run -path go)
+          GOTOOLCHAIN=local GOWORK=off CGO_ENABLED=0 \
+              "$go" build -o "$RUNNER_TEMP/words" ./.tools/words
       - name: The list
         env:
           FORBIDDEN_WORDS: ${{ secrets.FORBIDDEN_WORDS }}
@@ -61,16 +69,13 @@ jobs:
           }
           (
               umask 077
-              printf '%s\n' "$FORBIDDEN_WORDS" | sed -e 'y/_/ /' -e 's/^[[:space:]]*//' \
-                  -e 's/[[:space:]]*$//' -e '/^$/d' -e '/^#/d' >"$RUNNER_TEMP/words"
+              printf '%s\n' "$FORBIDDEN_WORDS" >"$RUNNER_TEMP/list"
           )
-          [ -s "$RUNNER_TEMP/words" ] || {
-              echo "the secret FORBIDDEN_WORDS holds no word" >&2
-              exit 1
-          }
       - name: The pull request
         if: github.event_name == 'pull_request'
-        run: sh "$RUNNER_TEMP/words-check.sh" "$RUNNER_TEMP/words" pr "$GITHUB_EVENT_PATH"
+        run: |
+          "$RUNNER_TEMP/words" -list "$RUNNER_TEMP/list" pr "$GITHUB_EVENT_PATH"
       - name: The issue
         if: github.event_name == 'issues'
-        run: sh "$RUNNER_TEMP/words-check.sh" "$RUNNER_TEMP/words" issue "$GITHUB_EVENT_PATH"
+        run: |
+          "$RUNNER_TEMP/words" -list "$RUNNER_TEMP/list" issue "$GITHUB_EVENT_PATH"
