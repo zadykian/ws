@@ -76,9 +76,13 @@ and the scripts that each sources. A failed case turns `main`'s run red, and sto
 
 Caddy gets its certificate from Let's Encrypt's staging for real, so `host` needs the secret
 `WS_CI_DNS_TOKEN`. This Cloudflare token is CI's own, with Zone.DNS:Edit and Zone.Zone:Read on the
-zone of `WS_DOMAIN`'s default. `e2e.yml` reads it, and a release's call passes it by name. An
-empty one fails the job at its first step.
+zone of `WS_DOMAIN`'s default. Whoever reads it can edit every record of the domain. So the
+environment `dns` holds it, which `host` names, and which `main` and the tags `v*` alone may take.
+No pull request reads it, and a run by hand on another branch fails `host` before its first step.
+An empty token fails the job at its first step.
 
+- The environment and its two rules stand in the repository's settings, by hand. Each run of
+  `host` shows in the repository's deployments of `dns`.
 - [dns-token.sh](../dns-token.sh) seals it by the runner's key, and no later step reads the secret.
 - The first setup runs with no token and must leave Caddy off
   ([caddy-off-checks.sh](../caddy-off-checks.sh)). The second must start it.

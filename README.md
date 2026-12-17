@@ -152,7 +152,8 @@ Secrets are never in this repository. Beside the steps above, these stay by hand
   ([The push check](ubuntu/roles/git/README.md#the-push-check));
 - the GitHub App `ws-upkeep`, which opens the weekly pull request of the stale pins, and its key
   ([The pins](.github/workflows/README.md#the-pins));
-- CI's own DNS token, the secret `WS_CI_DNS_TOKEN` on GitHub
+- CI's own DNS token, the secret `WS_CI_DNS_TOKEN` of the environment `dns` on GitHub, which
+  `main` and the tags `v*` alone may take
   ([The DNS token of CI](.github/workflows/README.md#the-dns-token-of-ci));
 - the local list of words: the secret `FORBIDDEN_WORDS` on GitHub, and
   `~/.config/ws/forbidden-words`, mode 600, on each machine that commits
