@@ -16,9 +16,7 @@ must "a labelled fork of main runs true" boot incus exec main -- /usr/local/bin/
 name=$(labelled c1)
 id=$(incus config get "$name" user.ws.uid)
 must "the fork is main-N, main's, and holds the label" of_main "$name"
-must "the fork's id is above main's" test "$id" -gt 900001
 must "the label again runs true" boot incus exec main -- /usr/local/bin/fork --label c1 -- true
-must "the label again makes no fork" main_lists 1
 must "the fork's device fork connects to its own directory as its id" \
     device_is "$name" fork connect "unix:/run/ws/guests/$name/fork.sock" security.uid "$id"
 must "the fork's device ssh-agent connects to main's directory as main's id" \

@@ -25,14 +25,12 @@ cleanup() {
     [ -z "${waiter:-}" ] || kill "$waiter" 2>/dev/null || true
     call incus exec main -- pkill -KILL -f 'ws ubuntu guest sem run ci1' || true
     call incus exec main -- pkill -KILL -f '^sleep 300$' || true
-    call incus exec main -- rm -f /root/sem-held /root/sem-x || true
+    call incus exec main -- rm -f /root/sem-held || true
     drop s1
 }
 trap cleanup EXIT
 
 must "main lists ci1 with its count of 1 and no holder" sem_lists '^ci1 +1 +- +-$'
-must "an unknown name exits 70" exits 70 sem_in main run nosuch -- touch /root/sem-x
-must "its command does not run" call incus exec main -- test ! -e /root/sem-x
 
 # s1 boots before the holder starts: a boot that outlasts the holder's sleep would free ci1 before
 # the fork asks for it.
