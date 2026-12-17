@@ -14,7 +14,7 @@ import (
 )
 
 // The cases' tests run a script of cases in a child of this test binary, as TestScript. They
-// compare what it prints and how it exits, as case-checks-test.sh did with a script in a shell.
+// compare what it prints and how it exits.
 
 var script = flag.String("script", "", "the script that TestScript runs, in the child of a case's test")
 

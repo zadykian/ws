@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	// doctorLocal is the host tree's mise file of the job's own, which notify-checks.sh writes too.
+	// doctorLocal is the host tree's mise file of the job's own, which the notifier's cases write too.
 	doctorLocal = "/opt/ws/ubuntu/host/mise.local.toml"
 	// doctorBound bounds a run of the doctor, which runs each check of the host's.
 	doctorBound = 5 * time.Minute
@@ -44,7 +44,8 @@ var doctorChecks = []string{"services", "units", "failed", "reboot", "tailnet", 
 
 // doctor checks ws ubuntu host doctor after the guests' cases (ubuntu/roles/doctor/README.md). The
 // runner's image may ask for a reboot that no job takes, so a mise file of the job's skips the check
-// reboot there. It goes as the cases end, as notify-checks.sh writes its own and fails on this one.
+// reboot there. It goes as the cases end, as the notifier's cases write their own and fail on this
+// one.
 func doctor(t *testing.T) {
 	t.Helper()
 	if _, err := os.Stat(doctorLocal); err == nil {

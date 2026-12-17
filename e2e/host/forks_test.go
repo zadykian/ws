@@ -11,41 +11,41 @@ import (
 	"github.com/zadykian/ws/internal/e2e"
 )
 
-// TestForks runs the cases of the fork service, a scripted case a file of the shell's, in order.
-// Each takes the host as the one before left it.
-//
-//nolint:paralleltest // the cases share one machine
-func TestForks(t *testing.T) {
-	e2e.Gate(t)
+// forkService runs the cases of the fork service as the case "the fork service serves main", a scripted
+// case a file of the shell's, in order. Each takes the host as the one before left it.
+func forkService(t *testing.T) {
+	t.Helper()
 	var j journal
 	e2e.Cleanup(t, e2e.Bound, j.print)
-	for _, c := range []struct {
-		name  string
-		cases func(t *testing.T)
-	}{
-		{"10-list", forkList},
-		{"20-create", forkCreate},
-		{"30-exec", forkExec},
-		{"40-tables", forkTables},
-		{"50-mounts", forkMounts},
-		{"60-volume", forkVolume},
-		{"61-history", forkHistory},
-		{"70-remove", forkRemove},
-		{"80-idle", forkIdle},
-		{"90-sem", forkSem},
-		{"91-mark", forkMark},
-		{"92-claude-session", forkClaude},
-		{"93-rex-session", forkRexSession},
-		{"94-rex-reenter", forkReenter},
-		{"95-review", forkReview},
-	} {
-		j.script(t, c.name, c.cases)
-	}
+	e2e.Script(t, "the fork service serves main", func(t *testing.T) {
+		for _, c := range []struct {
+			name  string
+			cases func(t *testing.T)
+		}{
+			{"10-list", forkList},
+			{"20-create", forkCreate},
+			{"30-exec", forkExec},
+			{"40-tables", forkTables},
+			{"50-mounts", forkMounts},
+			{"60-volume", forkVolume},
+			{"61-history", forkHistory},
+			{"70-remove", forkRemove},
+			{"80-idle", forkIdle},
+			{"90-sem", forkSem},
+			{"91-mark", forkMark},
+			{"92-claude-session", forkClaude},
+			{"93-rex-session", forkRexSession},
+			{"94-rex-reenter", forkReenter},
+			{"95-review", forkReview},
+		} {
+			j.script(t, c.name, c.cases)
+		}
+	})
 }
 
 // journal keeps the fork cases that failed, each with its start and its end. The service names a
-// failure of its own in its journal alone, so TestForks's cleanup prints each case's window of it,
-// past the groups of the cases.
+// failure of its own in its journal alone, so a cleanup of TestCases prints each case's window of
+// it, past the groups of the cases.
 type journal struct {
 	failed []failure
 }

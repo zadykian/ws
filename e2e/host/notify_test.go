@@ -134,8 +134,8 @@ func (w *secretsWork) failures(t *testing.T, b *notifyBot) {
 }
 
 // verdicts holds the cases of the doctor's verdict, by a check of the cases' own that fails while
-// notifyDown stands. The runner's reboot check skips, as in doctor-checks.sh, and so does units, as
-// the timer stands stopped. The units that the cases failed are reset first.
+// notifyDown stands. The runner's reboot check skips, as in the doctor's cases, and so does units,
+// as the timer stands stopped. The units that the cases failed are reset first.
 func (w *secretsWork) verdicts(t *testing.T, b *notifyBot) {
 	t.Helper()
 	ctx := t.Context()

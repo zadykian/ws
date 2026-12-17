@@ -13,7 +13,7 @@ import (
 )
 
 // alpine is the image of the containers that the cases run, by its tag and digest, as
-// .github/alpine.sh pins it for the shell's cases.
+// .github/alpine.sh pins it for the real machine's checks.
 const alpine = "alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a"
 
 // web is a container's web server on its port 80, by netcat.

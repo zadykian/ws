@@ -67,8 +67,8 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
 - `mise bootstrap`, each `setup` and `install.sh` set up the machine that runs them. CI runs them
   on its runners ([The host job](../.github/workflows/README.md#the-host-job)).
 - A second run changes nothing. After the merge, CI's `host` job fails where
-  `ws ubuntu host setup --plan` does not exit 0 after a run
-  ([host-checks.sh](../.github/host-checks.sh)). `client` fails on the same of
+  `ws ubuntu host setup --plan` does not exit 0 after a run, by `TestCases`'s cases "... leaves
+  nothing to do" ([setup_test.go](../e2e/host/setup_test.go)). `client` fails on the same of
   `ws macos setup --plan`, and on a sudo in its second run (`28-bootstrap` in
   [setup_test.go](../e2e/client/setup_test.go)).
 - A download is checked before use against what ws pins. That is its SHA-256, or else a key's

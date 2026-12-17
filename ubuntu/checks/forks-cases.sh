@@ -1,6 +1,6 @@
 # shellcheck shell=bash disable=SC2154 # checks-test.sh sets tmp and dir.
-# The cases of forks.sh, reach.sh's check 20 and registry-probes.sh. checks-test.sh sources the
-# file, with expect, the stand-ins and the wrappers.
+# The cases of forks.sh and reach.sh's check 20. checks-test.sh sources the file, with expect, the
+# stand-ins and the wrappers.
 
 bounds_is() { [ "$(bounds_of "$1")" = "$2" ]; }
 expect "the bounds of the service's line" ok forks bounds_is \
@@ -119,9 +119,3 @@ WS_OUT=$(printf '%s\t%s\t%s\trunning\t/root\n' lab-1 lab ws-check-20-first build
     lab-2 lab ws-check-24-run) reach fork20 swept20 >/dev/null 2>&1
 expect "check 20 removes its two forks as it exits, and no other check's" ok \
     test "$(cat "$tmp/removed" 2>/dev/null)" = "$(printf 'lab ws-check-20-first\nbuild ws-check-20-second')"
-
-# A mirror's counters hold the hits of the manifests and of the blobs.
-hits_are() { [ "$(hits_in "$1")" = "$2" ]; }
-expect "the hits of a mirror's counters" ok probes hits_are '{"proxy":{"blobs":{"Requests":9,"Hits":3},"manifests":{"hits": 4}}}' 7
-expect "counters of no hit" ok probes hits_are '{"proxy":{"blobs":{"Requests":9,"Hits":0}}}' 0
-expect "no counters" ok probes hits_are '' 0

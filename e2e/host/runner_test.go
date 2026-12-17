@@ -125,7 +125,7 @@ var hostValues = []string{
 	"WS_SIGNOZ_STORAGE_CAP_GIB: 2",
 	"WS_FORKS: {running: 4, total: 16, depth: 2, idle: 30m, keep: 1d}",
 	"WS_FORKS_SEMAPHORES: {ci1: 1}",
-	// notify-checks.sh's stand-in for Telegram's Bot API, on the runner's loopback.
+	// The notifier's cases' stand-in for Telegram's Bot API, on the runner's loopback.
 	"WS_NOTIFY_API: http://127.0.0.1:18080",
 	// The runner's root holds its image's tools beside the job's, so its floor of free space is 5%.
 	"WS_DISKS_ROOT_FREE_PERCENT: 5",

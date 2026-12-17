@@ -7,11 +7,11 @@ import (
 	"github.com/zadykian/ws/internal/e2e"
 )
 
-// sealed is the file of the DNS token that the step dns-token.sh sealed.
-var sealed = flag.String("sealed", "", "the file of the DNS token that dns-token.sh sealed, for TestCases")
+// sealed is the file of the DNS token that the step program e2e/host/dnstoken sealed.
+var sealed = flag.String("sealed", "", "the file of the DNS token that e2e/host/dnstoken sealed, for TestCases")
 
 // alpine is the image of the containers that the cases run, by its tag and digest, as
-// .github/alpine.sh pins it for the shell's cases.
+// .github/alpine.sh pins it for the real machine's checks.
 const alpine = "alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a"
 
 // TestCases sets the runner up as a host, as on a new machine, by ws's setup run twice, and checks
@@ -48,7 +48,7 @@ func TestCases(t *testing.T) {
 	values(t)
 	sockets(t)
 	keys(t)
-	ciServices(t)
 	disks(t)
 	doctor(t)
+	ciServices(t)
 }

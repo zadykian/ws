@@ -33,8 +33,8 @@ func collectorJournal(t *testing.T) {
 	journalKept(t, "the host's journal keeps the collector's tokens out", collectorUnit)
 }
 
-// journalKept runs journal-checks.sh's cases on unit under the must that named the script: journald
-// forwards nothing, and drops the unit's lines with a token's shape.
+// journalKept runs the journal's cases on unit under the Script name: journald forwards nothing, and
+// drops the unit's lines with a token's shape.
 func journalKept(t *testing.T, name, unit string) {
 	t.Helper()
 	e2e.Script(t, name, func(t *testing.T) {

@@ -30,33 +30,30 @@ CI tries ws as far as a runner can, in two workflows:
 
 ## The warnings check
 
-[warnings-check.sh](../warnings-check.sh) fails `host` where a bootstrap, a plan or the secrets
-task prints a warning, whatever its exit code. It allows no line: fix what the warning names. Its
-header lists the words that count. The e2e tests in Go check a run by the harness's
-`Result.Clean`, which counts the same words ([warnings.go](../../internal/e2e/warnings.go)).
+`host` fails where a bootstrap, a plan or the secrets task prints a warning, whatever its exit code.
+It allows no line: fix what the warning names. The e2e tests in Go check a run by the harness's
+`Result.Clean` ([warnings.go](../../internal/e2e/warnings.go)), on the host and in `main`.
 
 ## The host job
 
 `host` sets up GitHub's `ubuntu-26.04` runner, which boots, as a host from Ubuntu Server's image,
 with the default guests, `main` and `review`, at their default sizes on a pool of 96 GiB. It runs
 `ws ubuntu host setup` by the tree's build twice, and `main`'s setup again by force, and setup's
-`--plan` must exit 0 after each. Its cases then check both sides:
-[host-checks.sh](../host-checks.sh) and the scripts that it sources on the host,
-[the fork cases](#the-fork-cases) in Go, and `TestCases` of [e2e/guest](../../e2e/guest) in
-`main`. A failed case turns `main`'s run red, and stops a release.
+`--plan` must exit 0 after each. Its cases then check both sides. On the host, the tests of
+[e2e/host](../../e2e/host) run as root, a test a step: `TestCases` first, then `TestSecretsKey`
+and `TestRexRestart` after the guest's cases. The job builds `TestCases` of
+[e2e/guest](../../e2e/guest) for `linux/amd64`, pushes it into `main`, and runs it there as root,
+so its probes read `main`'s files and units directly. A failed case turns `main`'s run red, and
+stops a release.
 
-- A case of a script is a `must` of [case-checks.sh](../case-checks.sh), and fails the job. A
-  case waits on a service outside the runner only as a `try`, which warns alone. Caddy's
-  certificate is the one exception ([The DNS token of CI](#the-dns-token-of-ci)).
-- Add a case to the script of its part, as a `must`. A part that adds a `try` lists it under
-  [The try cases](#the-try-cases), with the service that it waits on.
-- No step of the job is a `try`, as its cases share the script's state.
-- The job builds e2e/guest's test binary for `linux/amd64`, pushes it into `main`, and runs it
-  there as root, so its probes read `main`'s files and units directly. Its cases are subtests, by
-  the harness [internal/e2e](../../internal/e2e): a `Must` changes state and stops the test where
-  it fails, and a `Check` only reads. Add a case to the file of its part, in the order of the
-  state it needs.
-- [caddy-checks.sh](../caddy-checks.sh) opens a page server of `main` and SigNoz's readyz
+- A case is a subtest of its step's test, by the harness [internal/e2e](../../internal/e2e). A
+  `Must` changes state, and stops the test where it fails. A `Check` only reads, and the test goes
+  on past it. A case waits on a service outside the runner only as a `Try`, which warns alone.
+  Caddy's certificate is the one exception ([The DNS token of CI](#the-dns-token-of-ci)).
+- Add a case to the file of its part, in the order of the state it needs. A part that adds a `Try`
+  lists it under [The try cases](#the-try-cases), with the service that it waits on.
+- No step of the job is a `Try`, as its cases share the machine's state.
+- [caddy_test.go](../../e2e/host/caddy_test.go) opens a page server of `main` and SigNoz's readyz
   through Caddy, by names of the host's zone, and `main` must reach neither. Caddy must refuse a
   request to SigNoz that another site's page sends. `/usr/bin/caddy` must hold the DNS modules,
   beside the package's own. CI joins no tailnet, so Caddy must find no address and write no public
@@ -65,20 +62,22 @@ with the default guests, `main` and `review`, at their default sizes on a pool o
   record, or the Mac's and the iPad's trust.
 - `ws ubuntu host doctor` must pass after the guests' cases. The job prints and resets the
   runner's failed units before ws's setup, so its check `failed` counts ws's alone. Where the
-  runner asks for a reboot, [doctor-checks.sh](../doctor-checks.sh) skips the check `reboot` by a
-  mise file of its own ([doctor](../../ubuntu/roles/doctor/README.md#limits)). The timer's service
-  must run it and pass there too, as the verdict's line in that run's journal says
+  runner asks for a reboot, [doctor_test.go](../../e2e/host/doctor_test.go) skips the check
+  `reboot` by a mise file of its own ([doctor](../../ubuntu/roles/doctor/README.md#limits)). The
+  timer's service must run it and pass there too, as the verdict's line in that run's journal says
   ([The timer](../../ubuntu/roles/doctor/README.md#the-timer)).
 - The disks' cases expect smartd's unit to skip itself, as the runner is a virtual machine. Each
   read of `ws ubuntu host disks` must pass, as the guests are new and the pool is healthy. The
   runner's root holds its image's tools, so its floor is 5%
-  ([disks-checks.sh](../disks-checks.sh), [disks](../../ubuntu/roles/disks/README.md)).
+  ([disks_test.go](../../e2e/host/disks_test.go), [disks](../../ubuntu/roles/disks/README.md)).
 - The secrets' step builds `age-keygen` from go.sum's module, which makes the fleet key of its
-  stand-in repository ([secrets-key-checks.sh](../secrets-key-checks.sh)).
+  stand-in repository ([secrets_key_test.go](../../e2e/host/secrets_key_test.go)). Its test pushes
+  [e2e/guest](../../e2e/guest)'s binary into `main`, whose `TestScan` seeks the made-up values
+  there.
 - The bot's cases stand a fake of Telegram's Bot API on the runner's loopback, which
   `WS_NOTIFY_API` names, and seed a made-up token and chat. A unit that fails, and a change of the
   doctor's verdict, must reach it, with no token in the journal
-  ([notify-checks.sh](../notify-checks.sh), [notify](../../ubuntu/roles/notify/README.md)).
+  ([notify_test.go](../../e2e/host/notify_test.go), [notify](../../ubuntu/roles/notify/README.md)).
 
 ### The DNS token of CI
 
@@ -91,10 +90,11 @@ An empty token fails the job at its first step.
 
 - The environment and its two rules stand in the repository's settings, by hand. Each run of
   `host` shows in the repository's deployments of `dns`.
-- [dns-token.sh](../dns-token.sh) seals it by the runner's key, and no later step reads the secret.
+- The step program [dnstoken](../../e2e/host/dnstoken/main.go) seals it by the runner's key, and
+  no later step reads the secret.
 - The first setup runs with no token and must leave Caddy off
-  ([caddy-off-checks.sh](../caddy-off-checks.sh)). The second must start it.
-- The certificate is a `must`, though it waits on two services outside the runner, for 5 minutes:
+  ([caddy_off_test.go](../../e2e/host/caddy_off_test.go)). The second must start it.
+- The certificate is a `Check`, though it waits on two services outside the runner, for 5 minutes:
   a warning would hide a host with no site.
 - The secrets' step first proves that an empty `WS_DNS_TOKEN` fails the run and changes nothing.
   It then sets a made-up one, so no case after it may ask for a certificate.
@@ -103,39 +103,40 @@ An empty token fails the job at its first step.
 
 - `main` must not open Azure's metadata service, `169.254.169.254:80`, or its platform address,
   `168.63.129.16:80`. Where the host cannot open one either, the probe proves nothing, and its case
-  warns ([egress-checks.sh](../egress-checks.sh)).
+  warns ([egress_test.go](../../e2e/host/egress_test.go)).
 
 ### The fork cases
 
-`TestForks` of [e2e/host](../../e2e/host) runs the cases of the fork service, after the host's
-cases. The job builds its test binary as the runner's user, and
-[ci-services-checks.sh](../ci-services-checks.sh) runs it as root, with a timeout under the job's.
+The case "the fork service serves main" of `TestCases` runs the cases of the fork service, after
+the host's apt cache ([forks_test.go](../../e2e/host/forks_test.go)). Each is a scripted case of its
+own, named by its number.
 
 - Each case takes the host as the one before left it, so a case that changes state stops the rest
   where it fails. A probe that only reads fails its case, and the rest go on, unless it ran out of
   its bound.
 - `ws-forks.service`'s journal of each failed case prints after the cases.
-- Add a case to `TestForks`'s list after the case whose state it needs, named by the number after
-  that case's.
+- Add a case to `forkService`'s list after the case whose state it needs, named by the number
+  after that case's.
 
 ### The registry cases
 
-[registry-checks.sh](../registry-checks.sh) and
-[registry-cache-checks.sh](../registry-cache-checks.sh) run after the fork cases, for the registry
-mirrors and the build cache's registry. The build cache's case empties the mirrors' mount last, as
-no later case reads them.
+[registry_test.go](../../e2e/host/registry_test.go) and
+[registry_cache_test.go](../../e2e/host/registry_cache_test.go) run after the fork cases, for the
+registry mirrors and the build cache's registry. The build cache's case empties the mirrors' mount
+last, as no later case reads them.
 
 ### The Docker volume case
 
-[docker-volume-checks.sh](../docker-volume-checks.sh) checks `main`'s Docker volume, once
-host-checks.sh finds `main` running. It proves two facts that no source settles: containerd's
+[docker_volume_test.go](../../e2e/host/docker_volume_test.go) checks `main`'s Docker volume, once
+`TestCases` finds `main` running. It proves two facts that no source settles: containerd's
 overlay on a ZFS volume in an unprivileged guest, and the volume's IDs with no `security.shifted`.
 
 ### The apt cache
 
 `host` takes apt's packages from GitHub's cache, the host's and `main`'s, as a source that is down
 fails the first setup. A push to `main` and a night save them. A release's call and a run by hand,
-`main`'s too, only read them.
+`main`'s too, only read them. The step program [apt](../../e2e/host/apt/main.go) hands them to apt
+and to the host's apt cache, and back for the save.
 
 - A run of the versions the cache holds downloads none, so it proves none of setup's downloads.
 - A cached package is trusted by its name and size alone. A damaged one fails `main`'s apt with a
