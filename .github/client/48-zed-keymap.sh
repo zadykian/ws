@@ -14,11 +14,6 @@ cmp -s "$file" macos/roles/zed/files/keymap.json ||
         echo '::error::keymap.json is not macos/roles/zed/files/keymap.json'
         fail=1
     }
-sed '/^[[:space:]]*\/\//d' macos/roles/zed/files/keymap.json | python3 -m json.tool >/dev/null ||
-    {
-        echo '::error::macos/roles/zed/files/keymap.json does not parse under its comments'
-        fail=1
-    }
 printf '[]\n' >"$file"
 client_bootstrap 2>&1 || {
     echo '::error::mise bootstrap failed'

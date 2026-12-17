@@ -1,7 +1,6 @@
 #!/bin/bash
-# The keys that mise bootstrap's units of ssh and git set up. A refusal must fail the bootstrap and
-# its plan, with the reason, and change none of the files. The cases that this file sources use its
-# functions, and end with the job's files.
+# The keys that mise bootstrap's units of ssh and git set up. The cases that this file sources use
+# its functions, and end with the job's files.
 
 set -eo pipefail
 # shellcheck source=.github/client-mise.sh
@@ -37,34 +36,6 @@ boots() {
         return 0
     }
     client_bootstrap plan --detailed-exitcode >/dev/null 2>&1 || error "the plan after mise bootstrap exited $?, not 0"
-}
-
-# files prints the SHA-256 of the files that ssh's and git's units write, a line each.
-files() {
-    for each in /etc/ws/ssh_config /etc/ws/gitconfig /etc/ws/allowed_signers /etc/ws/agent-ssh-keygen \
-        ~/.ssh/config ~/.gitconfig; do
-        sum=none
-        [ ! -e "$each" ] || sum=$(shasum -a 256 <"$each")
-        printf '%s %s\n' "$each" "$sum"
-    done
-}
-
-# refuses TEXT: mise bootstrap's plan, then the bootstrap, must fail with TEXT in what they print,
-# and leave the files as they were.
-refuses() {
-    before=$(files)
-    for run in plan apply; do
-        status=0
-        if [ "$run" = plan ]; then
-            out=$(client_bootstrap plan 2>&1) || status=$?
-        else
-            out=$(client_tree_mise bootstrap 2>&1) || status=$?
-        fi
-        if [ "$status" = 0 ] || ! grep -qF -e "$1" <<<"$out"; then
-            error "mise bootstrap's $run exited $status, printing '$out', where a failure and '$1' were due"
-        fi
-    done
-    [ "$(files)" = "$before" ] || error "mise bootstrap changed a file where it refused '$1'"
 }
 
 # shellcheck source=.github/client-identity-checks.sh

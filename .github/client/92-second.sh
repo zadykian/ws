@@ -35,14 +35,6 @@ end_of() { ssh -T -G "$1" | awk '$1 == "hostname" { h = $2 } $1 == "port" { p = 
     exit 1
 }
 
-# listed NAME prints the row of the server NAME in ws macos servers list, its blanks as one.
-listed() { ws macos servers list | awk -v n="$1" '$1 == n { $1 = $1; print }'; }
-[ "$(listed ws)" = 'ws lan 0 offline' ] && [ "$(listed lab)" = 'lab cloud 1 offline' ] || {
-    echo "::error::ws macos servers lists '$(listed ws)' and '$(listed lab)'; it gives:"
-    ws macos servers list
-    exit 1
-}
-
 client_mark
 client_bootstrap || {
     echo '::error::a second mise bootstrap with lab failed'

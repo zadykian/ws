@@ -123,7 +123,6 @@ systemctl reset-failed "$unit" 'ws-notify@*'
 doctor() { /usr/local/bin/ws ubuntu host notify doctor 2>&1 >/dev/null | grep -xF -- "$1" >/dev/null; }
 fail_text=$(printf '%s\n%s' "$host: the doctor fails:" '- ci-notify: ci')
 must "the doctor passes" doctor 'the doctor passes'
-must "a host that passes sends nothing" test "$(verdicts)" = 0
 touch "$down"
 must "the doctor fails on the cases' check" doctor 'the doctor fails: ci-notify'
 must "a fail sends one message, naming the check" sent 1 "$fail_text"

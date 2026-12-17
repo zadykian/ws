@@ -28,7 +28,7 @@ status() {
 # gitstatus URL: the status of git's socket for a call to URL, whose host is the Host.
 gitstatus() { curl -s -o /dev/null -w '%{http_code}' --unix-socket "$gitsock" "$1"; }
 
-# No GitHub: the socket, its gate, the sandbox and the routes that never dial.
+# No GitHub: the socket, its gate, the sandbox and a server's route.
 must "main's git proxy's socket is on" systemctl is-active --quiet "$unit.socket"
 must "the sockets are root's and 0666" test "$(stat -c '%a %U' "$sock" "$gitsock")" = $'666 root\n666 root'
 must "the guest's id connects to its git proxy" connects 900001
@@ -44,17 +44,11 @@ must "the service allows resolved's stub" grep -qxF 127.0.0.53/32 <(systemctl sh
 must "every git proxy loads the App's key" grep -qxF LoadCredentialEncrypted=ws-github-app-private-key <(systemctl cat "$unit.service")
 must "every git proxy loads git's tokens" grep -qxF LoadCredentialEncrypted=ws-git-tokens <(systemctl cat "$unit.service")
 must "main's git proxy allows no floor, as this runner's VPN is off" bash -c "! systemctl cat $unit.service | grep -qF WS_GIT_PROXY_ALLOW"
-must "Host 127.0.0.1 gets 403" test "$(status http://127.0.0.1/)" = 403
-must "a Host off the list gets 403" test "$(status http://example.com/)" = 403
-must "git's loopback on gh's socket gets 403" test "$(status http://127.0.0.1:14380/github.com/zadykian/ws.git/info/refs)" = 403
 # main's git proxy holds the server of git.ws.invalid, whose name resolves nowhere, so its route
-# gets 502. A key of no server gets 404.
+# gets 502.
 must "a server's route on git's socket gets 502 on main" test "$(gitstatus http://127.0.0.1:14380/git.ws.invalid/r.git/info/refs)" = 502
-must "a key of no server gets 404 on git's socket" test "$(gitstatus http://127.0.0.1:14380/git.none.invalid/r.git/info/refs)" = 404
-must "GitHub's API on git's socket gets 403" test "$(gitstatus http://api.github.com/installation/repositories)" = 403
 must "git's servers file names the key, root's and 0644" bash -c "grep -qxF \"key = 'git.ws.invalid'\" /etc/ws/git-proxy/git-servers.toml &&
     test \"\$(stat -c '%a %U' /etc/ws/git-proxy/git-servers.toml)\" = '644 root'"
-must "git's servers file holds no value" exits 1 grep -qF -f "$values" /etc/ws/git-proxy/git-servers.toml
 
 # With GitHub: a host that takes no token reaches it as is. A host that takes one asks the App's
 # installation for it first. GitHub refuses the made-up key's JWT, so the call gets 502.

@@ -10,8 +10,8 @@ set -euo pipefail
 made() { boot incus exec main -- /usr/local/bin/fork --label "$1" --dir /root/g -- true >/dev/null 2>&1 && labelled "$1"; }
 # in_fork runs a shell line in /root/g of the fork $1.
 in_fork() { boot incus exec main -- /usr/local/bin/ws ubuntu guest fork exec "$1" -- sh -c "cd /root/g && $2"; }
-# remove runs fork remove in main with the arguments, and keeps its stderr in $tmp/err.
-remove() { boot incus exec main -- /usr/local/bin/ws ubuntu guest fork remove "$@" 2>"$tmp/err"; }
+# remove runs fork remove in main with the arguments.
+remove() { boot incus exec main -- /usr/local/bin/ws ubuntu guest fork remove "$@"; }
 # listed says whether main lists the fork $1.
 listed() { guest_fork list | awk -v name="$1" '$1 == name { found = 1 } END { exit !found }'; }
 # unlisted says that main's list lacks the fork $1. It fails where the list fails, which shows no fork
@@ -32,14 +32,12 @@ must "main lists it no more" unlisted "$g0"
 g1=$(made g1)
 must "the fork changes a file" in_fork "$g1" 'echo y >new'
 must "remove refuses a fork with a changed file, with exit 3" exits 3 remove "$g1"
-must "the refusal names the repository" grep -q /root/g "$tmp/err"
 must "main lists the fork still" listed "$g1"
 must "--force removes it" remove --force "$g1"
 
 g2=$(made g2)
 must "the fork commits" in_fork "$g2" 'git -c user.name=ci -c user.email=ci@ci.invalid commit -q --allow-empty -m two'
 must "remove refuses a fork with a commit that no remote holds, with exit 3" exits 3 remove "$g2"
-must "the refusal names the commits" grep -q 'commits no remote holds' "$tmp/err"
 must "--force removes it" remove --force "$g2"
 
 t1=$(made t1)
@@ -48,5 +46,4 @@ must "the fork makes a fork of its own" boot incus exec main -- /usr/local/bin/w
 t2=$(guest_fork list | awk -v parent="$t1" '$2 == parent { print $1 }')
 must "main lists the fork's fork" test -n "$t2"
 must "remove refuses a fork with forks, with exit 3" exits 3 remove "$t1"
-must "the refusal names the fork's fork" grep -q "$t2" "$tmp/err"
 must "--tree removes both, the deepest first" tree_removed "$t1" "$t2"

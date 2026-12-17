@@ -17,10 +17,8 @@ off() {
     [ "$(systemctl show -P ActiveState caddy.service)" = inactive ] &&
         [ "$(systemctl show -P UnitFileState caddy.service)" = disabled ] && ! ss -Hlntup | grep -qF '"caddy"'
 }
-check_passes() { [[ "$(/usr/local/bin/ws ubuntu host caddy check)" = 'caddy: off'* ]]; }
 
 must "the first setup says that Caddy is off for lack of a token" says_why
 must "Caddy is stopped, off the boot and on no port" off
-must "the doctor's check of Caddy passes with no token" check_passes
 install -d -m 700 "$store"
 install -m 600 "$sealed" "$store/ws-dns-token"

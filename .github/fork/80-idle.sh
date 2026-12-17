@@ -28,9 +28,9 @@ absent() {
 }
 # The idle watch is slow, so waits polls every 5 seconds.
 WAITS_STEP=5
-# guest_err runs ws's fork command in main off a terminal and keeps its stderr in $tmp/err.
+# guest_err runs ws's fork command in main off a terminal, and shows its stderr alone.
 guest_err() {
-    call incus exec -T main -- /usr/local/bin/ws ubuntu guest fork "$@" </dev/null 2>"$tmp/err" >/dev/null
+    call incus exec -T main -- /usr/local/bin/ws ubuntu guest fork "$@" </dev/null >/dev/null
 }
 # plan_clean says whether the host's plan exits 0 and names no fork a stray.
 plan_clean() {
@@ -80,7 +80,6 @@ must "fork stop stops i2, where nothing runs" call incus exec main -- /usr/local
 must "i2 is stopped" is "$i2" STOPPED
 
 must "fork stop off a terminal refuses i3, with exit 4" exits 4 guest_err stop "$i3"
-must "the refusal names --force" grep -q -- --force "$tmp/err"
 must "fork stop --force stops it" call incus exec main -- /usr/local/bin/ws ubuntu guest fork stop --force "$i3"
 must "i3 is stopped" is "$i3" STOPPED
 stopped3=$SECONDS

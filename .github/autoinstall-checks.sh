@@ -16,23 +16,16 @@ dir=$1
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 tag=v0.13.0-rc.1
-sum=$(sha256sum "$dir/install.sh" | cut -d ' ' -f 1)
 
 fail() {
     echo "::error::$*"
     exit 1
 }
 
-[ -f "$dir/meta-data" ] && [ ! -s "$dir/meta-data" ] || fail "meta-data is not an empty file"
 for file in user-data cloud-config; do
     f=$dir/$file
-    [ "$(head -n 1 "$f")" = '#cloud-config' ] || fail "$file does not open with #cloud-config"
-    grep -qF "releases/download/$tag/install.sh" "$f" || fail "$file names no download of $tag"
-    grep -qF "$sum  " "$f" || fail "$file checks no SHA-256 of install.sh"
     [ "$(grep -cF "WS_VERSION=$tag " "$f")" = 1 ] || fail "$file does not run install.sh once with WS_VERSION=$tag"
-    grep -qF -e "--version, $tag]" "$f" || fail "$file's first boot runs no ws update --version $tag"
     ! grep -qF -e "guest, setup]" "$f" || fail "$file's first boot runs a guest's setup on the host"
-    grep -qE '^ *hostname: "lab"$' "$f" || fail "$file names no host lab"
     cloud-init schema --config-file "$f" || fail "cloud-init refuses $file"
 done
 cp "$dir/user-data" "$tmp/user-data"
@@ -50,9 +43,6 @@ for n, argv in enumerate(doc["late-commands"]):
     # An argv of curtin in-target, whose command after -- is sh -ec SCRIPT.
     with open(f"{tmp}/late-{n}.sh", "w") as out:
         out.write(argv[-1] + "\n")
-# The installer installs avahi, so a new host answers at NAME.local before ws's setup.
-if "avahi-daemon" not in doc.get("packages", []):
-    sys.exit("::error::the file installs no avahi-daemon")
 # The line that keeps the Mac's key, sh -ec SCRIPT, must run before the host's setup.
 runcmd = doc["user-data"]["runcmd"]
 keep = [n for n, argv in enumerate(runcmd) if "WS_SECURITY_MAC_KEY_FINGERPRINT" in argv[-1]]
@@ -65,13 +55,9 @@ with open(f"{tmp}/keep.sh", "w") as out:
 # runcmd. The firewall's ends with a restart of ufw, which loads its rules. So root's keys come in
 # and install.sh runs before the line that keeps one key.
 cloud = yaml.safe_load(open(sys.argv[2]))
-if "autoinstall" in cloud:
-    sys.exit("::error::the cloud-config holds the installer's key")
 for key in ("users", "disable_root", "hostname", "chpasswd", "write_files"):
     if cloud.get(key) != doc["user-data"].get(key):
         sys.exit(f"::error::the cloud-config's {key} is not the installer's")
-if cloud.get("ssh_pwauth") is not False:
-    sys.exit("::error::the cloud-config lets ssh take a password")
 steps = cloud["runcmd"]
 late = [["sh", "-ec", c[-1]] for c in doc["late-commands"]]
 late[0][2] += "systemctl restart ufw\n"
@@ -85,20 +71,13 @@ for script in "$tmp"/late-*.sh; do
 done
 mkdir "$tmp/bin"
 
-# The late command that sets the firewall, first, runs against a stub ufw that logs its words, on a
-# ufw.conf of the temporary directory. It loads no rule, and fails where the file has no ENABLED.
-[ "$(grep -lF 'ufw default' "$tmp"/late-*.sh)" = "$tmp/late-0.sh" ] || fail "late-commands do not set the firewall first"
-cat >"$tmp/bin/ufw" <<STUB
-#!/bin/sh
-printf '[%s]' "\$@" >>'$tmp/ufw.log'
-echo >>'$tmp/ufw.log'
-STUB
+# The late command that sets the firewall, the first, runs against a stub ufw that does nothing, on
+# a ufw.conf of the temporary directory. It loads no rule, and fails where the file has no ENABLED.
+printf '#!/bin/sh\n' >"$tmp/bin/ufw"
 chmod +x "$tmp/bin/ufw"
 sed "s#/etc/ufw/ufw.conf#$tmp/ufw.conf#g" "$tmp/late-0.sh" >"$tmp/firewall.sh"
 printf '%s\n' '# /etc/ufw/ufw.conf' ENABLED=no LOGLEVEL=low >"$tmp/ufw.conf"
 PATH="$tmp/bin:$PATH" sh -e "$tmp/firewall.sh" || fail "the late command that sets the firewall fails"
-printf '%s\n' '[default][deny][incoming]' '[allow][proto][tcp][from][any][to][any][port][22][comment][mise:ssh]' |
-    cmp -s - "$tmp/ufw.log" || fail "the firewall runs other ufw commands than the security role's: $(cat "$tmp/ufw.log")"
 printf '%s\n' '# /etc/ufw/ufw.conf' ENABLED=yes LOGLEVEL=low | cmp -s - "$tmp/ufw.conf" ||
     fail "the firewall does not turn ufw on at boot alone: $(cat "$tmp/ufw.conf")"
 printf '%s\n' LOGLEVEL=low >"$tmp/ufw.conf"

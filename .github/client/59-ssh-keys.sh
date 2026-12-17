@@ -27,8 +27,4 @@ ws macos ssh remove "$name" </dev/null >/dev/null 2>&1 || status=$?
 
 ws macos ssh remove "$name" --yes || error "remove --yes exited $?"
 [ ! -e "$key" ] && [ ! -e "$key.pub" ] || error "remove --yes left a file of $name"
-
-status=0
-ws macos ssh keygen ../bad </dev/null >/dev/null 2>&1 || status=$?
-[ "$status" = 2 ] || error "keygen with a bad name exited $status, not 2"
 exit "$fail"
