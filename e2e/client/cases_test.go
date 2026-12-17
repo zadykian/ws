@@ -78,6 +78,8 @@ func TestCases(t *testing.T) {
 		{"84-docker", m.docker},
 		{"85-ws", m.wsBuild},
 		{"86-dotnet", m.dotnet},
+		{"87-zsh", m.zsh},
+		{"88-power", m.power},
 	} {
 		e2e.Script(t, c.name, c.cases)
 	}
