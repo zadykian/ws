@@ -6,7 +6,7 @@ CI tries ws as far as a runner can, in two workflows:
   base, and on each push to `main`. The ruleset on `main` requires both.
 - `e2e.yml` runs after the merge: on each push to `main`, each night, on a release's tag and by
   hand. Its `host` sets a runner up as a host with a guest, `client` sets up a Mac, and `install`
-  tries `install.sh` and `ws update`. They run on no pull request, as `host` can take most of an
+  tries `install.sh` and `ws update`. They run on no pull request, as `host` can take more than an
   hour.
 
 `e2e-issue.yml` opens an issue where `e2e.yml` ends red on `main`'s push or at night, by
@@ -109,12 +109,15 @@ An empty token fails the job at its first step.
 
 The case "the fork service serves main" of `TestCases` runs the cases of the fork service, after
 the host's apt cache ([forks_test.go](../../e2e/host/forks_test.go)). Each is a scripted case of its
-own, named by its number.
+own, named by its number. The job builds ws a second time, with another SHA-256, which a case
+installs as the host's ws before a setup, as an update would.
 
 - Each case takes the host as the one before left it, so a case that changes state stops the rest
   where it fails. A probe that only reads fails its case, and the rest go on, unless it ran out of
   its bound.
 - `ws-forks.service`'s journal of each failed case prints after the cases.
+- Checks 19, 24, 26 and 27 of the real machine's forks run among them, each after the case whose
+  state it needs. Each of their cases' names starts with its check's number.
 - Add a case to `forkService`'s list after the case whose state it needs, named by the number
   after that case's.
 
@@ -123,7 +126,8 @@ own, named by its number.
 [registry_test.go](../../e2e/host/registry_test.go) and
 [registry_cache_test.go](../../e2e/host/registry_cache_test.go) run after the fork cases, for the
 registry mirrors and the build cache's registry. The build cache's case empties the mirrors' mount
-last, as no later case reads them.
+last, as no later case reads them. Then a wipe runs under a build's push of its cache, with the
+cache at 2 GiB, and the next build must pass.
 
 ### The Docker volume case
 

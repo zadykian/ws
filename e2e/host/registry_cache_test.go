@@ -70,6 +70,7 @@ func buildCache(t *testing.T) {
 		}
 		return nil
 	})
+	wipeUnderBuild(t)
 }
 
 // tagged holds where the registry lists the tag latest of the cache's repository.
