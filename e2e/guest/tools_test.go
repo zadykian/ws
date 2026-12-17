@@ -31,6 +31,7 @@ func tools(t *testing.T) {
 	// compares with its own.
 	e2e.Must(t, "the plans that must fail do", failingPlans)
 	e2e.Check(t, "the values file is root's at 600", printing("0:0 600", "stat", "-c", "%u:%g %a", "/etc/ws/values.yml"))
+	e2e.Check(t, "4 fail2ban of main runs its sshd jail", jailUp)
 }
 
 // absent is a case whose path does not exist, as the shell's ! test -e wanted.
