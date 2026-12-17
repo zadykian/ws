@@ -13,7 +13,7 @@ import (
 	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
-// counting is a part that records each Started and Stopped hook that runs, and each Reconcile.
+// counting is a part that records each Started hook that runs, and each Reconcile.
 type counting struct {
 	mu         sync.Mutex
 	ran        []string
@@ -21,15 +21,13 @@ type counting struct {
 }
 
 func (c *counting) part() Part {
-	hook := func(phase string) func(context.Context, Fork) error {
-		return func(_ context.Context, f Fork) error {
-			c.mu.Lock()
-			defer c.mu.Unlock()
-			c.ran = append(c.ran, phase+" "+f.Name)
-			return nil
-		}
+	started := func(_ context.Context, f Fork) error {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		c.ran = append(c.ran, "started "+f.Name)
+		return nil
 	}
-	return Part{Name: "counting", Started: hook("started"), Stopped: hook("stopped"), Reconcile: func(context.Context, *Tree) error {
+	return Part{Name: "counting", Started: started, Reconcile: func(context.Context, *Tree) error {
 		c.mu.Lock()
 		defer c.mu.Unlock()
 		c.reconciled++
@@ -67,19 +65,19 @@ func eventHost(t *testing.T) (*Service, *effecttest.Machine, *counting) {
 	return svc, m, c
 }
 
-// A start or a stop that Incus makes alone runs the fork's Started or Stopped hooks, once.
+// A start that Incus makes alone runs the fork's Started hooks, once, and again after a stop.
 func TestEventStartRunsStarted(t *testing.T) {
 	t.Parallel()
 	svc, m, c := eventHost(t)
 	for _, ev := range []struct{ action, name, status string }{
 		{"instance-started", "a-1", "Running"}, {"instance-started", "a-1", "Running"},
 		{"instance-shutdown", "a-1", "Stopped"}, {"instance-stopped", "a-1", "Stopped"},
-		{"instance-started", "a-1-1", "Running"},
+		{"instance-started", "a-1", "Running"}, {"instance-started", "a-1-1", "Running"},
 	} {
 		m.Results[listCommand] = familyAt(t, ev.status)
 		svc.event(t.Context(), eventLine(ev.action, ev.name))
 	}
-	want := []string{"started a-1", "stopped a-1", "started a-1-1"}
+	want := []string{"started a-1", "started a-1", "started a-1-1"}
 	if got, _ := c.seen(); !slices.Equal(got, want) {
 		t.Errorf("hooks = %q, want %q", got, want)
 	}
@@ -106,8 +104,8 @@ func TestEventOfAListedGuestRunsNoForkPart(t *testing.T) {
 	}
 }
 
-// The event of the service's own start or stop runs no hook a second time, and a stop that Incus
-// then makes alone runs Stopped.
+// The event of the service's own start runs no hook a second time. After a stop, whoever made it, a
+// start that Incus makes alone runs Started.
 func TestEventOfAnOwnStartRunsNoSecondStarted(t *testing.T) {
 	t.Parallel()
 	svc, m, c := eventHost(t)
@@ -121,14 +119,13 @@ func TestEventOfAnOwnStartRunsNoSecondStarted(t *testing.T) {
 	svc.event(t.Context(), eventLine("instance-started", "a-1"))
 	m.Results[listCommand] = familyAt(t, "Stopped")
 	svc.event(t.Context(), eventLine("instance-stopped", "a-1"))
-	if err := svc.Start(t.Context(), f); err != nil {
-		t.Fatal(err)
-	}
+	m.Results[listCommand] = familyAt(t, "Running")
+	svc.event(t.Context(), eventLine("instance-started", "a-1"))
 	if err := svc.Stop(t.Context(), f); err != nil {
 		t.Fatal(err)
 	}
-	svc.event(t.Context(), eventLine("instance-stopped", "a-1"))
-	want := []string{"started a-1", "stopped a-1", "started a-1", "stopped a-1"}
+	svc.event(t.Context(), eventLine("instance-started", "a-1"))
+	want := []string{"started a-1", "started a-1", "started a-1"}
 	if got, _ := c.seen(); !slices.Equal(got, want) {
 		t.Errorf("hooks = %q, want %q", got, want)
 	}
@@ -152,8 +149,25 @@ func TestAStaleEventRunsNoHook(t *testing.T) {
 		t.Fatal(err)
 	}
 	svc.event(t.Context(), eventLine("instance-started", "a-1"))
-	if got, _ := c.seen(); !slices.Equal(got, []string{"started a-1", "stopped a-1"}) {
+	if got, _ := c.seen(); !slices.Equal(got, []string{"started a-1"}) {
 		t.Errorf("hooks = %q, want the service's own alone", got)
+	}
+}
+
+// A fork that the service started and that someone deleted outside may have run still, so the parts
+// reconcile at its delete's event. One that the service stopped first leaves them nothing.
+func TestTheDeleteOfARunningForkReconciles(t *testing.T) {
+	t.Parallel()
+	for up, want := range map[bool]int{true: 1, false: 0} {
+		svc, _, c := eventHost(t)
+		var ok error
+		svc.events.begin("a-1", up)
+		svc.events.end("a-1", &ok)
+		svc.event(t.Context(), eventLine("instance-deleted", "a-1"))
+		svc.wg.Wait()
+		if _, n := c.seen(); n != want {
+			t.Errorf("up %t: reconciled %d times, want %d", up, n, want)
+		}
 	}
 }
 

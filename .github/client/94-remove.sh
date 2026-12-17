@@ -42,12 +42,6 @@ grep -q "^By hand: this Mac has no fnox key, .*: from a Mac that has one, drop t
     exit 1
 }
 
-# The VPN's profile is the fleet's, not a server's: remove leaves it, and says nothing of one.
-! grep -qi vpn "$RUNNER_TEMP/remove.out" || {
-    echo "::error::ws macos servers remove lab printed of a VPN profile, which it leaves"
-    exit 1
-}
-
 fail=0
 gone() {
     echo "::error::$1"

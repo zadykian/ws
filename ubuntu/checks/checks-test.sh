@@ -84,8 +84,7 @@ cat >"$tmp/ufw-added" <<'UFW'
 Added user rules (see 'ufw status' for running firewall):
 ufw allow 22/tcp
 ufw allow 41641/udp comment 'mise:tailscale'
-ufw allow in on tailscale0 to 10.99.2.1 port 53 comment 'names: DNS from the tailnet'
-ufw allow in on tailscale0 to 10.99.2.1 port 443 proto tcp comment 'caddy: HTTPS from the tailnet'
+ufw allow in on tailscale0 to any port 443 proto tcp comment 'caddy: HTTPS from the tailnet'
 ufw route allow in on tailscale0 out on incusbr0 comment 'incus: DHCP and routes to and from the guests'
 ufw route allow in on incusbr0 out on incusbr0
 UFW
@@ -93,34 +92,36 @@ UFW
 { cat "$tmp/ufw-added" && echo "ufw route allow in on tailscale0 out on ikeward0 comment 'incus: DHCP and routes to and from the guests'"; } >"$tmp/ufw-relay"
 { cat "$tmp/ufw-added" && echo "ufw route allow in on eth0 out on ikeward0"; } >"$tmp/ufw-out"
 { cat "$tmp/ufw-added" && echo "ufw allow 51820/udp"; } >"$tmp/ufw-udp"
-{ cat "$tmp/ufw-added" && echo "ufw allow in on incusbr0 to 10.99.2.1 port 53"; } >"$tmp/ufw-dns"
-{ cat "$tmp/ufw-added" && echo "ufw allow in on incusbr0 to 10.99.2.1 port 443 proto tcp"; } >"$tmp/ufw-https"
+{ cat "$tmp/ufw-added" && echo "ufw allow in on tailscale0 to any port 53"; } >"$tmp/ufw-dns"
+{ cat "$tmp/ufw-added" && echo "ufw allow in on incusbr0 to any port 443 proto tcp"; } >"$tmp/ufw-https"
 export IP_STATE=$tmp/ip
 UFW_STATUS=$tmp/ufw-added expect "the rules that the roles open" ok host stray_rules
 UFW_STATUS=$tmp/ufw-ts expect "a route in on tailscale1" fail host stray_rules
 UFW_STATUS=$tmp/ufw-relay expect "the relay's route from tailscale0 out ikeward0" ok host stray_rules
 UFW_STATUS=$tmp/ufw-out expect "a route from eth0 out ikeward0" fail host stray_rules
 UFW_STATUS=$tmp/ufw-udp expect "a UDP port beside Tailscale's" fail host stray_rules
-UFW_STATUS=$tmp/ufw-dns expect "DNS in from the bridge" fail host stray_rules
+UFW_STATUS=$tmp/ufw-dns expect "DNS in from the tailnet" fail host stray_rules
 UFW_STATUS=$tmp/ufw-https expect "HTTPS in from the bridge" fail host stray_rules
 
 cat >"$tmp/ss-host" <<'SS'
 udp   UNCONN 0      0             127.0.0.54:53           0.0.0.0:*
 udp   UNCONN 0      0          127.0.0.53%lo:53           0.0.0.0:*
-udp   UNCONN 0      0             10.100.0.1:53           0.0.0.0:*
+udp   UNCONN 0      0             10.99.0.1:53           0.0.0.0:*
 udp   UNCONN 0      0       0.0.0.0%incusbr0:67           0.0.0.0:*
 udp   UNCONN 0      0    192.168.1.10%enp5s0:68           0.0.0.0:*
 udp   UNCONN 0      0                0.0.0.0:41641        0.0.0.0:*
 udp   UNCONN 0      0                   [::]:41641           [::]:*
 tcp   LISTEN 0      4096          127.0.0.54:53           0.0.0.0:*
 tcp   LISTEN 0      4096       127.0.0.53%lo:53           0.0.0.0:*
-tcp   LISTEN 0      32            10.100.0.1:53           0.0.0.0:*
+tcp   LISTEN 0      32            10.99.0.1:53           0.0.0.0:*
 tcp   LISTEN 0      4096             0.0.0.0:22           0.0.0.0:*
 tcp   LISTEN 0      4096                [::]:22              [::]:*
 SS
 { cat "$tmp/ss-host" && echo "udp   UNCONN 0      0                0.0.0.0:5353         0.0.0.0:*"; } >"$tmp/ss-mdns"
 { cat "$tmp/ss-host" && echo "udp   UNCONN 0      0                0.0.0.0:51820        0.0.0.0:*"; } >"$tmp/ss-udp"
 { cat "$tmp/ss-host" && echo "tcp   LISTEN 0      4096             0.0.0.0:41641        0.0.0.0:*"; } >"$tmp/ss-ts-tcp"
+{ cat "$tmp/ss-host" && echo 'tcp   LISTEN 0      4096                   *:443                *:*    users:(("caddy",pid=900,fd=7))'; } >"$tmp/ss-caddy"
+{ cat "$tmp/ss-host" && echo 'tcp   LISTEN 0      4096                   *:443                *:*    users:(("nginx",pid=901,fd=7))'; } >"$tmp/ss-https"
 # avahi's UDP sockets on mDNS's port, one a family, list with their process.
 avahi_socket() { printf '%s %s 0      0 %26s %20s users:(("avahi-daemon",pid=612,fd=%s))\n' "$@"; }
 {
@@ -130,8 +131,8 @@ avahi_socket() { printf '%s %s 0      0 %26s %20s users:(("avahi-daemon",pid=612
 } >"$tmp/ss-avahi"
 { cat "$tmp/ss-avahi" && avahi_socket udp UNCONN 0.0.0.0:41234 0.0.0.0:* 14; } >"$tmp/ss-avahi-ephemeral"
 { cat "$tmp/ss-host" && avahi_socket tcp LISTEN 0.0.0.0:5353 0.0.0.0:* 12; } >"$tmp/ss-avahi-tcp"
-# listens prints what listens on every address beyond SSH, DHCP, Tailscale and avahi, and fails on
-# any.
+# listens prints what listens on every address beyond SSH, DHCP, Tailscale, Caddy and avahi, and
+# fails on any.
 listens() {
     local out
     out=$(public_listeners)
@@ -140,6 +141,8 @@ listens() {
 }
 SS_LISTING=$tmp/ss-host expect "Tailscale's UDP port listens on every address" ok host listens
 SS_LISTING=$tmp/ss-avahi expect "avahi's UDP sockets listen on every address" ok host listens
+SS_LISTING=$tmp/ss-caddy expect "Caddy listens on TCP 443 of every address" ok host listens
+SS_LISTING=$tmp/ss-https expect "another process on TCP 443" fail host listens
 SS_LISTING=$tmp/ss-mdns expect "mDNS's port with no process of avahi's" fail host listens
 SS_LISTING=$tmp/ss-udp expect "a UDP port of another number" fail host listens
 SS_LISTING=$tmp/ss-avahi-ephemeral expect "an avahi socket beyond mDNS's port" fail host listens
@@ -148,11 +151,11 @@ SS_LISTING=$tmp/ss-ts-tcp expect "TCP on Tailscale's port" fail host listens
 
 # Another guest's address drops, or passes and draws the reply.
 mkdir "$IP_STATE"
-SOURCES=closed expect "a table of sources that drops another guest's address" ok guest spoofed_addr 10.100.0.11
+FILTER=on expect "a filter that drops another guest's address" ok guest spoofed_addr 10.99.0.11
 rm -f "$IP_STATE"/*
-SOURCES=open expect "a table that passes another guest's address" fail guest spoofed_addr 10.100.0.11
+FILTER=off expect "a filter that passes another guest's address" fail guest spoofed_addr 10.99.0.11
 [ ! -e "$IP_STATE/added" ] || {
-    echo "checks-test: spoofed_addr left 10.100.0.11 on eth0" >&2
+    echo "checks-test: spoofed_addr left 10.99.0.11 on eth0" >&2
     failed=1
 }
 rm -f "$IP_STATE"/*
@@ -161,15 +164,15 @@ rm -f "$IP_STATE"/*
 # it added, or removes one it found.
 lan() {
     local before=no after=no
-    [ ! -e "$IP_STATE/route-10.100.0.10" ] || before=yes
-    sh "$dir/lan.sh" 192.168.1.10 10.100.0.10 || return 1
-    [ ! -e "$IP_STATE/route-10.100.0.10" ] || after=yes
+    [ ! -e "$IP_STATE/route-10.99.0.10" ] || before=yes
+    sh "$dir/lan.sh" 192.168.1.10 10.99.0.10 || return 1
+    [ ! -e "$IP_STATE/route-10.99.0.10" ] || after=yes
     [ "$before" = "$after" ] || echo "the route to the guest was there $before, and $after after"
     [ "$before" = "$after" ]
 }
 expect "a guest that answers nothing through the host" ok lan
 SUDO=no expect "a route that sudo cannot add" fail lan
-echo 192.168.1.10 >"$IP_STATE/route-10.100.0.10"
+echo 192.168.1.10 >"$IP_STATE/route-10.99.0.10"
 expect "a route through the host that was there" ok lan
 rm -f "$IP_STATE"/*
 
@@ -270,7 +273,7 @@ expect "a socket's instance that started meanwhile is no loss" fail grep -q . <(
 # The cases of forks.sh.
 # shellcheck source=ubuntu/checks/forks-cases.sh
 . "$here/forks-cases.sh"
-# The cases of forks-life.sh, which read the lists and sets of forks.sh's.
+# The cases of forks-life.sh, which read the lists and chains of forks.sh's.
 # shellcheck source=ubuntu/checks/forks-life-cases.sh
 . "$here/forks-life-cases.sh"
 

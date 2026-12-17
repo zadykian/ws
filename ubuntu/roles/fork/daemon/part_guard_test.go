@@ -1,6 +1,10 @@
 package daemon
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+)
 
 // A stop keeps the guard's answer before Incus stops the fork, and stamps the stop after. A start
 // stamps itself before Incus starts the fork.
@@ -8,7 +12,7 @@ func TestStopPhaseChecksAndStamps(t *testing.T) {
 	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = []Part{guardPart(svc)}
-	startResults(t, m, "10.100.0.50")
+	startResults(t, m, "10.99.0.50")
 	if err := svc.Stop(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
 	}
@@ -32,11 +36,25 @@ func TestRemovalKeepsNoAnswer(t *testing.T) {
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = []Part{guardPart(svc)}
 	copyResults(t, m)
-	startResults(t, m, "10.100.0.50")
+	startResults(t, m, "10.99.0.50")
 	if err := svc.Remove(t.Context(), forkOf, true); err != nil {
 		t.Fatal(err)
 	}
 	if called(m.Calls, "run incus config set a-2 "+KeyGuard) >= 0 || called(m.Calls, "run incus stop a-2") < 0 {
 		t.Errorf("calls = %q, want a stop and no answer", m.Calls)
+	}
+}
+
+// A start that Incus made alone takes the guard's stamp, so no older clean answer holds.
+func TestOutsideStartIsStamped(t *testing.T) {
+	t.Parallel()
+	svc, m, _ := lifecycleHost(t)
+	svc.Parts = []Part{guardPart(svc)}
+	fork := addressed("a-2", "10.99.0.50")
+	fork.Status = "Running"
+	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), fork)}
+	svc.event(t.Context(), eventLine("instance-started", "a-2"))
+	if called(m.Calls, "run incus config set a-2 "+KeyStarted+"=") < 0 {
+		t.Errorf("calls = %q, want the start stamped", m.Calls)
 	}
 }

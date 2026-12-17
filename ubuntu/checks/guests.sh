@@ -42,14 +42,6 @@ guests() {
 
 address_of() { list | awk -F'\t' -v n="$1" '$1 == n { print $2 }'; }
 
-# routed_of prints the address in the host's slot of the guest at address $1, as 10.99.H.G. H is
-# the host's WS_SLOT. G is the last byte of the guest's address.
-routed_of() {
-    local slot
-    slot=$(awk '$1 == "WS_SLOT:" { print $2 }' /etc/ws/values.yml)
-    echo "10.99.$slot.${1##*.}"
-}
-
 # run_in pushes guest.sh to the guest, runs it there with the image and the arguments and removes
 # it. The exit status is the script's.
 run_in() {
@@ -114,7 +106,7 @@ check3() {
         [ -z "$mac_lan" ] || args+=(mac-lan="$mac_lan")
         for o in $(guests); do
             [ "$o" != "$g" ] || continue
-            args+=("guest-$o=$(address_of "$o")" "slot-of-$o=$(routed_of "$(address_of "$o")")")
+            args+=("guest-$o=$(address_of "$o")")
             args+=(other-addr="$(address_of "$o")" other-mac="$(incus config get "$o" volatile.eth0.hwaddr)")
         done
         drive "$g" 3 "${args[@]}"

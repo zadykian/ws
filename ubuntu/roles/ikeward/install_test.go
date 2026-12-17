@@ -8,11 +8,10 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/internal/ikewardinstall"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-const installArgs = binary + " install --p12 " + runDir + "/vpnclient.p12 --sswan " + runDir +
+const installArgs = Binary + " install --sswan " + runDir +
 	"/vpnclient.sswan --dns 10.20.0.53 --domain=example.internal --floor=10.20.0.0/16"
 
 // good are a host's values with a VPN, which the values' check takes.
@@ -32,7 +31,7 @@ func installOf(m *effecttest.Machine) Install {
 	v := good()
 	v.Floors = []string{"10.20.0.0/16"}
 	return Install{M: m, Out: &effecttest.Out{}, Values: v, InRun: true,
-		Profile: Profile{P12: []byte("p12"), Sswan: []byte("sswan"), Password: "hunter2"}}
+		Profile: Profile{Sswan: []byte("sswan"), Password: "hunter2"}}
 }
 
 func TestRunPassesThePasswordOnStdinAndReadsExitFourAsAChange(t *testing.T) {
@@ -113,7 +112,7 @@ func TestPlanWithoutSecretsKeepsTheVPN(t *testing.T) {
 		!strings.Contains(out.Lines[0], "the VPN stays unchanged") {
 		t.Errorf("plan = %v, %v, said %q; want nothing and the reason", changes, err, out.Lines)
 	}
-	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.Contains(c, binary) }) || len(m.Inputs) != 0 {
+	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.Contains(c, Binary) }) || len(m.Inputs) != 0 {
 		t.Errorf("calls = %q, %d inputs; want no run of ikeward", m.Calls, len(m.Inputs))
 	}
 }
@@ -127,19 +126,19 @@ func TestReadyWithoutTheRunsSecrets(t *testing.T) {
 	}
 }
 
-// A run with the secrets whose VPN is on, from a file that an earlier run left, may set a file's
-// variable empty: the error names the variables alone.
+// A run with the secrets whose VPN is on, from a file that an earlier run left, may set
+// the .sswan's variable empty: the error names the variable alone.
 func TestReadyFailsOnAnEmptyProfile(t *testing.T) {
 	t.Parallel()
-	for _, p := range []Profile{{}, {P12: []byte("p12")}, {Sswan: []byte("sswan"), Password: "hunter2"}} {
+	for _, p := range []Profile{{}, {Password: "hunter2"}} {
 		i := installOf(effecttest.NewMachine())
 		i.Profile = p
 		err := i.Ready()
-		if err == nil || !strings.Contains(err.Error(), ikewardinstall.P12Var+" or "+ikewardinstall.SswanVar+" is empty") {
-			t.Errorf("ready = %v, want the variables named", err)
+		if err == nil || !strings.Contains(err.Error(), SswanVar+" is empty") {
+			t.Errorf("ready = %v, want the variable named", err)
 			continue
 		}
-		if slices.ContainsFunc([]string{"hunter2", "p12", "sswan"}, func(v string) bool { return strings.Contains(err.Error(), v) }) {
+		if strings.Contains(err.Error(), "hunter2") {
 			t.Errorf("ready's error %q holds a value", err)
 		}
 		if _, err := i.Plan(t.Context()); err == nil {

@@ -25,6 +25,10 @@ const (
 	allowDescription  = "the rest, which is the internet"
 )
 
+// allIPv4 is the allow's destination. An allow with none would accept a frame of any ether type,
+// whose source no filter reads.
+const allIPv4 = "0.0.0.0/0"
+
 // aclKind is incus network acl (howto/network_acls).
 var aclKind = object.Kind{
 	Noun:   "network ACL",
@@ -77,7 +81,7 @@ func (a egressACL) Plan(ctx context.Context) ([]resource.Change, error) {
 			"description": a.description,
 			"egress": []any{
 				map[string]any{"action": "drop", "state": "enabled", "destination": strings.Join(dropped, ","), "description": dropDescription},
-				map[string]any{"action": "allow", "state": "enabled", "description": allowDescription},
+				map[string]any{"action": "allow", "state": "enabled", "destination": allIPv4, "description": allowDescription},
 			},
 		},
 	}.Plan(ctx)

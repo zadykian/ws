@@ -12,7 +12,7 @@ import (
 func TestEveryGuestGetsGitsServers(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	vpnHostFiles(m, sourcesGuests+"WS_VPN_DNS: 10.20.0.53\n"+
+	vpnHostFiles(m, slotGuests+"WS_VPN: true\nWS_VPN_DNS: 10.20.0.53\n"+
 		"WS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n")
 	h, err := values.LoadHost(m, "/etc/ws/values.yml")
 	if err != nil {

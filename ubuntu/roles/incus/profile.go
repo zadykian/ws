@@ -15,8 +15,8 @@ const ProfileName = "ws"
 const profileDescription = "ws: an unprivileged guest on the bridge, with its disk in the pool"
 
 // KernelModules are what a guest's Docker needs and a guest cannot load: Incus loads them on the
-// host as the guest starts. br_netfilter stays out, as the bridge's table of sources replaces
-// it.
+// host as the guest starts. br_netfilter stays out, as Incus filters a guest's frames in nft's
+// bridge family.
 var KernelModules = []string{
 	"overlay", "veth", "bridge", "ip_tables", "nf_nat", "nft_compat", "nft_chain_nat", "xt_conntrack", "xt_MASQUERADE",
 	"xt_addrtype",
@@ -83,10 +83,12 @@ const (
 // the profile's keys and adds its port's name and its address. A device of an instance replaces
 // the profile's of the same name as a whole. The NIC holds the ACLs, and drops egress and ingress
 // but for what they allow: a guest reaches the internet, and the tailnet and the host reach it.
+// Incus passes the NIC's own address alone, and no IPv6.
 func nicDevice(extra map[string]any) map[string]any {
 	nic := map[string]any{
 		"type": "nic", "network": BridgeName, "name": "eth0",
 		"security.mac_filtering": "true", "security.port_isolation": "true",
+		"security.ipv4_filtering": "true", "security.ipv6_filtering": "true",
 		"security.acls":                        ACLName + "," + IngressACLName,
 		"security.acls.default.egress.action":  "drop",
 		"security.acls.default.ingress.action": "drop",

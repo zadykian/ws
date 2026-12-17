@@ -70,7 +70,7 @@ func TestTheACLLeavesOutTheTunnelsAddress(t *testing.T) {
 func TestEveryGuestsNICTakesTheOneEgressACL(t *testing.T) {
 	t.Parallel()
 	for _, text := range []string{"---\n", "WS_NVIDIA_GPU: true\n"} {
-		nic := nicDevice(nicKeys(resolvedWith(t, lab, text).WithHostSlot(1)))
+		nic := nicDevice(nicKeys(resolvedWith(t, lab, text)))
 		if nic["security.acls"] != "ws-egress,ws-ingress" || nic["security.acls.default.egress.action"] != "drop" ||
 			nic["security.acls.default.ingress.action"] != "drop" {
 			t.Errorf("%q: NIC = %v, want the ACLs ws-egress,ws-ingress and both defaults at drop", text, nic)

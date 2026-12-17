@@ -1,21 +1,16 @@
 # The incus role's units, after mise's packages. Each unit makes one object in Incus by a command of
 # ws's, whose --check fails where a change is due. The profile names the ACLs, the bridge and the
-# pool. A guest launches from the image, and its address goes in the set before it runs.
+# pool. A guest launches from the image, and its NIC holds its address before it runs.
 
 # The egress ACL: the private ranges, a provider's addresses and the host's own dropped, the rest
 # allowed. On a host whose VPN is on, its floors stay out of the drop, for every guest.
 [state.incus-acl]
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "acl"], check = ["{{ self }}", "ubuntu", "host", "incus", "acl", "--check"] }
 
-# The ingress ACL: the tailnet and the host allowed to reach each guest's addresses.
-[state.incus-ingress]
-after = "state/incus-acl"
-run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "ingress"], check = ["{{ self }}", "ubuntu", "host", "incus", "ingress", "--check"] }
-
 # Root's volume grown to 2B and ws-pool made in root's LVM group, before SigNoz's image takes its B
 # of root. Off where WS_INCUS_POOL_SOURCE names the pool's device: a cloud VM's volume, CI's loop.
 [state.incus-lvm]
-after = "state/incus-ingress"
+after = "state/incus-acl"
 when = { set = "{{ .Incus.OwnPoolText }}" }
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "lvm"], check = ["{{ self }}", "ubuntu", "host", "incus", "lvm", "--check"] }
 
@@ -36,14 +31,27 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "ashi
 after = "state/incus-ashift"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "pool"], check = ["{{ self }}", "ubuntu", "host", "incus", "pool", "--check"] }
 
-# The bridge incusbr0, at WS_INCUS_BRIDGE_ADDRESS. Each guest's NIC holds the ACLs, not the bridge.
-[state.incus-bridge]
+# A LAN or a VPN whose route the host's slot overlaps is refused before the bridge takes the subnet.
+# The routes are those of the moment: a VPN that is down has none.
+[state.incus-routes]
 after = "state/incus-pool"
+routes = { net = "{{ .Incus.BridgeSubnet }}", interface = "incusbr0", hint = "Set another WS_SLOT in the host's values and in the Mac's file of the server, or take the host off that network." }
+
+# The bridge incusbr0, at .1 of the host's slot. Each guest's NIC holds the ACLs, not the bridge.
+[state.incus-bridge]
+after = "state/incus-routes"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "bridge"], check = ["{{ self }}", "ubuntu", "host", "incus", "bridge", "--check"] }
+
+# The ingress ACL: the tailnet allowed to reach each guest, and the host every guest and fork. After
+# the bridge, whose unit refuses a changed slot while an instance is on it, so that no allow moves
+# to the new slot first.
+[state.incus-ingress]
+after = "state/incus-bridge"
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "ingress"], check = ["{{ self }}", "ubuntu", "host", "incus", "ingress", "--check"] }
 
 # The profile that each guest takes.
 [state.incus-profile]
-after = "state/incus-bridge"
+after = "state/incus-ingress"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "profile"], check = ["{{ self }}", "ubuntu", "host", "incus", "profile", "--check"] }
 
 # ufw lets the guests' DHCP in, routes what the guests send, which the egress ACL narrows, and
@@ -73,58 +81,47 @@ rules = [
 after = "state/incus-ufw"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "image"], check = ["{{ self }}", "ubuntu", "host", "incus", "image", "--check"] }
 
-# The table of guest sources, in nftables' bridge family, and the table of the guests' way out. The
-# tables in force, with their hook chains, are compared with the tables that the file loads in a
-# network namespace of its own. So a table flushed by hand, or a hook that is lost, reloads. The
-# set's elements are no part of that, as the next unit mends them. The file holds them, so a load
-# fills them, and a guest's change reloads. -s leaves out the counters' values, and -t the set's
-# elements. A host's alone, as it filters.
-[service.incus-sources]
-unit = "incus-sources.service"
+# The table of the guests' way out, on a host alone. A plan compares it with the one that the file
+# loads in a network namespace of its own. So a table flushed by hand, or a lost chain, reloads.
+[service.incus-guest-out]
+unit = "incus-guest-out.service"
 enabled = true
 run = "running"
 reload = true
-live = ["sh", "-c", "nft -s -t list table bridge ws_sources && nft -s -t list table ip ws_guest_out"]
+live = ["nft", "list", "table", "ip", "ws_guest_out"]
 configured = [
     "unshare",
     "--net",
     "sh",
     "-c",
-    'nft -f "$1" && nft -s -t list table bridge ws_sources && nft -s -t list table ip ws_guest_out',
+    'nft -f "$1" && nft list table ip ws_guest_out',
     "sh",
-    "/usr/local/lib/ws/incus/sources.nft",
+    "/usr/local/lib/ws/incus/guest-out.nft",
 ]
 after = "state/incus-image"
 when = { side = "host" }
 
-[[service.incus-sources.file]]
-path = "/usr/local/lib/ws/incus/sources.nft"
-template = "files/sources.nft.tmpl"
+[[service.incus-guest-out.file]]
+path = "/usr/local/lib/ws/incus/guest-out.nft"
+template = "files/guest-out.nft.tmpl"
 check = ["/usr/sbin/nft", "-c", "-f", "{}"]
 
-[[service.incus-sources.file]]
-path = "/etc/systemd/system/incus-sources.service"
-source = "files/incus-sources.service"
+[[service.incus-guest-out.file]]
+path = "/etc/systemd/system/incus-guest-out.service"
+source = "files/incus-guest-out.service"
 
-# Each guest's address and port in the tables' sets, which the table's file fills. This mends an
-# element that a hand edit changed, and leaves a fork's to the fork service. After the table's unit,
-# so that the sets are there.
-[state.incus-owned]
-after = "service/incus-sources"
-run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "owned"], check = ["{{ self }}", "ubuntu", "host", "incus", "owned", "--check"] }
-
-# /etc/hosts, whole: each guest's name GUEST.HOST at its address in the host's slot, for an ssh jump
+# /etc/hosts, whole: each guest's name GUEST.HOST at its address, for an ssh jump
 # through the host. cloud-init's hosts template holds the same file, where the machine has one.
 # User data or vendor data may ask it to write /etc/hosts, and no setting of the machine's wins.
 [file.incus-cloud-hosts]
-after = "state/incus-owned"
+after = "service/incus-guest-out"
 path = "/etc/cloud/templates/hosts.debian.tmpl"
 template = "files/hosts.tmpl"
 backup = true
 when = { side = "host", exists = "/etc/cloud/templates" }
 
 [file.incus-hosts]
-after = "state/incus-owned"
+after = "service/incus-guest-out"
 path = "/etc/hosts"
 template = "files/hosts.tmpl"
 backup = true

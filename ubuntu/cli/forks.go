@@ -38,10 +38,7 @@ func forksLimits(p enginecli.Env) func(context.Context) (daemon.Limits, error) {
 			return daemon.Limits{}, err
 		}
 		f := h.Forks
-		l := daemon.Limits{Running: f.Running, Total: f.Total, Depth: f.Depth, Idle: f.Idle.Duration(), Keep: f.Keep.Duration(), Semaphores: h.Semaphores}
-		if l.Bridge, err = netip.ParsePrefix(h.Incus.BridgeAddress); err != nil {
-			return daemon.Limits{}, fmt.Errorf("%s: %w", hostVars, err)
-		}
+		l := daemon.Limits{Running: f.Running, Total: f.Total, Depth: f.Depth, Idle: f.Idle.Duration(), Keep: f.Keep.Duration(), Semaphores: h.Semaphores, Bridge: h.Incus.Bridge()}
 		for _, g := range h.Incus.Guests {
 			addr, err := netip.ParseAddr(g.Address)
 			if err != nil {

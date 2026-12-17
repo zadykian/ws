@@ -1,8 +1,6 @@
 # The package starts Caddy with its own Caddyfile, a page on :80 of every address: it stays off
-# until the service below sets it up. Caddy binds the slot address, which the names role puts on
-# its link.
+# until the service below sets it up.
 [deb.caddy]
-after = "service/names"
 package = "caddy"
 version = "2.11.9"
 url = "https://github.com/caddyserver/caddy/releases/download/v{version}/caddy_{version}_linux_{arch}.deb"
@@ -10,20 +8,32 @@ sha256 = { amd64 = "bbea4aeaadc86b233c168cc33bad9daa1cbce756dc08949b783b45398f8e
 stop = "caddy.service"
 when = { side = "host" }
 
-# Made once. One of another name, or whose key does not open, fails the run.
-[state.caddy-root]
+# The package gives the unit and the user, and its Caddy holds no DNS module. The built binary names
+# its own versions, so a second run builds nothing, and a moved version builds anew.
+[state.caddy-build]
 after = "deb/caddy"
-run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "caddy", "root"], check = ["{{ self }}", "ubuntu", "host", "caddy", "root", "--check"] }
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "caddy", "build"], check = ["{{ self }}", "ubuntu", "host", "caddy", "build", "--check"] }
 when = { side = "host" }
 
-# The service owns the drop-in and the Caddyfile, so that its first start finds both. A change of
-# either restarts it once, as a reload would leave a new drop-in unread.
+# The token that writes the zone's DNS records, for the certificate. A run with no secrets keeps it.
+[credential.ws-dns-token]
+after = "state/caddy-build"
+envvar = "WS_DNS_TOKEN"
+hint = "a TPM turned on, off or cleared, or a new board, needs the reset of ubuntu/runbook.md#the-keys-reset"
+when = { side = "host" }
+
+# Off until a run seals the token, as no site has a certificate without it. The service owns the
+# drop-in and the Caddyfile, so that its first start finds both. A change of either restarts it, as
+# a reload reads no drop-in. So does a new build or token: the process then runs a deleted binary
+# or the package's own, or systemd opened its credential before the sealed file came.
 [service.caddy]
-after = "state/caddy-root"
+after = "credential/ws-dns-token"
 unit = "caddy.service"
 enabled = true
 run = "running"
-when = { side = "host" }
+live = ["sh", "-c", "readlink /proc/$(systemctl show -P MainPID caddy.service)/exe; [ /run/credentials/caddy.service/ws-dns-token -nt /etc/credstore.encrypted/ws-dns-token ] && echo token || echo old token"]
+configured = ["sh", "-c", "readlink -f /usr/bin/caddy && echo token"]
+when = { side = "host", exists = "/etc/credstore.encrypted/ws-dns-token" }
 
 [[service.caddy.file]]
 path = "/etc/systemd/system/caddy.service.d/ws.conf"
@@ -35,7 +45,8 @@ path = "/etc/caddy/Caddyfile"
 template = "files/Caddyfile.tmpl"
 check = ["/usr/bin/caddy", "adapt", "--config", "{}", "--adapter", "caddyfile"]
 
-# ufw lets HTTPS in from the tailnet to the slot address alone, so no guest reaches Caddy.
+# Caddy listens on every address, and ufw lets HTTPS in by tailscale0 alone, so no guest and no
+# device of the LAN reaches it.
 [state.caddy-ufw]
 after = "service/caddy"
 when = { side = "host" }
@@ -43,5 +54,27 @@ when = { side = "host" }
 [state.caddy-ufw.ufw]
 comment = "caddy: HTTPS from the tailnet"
 rules = [
-  { action = "allow", proto = "tcp", to = "{{ .Incus.SlotAddress }}", to_port = "443", from = "0.0.0.0/0", from_port = "any", dir = "in", interface = "tailscale0" },
+  { action = "allow", proto = "tcp", to_port = "443", dir = "in", interface = "tailscale0" },
 ]
+
+# The redirect of the tailnet's ports from 1024 up to Caddy, in a table of the role's own. The table
+# in force is compared with the one that the file loads in a network namespace of its own, so a
+# table changed by hand reloads. It needs no token: while Caddy is off, each such port refuses.
+[service.caddy-ports]
+after = "state/caddy-ufw"
+unit = "ws-caddy-ports.service"
+enabled = true
+run = "running"
+reload = true
+live = ["nft", "list", "table", "ip", "ws_caddy"]
+configured = ["unshare", "--net", "sh", "-c", 'nft -f "$1" && nft list table ip ws_caddy', "sh", "/usr/local/lib/ws/caddy/ports.nft"]
+when = { side = "host" }
+
+[[service.caddy-ports.file]]
+path = "/usr/local/lib/ws/caddy/ports.nft"
+source = "files/ports.nft"
+check = ["/usr/sbin/nft", "-c", "-f", "{}"]
+
+[[service.caddy-ports.file]]
+path = "/etc/systemd/system/ws-caddy-ports.service"
+source = "files/ws-caddy-ports.service"

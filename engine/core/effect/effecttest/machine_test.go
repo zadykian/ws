@@ -123,18 +123,6 @@ func TestHandRecordsTheNamesOfEachCommand(t *testing.T) {
 	}
 }
 
-func TestMachineRunTerminalRecordsItsOwnKind(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Results["fnox get A"] = effecttest.Result{Out: []byte("v\n")}
-	if out, err := m.RunTerminal(context.Background(), "fnox", "get", "A"); err != nil || string(out) != "v\n" {
-		t.Errorf("RunTerminal = %q, %v; want the result's", out, err)
-	}
-	if !slices.Equal(m.Calls, []string{"terminal fnox get A"}) {
-		t.Errorf("Calls = %q, want the terminal's line", m.Calls)
-	}
-}
-
 func TestMachineRunRootInputRecordsRootsLineAndTheInput(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()

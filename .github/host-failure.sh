@@ -36,6 +36,7 @@ show incus network acl show ws-ingress
 show nft list ruleset
 show ufw status verbose
 show journalctl -n 60 --no-pager -u incus.service
+show journalctl -n 60 --no-pager -u caddy.service
 # The host holds the guest due where the guest's plan does, and prints none of it.
 show incus exec main -- sh -c '/usr/local/bin/ws ubuntu guest setup --plan --in-place 2>&1 | grep -v "^unchanged "'
 # Each failed unit of a guest says why it failed, as the doctor's check guests names it alone.

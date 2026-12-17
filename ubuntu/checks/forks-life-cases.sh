@@ -1,8 +1,8 @@
 # shellcheck shell=bash disable=SC2154 # checks-test.sh sets tmp and dir.
 # The cases of forks-life.sh. checks-test.sh sources the file after forks-cases.sh, whose lists and
-# sets it reads, with expect, the stand-ins and the wrappers.
+# chains it reads, with expect, the stand-ins and the wrappers.
 
-# forks-life.sh: a fork's marker file and ws, and the host's owned4 set.
+# forks-life.sh: a fork's marker file and ws, and Incus's filter of its address.
 MARKER=ws-check-23-run expect "a fork that holds its marker" ok life marker_is g1-1 ws-check-23-run
 MARKER=other expect "a fork that holds another marker" fail life marker_is g1-1 ws-check-23-run
 MARKER=ws-check-23-run expect "a guest that shows the fork's root" ok life shown_in g1 g1-1 ws-check-23-run
@@ -41,19 +41,20 @@ unsaved() {
 }
 expect "a ws with no saved sum" fail life unsaved ws_changed
 expect "a service with no saved invocation" fail life unsaved service_restarted
-# owned4 holds each guest's and running fork's address with its port.
-cat >"$tmp/sets/bridge-ws_sources-owned4" <<'SET'
-table bridge ws_sources {
-	set owned4 {
-		type ipv4_addr . ifname
-		elements = { 10.100.0.10 . "veth3f1c9a2e", 10.100.0.230 . "veth8b04d7c1",
-			     10.100.0.240 . "veth5a6e2b90" }
+# Incus's chain of the fork's frames, as nft prints it.
+cat >"$tmp/chains/bridge-incus-in.g1-1.eth0" <<'CHAIN'
+table bridge incus {
+	chain in.g1-1.eth0 {
+		type filter hook input priority filter; policy accept;
+		iifname "ws-f3" arp saddr ip != 10.99.0.230 drop
+		iifname "ws-f3" ip saddr != 10.99.0.230 drop
 	}
 }
-SET
-ADDR=10.100.0.230 expect "an address that owned4 holds" ok life in_sets g1-1
-ADDR=10.100.0.23 expect "an address that owned4 lacks" fail life in_sets g1-1
-expect "a fork with no address" fail life in_sets g1-1
+CHAIN
+ADDR=10.99.0.230 expect "a fork that Incus holds to its address" ok life filtered g1-1
+ADDR=10.99.0.23 expect "a fork that Incus holds to another address" fail life filtered g1-1
+ADDR=10.99.0.230 expect "a fork with no chain of Incus's" fail life filtered g1-2
+expect "a fork with no address" fail life filtered g1-1
 expect "a pass of waits" ok life waits 1 true
 expect "no check and no step" fail life main
 expect "a check that does not exist" fail life main 25 verify

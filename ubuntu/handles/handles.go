@@ -51,9 +51,6 @@ const (
 	// ForkRules is the file of claude's rules that a fork's create leaves in the fork, beside the
 	// guest's own, which the clone holds.
 	ForkRules = "/root/.claude/rules/ws-fork.md"
-	// ForkSets is the fork service's file of the running forks' elements in the host's sets. The
-	// table of sources includes it, so that a reload of the table keeps them.
-	ForkSets = "/run/ws/forks/sets/forks.nft"
 )
 
 // ForkPort is the host's name of the NIC of the fork whose id is id: ws-fN, N its id less IDBase.

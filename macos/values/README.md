@@ -2,7 +2,7 @@
 
 Each of the Mac's servers is a host, a machine on the LAN or a cloud VM, with a values file on the
 Mac. The file names the Mac's ways to the server. A guest has no file: the Mac reaches it through
-its host. The Mac's own file, `/etc/ws/values.yml`, holds the keys of the Mac itself.
+its host.
 
 ## Use
 
@@ -19,7 +19,8 @@ its host. The Mac's own file, `/etc/ws/values.yml`, holds the keys of the Mac it
 
    - `WS_TARGET`: `lan` by default, a machine on the router's LAN, or `cloud`, a VM at a provider.
    - `WS_SLOT`: the host's slot, the smallest that no other server held at the add, and 0 where
-     the file sets none.
+     the file sets none. The host's values hold it too. Where you change it there, set it here as
+     well: the next add picks by these files alone.
    - `WS_REMOTE` and `WS_REMOTE_SSH_PORT`: a cloud VM's name or address, which only its provider
      knows, and its SSH port, 22 by default.
    - `WS_CABLE_SERVICE` and `WS_CABLE_INTERFACE`: the cable of a machine on the LAN, none by
@@ -29,16 +30,6 @@ its host. The Mac's own file, `/etc/ws/values.yml`, holds the keys of the Mac it
    plan run it first too.
 
 `WS_SERVERS` names another directory for the files, the user's.
-
-### The Mac's own file
-
-`/etc/ws/values.yml` is root's, of the same form, and may be missing:
-
-- `WS_VPN`: `true` by default, or `false`, where the Mac takes no VPN's profile.
-  `ws macos vpn install` refuses then, and a profile that stands stays until
-  `ws macos vpn uninstall` ([vpn](../roles/vpn/README.md)).
-
-`ws macos values check` reads it beside the servers' files.
 
 ### A cloud VM
 
@@ -58,8 +49,8 @@ leaves no user but root. A provider that takes no cloud-config has no written pa
 
 Run `ws macos servers remove NAME`. It changes nothing on the server. Where its bootstrap fails, run
 it again to end the removal. Where NAME held the cable, give the service DHCP again by hand
-([The cable](../README.md#the-cable)). Then make anew what the host opened
-([After remove](../roles/secrets/README.md#after-remove)).
+([The cable](../README.md#the-cable)). Then make anew what the host opened, and delete its public
+record ([After remove](../roles/secrets/README.md#after-remove)).
 
 ## Limits
 
@@ -76,4 +67,3 @@ it again to end the removal. Where NAME held the cable, give the service DHCP ag
 ## See also
 
 - [The Mac](../README.md).
-- [The VPN by macOS's own client](../roles/vpn/README.md).

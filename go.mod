@@ -19,7 +19,6 @@ require (
 	golang.org/x/mod v0.42.0
 	golang.org/x/sys v0.50.0
 	golang.org/x/term v0.48.0
-	software.sslmate.com/src/go-pkcs12 v0.8.0
 )
 
 require (

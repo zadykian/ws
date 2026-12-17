@@ -4,20 +4,19 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zadykian/ws/internal/ikewardinstall"
+	"github.com/zadykian/ws/ubuntu/roles/ikeward"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// vpnValues is the env of the secrets task's run with a .p12 and the VPN's plain values, made up.
+// vpnValues is the env of the secrets task's run with a .sswan and the VPN's plain values, made up.
 func vpnValues(dns, domains, floors string) map[string]string {
-	return map[string]string{"MISE_TASK_NAME": secretsTask, ikewardinstall.P12Var: "cDEy",
-		ikewardinstall.DNSVar: dns, ikewardinstall.DomainsVar: domains, ikewardinstall.FloorsVar: floors}
+	return map[string]string{"MISE_TASK_NAME": secretsTask, ikeward.SswanVar: "sswan",
+		ikeward.DNSVar: dns, ikeward.DomainsVar: domains, ikeward.FloorsVar: floors}
 }
 
 func TestIkewardValuesWritesTheFileRootsAlone(t *testing.T) {
 	t.Parallel()
 	m := ikewardMachine()
-	m.Files[hostVars] = []byte("---\n")
 	status, stdout, stderr := runIkeward(m, vpnValues("10.20.0.53", "example.internal corp.example", "10.20.0.0/16 198.51.100.0/24"), "values")
 	if status != 0 {
 		t.Fatalf("status = %d, stderr %q", status, stderr)
@@ -38,18 +37,17 @@ func TestIkewardValuesWritesTheFileRootsAlone(t *testing.T) {
 }
 
 // A plan writes nothing and exits 2 where the file would change. A run outside the task keeps the
-// file, and empty values remove it, as does an empty .p12 with no error.
+// file, and empty values remove it, as does an empty .sswan with no error.
 func TestIkewardValuesPlansKeepsAndRemoves(t *testing.T) {
 	t.Parallel()
 	empty := vpnValues("", "", "")
-	empty[ikewardinstall.P12Var] = ""
+	empty[ikeward.SswanVar] = ""
 	for name, env := range map[string]map[string]string{
 		"empty values": empty,
-		"no .p12": {"MISE_TASK_NAME": secretsTask, ikewardinstall.P12Var: " ", ikewardinstall.DNSVar: "10.20.0.53",
-			ikewardinstall.DomainsVar: "example.internal", ikewardinstall.FloorsVar: "10.20.0.0/16"},
+		"no .sswan": {"MISE_TASK_NAME": secretsTask, ikeward.SswanVar: " ", ikeward.DNSVar: "10.20.0.53",
+			ikeward.DomainsVar: "example.internal", ikeward.FloorsVar: "10.20.0.0/16"},
 	} {
 		m := ikewardMachine()
-		m.Files[hostVars] = []byte("---\n")
 		was := string(m.Files[values.VPNFile])
 		if status, _, stderr := runIkeward(m, env, "values", "--plan"); status != 2 || !strings.Contains(stderr, values.VPNFile) {
 			t.Errorf("%s: plan: status %d, stderr %q; want 2 and the file", name, status, stderr)
@@ -57,7 +55,7 @@ func TestIkewardValuesPlansKeepsAndRemoves(t *testing.T) {
 		if string(m.Files[values.VPNFile]) != was {
 			t.Errorf("%s: the plan changed the file", name)
 		}
-		if status, _, stderr := runIkeward(m, map[string]string{ikewardinstall.P12Var: ""}, "values"); status != 0 || string(m.Files[values.VPNFile]) != was {
+		if status, _, stderr := runIkeward(m, map[string]string{ikeward.SswanVar: ""}, "values"); status != 0 || string(m.Files[values.VPNFile]) != was {
 			t.Errorf("%s: outside the task: status %d, stderr %q; want the file kept", name, status, stderr)
 		}
 		if status, _, stderr := runIkeward(m, env, "values"); status != 0 || stderr == "" {
@@ -69,16 +67,16 @@ func TestIkewardValuesPlansKeepsAndRemoves(t *testing.T) {
 	}
 }
 
-// WS_VPN false removes the file in the task's run, with the secrets' values whole.
+// A host's file with no WS_VPN removes the VPN's file in the task's run, with the secrets' values whole.
 func TestIkewardValuesRemovesTheFileWithTheVPNOff(t *testing.T) {
 	t.Parallel()
 	m := ikewardMachine()
-	m.Files[hostVars] = []byte("WS_VPN: false\n")
+	m.Files[hostVars] = []byte("---\n")
 	if status, _, stderr := runIkeward(m, vpnValues("10.20.0.53", "example.internal", "10.20.0.0/16"), "values"); status != 0 {
 		t.Fatalf("status %d, stderr %q", status, stderr)
 	}
 	if _, held := m.Files[values.VPNFile]; held {
-		t.Error("WS_VPN false kept the file")
+		t.Error("no WS_VPN kept the file")
 	}
 }
 
@@ -97,7 +95,6 @@ func TestIkewardValuesRefusesWithNoValue(t *testing.T) {
 		{"a domain of the wrong form", "10.20.0.53", "-bad-.example", "10.20.0.0/16", "WS_VPN_DOMAINS holds a name"},
 	} {
 		m := ikewardMachine()
-		m.Files[hostVars] = []byte("---\n")
 		was := string(m.Files[values.VPNFile])
 		status, stdout, stderr := runIkeward(m, vpnValues(tc.dns, tc.domains, tc.floors), "values")
 		if status != 1 || !strings.Contains(stderr, tc.says) {

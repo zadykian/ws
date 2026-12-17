@@ -45,7 +45,7 @@ func TestIncusPoolIsInSyncWhereItsCheckPasses(t *testing.T) {
 	}
 }
 
-func TestIncusUnitsRunTheObjectsThenTheSetThenTheGuests(t *testing.T) {
+func TestIncusUnitsRunTheObjectsThenTheGuests(t *testing.T) {
 	t.Parallel()
 	units := incusUnits(t, effecttest.NewMachine())
 	var order []string
@@ -54,7 +54,7 @@ func TestIncusUnitsRunTheObjectsThenTheSetThenTheGuests(t *testing.T) {
 			order = append(order, u.Name)
 		}
 	}
-	want := []string{"state/incus-acl", "state/incus-ingress", "state/incus-lvm", "state/incus-ashift", "state/incus-pool", "state/incus-bridge", "state/incus-profile", "state/incus-ufw", "state/incus-image", "state/incus-owned", "state/incus-guests"}
+	want := []string{"state/incus-acl", "state/incus-lvm", "state/incus-ashift", "state/incus-pool", "state/incus-routes", "state/incus-bridge", "state/incus-ingress", "state/incus-profile", "state/incus-ufw", "state/incus-image", "state/incus-guests"}
 	if !slices.Equal(order, want) {
 		t.Errorf("units %q, want %q", order, want)
 	}
@@ -62,7 +62,7 @@ func TestIncusUnitsRunTheObjectsThenTheSetThenTheGuests(t *testing.T) {
 
 func TestEachIncusUnitRunsItsOwnCommand(t *testing.T) {
 	t.Parallel()
-	for _, object := range []string{"acl", "ingress", "lvm", "ashift", "bridge", "profile", "image", "owned", "guests"} {
+	for _, object := range []string{"acl", "ingress", "lvm", "ashift", "bridge", "profile", "image", "guests"} {
 		command := asRoot + selfPath + " ubuntu host incus " + object
 		m := effecttest.NewMachine()
 		m.Results[command+" --check"] = effecttest.Result{Err: errors.New("to do")}
@@ -95,6 +95,7 @@ func TestIncusCommandsCheckAndMakeTheirObject(t *testing.T) {
 	} {
 		m := effecttest.NewMachine()
 		m.Results["incus "+tc.list+" --format json"] = effecttest.Result{Out: []byte("[]")}
+		m.Results["incus list --format json"] = effecttest.Result{Out: []byte("[]")}
 		for _, c := range tc.creates {
 			m.Results["incus "+c] = effecttest.Result{}
 		}
@@ -134,7 +135,7 @@ func TestIncusImageChecksTheAliasOfItsMetadata(t *testing.T) {
 func TestIncusACLLeavesTheHostsFloorsOutOfItsDrop(t *testing.T) {
 	t.Parallel()
 	const floors = "WS_SLOT: 9\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
-	for yml, whole := range map[string]bool{floors + vpnResolver: false, vpnOff + floors + vpnResolver: true} {
+	for yml, whole := range map[string]bool{vpnOn + floors + vpnResolver: false, floors + vpnResolver: true} {
 		m := effecttest.NewMachine()
 		vpnHostFiles(m, yml)
 		m.Results["ip -j -4 address show scope global"] = effecttest.Result{Out: []byte("[]")}
@@ -155,13 +156,14 @@ func TestIncusACLLeavesTheHostsFloorsOutOfItsDrop(t *testing.T) {
 func TestIncusIngressAllowsTheTailnetToEachGuest(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 2, memory: 4GiB, disk: 20GiB, docker: 100GiB}\n")
+	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.9.10, cpu: 2, memory: 4GiB, disk: 20GiB, docker: 100GiB}\n")
 	m.Results["incus network acl list --format json"] = effecttest.Result{Out: []byte("[]")}
+	m.Results["incus list --format json"] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus network acl create ws-ingress"] = effecttest.Result{}
 	if err := runIncus(m, "ingress"); err != nil || len(m.Inputs) != 1 {
 		t.Fatalf("ingress = %v, with %d writes", err, len(m.Inputs))
 	}
-	if !strings.Contains(m.Inputs[0], "source: 100.64.0.0/10") || !strings.Contains(m.Inputs[0], "destination: 10.100.0.10,10.99.9.10") {
+	if !strings.Contains(m.Inputs[0], "source: 100.64.0.0/10") || !strings.Contains(m.Inputs[0], "destination: 10.99.9.10\n") {
 		t.Errorf("the ACL:\n%s", m.Inputs[0])
 	}
 }
@@ -171,9 +173,10 @@ func TestIncusIngressAllowsTheTailnetToEachGuest(t *testing.T) {
 func TestIncusIngressReadsNoGuestFile(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 2, memory: 4GiB, disk: 20GiB, docker: 100GiB}\n")
+	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.9.10, cpu: 2, memory: 4GiB, disk: 20GiB, docker: 100GiB}\n")
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_NO_SUCH_KEY: 1\n")
 	m.Results["incus network acl list --format json"] = effecttest.Result{Out: []byte("[]")}
+	m.Results["incus list --format json"] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus network acl create ws-ingress"] = effecttest.Result{}
 	if err := runIncus(m, "ingress"); err != nil {
 		t.Errorf("ingress = %v, want the list's ACL with no read of the guest's file", err)

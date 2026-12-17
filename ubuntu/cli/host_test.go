@@ -27,7 +27,7 @@ func placedBy(t *testing.T, m *effecttest.Machine, vars string) (values.Host, er
 func TestTheUnitsPlaceAGuestWithNoAddress(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	m.Files["/v.yml"] = []byte("WS_INCUS_GUESTS:\n  - {name: lab}\n  - {name: box, address: 10.100.0.10}\n")
+	m.Files["/v.yml"] = []byte("WS_INCUS_GUESTS:\n  - {name: lab}\n  - {name: box, address: 10.99.0.10}\n")
 	placed := func() string {
 		t.Helper()
 		h, err := placedBy(t, m, "/v.yml")
@@ -35,19 +35,19 @@ func TestTheUnitsPlaceAGuestWithNoAddress(t *testing.T) {
 			t.Fatal(err)
 		}
 		g := h.Incus.Guests[0]
-		return g.Address + " " + g.RoutedAddress()
+		return g.Address
 	}
-	if got := placed(); got != "10.100.0.11 10.99.0.11" {
+	if got := placed(); got != "10.99.0.11" {
 		t.Errorf("with no Incus: lab at %q, want the pick past box's .10", got)
 	}
 	m.Files[incus.Socket] = nil
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","profiles":["ws"],"config":{},` +
-		`"expanded_devices":{"eth0":{"type":"nic","ipv4.address":"10.100.0.30"}}}]`)}
-	if got := placed(); got != "10.100.0.30 10.99.0.30" {
+		`"expanded_devices":{"eth0":{"type":"nic","ipv4.address":"10.99.0.30"}}}]`)}
+	if got := placed(); got != "10.99.0.30" {
 		t.Errorf("with lab held: at %q, want its NIC's", got)
 	}
-	m.Files["/v.yml"] = []byte("WS_INCUS_GUESTS:\n  - {name: lab}\n  - {name: box, address: 10.100.0.30}\n")
-	if _, err := placedBy(t, m, "/v.yml"); err == nil || !strings.Contains(err.Error(), "/v.yml: WS_INCUS_GUESTS: box writes 10.100.0.30") {
+	m.Files["/v.yml"] = []byte("WS_INCUS_GUESTS:\n  - {name: lab}\n  - {name: box, address: 10.99.0.30}\n")
+	if _, err := placedBy(t, m, "/v.yml"); err == nil || !strings.Contains(err.Error(), "/v.yml: WS_INCUS_GUESTS: box writes 10.99.0.30") {
 		t.Errorf("placed = %v, want box's address refused", err)
 	}
 }
@@ -79,7 +79,7 @@ func TestAWrittenListReadsNoIncus(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[incus.Socket] = nil
-	m.Files[hostVars] = []byte("WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10}\n")
+	m.Files[hostVars] = []byte("WS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.0.10}\n")
 	if _, err := placedHost(t.Context(), m); err != nil {
 		t.Fatal(err)
 	}

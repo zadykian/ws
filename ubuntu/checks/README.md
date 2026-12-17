@@ -10,8 +10,8 @@ and check 38, of the host's sites on the Mac and the iPad, on [a third](sites.md
 ## Use
 
 1. Set the host and its guests `main` and `review` up, as
-   [A new server](../../README.md#a-new-server) says. Give one guest `WS_NVIDIA_GPU: true`, and
-   set the VPN's values in the secrets ([ikeward](../roles/ikeward/README.md#the-profile)).
+   [A new server](../../README.md#a-new-server) says. Give one guest `WS_NVIDIA_GPU: true`,
+   and the host [the VPN's switch and values](../roles/ikeward/README.md#the-profile).
 1. Run `ws ubuntu host setup` twice, then `ws ubuntu host guests setup NAME` for each guest.
 1. Take the snapshots of each guest, as check 6 says.
 1. Run each check's script where the check says, as root on the host unless it says otherwise.
@@ -75,7 +75,7 @@ holds. Nothing loads `br_netfilter`.**
 
 - Run `host.sh 7` and `guests.sh 3 9 MAC_LAN=ADDRESS`. Run them again after
   `systemctl restart docker`, and again after a reboot, once the guests are up.
-- `systemctl show incus.service -p Requires` names `incus-sources.service`, and `docker ps` shows
+- `systemctl show incus.service -p Requires` names `incus-guest-out.service`, and `docker ps` shows
   SigNoz's containers healthy.
 
 **8. From the LAN no guest answers, and the host answers SSH and Tailscale's port alone.**
@@ -104,17 +104,17 @@ the guest's `host.name`.**
 - Each Incus object takes ws's YAML back unchanged: `incus profile show ws | incus profile edit ws`
   exits 0, and so does the same for the bridge, an ACL and the pool. The plan then exits 0.
 - An edit by hand, such as `incus network set incusbr0 ipv4.nat false`, shows in the plan, and the
-  next run mends it. So does `nft flush set bridge ws_sources owned4`.
-- `nft -c -f /usr/local/lib/ws/incus/sources.nft` exits 0, and `nft -s -t list table bridge
-  ws_sources` prints the same.
-- Change a guest's `address` in the list and run the setup: `incus list NAME -c 4` shows it.
+  next run mends it. So does `nft flush table ip ws_guest_out`. After `nft flush ruleset` no plan
+  shows that Incus's own rules are gone: each guest's return at its next start.
+- `nft -c -f /usr/local/lib/ws/incus/guest-out.nft` exits 0.
+- A guest's changed `address` fails the run, not the plan: `state/incus-ingress` names the old one.
 
 **11. A new guest takes a lease, resolves a name and holds no secret. Several run at once, each
 with its own host key and name.**
 
 - Run `guests.sh 11`, with two or more guests, after `ws ubuntu host setup` and
   `ws ubuntu host guests setup NAME` make one. The doctor's check `guests` runs its `incus exec`.
-- `incus config device show NAME | grep -E 'isolation|filtering'` shows both set on its NIC.
+- `incus config device show NAME | grep -E 'isolation|filtering'` shows four keys, each `"true"`.
 - In a guest, `resolvectl dns` names the values' resolvers, never the bridge.
 - `cat /proc/self/uid_map` in each guest shows a range apart from the others'.
 - `incus exec NAME -- false; echo $?` prints 1, and `incus exec NAME -- test ! -e /dev/incus`
@@ -254,8 +254,8 @@ after each of `systemctl restart incus`, `systemctl restart ufw` and `systemctl 
 - `ws macos secrets add HOST` against a host before its first setup names `ws ubuntu host setup`,
   and against a host that is down gives ssh's failure. `ws macos servers enroll --server NAME`
   against a host whose first boot failed names `/var/log/cloud-init-output.log`.
-- `ws macos servers remove HOST` with the host down prints its `By hand:` line and changes no
-  secret. With the host up, it drops the host's secrets key and deploy key on the secrets'
+- `ws macos servers remove HOST` with the host down prints a `By hand:` line of its hostname and changes
+  no secret. With the host up, it drops the host's secrets key and deploy key on the secrets'
   repository. Either way, the fleet key changes, and each server left still opens the shared values.
 
 **33. The host's lock holds each platform's pins.**

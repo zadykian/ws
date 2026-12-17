@@ -1,8 +1,11 @@
 #!/bin/bash
 # The host job's cases on the host, as root (.github/workflows/README.md#the-host-job). Its ws is
 # .tools/install-build's, in /usr/local/bin, and its tree is /opt/ws. A must case fails the job,
-# and a try case, which waits on a service outside the runner, warns alone (case-checks.sh).
+# and a try case, which waits on a service outside the runner, warns alone (case-checks.sh). Its
+# argument is the DNS token that dns-token.sh sealed.
 set -euo pipefail
+
+sealed_token=${1:?usage: host-checks.sh SEALED}
 
 # shellcheck source=.github/alpine.sh
 . "$(dirname "$0")/alpine.sh"
@@ -51,10 +54,12 @@ mac_key=$(ssh-keygen -lf "$keys/key.pub" | cut -d ' ' -f 2)
 # WS_FORKS's bounds differ from their defaults, so that a default cannot pass for a value read.
 # WS_NOTIFY_API names notify-checks.sh's stand-in for Telegram's Bot API, on the runner's loopback.
 # The runner's root holds its image's tools beside the job's, so its floor of free space is 5%.
+# Let's Encrypt's staging signs Caddy's certificate, as its limits stand each run of the job.
 install -d -m 700 /etc/ws/guests/main
 printf '%s\n' --- 'WS_BASE_SWAP_SIZE_MIB: 64' 'WS_SLOT: 2' "WS_INCUS_POOL_SOURCE: $loop" "WS_SECURITY_MAC_KEY_FINGERPRINT: $mac_key" 'WS_SIGNOZ_STORAGE_CAP_GIB: 2' \
     'WS_FORKS: {running: 4, total: 16, depth: 2, idle: 30m, keep: 1d}' 'WS_FORKS_SEMAPHORES: {ci1: 1}' \
-    'WS_NOTIFY_API: http://127.0.0.1:18080' 'WS_DISKS_ROOT_FREE_PERCENT: 5' | install -m 600 /dev/stdin /etc/ws/values.yml
+    'WS_NOTIFY_API: http://127.0.0.1:18080' 'WS_DISKS_ROOT_FREE_PERCENT: 5' \
+    'WS_ACME_DIRECTORY: https://acme-staging-v02.api.letsencrypt.org/directory' | install -m 600 /dev/stdin /etc/ws/values.yml
 install -m 600 /dev/stdin /etc/ws/guests/main/values.yml <<<---
 
 # apt's daily timers, which the image turns off, keep the stamps of their runs at its build. On a
@@ -112,6 +117,7 @@ fi
 echo "ok: the first setup runs"
 must "no upgrade ran, and no apt command waited for dpkg's lock" apt_quiet "$log" "$since"
 must "the first setup leaves nothing to do" setup --plan
+"$(dirname "$0")/caddy-off-checks.sh" "$log" "$sealed_token"
 must "the second setup runs" setup
 must "the second setup leaves nothing to do" setup --plan
 must "the verify's mise reads the units' names alone" bash -c \
@@ -166,14 +172,13 @@ must "a container's OTLP reaches the collector on the bridge address" "$(dirname
 # Incus holds the objects that the units made, each by the keys ws declares.
 must "Incus's pool is ZFS, on the loop device" \
     bash -c "incus storage show ws | grep -q 'driver: zfs' && incus storage show ws | grep -qF 'volatile.initial_source: $loop'"
-must "the bridge is managed, at its default address" \
-    bash -c "incus network show incusbr0 | grep -qE 'managed: true' && incus network get incusbr0 ipv4.address | grep -qx 10.100.0.1/24"
+must "the bridge is managed, at .1 of slot 2" \
+    bash -c "incus network show incusbr0 | grep -qE 'managed: true' && incus network get incusbr0 ipv4.address | grep -qx 10.99.2.1/24"
 "$(dirname "$0")/avahi-checks.sh"
 must "the bridge holds no ACL, as each NIC holds its own" bash -c "! incus network show incusbr0 | grep -q security.acls"
 must "the profile ws holds no proxy, as each guest holds its own" bash -c "! incus profile show ws | grep -q 'otlp:'"
 must "the image of the guests is imported" bash -c "incus image list --format csv | grep -q ws-ubuntu-26.04"
-must "the table of sources and its set are loaded" \
-    bash -c "nft list table bridge ws_sources | grep -q owned4 && nft list table ip ws_guest_out >/dev/null"
+must "the guests' way out is loaded" bash -c "nft list table ip ws_guest_out >/dev/null"
 must "ufw lets the guests' DHCP in on the bridge" \
     bash -c "ufw show added | grep -qE 'allow in on incusbr0 .*port 67'"
 must "nothing loads br_netfilter" bash -c "! lsmod | grep -q '^br_netfilter'"
@@ -189,7 +194,6 @@ must "the guest takes the profile ws and its NIC's port" \
 must "the guest has no /dev/incus" incus exec main -- test ! -e /dev/incus
 must "the guest's cloud-init finishes from its seed" \
     bash -c "timeout 300 incus exec main -- cloud-init status --wait | grep -qx 'status: done'"
-must "the guest's addresses are in the table of sources" bash -c "nft list set bridge ws_sources owned4 | grep -qF 10.100.0.10 && nft list set bridge ws_sources owned4 | grep -qF 10.99.2.10"
 must "the guest holds its address in the host's slot" "$(dirname "$0")/slot-checks.sh"
 # main's ACLs, and what it may reach: the internet, but not the host or Azure's services.
 must "main reaches the internet alone" "$(dirname "$0")/egress-checks.sh"
@@ -280,7 +284,7 @@ must "main's agent lists its key in the guest" bash -c \
 must "main holds the host's .pub of its key" bash -c "incus exec main -- cat /root/.ssh/ws-sign.pub | cmp - $keydir/guests/main/sign.pub"
 must "the image made the guest's directory of handles" incus exec main -- test -d /var/lib/ws/handles
 must "ws lists main at .10 and review at .11, both running" bash -c "/usr/local/bin/ws ubuntu host guests list |
-    grep -cE '^(main[[:space:]]+10.100.0.10|review[[:space:]]+10.100.0.11)[[:space:]]+Running' | grep -qx 2"
+    grep -cE '^(main[[:space:]]+10.99.2.10|review[[:space:]]+10.99.2.11)[[:space:]]+Running' | grep -qx 2"
 "$(dirname "$0")/disks-checks.sh"
 "$(dirname "$0")/doctor-checks.sh"
 "$(dirname "$0")/ci-services-checks.sh" "$image"

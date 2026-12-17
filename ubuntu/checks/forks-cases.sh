@@ -9,7 +9,7 @@ expect "a line with no bounds" fail forks bounds_of "nothing to say"
 
 # The host's list: name, parent, label, state and first directory.
 forks_out=$(printf '%s\n' 'g1-1  g1  ws-check-19-f1  running  /root' 'g1-2  g1  ws-check-19-f2  stopped  -')
-guests_out=$(printf 'g1\t10.100.0.10\tRUNNING')
+guests_out=$(printf 'g1\t10.99.0.10\tRUNNING')
 # Beside check 19's: a fork below one of them, a fork that forks-life.sh keeps, and another guest's.
 mixed_out=$(printf '%s\n' "$forks_out" 'g1-4  g1-1  ws-check-19-d2  running  /root' \
     'g1-3  g1  ws-check-23-run  running  /root' 'g2-1  g2  ws-check-19-f1  running  /root')
@@ -96,9 +96,9 @@ MARK=g1-1 expect "a fork that holds its mark" ok forks marked g1-1
 MARK=g1 expect "a fork whose mark names its parent" fail forks marked g1-1
 expect "the same on forks.sh" ok forks no_guest 19
 
-# nft's stand-in reads a set by its family, table and name, from a file of forks-life-cases.sh.
-mkdir "$tmp/sets"
-export NFT_SETS=$tmp/sets
+# nft's stand-in reads a chain by its family, table and name, from a file of forks-life-cases.sh.
+mkdir "$tmp/chains"
+export NFT_CHAINS=$tmp/chains
 
 # fork20 runs a function of check 20 with the stand-in ws and an incus that logs each removal of a
 # fork to removed. Its exec runs a fork's sh here, and fails where DOWN is set, as on a stopped
@@ -135,14 +135,14 @@ expect "check 20 removes its two forks as it exits, and no other check's" ok \
     test "$(cat "$tmp/removed" 2>/dev/null)" = "$(printf 'lab ws-check-20-first\nbuild ws-check-20-second')"
 ADDR='' reach fork20 vpn_fork_checks lab-1 build-1 >"$tmp/vpn20" 2>&1
 expect "a fork's NIC with no address, as one that passes a check" fail grep -q '^ok ' "$tmp/vpn20"
-took=(reach fork20 took_over build-1 10.100.0.230 10.200.0.5:443)
+took=(reach fork20 took_over build-1 10.99.0.230 10.200.0.5:443)
 expect "a fork that reaches no VPN under a stopped fork's address" ok "${took[@]}"
 NC=0 expect "a fork that reaches the VPN under a stopped fork's address" fail "${took[@]}"
 DOWN=yes expect "a fork whose exec fails, as one that took an address over" fail "${took[@]}"
 NC=1 SSHD=1 expect "a fork whose nc fails each call, as one that took an address over" fail "${took[@]}"
 NC=127 SSHD=127 expect "a fork with no nc, as one that took an address over" fail "${took[@]}"
 address_is() { [ "$(fork_address "$1")" = "$2" ]; }
-ADDR=10.100.0.230 expect "the address of a fork's NIC" ok reach address_is g1-1 10.100.0.230
+ADDR=10.99.0.230 expect "the address of a fork's NIC" ok reach address_is g1-1 10.99.0.230
 
 # A mirror's config names its address, and then its debug server's. Its counters hold the hits of
 # the manifests and of the blobs.

@@ -37,6 +37,18 @@ func TestClearRefusesAnOverlap(t *testing.T) {
 	}
 }
 
+// With no pool, the network alone counts. A LAN's on-link route over it fails the plan, and a
+// route into the other cases' pool passes.
+func TestClearWithNoPoolChecksItsNetworkAlone(t *testing.T) {
+	t.Parallel()
+	c, _ := clearOf(`[{"dst":"172.16.0.0/12","dev":"eth0","scope":"link"},{"dst":"10.0.0.0/8","dev":"tun0"}]`)
+	c.Pool = netip.Prefix{}
+	want := "172.17.0.1/16 would overlap these routes: 172.16.0.0/12 dev eth0 table main. Move the pool."
+	if _, err := c.Plan(t.Context()); err == nil || err.Error() != want {
+		t.Errorf("Plan = %v, want %q", err, want)
+	}
+}
+
 func TestClearPassesOwnDeviceAndNoOverlap(t *testing.T) {
 	t.Parallel()
 	c, _ := clearOf(`[{"dst":"default","dev":"eth0"},` +

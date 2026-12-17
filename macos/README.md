@@ -26,8 +26,7 @@ as the server's side does with its own.
 - `ws macos doctor` says whether the running Mac works ([The doctor](#the-doctor)).
 - `ws macos setup --plan` shows what setup and the units would change, the preferences, the Dock,
   the login items and the dotfiles included.
-- `ws macos servers list` shows each server's link on the tailnet, and the address that its names
-  under `NAME.internal` resolve to, so a missing or stale entry of the tailnet's DNS shows.
+- `ws macos servers list` shows each server's link on the tailnet.
 - `ws macos servers check` logs in to each server's host and its guest `main`, with no prompt.
 - `ws macos cable --check` warns of a cable's service that is disabled, which no bootstrap shows.
 
@@ -40,7 +39,7 @@ out. It changes nothing and asks no sudo. `--json` prints mise's report, as on t
 
 | Check | Mise file | Fails where |
 | --- | --- | --- |
-| `values` | the root's | a server's `values.yml`, or the Mac's own, holds a bad or missing key |
+| `values` | the root's | a server's `values.yml` holds a bad or missing key |
 | `tailnet` | tailscale | the Mac's node is not up within 10 s |
 | `agent` | ssh | seward's agent lists not both keys of `ws-auth.pub` and `ws-sign.pub` |
 | `servers` | ssh | ssh with `BatchMode` fails to log in to a host or its `main` |

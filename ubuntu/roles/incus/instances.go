@@ -35,6 +35,16 @@ type Instance struct {
 	} `json:"state"`
 }
 
+// holds is whether a NIC of the instance holds the address.
+func (i Instance) holds(address string) bool {
+	for _, dev := range i.ExpandedDevices {
+		if dev["type"] == "nic" && dev["ipv4.address"] == address {
+			return true
+		}
+	}
+	return false
+}
+
 // Snapshot is a snapshot of an instance, by its own name.
 type Snapshot struct {
 	Name      string    `json:"name"`

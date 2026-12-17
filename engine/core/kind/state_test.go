@@ -149,6 +149,10 @@ func TestStateRoutesAndAddrRefuse(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "10.1.5.0/24 dev tailscale0 table 7") || !strings.HasSuffix(err.Error(), "Move it.") {
 		t.Errorf("plan of the routes = %v, want the route refused with the hint", err)
 	}
+	units = loadState(t, e, "routes = { net = \"10.1.5.1/24\", interface = \"docker0\", hint = \"Move it.\" }\n")
+	if _, err := units[0].Step.Plan(t.Context()); err == nil || !strings.HasPrefix(err.Error(), "10.1.5.1/24 would overlap") {
+		t.Errorf("plan of the routes with no pool = %v, want the network alone refused", err)
+	}
 	// No interface takes this name, so it holds no address.
 	units = loadState(t, e, "addr = { interface = \"ws-none0\", want = \"10.9.0.1/24\", hint = \"Reboot.\" }\n")
 	if got := headlines(t, units[0].Step); !slices.Equal(got, []string{"ws-none0 holds no address, not 10.9.0.1/24"}) {

@@ -58,10 +58,10 @@ func TestAGuestLosesTheDeviceOfAMirrorThatTheListDropped(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(list)}
 	m.Results["incus config edit lab"] = effecttest.Result{}
-	if changes, err := Guest(m, slotted(lab), 900001, false, guestAlias, handles.Mirrors(3)...).Plan(t.Context()); err != nil || len(changes) != 0 {
+	if changes, err := Guest(m, lab, 900001, false, guestAlias, handles.Mirrors(3)...).Plan(t.Context()); err != nil || len(changes) != 0 {
 		t.Fatalf("with the three: changes = %v, err = %v, want none", changes, err)
 	}
-	changes, err := Guest(m, slotted(lab), 900001, false, guestAlias, handles.Mirrors(2)...).Plan(t.Context())
+	changes, err := Guest(m, lab, 900001, false, guestAlias, handles.Mirrors(2)...).Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}

@@ -181,8 +181,7 @@ _Avoid_: download, release asset, artifact
 **Profile**:
 One server's values in the repository of ws's secrets, `fnox.HOSTNAME.toml`, by its hostname
 ([The files](ubuntu/roles/secrets/README.md#the-files)). ikeward's VPN profile differs: its
-files go in the shared values. The Mac's VPN profile differs too: macOS's configuration
-profile `ws.vpn`, which ws builds from those values ([vpn](macos/roles/vpn/README.md)).
+file goes in the shared values.
 _Avoid_: host file
 
 **Recipient**:
@@ -244,20 +243,13 @@ reaches the guest `main` by it, and the host by `host.NAME`.
 
 **Slot**:
 A host's number, `WS_SLOT`, in its values and in the Mac's file of the server, which no other host
-of the tailnet takes. It picks the subnet that the host advertises to the tailnet, which its
-guests' addresses fall in. `ws macos servers add` writes it to both, the smallest that no other
-server of the Mac holds.
+of the tailnet takes. It picks the subnet of the host's guests, which the host advertises to the
+tailnet. `ws macos servers add` writes it to both, the smallest that no other server of the Mac
+holds.
 
-**Slot address**:
-The host's own address in its slot, `10.99.H.B`, B the last byte of the bridge's address, which no
-guest takes. The host answers its names under `NAME.internal` there
-([names](ubuntu/roles/names/README.md)).
-
-**The host's root**:
-The CA that a host makes once, for the names under `NAME.internal` alone, whose key stays sealed
-on the host. Caddy signs the host's sites under it, and each device of the tailnet trusts it by
-hand ([caddy](ubuntu/roles/caddy/README.md)).
-_Avoid_: the CA, Caddy's root
+**DNS token**:
+The Cloudflare token by which Caddy writes the host's public record, and the one that Let's Encrypt
+asks of its certificate: the input `WS_DNS_TOKEN` ([caddy](ubuntu/roles/caddy/README.md#the-token)).
 
 **ws's directory**:
 `/etc/ws` on both sides, root's: the files that ws writes for the machine, such as git's config.

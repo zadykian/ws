@@ -1,5 +1,5 @@
 #!/bin/bash
-# The Mac's check of sudo's fingerprint: trial 19. Run as the Mac's user, as `sudo.sh`. It reads
+# The Mac's check of sudo's fingerprint: trial 16. Run as the Mac's user, as `sudo.sh`. It reads
 # the PAM files alone, and runs no sudo. The page is macos/checks/README.md.
 set -uo pipefail
 
@@ -32,11 +32,11 @@ sudo_includes() {
     }
 }
 
-check19() {
-    check "19 sudo_local is the role's, root's at 444" sudo_local
-    check "19 sudo's file includes sudo_local first" sudo_includes
-    waits "19 run sudo -k, then sudo true, in Terminal.app: Touch ID must ask for a finger"
-    waits "19 the same in a Mac pane of Rex: note whether a finger or the password answers"
+check16() {
+    check "16 sudo_local is the role's, root's at 444" sudo_local
+    check "16 sudo's file includes sudo_local first" sudo_includes
+    waits "16 run sudo -k, then sudo true, in Terminal.app: Touch ID must ask for a finger"
+    waits "16 the same in a Mac pane of Rex: note whether a finger or the password answers"
 }
 
 main() {
@@ -44,7 +44,7 @@ main() {
         echo "usage: sudo.sh" >&2
         exit 2
     }
-    check19
+    check16
     finish
 }
 

@@ -1,10 +1,10 @@
 {{- $host := root_file "/etc/hostname" }}
-{{- if not (dns_label $host) }}{{ fail (printf "/etc/hostname holds %q, no DNS label of lower case: rename the host with hostnamectl, as the names page says" $host) }}{{ end -}}
+{{- if not (dns_label $host) }}{{ fail (printf "/etc/hostname holds %q, no DNS label of lower case: rename the host with hostnamectl, as the caddy page says" $host) }}{{ end -}}
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
 #
-# Caddy's site of the host's zone imports this route before it splits PORT-MACHINE, so the UI
+# Caddy's site of the host's zone imports this route before it matches a guest's name, so the UI
 # takes the zone's one certificate. The casting keeps the UI on loopback.
-@signoz host signoz.{{ $host }}.internal
+@signoz host signoz.{{ $host }}.{{ .Domain.Name }}
 handle @signoz {
 	# SigNoz asks no login, so a page of another name, as a guest's dev server, could post to its
 	# API from a browser of the tailnet. Caddy refuses what such a page asks, but a link's load.

@@ -44,12 +44,12 @@ shown_in() { [ "$(incus exec "$1" -- cat "/forks/$2$marker" 2>/dev/null)" = "$3"
 # unmounted succeeds where the host shows no mount at the fork's directory in its ancestors' view.
 unmounted() { ! findmnt -n "/var/lib/ws/forks/$1" >/dev/null 2>&1; }
 
-# in_sets succeeds where owned4, the host's set of the guests' sources, holds the fork's address.
-in_sets() {
+# filtered succeeds where Incus's chain of the fork's frames drops one from an address not the fork's.
+filtered() {
     local addr
     addr=$(incus config device get "$1" eth0 ipv4.address)
-    if [ -z "$addr" ] || ! nft list set bridge ws_sources owned4 | grep -qwF "$addr"; then
-        echo "owned4 holds no address of $1"
+    if [ -z "$addr" ] || ! nft list chain bridge incus "in.$1.eth0" | grep -qF " ip saddr != $addr drop"; then
+        echo "Incus holds $1 to no address"
         return 1
     fi
 }
@@ -149,7 +149,7 @@ prepare() {
 }
 
 # sessions_back checks the two forked sessions and the fork of a fork after the reboot. Their forks
-# run and sit in the sets, and Rex lists both actions and both sessions. One press of
+# run, each held to its address, and Rex lists both actions and both sessions. One press of
 # ws_reenter_forks enters both panes, each fork's claude resumes its record, and a second press
 # enters none.
 sessions_back() {
@@ -157,11 +157,11 @@ sessions_back() {
     for l in "$first" "$second"; do
         check "23 the host lists $l running" waits 180 listed_as "$g" "$l" running
         f=$(name_of "$g" "$l")
-        check "23 the sets hold the address of $f" in_sets "$f"
+        check "23 Incus holds $f to its address" filtered "$f"
     done
     n=$(name_of "$r" "$nest")
     check "23 the fork $nest of $r runs" listed_as "$r" "$nest" running
-    check "23 the sets hold the address of $n" in_sets "$n"
+    check "23 Incus holds $n to its address" filtered "$n"
     check "23 Rex lists both actions" rex_says "$g" actions ws_forked_claude ws_reenter_forks
     check "23 Rex lists both sessions" waits 120 rex_says "$g" ls "$first" "$second"
     check "23 one press enters both panes" reentered "$g" "$first" "$second"
@@ -187,12 +187,12 @@ check23() {
     check "23 $r holds its own name as its mark" marked "$r"
     check "23 $r holds its marker file" waits 60 marker_is "$r" "$run"
     check "23 $r's Rex socket is inactive" rex_idle "$r"
-    check "23 the sets hold the address of $r" in_sets "$r"
+    check "23 Incus holds $r to its address" filtered "$r"
     check "23 $g shows the root of $r at /forks/$r" shown_in "$g" "$r" "$run"
     check "23 the host shows no mount at the directory of $r" unmounted "$r"
     check "23 the host starts $s" "$ws" ubuntu host forks start "$s"
     check "23 $s holds its marker file" marker_is "$s" "$stop"
-    check "23 the sets hold the address of $s" in_sets "$s"
+    check "23 Incus holds $s to its address" filtered "$s"
     check "23 $g shows the root of $s at /forks/$s" shown_in "$g" "$s" "$stop"
     sessions_back "$g" "$r" "$first" "$second" "$nest"
 }

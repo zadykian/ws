@@ -60,11 +60,10 @@ func (p *CopyPlan) args(name string) []string {
 type Part struct {
 	Name                         string
 	Copy                         func(context.Context, *CopyPlan, Fork) error
-	Created, Started, Stopped    func(context.Context, Fork) error
+	Created, Started, Removed    func(context.Context, Fork) error
 	Starting, Stopping, Removing func(context.Context, Fork) error
-	Removed                      func(context.Context, Fork) error
 	// Reconcile brings what the part keeps of the forks in line with the tree. It runs at the start,
-	// at a reload, and as Incus's events stream again, so that no missed start or stop stays.
+	// at a reload, and as Incus's events stream again, which mends what the stream missed.
 	Reconcile func(context.Context, *Tree) error
 	// InstanceStarted runs as Incus reports the start of any instance, a listed guest's too, by
 	// whoever made it. It takes the instance's name.
@@ -184,17 +183,14 @@ func (s *Service) idHeldAlone(ctx context.Context, f Fork) error {
 }
 
 // Start starts the fork and waits for its boot: the parts' Starting hooks, incus start, then their
-// Started hooks. Incus's event of the start then runs no hook again. A failure that leaves the fork
-// stopped runs the Stopped hooks.
+// Started hooks. Incus's event of the start then runs no hook again.
 func (s *Service) Start(ctx context.Context, f Fork) (err error) {
 	s.events.begin(f.Name, true)
 	defer s.events.end(f.Name, &err)
-	err = runHooks(ctx, s.Parts, func(p Part) func(context.Context, Fork) error { return p.Starting }, true, f)
-	if err == nil {
-		_, err = incus(ctx, s.M, startLimit, "start", f.Name)
+	if err := runHooks(ctx, s.Parts, func(p Part) func(context.Context, Fork) error { return p.Starting }, true, f); err != nil {
+		return err
 	}
-	if err != nil {
-		s.unstart(ctx, f)
+	if _, err := incus(ctx, s.M, startLimit, "start", f.Name); err != nil {
 		return err
 	}
 	if err := waitReady(ctx, s.M, f.Name); err != nil {
@@ -203,8 +199,7 @@ func (s *Service) Start(ctx context.Context, f Fork) (err error) {
 	return runHooks(ctx, s.Parts, func(p Part) func(context.Context, Fork) error { return p.Started }, false, f)
 }
 
-// Stop stops the fork: the parts' Stopping hooks, incus stop, then their Stopped hooks. Incus's
-// event of the stop then runs no hook again.
+// Stop stops the fork: the parts' Stopping hooks, incus stop, then its stamp.
 func (s *Service) Stop(ctx context.Context, f Fork) (err error) {
 	s.events.begin(f.Name, false)
 	defer s.events.end(f.Name, &err)
@@ -218,7 +213,7 @@ func (s *Service) Stop(ctx context.Context, f Fork) (err error) {
 	if err := s.stamp(ctx, f.Name, KeyStopped); err != nil {
 		s.Log(fmt.Sprintf("fork: the stop of %s is not stamped: %v", f.Name, err))
 	}
-	return runStopped(ctx, s.Parts, f)
+	return nil
 }
 
 // Remove removes the fork: it stops it where it runs, then drops it with each part's share. Its

@@ -28,10 +28,10 @@ func TestIkewardRunsOnTheHostAlone(t *testing.T) {
 	}
 }
 
-// No VPN's file, or WS_VPN false over one, turns every unit of the host's off.
+// No VPN's file, or one with no WS_VPN in the host's own, turns every unit of the host's off.
 func TestIkewardSpecOffWithTheVPNOff(t *testing.T) {
 	t.Parallel()
-	for _, yml := range []string{"---\n", ikewardValues + vpnOff} {
+	for _, yml := range []string{"---\n", vpnOn, ikewardNoSwitch} {
 		ikewardSpecOff(t, yml)
 	}
 }
@@ -56,10 +56,10 @@ func ikewardSpecOff(t *testing.T, yml string) {
 func TestIkewardGuardRunsTheCheck(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	m.Results[selfPath+" ubuntu host ikeward check"] = effecttest.Result{Err: errors.New("WS_VPN_P12 or WS_VPN_SSWAN is empty")}
+	m.Results[selfPath+" ubuntu host ikeward check"] = effecttest.Result{Err: errors.New("WS_VPN_SSWAN is empty")}
 	units, _ := cableUnits(t, m, ikewardValues)
 	i := slices.IndexFunc(units, func(u kind.Unit) bool { return u.Name == "guard/ikeward" })
-	if _, err := units[i].Step.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "WS_VPN_P12 or WS_VPN_SSWAN is empty") {
+	if _, err := units[i].Step.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "WS_VPN_SSWAN is empty") {
 		t.Errorf("plan = %v, want the check's failure", err)
 	}
 }
@@ -70,7 +70,7 @@ func TestIkewardOrder(t *testing.T) {
 	names := kind.Names(units)
 	at := func(name string) int { return slices.Index(names, name) }
 	for _, pair := range [][2]string{
-		{"service/incus-sources", "guard/ikeward"},
+		{"service/incus-guest-out", "guard/ikeward"},
 		{"guard/ikeward", "binary/ikeward"},
 		{"binary/ikeward", "file/ikeward-journal"},
 		{"file/ikeward-journal", "file/ikeward-oom"},

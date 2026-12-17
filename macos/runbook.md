@@ -49,7 +49,7 @@ account's keys from GitHub, and nothing copies a key to the server.
    paper or in a password manager, then press Enter
    ([ws macos secrets init](roles/secrets/README.md#ws-macos-secrets-init)).
 3. Run it again once `/opt/ws` moves to a release that declares a new input. Until then, a
-   server's run of that release fails at mise, which finds no value of the input.
+   server's run of that release fails before any change, and names the input.
 4. To set a value, such as `WS_GITHUB_APP_PRIVATE_KEY`, clone the repository by `gh repo clone`,
    and switch to a new branch in the clone. Run `fnox set NAME --provider age` for a value that
    every host shares, or `fnox -P HOSTNAME set NAME --provider host` for one host's. A guest has no
@@ -122,24 +122,6 @@ After [Tailscale](#tailscale), with `ssh NAME` working
 4. Open a tab on a guest: it must show a shell there. Press `ctrl+cmd+n` in it: a new session
    starts claude in a fork. After a run that changed ws's module, quit and open the app first.
 
-### The VPN
-
-Skip it where the shared secrets hold no `WS_VPN_P12`, or where the Mac's `/etc/ws/values.yml`
-sets `WS_VPN: false`. macOS's own client is the Mac's backup way to the VPN's networks, for when
-the host or the tailnet is down ([vpn](roles/vpn/README.md)). Run each command as the user, in the
-Mac's Terminal.
-
-1. Set the VPN's values in the shared secrets, as
-   [the host's VPN](../ubuntu/roles/ikeward/README.md#the-profiles-inputs) says.
-2. Run `ws macos vpn install`. The Nano asks its PIN and a touch for each of its five reads.
-3. In System Settings › General › Device Management, open the profile and press Install. Give your
-   password, then the one-time password that install printed.
-4. Run `ws macos vpn on`. Ping `WS_VPN_DNS`: `ws macos vpn status` must exit 0.
-5. Run `ws macos vpn off`. `ws macos vpn status` must exit 5.
-
-To change the values later, set them in the secrets and run `install` again: the approval replaces
-the profile.
-
 ### The cable
 
 Skip it on a cloud host.
@@ -166,7 +148,6 @@ Skip it on a cloud host.
 - The screen saver, Macintosh, in System Settings › Screen Saver. macOS keeps the choice in a
   file that Apple documents nowhere, so no unit sets it.
 - Tailscale's login, key expiry and the iPad's app, by [its step](#tailscale).
-- The VPN's profile, its approval and its switch, by [its step](#the-vpn).
 - `colima start`, as the machine's size and its start at login are the user's
   ([docker](roles/docker/README.md)).
 - Rex's hosts, its font, its Option key and its notifications, by [its steps](#rex).

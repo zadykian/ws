@@ -32,7 +32,8 @@ func newIncusCmd(p enginecli.Env) *cobra.Command {
 			func(v values.Incus) resource.Resource { return incus.Bridge(p.Machine, v) }),
 		procedure("profile", "make the profiles that each guest and each fork take",
 			"It creates the profiles ws and ws-fork, and edits the keys and devices that ws declares. Each gives "+
-				"an unprivileged, nested guest an isolated NIC on the bridge with the ACLs, and the disk on the pool. "+
+				"an unprivileged, nested guest an isolated NIC on the bridge, which passes its own address alone, "+
+				"with the ACLs, and the disk on the pool. "+
 				"A fork's holds no autostart and no snapshot.",
 			func(context.Context, effect.Out) ([]resource.Resource, error) {
 				return []resource.Resource{incus.Profile(p.Machine), incus.ForkProfile(p.Machine)}, nil
@@ -41,17 +42,13 @@ func newIncusCmd(p enginecli.Env) *cobra.Command {
 			"It downloads Ubuntu's root tarball of the pinned release, checked against its SHA-256, and imports it "+
 				"under an alias that names the release. Where Incus holds the alias, it does nothing.",
 			func(values.Incus) resource.Resource { return incus.Image{M: p.Machine} }),
-		incusObject(p, "owned", "fill the host's sets with each guest's address",
-			"It fills owned4 of ws_sources with each guest's address and port. It destroys an element that no "+
-				"guest holds, and leaves each fork's address to the fork service.",
-			func(v values.Incus) resource.Resource { return incus.Owned{M: p.Machine, Guests: v.Guests} }),
 		incusGuests(p))
 }
 
 func incusACL(p enginecli.Env) *cobra.Command {
 	return procedure("acl", "make the egress ACL of the guests",
 		"ws-egress drops the private ranges, Azure's platform address and the host's global addresses, and "+
-			"allows the rest. On a host whose VPN is on, it leaves the ranges of WS_VPN_FLOORS out of "+
+			"allows the rest of IPv4. On a host whose VPN is on, it leaves the ranges of WS_VPN_FLOORS out of "+
 			"its drop, so every guest and fork reaches the VPN.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
 			h, err := values.LoadHost(p.Machine, hostVars)
@@ -64,14 +61,19 @@ func incusACL(p enginecli.Env) *cobra.Command {
 
 func incusIngress(p enginecli.Env) *cobra.Command {
 	return procedure("ingress", "make the ingress ACL of the guests",
-		"It lets the tailnet's range reach each guest's address and its address in WS_SLOT's subnet, and the "+
-			"host reach its TCP 22. Each NIC drops the rest.",
+		"It lets the tailnet's range reach each listed guest, and the host reach the whole subnet on every port. "+
+			"Each NIC drops the rest. It refuses a changed address of a guest that Incus holds, "+
+			"and an address that a fork or another instance holds.",
 		func(ctx context.Context, _ effect.Out) ([]resource.Resource, error) {
 			h, err := placedHost(ctx, p.Machine)
 			if err != nil {
 				return nil, err
 			}
-			return []resource.Resource{incus.IngressACL(p.Machine, h.Incus)}, nil
+			acl, err := incus.IngressACL(ctx, p.Machine, h.Incus)
+			if err != nil {
+				return nil, err
+			}
+			return []resource.Resource{acl}, nil
 		})
 }
 
@@ -113,7 +115,7 @@ func incusLVM(p enginecli.Env) *cobra.Command {
 
 func incusGuests(p enginecli.Env) *cobra.Command {
 	return procedure("guests", "launch, edit, start and set up each guest of WS_INCUS_GUESTS",
-		"A guest keeps its routed address in WS_SLOT, its id and the address that its launch gave it, "+
+		"A guest keeps its id and the address that its launch gave it, "+
 			"the lowest free from .10 where it writes none. A guest of ws's that the list lacks gets a warning, and is never deleted: ws ubuntu host guests "+
 			"remove deletes it. Each guest's setup runs where its own plan finds a change, for up to an hour.",
 		func(ctx context.Context, out effect.Out) ([]resource.Resource, error) {

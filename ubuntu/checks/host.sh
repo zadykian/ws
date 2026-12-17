@@ -104,17 +104,17 @@ no_netfilter() { ! lsmod | grep -q '^br_netfilter' && [ ! -e /proc/sys/net/bridg
 check7() {
     check "7 no br_netfilter is loaded" no_netfilter
     check "7 IPv4 forwards" forwards_ipv4
-    check "7 the table of sources is loaded" bash -c \
-        "nft list table bridge ws_sources >/dev/null && nft list table ip ws_guest_out >/dev/null"
+    check "7 the guests' way out is loaded" nft list table ip ws_guest_out
     check "7 the bridge is up" bash -c "ip -br link show incusbr0 | grep -q ' UP '"
+    check "7 the table of the tailnet's ports is loaded" nft list table ip ws_caddy
 }
 
 # allowed prints each allow rule of ufw's that no role of ws's opens. The roles open SSH,
 # Tailscale's port, DHCP on the bridge, Docker's networks to the resolver and OTLP, and the
-# tailnet to the names service and Caddy. They route the tailnet to the guests and the VPN.
+# tailnet to Caddy. They route the tailnet to the guests and the VPN.
 allowed() {
     ufw show added | grep -E '^ufw (allow|route allow)' |
-        grep -vE 'ufw allow (22/tcp|in on incusbr0 .*port 67|in on (docker0|br-\+) to [0-9.]+ port (53|4317)|in on tailscale0 to 10\.99\.[0-9]+\.[0-9]+ port (53|443)( |$)|41641/udp)' |
+        grep -vE 'ufw allow (22/tcp|in on incusbr0 .*port 67|in on (docker0|br-\+) to [0-9.]+ port (53|4317)|in on tailscale0 to any port 443 proto tcp( |$)|41641/udp)' |
         grep -vE "ufw route allow (in on incusbr0|in on tailscale0 out on (incusbr0|ikeward0)( comment '[^']*')?$)" || true
 }
 
@@ -128,8 +128,9 @@ stray_rules() {
 }
 
 # public_listeners prints each socket that listens on every address or on the uplink's. It leaves
-# out SSH, the DHCP client, tailscaled's UDP port and avahi's UDP sockets, which answer mDNS. A
-# socket on a bridge's address, as Incus's dnsmasq or the collector's, is the bridge's alone.
+# out SSH, the DHCP client, tailscaled's UDP port, Caddy's 443, which ufw opens on tailscale0 alone,
+# and avahi's UDP sockets, which answer mDNS. A socket on a bridge's address, as Incus's dnsmasq or
+# the collector's, is the bridge's alone.
 public_listeners() {
     local uplink
     uplink=$(ip -4 route show default | awk '{ print $5; exit }')
@@ -137,6 +138,7 @@ public_listeners() {
     ss -Hlntup | awk -v up="$uplink" '
         { n = split($5, a, ":"); h = substr($5, 1, length($5) - length(a[n]) - 1)
           if ($1 == "udp" && a[n] == 41641) next
+          if ($1 == "tcp" && a[n] == 443 && $0 ~ /users:\(\("caddy"/) next
           if ($1 == "udp" && a[n] == 5353 && $0 ~ /users:\(\("avahi-daemon"/) next
           if (h == "*" || h == "0.0.0.0" || h == "[::]" || h == up) print $1, $5 }' |
         grep -vE ' [^ ]*:(22|68)$' || true
@@ -147,8 +149,8 @@ check8() {
     check "8 ufw denies what comes in" bash -c "ufw status verbose | grep -q 'Default: deny (incoming)'"
     check "8 ufw holds no allow that ws's roles do not open" stray_rules
     out=$(public_listeners)
-    if [ -z "$out" ]; then pass "8 nothing listens beyond SSH, Tailscale and avahi"; else
-        fail "8 nothing listens beyond SSH, Tailscale and avahi" "$(printf '%s' "$out" | head -n 3 | tr '\n' ';')"
+    if [ -z "$out" ]; then pass "8 nothing listens beyond SSH, Tailscale, Caddy and avahi"; else
+        fail "8 nothing listens beyond SSH, Tailscale, Caddy and avahi" "$(printf '%s' "$out" | head -n 3 | tr '\n' ';')"
     fi
 }
 

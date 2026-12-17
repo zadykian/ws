@@ -56,15 +56,14 @@ func runForks(t *testing.T, socket string, args ...string) (string, error) {
 func TestForksServePassesBridgeAndReserved(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	m.Files[hostVars] = []byte(`WS_INCUS_BRIDGE_ADDRESS: 10.100.4.1/22
-WS_SLOT: 9
+	m.Files[hostVars] = []byte(`WS_SLOT: 9
 WS_INCUS_GUESTS:
-  - {name: lab, address: 10.100.4.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
-  - {name: build, address: 10.100.4.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 50GiB}
+  - {name: lab, address: 10.99.9.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
+  - {name: build, address: 10.99.9.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 50GiB}
 `)
 	got, err := forksLimits(enginecli.Env{Machine: m})(t.Context())
-	want := []netip.Addr{netip.MustParseAddr("10.100.4.10"), netip.MustParseAddr("10.100.4.11")}
-	if err != nil || got.Bridge != netip.MustParsePrefix("10.100.4.1/22") || !reflect.DeepEqual(got.Reserved, want) {
+	want := []netip.Addr{netip.MustParseAddr("10.99.9.10"), netip.MustParseAddr("10.99.9.11")}
+	if err != nil || got.Bridge != netip.MustParsePrefix("10.99.9.1/24") || !reflect.DeepEqual(got.Reserved, want) {
 		t.Errorf("limits = %+v, %v", got, err)
 	}
 }
@@ -77,8 +76,8 @@ func TestForksServeUsesTheValues(t *testing.T) {
 	m := effecttest.NewMachine()
 	load := forksLimits(enginecli.Env{Machine: m})
 	got, err := load(t.Context())
-	bridge := netip.MustParsePrefix("10.100.0.1/24")
-	reserved := []netip.Addr{netip.MustParseAddr("10.100.0.10"), netip.MustParseAddr("10.100.0.11")}
+	bridge := netip.MustParsePrefix("10.99.0.1/24")
+	reserved := []netip.Addr{netip.MustParseAddr("10.99.0.10"), netip.MustParseAddr("10.99.0.11")}
 	want := daemon.Limits{Running: 32, Total: 256, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour, Bridge: bridge,
 		Reserved: reserved, Semaphores: map[string]int{}, Review: daemon.Review{Guest: "review", Parallel: 5}}
 	if err != nil || !reflect.DeepEqual(got, want) {
@@ -104,8 +103,8 @@ func TestForksServeTakesTheReviewer(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(`WS_SLOT: 2
 WS_INCUS_GUESTS:
-  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
-  - {name: review, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 50GiB}
+  - {name: lab, address: 10.99.2.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
+  - {name: review, address: 10.99.2.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 50GiB}
 `)
 	m.Files["/etc/ws/guests/review/values.yml"] = []byte("WS_REVIEW: {parallel: 2}\n")
 	load := forksLimits(enginecli.Env{Machine: m})
@@ -165,10 +164,10 @@ func TestForksReloadCheckExitsWhereAGuestHasNoListener(t *testing.T) {
 // leaves. The run then reloads, and the service mends it.
 func TestForksReloadCheckExitsWhereADeviceIsOutOfLine(t *testing.T) {
 	t.Parallel()
-	sock := forkServer(t, wire.TypeReply, reply(t, wire.ReloadReply{Drift: []string{"lab-1 lacks the ACLs of lab"}}))
+	sock := forkServer(t, wire.TypeReply, reply(t, wire.ReloadReply{Drift: []string{"lab lacks fork-7"}}))
 	_, err := runForks(t, sock, "reload", "--check")
 	var st engine.ExitStatus
-	if !errors.As(err, &st) || st.Code != 1 || !strings.Contains(err.Error(), "lab-1 lacks the ACLs of lab") {
+	if !errors.As(err, &st) || st.Code != 1 || !strings.Contains(err.Error(), "lab lacks fork-7") {
 		t.Errorf("err = %v, want exit 1 that names the device", err)
 	}
 }
@@ -179,13 +178,13 @@ func TestForksReloadCheckExitsWhereADeviceIsOutOfLine(t *testing.T) {
 func TestForksReloadCheckExitsWhereTheLimitsDiffer(t *testing.T) {
 	t.Parallel()
 	same := daemon.Limits{Running: 32, Total: 256, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour,
-		Bridge:   netip.MustParsePrefix("10.100.0.1/24"),
-		Reserved: []netip.Addr{netip.MustParseAddr("10.100.0.10"), netip.MustParseAddr("10.100.0.11")},
+		Bridge:   netip.MustParsePrefix("10.99.0.1/24"),
+		Reserved: []netip.Addr{netip.MustParseAddr("10.99.0.10"), netip.MustParseAddr("10.99.0.11")},
 		Review:   daemon.Review{Guest: "review", Parallel: 5}}.Wire()
 	other, bridge, reserved, sems := same, same, same, same
 	other.Running = 4
-	bridge.Bridge = "10.100.4.1/22"
-	reserved.Reserved = []string{"10.100.0.10"}
+	bridge.Bridge = "10.99.9.1/24"
+	reserved.Reserved = []string{"10.99.0.10"}
 	sems.Semaphores = map[string]int{"itest": 1}
 	for _, tc := range []struct {
 		limits wire.Limits

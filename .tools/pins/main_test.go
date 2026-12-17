@@ -22,15 +22,16 @@ func TestRunBumpsEachKindAndWritesTheBody(t *testing.T) {
 	f := newFakeGitHub(t, releases)
 	gates := strings.Replace(fakeGates, "https://example.com/f/", f.srv.URL+"/dl/gates/f/", 1)
 	root := writeMiseTree(t, merged(merged(fakeSpecs, miseFiles), map[string]string{gatePinsFile: gates, miseFile: fakeMiseFile,
-		metadataFile: fakeMetadataFile, imageFile: fakeImageFile, castingFile: fakeCastingFile}), miseLinks)
+		metadataFile: fakeMetadataFile, imageFile: fakeImageFile, castingFile: fakeCastingFile, modulesFile: "example.com/m@v1.0.0\n"}), miseLinks)
 	bin, _ := fakeMise(t, map[string]string{"guest": outdatedJSON(entry("github:example/s", "1.2.0", sideFile(root, "guest", "shared/mise.toml")))})
 	tr := &tree{root: root, gh: f.client(), miseBin: bin,
-		images: imageServer(t, []string{"20000101", "20000301"}, "amd64", "arm64")}
+		images: imageServer(t, []string{"20000101", "20000301"}, "amd64", "arm64"),
+		proxy:  moduleProxy(t, map[string]string{"example.com/m": "v1.1.0"})}
 	var out bytes.Buffer
 	if err := tr.run(context.Background(), &out); err != nil {
 		t.Fatal(err)
 	}
-	moves := "a 1.0.0 -> 2.0.0\nguest:github:example/s 1.0.0 -> 1.2.0\nf 1.0.0 -> 1.2.0\nmise 1.0.0 -> 2.0.0\n" +
+	moves := "a 1.0.0 -> 2.0.0\ncaddy/example.com/m v1.0.0 -> v1.1.0\nguest:github:example/s 1.0.0 -> 1.2.0\nf 1.0.0 -> 1.2.0\nmise 1.0.0 -> 2.0.0\n" +
 		"incus/image 20000101 -> 20000301\n"
 	if out.String() != moves {
 		t.Errorf("printed %q; want %q", out.String(), moves)
@@ -42,7 +43,7 @@ func TestRunBumpsEachKindAndWritesTheBody(t *testing.T) {
 	for _, want := range []string{
 		"# " + title + "\n\n## Problem\n\n`make pins` found the pins below",
 		"\n## Changes\n\n- Moves each pin",
-		"  a 1.0.0 -> 2.0.0\n  guest:github:example/s 1.0.0 -> 1.2.0\n  f 1.0.0 -> 1.2.0\n",
+		"  a 1.0.0 -> 2.0.0\n  caddy/example.com/m v1.0.0 -> v1.1.0\n  guest:github:example/s 1.0.0 -> 1.2.0\n  f 1.0.0 -> 1.2.0\n",
 		"- Unchecked, bumped by hand: `e` (`" + gatePinsFile + ":8`), `d/dkms.d` (`ubuntu/roles/d/units.toml.tmpl:3`)",
 		"- Out of scope: go.mod and go.sum",
 		"- SigNoz: 2.0.0 is out; the casting pins 1.0.0.",

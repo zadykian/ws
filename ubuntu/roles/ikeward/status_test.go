@@ -17,7 +17,7 @@ func statusOf(m *effecttest.Machine, tries int) Status {
 func TestStatusWaitsForNoneWithoutTheSecrets(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	m.Results[binary+" status"] = effecttest.Result{Err: errors.New("down")}
+	m.Results[Binary+" status"] = effecttest.Result{Err: errors.New("down")}
 	s := statusOf(m, 1)
 	s.InRun = false
 	if changes, err := s.Plan(t.Context()); err != nil || len(changes) != 0 || len(s.Out.(*effecttest.Out).Lines) != 1 {
@@ -28,7 +28,7 @@ func TestStatusWaitsForNoneWithoutTheSecrets(t *testing.T) {
 func TestStatusPlansNothingWhereTheVPNIsUp(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	m.Results[binary+" status"] = effecttest.Result{}
+	m.Results[Binary+" status"] = effecttest.Result{}
 	if changes, err := statusOf(m, 3).Plan(t.Context()); err != nil || len(changes) != 0 {
 		t.Errorf("plan = %v, %v; want nothing", changes, err)
 	}
@@ -37,7 +37,7 @@ func TestStatusPlansNothingWhereTheVPNIsUp(t *testing.T) {
 func TestStatusWaitsAndFailsAfterItsTries(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	m.Results[binary+" status"] = effecttest.Result{Err: errors.New("down")}
+	m.Results[Binary+" status"] = effecttest.Result{Err: errors.New("down")}
 	changes, err := statusOf(m, 3).Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("plan = %v, %v; want the wait", changes, err)

@@ -9,7 +9,7 @@ import (
 
 // vpnHost is a host's file with the guests lab and build, and the VPN's file, whose floor holds its
 // resolver (hostMachine).
-const vpnHost = labAndBuild + "WS_VPN_DNS: 10.20.0.53\n" +
+const vpnHost = labAndBuild + "WS_VPN: true\nWS_VPN_DNS: 10.20.0.53\n" +
 	"WS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
 
 // gpuLab is lab's own file.
@@ -59,8 +59,8 @@ func TestTheLoadRefusesWhatTheHostCannotGive(t *testing.T) {
 	for name, tc := range map[string]struct {
 		host, lab, build, want string
 	}{
-		"a floor over the bridge":  {floors("[10.20.0.0/16, 10.100.0.0/16]"), gpuLab, plainBuild, "the bridge's subnet"},
-		"a floor over the slots":   {floors("[10.20.0.0/16, 10.99.8.0/22]"), gpuLab, plainBuild, "the hosts' slots"},
+		"a floor over the slot":    {floors("[10.20.0.0/16, 10.99.9.0/25]"), gpuLab, plainBuild, "the hosts' slots"},
+		"a floor over other slots": {floors("[10.20.0.0/16, 10.99.12.0/22]"), gpuLab, plainBuild, "the hosts' slots"},
 		"a floor over all":         {floors("[10.0.0.0/8]"), gpuLab, plainBuild, "overlaps"},
 		"a floor over the cable":   {floors("[10.20.0.0/16, 10.77.0.0/29]"), gpuLab, plainBuild, "the cable's subnet"},
 		"a floor over the tailnet": {floors("[10.20.0.0/16, 100.100.0.0/16]"), gpuLab, plainBuild, "the tailnet's range"},
@@ -128,6 +128,7 @@ func TestTheHostsFileRefusesTheVPNsValues(t *testing.T) {
 		}
 	}
 	m := effecttest.NewMachine()
+	m.Files["/etc/ws/values.yml"] = []byte("WS_VPN: true\n")
 	m.Files[VPNFile] = []byte("WS_VPN_FLOORS: [10.20.0.0/16]\n")
 	if _, err := LoadHost(m, "/etc/ws/values.yml"); err == nil || !strings.Contains(err.Error(), VPNFile+": the VPN needs WS_VPN_DNS") {
 		t.Errorf("LoadHost with the floors alone = %v, want the resolver asked", err)

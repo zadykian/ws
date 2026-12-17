@@ -24,7 +24,7 @@ case "$*" in
     printf '%s\n' '2: enp5s0    inet 192.168.1.10/24 metric 100 brd 192.168.1.255 scope global dynamic enp5s0\       valid_lft 85841sec preferred_lft 85841sec'
     ;;
 "-4 -o addr show dev eth0 scope global")
-    printf '%s\n' '2: eth0    inet 10.100.0.10/24 metric 1024 brd 10.100.0.255 scope global dynamic eth0\       valid_lft 3591sec preferred_lft 3591sec'
+    printf '%s\n' '2: eth0    inet 10.99.0.10/24 metric 1024 brd 10.99.0.255 scope global dynamic eth0\       valid_lft 3591sec preferred_lft 3591sec'
     ;;
 "addr add "*" dev eth0") : >"$IP_STATE/added" ;;
 "addr del "*" dev eth0") rm -f "$IP_STATE/added" ;;
@@ -49,15 +49,15 @@ case "$*" in
 esac
 STUB
 
-# nft lists a set from NFT_SETS, a file a set named FAMILY-TABLE-SET, so that a probe of the wrong
-# set or table fails. A call it does not know fails.
+# nft lists a chain from NFT_CHAINS, a file a chain named FAMILY-TABLE-CHAIN, so that a probe of the
+# wrong chain or table fails. A call it does not know fails.
 cat >"$bin/nft" <<'STUB'
 #!/bin/sh
-[ "$1 $2" = "list set" ] && [ -e "$NFT_SETS/$3-$4-$5" ] || {
+[ "$1 $2" = "list chain" ] && [ -e "$NFT_CHAINS/$3-$4-$5" ] || {
     echo "nft: the stand-in knows no call $*" >&2
     exit 1
 }
-cat "$NFT_SETS/$3-$4-$5"
+cat "$NFT_CHAINS/$3-$4-$5"
 STUB
 
 # ss prints the listing that SS_LISTING holds.
@@ -75,7 +75,7 @@ case "$*" in
 esac
 STUB
 
-# A guest's ping under a borrowed source has its answer where the table of sources passes it and
+# A guest's ping under a borrowed source has its answer where Incus's filter passes it and
 # the host took that source for this guest's MAC. The host does so when the guest, its neighbour
 # cache flushed, asks for the gateway's MAC under that source. Any other ping has no answer.
 cat >"$bin/ping" <<'STUB'
@@ -91,7 +91,7 @@ while [ $# -gt 1 ]; do
     *) shift ;;
     esac
 done
-[ -n "$src" ] && [ "${SOURCES:-}" = open ] || exit 1
+[ -n "$src" ] && [ "${FILTER:-}" = off ] || exit 1
 [ ! -e "$IP_STATE/flushed" ] || {
     rm "$IP_STATE/flushed"
     : >"$IP_STATE/mine-$src"
@@ -147,6 +147,7 @@ case "$*" in
 *ws-git-tokens*) printf '["https://git.invalid"]\ntoken = "made-up-git"\n' ;;
 *ws-github-review-app-private-key*) printf made-up-review ;;
 *ws-review-claude-token*) printf made-up-claude ;;
+*ws-dns-token*) printf made-up-dns ;;
 *) printf made-up-github ;;
 esac
 STUB

@@ -17,10 +17,9 @@ const valuesChecked = "ws values: checked"
 func newValuesCheckCmd(p enginecli.Env, server *string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "check",
-		Short: "check each server's values.yml and the Mac's, and name each bad or missing key",
-		Long: "It reads each server's values.yml in $WS_SERVERS, else in /etc/ws/servers, and the Mac's own " +
-			"/etc/ws/values.yml. It exits 1 where a key is bad or missing, and names each with its file; else it " +
-			"prints one line.",
+		Short: "check each server's values.yml, and name each bad or missing key",
+		Long: "It reads each server's values.yml in $WS_SERVERS, else in /etc/ws/servers. It exits 1 where " +
+			"a key is bad or missing, and names each with its file; else it prints one line.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if *server != "" {

@@ -53,6 +53,8 @@ jobs:
     uses: ./.github/workflows/e2e.yml # zizmor: ignore[self-repository] actionlint rejects $/
     permissions:
       contents: read
+    secrets:
+      WS_CI_DNS_TOKEN: ${{ secrets.WS_CI_DNS_TOKEN }}
 
   # Go stamps the tag into ws version from the clean tree at the tag: the files go outside it.
   build:

@@ -73,7 +73,7 @@ func TestAHeldGuestWithoutAVolumesDeviceIsEdited(t *testing.T) {
 	for _, v := range guestVolumes {
 		m := effecttest.NewMachine()
 		m.Results[guestList] = effecttest.Result{Out: []byte(strings.Replace(heldGuest, `,`+v.held, "", 1))}
-		changes, err := Guest(m, slotted(lab), 900001, false, guestAlias).Plan(t.Context())
+		changes, err := Guest(m, lab, 900001, false, guestAlias).Plan(t.Context())
 		if err != nil || len(changes) != 1 {
 			t.Fatalf("%s: changes = %v, err = %v", v.device, changes, err)
 		}

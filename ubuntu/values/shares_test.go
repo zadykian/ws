@@ -39,7 +39,7 @@ func TestAShareIsWholeMiBOfThePool(t *testing.T) {
 // ZFS keeps a slop of 1/32 of the pool that no reservation takes, so the shares stop at 96%.
 func TestSharesOverWhatZFSReservesAreRefused(t *testing.T) {
 	t.Parallel()
-	data := "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 60%, docker: 30%}\n" +
+	data := "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.0.10, cpu: 4, memory: 8GiB, disk: 60%, docker: 30%}\n" +
 		"WS_REGISTRY: {mirror: 1%, cache: 5%}\n"
 	if _, err := ParseHost([]byte(data)); err != nil {
 		t.Errorf("shares of 96%% = %v, want them taken", err)
@@ -55,7 +55,7 @@ func TestSharesOverWhatZFSReservesAreRefused(t *testing.T) {
 
 func TestSizesThatPassThePoolAreRefused(t *testing.T) {
 	t.Parallel()
-	data := "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 90GiB, docker: 25%}\n" +
+	data := "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.0.10, cpu: 4, memory: 8GiB, disk: 90GiB, docker: 25%}\n" +
 		"WS_REGISTRY: {mirror: 1GiB, cache: 1GiB}\n"
 	h, err := ParseHost([]byte(data))
 	if err != nil {
@@ -75,7 +75,7 @@ func TestSizesThatPassThePoolAreRefused(t *testing.T) {
 
 func TestSizedResolvesEachShareAndKeepsTheGuestsLoad(t *testing.T) {
 	t.Parallel()
-	data := "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 25%, docker: 8GiB}\n" +
+	data := "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.0.10, cpu: 4, memory: 8GiB, disk: 25%, docker: 8GiB}\n" +
 		"WS_REGISTRY: {mirror: 5%, cache: 1GiB}\n"
 	h := loadedHost(t, data, nil)
 	sized := h.Sized(100 << 30)
@@ -95,7 +95,7 @@ func TestSizedResolvesEachShareAndKeepsTheGuestsLoad(t *testing.T) {
 // fail after the others were made.
 func TestSizesInBytesOverWhatZFSReservesAreRefused(t *testing.T) {
 	t.Parallel()
-	h := loadedHost(t, "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 60GiB, docker: 30GiB}\n"+
+	h := loadedHost(t, "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.0.10, cpu: 4, memory: 8GiB, disk: 60GiB, docker: 30GiB}\n"+
 		"WS_REGISTRY: {mirror: 2GiB, cache: 1GiB}\n", nil)
 	if err := h.Fit(96 << 30); err == nil || !strings.Contains(err.Error(), "take 93.0 GiB, over the 92.0 GiB") {
 		t.Errorf("Fit of 96 GiB = %v, want 93 GiB refused", err)

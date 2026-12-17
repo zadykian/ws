@@ -41,7 +41,7 @@ func (c *copying) Run(ctx context.Context, name string, args ...string) ([]byte,
 // lead to, and id the id that its proxies run as.
 func devices(name, dir string, id int, addr string) map[string]map[string]string {
 	out := map[string]map[string]string{
-		"eth0":                {"type": "nic", "network": "incusbr0", "host_name": "ws-" + name, "ipv4.address": addr, "ipv4.routes": "10.99.0.1/32"},
+		"eth0":                {"type": "nic", "network": "incusbr0", "host_name": "ws-" + name, "ipv4.address": addr},
 		"root":                {"type": "disk", "path": "/", "pool": "ws", "size": "24GiB"},
 		"gpu":                 {"type": "gpu", "vendorid": "10de"},
 		handles.DockerDevice:  {"type": "disk", "pool": "ws", "source": handles.DockerVolume(name), "path": "/var/lib/docker"},
@@ -68,9 +68,9 @@ func instanceList(t *testing.T, all ...Instance) []byte {
 	return data
 }
 
-// guestA is the listed guest a, at 10.100.0.10, with its id 900001.
+// guestA is the listed guest a, at 10.99.0.10, with its id 900001.
 func guestA() Instance {
-	devs := devices("a", "/run/ws/guests/a", 900001, "10.100.0.10")
+	devs := devices("a", "/run/ws/guests/a", 900001, "10.99.0.10")
 	return Instance{Name: "a", Status: "Running", Profiles: []string{"ws"},
 		Config:  map[string]string{KeyID: "900001", "limits.cpu": "4", "limits.memory": "8GiB"},
 		Devices: devs, ExpandedDevices: devs}
@@ -91,7 +91,7 @@ func removable(m *copying, names ...string) {
 	}
 }
 
-// lifecycleHost is a service over the copying machine, with the bridge 10.100.0.1/24 and a's
+// lifecycleHost is a service over the copying machine, with the bridge 10.99.0.1/24 and a's
 // address reserved.
 func lifecycleHost(t *testing.T) (*Service, *copying, *fakeListen) {
 	t.Helper()
@@ -99,7 +99,7 @@ func lifecycleHost(t *testing.T) (*Service, *copying, *fakeListen) {
 	f := &fakeListen{}
 	svc := service(t, m.Machine, f)
 	svc.M = m
-	svc.limits = Limits{Running: 4, Total: 8, Depth: 3, Bridge: netip.MustParsePrefix("10.100.0.1/24"), Reserved: []netip.Addr{netip.MustParseAddr("10.100.0.10")}}
+	svc.limits = Limits{Running: 4, Total: 8, Depth: 3, Bridge: netip.MustParsePrefix("10.99.0.1/24"), Reserved: []netip.Addr{netip.MustParseAddr("10.99.0.10")}}
 	svc.Now = func() time.Time { return stampAt }
 	for _, key := range []string{KeyStarted, KeyStopped} {
 		m.Results["incus config set a-2 "+key+"=2026-12-05T11:00:00Z"] = effecttest.Result{}

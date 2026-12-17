@@ -73,7 +73,8 @@ and its guests' signing keys, titled `GUEST@NAME`, before it touches the Mac's f
 scope `admin:ssh_signing_key`, it names each signing key to delete by hand. A failure stops it
 with the server whole: run it again. Where it cannot reach the host, the secrets stay, and it
 prints what to drop by hand. `--skip-secrets` leaves the secrets where the network, gh's login or
-the Nano cannot serve. enroll lists such a key at its next run.
+the Nano cannot serve. enroll lists such a key at its next run. Each removal ends by naming the
+host's public record, which no command deletes.
 
 The removed host keeps the fleet key, so remove gives the fleet a new one, reached or not:
 
@@ -109,6 +110,9 @@ sealed. Where the host may be lost to another, make each value that it opened an
    client at its server ([The fleet's VPN](../../../ubuntu/roles/ikeward/README.md#the-fleets-vpn)).
 3. Run `ws macos servers enroll --server NAME` for each server left, so that its setup seals the new
    values, or wait for its hourly fetch. Then revoke the old ones.
+4. Where no host takes the hostname again, delete the host's public record, `*.HOSTNAME`, at
+   Cloudflare ([The record](../../../ubuntu/roles/caddy/README.md#the-record)). A host that still
+   runs may write it again until the old DNS token is revoked, at step 3.
 
 ### The tools
 
@@ -157,5 +161,3 @@ key's identity enters `fleet.age` alone, sealed.
 
 - [The server's secrets](../../../ubuntu/roles/secrets/README.md): the repository's files and
   recipients, and the host's fetch.
-- [The VPN by macOS's own client](../vpn/README.md), which reads the VPN's shared values from the
-  secrets.

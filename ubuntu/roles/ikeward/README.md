@@ -9,47 +9,52 @@ tailnet's members, reach its networks through the host.
 
 ### The profile
 
-1. Put the profile's inputs and the VPN's values in the shared values of the secrets, below.
-2. Remove the profile's plain files, which hold the client's key.
-3. Run `ws ubuntu host setup --secrets`.
+1. Set `WS_VPN: true` in the `/etc/ws/values.yml` of the one host that runs the VPN.
+2. Put the profile's inputs and the VPN's values in the shared values of the secrets, below.
+3. Remove the profile's plain files, which hold the client's key.
+4. On that host, run `ws ubuntu host setup --secrets`.
 
 ### The switch
 
 `WS_VPN`, a key of the host's `/etc/ws/values.yml`
-([Values](../../../README.md#running-it-again)), switches the VPN, and is `true` by default. A host
-then runs the VPN where the secrets hold `WS_VPN_P12`. Where they hold none, as on CI's runners, the
-host sets up nothing and says no error.
+([Values](../../../README.md#running-it-again)), switches the VPN, and is `false` by default. The
+fleet's one host that runs the VPN sets it, and runs the VPN where the secrets hold `WS_VPN_SSWAN`.
+Any other host with the same secrets sets up nothing and says no error, as does one that sets it
+where they hold no `WS_VPN_SSWAN`.
 
 ```yaml
-WS_VPN: false    # no VPN on this host
+WS_VPN: true    # this host runs the fleet's VPN
 ```
 
 The secrets task carries the switch to the runs without it: it writes `/etc/ws/vpn.yml`
-([The VPN's values](#the-vpns-values)) only where `WS_VPN` is true and `WS_VPN_P12` is set, and
-removes it otherwise. A run turns the VPN on where `WS_VPN` is true and the file stands. With
-`WS_VPN: false`, the next run drops the relay, the ACL's opening of the floors and the guests'
+([The VPN's values](#the-vpns-values)) only where `WS_VPN` is true and `WS_VPN_SSWAN` is set, and
+removes it otherwise. A run turns the VPN on where `WS_VPN` is true and the file stands. Without
+`WS_VPN: true`, the next run drops the relay, the ACL's opening of the floors and the guests'
 resolver, and leaves a running VPN alone ([Limits](#limits)).
 
 ### The profile's inputs
 
-The profile reaches the run as three of mise's secret inputs
+The profile reaches the run as two of mise's secret inputs
 ([Secret inputs](../frame/README.md#secret-inputs)), which the host's secrets task alone loads
 ([The task](../secrets/README.md#the-task)):
 
 | Input | What it holds |
 | --- | --- |
-| `WS_VPN_P12` | The `.p12` in base64, as `base64 <vpnclient.p12` prints it. |
-| `WS_VPN_SSWAN` | The `.sswan`, whole. |
-| `WS_VPN_PASSWORD` | The `.p12`'s password, empty where it has none. |
+| `WS_VPN_SSWAN` | The `.sswan`, whole. It holds the client's key, in `local.p12`. |
+| `WS_VPN_PASSWORD` | The password of that `.p12`, empty where it has none. |
 
 They are shared values of `fnox.toml`, which the fleet key opens on every host. In a clone of the
 secrets' repository, run `fnox set NAME --provider age` for each, the value on standard input, and
 land the change on its `main` by a pull request. A host's profile may override one.
 
-A repository that holds the profile under the inputs' `WS_IKEWARD_` names takes each again under
-its `WS_VPN_` name, by hand, once, as ws never writes there. So does a host's file that holds
-`WS_IKEWARD_DNS`, `WS_IKEWARD_DOMAINS` or `WS_IKEWARD_FLOORS`: the host refuses those keys there,
-and `WS_VPN_`'s, and names the input that takes each.
+A repository that holds the profile under the inputs' `WS_IKEWARD_` names takes each but the
+`.p12` again under its `WS_VPN_` name, by hand, once, as ws never writes there. So does a host's
+file that holds `WS_IKEWARD_DNS`, `WS_IKEWARD_DOMAINS` or `WS_IKEWARD_FLOORS`: the host refuses
+those keys there, and `WS_VPN_`'s, and names the input that takes each.
+
+Remove the older names from the secrets' repository before the host's next run, the `.p12`'s too.
+The task sets every secret in the run's env, and the run hides its inputs alone from the commands
+it starts.
 
 ### The VPN's values
 
@@ -65,28 +70,24 @@ Before the bootstrap, the secrets task runs `ws ubuntu host ikeward values`, whi
 `/etc/ws/vpn.yml`, root's alone, as the bootstrap's templates read them. It writes the file where
 the switch is on ([The switch](#the-switch)), and removes it otherwise. A run without the task
 keeps the file. Before the bootstrap starts, the command refuses a resolver outside every floor and
-a value of the wrong form. It refuses a floor that overlaps the bridge, the hosts' slots, the cable
-or the tailnet too. The host's load reads the file and checks it again. No message quotes a value.
+a value of the wrong form. It refuses a floor that overlaps the hosts' slots, the cable or the
+tailnet too. The host's load reads the file and checks it again. No message quotes a value.
 
-A `.p12` needs the resolver, a domain and a floor, as each guest's resolved takes the first two.
+A client needs the resolver, a domain and a floor, as each guest's resolved takes the first two.
 The resolver lies in a floor, as the guests and the tailnet reach the floors alone. ikeward's
 [Set up](https://github.com/zadykian/ikeward/blob/main/README.md#set-up) says what each means.
 
 ### The fleet's VPN
 
-The VPN's six inputs are shared values, so one client of the VPN's server serves the fleet. That
+The VPN's five inputs are shared values, so one client of the VPN's server serves the fleet. That
 has three costs:
 
 - Every host that holds the fleet key opens the client's key and its password.
 - A removed host keeps what it opened. After `ws macos servers remove NAME`, make a new client at
   the VPN's server, revoke the old one, and set the inputs again
   ([After remove](../../../macos/roles/secrets/README.md#after-remove)).
-- A client takes one address of the VPN's pool, so one host runs the VPN. Every other host sets
-  `WS_VPN: false` before its first run of the secrets task, which its enroll starts. Nothing else
-  keeps a second host from bringing the same client up.
-
-The Mac's backup profile takes the same client from the same shared values
-([vpn](../../../macos/roles/vpn/README.md)), so switch it on only while the host's VPN is down.
+- A client takes one address of the VPN's pool, so one host alone sets `WS_VPN: true`. Nothing
+  keeps a second host that sets it from bringing the same client up.
 
 ### The guests
 
@@ -142,7 +143,7 @@ whose VPN is off passes with a note. The doctor's check `ikeward` runs it, and t
   as due.
 - No rule of ws's names a forward out `ikeward0` but the floors' guard. The guests' ACL, ufw and
   Docker decide, so the host's containers reach the VPN too
-  ([The table of sources](../incus/README.md#the-table-of-sources)).
+  ([The guests' way out](../incus/README.md#the-guests-way-out)).
 
 ### The daemon's drop-ins
 

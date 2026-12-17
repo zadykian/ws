@@ -43,17 +43,18 @@ with the default guests, `main` and `review`, at their default sizes on a pool o
 and the scripts that each sources. A failed case turns `main`'s run red, and stops a release.
 
 - A case is a `must` of [case-checks.sh](../case-checks.sh), and fails the job. A case waits on a
-  service outside the runner only as a `try`, which warns alone.
+  service outside the runner only as a `try`, which warns alone. Caddy's certificate is the one
+  exception ([The DNS token of CI](#the-dns-token-of-ci)).
 - Add a case to the script of its part, as a `must`. A part that adds a `try` lists it under
   [The try cases](#the-try-cases), with the service that it waits on.
 - No step of the job is a `try`, as its cases share the script's state.
-- [names-checks.sh](../names-checks.sh) asks the host's names at its slot address, as a device of
-  the tailnet does, and `main` must not reach them. CI joins no tailnet, so the Mac's lookup is a
-  [trial](../../ubuntu/checks/sites.md) on a real host.
 - [caddy-checks.sh](../caddy-checks.sh) opens a page server of `main` and SigNoz's readyz
-  through Caddy, by the host's root and names of its zone, and `main` must reach neither. Caddy
-  must refuse a request to SigNoz that another site's page sends. The Mac's and the iPad's trust
-  of the root is a [trial](../../ubuntu/checks/sites.md) on a real host.
+  through Caddy, by names of the host's zone, and `main` must reach neither. Caddy must refuse a
+  request to SigNoz that another site's page sends. `/usr/bin/caddy` must hold the DNS modules,
+  beside the package's own. CI joins no tailnet, so Caddy must find no address and write no public
+  record to the real zone. A namespace across a link stands in for a device, with the role's table
+  of ports loaded for that link, and must open `main`'s port by its own number. The record, and the
+  Mac's and the iPad's trust, are [trials](../../ubuntu/checks/sites.md) on a real host.
 - `ws ubuntu host doctor` must pass after the guests' cases. The job prints and resets the
   runner's failed units before ws's setup, so its check `failed` counts ws's alone. Where the
   runner asks for a reboot, [doctor-checks.sh](../doctor-checks.sh) skips the check `reboot` by a
@@ -70,6 +71,21 @@ and the scripts that each sources. A failed case turns `main`'s run red, and sto
   `WS_NOTIFY_API` names, and seed a made-up token and chat. A unit that fails, and a change of the
   doctor's verdict, must reach it, with no token in the journal
   ([notify-checks.sh](../notify-checks.sh), [notify](../../ubuntu/roles/notify/README.md)).
+
+### The DNS token of CI
+
+Caddy gets its certificate from Let's Encrypt's staging for real, so `host` needs the secret
+`WS_CI_DNS_TOKEN`. This Cloudflare token is CI's own, with Zone.DNS:Edit and Zone.Zone:Read on the
+zone of `WS_DOMAIN`'s default. `e2e.yml` reads it, and a release's call passes it by name. An
+empty one fails the job at its first step.
+
+- [dns-token.sh](../dns-token.sh) seals it by the runner's key, and no later step reads the secret.
+- The first setup runs with no token and must leave Caddy off
+  ([caddy-off-checks.sh](../caddy-off-checks.sh)). The second must start it.
+- The certificate is a `must`, though it waits on two services outside the runner, for 5 minutes:
+  a warning would hide a host with no site.
+- The secrets' step first proves that an empty `WS_DNS_TOKEN` fails the run and changes nothing.
+  It then sets a made-up one, so no case after it may ask for a certificate.
 
 ### The try cases
 
@@ -126,10 +142,6 @@ and a later run must call no sudo.
 - `ws macos doctor` must pass after setup, its checks `values` and `agent` included. The runner has
   no tailnet login and no server, so [60-doctor.sh](../client/60-doctor.sh) skips `tailnet` and
   `servers` by a `mise.local.toml` of its own, which its trap removes.
-- The runner has no VPN's secrets and no one to approve a profile, so
-  [66-vpn.sh](../client/66-vpn.sh) installs none. It runs the Go test that checks a fixture's
-  profile by `plutil -lint`, and `ws macos vpn status`, `off` and `uninstall` with no profile.
-  Under a `/etc/ws/values.yml` of `WS_VPN: false`, which it removes after, install must refuse.
 
 ## The install job
 
@@ -225,8 +237,8 @@ server. So the plugin runs them only on a tree that the maintainer vouches for, 
   every device, so no case shows a device added to a running guest.
   [The real machine's checks](../../ubuntu/checks/README.md) try these on a real host.
 - `client` drops the role `apps` and desktop's wallpaper: no run needs the casks, and the runner
-  has no screen. It holds no tailnet, no VPN profile, no YubiKey and no Touch ID, and cannot approve
-  Tailscale's extension: case 62 reads sudo's file alone.
+  has no screen. It holds no tailnet, no YubiKey and no Touch ID, and cannot approve Tailscale's
+  extension: case 62 reads sudo's file alone.
   [The Mac's checks](../../macos/checks/README.md) try what only a clean Mac shows.
 - The fork cases run no claude and no Rex app: their stand-ins prove no real session.
 - `host`'s reviewer guest is `review`, by default, but the host holds no claude token before the

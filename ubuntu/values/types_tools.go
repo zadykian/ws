@@ -23,8 +23,8 @@ type Nvidia struct {
 
 // Ikeward is roles/ikeward's keys, a host's own: no guest runs the VPN.
 type Ikeward struct {
-	// VPN is the host's switch of the VPN, on by default. On, the secrets' WS_VPN_P12 turns the
-	// VPN on (On). A second host of the same certificate turns it off, as one gives one address.
+	// VPN is the host's switch of the VPN, off by default. On, the secrets' WS_VPN_SSWAN turns
+	// the VPN on (On). One host of the fleet sets it, as one client gives one address.
 	VPN bool `yaml:"WS_VPN"`
 	// DNS is the remote network's resolver, and Domains the domains whose names go to it alone.
 	// Floors are the ranges kept off the uplink from boot on. LoadHost reads the three from

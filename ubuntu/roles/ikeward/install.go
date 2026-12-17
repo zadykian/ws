@@ -9,11 +9,8 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
-	"github.com/zadykian/ws/internal/ikewardinstall"
 	"github.com/zadykian/ws/ubuntu/values"
 )
-
-const binary = ikewardinstall.Binary
 
 // exitChanged is ikeward install --exit-code's exit where install would change anything.
 const exitChanged = 4
@@ -28,13 +25,13 @@ type Install struct {
 	InRun   bool
 }
 
-// Ready fails where the VPN is on and the run gives the secrets but not both of the profile's files.
-// A run without the secrets passes. The error names the variables, and holds no value.
+// Ready fails where the VPN is on and the run gives the secrets but no .sswan. A run without
+// the secrets passes. The error names the variable, and holds no value.
 func (i Install) Ready() error {
 	if !i.Values.On() || !i.InRun || i.profile().present() {
 		return nil
 	}
-	return fmt.Errorf("the VPN is on, and %s or %s is empty", ikewardinstall.P12Var, ikewardinstall.SswanVar)
+	return fmt.Errorf("the VPN is on, and %s is empty", SswanVar)
 }
 
 func (i Install) profile() profile {
@@ -42,13 +39,13 @@ func (i Install) profile() profile {
 }
 
 func (i Install) args(p profile) []string {
-	return ikewardinstall.Args(p.base(), i.Values.DNS, i.Values.Domains, i.Values.Floors)
+	return Args(p.sswan(), i.Values.DNS, i.Values.Domains, i.Values.Floors)
 }
 
 // run runs install with the flags, the password on its input. It returns 0 or exitChanged with
 // install's output, and an error for any other exit. ikeward's error holds no key and no password.
 func (i Install) run(ctx context.Context, p profile, flags ...string) (int, string, error) {
-	out, err := i.M.RunInput(ctx, []byte(i.Profile.Password), binary,
+	out, err := i.M.RunInput(ctx, []byte(i.Profile.Password), Binary,
 		append(i.args(p), append(flags, "--exit-code")...)...)
 	var ee *exec.ExitError
 	switch {

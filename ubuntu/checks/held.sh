@@ -33,10 +33,10 @@ holds_none() {
 # no_token succeeds where the files hold no shape of a GitHub token. grep prints no line of them.
 no_token() { ! "$@" grep -qsE 'gh[oprsu]_[A-Za-z0-9]{36}|github_pat_' /root/.config/gh/hosts.yml; }
 
-# sealed_values prints the values that the host sealed for its guests, one a line, to scan.sh's
-# standard input alone. They are each App's key, less its fences, the rounds' claude token, and
-# each git server's. A minute bounds each decrypt. The claude token comes with no newline, so one
-# ends its line.
+# sealed_values prints the values that the host sealed, one a line, to scan.sh's standard input
+# alone. They are each App's key, less its fences, the rounds' claude token, Caddy's DNS token, and
+# each git server's. A minute bounds each decrypt. The claude and DNS tokens come with no newline,
+# so one ends the line of each.
 sealed_values() {
     timeout 60 systemd-creds decrypt --name=ws-github-app-private-key "$creds/ws-github-app-private-key" - </dev/null |
         grep -v -- '-----' || true
@@ -45,6 +45,9 @@ sealed_values() {
         grep -v -- '-----' || true
     [ ! -e "$creds/ws-review-claude-token" ] || {
         timeout 60 systemd-creds decrypt --name=ws-review-claude-token "$creds/ws-review-claude-token" - </dev/null && echo
+    } || true
+    [ ! -e "$creds/ws-dns-token" ] || {
+        timeout 60 systemd-creds decrypt --name=ws-dns-token "$creds/ws-dns-token" - </dev/null && echo
     } || true
     [ ! -e "$creds/ws-git-tokens" ] ||
         timeout 60 systemd-creds decrypt --name=ws-git-tokens "$creds/ws-git-tokens" - </dev/null |

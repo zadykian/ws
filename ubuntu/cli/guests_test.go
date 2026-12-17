@@ -17,7 +17,7 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-const guestsFile = "WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.100.0.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n"
+const guestsFile = "WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.9.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n"
 
 // labPub is the .pub of lab's key on the host.
 const labPub = "/var/lib/ws/keys/guests/lab/sign.pub"
@@ -76,11 +76,11 @@ func TestGuestsSetupOfABuildTakesTheHostsTree(t *testing.T) {
 func TestGuestsListShowsTheListThenTheStrays(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	m.Files[hostVars] = []byte(guestsFile + "  - {name: build, address: 10.100.0.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}\n")
+	m.Files[hostVars] = []byte(guestsFile + "  - {name: build, address: 10.99.9.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}\n")
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(
 		`[{"name":"lab","status":"Running","profiles":["ws"]},{"name":"old","status":"Stopped","profiles":["ws"]}]`)}
 	out, err := runGuests(m, "", "list")
-	want := "lab\t10.100.0.10\tRunning\nbuild\t10.100.0.11\tmissing\nold\t-\tStopped\tnot in WS_INCUS_GUESTS\n"
+	want := "lab\t10.99.9.10\tRunning\nbuild\t10.99.9.11\tmissing\nold\t-\tStopped\tnot in WS_INCUS_GUESTS\n"
 	if err != nil || out != want {
 		t.Errorf("list = %q, %v, want %q", out, err, want)
 	}

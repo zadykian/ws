@@ -1,0 +1,20 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+#
+# The guests' way out of the host, beside Incus's own rules, which hold a guest to its address. It
+# leaves what goes out ikeward0, the host's VPN, to the guests' ACL, ufw's route rules and Docker's
+# chains.
+destroy table ip ws_guest_out
+
+# Docker masquerades a container as the bridge's address, which ws-ingress lets reach every port of
+# the guests, so a new connection from its bridges into incusbr0 drops. The bridge reaches a floor by
+# ikeward0 alone, as a LAN in a floor has the more specific route. A guest's ACL, ufw and Docker
+# decide the rest.
+table ip ws_guest_out {
+    chain forward {
+        type filter hook forward priority -300; policy accept;
+        iifname { "docker0", "br-*" } oifname "incusbr0" ct state != { established, related } drop
+{{- with .Ikeward.FloorPrefixes }}
+        iifname "incusbr0" oifname != "ikeward0" ip daddr { {{ range $i, $f := . }}{{ if $i }}, {{ end }}{{ $f }}{{ end }} } drop
+{{- end }}
+    }
+}

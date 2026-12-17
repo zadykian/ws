@@ -20,7 +20,7 @@ const gitProxyJSON = `"git-proxy-gh":{"type":"proxy","bind":"instance","listen":
 // socket in the guest is root's alone.
 func TestAGuestsGitProxyDevicesConnectToItsOwnDirectoryAsItsID(t *testing.T) {
 	t.Parallel()
-	dev := values.Guest{Name: "dev", Address: "10.100.0.11", CPU: 2, Memory: "4GiB", Disk: "100GiB", Docker: "100GiB"}
+	dev := values.Guest{Name: "dev", Address: "10.99.0.11", CPU: 2, Memory: "4GiB", Disk: "100GiB", Docker: "100GiB"}
 	for _, c := range []struct {
 		guest values.Guest
 		id    string

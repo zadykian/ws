@@ -41,6 +41,9 @@ Host main-3
 At its total, a create removes the oldest clean fork that holds no fork, or fails and names the
 stopped forks below the caller.
 
+A fork keeps the address of its first start until its removal. The host's subnet holds 253 for
+its guests and forks: with none free, a fork's first start fails and says to remove a fork.
+
 ### Semaphores
 
 1. Name the semaphores and their counts in the host's `values.yml`, as
@@ -124,11 +127,6 @@ change of the text keeps what it has.
   lacks one. A cut from a fork made before the history volume fails too: cut from the guest, or
   remove that fork and cut it again.
 - A fork's Docker volume starts empty.
-
-### The host's tables
-
-A fork takes its root guest's ACLs at each start, as a host's run may have changed them since the
-copy. Such a run fails `forks reload --check`, and its reload mends the running forks' ACLs.
 
 ### A fork's disk in its ancestors
 

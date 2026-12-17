@@ -15,7 +15,7 @@ func TestGuestsGiveTheGPUToAGuestWhoseValuesSetIt(t *testing.T) {
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
 	m.Results[volumeList] = effecttest.Result{Out: []byte("[]")}
-	guest := resolvedWith(t, lab, "WS_NVIDIA_GPU: true\n").WithHostSlot(1)
+	guest := resolvedWith(t, lab, "WS_NVIDIA_GPU: true\n")
 	alias, err := Image{M: m}.Alias(t.Context())
 	if err != nil {
 		t.Fatal(err)

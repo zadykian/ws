@@ -59,11 +59,12 @@ source = "files/ws-signoz-trim.service"
 path = "/etc/systemd/system/ws-signoz-trim.timer"
 source = "files/ws-signoz-trim.timer"
 
-# The UI at https://signoz.HOST.internal: Caddy's site imports the route. A change of it reloads
-# Caddy: unlike its drop-in, a route needs no restart.
+# The UI at https://signoz.HOST.DOMAIN: Caddy's site imports the route. A change of it reloads
+# Caddy: unlike its drop-in, a route needs no restart. Where Caddy is off, for want of its token, the route waits for it.
 [file.signoz-route]
 after = "service/caddy"
 path = "/etc/caddy/routes.d/signoz.caddy"
 template = "files/signoz.caddy.tmpl"
 service = "caddy.service"
 reload = true
+when = { exists = "/etc/credstore.encrypted/ws-dns-token" }
