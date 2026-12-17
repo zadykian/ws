@@ -34,6 +34,7 @@ func base(t *testing.T) {
 	e2e.Check(t, "a crash on the host leaves no core", ran("bash", "-c", noCore))
 	e2e.Check(t, "a crash in the guest leaves no core", ran(inMain("bash", "-c", noCore)...))
 	e2e.Check(t, "zram is the one swap", printing("/dev/zram0", "swapon", "--show=NAME", "--noheadings"))
+	e2e.Check(t, "13 waagent swaps to no file", noAgentSwap)
 	e2e.Script(t, "Fresh loads its config, and a login shell names it the editor", func(t *testing.T) {
 		// Fresh loads a malformed config with its defaults and exits 0, so this reads what it loaded.
 		e2e.Check(t, "Fresh loads the config that ws wrote", func(ctx context.Context) error {

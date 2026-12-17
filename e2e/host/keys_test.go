@@ -73,6 +73,7 @@ func keys(t *testing.T) {
 	sign := keyDir + "/guests/main/sign.pub"
 	e2e.Check(t, "the agent's packages are installed", ran("dpkg", "-s", "ssh-tpm-agent", "tpm2-tools"))
 	e2e.Check(t, "the host's agent lists its deploy key", agentLists("/run/ws/ssh-agent-host.sock", keyDir+"/host/deploy.pub"))
+	keySeals(t)
 	e2e.Check(t, "main's agent lists its signing key", agentLists(guestDir+"/ssh-agent.sock", sign))
 	e2e.Check(t, "no key is in a TPM's form", empty("find", keyDir, "-name", "*.tpm"))
 	e2e.Check(t, "each sealed key is 0600", func(ctx context.Context) error {
