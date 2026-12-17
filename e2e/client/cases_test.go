@@ -22,6 +22,8 @@ const font = "JetBrainsMonoNerdFontMono-Regular.ttf"
 type mac struct {
 	// home is the user's home, where the shell's ~ led.
 	home string
+	// trace holds the sudo that counts its calls, first on the PATH of setup and mise.
+	trace string
 }
 
 // TestCases runs the client job's cases in order, a scripted case a file of the shell's. A check
@@ -38,7 +40,7 @@ func TestCases(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := &mac{home: home}
+	m := &mac{home: home, trace: traceSudo(t)}
 	for _, c := range []struct {
 		name  string
 		cases func(t *testing.T)
@@ -49,6 +51,10 @@ func TestCases(t *testing.T) {
 		{"20-conf", m.conf},
 		{"22-server", m.server},
 		{"23-cidata", m.cidata},
+		{"25-image", m.image},
+		{"28-bootstrap", m.bootstrap},
+		{"29-rex", m.rex},
+		{"44-tailscale", m.tailscale},
 	} {
 		e2e.Script(t, c.name, c.cases)
 	}
