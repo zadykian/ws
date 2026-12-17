@@ -35,6 +35,7 @@ func TestCases(t *testing.T) {
 	guestSecrets(t)
 	tools(t)
 	rex(t)
+	signing(t)
 }
 
 // setup runs main's setup on the tree in place, its output shown as it runs, and wants it to exit
