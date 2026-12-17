@@ -2,6 +2,7 @@ package client
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -100,4 +101,157 @@ func refused(ctx context.Context, at string, whys ...string) error {
 		}
 	}
 	return fmt.Errorf("servers add --volume %s printed none of %q:\n%s", at, whys, r.Stdout)
+}
+
+// valuesCheck checks that the frame's check of the values fails the plan of mise bootstrap, and
+// names the key and its file, as ws macos values check does.
+func (m *mac) valuesCheck(t *testing.T) {
+	ctx := t.Context()
+	e2e.Cleanup(t, e2e.Bound, func(ctx context.Context) {
+		_ = confSet(ctx, "/etc/ws", "ws", "WS_REMOTE_SSH_PORT")
+	})
+	e2e.Fatal(t, confSet(ctx, "/etc/ws", "ws", "WS_REMOTE_SSH_PORT: 22022"))
+	plan := m.mise("bootstrap", "plan").Run(ctx)
+	e2e.Error(t, ended(plan))
+	if refusal := "servers/ws/values.yml: WS_REMOTE_SSH_PORT needs WS_REMOTE"; plan.Code == 0 ||
+		!strings.Contains(plan.Stdout, refusal) {
+		e2e.Error(t, fmt.Errorf("mise bootstrap's plan exited %d, where a failure and the pair's refusal, %q, were due",
+			plan.Code, refusal))
+	}
+	e2e.Fatal(t, confSet(ctx, "/etc/ws", "ws", "WS_REMOTE_SSH_PORT"))
+	if err := m.mise("bootstrap", "plan").Run(ctx).Exits(0); err != nil {
+		e2e.Error(t, fmt.Errorf("the plan with the key dropped failed: %w", err))
+	}
+}
+
+// second sets up a second server, lab, a cloud VM, beside ws on the LAN.
+func (m *mac) second(t *testing.T) {
+	ctx := t.Context()
+	lab := "WS_SLOT: 1\nWS_TARGET: cloud\nWS_REMOTE: localhost\nWS_REMOTE_SSH_PORT: 22022\n"
+	e2e.Fatal(t, confWrite(ctx, "/etc/ws", "lab", lab))
+	if err := m.setup(ctx).Exits(0); err != nil {
+		e2e.Fatal(t, fmt.Errorf("mise bootstrap with lab failed: %w", err))
+	}
+	if err := m.plan(ctx).Exits(0); err != nil {
+		e2e.Error(t, fmt.Errorf("the plan after the bootstrap with lab: %w", err))
+	}
+
+	// ssh gives each host its fallback, as the runner has no tailnet. host.lab's port is its own,
+	// apart from the guests' 22, so the order of the blocks shows.
+	for _, c := range []struct{ host, want string }{
+		{"host.lab", "localhost:22022"}, {"host.ws", "ws.local:22"}, {"lab", "main.lab:22"},
+	} {
+		if end, err := endOf(ctx, c.host); err != nil {
+			e2e.Error(t, err)
+		} else if err := e2e.Equal(end, c.want); err != nil {
+			e2e.Error(t, fmt.Errorf("ssh -G gives %s its HostName and Port: %w", c.host, err))
+		}
+	}
+
+	e2e.Fatal(t, m.mark())
+	if err := m.setup(ctx).Exits(0); err != nil {
+		e2e.Fatal(t, fmt.Errorf("a second mise bootstrap with lab failed: %w", err))
+	}
+	e2e.Error(t, m.noSudo(t, "a second mise bootstrap with lab"))
+	if err := m.plan(ctx).Exits(0); err != nil {
+		e2e.Error(t, fmt.Errorf("the plan with lab: %w", err))
+	}
+}
+
+// endOf gives the HostName and Port that ssh -G gives the host, as HOST:PORT, the last line of
+// each where it prints more. Its error is that of an ssh that did not run to its end.
+func endOf(ctx context.Context, host string) (string, error) {
+	r := e2e.Run(ctx, "ssh", "-T", "-G", host)
+	if err := ended(r); err != nil {
+		return "", err
+	}
+	var name, port string
+	for line := range strings.Lines(r.Stdout) {
+		f := strings.Fields(line)
+		switch {
+		case len(f) > 1 && f[0] == "hostname":
+			name = f[1]
+		case len(f) > 1 && f[0] == "port":
+			port = f[1]
+		}
+	}
+	return name + ":" + port, nil
+}
+
+// remove removes the second server: its files and the lines of its host and guests in known_hosts
+// go, and ws's stay.
+func (m *mac) remove(t *testing.T) {
+	ctx := t.Context()
+	dir := t.TempDir()
+	// known_hosts holds an entry for each server's host, under host.NAME, and for its guest main,
+	// under main.NAME, as ssh's first connections write them.
+	e2e.Fatal(t, e2e.Run(ctx, "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "lab", "-f", dir+"/host-key").Exits(0))
+	pub, err := read(dir + "/host-key.pub")
+	e2e.Fatal(t, err)
+	f := strings.Fields(pub)
+	key := strings.Join(f[:min(2, len(f))], " ")
+	var entries strings.Builder
+	for _, host := range []string{"host.lab", "main.lab", "host.ws", "main.ws"} {
+		entries.WriteString(host + " " + key + "\n")
+	}
+	e2e.Fatal(t, appendTo(m.home+"/.ssh/known_hosts", entries.String()))
+
+	if err := shown(ctx, ws, "macos", "servers", "remove", "lab").Exits(0); err != nil {
+		e2e.Fatal(t, fmt.Errorf("ws macos servers remove lab failed: %w", err))
+	}
+	if exists("/etc/ws/servers/lab") {
+		e2e.Error(t, errors.New("/etc/ws/servers/lab is still there"))
+	}
+	if !isFile("/etc/ws/servers/ws/values.yml") {
+		e2e.Error(t, errors.New("the server ws's values.yml is gone"))
+	}
+	config, err := read("/etc/ws/ssh_config")
+	e2e.Error(t, err)
+	if lineIn(config, "Host lab") || lineIn(config, "Host host.lab") {
+		e2e.Error(t, errors.New("/etc/ws/ssh_config still has a Host of lab"))
+	}
+	for _, host := range []string{"Host ws", "Host host.ws"} {
+		if !lineIn(config, host) {
+			e2e.Error(t, fmt.Errorf("/etc/ws/ssh_config lost its %s", host))
+		}
+	}
+	for _, c := range []struct {
+		host string
+		kept bool
+	}{{"host.lab", false}, {"main.lab", false}, {"host.ws", true}, {"main.ws", true}} {
+		r := e2e.Run(ctx, "ssh-keygen", "-F", c.host)
+		if err := ended(r); err != nil {
+			e2e.Error(t, err)
+		} else if found := r.Code == 0; found != c.kept {
+			e2e.Error(t, fmt.Errorf("known_hosts holds %s: got %t, want %t", c.host, found, c.kept))
+		}
+	}
+	list := e2e.Run(ctx, ws, "macos", "servers", "list")
+	e2e.Error(t, ended(list))
+	var names []string
+	for i, line := range strings.Split(list.Text(), "\n") {
+		if f := strings.Fields(line); i > 0 {
+			names = append(names, strings.Join(f[:min(1, len(f))], ""))
+		}
+	}
+	if err := e2e.Equal(strings.Join(names, "\n"), "ws"); err != nil {
+		e2e.Error(t, fmt.Errorf("ws macos servers lists more than ws: %w", err))
+	}
+
+	if err := m.plan(ctx).Exits(0); err != nil {
+		e2e.Error(t, fmt.Errorf("the plan with ws alone: %w", err))
+	}
+}
+
+// appendTo adds text at the end of the file, which it makes where there is none, as >> does.
+func appendTo(path, text string) error {
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600) //nolint:gosec // a case writes the paths it names
+	if err != nil {
+		return err
+	}
+	if _, err := f.WriteString(text); err != nil {
+		_ = f.Close()
+		return err
+	}
+	return f.Close()
 }

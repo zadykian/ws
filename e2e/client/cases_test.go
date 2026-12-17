@@ -80,6 +80,12 @@ func TestCases(t *testing.T) {
 		{"86-dotnet", m.dotnet},
 		{"87-zsh", m.zsh},
 		{"88-power", m.power},
+		{"89-values-check", m.valuesCheck},
+		{"91-claude", m.claude},
+		{"92-second", m.second},
+		{"93-claude-toolkit", m.claudeToolkit},
+		{"94-remove", m.remove},
+		{"96-converged", m.converged},
 	} {
 		e2e.Script(t, c.name, c.cases)
 	}

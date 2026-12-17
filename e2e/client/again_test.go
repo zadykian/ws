@@ -81,3 +81,20 @@ func differs(plan, key string) bool {
 	}
 	return false
 }
+
+// converged checks the Mac converged: one more mise bootstrap must change nothing, and call sudo
+// not once.
+func (m *mac) converged(t *testing.T) {
+	ctx := t.Context()
+	e2e.Fatal(t, m.mark())
+	if err := m.setup(ctx).Exits(0); err != nil {
+		e2e.Fatal(t, fmt.Errorf("the last mise bootstrap failed: %w", err))
+	}
+	e2e.Error(t, m.noSudo(t, "the last mise bootstrap"))
+	if err := m.plan(ctx).Exits(0); err != nil {
+		e2e.Error(t, fmt.Errorf("the last plan: %w", err))
+	}
+	if err := m.mise("dot", "status", "--missing").Run(ctx).Exits(0); err != nil {
+		e2e.Error(t, fmt.Errorf("mise dot status --missing: %w", err))
+	}
+}

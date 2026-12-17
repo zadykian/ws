@@ -60,7 +60,7 @@ func confPrint(conf, server string) (string, error) {
 // confSet handles each line in turn. A KEY: value line takes the place of KEY's first line and
 // drops the later ones, or goes at the end where the server's file has no KEY. A bare KEY drops its
 // lines.
-func confSet(ctx context.Context, conf, server string, lines ...string) error {
+func confSet(ctx context.Context, conf, server string, lines ...string) error { //nolint:unparam // a conf function names its conf, as confWrite does
 	for _, line := range lines {
 		text, err := confPrint(conf, server)
 		if err != nil {
