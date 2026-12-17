@@ -1,0 +1,168 @@
+package e2e
+
+import (
+	"bytes"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestRunKeepsTheStreamsAndTheCode(t *testing.T) {
+	t.Parallel()
+	r := Run(t.Context(), "sh", "-c", "echo o; echo e >&2; exit 3")
+	if r.Stdout != "o\n" || r.Stderr != "e\n" || r.Code != 3 {
+		t.Errorf("got stdout %q, stderr %q, code %d; want o, e and 3", r.Stdout, r.Stderr, r.Code)
+	}
+	if err := r.Exits(3); err != nil {
+		t.Errorf("Exits(3): %v", err)
+	}
+	if r.Bound != Bound {
+		t.Errorf("got bound %s, want the default %s", r.Bound, Bound)
+	}
+}
+
+func TestRunPassesItsArgumentsWhole(t *testing.T) {
+	t.Parallel()
+	if err := Run(t.Context(), "test", "a b", "=", "a b").Exits(0); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestRunReadsStdin(t *testing.T) {
+	t.Parallel()
+	r := Cmd{Args: []string{"cat"}, Stdin: strings.NewReader("in\n")}.Run(t.Context())
+	if err := Equal(r.Stdout, "in\n"); err != nil {
+		t.Error(err)
+	}
+	if err := Equal(Run(t.Context(), "cat").Stdout, ""); err != nil {
+		t.Errorf("no Stdin: %v", err)
+	}
+}
+
+// release is a Show that writes the file mark once it has seen want. A command that waits for the
+// file then ends only where its output showed while it ran.
+type release struct {
+	bytes.Buffer
+
+	want, mark string
+}
+
+func (r *release) Write(p []byte) (int, error) {
+	n, err := r.Buffer.Write(p)
+	if strings.HasPrefix(r.String(), r.want) {
+		if err := os.WriteFile(r.mark, nil, 0o600); err != nil {
+			return n, err
+		}
+	}
+	return n, err
+}
+
+func TestShowJoinsTheStreamsAsTheyRun(t *testing.T) {
+	t.Parallel()
+	mark := filepath.Join(t.TempDir(), "shown")
+	shown := &release{want: "a\nb\n", mark: mark}
+	r := Cmd{
+		Args:  []string{"sh", "-c", `echo a; echo b >&2; until [ -e "$1" ]; do sleep 0.05; done; echo c`, "sh", mark},
+		Bound: 5 * time.Second, Show: shown,
+	}.Run(t.Context())
+	if err := r.Exits(0); err != nil {
+		t.Fatalf("a and b did not show while the command ran: %v", err)
+	}
+	if shown.String() != "a\nb\nc\n" || r.Stdout != "a\nb\nc\n" || r.Stderr != "" {
+		t.Errorf("got shown %q, stdout %q, stderr %q; want a, b and c in both, in order, and no stderr",
+			shown.String(), r.Stdout, r.Stderr)
+	}
+}
+
+func TestACommandPastItsBoundStops(t *testing.T) {
+	t.Parallel()
+	start := time.Now()
+	r := Cmd{Args: []string{"sleep", "30"}, Bound: 200 * time.Millisecond}.Run(t.Context())
+	if took := time.Since(start); took > 5*time.Second {
+		t.Errorf("it took %s", took)
+	}
+	err := r.Exits(0)
+	if !errors.Is(err, ErrBound) {
+		t.Fatalf("got %v, want ErrBound", err)
+	}
+	if want := "sleep 30 hit its bound of 200ms, want exit 0"; err.Error() != want {
+		t.Errorf("got %q, want %q", err, want)
+	}
+}
+
+// A child that holds the output pipe keeps Run waiting until it ends. A quick return shows that the
+// bound's signal reached the child too, as timeout's reaches its whole group.
+func TestTheBoundStopsTheCommandsChildren(t *testing.T) {
+	t.Parallel()
+	start := time.Now()
+	r := Cmd{Args: []string{"sh", "-c", "sleep 30 & wait"}, Bound: 200 * time.Millisecond}.Run(t.Context())
+	if took := time.Since(start); took > 5*time.Second {
+		t.Errorf("it took %s", took)
+	}
+	if err := r.Exits(0); !errors.Is(err, ErrBound) {
+		t.Errorf("got %v, want ErrBound", err)
+	}
+}
+
+func TestACommandThatDoesNotStartFails(t *testing.T) {
+	t.Parallel()
+	r := Run(t.Context(), "/nonexistent/program")
+	err := r.Exits(0)
+	if err == nil || errors.Is(err, ErrBound) || r.Code != -1 {
+		t.Errorf("got %v and code %d, want an error of no bound and -1", err, r.Code)
+	}
+	if err := Run(t.Context()).Exits(0); err == nil {
+		t.Error("a command of no program passed")
+	}
+}
+
+func TestAFailureNamesTheCommandAndTheTails(t *testing.T) {
+	t.Parallel()
+	err := Run(t.Context(), "sh", "-c", "seq 30; echo e >&2; exit 4").Exits(0)
+	want := "sh -c \"seq 30; echo e >&2; exit 4\" exited 4, want exit 0\nstdout, its last 20 lines:\n  " +
+		strings.Join(strings.Fields("11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30"), "\n  ") +
+		"\nstderr:\n  e"
+	if err == nil || err.Error() != want {
+		t.Errorf("got:\n%v\nwant:\n%s", err, want)
+	}
+}
+
+func TestEmpty(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name string
+		args []string
+		ok   bool
+	}{
+		{"an empty passes where its command passes and prints nothing", []string{"true"}, true},
+		{"an empty fails where its command fails", []string{"false"}, false},
+		{"an empty fails where its command prints", []string{"echo", "a"}, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			if err := Run(t.Context(), c.args...).Empty(); (err == nil) != c.ok {
+				t.Errorf("got %v, want it to pass: %t", err, c.ok)
+			}
+		})
+	}
+}
+
+func TestText(t *testing.T) {
+	t.Parallel()
+	if err := Equal(Run(t.Context(), "printf", "a\nb\n\n").Text(), "a\nb"); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestEqual(t *testing.T) {
+	t.Parallel()
+	if err := Equal(2, 2); err != nil {
+		t.Error(err)
+	}
+	if err := Equal("a", "b"); err == nil || err.Error() != `got "a", want "b"` {
+		t.Errorf("got %v", err)
+	}
+}
