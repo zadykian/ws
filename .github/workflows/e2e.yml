@@ -158,11 +158,10 @@ jobs:
         run: .github/install-checks.sh
       - name: ws update's cases
         run: .github/update-checks.sh
-      # The runner's cloud-init is Ubuntu 26.04's, as the installer's. A Go test writes the answers,
-      # as the Mac's commands build here too.
+      # The runner's cloud-init is Ubuntu 26.04's, as the installer's. A step program writes the
+      # answers, as the Mac's commands build here too.
       - name: The installer's answers
         run: |
           go=$(sh .tools/run -path go)
-          WS_ANSWERS_DIR=$RUNNER_TEMP/answers "$go" test -count=1 -run '^TestWriteAnswers$' \
-              ./internal/autoinstall
+          "$go" run ./e2e/install/answers "$RUNNER_TEMP/answers"
           .github/autoinstall-checks.sh "$RUNNER_TEMP/answers"

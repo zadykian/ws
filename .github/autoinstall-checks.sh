@@ -1,5 +1,5 @@
 #!/bin/bash
-# The install job's cases of the installer's answers. TestWriteAnswers of internal/autoinstall
+# The install job's cases of the installer's answers. The step program e2e/install/answers
 # writes them into DIR: user-data, meta-data and cloud-config. Beside them is the test's stand-in
 # install.sh, whose SHA-256 the answers pin and which the stub curl below serves. It needs
 # cloud-init, python3 with PyYAML and ssh-keygen: CI runs it on GitHub's ubuntu-26.04 runner, which

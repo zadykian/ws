@@ -57,7 +57,7 @@ Run `ws update`, as root on a server and as the user on a Mac, where it asks sud
 CI's `install` job runs [install-checks.sh](../install-checks.sh) and
 [update-checks.sh](../update-checks.sh) as a user with sudo on GitHub's `ubuntu-26.04` runner,
 against stubs of ws that [serve-releases](../../.tools/serve-releases/main.go) serves on loopback. A
-step writes the answers by `TestWriteAnswers` of [autoinstall](../../internal/autoinstall), and
+step writes the answers by the step program [answers](../../e2e/install/answers/main.go), and
 checks them by [autoinstall-checks.sh](../autoinstall-checks.sh) with the runner's cloud-init, which
 is the installer's. `client`'s [16-install.sh](../client/16-install.sh) runs `install.sh` on macOS
 with the tree's build.
