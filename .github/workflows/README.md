@@ -72,8 +72,8 @@ stops a release.
   ([disks_test.go](../../e2e/host/disks_test.go), [disks](../../ubuntu/roles/disks/README.md)).
 - The secrets' step builds `age-keygen` from go.sum's module, which makes the fleet key of its
   stand-in repository ([secrets_key_test.go](../../e2e/host/secrets_key_test.go)). Its test pushes
-  [e2e/guest](../../e2e/guest)'s binary into `main`, whose `TestScan` seeks the made-up values
-  there.
+  [e2e/guest](../../e2e/guest)'s binary into `main` and `review`, where its `TestScan` seeks the
+  made-up values.
 - The bot's cases stand a fake of Telegram's Bot API on the runner's loopback, which
   `WS_NOTIFY_API` names, and seed a made-up token and chat. A unit that fails, and a change of the
   doctor's verdict, must reach it, with no token in the journal

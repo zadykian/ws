@@ -113,6 +113,7 @@ func (w *secretsWork) key(t *testing.T) {
 	e2e.Check(t, "the credentials are root's 600", secretsStats("%U %a", secretsCreds+"/ws-*", "root 600"))
 	secretsSeals(t)
 	e2e.Check(t, "the host holds no file of git's tokens", secretsGone("/etc/ws/git-tokens.toml"))
+	heldFiles(t)
 	// claude's metrics leave by the host's collector. The endpoint's line is compared, never
 	// printed.
 	e2e.Check(t, "the host's claude.env sets the endpoint", secretsLastLine("/etc/otelcol-contrib/claude.env",

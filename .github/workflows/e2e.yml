@@ -127,7 +127,7 @@ jobs:
           sudo incus exec main --env "GITHUB_ACTIONS=$GITHUB_ACTIONS" -- \
               /root/e2e-guest -e2e -test.v -test.run '^TestCases$' -test.timeout 20m
       # age-keygen from go.sum's module makes the fleet key. The test pushes e2e/guest's binary into
-      # main, which seeks the made-up values there.
+      # main and review, where its TestScan seeks the made-up values.
       - name: The secrets key
         run: |
           .tools/build linux amd64 "$RUNNER_TEMP/age-keygen" filippo.io/age/cmd/age-keygen
