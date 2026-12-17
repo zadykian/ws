@@ -151,6 +151,9 @@ func TestEmpty(t *testing.T) {
 		{"an empty passes where its command passes and prints nothing", []string{"true"}, true},
 		{"an empty fails where its command fails", []string{"false"}, false},
 		{"an empty fails where its command prints", []string{"echo", "a"}, false},
+		{"an empty passes where its command prints newlines alone", []string{"printf", "\\n\\n"}, true},
+		{"an empty fails where its command prints a line after a newline", []string{"printf", "\\na"}, false},
+		{"an empty fails where its command prints a blank", []string{"printf", " \\n"}, false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
