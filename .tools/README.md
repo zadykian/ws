@@ -4,7 +4,9 @@
 run both before a push. The lint plugin runs `make lint` as Claude ends its turn, and no hook runs
 a test ([Claude's hooks](../.github/workflows/README.md#claudes-hooks)). Any finding fails
 `make lint`, warnings included. `.tools/` holds what the gates need beyond their linters: the pins,
-the lists of files, the size cap and Vale's readers of comments and help.
+the lists of files, the size cap and Vale's readers of comments and help. It holds `words` too,
+the check for the local list's words that the hooks and CI run
+([The hooks](../.github/workflows/README.md#the-hooks)).
 
 ## Use
 

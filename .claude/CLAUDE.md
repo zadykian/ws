@@ -23,12 +23,11 @@ make test                         # every test, as CI's test job runs it
 - The other tests are CI's post-merge jobs ([Checks](../.github/workflows/README.md)). `host` and
   `client` set up the runner they run on.
 
-The hooks check a commit for the local list's words. This checks any other text, such as a pull
-request's body, as they do, and prints 0 where it holds none:
+The hooks check a commit for the local list's words by `.tools/words`. This checks any other
+text, such as a pull request's body, as they do, and exits 0 where it holds none:
 
 ```sh
-LC_ALL=C tr _ ' ' <FILE | grep -ciwF -f <(sed -e 'y/_/ /' -e 's/^[[:space:]]*//' \
-    -e 's/[[:space:]]*$//' -e '/^$/d' -e '/^#/d' ~/.config/ws/forbidden-words)
+.tools/run go run ./.tools/words files FILE
 ```
 
 ## Where a new file goes
