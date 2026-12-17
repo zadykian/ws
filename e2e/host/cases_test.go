@@ -50,5 +50,6 @@ func TestCases(t *testing.T) {
 	keys(t)
 	disks(t)
 	doctor(t)
+	dockerRestart(t)
 	ciServices(t)
 }
