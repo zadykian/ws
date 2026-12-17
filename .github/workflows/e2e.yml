@@ -138,9 +138,6 @@ jobs:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
       HOMEBREW_NO_ENV_HINTS: "1"
-      WS_BIN: /usr/local/bin/ws
-      # The file of the regular style of the font that Zed's settings name.
-      FONT: JetBrainsMonoNerdFontMono-Regular.ttf
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
@@ -148,9 +145,18 @@ jobs:
           persist-credentials: false
       - name: Build ws
         run: sh .tools/install-build darwin arm64
-      # A new case goes in .github/client, and nothing here.
+      # The Mac's Go tests build and run as the runner's user, and a case runs sudo where a command
+      # needs root. They run from the checkout's root, as the cases read the tree's files. A new
+      # case goes in e2e/client's TestCases, and nothing here.
+      - name: Build the tests
+        run: |
+          go=$(sh .tools/run -path go)
+          "$go" test -c -o "$RUNNER_TEMP/e2e-client" ./e2e/client
+      # The cases take about 11 minutes, and the steps before them about 2: the timeout leaves the
+      # job's 20 minutes a margin.
       - name: The cases
-        run: sh .github/client/checks.sh
+        run: |
+          "$RUNNER_TEMP/e2e-client" -e2e -test.v -test.run '^TestCases$' -test.timeout 17m
 
   install:
     runs-on: ubuntu-26.04

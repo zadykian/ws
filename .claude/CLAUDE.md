@@ -69,8 +69,8 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
 - A second run changes nothing. After the merge, CI's `host` job fails where
   `ws ubuntu host setup --plan` does not exit 0 after a run
   ([host-checks.sh](../.github/host-checks.sh)). `client` fails on the same of
-  `ws macos setup --plan`, and on a sudo in its second run
-  ([28-bootstrap.sh](../.github/client/28-bootstrap.sh)).
+  `ws macos setup --plan`, and on a sudo in its second run (`28-bootstrap` in
+  [setup_test.go](../e2e/client/setup_test.go)).
 - A download is checked before use against what ws pins. That is its SHA-256, or else a key's
   fingerprint, an npm lockfile's sha512, a clone's commit or Go's checksum database. Outside the
   rule stand:
