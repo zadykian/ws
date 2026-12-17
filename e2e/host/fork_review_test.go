@@ -27,4 +27,5 @@ func forkReview(t *testing.T) {
 		return nil
 	})
 	manyForks(t)
+	poolFull(t)
 }
