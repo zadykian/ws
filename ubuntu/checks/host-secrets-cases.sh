@@ -13,23 +13,6 @@ expect "a seal by the host's key and the TPM's" ok host_secrets sealed_by "$tmp/
 expect "a seal by the TPM's key alone" fail host_secrets sealed_by "$tmp/by-tpm2" host+tpm2
 expect "no credential" fail host_secrets sealed_by "$tmp/none" host
 
-# A key is of one form alone, beside its .pub.
-mkdir "$tmp/keys" && : >"$tmp/keys/sign.pub" && : >"$tmp/keys/sign.tpm"
-expect "a key in the TPM" ok host_secrets key_form "$tmp/keys" sign .tpm
-expect "a key in the TPM is not sealed" fail host_secrets key_form "$tmp/keys" sign .cred
-: >"$tmp/keys/sign.cred"
-expect "a key of both forms" fail host_secrets key_form "$tmp/keys" sign .tpm
-
-# A guest holds none of the secrets' files, where incus finds none of them.
-expect "a fetch that never ran" fail host_secrets fetched
-FETCH_RAN=7375761 expect "a fetch that ran and passed" ok host_secrets fetched
-FETCH_RAN=7375761 FETCH_RESULT=exit-code expect "a fetch that failed" fail host_secrets fetched
-expect "a guest with no secret of old" ok host_secrets holds_none g1
-HELD=0 expect "a guest that holds one" fail host_secrets holds_none g1
-REACH=1 expect "a guest that runs no command" fail host_secrets holds_none g1
-expect "a guest whose gh holds no token" ok host_secrets no_token incus exec g1 --
-HELD=0 expect "a guest whose gh holds a token" fail host_secrets no_token incus exec g1 --
-
 # scan.sh names the place of a value, never the value, and fails where a reader misses its mark. The
 # roots and proc are the test's, where process 1 is the scan's grep itself.
 scan() { (

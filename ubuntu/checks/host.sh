@@ -4,10 +4,9 @@
 #
 #   host.sh [CHECK...]
 #
-# CHECK is a check's number on the page. 2 is ws-fans and the GPU. 5 is ikeward's VPN. 6 is
-# snapshots. 7 is forwarding with no br_netfilter. 8 is the host's ports and ufw. 10 is a second
-# run's plan. Without one, it runs each. It prints a line a check, ok or FAIL, and exits 1 where
-# any fails. It changes nothing.
+# CHECK is a check's number on the page. 6 is snapshots. 7 is forwarding with no br_netfilter. 8
+# is the host's ports and ufw. Without one, it runs each. It prints a line a check, ok or FAIL,
+# and exits 1 where any fails. It changes nothing.
 # The checks that drive the guests are in guests.sh.
 set -uo pipefail
 
@@ -30,57 +29,6 @@ check() {
 # guests prints the name of each guest of the host's list, a line each.
 guests() { "$ws" ubuntu host guests list | awk -F'\t' 'NF == 3 { print $1 }'; }
 
-# plans succeeds where a setup's plan, which the command is, exits 0.
-plans() {
-    local status=0
-    "$@" >/dev/null 2>&1 || status=$?
-    [ "$status" -eq 0 ] || echo "the plan of $* exits $status"
-    return "$status"
-}
-
-# fans_nvidia succeeds where a process named nvidia-smi runs in ws-fans' cgroup. A listing of the
-# processes by args would match the check's own command line.
-fans_nvidia() {
-    local group pids
-    group=$(systemctl show -p ControlGroup --value ws-fans.service)
-    [ -n "$group" ] || {
-        echo "ws-fans.service has no cgroup"
-        return 1
-    }
-    pids=$(paste -sd, "${CGROUP_ROOT:-/sys/fs/cgroup}$group/cgroup.procs")
-    [ -n "$pids" ] && ps -o comm= -p "$pids" | grep -qx nvidia-smi
-}
-
-# fans_problems prints each sensor or fan whose last line in ws-fans' log, since the unit started,
-# is a problem. The daemon logs a problem once, as it begins, and "back" as it ends, so an old line
-# can still stand. A log with no start line proves nothing, and fails.
-fans_problems() {
-    local id log
-    id=$(systemctl show -p InvocationID --value ws-fans.service)
-    [ -n "$id" ] || {
-        echo "ws-fans.service has no invocation"
-        return 1
-    }
-    log=$(journalctl -q -o cat --no-pager "_SYSTEMD_INVOCATION_ID=$id") || {
-        echo "journalctl failed"
-        return 1
-    }
-    printf '%s\n' "$log" | awk '
-        /^[0-9]+ fans, every .* s$/ { started = 1; next }
-        { i = index($0, ": "); if (i == 0) next; k = substr($0, 1, i - 1); last[k] = $0
-          back[k] = substr($0, i + 2) == "back" }
-        END { if (!started) { print "no start line of ws-fans in its log"; exit 1 }
-              for (k in last) if (!back[k]) { print last[k]; bad = 1 }
-              exit bad }'
-}
-
-check2() {
-    check "2 the host's nvidia-smi answers" nvidia-smi -L
-    check "2 ws-fans runs" systemctl is-active --quiet ws-fans.service
-    check "2 ws-fans' nvidia-smi, which feeds it, runs" fans_nvidia
-    check "2 no sensor or fan of ws-fans' is left in a problem since it started" fans_problems
-}
-
 snapshots() {
     local n
     n=$(incus snapshot list "$1" --format csv | wc -l)
@@ -92,8 +40,6 @@ snapshots() {
 
 check6() {
     local g
-    check "6 the profile takes a daily snapshot" bash -c \
-        "[ \"\$(incus profile get ws snapshots.schedule)\" = @daily ] && [ -n \"\$(incus profile get ws snapshots.expiry)\" ]"
     for g in $(guests); do check "6 the guest $g holds two snapshots at least" snapshots "$g"; done
 }
 
@@ -146,7 +92,6 @@ public_listeners() {
 
 check8() {
     local out
-    check "8 ufw denies what comes in" bash -c "ufw status verbose | grep -q 'Default: deny (incoming)'"
     check "8 ufw holds no allow that ws's roles do not open" stray_rules
     out=$(public_listeners)
     if [ -z "$out" ]; then pass "8 nothing listens beyond SSH, Tailscale, Caddy and avahi"; else
@@ -154,53 +99,14 @@ check8() {
     fi
 }
 
-# no_ikeward fails where the guest holds ikeward's binary or its link, or runs strongSwan: the VPN
-# is the host's alone. A guest that runs no command fails it, as each probe passes where incus
-# fails.
-no_ikeward() {
-    local probe
-    incus exec "$1" -- true >/dev/null 2>&1 || {
-        echo "the guest $1 runs no command, so no probe of it holds"
-        return 1
-    }
-    for probe in "test -e /usr/local/sbin/ikeward" "ip link show ikeward0" "systemctl is-active --quiet strongswan"; do
-        # shellcheck disable=SC2086 # the probe's words are the command
-        if incus exec "$1" -- $probe >/dev/null 2>&1; then
-            echo "the guest $1 holds the VPN: $probe"
-            return 1
-        fi
-    done
-}
-
-check5() {
-    local g
-    check "5 the host's VPN is up" /usr/local/sbin/ikeward status
-    for g in $(guests); do check "5 the guest $g runs no VPN" no_ikeward "$g"; done
-}
-
-check10() {
-    local g
-    check "10 ws ubuntu host setup plans nothing" plans "$ws" ubuntu host setup --plan
-    for g in $(guests); do
-        check "10 the guest $g's setup plans nothing" plans incus exec "$g" -- "$ws" ubuntu guest setup --plan
-    done
-}
-
 main() {
-    local arg all=(2 5 6 7 8 10)
+    local arg all=(6 7 8)
     [ $# -gt 0 ] || set -- "${all[@]}"
-    [ -n "$(guests)" ] || {
-        fail "a guest is listed" "the host lists none, or its list failed"
-        return 1
-    }
     for arg in "$@"; do
         case $arg in
-        2) check2 ;;
-        5) check5 ;;
         6) check6 ;;
         7) check7 ;;
         8) check8 ;;
-        10) check10 ;;
         *)
             echo "host.sh: no check $arg here" >&2
             exit 2

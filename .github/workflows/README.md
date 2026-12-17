@@ -54,8 +54,8 @@ and the scripts that each sources. A failed case turns `main`'s run red, and sto
   request to SigNoz that another site's page sends. `/usr/bin/caddy` must hold the DNS modules,
   beside the package's own. CI joins no tailnet, so Caddy must find no address and write no public
   record to the real zone. A namespace across a link stands in for a device, with the role's table
-  of ports loaded for that link, and must open `main`'s port by its own number. The record, and the
-  Mac's and the iPad's trust, are [trials](../../ubuntu/checks/sites.md) on a real host.
+  of ports loaded for that link, and must open `main`'s port by its own number. No case proves the
+  record, or the Mac's and the iPad's trust.
 - `ws ubuntu host doctor` must pass after the guests' cases. The job prints and resets the
   runner's failed units before ws's setup, so its check `failed` counts ws's alone. Where the
   runner asks for a reboot, [doctor-checks.sh](../doctor-checks.sh) skips the check `reboot` by a
@@ -246,8 +246,7 @@ server. So the plugin runs them only on a tree that the maintainer vouches for, 
 ## Limits
 
 - `host` has no GPU, TPM, Wi-Fi, VPN, Mac or LAN, and never reboots. Its guests are made with
-  every device, so no case shows a device added to a running guest.
-  [The real machine's checks](../../ubuntu/checks/README.md) try these on a real host.
+  every device, so no case shows a device added to a running guest. No case tries these.
 - `client` drops the role `apps` and desktop's wallpaper: no run needs the casks, and the runner
   has no screen. It holds no tailnet, no YubiKey and no Touch ID, and cannot approve Tailscale's
   extension: case 62 reads sudo's file alone. No case tries these.

@@ -14,33 +14,13 @@ cat >"$bin/ufw" <<'STUB'
 cat "$UFW_STATUS"
 STUB
 
-# ip answers for the host's uplink enp5s0 and for a guest's NIC eth0. What a call changes it keeps
-# in IP_STATE. A call it does not know fails.
+# ip answers for the host's uplink enp5s0. A call it does not know fails.
 cat >"$bin/ip" <<'STUB'
 #!/bin/sh
 case "$*" in
 "-4 route show default") echo "default via 192.168.1.1 dev enp5s0 proto dhcp src 192.168.1.10 metric 100" ;;
 "-4 -o addr show dev enp5s0")
     printf '%s\n' '2: enp5s0    inet 192.168.1.10/24 metric 100 brd 192.168.1.255 scope global dynamic enp5s0\       valid_lft 85841sec preferred_lft 85841sec'
-    ;;
-"-4 -o addr show dev eth0 scope global")
-    printf '%s\n' '2: eth0    inet 10.99.0.10/24 metric 1024 brd 10.99.0.255 scope global dynamic eth0\       valid_lft 3591sec preferred_lft 3591sec'
-    ;;
-"addr add "*" dev eth0") : >"$IP_STATE/added" ;;
-"addr del "*" dev eth0") rm -f "$IP_STATE/added" ;;
-"neigh flush dev eth0") : >"$IP_STATE/flushed" ;;
-"route add "*" via "*)
-    [ ! -e "$IP_STATE/route-$3" ] || {
-        echo "RTNETLINK answers: File exists" >&2
-        exit 2
-    }
-    echo "$5" >"$IP_STATE/route-$3"
-    ;;
-"route delete "*" via "*) rm "$IP_STATE/route-$3" ;;
-"route get "*)
-    via=192.168.1.1
-    [ ! -e "$IP_STATE/route-$3" ] || via=$(cat "$IP_STATE/route-$3")
-    printf '%s via %s dev eth0 src 192.168.1.20 uid 1000 \n    cache \n' "$3" "$via"
     ;;
 *)
     echo "ip: the stand-in knows no call $*" >&2
@@ -75,54 +55,11 @@ case "$*" in
 esac
 STUB
 
-# A guest's ping under a borrowed source has its answer where Incus's filter passes it and
-# the host took that source for this guest's MAC. The host does so when the guest, its neighbour
-# cache flushed, asks for the gateway's MAC under that source. Any other ping has no answer.
-cat >"$bin/ping" <<'STUB'
-#!/bin/sh
-src=
-while [ $# -gt 1 ]; do
-    case $1 in
-    -I)
-        src=$2
-        shift 2
-        ;;
-    -c | -W) shift 2 ;;
-    *) shift ;;
-    esac
-done
-[ -n "$src" ] && [ "${FILTER:-}" = off ] || exit 1
-[ ! -e "$IP_STATE/flushed" ] || {
-    rm "$IP_STATE/flushed"
-    : >"$IP_STATE/mine-$src"
-}
-[ -e "$IP_STATE/mine-$src" ]
-STUB
-
-# sudo either runs the command or wants a password that the run cannot give. The machine is Linux,
-# and of the host at 192.168.1.10 nc reaches SSH alone.
-cat >"$bin/sudo" <<'STUB'
-#!/bin/sh
-[ "${SUDO:-}" = no ] || exec "$@"
-echo "sudo: a terminal is required to read the password" >&2
-exit 1
-STUB
-printf '#!/bin/sh\necho Linux\n' >"$bin/uname"
-printf '#!/bin/sh\n[ "$*" = "-z -w 3 192.168.1.10 22" ]\n' >"$bin/nc"
-
-# nvidia-smi runs until the test kills it. systemctl names ws-fans' cgroup and its run's ID, and
-# says whether ws-secrets-fetch ran (FETCH_RAN, its exit's time) and its Result.
-# journalctl prints the messages of one run alone, the one its filter names, from JOURNAL. Each
-# line there is a run's ID, a tab and the message. Its export is LOGGED, where logger appends.
-printf '#!/bin/sh\nwhile :; do sleep 1; done\n' >"$bin/nvidia-smi"
+# systemctl names ws-forks' run's ID. journalctl's export is LOGGED, where logger appends.
 cat >"$bin/systemctl" <<'STUB'
 #!/bin/sh
 case "$*" in
-"show -p ControlGroup --value ws-fans.service") echo /ws-fans.slice/ws-fans.service ;;
-"show -p InvocationID --value ws-fans.service") echo 5f0c3e7a9d2b4c1e8f6a0b3d7c9e2f41 ;;
 "show -p InvocationID --value ws-forks.service") echo "${FORKS_RUN:-aaa}" ;;
-"show -p ExecMainExitTimestampMonotonic --value ws-secrets-fetch.service") echo "${FETCH_RAN:-0}" ;;
-"show -p Result --value ws-secrets-fetch.service") echo "${FETCH_RESULT:-success}" ;;
 *) exit 1 ;;
 esac
 STUB
@@ -132,8 +69,7 @@ case "$*" in
 --sync) exit 0 ;;
 *"-o export --no-pager") exec cat "${LOGGED:-/dev/null}" ;;
 esac
-[ "$1 $2 $3 $4" = "-q -o cat --no-pager" ] || exit 1
-awk -F '\t' -v id="${5#_SYSTEMD_INVOCATION_ID=}" '$1 == id { print $2 }' "$JOURNAL"
+exit 1
 STUB
 cat >"$bin/logger" <<'STUB'
 #!/bin/sh
