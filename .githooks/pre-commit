@@ -1,84 +1,15 @@
 #!/bin/sh
-# Refuses a commit whose staged changes hold a word of the local list or, where gitleaks is
-# installed, a secret. The list, where it exists, has a word or phrase a line, matched
-# case-insensitively as a whole word; blank lines and lines starting with # are skipped. A word
-# matches where no letter or digit touches it: _ separates words, as - does. The hook names an
-# added line that matched by its file and number, never its text, so that its output does not
-# spread the list. It prints a file name that matched whole, as the committer renames the file by
-# it, and git status prints it too.
+# Refuses a commit whose staged changes hold a word of the local list, by .tools/words, or, where
+# gitleaks is installed, a secret. Where Go cannot be fetched or the check does not build, it
+# refuses the commit too, as the staged changes are unchecked. The check comes from the checkout
+# that holds this hook, and reads the repository of the commit, by -C.
 
-set -eu
+set -u
 
-list=$HOME/.config/ws/forbidden-words
 status=0
-
-# match WORDS FILE OUT writes to OUT FILE's lines that hold a word of WORDS, each with its number,
-# and fails where none does. grep -w counts _ as part of a word, so grep reads a copy of FILE with
-# each _ a space, as in WORDS. tr keeps every line, so the numbers hold. It reads bytes, in the C
-# locale, as macOS's tr fails on bytes that are not UTF-8 in a UTF-8 one. A multibyte character
-# never holds the byte of _. An error of tr's or grep's ends the hook rather than letting the
-# commit pass.
-match() {
-    LC_ALL=C tr _ ' ' <"$2" >"$tmp/text" || exit
-    rc=0
-    grep -aniwF -f "$1" "$tmp/text" >"$3" || rc=$?
-    [ "$rc" -le 1 ] || exit "$rc"
-    return "$rc"
-}
-
-# show HITS FILE prints, indented, the lines of FILE whose numbers lead the lines of HITS. So a
-# file name shows as git gives it, never with the spaces of match's copy for its _.
-show() {
-    cut -d: -f1 "$1" |
-        awk 'NR == FNR { hit[$1] = 1; next } FNR in hit { print "    " $0 }' - "$2" >&2
-}
-
-if [ -f "$list" ]; then
-    tmp=$(mktemp -d)
-    trap 'rm -rf "$tmp"' EXIT
-    trap 'exit 1' INT TERM
-    # Each _ becomes a space, as in the text match reads. That comes before the trim, so that an
-    # entry of _ alone goes, rather than becoming a pattern of spaces.
-    sed -e 'y/_/ /' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e '/^$/d' -e '/^#/d' \
-        "$list" >"$tmp/words"
-
-    # Each added line goes to added, and its file and line number to the same line of where. A
-    # line starting with +++ names the file only in the header, before the first @@. The options
-    # pin the diff's shape against the user's config and .gitattributes. They take the staged bytes
-    # as text, binary files and those marked -diff included, and never a textconv's rewrite of them.
-    git -c core.quotePath=false diff --cached --text --no-textconv --no-color --no-ext-diff \
-        --no-prefix -U0 --inter-hunk-context=0 --diff-filter=d >"$tmp/diff"
-    awk -v where="$tmp/where" '
-        /^diff --git / { header = 1; next }
-        header && /^\+\+\+ / { file = substr($0, 5); sub(/\t$/, "", file); next }
-        /^@@ / {
-            header = 0
-            n = $3
-            sub(/^\+/, "", n)
-            sub(/,.*/, "", n)
-            n += 0
-            next
-        }
-        header { next }
-        /^\+/ { print file ":" n >where; print substr($0, 2); n++; next }
-        /^ / { n++ }
-    ' "$tmp/diff" >"$tmp/added"
-    if match "$tmp/words" "$tmp/added" "$tmp/hits"; then
-        echo 'pre-commit: a word of the local list is in these added lines:' >&2
-        show "$tmp/hits" "$tmp/where"
-        status=1
-    fi
-
-    # The names go with -z, as git quotes a name holding a tab, a newline, a quote or a backslash
-    # even with core.quotePath=false. A word after \t would not match as a whole word.
-    git diff --cached --name-only --diff-filter=d -z >"$tmp/names0"
-    tr '\0' '\n' <"$tmp/names0" >"$tmp/names"
-    if match "$tmp/words" "$tmp/names" "$tmp/hits"; then
-        echo 'pre-commit: a word of the local list is in these file names:' >&2
-        show "$tmp/hits" "$tmp/names"
-        status=1
-    fi
-fi
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd) || exit 1
+{ go=$("$root/.tools/run" -path go) && GOCACHE=$root/.cache/go-build GOTOOLCHAIN=local GOWORK=off \
+    CGO_ENABLED=0 "$go" -C "$root" run ./.tools/words -C "$PWD" staged; } || status=1
 
 # gitleaks from 8.19 takes git --staged, and an older one, as Ubuntu's package, protect --staged.
 # Exit status 3 tells a finding from an error of gitleaks', which refuses the commit too.

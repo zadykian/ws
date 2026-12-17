@@ -9,7 +9,8 @@ import (
 	"testing"
 )
 
-// repo is a throwaway git repository, whose git runs with an environment of its own.
+// repo is a throwaway git repository, whose git runs with an environment of its own. Its home
+// holds the stand-in list where the hooks read the local list.
 type repo struct {
 	t   *testing.T
 	dir string
@@ -18,9 +19,16 @@ type repo struct {
 
 func newRepo(t *testing.T) *repo {
 	t.Helper()
-	dir := t.TempDir()
+	dir, home := t.TempDir(), t.TempDir()
+	list := filepath.Join(home, ".config", "ws", "forbidden-words")
+	if err := os.MkdirAll(filepath.Dir(list), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(list, []byte(standIn), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	r := &repo{t: t, dir: dir, env: []string{
-		"PATH=" + os.Getenv("PATH"), "HOME=" + dir, "LC_ALL=C",
+		"PATH=" + os.Getenv("PATH"), "HOME=" + home, "LC_ALL=C",
 		"GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1",
 		"GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@example.com",
 		"GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@example.com",
