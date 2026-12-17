@@ -2,7 +2,9 @@ package guest
 
 import (
 	"context"
+	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -31,6 +33,8 @@ func TestCases(t *testing.T) {
 	prepare(t)
 	forwardPolicy(t)
 	guestSecrets(t)
+	tools(t)
+	rex(t)
 }
 
 // setup runs main's setup on the tree in place, its output shown as it runs, and wants it to exit
@@ -56,6 +60,26 @@ func halt(t *testing.T, err error) {
 	t.Helper()
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// ran is a case whose command exits 0.
+func ran(args ...string) func(context.Context) error {
+	return func(ctx context.Context) error { return e2e.Run(ctx, args...).Exits(0) }
+}
+
+// printing is a case whose command exits 0 and prints want, less its trailing newlines, as the
+// shell's test "$(COMMAND)" = WANT.
+func printing(want string, args ...string) func(context.Context) error {
+	return func(ctx context.Context) error {
+		got, err := text(ctx, args...)
+		if err != nil {
+			return err
+		}
+		if err := e2e.Equal(got, want); err != nil {
+			return fmt.Errorf("%s: %w", strings.Join(args, " "), err)
+		}
+		return nil
 	}
 }
 
