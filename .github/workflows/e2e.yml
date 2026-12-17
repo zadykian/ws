@@ -52,8 +52,9 @@ jobs:
         run: |
           sudo setfacl -k /opt && sudo install -d -o "$(id -un)" /opt/ws && cp -a . /opt/ws
           .tools/install-build
-      # The host's Go tests build as the runner's user, and run as root in the cases' step. The step
-      # programs of e2e/host build beside them. e2e/guest's run in main, for linux/amd64 with no libc.
+      # The host's Go tests build as the runner's user, and run as root in the steps of their cases.
+      # e2e/guest's run in main, for linux/amd64 with no libc. The step programs of e2e/host build
+      # beside them.
       - name: Build the tests
         run: |
           go=$(sh .tools/run -path go)
@@ -87,12 +88,15 @@ jobs:
         run: |
           sudo systemctl list-units --state=failed --no-legend --plain
           sudo systemctl reset-failed
-      # GITHUB_ACTIONS passes sudo, so that the test binary prints its groups and annotations.
+      # GITHUB_ACTIONS passes sudo, so that each test binary prints its groups, annotations and
+      # masks. A green run takes 30 minutes for the cases, 7 for the secrets key, and 4 for the
+      # rest. Each step's -test.timeout, past the steps before it at those times, ends within 55 of
+      # the job's 60 minutes, so the steps of a failure still print.
       - name: The cases
         id: cases
         run: |
-          sudo --preserve-env=GITHUB_ACTIONS bash .github/host-checks.sh \
-              "$RUNNER_TEMP/ws-dns-token" "$RUNNER_TEMP/e2e-host"
+          sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
+              -test.run '^TestCases$' -test.timeout 45m -sealed "$RUNNER_TEMP/ws-dns-token"
       # A push to main and a night save the packages. A run by hand only reads them, as does a
       # release's call, whose event is the tag's push. The save runs where the cases failed, as a
       # failure in the guest main's apt came after the host's own downloads.
@@ -118,14 +122,19 @@ jobs:
           sudo incus file push --mode 0700 "$RUNNER_TEMP/e2e-guest" main/root/e2e-guest
           sudo incus exec main --env "GITHUB_ACTIONS=$GITHUB_ACTIONS" -- \
               /root/e2e-guest -e2e -test.v -test.run '^TestCases$' -test.timeout 20m
-      # age-keygen from go.sum's module makes the fleet key.
+      # age-keygen from go.sum's module makes the fleet key. The test pushes e2e/guest's binary into
+      # main, which seeks the made-up values there.
       - name: The secrets key
         run: |
           .tools/build linux amd64 "$RUNNER_TEMP/age-keygen" filippo.io/age/cmd/age-keygen
-          sudo bash .github/secrets-key-checks.sh "$RUNNER_TEMP/age-keygen"
+          sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
+              -test.run '^TestSecretsKey$' -test.timeout 20m \
+              -age-keygen "$RUNNER_TEMP/age-keygen" -guest "$RUNNER_TEMP/e2e-guest"
       # Last, as the cases above count on a guest main that never restarted.
       - name: Rex across main's restart
-        run: sudo bash .github/rex-restart-checks.sh
+        run: |
+          sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
+              -test.run '^TestRexRestart$' -test.timeout 10m
       # A failed start of Docker points only to its log, on the host and in main.
       - name: The daemon's log
         if: failure()
