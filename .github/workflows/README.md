@@ -6,7 +6,7 @@ CI tries ws as far as a runner can, in two workflows:
   base, and on each push to `main`. The ruleset on `main` requires both.
 - `e2e.yml` runs after the merge: on each push to `main`, each night, on a release's tag and by
   hand. Its `host` sets a runner up as a host with a guest, `client` sets up a Mac, and `install`
-  tries `install.sh` and `ws update`. They run on no pull request, as `host` can take most of an
+  tries `install.sh` and `ws update`. They run on no pull request, as `host` can take more than an
   hour.
 
 `e2e-issue.yml` opens an issue where `e2e.yml` ends red on `main`'s push or at night, by
@@ -116,6 +116,8 @@ installs as the host's ws before a setup, as an update would.
   where it fails. A probe that only reads fails its case, and the rest go on, unless it ran out of
   its bound.
 - `ws-forks.service`'s journal of each failed case prints after the cases.
+- Checks 19, 24, 26 and 27 of the real machine's forks run among them, each after the case whose
+  state it needs. Each of their cases' names starts with its check's number.
 - Add a case to `forkService`'s list after the case whose state it needs, named by the number
   after that case's.
 
