@@ -123,6 +123,8 @@ func (w *secretsWork) key(t *testing.T) {
 	w.runs(t)
 	w.broken(t)
 	w.gitProxy(t)
+	w.refusals(t)
+	w.vpn(t)
 }
 
 // runs holds the cases of the runs after the first: a second, one without --secrets, and the
