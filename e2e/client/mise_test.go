@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -96,6 +97,55 @@ func (m *mac) mise(args ...string) e2e.Cmd {
 	return m.traced(e2e.Bound, append([]string{"mise", "-C", "/opt/ws/macos"}, args...)...)
 }
 
+// boots runs mise bootstrap, which must pass, and its plan, which must then change nothing.
+func (m *mac) boots(t *testing.T) {
+	t.Helper()
+	ctx := t.Context()
+	if err := m.setup(ctx).Exits(0); err != nil {
+		e2e.Fatal(t, fmt.Errorf("mise bootstrap failed: %w", err))
+	}
+	if err := m.plan(ctx).Exits(0); err != nil {
+		e2e.Error(t, fmt.Errorf("the plan after mise bootstrap: %w", err))
+	}
+}
+
+// which gives the path of mise's tool for /opt/ws, as mise which prints it from /.
+func which(ctx context.Context, tool string) (string, error) {
+	r := e2e.Cmd{Args: []string{"mise", "-C", "/opt/ws/macos", "which", tool}, Dir: "/"}.Run(ctx)
+	if err := r.Exits(0); err != nil {
+		return "", fmt.Errorf("mise has no %s for /opt/ws: %w", tool, err)
+	}
+	return r.Text(), nil
+}
+
+// locked gives the version of the tool's first entry in the Mac's locks in dir: the shared file's,
+// then the env's. So a case holds no copy of the pin.
+func locked(dir, tool string) (string, error) {
+	for _, file := range []string{"mise.lock", "mise.macos.lock"} {
+		text, err := read(dir + "/" + file)
+		if err != nil {
+			return "", err
+		}
+		found := false
+		for line := range strings.Lines(text) {
+			line = strings.TrimSuffix(line, "\n")
+			switch {
+			case line == "[[tools."+tool+"]]" || line == `[[tools."`+tool+`"]]`:
+				found = true
+			case found && strings.HasPrefix(line, "version = "):
+				f := strings.Fields(line)
+				if len(f) < 3 {
+					return "", nil
+				}
+				return strings.ReplaceAll(f[2], `"`, ""), nil
+			case found && strings.HasPrefix(line, "["):
+				found = false
+			}
+		}
+	}
+	return "", fmt.Errorf("the Mac's lock holds no %s", tool)
+}
+
 // cask holds where mise's packages status names the cask as a package that mise manages. mise's
 // casks need no Homebrew.
 func (m *mac) cask(ctx context.Context, cask string) error {
@@ -182,5 +232,21 @@ func TestManagersNamesEachObjectThatHoldsTheCask(t *testing.T) {
 		if err := e2e.Equal(fmt.Sprint(by), want); err != nil {
 			t.Errorf("%s: %v", cask, err)
 		}
+	}
+}
+
+func TestLockedReadsEachLockOfTheMac(t *testing.T) {
+	t.Parallel()
+	pin := regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
+	for _, tool := range []string{"go", "node", "github:jdx/fnox", "age-plugin-yubikey", "github:zadykian/seward"} {
+		got, err := locked("../../macos/mise", tool)
+		if err != nil {
+			t.Errorf("%s: %v", tool, err)
+		} else if !pin.MatchString(got) {
+			t.Errorf("%s: got %q, want a version", tool, got)
+		}
+	}
+	if got, err := locked("../../macos/mise", "nonesuch"); err == nil {
+		t.Errorf("a tool of no lock: got %q", got)
 	}
 }
