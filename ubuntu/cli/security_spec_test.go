@@ -50,6 +50,7 @@ func runUnits(t *testing.T, units []kind.Unit) error {
 }
 
 func TestSecurityUnitsOrder(t *testing.T) {
+	t.Parallel()
 	var names []string
 	for _, u := range securityUnits(t, securityMachine(), &effecttest.Units{}) {
 		names = append(names, u.Name)
@@ -61,6 +62,7 @@ func TestSecurityUnitsOrder(t *testing.T) {
 }
 
 func TestSecurityMissingKeyStopsBeforeSshd(t *testing.T) {
+	t.Parallel()
 	m := securityMachine()
 	delete(m.Files, keysOfRoot)
 	if err := runUnits(t, securityUnits(t, m, &effecttest.Units{})); err == nil || !strings.Contains(err.Error(), "holds no key") {
@@ -72,6 +74,7 @@ func TestSecurityMissingKeyStopsBeforeSshd(t *testing.T) {
 }
 
 func TestSecuritySshdFileLetsRootInByKeyAlone(t *testing.T) {
+	t.Parallel()
 	const want = "PermitRootLogin prohibit-password\n"
 	m := securityMachine()
 	u := &effecttest.Units{States: map[string]effect.UnitState{"ssh.service": {Active: true}}}
@@ -87,6 +90,7 @@ func TestSecuritySshdFileLetsRootInByKeyAlone(t *testing.T) {
 }
 
 func TestSecuritySshdRefusedLeavesTheLiveFile(t *testing.T) {
+	t.Parallel()
 	m := securityMachine()
 	m.Files[sshdDropIn] = []byte("old\n")
 	m.Results["/usr/sbin/sshd -G -f "+sshdDropIn+".ws-check"] = effecttest.Result{Err: errors.New("exit status 255")}
@@ -103,6 +107,7 @@ func TestSecuritySshdRefusedLeavesTheLiveFile(t *testing.T) {
 }
 
 func TestSecuritySshdReloadsOnceOnAChange(t *testing.T) {
+	t.Parallel()
 	m := securityMachine()
 	m.Files[sshdDropIn] = []byte("old\n")
 	u := &effecttest.Units{States: map[string]effect.UnitState{"ssh.service": {Active: true}}}

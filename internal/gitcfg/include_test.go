@@ -8,6 +8,7 @@ import (
 )
 
 func TestIncludedFindsTheIncludeFirstAndOnce(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		paths []string
 		first string
@@ -29,6 +30,7 @@ func TestIncludedFindsTheIncludeFirstAndOnce(t *testing.T) {
 }
 
 func TestIncludeIsThePathAtTheTop(t *testing.T) {
+	t.Parallel()
 	if want := "[include]\n\tpath = /etc/ws/gitconfig\n"; gitcfg.Include != want {
 		t.Errorf("Include = %q, want %q", gitcfg.Include, want)
 	}

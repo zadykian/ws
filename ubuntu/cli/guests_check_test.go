@@ -8,6 +8,7 @@ import (
 
 // The check reads each guest of the list, prints its problems and exits 1. A list of none passes.
 func TestGuestsCheckPrintsEachProblem(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Stopped","profiles":["ws"]}]`)}

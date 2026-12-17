@@ -6,6 +6,7 @@ import (
 )
 
 func TestSpanFindsTheLinesOfAKey(t *testing.T) {
+	t.Parallel()
 	lines := strings.SplitAfter("---\n# a\nWS_BASE_TIMEZONE: x\n\nWS_VPN_DOMAINS:\n  - git\n- jq\n\n# b\nWS_BASE_LOCALE : y\n"+
 		"WS_BASE_LOCALE_NAME: z\n", "\n")
 	lines = lines[:len(lines)-1]
@@ -19,6 +20,7 @@ func TestSpanFindsTheLinesOfAKey(t *testing.T) {
 }
 
 func TestSetEditsOneLineAndKeepsTheRest(t *testing.T) {
+	t.Parallel()
 	const file = "---\n# the machine\nWS_BASE_TIMEZONE: UTC\n\n# the link\nWS_VPN_DOMAINS:\n  - one.example\n  - two.example\n\n# the files\n" +
 		"WS_ZED_NOFILE: 4096\n"
 	for _, tc := range []struct {
@@ -45,6 +47,7 @@ func TestSetEditsOneLineAndKeepsTheRest(t *testing.T) {
 }
 
 func TestSetTwiceChangesNothing(t *testing.T) {
+	t.Parallel()
 	once, err := Set([]byte("---\n"), "WS_VPN_DOMAINS", "one.example,two.example")
 	if err != nil {
 		t.Fatal(err)
@@ -56,6 +59,7 @@ func TestSetTwiceChangesNothing(t *testing.T) {
 }
 
 func TestSetRefuses(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, data, key, value, want string
 	}{

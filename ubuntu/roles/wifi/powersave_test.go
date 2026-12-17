@@ -41,6 +41,7 @@ func headlines(cs []resource.Change) []string {
 }
 
 func TestPowerSaveOnIsTurnedOffAndASecondPlanIsEmpty(t *testing.T) {
+	t.Parallel()
 	m := links(map[string]string{"wlp4s0": saveOn, "wlx0a": saveOff})
 	changes, err := PowerSave(m).Plan(t.Context())
 	if want := []string{"turn power save off on wlp4s0"}; err != nil || !slices.Equal(headlines(changes), want) {
@@ -58,6 +59,7 @@ func TestPowerSaveOnIsTurnedOffAndASecondPlanIsEmpty(t *testing.T) {
 }
 
 func TestPowerSaveWithNoWirelessLinkPlansNothing(t *testing.T) {
+	t.Parallel()
 	for name, m := range map[string]*effecttest.Machine{"wired": links(nil), "no sysfs": effecttest.NewMachine()} {
 		if changes, err := PowerSave(m).Plan(t.Context()); err != nil || len(changes) != 0 {
 			t.Errorf("%s: changes = %q, err = %v; want none", name, headlines(changes), err)
@@ -66,6 +68,7 @@ func TestPowerSaveWithNoWirelessLinkPlansNothing(t *testing.T) {
 }
 
 func TestPowerSaveFailsOnWhatIwCannotRead(t *testing.T) {
+	t.Parallel()
 	m := links(map[string]string{"wlp4s0": "Power save: maybe"})
 	if _, err := PowerSave(m).Plan(t.Context()); err == nil || !strings.Contains(err.Error(), `iw prints "Power save: maybe" for the power save of wlp4s0`) {
 		t.Errorf("err = %v; want iw's text named", err)
@@ -77,6 +80,7 @@ func TestPowerSaveFailsOnWhatIwCannotRead(t *testing.T) {
 }
 
 func TestPowerSaveSaysWhereIwSetsNone(t *testing.T) {
+	t.Parallel()
 	m := links(map[string]string{"wlp4s0": saveOn})
 	m.Results[set("wlp4s0")] = effecttest.Result{Err: errors.New("command failed: Device or resource busy (-16)")}
 	changes, err := PowerSave(m).Plan(t.Context())

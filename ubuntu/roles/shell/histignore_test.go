@@ -32,6 +32,7 @@ func historyBlock(t *testing.T) string {
 // file, and keeps the others. It sees a heredoc's body and a quoted string's later lines too. The
 // bash reads no rc file, as the rest of bashrc loads the machine's ble.sh.
 func TestHistoryKeepsNoLineWithATokensShape(t *testing.T) {
+	t.Parallel()
 	bash, err := exec.LookPath("bash")
 	if err != nil {
 		t.Skip("no bash")
@@ -74,6 +75,7 @@ func TestHistoryKeepsNoLineWithATokensShape(t *testing.T) {
 // atuin's history_filter holds HISTIGNORE's shapes, in its order, as regexes that match anywhere in
 // a command. A change of one list fails until the other follows.
 func TestAtuinFiltersTheShapesThatHistignoreHolds(t *testing.T) {
+	t.Parallel()
 	set := regexp.MustCompile(`(?m)^HISTIGNORE='([^']+)'$`).FindStringSubmatch(historyBlock(t))
 	if set == nil {
 		t.Fatal("files/bashrc's HISTIGNORE is not one quoted line")

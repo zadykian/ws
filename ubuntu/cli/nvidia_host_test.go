@@ -9,6 +9,7 @@ import (
 )
 
 func TestNvidiaHostWaitsForTheDeviceNodesBeforeIncus(t *testing.T) {
+	t.Parallel()
 	m := withNvidia()
 	steps := hostSteps(t, m, &effecttest.Out{})
 	got, err := planned(t, steps, "service/nvidia-devices")
@@ -33,6 +34,7 @@ func TestNvidiaHostWaitsForTheDeviceNodesBeforeIncus(t *testing.T) {
 }
 
 func TestNvidiaDeviceNodesFilesOrderIncusAfterTheWait(t *testing.T) {
+	t.Parallel()
 	unit, err := os.ReadFile(rolesDir + "/nvidia/files/ws-nvidia-devices.service")
 	if err != nil {
 		t.Fatal(err)

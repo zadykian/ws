@@ -9,6 +9,7 @@ import (
 )
 
 func TestFreeSlot(t *testing.T) {
+	t.Parallel()
 	f := fleetOf(map[string]string{"ws": Text("WS_SLOT", "0"), "box": Text("WS_SLOT", "1"),
 		"lab": Text("WS_SLOT", "3"), "bad": Text("WS_SLOT", "4", "WS_REMOTE_SSH_PORT", "22")})
 	if s, ok := f.FreeSlot(); !ok || s != 2 {
@@ -35,6 +36,7 @@ func TestFreeSlot(t *testing.T) {
 }
 
 func TestAdmitsRefusesWhatAnotherServerTakes(t *testing.T) {
+	t.Parallel()
 	f := fleetOf(map[string]string{"ws": Text("WS_SLOT", "0", "WS_TARGET", "cloud", "WS_REMOTE", "vm.example",
 		"WS_REMOTE_SSH_PORT", "22")})
 	if err := f.Admits(dirPath, "lab", Text("WS_SLOT", "1")); err != nil {

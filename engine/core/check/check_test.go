@@ -6,6 +6,7 @@ import (
 )
 
 func TestChecks(t *testing.T) {
+	t.Parallel()
 	label63 := strings.Repeat("a", 63)
 	tests := []struct {
 		name  string
@@ -49,6 +50,7 @@ func TestChecks(t *testing.T) {
 }
 
 func TestCIDR(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		in   string
 		want bool

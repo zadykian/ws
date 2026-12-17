@@ -72,6 +72,7 @@ func prune(m *effecttest.Machine, svc *forkService) (out, errs string, err error
 // A merged and a closed pull request's forks go, an open one's stays, and a fork that took no
 // round yet stays for the idle removal.
 func TestPruneRemovesTheForksOfMergedAndClosedPullRequests(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	svc := &forkService{rounds: []string{"review-1", "review-2", "review-3", "review-4"}}
 	took(m, map[string]string{"review-1": "acme/ws#7", "review-2": "acme/ws#8", "review-3": "acme/tools#9"})
@@ -91,6 +92,7 @@ func TestPruneRemovesTheForksOfMergedAndClosedPullRequests(t *testing.T) {
 // The query names no pull request in its text: each comes by its variables, and one that two
 // forks took is asked once.
 func TestPruneAsksGitHubOnceByVariables(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	svc := &forkService{rounds: []string{"review-1", "review-2", "review-3"}}
 	took(m, map[string]string{"review-1": "acme/ws#7", "review-2": "Acme/WS#7", "review-3": "acme/x1#12"})
@@ -119,6 +121,7 @@ func TestPruneAsksGitHubOnceByVariables(t *testing.T) {
 // A removal that fails goes on to the next fork and fails the run. One that the service holds busy
 // is left to the next run, and fails nothing.
 func TestPruneGoesOnPastAFailedRemoval(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	svc := &forkService{rounds: []string{"review-1", "review-2", "review-3"}, fails: map[string]error{
 		"review-1": errors.New("incus failed"), "review-2": fmt.Errorf("%w: review-2 is being removed already", ErrBusy)}}
@@ -141,6 +144,7 @@ func TestPruneGoesOnPastAFailedRemoval(t *testing.T) {
 // A pull request that GitHub does not show keeps its fork, and gh's failure on it keeps the
 // others' states. A reply with no data fails the run, and removes nothing.
 func TestPruneKeepsAForkWhosePullRequestGitHubDoesNotShow(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	svc := &forkService{rounds: []string{"review-1", "review-2"}}
 	took(m, map[string]string{"review-1": "acme/gone#1", "review-2": "acme/ws#2"})
@@ -160,6 +164,7 @@ func TestPruneKeepsAForkWhosePullRequestGitHubDoesNotShow(t *testing.T) {
 // A fork's file is its code's to write: a link or a file that does not read leaves the fork, and
 // asks GitHub nothing for it.
 func TestPruneLeavesAForkWhoseFileDoesNotRead(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	svc := &forkService{rounds: []string{"review-1", "review-2"}}
 	took(m, map[string]string{"review-1": "not a pull request"})
@@ -181,6 +186,7 @@ func TestPruneLeavesAForkWhoseFileDoesNotRead(t *testing.T) {
 
 // A list that fails fails the run.
 func TestPruneFailsWhereTheListDoes(t *testing.T) {
+	t.Parallel()
 	svc := &forkService{listErr: errors.New("no fork handle")}
 	if _, _, err := prune(effecttest.NewMachine(), svc); err == nil || !strings.Contains(err.Error(), "no fork handle") {
 		t.Errorf("Prune = %v, want the list's failure", err)

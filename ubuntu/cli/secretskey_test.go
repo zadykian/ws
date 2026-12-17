@@ -18,6 +18,7 @@ import (
 )
 
 func TestSecretsKeyMakeChecksThenMakesTheSecretsKey(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs["/var/lib/ws"] = 0o755
 	m.Results["systemd-creds encrypt --with-key=host --name=ws-secrets-key - -"] = effecttest.Result{Out: []byte("sealed")}
@@ -61,6 +62,7 @@ func runFleet(m *effecttest.Machine, terminal bool, stdin string) (string, error
 
 // The identities come from enroll on standard input, never from a person's typing.
 func TestSecretsKeyFleetRefusesATerminal(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs[secrets.KeyDir] = 0o755
 	_, err := runFleet(m, true, "")
@@ -71,6 +73,7 @@ func TestSecretsKeyFleetRefusesATerminal(t *testing.T) {
 }
 
 func TestSecretsKeyFleetSealsWhatStandardInputSends(t *testing.T) {
+	t.Parallel()
 	id, err := age.GenerateX25519Identity()
 	if err != nil {
 		t.Fatal(err)
@@ -89,6 +92,7 @@ func TestSecretsKeyFleetSealsWhatStandardInputSends(t *testing.T) {
 }
 
 func TestSecretsKeyFleetRefusesAUserButRoot(t *testing.T) {
+	t.Parallel()
 	p := clitest.Env()
 	c := newSecretsKeyCmd(p)
 	c.SetArgs([]string{"fleet"})

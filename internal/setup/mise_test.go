@@ -12,6 +12,7 @@ import (
 )
 
 func TestMiseBinaryNeedsAPinForItsTarget(t *testing.T) {
+	t.Parallel()
 	b := MiseBinary{M: effecttest.NewMachine(), Release: PinnedMise, Target: "linux-riscv64"}
 	if _, err := b.Plan(context.Background()); err == nil || !strings.Contains(err.Error(), "linux-riscv64") {
 		t.Errorf("err = %v", err)
@@ -19,6 +20,7 @@ func TestMiseBinaryNeedsAPinForItsTarget(t *testing.T) {
 }
 
 func TestMiseBinaryPlansNothingForTheVersion(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[MisePath+" --version"] = effecttest.Result{Out: []byte(PinnedMise.Version + " linux-x64 (2026-11-16)\n")}
 	changes, err := MiseBinary{M: m, Release: PinnedMise, Target: "linux-x64"}.Plan(context.Background())
@@ -30,6 +32,7 @@ func TestMiseBinaryPlansNothingForTheVersion(t *testing.T) {
 // A run cut short between the install and the cleanup leaves the archive and the staging
 // directory, which the next run removes though mise stands at its version.
 func TestMiseBinaryRemovesWhatARunLeft(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[MisePath+" --version"] = effecttest.Result{Out: []byte(PinnedMise.Version + " linux-x64 (2026-11-16)\n")}
 	m.Files[miseArchive] = []byte("left")
@@ -65,6 +68,7 @@ func apply(t *testing.T, b MiseBinary) []string {
 }
 
 func TestMiseBinaryInstallsTheBinaryOfThePinnedArchive(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	rel := pinned(m, "mise")
 	said := apply(t, MiseBinary{M: m, Release: rel, Target: "linux-arm64"})
@@ -86,6 +90,7 @@ func TestMiseBinaryInstallsTheBinaryOfThePinnedArchive(t *testing.T) {
 
 // A run cut short after the download installs from the archive it left, which it fetches not again.
 func TestMiseBinaryInstallsFromTheArchiveThatARunLeft(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	rel := pinned(m, "mise")
 	m.Files[miseArchive] = m.Pages[rel.URL("linux-arm64")]

@@ -51,6 +51,7 @@ func installer() []string {
 }
 
 func TestRootOnTheInstallersLVMFindsItsDrive(t *testing.T) {
+	t.Parallel()
 	d, err := rootdisk.Find(t.Context(), machine("252:0", "ext4", installer()...))
 	want := rootdisk.Drive{Disk: "/dev/nvme1n1", Size: 4 * tb, Device: "/dev/mapper/ubuntu--vg-ubuntu--lv", Dev: "252:0", FS: "ext4", LVM: true}
 	if err != nil || d != want {
@@ -60,6 +61,7 @@ func TestRootOnTheInstallersLVMFindsItsDrive(t *testing.T) {
 
 // A VM's mount table names /dev/root, which lsblk lists by no path: the number finds it.
 func TestRootOnAPartitionFindsItsDrive(t *testing.T) {
+	t.Parallel()
 	m := machine("8:1", "ext4", dev("sda", "disk", 256*gib, "8:0", dev("sda1", "part", 255*gib, "8:1")))
 	d, err := rootdisk.Find(t.Context(), m)
 	if err != nil || d.Disk != "/dev/sda" || d.Size != 256*gib || d.Device != "/dev/sda1" || d.LVM {
@@ -68,6 +70,7 @@ func TestRootOnAPartitionFindsItsDrive(t *testing.T) {
 }
 
 func TestRootThroughCryptFindsItsDrive(t *testing.T) {
+	t.Parallel()
 	m := machine("252:1", "ext4", dev("nvme0n1", "disk", 2*tb, "259:0",
 		dev("nvme0n1p3", "part", 2*tb-3*gib, "259:3", dev("dm_crypt-0", "crypt", 2*tb-3*gib, "252:0",
 			dev("ubuntu--vg-ubuntu--lv", "lvm", 100*gib, "252:1")))))
@@ -79,6 +82,7 @@ func TestRootThroughCryptFindsItsDrive(t *testing.T) {
 
 // btrfs and a container's overlay mount from an anonymous number that no block device holds.
 func TestRootOnNoBlockDeviceIsRefused(t *testing.T) {
+	t.Parallel()
 	_, err := rootdisk.Find(t.Context(), machine("0:31", "btrfs", installer()...))
 	if err == nil || !strings.Contains(err.Error(), "no block device that lsblk lists") {
 		t.Errorf("Find = %v, want root refused", err)
@@ -87,6 +91,7 @@ func TestRootOnNoBlockDeviceIsRefused(t *testing.T) {
 
 // lsblk's tree holds a mirror under each of its disks.
 func TestRootOverTwoDisksIsRefused(t *testing.T) {
+	t.Parallel()
 	m := machine("9:0", "ext4",
 		dev("sda", "disk", tb, "8:0", dev("sda1", "part", tb, "8:1", dev("md0", "raid1", tb, "9:0"))),
 		dev("sdb", "disk", tb, "8:16", dev("sdb1", "part", tb, "8:17", dev("md0", "raid1", tb, "9:0"))))
@@ -97,6 +102,7 @@ func TestRootOverTwoDisksIsRefused(t *testing.T) {
 }
 
 func TestBudgetIsAnEighthUpTo256GiB(t *testing.T) {
+	t.Parallel()
 	for size, want := range map[int64]int64{tb: 116 * gib, 4 * tb: 256 * gib, 2 * tb: 232 * gib, 800 * gib: 100 * gib} {
 		if got := rootdisk.Budget(size); got != want {
 			t.Errorf("Budget(%d) = %d GiB, want %d GiB", size, got/gib, want/gib)

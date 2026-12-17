@@ -47,6 +47,7 @@ func runUnits(t *testing.T, units []kind.Unit) {
 // The unit writes sudo_local whole, root's and readable by all: ws's header, then pam_tid's line.
 // A second run plans nothing and asks no sudo.
 func TestSudoUnitWritesTouchIDsLine(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	units := macUnits(t, m)
 	if names := kind.Names(units); !slices.Equal(names, []string{"file/sudo-touch-id"}) {
@@ -73,6 +74,7 @@ func TestSudoUnitWritesTouchIDsLine(t *testing.T) {
 // A file of a person's there is replaced, as ws owns sudo_local whole on a Mac reset to a clean
 // macOS.
 func TestSudoUnitReplacesAnotherFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[sudoLocal] = []byte("auth       sufficient     pam_reattach.so\n")
 	runUnits(t, macUnits(t, m))

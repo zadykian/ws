@@ -32,6 +32,7 @@ func sealLine(key string) string {
 // A missing credential is sealed by the TPM and the host's key where the machine has a TPM, and
 // by the host's key alone where not. The value goes on stdin, and no headline holds it.
 func TestCredentialSealsWhereMissingByTheFactsKey(t *testing.T) {
+	t.Parallel()
 	for tpm, key := range map[bool]string{false: "host", true: "host+tpm2"} {
 		e, m := credentialEnv("made-up-value", true)
 		if tpm {
@@ -59,6 +60,7 @@ func TestCredentialSealsWhereMissingByTheFactsKey(t *testing.T) {
 
 // Each seal differs, so the plan opens the credential and compares what it holds.
 func TestCredentialPlansNothingWhereItsValueMatches(t *testing.T) {
+	t.Parallel()
 	e, m := credentialEnv("made-up-value", true)
 	m.Files[sealedPath], m.Modes[sealedPath] = []byte("sealed"), 0o600
 	m.Results[openLine] = effecttest.Result{Out: []byte("made-up-value")}
@@ -69,6 +71,7 @@ func TestCredentialPlansNothingWhereItsValueMatches(t *testing.T) {
 }
 
 func TestCredentialSealsAnewWhereItsValueDiffers(t *testing.T) {
+	t.Parallel()
 	e, m := credentialEnv("made-up-value", true)
 	m.Files[sealedPath], m.Modes[sealedPath] = []byte("sealed"), 0o600
 	m.Results[openLine] = effecttest.Result{Out: []byte("another-value")}
@@ -82,6 +85,7 @@ func TestCredentialSealsAnewWhereItsValueDiffers(t *testing.T) {
 // A credential that does not open fails the plan, names its reset, and stays: a new seal over it
 // would hide a TPM gone.
 func TestCredentialThatDoesNotOpenFailsAndStays(t *testing.T) {
+	t.Parallel()
 	e, m := credentialEnv("made-up-value", true)
 	m.Files[sealedPath], m.Modes[sealedPath] = []byte("sealed"), 0o600
 	m.Results[openLine] = effecttest.Result{Err: errors.New("the seal does not open")}
@@ -96,6 +100,7 @@ func TestCredentialThatDoesNotOpenFailsAndStays(t *testing.T) {
 }
 
 func TestCredentialOfAnEmptyInputIsRemoved(t *testing.T) {
+	t.Parallel()
 	e, m := credentialEnv("", true)
 	m.Files[sealedPath] = []byte("sealed")
 	units := loadOne(t, e, sealSpec, nil)
@@ -112,6 +117,7 @@ func TestCredentialOfAnEmptyInputIsRemoved(t *testing.T) {
 
 // A run without the inputs, as one outside the task, keeps the credential and reads nothing.
 func TestCredentialWithoutTheInputPlansNothing(t *testing.T) {
+	t.Parallel()
 	e, m := credentialEnv("", false)
 	m.Files[sealedPath] = []byte("sealed")
 	units := loadOne(t, e, sealSpec, nil)
@@ -124,6 +130,7 @@ func TestCredentialWithoutTheInputPlansNothing(t *testing.T) {
 }
 
 func TestCredentialSetsItsModeBack(t *testing.T) {
+	t.Parallel()
 	e, m := credentialEnv("made-up-value", true)
 	m.Files[sealedPath], m.Modes[sealedPath] = []byte("sealed"), 0o644
 	m.Results[openLine] = effecttest.Result{Out: []byte("made-up-value")}
@@ -136,6 +143,7 @@ func TestCredentialSetsItsModeBack(t *testing.T) {
 // A credential seals an input of the run alone: a variable that the side does not hide holds a
 // shell's value, never the run's.
 func TestCredentialRefusesAnInputThatTheSideDoesNotHide(t *testing.T) {
+	t.Parallel()
 	e, _ := credentialEnv("", false)
 	//nolint:gosec // specs of a unit, which name no secret
 	for spec, want := range map[string]string{

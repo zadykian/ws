@@ -8,6 +8,7 @@ import (
 )
 
 func TestCallsRunUfwAsRootWithTheComment(t *testing.T) {
+	t.Parallel()
 	r := Rule{Action: "allow", Proto: "any", ToPort: "53", To: "172.17.0.1", FromPort: "any",
 		From: Any, Dir: "in", Interface: "docker0", Comment: "DNS from containers"}
 	m := effecttest.NewMachine()
@@ -25,6 +26,7 @@ func TestCallsRunUfwAsRootWithTheComment(t *testing.T) {
 }
 
 func TestCallsDeleteARouteWithRouteFirst(t *testing.T) {
+	t.Parallel()
 	r := Route("allow", "tailscale0", "ikeward0", "10.99.0.2", "ikeward")
 	m := effecttest.NewMachine()
 	del := "ufw --force route delete allow in on tailscale0 out on ikeward0 from 10.99.0.2 to any comment ikeward"

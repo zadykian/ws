@@ -16,6 +16,7 @@ const inHome = `sh -c cd "$1" && shift && exec "$@" sh /Users/v env -u CLAUDE_CO
 // Without claude, which the apps' run installs after ws's units, the unit has nothing to do and
 // runs nothing. The apps' run sets the plugins up.
 func TestPluginsWaitForClaude(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	changes, err := claude.Plugins(m, "/Users/v").Plan(t.Context())
 	if err != nil || len(changes) > 0 {
@@ -30,6 +31,7 @@ func TestPluginsWaitForClaude(t *testing.T) {
 
 // With claude, the toolkit's plugins go in as a guest's do, by the user's claude in the home.
 func TestPluginsInstallTheToolkitInTheHome(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[claude.Bin] = nil
 	m.Results[inHome+"marketplace list --json"] = effecttest.Result{Out: []byte(`[{"name":"zadykian","repo":"zadykian/toolkit"}]`)}

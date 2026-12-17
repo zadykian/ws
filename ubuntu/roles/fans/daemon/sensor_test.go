@@ -10,6 +10,7 @@ import (
 func celsius(v float64) *float64 { return &v }
 
 func TestMaxIsTheHighestAndMissingWithAnyMissing(t *testing.T) {
+	t.Parallel()
 	r := newReader(SensorConfig{Name: "m", Max: []string{"a", "b"}}, Hwmon{}, nil)
 	now := time.Unix(0, 0)
 	if got, err := r(map[string]*float64{"a": celsius(40), "b": celsius(55)}, now); err != nil || got != 55 {
@@ -24,6 +25,7 @@ func TestMaxIsTheHighestAndMissingWithAnyMissing(t *testing.T) {
 }
 
 func TestAverageIsTheMeanOverItsSeconds(t *testing.T) {
+	t.Parallel()
 	r := newReader(SensorConfig{Name: "avg", Average: "a", Seconds: 10}, Hwmon{}, nil)
 	start := time.Unix(100, 0)
 	for _, c := range []struct {
@@ -54,6 +56,7 @@ func (g gpuFake) Temperature(i int) (float64, error) {
 }
 
 func TestNvidiaSensorReadsTheGPU(t *testing.T) {
+	t.Parallel()
 	one := 1
 	r := newReader(SensorConfig{Name: "g", Nvidia: &one}, Hwmon{}, gpuFake{1: 61})
 	if got, err := r(nil, time.Time{}); err != nil || got != 61 {

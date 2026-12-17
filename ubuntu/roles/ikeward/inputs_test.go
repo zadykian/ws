@@ -6,6 +6,7 @@ import (
 )
 
 func TestArgsNameTheSswanAndEachDomainAndFloor(t *testing.T) {
+	t.Parallel()
 	got := Args("/run/p/lab.sswan", "10.0.0.53", []string{"corp.example", "lab.example"},
 		[]string{"10.0.0.0/8", "172.16.0.0/12"})
 	want := []string{"install", "--sswan", "/run/p/lab.sswan", "--dns", "10.0.0.53",

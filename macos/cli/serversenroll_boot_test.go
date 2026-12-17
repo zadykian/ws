@@ -14,7 +14,7 @@ import (
 
 // ssh's exit 255, or an ssh that never ran, may mean a host not up yet or a root with no key, so
 // the error names both ways on.
-func TestEnrollWaitsForTheFirstBoot(t *testing.T) {
+func TestEnrollWaitsForTheFirstBoot(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	byConsole := "enroll again once the host answers, else read /var/log/cloud-init-output.log at its console, " +
 		"as root may hold no key"
 	for _, c := range []struct {
@@ -54,7 +54,7 @@ func (m cancelAt) Run(ctx context.Context, name string, args ...string) ([]byte,
 }
 
 // A Ctrl-C ends enroll's wait alone: the first boot goes on, and no ssh failed.
-func TestEnrollStopsWaitingForTheFirstBoot(t *testing.T) {
+func TestEnrollStopsWaitingForTheFirstBoot(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	p, mac, _, _ := enrollFixture(t, nil)
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()

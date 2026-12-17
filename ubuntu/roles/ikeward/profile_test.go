@@ -23,6 +23,7 @@ func lookupOf(env map[string]string) func(string) (string, bool) {
 }
 
 func TestProfileFromUnset(t *testing.T) {
+	t.Parallel()
 	p, set := ProfileFrom(lookupOf(map[string]string{PasswordVar: "hunter2"}))
 	if set || len(p.Sswan)+len(p.Password) != 0 {
 		t.Errorf("ProfileFrom = %v, %v; want nothing, unset", p, set)
@@ -30,6 +31,7 @@ func TestProfileFromUnset(t *testing.T) {
 }
 
 func TestProfileFromTakesTheSswanWhole(t *testing.T) {
+	t.Parallel()
 	in := "{\"local\": {\"p12\": \"a2V5\\n\"}}\n"
 	p, set := ProfileFrom(lookupOf(map[string]string{SswanVar: in, PasswordVar: "hunter2"}))
 	if !set || string(p.Sswan) != in || p.Password != "hunter2" {
@@ -42,6 +44,7 @@ func TestProfileFromTakesTheSswanWhole(t *testing.T) {
 }
 
 func TestWithWritesTheSswanUnderItsNameAndRemovesIt(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	var seen string
 	var mode fs.FileMode
@@ -65,6 +68,7 @@ func TestWithWritesTheSswanUnderItsNameAndRemovesIt(t *testing.T) {
 }
 
 func TestWithRemovesTheSswanWhereFFailsAndKeepsItsError(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	boom := errors.New("boom")
 	if err := newProfile(m).with(t.Context(), func() error { return boom }); !errors.Is(err, boom) {
@@ -76,6 +80,7 @@ func TestWithRemovesTheSswanWhereFFailsAndKeepsItsError(t *testing.T) {
 }
 
 func TestWithTakesAwayWhatALostRunLeft(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs[runDir] = 0o755
 	m.Files[runDir+"/old.sswan"] = []byte("old")
@@ -91,6 +96,7 @@ func TestWithTakesAwayWhatALostRunLeft(t *testing.T) {
 
 // A Ctrl-C ends the context while f runs: the directory still goes, on a context that is live.
 func TestWithRemovesTheSswanWhereTheContextEnds(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithCancel(t.Context())
 	m := &endedMachine{Machine: effecttest.NewMachine()}
 	p := newProfile(m.Machine)

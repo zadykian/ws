@@ -32,6 +32,7 @@ func planOf(c cable.Cable) (step.Plan, error) {
 func applied(p step.Plan) error { return resource.Group{}.Apply(context.Background(), p) }
 
 func TestCablePlans(t *testing.T) {
+	t.Parallel()
 	const list = "header\nWi-Fi\nDock\n"
 	for name, tc := range map[string]struct {
 		list, info, err string
@@ -55,6 +56,7 @@ func TestCablePlans(t *testing.T) {
 }
 
 func TestCableWithoutServiceLeavesTheNetworkAlone(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	p, err := planOf(cable.Cable{M: m, Out: &effecttest.Out{}})
 	if err != nil || len(p.Changes) != 0 || len(m.Calls) != 0 {
@@ -63,6 +65,7 @@ func TestCableWithoutServiceLeavesTheNetworkAlone(t *testing.T) {
 }
 
 func TestCableAppliesSetmanualThroughSudo(t *testing.T) {
+	t.Parallel()
 	m, out := effecttest.NewMachine(), &effecttest.Out{}
 	p, _ := planOf(cableStep(m, out, "h\nDock\n", "DHCP Configuration\n"))
 	m.Results["/usr/sbin/networksetup -setmanual Dock 10.77.0.2 255.255.255.252"] = effecttest.Result{}
@@ -84,6 +87,7 @@ func TestCableAppliesSetmanualThroughSudo(t *testing.T) {
 }
 
 func TestCableApplyNamesTheRemedyWhereSetmanualDoesNotTake(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	p, _ := planOf(cableStep(m, &effecttest.Out{}, "h\nDock\n", "DHCP Configuration\n"))
 	m.Results["/usr/sbin/networksetup -setmanual Dock 10.77.0.2 255.255.255.252"] = effecttest.Result{}

@@ -12,6 +12,7 @@ import (
 // The first directory stays first, one already held is not added again, and past 64 the oldest
 // after the first goes.
 func TestDirsKeepTheFirstAndCapAt64(t *testing.T) {
+	t.Parallel()
 	if got := withDir([]string{"/a", "/b"}, "/a"); !slices.Equal(got, []string{"/a", "/b"}) {
 		t.Errorf("a held directory: %q", got)
 	}
@@ -39,6 +40,7 @@ func TestDirsKeepTheFirstAndCapAt64(t *testing.T) {
 // The record takes a new directory by one write, which notes whether it sits in a repository: one
 // that is gone stays unnoted. A held and noted directory takes no write.
 func TestRecordDirNotesWhereADirectorySits(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[listCommand] = effecttest.Result{Out: incusList(t, held{name: "a", id: 900001}, held{name: "a-2", id: 900004, parent: "a"})}
 	m.Results[gitLine("/src", "rev-parse", "--show-toplevel")] = effecttest.Result{Out: []byte("/src\n")}

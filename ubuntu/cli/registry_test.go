@@ -16,6 +16,7 @@ import (
 
 // The registry's units are the host's alone: a guest reads the mirrors through its handles.
 func TestRegistryIsTheHostsAlone(t *testing.T) {
+	t.Parallel()
 	for side, v := range sideValues(t) {
 		for _, name := range []string{"tree/registry", "state/registry-datasets", "service/registry-mount", "service/registry-cache-mount", "service/registry", "state/registry-instances", "service/registry-wipe"} {
 			if has := slices.Contains(specLines(t, side, v), name); has != (side == "host") {
@@ -28,6 +29,7 @@ func TestRegistryIsTheHostsAlone(t *testing.T) {
 // The binary comes after the apt cache's sockets, then the datasets and their mounts, all before
 // the guests, whose setup reads the mirrors.
 func TestRegistryRunsAfterTheAptCacheAndBeforeTheGuests(t *testing.T) {
+	t.Parallel()
 	before(t, "state/aptcache-guests", "tree/registry")
 	before(t, "tree/registry", "state/registry-datasets")
 	before(t, "state/incus-pool", "state/registry-datasets")
@@ -44,6 +46,7 @@ const zpoolSize = "zpool list -H -p -o size ws"
 
 // --check names the datasets that are due, and makes none.
 func TestRegistryDatasetsCheckFailsWhereADatasetIsDue(t *testing.T) {
+	t.Parallel()
 	p := rootProcess()
 	m := p.Machine.(*effecttest.Machine)
 	m.Results[zpoolSize] = effecttest.Result{Out: []byte("107374182400\n")}
@@ -62,6 +65,7 @@ func TestRegistryDatasetsCheckFailsWhereADatasetIsDue(t *testing.T) {
 
 // A share of the pool sets each dataset's quota to its part of zpool's size, in bytes.
 func TestRegistryDatasetsTakeAShare(t *testing.T) {
+	t.Parallel()
 	p := rootProcess()
 	m := p.Machine.(*effecttest.Machine)
 	m.Files[hostVars] = []byte("WS_REGISTRY: {mirror: 5%, cache: 1GiB}\n")
@@ -82,6 +86,7 @@ func TestRegistryDatasetsTakeAShare(t *testing.T) {
 
 // Sizes all in bytes are checked against the pool too, as ZFS refuses the last reservation alike.
 func TestRegistryDatasetsOfBytesPastThePoolAreRefused(t *testing.T) {
+	t.Parallel()
 	p := rootProcess()
 	m := p.Machine.(*effecttest.Machine)
 	m.Files[hostVars] = []byte("WS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.0.10, disk: 6GiB, docker: 2GiB}\n" +
@@ -96,6 +101,7 @@ func TestRegistryDatasetsOfBytesPastThePoolAreRefused(t *testing.T) {
 // The default values name three mirrors, each of which the check finds due, and the file for the
 // guests with them. Nothing is written.
 func TestRegistryInstancesCheckNamesTheDefaultMirrors(t *testing.T) {
+	t.Parallel()
 	p := rootProcess()
 	status, _, stderr := runWs(p, "", "ubuntu", "host", "registry", "instances", "--check")
 	for _, want := range []string{"start ws-registry@docker.io.service", "start ws-registry@ghcr.io.service", "start ws-registry@mcr.microsoft.com.service", values.MirrorsFile} {
@@ -111,6 +117,7 @@ func TestRegistryInstancesCheckNamesTheDefaultMirrors(t *testing.T) {
 // A dataset under the mark is left alone, so a run by hand does what the timer does: no unit stops
 // and nothing is removed. A dataset that zfs lacks fails the run and names itself.
 func TestRegistryWipeUnderTheMarkChangesNothing(t *testing.T) {
+	t.Parallel()
 	p := rootProcess()
 	m := p.Machine.(*effecttest.Machine)
 	m.Results["zfs get -Hp -o value referenced,refquota ws/registry/mirrors"] = effecttest.Result{Out: []byte("10\n100\n")}
@@ -133,6 +140,7 @@ func TestRegistryWipeUnderTheMarkChangesNothing(t *testing.T) {
 // A registry that runs a binary the tree has replaced restarts through the target, whose instances
 // are part of it. One that runs the tree's binary plans nothing.
 func TestRegistryTargetRestartsOnANewBinary(t *testing.T) {
+	t.Parallel()
 	const (
 		live       = `sh -c exe=$(for u in $(systemctl list-units --plain --no-legend --state=active 'ws-registry@*.service' | cut -d' ' -f1); do readlink /proc/$(systemctl show -P MainPID $u)/exe; done | sort -u); [ -n "$exe" ] || exe=$(readlink -f /usr/local/lib/ws/registry/registry); echo "$exe"`
 		configured = "readlink -f /usr/local/lib/ws/registry/registry"
@@ -170,6 +178,7 @@ func TestRegistryTargetRestartsOnANewBinary(t *testing.T) {
 // A mirror that the list dropped since still runs, so it stops. One that the list gained has no
 // config yet, so it never starts.
 func TestRegistryWipeTakesItsUnitsFromTheMirrorsFile(t *testing.T) {
+	t.Parallel()
 	p := rootProcess()
 	m := p.Machine.(*effecttest.Machine)
 	m.Files[values.MirrorsFile] = []byte("[[mirror]]\nupstream = 'ghcr.io'\naddress = 'http://127.0.0.1:14401'\n")

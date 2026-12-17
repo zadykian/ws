@@ -21,6 +21,7 @@ const hostsFile = "/root/.config/gh/hosts.yml"
 // gh sends each call to the socket of the guest's device to the host's git proxy, which the check
 // reads back from gh.
 func TestGHSocketIsThatOfTheGitProxy(t *testing.T) {
+	t.Parallel()
 	r := readRuns(t)["devtools-gh-socket"]
 	want := []string{"env", "GH_TELEMETRY=0", "gh", "config", "set", "http_unix_socket", handles.GitProxyGH.Socket}
 	if !slices.Equal(r.Command, want) || r.User != "root" {
@@ -42,6 +43,7 @@ func TestGHSocketIsThatOfTheGitProxy(t *testing.T) {
 // is the bot of the App that the git proxy acts as. It writes over a token, root's alone, and a
 // second run changes nothing.
 func TestGHHostsHoldThePlaceholderAlone(t *testing.T) {
+	t.Parallel()
 	for own, user := range map[string]string{"": "ws-author[bot]", "WS_REVIEW: {}\n": "ws-review[bot]"} {
 		m, e := machine(t)
 		v, err := values.Parse([]byte(own))
@@ -92,6 +94,7 @@ func TestGHHostsHoldThePlaceholderAlone(t *testing.T) {
 
 // gh's settings come first, and its login after them.
 func TestGHLoginFollowsItsSettings(t *testing.T) {
+	t.Parallel()
 	_, e := machine(t)
 	names := kind.Names(units(t, e))
 	chain := []string{"state/devtools-gh-telemetry", "state/devtools-gh-socket", "file/devtools-gh-hosts"}
@@ -104,6 +107,7 @@ func TestGHLoginFollowsItsSettings(t *testing.T) {
 
 // mise reads no token from gh's login, whose placeholder GitHub would refuse.
 func TestMiseReadsNoTokenOfGHs(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile("mise.guest.toml")
 	if err != nil {
 		t.Fatal(err)

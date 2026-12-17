@@ -32,6 +32,7 @@ func startResults(t *testing.T, m *copying, addr string) {
 // A start gives the fork the highest address of the bridge that neither the bridge, a listed guest
 // nor any NIC holds, before Incus starts it.
 func TestStartGivesAFreeAddressOutsideTheList(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = []Part{addressPart(svc)}
 	startResults(t, m, "")
@@ -48,6 +49,7 @@ func TestStartGivesAFreeAddressOutsideTheList(t *testing.T) {
 
 // A fork that holds an address keeps it: a host's reboot starts it with that one.
 func TestStartKeepsAHeldAddress(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = []Part{addressPart(svc)}
 	startResults(t, m, "10.99.0.50")
@@ -62,6 +64,7 @@ func TestStartKeepsAHeldAddress(t *testing.T) {
 // A fork that was started keeps its address over a stop: neither the stop nor the next start edits
 // its device. Another fork's first start takes the next free address.
 func TestAStoppedForkKeepsItsAddress(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = []Part{addressPart(svc)}
 	startResults(t, m, "10.99.0.254")
@@ -86,6 +89,7 @@ func TestAStoppedForkKeepsItsAddress(t *testing.T) {
 
 // A failed start leaves the fork the address that it gave, which the next start takes again.
 func TestAFailedStartLeavesTheAddress(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = []Part{addressPart(svc)}
 	startResults(t, m, "")
@@ -99,6 +103,7 @@ func TestAFailedStartLeavesTheAddress(t *testing.T) {
 // With every address held, by stopped forks too, a fork's first start fails before Incus starts it.
 // The caller reads why, and that a removal frees one.
 func TestAStartWithNoFreeAddressSaysToRemoveAFork(t *testing.T) {
+	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = []Part{addressPart(svc)}
 	svc.limits.Bridge = netip.MustParsePrefix("10.99.0.9/29")
@@ -119,6 +124,7 @@ func TestAStartWithNoFreeAddressSaysToRemoveAFork(t *testing.T) {
 // A fork takes the highest free address. A host's run gives a new guest the lowest free from .10,
 // so a fork that starts between two of its units leaves that pick free.
 func TestFreeAddressTakesTheHighest(t *testing.T) {
+	t.Parallel()
 	bridge := netip.MustParsePrefix("10.99.0.1/24")
 	held := map[netip.Addr]bool{netip.MustParseAddr("10.99.0.1"): true, netip.MustParseAddr("10.99.0.254"): true}
 	if got, err := freeAddress(bridge, held); err != nil || got.String() != "10.99.0.253" {
@@ -128,6 +134,7 @@ func TestFreeAddressTakesTheHighest(t *testing.T) {
 
 // A bridge whose every address is held refuses the start, and names the way out.
 func TestFreeAddressOfAFullBridge(t *testing.T) {
+	t.Parallel()
 	bridge := netip.MustParsePrefix("10.99.0.1/30")
 	if _, err := freeAddress(bridge, map[netip.Addr]bool{netip.MustParseAddr("10.99.0.1"): true, netip.MustParseAddr("10.99.0.2"): true}); err == nil {
 		t.Error("a full bridge gave an address")

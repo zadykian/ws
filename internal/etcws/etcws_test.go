@@ -10,6 +10,7 @@ import (
 )
 
 func TestTopIsTheDirectoryAlone(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	changes, err := etcws.Top(m).Plan(context.Background())
 	if err != nil {
@@ -21,6 +22,7 @@ func TestTopIsTheDirectoryAlone(t *testing.T) {
 }
 
 func TestInsideLeavesOutTheTop(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	var got []string
 	for _, r := range etcws.Inside(m, etcws.Dir+"/guests/a/x.pub", []byte("a\n")) {
@@ -40,6 +42,7 @@ func TestInsideLeavesOutTheTop(t *testing.T) {
 }
 
 func TestHolds(t *testing.T) {
+	t.Parallel()
 	for p, want := range map[string]bool{
 		"/etc/ws/x": true, "/etc/ws/servers/a/values.yml": true,
 		"/etc/ws/../x": false, "/etc/wsx": false, "/etc/ws": false, "/h/x": false,

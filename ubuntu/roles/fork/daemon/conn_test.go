@@ -13,6 +13,7 @@ import (
 // A client that closes its connection ends its call, as a killed fork run ends its create, whose
 // undo then removes what it made.
 func TestACallEndsWhereItsClientCloses(t *testing.T) {
+	t.Parallel()
 	h := newHost(t, family(t), "a")
 	ended := make(chan error, 1)
 	h.svc.ops = append(h.svc.ops, Handle("hold", OnNone, nil, func(c *Call, _ struct{}) (any, error) {
@@ -42,6 +43,7 @@ func TestACallEndsWhereItsClientCloses(t *testing.T) {
 // The dispatcher reads no tree for an operation that needs none: reload lists the instances once,
 // by its own read, and the semaphores answer while Incus's list fails.
 func TestACallThatNeedsNoTreeListsNoInstance(t *testing.T) {
+	t.Parallel()
 	h := semHost(t)
 	lists := func() int { return listsOf(h) }
 	before := lists()
@@ -78,6 +80,7 @@ func listsOf(h *host) int {
 // Create and prune read their own trees, so the dispatcher lists none for them: a refused create
 // lists no instance, and a prune that removes none lists them once.
 func TestCreateAndPruneListOnlyTheirOwn(t *testing.T) {
+	t.Parallel()
 	h := newHost(t, family(t), "a")
 	h.svc.Load = limitsOf(Limits{Running: 2, Total: 4, Depth: 3, Idle: time.Minute})
 	h.run(t)
@@ -107,6 +110,7 @@ func TestCreateAndPruneListOnlyTheirOwn(t *testing.T) {
 // An operation's bound covers the dispatcher's read of the tree, as the read waits its turn behind
 // a list that may hang.
 func TestABoundCoversTheTreesRead(t *testing.T) {
+	t.Parallel()
 	h := newHost(t, family(t), "a")
 	op := Handle("bounded", OnNone, nil, func(*Call, struct{}) (any, error) { return struct{}{}, nil })
 	op.Within = 50 * time.Millisecond

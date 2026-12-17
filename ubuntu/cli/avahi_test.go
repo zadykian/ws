@@ -65,6 +65,7 @@ func avahiKeys(t *testing.T) map[string]string {
 // A host installs avahi, and its file and directory go in before the package, so that the postinst
 // starts avahi on ws's file. A change to the file restarts the service.
 func TestHostRunsAvahiOnItsFile(t *testing.T) {
+	t.Parallel()
 	f := readAvahiLines(t)
 	if f.Bootstrap.Packages["apt:avahi-daemon"] != "latest" {
 		t.Errorf("the host's packages hold no avahi-daemon: %v", f.Bootstrap.Packages)
@@ -86,6 +87,7 @@ func TestHostRunsAvahiOnItsFile(t *testing.T) {
 
 // A guest holds no avahi: it hears no name, and its host's bridge denies it.
 func TestGuestHoldsNoAvahi(t *testing.T) {
+	t.Parallel()
 	files, err := filepath.Glob(rolesDir + "/*/mise.guest.toml")
 	if err != nil {
 		t.Fatal(err)
@@ -104,6 +106,7 @@ func TestGuestHoldsNoAvahi(t *testing.T) {
 // avahi announces the hostname's addresses and nothing else: no service, no HINFO, no workstation
 // record, no domain, no reflection and no wide-area lookup.
 func TestAvahiAnnouncesTheAddressesAlone(t *testing.T) {
+	t.Parallel()
 	keys := avahiKeys(t)
 	want := map[string]string{
 		"publish.publish-addresses":               "yes",
@@ -133,6 +136,7 @@ func TestAvahiAnnouncesTheAddressesAlone(t *testing.T) {
 // The guests' bridge is the one interface that avahi denies, so a guest never learns the name. A
 // renamed bridge fails here.
 func TestAvahiDeniesTheGuestsBridge(t *testing.T) {
+	t.Parallel()
 	if got := avahiKeys(t)["server.deny-interfaces"]; got != incus.BridgeName {
 		t.Errorf("deny-interfaces = %q, want %q", got, incus.BridgeName)
 	}
@@ -141,6 +145,7 @@ func TestAvahiDeniesTheGuestsBridge(t *testing.T) {
 // ufw's stock before.rules and before6.rules pass UDP 5353 to mDNS's groups, so ws adds no rule and
 // edits neither file. No file of a role names them, or a rule on that port.
 func TestNoRoleTouchesUfwsMDNSRules(t *testing.T) {
+	t.Parallel()
 	words := []string{"before.rules", "before6.rules", "5353"}
 	err := filepath.WalkDir(rolesDir, func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() {

@@ -47,6 +47,7 @@ func serversFixture() (*effecttest.Machine, func(...string) (int, string, string
 }
 
 func TestServersListsEachServerWithItsTailnetLink(t *testing.T) {
+	t.Parallel()
 	_, run := serversFixture()
 	status, stdout, stderr := run()
 	want := "NAME  TARGET  SLOT  TAILNET\n" +
@@ -58,6 +59,7 @@ func TestServersListsEachServerWithItsTailnetLink(t *testing.T) {
 }
 
 func TestServersReadsTheTailnetOnce(t *testing.T) {
+	t.Parallel()
 	m, run := serversFixture()
 	run()
 	var reads int
@@ -72,6 +74,7 @@ func TestServersReadsTheTailnetOnce(t *testing.T) {
 }
 
 func TestServersShowsARelayedAndAnOfflineNode(t *testing.T) {
+	t.Parallel()
 	m, run := serversFixture()
 	m.Results[tailnetLine] = effecttest.Result{Out: nodesOf(
 		tailnet.Peer{HostName: "ws", Online: true}, tailnet.Peer{HostName: "lab"})}
@@ -81,6 +84,7 @@ func TestServersShowsARelayedAndAnOfflineNode(t *testing.T) {
 }
 
 func TestServersShowsOfflineWhereTheAppCannotSay(t *testing.T) {
+	t.Parallel()
 	m, run := serversFixture()
 	m.Results[tailnetLine] = effecttest.Result{Err: errors.New("exit status 1")}
 	if status, stdout, _ := run(); status != 0 || strings.Contains(stdout, "direct") || strings.Count(stdout, "offline") != 2 {
@@ -91,6 +95,7 @@ func TestServersShowsOfflineWhereTheAppCannotSay(t *testing.T) {
 // A VM's app has no extension allowed, so its command line would give no answer for its whole
 // deadline.
 func TestServersOnAVMReadNoTailnetAndShowEachOffline(t *testing.T) {
+	t.Parallel()
 	m, run := serversFixture()
 	m.Results["sysctl -n kern.hv_vmm_present"] = effecttest.Result{Out: []byte("1\n")}
 	status, stdout, _ := run()
@@ -100,6 +105,7 @@ func TestServersOnAVMReadNoTailnetAndShowEachOffline(t *testing.T) {
 }
 
 func TestServersRefusesAServerFlag(t *testing.T) {
+	t.Parallel()
 	_, run := serversFixture()
 	status, stdout, stderr := run("--server", "ws")
 	if want := "ws macos servers list: servers list takes no --server\n"; status != 1 || stdout != "" || stderr != want {
@@ -108,6 +114,7 @@ func TestServersRefusesAServerFlag(t *testing.T) {
 }
 
 func TestServersNamesTheFileItRefuses(t *testing.T) {
+	t.Parallel()
 	m, run := serversFixture()
 	m.Files["/e/servers/lab/values.yml"] = []byte(values.Text("WS_TARGET", "moon"))
 	status, stdout, stderr := run()
@@ -120,6 +127,7 @@ func TestServersNamesTheFileItRefuses(t *testing.T) {
 }
 
 func TestServersWithNoneSaysHowToAddOne(t *testing.T) {
+	t.Parallel()
 	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": "/e/servers"})
 	status, _, stderr := runWs(p, "macos", "servers", "list")
 	if status != 1 || !strings.Contains(stderr, "no server in /e/servers: add one by ws macos servers add NAME") {
@@ -129,6 +137,7 @@ func TestServersWithNoneSaysHowToAddOne(t *testing.T) {
 
 // A bad name in servers/ is refused with no row.
 func TestServersRefusesABadNameAlone(t *testing.T) {
+	t.Parallel()
 	m, run := serversFixture()
 	m.Files["/e/servers/Lab/values.yml"] = []byte(values.Text("WS_SLOT", "2"))
 	withServerDirs(m)

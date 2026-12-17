@@ -7,6 +7,7 @@ import (
 )
 
 func TestCableCheckPassesWithoutAPort(t *testing.T) {
+	t.Parallel()
 	p, m := valuesProcess("---\n")
 	if status, stdout, stderr := runWs(p, "", "ubuntu", "host", "cable", "check"); status != 0 || stdout != "" || stderr != "" {
 		t.Errorf("status = %d, stdout %q, stderr %q", status, stdout, stderr)
@@ -18,6 +19,7 @@ func TestCableCheckPassesWithoutAPort(t *testing.T) {
 }
 
 func TestCableCheckNamesAMissingPort(t *testing.T) {
+	t.Parallel()
 	p, _ := valuesProcess("---\nWS_CABLE_INTERFACE: enp9s0\n")
 	status, _, stderr := runWs(p, "", "ubuntu", "host", "cable", "check", "/etc/netplan/60-cable.yaml.ws-check")
 	if status != 1 || !strings.Contains(stderr, "this machine has no interface enp9s0") {
@@ -26,6 +28,7 @@ func TestCableCheckNamesAMissingPort(t *testing.T) {
 }
 
 func TestCableCheckRefusesBadValues(t *testing.T) {
+	t.Parallel()
 	p, _ := valuesProcess("---\nWS_CABLE_INTERFACE: a&b\n")
 	status, _, stderr := runWs(p, "", "ubuntu", "host", "cable", "check")
 	if status != 1 || !strings.Contains(stderr, `WS_CABLE_INTERFACE "a&b" is not an interface's name`) {
@@ -34,6 +37,7 @@ func TestCableCheckRefusesBadValues(t *testing.T) {
 }
 
 func TestCableReloadWithNothingDueRunsNothing(t *testing.T) {
+	t.Parallel()
 	p, m := valuesProcess("---\n")
 	for _, args := range [][]string{{"--check"}, nil} {
 		status, stdout, stderr := runWs(p, "", append([]string{"ubuntu", "host", "cable", "reload"}, args...)...)
@@ -47,6 +51,7 @@ func TestCableReloadWithNothingDueRunsNothing(t *testing.T) {
 }
 
 func TestCableReloadCheckFailsWhereDue(t *testing.T) {
+	t.Parallel()
 	p, m := valuesProcess("---\n")
 	m.Files["/etc/netplan/60-cable.yaml"] = []byte("new\n")
 	status, _, stderr := runWs(p, "", "ubuntu", "host", "cable", "reload", "--check")

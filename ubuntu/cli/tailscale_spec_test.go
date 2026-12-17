@@ -19,6 +19,7 @@ var tailscaleUnits = []string{"state/tailscale-up", "file/tailscaled-oom"}
 
 // A guest runs no tailscaled: the tailnet is the host's, and a guest has the host's node.
 func TestTailscaleRunsOnTheHostAlone(t *testing.T) {
+	t.Parallel()
 	for side, v := range sideValues(t) {
 		names := specLines(t, side, v)
 		for _, name := range tailscaleUnits {
@@ -36,6 +37,7 @@ func TestTailscaleRunsOnTheHostAlone(t *testing.T) {
 // role sets no scalar, as a more local one would win over security's: backend, the defaults, state,
 // exclusive (ufw reset) or allow_lockout.
 func TestTailscaleRuleOpensItsPortAlone(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile(rolesDir + "/tailscale/mise.host.toml")
 	if err != nil {
 		t.Fatal(err)
@@ -61,6 +63,7 @@ func TestTailscaleRuleOpensItsPortAlone(t *testing.T) {
 // The key is Tailscale's, pinned by its primary fingerprint, which mise checks before it trusts the
 // key. The repository and the key come over HTTPS.
 func TestTailscaleAptKeyIsPinned(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile(rolesDir + "/tailscale/mise.host.toml")
 	if err != nil {
 		t.Fatal(err)
@@ -91,6 +94,7 @@ func TestTailscaleAptKeyIsPinned(t *testing.T) {
 // unattended-upgrades moves Tailscale's package, as nothing else does. The pattern names the
 // repository's Origin, and the suite is the machine's codename, as the source's is.
 func TestTailscaleUpgradesAllowTheRepository(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile(rolesDir + "/tailscale/mise.host.toml")
 	if err != nil {
 		t.Fatal(err)
@@ -123,6 +127,7 @@ const tailscaleUp = asRoot + selfPath + " ubuntu host tailscale up"
 
 // The unit runs the command where its --check fails, and not where it passes.
 func TestTailscaleUpUnitRunsTheCommandWhereItsCheckFails(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[tailscaleUp+" --check"] = effecttest.Result{Err: errors.New("to do")}
 	m.Results[tailscaleUp] = effecttest.Result{}

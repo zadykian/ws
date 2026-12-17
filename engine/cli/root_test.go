@@ -21,6 +21,7 @@ func runWs(p cli.Env, args ...string) (status int, stdout, stderr string) {
 }
 
 func TestExecuteExitsAsAShellReportsASignal(t *testing.T) {
+	t.Parallel()
 	root := cli.Root(clitest.Env())
 	root.AddCommand(&cobra.Command{Use: "cut", RunE: func(*cobra.Command, []string) error {
 		return engine.SignalExit{Sig: syscall.SIGTERM}
@@ -33,6 +34,7 @@ func TestExecuteExitsAsAShellReportsASignal(t *testing.T) {
 }
 
 func TestRun(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name       string
 		args       []string
@@ -68,6 +70,7 @@ func TestRun(t *testing.T) {
 }
 
 func TestExecuteFailure(t *testing.T) {
+	t.Parallel()
 	fail := &cobra.Command{Use: "fail", Args: cobra.NoArgs, RunE: func(*cobra.Command, []string) error {
 		return errors.Join(errors.New("one"), errors.New("two"))
 	}}
@@ -88,12 +91,14 @@ func exitWith(err error) (int, string) {
 }
 
 func TestExitStatusPrintsNothingWithoutErr(t *testing.T) {
+	t.Parallel()
 	if status, stderr := exitWith(engine.ExitStatus{Code: 1}); status != 1 || stderr != "" {
 		t.Errorf("status = %d, stderr = %q; want 1 and nothing printed", status, stderr)
 	}
 }
 
 func TestExitStatusPrintsItsErr(t *testing.T) {
+	t.Parallel()
 	status, stderr := exitWith(engine.ExitStatus{Code: 2, Err: errors.New("/h/.gitconfig is wrong")})
 	if status != 2 || stderr != "ws answer: /h/.gitconfig is wrong\n" {
 		t.Errorf("status = %d, stderr = %q; want 2 and the error alone, with no line of help", status, stderr)
@@ -101,6 +106,7 @@ func TestExitStatusPrintsItsErr(t *testing.T) {
 }
 
 func TestExitStatusThroughAWrap(t *testing.T) {
+	t.Parallel()
 	if status, stderr := exitWith(fmt.Errorf("reading: %w", engine.ExitStatus{Code: 3, Err: errors.New("bad")})); status != 3 ||
 		stderr != "ws answer: reading: bad\n" {
 		t.Errorf("status = %d, stderr = %q", status, stderr)

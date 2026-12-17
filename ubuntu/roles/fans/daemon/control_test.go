@@ -24,6 +24,7 @@ func (f *fakeFan) Set(p float64) error {
 func (f *fakeFan) Release() error { f.releases++; return nil }
 
 func TestControlStepsTowardsItsPercent(t *testing.T) {
+	t.Parallel()
 	fan := &fakeFan{speed: 30}
 	full := 100.0
 	c := &control{name: "c", fan: fan, percent: &full, step: Pair{Up: 25, Down: 5}}
@@ -56,6 +57,7 @@ func equal(a, b []float64) bool {
 }
 
 func TestControlWithoutATemperatureHandsTheFanBackOnce(t *testing.T) {
+	t.Parallel()
 	fan := &fakeFan{speed: 30}
 	c := &control{name: "c", fan: fan, curve: NewCurve(CurveConfig{Name: "k", Points: [][2]float64{{0, 0}, {1, 1}}}), step: Pair{Up: 1, Down: 1}, held: true}
 	for range 2 {
@@ -77,6 +79,7 @@ func TestControlWithoutATemperatureHandsTheFanBackOnce(t *testing.T) {
 }
 
 func TestControlReturnsWhatIsNotMissing(t *testing.T) {
+	t.Parallel()
 	fan := &fakeFan{err: errBoom}
 	zero := 0.0
 	c := &control{name: "c", fan: fan, percent: &zero}

@@ -9,6 +9,7 @@ import (
 )
 
 func TestRequireMarkRefusesAFileByHandInADryRunToo(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Files["/etc/a.env"] = []byte("TOKEN=by-hand\n")
 	units := loadOne(t, e, "[file.a]\npath = \"/etc/a.env\"\nsource = \"a\"\nsecret = true\nrequire_mark = true\n", map[string]string{"a": defaultMark + "\nTOKEN=new\n"})
@@ -25,6 +26,7 @@ func TestRequireMarkRefusesAFileByHandInADryRunToo(t *testing.T) {
 }
 
 func TestRequireMarkTakesAMissingFile(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Dirs["/etc"] = 0o755
 	units := loadOne(t, e, "[file.a]\npath = \"/etc/a.env\"\nsource = \"a\"\nrequire_mark = true\n", map[string]string{"a": defaultMark + "\nA=1\n"})
@@ -38,6 +40,7 @@ func TestRequireMarkTakesAMissingFile(t *testing.T) {
 }
 
 func TestRequireMarkKeepsAFileByHandFromRemoval(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Files["/etc/a.env"] = []byte("A=1\n")
 	units := loadOne(t, e, "[file.a]\npath = \"/etc/a.env\"\nabsent = true\nrequire_mark = true\n", nil)
@@ -47,6 +50,7 @@ func TestRequireMarkKeepsAFileByHandFromRemoval(t *testing.T) {
 }
 
 func TestBackupKeepsTheOldFile(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	withAccount(m)
 	m.Files["/home/u/a.yml"] = []byte("by hand\n")
@@ -70,6 +74,7 @@ func TestBackupKeepsTheOldFile(t *testing.T) {
 }
 
 func TestBackupOfAMissingFileKeepsNothing(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	withAccount(m)
 	units := loadOne(t, e, "[file.a]\npath = \"/home/u/a.yml\"\nowner = \"u\"\nsource = \"a\"\nbackup = true\n",
@@ -85,6 +90,7 @@ func TestBackupOfAMissingFileKeepsNothing(t *testing.T) {
 }
 
 func TestBackupRefusesSecretAbsentOrLine(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	for _, spec := range []string{
 		"path = \"/a\"\nsource = \"f\"\nsecret = true\nbackup = true\n",
@@ -101,6 +107,7 @@ func TestBackupRefusesSecretAbsentOrLine(t *testing.T) {
 // An account's file where the account is root's names root, and below root's home it refuses a link
 // on the way as another account's does. A file of root's that names root lies anywhere.
 func TestFileNamingRootRefusesALinkInRootsHome(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0:root:/root:/bin/bash\n")}
 	m.Dirs["/root"] = 0o700

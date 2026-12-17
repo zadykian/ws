@@ -25,6 +25,7 @@ func readyFixture(t *testing.T, fails int32) Ready {
 }
 
 func TestReadyHasNoChangeOnceSigNozAnswers(t *testing.T) {
+	t.Parallel()
 	r := readyFixture(t, 0)
 	if p, err := r.Plan(t.Context()); err != nil || len(p.Changes) != 0 {
 		t.Errorf("plan = %v, %v; want none", p.Changes, err)
@@ -32,6 +33,7 @@ func TestReadyHasNoChangeOnceSigNozAnswers(t *testing.T) {
 }
 
 func TestReadyWaitsForTheAnswer(t *testing.T) {
+	t.Parallel()
 	r := readyFixture(t, 2)
 	p, err := r.Plan(t.Context())
 	if err != nil || len(p.Changes) != 1 {
@@ -43,6 +45,7 @@ func TestReadyWaitsForTheAnswer(t *testing.T) {
 }
 
 func TestReadyGivesUp(t *testing.T) {
+	t.Parallel()
 	r := readyFixture(t, 100)
 	p, _ := r.Plan(t.Context())
 	if err := r.Apply(t.Context(), p); err == nil {

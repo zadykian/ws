@@ -6,6 +6,7 @@ import (
 )
 
 func TestLoadRefusesATemplateWithoutTheEnding(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	specs := map[string]string{
 		"file":     "[file.a]\npath = \"/x\"\ntemplate = \"%s\"\n",

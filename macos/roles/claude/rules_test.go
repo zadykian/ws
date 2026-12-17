@@ -46,6 +46,7 @@ func runUnit(t *testing.T, u kind.Unit) {
 // The unit writes ws-mac.md, the user's, and makes ~/.claude/rules where the link of ws.md has not.
 // A second run plans nothing.
 func TestMacRulesAreTheUsers(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	u, _ := rulesUnit(t, m)
 	runUnit(t, u)
@@ -66,6 +67,7 @@ func TestMacRulesAreTheUsers(t *testing.T) {
 
 // A ws-mac.md of the user's own stays, with a warning, and ws's comes once the user removes it.
 func TestMacRulesKeepTheUsersFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[macRules] = []byte("mine\n")
 	u, out := rulesUnit(t, m)
@@ -85,6 +87,7 @@ func TestMacRulesKeepTheUsersFile(t *testing.T) {
 
 // claude loads ws.md and ws-mac.md into each session on the Mac, so the two keep to 60 lines.
 func TestMacRulesKeepToTheCap(t *testing.T) {
+	t.Parallel()
 	n := 0
 	for _, name := range []string{filepath.Join("..", "..", "..", "internal", "claudecfg", "files", "rules", "ws.md"), "files/ws-mac.md"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the tree, named above

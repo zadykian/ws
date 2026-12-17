@@ -6,6 +6,7 @@ import (
 )
 
 func TestHostValuesSetWritesOneKey(t *testing.T) {
+	t.Parallel()
 	p, m := valuesProcess("---\n# the machine\nWS_BASE_LOCALE: C\n")
 	status, _, stderr := runWs(p, "", "ubuntu", "host", "values", "set", "WS_BASE_SWAPPINESS", "20")
 	if status != 0 || !strings.Contains(stderr, "wrote "+hostVars) {
@@ -18,6 +19,7 @@ func TestHostValuesSetWritesOneKey(t *testing.T) {
 
 // The host reads the keys of its own roles: a guest's key is none of its.
 func TestHostValuesSetRefusesAGuestsKey(t *testing.T) {
+	t.Parallel()
 	p, _ := valuesProcess("---\n")
 	status, _, stderr := runWs(p, "", "ubuntu", "host", "values", "set", "WS_ZED_NOFILE", "1")
 	if status == 0 || !strings.Contains(stderr, "no line holds WS_ZED_NOFILE") {
@@ -26,6 +28,7 @@ func TestHostValuesSetRefusesAGuestsKey(t *testing.T) {
 }
 
 func TestHostValuesCheck(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, file, stdout, stderr string
 		status                     int

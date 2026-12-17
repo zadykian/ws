@@ -8,6 +8,7 @@ import (
 )
 
 func TestTheZedFilesAreJSONUnderTheirComments(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"global_settings.json", "keymap.json"} {
 		file, err := os.ReadFile("files/" + name) //nolint:gosec // a file of the role, named above
 		if err != nil {

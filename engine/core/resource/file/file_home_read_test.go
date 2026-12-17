@@ -19,6 +19,7 @@ func homeFileAt(m *effecttest.Machine) File {
 }
 
 func TestHomeFilePlanReadsThroughTheOneOpen(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	cs, err := homeFileAt(m).Plan(context.Background())
 	if err != nil || len(cs) != 1 {
@@ -32,7 +33,7 @@ func TestHomeFilePlanReadsThroughTheOneOpen(t *testing.T) {
 	}
 }
 
-func TestHomeFileBackupCopiesTheBytesAndAttributesOfOneRead(t *testing.T) {
+func TestHomeFileBackupCopiesTheBytesAndAttributesOfOneRead(t *testing.T) { //nolint:paralleltest // it sets backupName, which other tests read
 	defer FixBackupName("1")()
 	m := effecttest.NewMachine()
 	f := homeFileAt(m)
@@ -60,7 +61,7 @@ func (l linkAfterGuard) Stat(path string) (effect.Info, error) {
 	return info, err
 }
 
-func TestHomeFileBackupCopiesNoLinkSwappedInAfterTheGuard(t *testing.T) {
+func TestHomeFileBackupCopiesNoLinkSwappedInAfterTheGuard(t *testing.T) { //nolint:paralleltest // it sets backupName, which other tests read
 	defer FixBackupName("1")()
 	m := effecttest.NewMachine()
 	f := homeFileAt(m)
@@ -82,6 +83,7 @@ func TestHomeFileBackupCopiesNoLinkSwappedInAfterTheGuard(t *testing.T) {
 }
 
 func TestRootFileReadsAsRootAsBefore(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/srv/a"] = []byte("old\n")
 	f := File{M: m, Path: "/srv/a", Content: []byte("new\n"), Mode: 0o600}

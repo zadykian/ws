@@ -51,6 +51,7 @@ func runNotify(m *effecttest.Machine, stdin string, args ...string) (int, string
 }
 
 func TestNotifySendPostsStandardInput(t *testing.T) {
+	t.Parallel()
 	srv, texts := botAPI(t, http.StatusOK)
 	status, _, stderr := runNotify(notifyHost(srv.URL), "the disk is full\n", "send")
 	if status != 0 || len(*texts) != 1 || (*texts)[0] != "box: the disk is full" {
@@ -59,6 +60,7 @@ func TestNotifySendPostsStandardInput(t *testing.T) {
 }
 
 func TestNotifyTestSendsOneMessage(t *testing.T) {
+	t.Parallel()
 	srv, texts := botAPI(t, http.StatusOK)
 	status, _, stderr := runNotify(notifyHost(srv.URL), "", "test")
 	if status != 0 || len(*texts) != 1 || (*texts)[0] != "box: a test of ws's notifier" {
@@ -69,6 +71,7 @@ func TestNotifyTestSendsOneMessage(t *testing.T) {
 // A host with no file has no bot, and a send that the API refuses fails, with no token in either
 // error.
 func TestNotifySendFails(t *testing.T) {
+	t.Parallel()
 	refused, _ := botAPI(t, http.StatusUnauthorized)
 	for _, c := range []struct {
 		name, api, stdin, want string
@@ -85,6 +88,7 @@ func TestNotifySendFails(t *testing.T) {
 }
 
 func TestNotifyRefusesAnyoneButRoot(t *testing.T) {
+	t.Parallel()
 	p := fakeProcess()
 	p.Machine, p.Euid = notifyHost("http://127.0.0.1:9"), 1000
 	status, _, stderr := runWs(p, "", "ubuntu", "host", "notify", "test")
@@ -96,6 +100,7 @@ func TestNotifyRefusesAnyoneButRoot(t *testing.T) {
 // A failed unit sends its name and systemd's result. A name of another form fails before any
 // command, as does a timer, which no drop-in covers.
 func TestNotifyUnitSendsTheResult(t *testing.T) {
+	t.Parallel()
 	srv, texts := botAPI(t, http.StatusOK)
 	for unit, result := range map[string]string{
 		"ws-fans.service":          "exit-code",
@@ -143,6 +148,7 @@ const (
 // The doctor's timer sends a change of verdict alone. A new host that passes sends nothing, and a
 // fail sends once. A hint's change sends nothing, and the pass after it sends once.
 func TestNotifyDoctorSendsAChangeOfVerdict(t *testing.T) {
+	t.Parallel()
 	srv, texts := botAPI(t, http.StatusOK)
 	m := notifyHost(srv.URL)
 	for _, c := range []struct {
@@ -168,6 +174,7 @@ func TestNotifyDoctorSendsAChangeOfVerdict(t *testing.T) {
 // A failed send keeps the old verdict, so the next run sends again, and the unit stays clean. A
 // host with no bot sends nothing and keeps no verdict. A run with no report sends it, and exits 1.
 func TestNotifyDoctorFailures(t *testing.T) {
+	t.Parallel()
 	down, _ := botAPI(t, http.StatusInternalServerError)
 	m := notifyHost(down.URL)
 	m.Files[notify.StateFile] = []byte("failed\n")

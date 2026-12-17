@@ -9,6 +9,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
 // runLine, addHint and enrollHint are the words of the task's refusals that a caller acts on.
@@ -126,9 +128,7 @@ func newFixture(t *testing.T) *fixture {
 	}
 	f.hostParts()
 	for name, body := range fakes {
-		if err := os.WriteFile(filepath.Join(bin, name), []byte("#!/bin/bash\n"+body+"\n"), 0o700); err != nil { //nolint:gosec // a fake that the task runs
-			t.Fatal(err)
-		}
+		effecttest.WriteProgram(t, filepath.Join(bin, name), "#!/bin/bash\n"+body+"\n")
 	}
 	f.git(root, "init", "-q", "--bare", "-b", "main", f.origin)
 	f.git(root, "init", "-q", "-b", "main", f.seed)
@@ -158,9 +158,7 @@ func (f *fixture) hostParts() {
 	if err := os.MkdirAll(filepath.Dir(f.prefix+hostWs), 0o700); err != nil {
 		f.t.Fatal(err)
 	}
-	if err := os.WriteFile(f.prefix+hostWs, []byte("#!/bin/bash\n"+fakeWs+"\n"), 0o700); err != nil { //nolint:gosec // a fake that the task runs
-		f.t.Fatal(err)
-	}
+	effecttest.WriteProgram(f.t, f.prefix+hostWs, "#!/bin/bash\n"+fakeWs+"\n")
 	// A socket's path has a cap of 108 bytes, so the socket starts short and moves in.
 	short, err := os.MkdirTemp("", "s")
 	if err != nil {

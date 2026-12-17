@@ -1,14 +1,17 @@
 # The gates
 
-`make lint` is the one gate of ws. CI's `lint` job runs it, and so does the lint plugin as Claude
-ends its turn ([Claude's hooks](../.github/workflows/README.md#claudes-hooks)). Run it before a
-push. Any finding fails it, warnings included. `.tools/` holds what the gates need beyond their
-linters: the pins, the lists of files, the size cap and Vale's readers of comments and help.
+`make lint` runs the linters, and `make test` every test. CI's jobs `lint` and `test` run them, so
+run both before a push. The lint plugin runs `make lint` as Claude ends its turn, and no hook runs
+a test ([Claude's hooks](../.github/workflows/README.md#claudes-hooks)). Any finding fails
+`make lint`, warnings included. `.tools/` holds what the gates need beyond their linters: the pins,
+the lists of files, the size cap and Vale's readers of comments and help.
 
 ## Use
 
 1. Run `make lint`, or `make -k lint` to run every gate past a failure. It needs Python 3.12 to
    3.14 and unzip, on Linux or on macOS on arm64.
+1. Run `make test` for the Go tests, under the race detector, and the shell tests of the checks. One
+   that fails stops none of the rest. It needs a C compiler, for the race detector.
 1. Run one gate by its target, such as `make vale`. A gate that checks files takes `FILES`, as in
    `make vale FILES=README.md`.
 1. Fix each finding. Where a finding must stay, justify it in place with its linter's own inline
@@ -18,8 +21,8 @@ linters: the pins, the lists of files, the size cap and Vale's readers of commen
    Lua file with `.tools/run stylua --config-path .tools/lint/stylua.toml PATH`.
 
 The gates are `shell`, `yamllint`, `sizecheck`, `vale`, `lychee`, `rumdl`, `tombi`, `stylua`,
-`actionlint`, `zizmor`, `gitleaks`, `gofmt`, `govet`, `golangci-lint`, `govulncheck`, `gotest` and
-`checks`. The `Makefile` gives the command of each, and `lint/` each linter's config.
+`actionlint`, `zizmor`, `gitleaks`, `gofmt`, `govet`, `golangci-lint` and `govulncheck`. The
+`Makefile` gives the command of each, and `lint/` each linter's config.
 `gate-pins.txt` holds each tool's version and SHA-256 sums, which `.tools/run` reads. Go is
 devtools' Go: `.tools/run` takes its version from `internal/devtools/tools.toml`, and its URL and
 SHA-256 from mise's lock of the guests, or the Mac's on macOS.
@@ -55,8 +58,8 @@ Beyond those:
 - It names in the body the step by hand that a tool's move wants: a new Fresh's action list.
 - It names a newer SigNoz in the body alone, as the casting forges the compose files, and the
   dashboards want a refresh by hand.
-- It never reads go.mod, the actions' SHAs, the Python and npm locks, CI's image digests or
-  foundryctl, each bumped by hand or by its own tool.
+- It never reads go.mod, the actions' SHAs, the Python and npm locks or CI's image digests, each
+  bumped by hand or by its own tool.
 - It leaves a pin whose latest GitHub release is older, and the body names it. GitHub's latest is
   the newest by its commit's date, which a patch of an older line can be.
 
@@ -66,11 +69,9 @@ After each edit, `make lint-file FILES=PATH` runs the gates of the file's kind o
 
 - Markdown: `vale`, `lychee`, `rumdl` and `sizecheck`;
 - YAML: `yamllint`, `vale` and `sizecheck`, and for a workflow `actionlint` and `zizmor`;
-- Go: `gofmt`, `govet`, `golangci-lint`, `govulncheck`, `gotest`, `vale` and `sizecheck`;
+- Go: `gofmt`, `govet`, `golangci-lint`, `govulncheck`, `vale` and `sizecheck`;
 - TOML: `tombi` and `vale`, but a spec, `vale` alone;
 - Lua: `stylua`, `vale` and `sizecheck`;
-- a check's script or its test, in `.github/` or in a `checks/`: `shell`, `vale`, `sizecheck` and
-  `checks`;
 - any other file: `shell` on a script, by extension, shebang or ShellCheck's shell directive,
   `vale` and `sizecheck`.
 
@@ -83,11 +84,16 @@ After each edit, `make lint-file FILES=PATH` runs the gates of the file's kind o
   that a verb such as `%s` alone fills at run time. An error built otherwise escapes it.
 - `vale` reads each command's help through `.tools/vale-help`, from the tree that ws builds, but
   only where `FILES` is empty or holds a Go file.
+- `golangci-lint` fails a top-level test that calls no `t.Parallel()`, and passes over subtests. A
+  test that changes the process or a package variable stays serial. A program that a test writes and
+  runs goes through [WriteProgram](../engine/core/effect/effecttest/program.go), which a parallel
+  test needs.
 - `tombi` reads no role's spec, as `units.toml.tmpl` ends in `.tmpl`. ws's strict load checks a
   spec once rendered.
 - `sizecheck` caps no data file, such as TOML, JSON or a conf file, and none that nobody writes
   here, such as foundryctl's compose files and Vale's vendored styles.
 - `zizmor` runs its online audits only where `GH_TOKEN` is set.
-- The first `make lint` downloads every tool into `.cache`, each checked against its SHA-256.
+- The first `make lint` or `make test` downloads each tool that it runs into `.cache`, checked
+  against its SHA-256.
 
 [writing]: https://github.com/zadykian/toolkit/blob/main/skills/writing/SKILL.md#the-caps-and-vale

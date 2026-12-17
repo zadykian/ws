@@ -45,7 +45,7 @@ from. A change of theme goes to all three ([editors](../../../.claude/rules/edit
    `schema/config.json`.
 3. Rename each key that the release notes rename: lazygit writes a migrated file back at its
    start, and the next run plans a change.
-4. Run `make gotest`, which names each key or value of the config that the new schema refuses.
+4. Run `make test`, which names each key or value of the config that the new schema refuses.
 
 ## Limits
 

@@ -84,12 +84,14 @@ func sameJSON(t *testing.T, m *effecttest.Machine, path, golden string) {
 // The defaults: an age of 90 days in hours, and the cache's limits as 10%, 80% and 20% of the
 // disk in whole GiB plus one.
 func TestDockerDaemonJSONHasTheDefaults(t *testing.T) {
+	t.Parallel()
 	m := dockerWrites(t, dockerValues(t, ""))
 	sameJSON(t, m, dockerDaemon, "docker-daemon.json")
 }
 
 // An age of 0 days leaves the age's rule out, and set sizes stand in for the disk's share.
 func TestDockerDaemonJSONTakesTheCacheValues(t *testing.T) {
+	t.Parallel()
 	m := dockerWrites(t, dockerValues(t, "WS_DOCKER_BUILD_CACHE_KEEP_DAYS: 0\n"+
 		"WS_DOCKER_BUILD_CACHE_RESERVED_SPACE: 2GB\nWS_DOCKER_BUILD_CACHE_MAX_USED_SPACE: 9GB\n"+
 		"WS_DOCKER_BUILD_CACHE_MIN_FREE_SPACE: 3GB\n"))
@@ -97,6 +99,7 @@ func TestDockerDaemonJSONTakesTheCacheValues(t *testing.T) {
 }
 
 func TestDockerSliceIsHalfTheMachineOrTheValues(t *testing.T) {
+	t.Parallel()
 	const head = "# Written by github.com/zadykian/ws, whose next run replaces any change made here.\n" +
 		"[Unit]\nDescription=Docker's daemon and its containers\n\n[Slice]\n"
 	for _, c := range []struct{ yaml, limits string }{
@@ -112,6 +115,7 @@ func TestDockerSliceIsHalfTheMachineOrTheValues(t *testing.T) {
 }
 
 func TestDockerResolvedListensOnTheBridge(t *testing.T) {
+	t.Parallel()
 	m := dockerWrites(t, dockerValues(t, "WS_DOCKER_BRIDGE_IP: 172.18.0.1\n"))
 	const want = "[Resolve]\nDNSStubListenerExtra=172.18.0.1\n"
 	if got := string(m.Files[dockerResolved]); len(got) < len(want) || got[len(got)-len(want):] != want {
@@ -141,6 +145,7 @@ const (
 // A first run of Docker on a machine with forwarding off sets the policy to drop, and the option
 // keeps a later start from doing it again.
 func TestDockerDaemonJSONKeepsTheForwardPolicy(t *testing.T) {
+	t.Parallel()
 	m := dockerWrites(t, dockerValues(t, ""))
 	var j map[string]any
 	if err := json.Unmarshal(m.Files[dockerDaemon], &j); err != nil || j[dockerForwardKey] != true {
@@ -151,6 +156,7 @@ func TestDockerDaemonJSONKeepsTheForwardPolicy(t *testing.T) {
 // Where Docker's first start set the policy to drop, the unit sets it back to accept, and leaves a
 // policy that is accept alone.
 func TestDockerForwardPolicyUndoesDrop(t *testing.T) {
+	t.Parallel()
 	m := dockerMachine()
 	m.Results[forwardIsAccept] = effecttest.Result{Err: errors.New("exit status 1")}
 	m.Results[forwardToAccept] = effecttest.Result{}
@@ -167,6 +173,7 @@ func TestDockerForwardPolicyUndoesDrop(t *testing.T) {
 
 // The policy is set after Docker's first start, which is what sets it to drop.
 func TestDockerForwardPolicyComesAfterTheService(t *testing.T) {
+	t.Parallel()
 	units := loadSpecs(t, kind.Env{M: dockerMachine(), U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: dockerValues(t, ""), Side: "guest", Self: selfPath})
 	names := kind.Names(units)
 	if at, svc := slices.Index(names, forwardUnitName), slices.Index(names, "service/docker"); at < 0 || at < svc {
@@ -177,6 +184,7 @@ func TestDockerForwardPolicyComesAfterTheService(t *testing.T) {
 // A guest holds no filter, so its Docker has no ufw rule for the resolver, and the forward policy
 // that no ufw drops stays.
 func TestGuestHoldsTheForwardPolicyAndNoDNSRule(t *testing.T) {
+	t.Parallel()
 	names := specLines(t, "guest", defaults(t))
 	if slices.Contains(names, "state/docker-dns") || !slices.Contains(names, "state/docker-forward-policy") {
 		t.Errorf("the guest's units are %v: want the forward policy and no DNS rule", names)

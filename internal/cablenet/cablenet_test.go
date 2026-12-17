@@ -7,6 +7,7 @@ import (
 )
 
 func TestTheCablesEnds(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string][2]string{
 		"Net":          {cablenet.Net.String(), "10.77.0.0/30"},
 		"Server":       {cablenet.Server().String(), "10.77.0.1"},
@@ -21,6 +22,7 @@ func TestTheCablesEnds(t *testing.T) {
 }
 
 func TestBothEndsLieInTheSubnet(t *testing.T) {
+	t.Parallel()
 	if !cablenet.Net.Contains(cablenet.Server()) || !cablenet.Net.Contains(cablenet.Mac()) {
 		t.Error("an end lies outside the subnet")
 	}

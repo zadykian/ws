@@ -10,6 +10,7 @@ import (
 )
 
 func TestIncusUFWLetsDHCPInAndRoutesTheBridgeAndTheTailnet(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[ufw.UserRules] = nil
 	want := []string{
@@ -39,6 +40,7 @@ func TestIncusUFWLetsDHCPInAndRoutesTheBridgeAndTheTailnet(t *testing.T) {
 // A host with a VPN routes the tailnet out ikeward0 too, under the same comment, so that the rule
 // goes with the VPN.
 func TestIncusUFWRoutesTheTailnetToTheVPNWhileItIsOn(t *testing.T) {
+	t.Parallel()
 	const relay = "ufw route allow in on tailscale0 out on ikeward0 from any to any"
 	m := effecttest.NewMachine()
 	m.Files[ufw.UserRules] = nil

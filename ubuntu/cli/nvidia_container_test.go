@@ -50,6 +50,7 @@ func containerWithCard() *effecttest.Machine {
 }
 
 func TestNvidiaContainerWithTheSwitchOffInstallsNothing(t *testing.T) {
+	t.Parallel()
 	m := containerWithCard()
 	units, _ := guestUnits(t, m, "---\n")
 	for _, name := range nvidiaUnits {
@@ -65,6 +66,7 @@ func TestNvidiaContainerWithTheSwitchOffInstallsNothing(t *testing.T) {
 }
 
 func TestNvidiaContainerWithTheSwitchOnInstallsTheUserspaceAtTheHostsModule(t *testing.T) {
+	t.Parallel()
 	m := containerWithCard()
 	units, out := guestUnits(t, m, "---\nWS_NVIDIA_GPU: true\n")
 	steps := unitSteps(units)
@@ -89,6 +91,7 @@ func TestNvidiaContainerWithTheSwitchOnInstallsTheUserspaceAtTheHostsModule(t *t
 }
 
 func TestNvidiaContainerFollowsTheHostsNewModule(t *testing.T) {
+	t.Parallel()
 	m := containerWithCard()
 	userspaceInstalled(m, "595.91.07")
 	units, _ := guestUnits(t, m, "---\nWS_NVIDIA_GPU: true\n")
@@ -110,6 +113,7 @@ func TestNvidiaContainerFollowsTheHostsNewModule(t *testing.T) {
 }
 
 func TestNvidiaContainerFailsWhereTheHostLoadsNoModule(t *testing.T) {
+	t.Parallel()
 	m := containerWithCard()
 	delete(m.Files, moduleVersion)
 	units, _ := guestUnits(t, m, "---\nWS_NVIDIA_GPU: true\n")

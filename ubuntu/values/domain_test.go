@@ -6,6 +6,7 @@ import (
 )
 
 func TestDomainCheckTakesAPublicDomain(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		ok   bool
@@ -38,6 +39,7 @@ func TestDomainCheckTakesAPublicDomain(t *testing.T) {
 
 // The Caddyfile holds the directory bare, so a blank, a quote or a brace never reaches it.
 func TestDomainCheckTakesAPlainHTTPSDirectory(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		directory string
 		ok        bool
@@ -69,6 +71,7 @@ func TestDomainCheckTakesAPlainHTTPSDirectory(t *testing.T) {
 }
 
 func TestParseHostTakesTheDomain(t *testing.T) {
+	t.Parallel()
 	if err := DefaultHost().Domain.check(); err != nil {
 		t.Errorf("the default: %v", err)
 	}

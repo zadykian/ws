@@ -7,12 +7,15 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
 // TestTheValuesCheckRunsTheFramesWs runs the command of /etc/ws/values.checked with stand-ins for
 // /usr/local/bin/ws. It passes the ws's line, refuses with the ws's message, and fails with no ws,
 // naming install.sh.
 func TestTheValuesCheckRunsTheFramesWs(t *testing.T) {
+	t.Parallel()
 	for _, side := range []string{"guest", "host"} {
 		t.Run(side, func(t *testing.T) { theValuesCheckRunsTheFramesWs(t, side) })
 	}
@@ -23,9 +26,7 @@ func theValuesCheckRunsTheFramesWs(t *testing.T, side string) {
 	dir := t.TempDir()
 	stand := func(name, body string) string {
 		file := filepath.Join(dir, name)
-		if err := os.WriteFile(file, []byte("#!/bin/sh\n"+body), 0o700); err != nil { //nolint:gosec // a stand-in for ws, which sh runs
-			t.Fatal(err)
-		}
+		effecttest.WriteProgram(t, file, "#!/bin/sh\n"+body)
 		return file
 	}
 	for _, c := range []struct {

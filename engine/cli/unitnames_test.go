@@ -13,6 +13,7 @@ var namesSpecs = map[string]string{
 }
 
 func TestUnitReadNamesOnlyPlansNone(t *testing.T) {
+	t.Parallel()
 	e, _ := unitEnv(t, namesSpecs)
 	e = clitest.WithEnv(e, map[string]string{"WS_UNIT_NAMES_ONLY": "1"})
 	status, stdout, stderr := runUnit(e, "read", "--whole-plan", "file/a", "file/b")
@@ -23,6 +24,7 @@ func TestUnitReadNamesOnlyPlansNone(t *testing.T) {
 }
 
 func TestUnitReadPlansWithoutTheVariable(t *testing.T) {
+	t.Parallel()
 	e, _ := unitEnv(t, map[string]string{"r/units.toml.tmpl": fileUnit("a", "/etc/a", ""), "r/a": "1\n"})
 	_, stdout, stderr := runUnit(e, "read", "file/a")
 	if strings.Contains(stdout, "unread") || !strings.HasPrefix(stdout, "file/a\tcreate ") {

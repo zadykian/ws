@@ -54,6 +54,7 @@ func exitOne() error {
 }
 
 func TestSecretsUnitsCopyEachTool(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.After = map[string]map[string]effecttest.Result{}
 	tools := map[string]string{"fnox": misesFnox, "age-plugin-yubikey": misesPlugin}

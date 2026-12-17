@@ -12,6 +12,7 @@ import (
 )
 
 func TestRegistryDefaults(t *testing.T) {
+	t.Parallel()
 	h, err := ParseHost(nil)
 	if err != nil {
 		t.Fatal(err)
@@ -22,6 +23,7 @@ func TestRegistryDefaults(t *testing.T) {
 }
 
 func TestRegistryDefaultsToShares(t *testing.T) {
+	t.Parallel()
 	h, err := ParseHost(nil)
 	if err != nil || h.Registry.Mirror != "5%" || h.Registry.Cache != "5%" {
 		t.Fatalf("Registry = %+v, %v; want 5%% of the pool each", h.Registry, err)
@@ -36,6 +38,7 @@ func TestRegistryDefaultsToShares(t *testing.T) {
 
 // A file names the keys it changes, and a key it leaves keeps its default.
 func TestRegistryKeepsDefaultsOfAPartialMapping(t *testing.T) {
+	t.Parallel()
 	h, err := ParseHost([]byte("WS_REGISTRY: {mirror: 4GiB}\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -56,6 +59,7 @@ func TestRegistryKeepsDefaultsOfAPartialMapping(t *testing.T) {
 }
 
 func TestRegistryRefusesAMirror(t *testing.T) {
+	t.Parallel()
 	many := "[" + strings.TrimSuffix(strings.Repeat("a.io, ", 100), ", ") + "]"
 	for in, want := range map[string]string{
 		"{mirrors: [localhost]}":                   `"localhost"`,
@@ -91,6 +95,7 @@ func TestRegistryRefusesAMirror(t *testing.T) {
 }
 
 func TestRemoteOfDockerHub(t *testing.T) {
+	t.Parallel()
 	for up, want := range map[string]string{
 		"docker.io": "https://registry-1.docker.io", "ghcr.io": "https://ghcr.io", "mcr.microsoft.com": "https://mcr.microsoft.com",
 	} {
@@ -102,6 +107,7 @@ func TestRemoteOfDockerHub(t *testing.T) {
 
 // The file holds the Nth mirror at the Nth port, with its upstream as the fallback.
 func TestRegistryFileNamesEachMirrorAtItsPort(t *testing.T) {
+	t.Parallel()
 	f, _ := Registry{Mirrors: []string{"docker.io", "ghcr.io"}}.File(Mirrors{})
 	want := []Mirror{
 		{Upstream: "docker.io", Server: "https://registry-1.docker.io", Address: "http://127.0.0.1:14401"},
@@ -117,6 +123,7 @@ func TestRegistryFileNamesEachMirrorAtItsPort(t *testing.T) {
 
 // The last size that fits int64 in bytes is taken, and its dataset is that size.
 func TestRegistryTakesTheLargestSizeThatFits(t *testing.T) {
+	t.Parallel()
 	h, err := ParseHost([]byte("WS_REGISTRY: {mirror: 8388607TiB}\n"))
 	if err != nil || h.Registry.MirrorBytes() != 8388607<<40 {
 		t.Errorf("8388607TiB = %d, %v", h.Registry.MirrorBytes(), err)
@@ -126,6 +133,7 @@ func TestRegistryTakesTheLargestSizeThatFits(t *testing.T) {
 // A mirror that the last run named keeps its address where the list drops or reorders others. A new
 // mirror takes the lowest address that no mirror, live or dropped, holds.
 func TestRegistryFileKeepsTheAddressOfAMirror(t *testing.T) {
+	t.Parallel()
 	prev, _ := Registry{Mirrors: []string{"docker.io", "ghcr.io", "mcr.microsoft.com"}}.File(Mirrors{})
 	for _, tt := range []struct {
 		list []string
@@ -150,6 +158,7 @@ func TestRegistryFileKeepsTheAddressOfAMirror(t *testing.T) {
 
 // An address that is no mirror's, or that another holds already, is taken for none.
 func TestRegistryFileReplacesAnAddressThatIsNoMirrors(t *testing.T) {
+	t.Parallel()
 	prev := Mirrors{Mirror: []Mirror{
 		{Upstream: "docker.io", Address: "http://127.0.0.1:14401"},
 		{Upstream: "ghcr.io", Address: "http://127.0.0.1:14401"},
@@ -168,6 +177,7 @@ func TestRegistryFileReplacesAnAddressThatIsNoMirrors(t *testing.T) {
 // setup. A new mirror at that port would take the fork's pulls of the dropped one. A mirror listed
 // again takes its number back.
 func TestRegistryFileKeepsTheNumberOfADroppedMirror(t *testing.T) {
+	t.Parallel()
 	prev, _ := Registry{Mirrors: []string{"docker.io", "ghcr.io", "mcr.microsoft.com"}}.File(Mirrors{})
 	f, numbers := Registry{Mirrors: []string{"ghcr.io", "mcr.microsoft.com", "quay.io"}}.File(prev)
 	if numbers[2] != 4 {
@@ -182,6 +192,7 @@ func TestRegistryFileKeepsTheNumberOfADroppedMirror(t *testing.T) {
 // Where every number is live or dropped, a new mirror takes the one dropped first, as the likeliest
 // that no fork still names.
 func TestRegistryFileTakesTheNumberDroppedFirstWhereNoneIsFree(t *testing.T) {
+	t.Parallel()
 	var names []string
 	for i := 1; i <= handles.MaxMirrors; i++ {
 		names = append(names, fmt.Sprintf("r%d.io", i))

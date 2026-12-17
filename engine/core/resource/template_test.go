@@ -9,6 +9,7 @@ import (
 )
 
 func TestRender(t *testing.T) {
+	t.Parallel()
 	fsys := fstest.MapFS{
 		"a.tmpl":   {Data: []byte("user {{.User}}\n")},
 		"bad.tmpl": {Data: []byte("{{.Missing}}")},

@@ -88,6 +88,7 @@ func loadPolicy(t *testing.T) (policy, string) {
 }
 
 func TestStripHuJSONKeepsStrings(t *testing.T) {
+	t.Parallel()
 	got := stripHuJSON("// a\n{\"u\": \"http://x/*y*/\", /* c */ \"l\": [1, 2,],}")
 	var v struct {
 		U string `json:"u"`
@@ -102,6 +103,7 @@ func TestStripHuJSONKeepsStrings(t *testing.T) {
 }
 
 func TestPolicyAdminOwnsTheTag(t *testing.T) {
+	t.Parallel()
 	p, _ := loadPolicy(t)
 	if len(p.TagOwners) != 1 || !slices.Equal(p.TagOwners[tailnet.HostTag], []string{"autogroup:admin"}) {
 		t.Errorf("tagOwners = %v, want %s owned by autogroup:admin alone", p.TagOwners, tailnet.HostTag)
@@ -111,6 +113,7 @@ func TestPolicyAdminOwnsTheTag(t *testing.T) {
 // The one grant reaches every node and every route that the console approved. Those are the hosts,
 // their slots and the VPN's floors that a host relays, whose ranges never enter the file.
 func TestPolicyOneGrantMembersToEveryRoute(t *testing.T) {
+	t.Parallel()
 	p, _ := loadPolicy(t)
 	want := grant{Src: []string{"autogroup:member"}, Dst: []string{"*"}, IP: []string{"*"}}
 	if len(p.Grants) != 1 || !slices.Equal(p.Grants[0].Src, want.Src) ||
@@ -122,6 +125,7 @@ func TestPolicyOneGrantMembersToEveryRoute(t *testing.T) {
 // A host reaches nothing. No rule names a tag as its source. The acls are empty, so the allow-all
 // default of a policy with no acls does not apply.
 func TestPolicyAHostReachesNothing(t *testing.T) {
+	t.Parallel()
 	p, _ := loadPolicy(t)
 	if p.ACLs == nil || len(p.ACLs) != 0 {
 		t.Errorf("acls = %v, want an empty list", p.ACLs)
@@ -139,6 +143,7 @@ func TestPolicyAHostReachesNothing(t *testing.T) {
 }
 
 func TestPolicyHostsCacheTheirNetworkMap(t *testing.T) {
+	t.Parallel()
 	p, _ := loadPolicy(t)
 	if len(p.NodeAttrs) != 1 || !slices.Equal(p.NodeAttrs[0].Target, []string{tailnet.HostTag}) ||
 		!slices.Equal(p.NodeAttrs[0].Attr, []string{"cache-network-maps"}) {
@@ -147,6 +152,7 @@ func TestPolicyHostsCacheTheirNetworkMap(t *testing.T) {
 }
 
 func TestPolicyNamesNoAccount(t *testing.T) {
+	t.Parallel()
 	_, raw := loadPolicy(t)
 	if strings.Contains(raw, "@") {
 		t.Error("policy.hujson holds an account: the file is public")
@@ -156,6 +162,7 @@ func TestPolicyNamesNoAccount(t *testing.T) {
 // A host advertises its slot, and the policy approves it with no click, for that range alone. No
 // host may advertise an exit node or another range.
 func TestPolicyApprovesTheSlotRangeForHostsAlone(t *testing.T) {
+	t.Parallel()
 	p, _ := loadPolicy(t)
 	if len(p.AutoApprovers.Routes) != 1 || !slices.Equal(p.AutoApprovers.Routes[slot.Range.String()], []string{tailnet.HostTag}) {
 		t.Errorf("autoApprovers.routes = %v, want %s approved for %s alone", p.AutoApprovers.Routes, slot.Range.String(), tailnet.HostTag)

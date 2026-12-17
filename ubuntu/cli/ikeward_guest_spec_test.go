@@ -27,6 +27,7 @@ func vpnGuestUnits(t *testing.T, m effect.Machine, u *effecttest.Units, text str
 // A guest of a host whose VPN is on routes the VPN's domains alone to its resolver, and resolved
 // restarts. The file goes once the host's copy holds no resolver.
 func TestAGuestRoutesTheVPNsDomainsToItsResolver(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	u := &effecttest.Units{States: map[string]effect.UnitState{"systemd-resolved.service": {Active: true}}}
 	copyOf := "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal, corp.example]\n"
@@ -53,6 +54,7 @@ func TestAGuestRoutesTheVPNsDomainsToItsResolver(t *testing.T) {
 // takes a route-only "." first, which sends those names to eth0's own resolvers, and networkd
 // reloads. The drop-in goes with the resolver's.
 func TestAGuestKeepsEveryOtherNameOnItsOwnResolvers(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	u := &effecttest.Units{States: map[string]effect.UnitState{"systemd-networkd.service": {Active: true}}}
 	copyOf := "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n"

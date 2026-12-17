@@ -15,6 +15,7 @@ import (
 // The claude role's skill gives an agent the commands of fork and sem, so a command or a flag that
 // ws lacks fails here. The role's own tests do not import ws's commands.
 func TestForkSkillNamesTheForkCommands(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile(filepath.Join("..", "roles", "claude", "files", "skill-fork.md"))
 	if err != nil {
 		t.Fatal(err)

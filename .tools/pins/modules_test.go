@@ -39,6 +39,7 @@ func moduleProxy(t *testing.T, latest map[string]string) string {
 }
 
 func TestModulesBumpsEachToTheProxysLatest(t *testing.T) {
+	t.Parallel()
 	root := writeTree(t, map[string]string{modulesFile: fakeModulesFile})
 	tr := &tree{root: root, gh: newFakeGitHub(t, nil).client(), proxy: moduleProxy(t, map[string]string{
 		"example.com/a": "v1.10.0", "example.com/b": newCommit, "example.com/!c": "v1.0.0", "example.com/d": "v1.9.0"})}
@@ -59,6 +60,7 @@ func TestModulesBumpsEachToTheProxysLatest(t *testing.T) {
 }
 
 func TestModulesFailsOnALineThatPinsNothingAndOnNoLatest(t *testing.T) {
+	t.Parallel()
 	for want, c := range map[string]struct{ file, latest string }{
 		modulesFile + ":2": {"example.com/a@v1.0.0\nexample.com/b\n", "v1.0.0"},
 		"names no version": {"example.com/a@v1.0.0\n", ""},

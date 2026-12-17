@@ -65,6 +65,7 @@ func answer(q []byte, name string, addrs []string) []byte {
 }
 
 func TestCheckRecordWantsTheTailnetAddressAlone(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		addrs []string
 		want  string
@@ -83,6 +84,7 @@ func TestCheckRecordWantsTheTailnetAddressAlone(t *testing.T) {
 
 // The record may be right where the resolver fails, so a restart of Caddy is no advice there.
 func TestCheckRecordBlamesAResolverThatFails(t *testing.T) {
+	t.Parallel()
 	r := &net.Resolver{PreferGo: true, Dial: func(context.Context, string, string) (net.Conn, error) {
 		return nil, errors.New("connection refused")
 	}}
@@ -94,6 +96,7 @@ func TestCheckRecordBlamesAResolverThatFails(t *testing.T) {
 }
 
 func TestTailnetAddrReadsTailscale0(t *testing.T) {
+	t.Parallel()
 	const eth0 = `{"ifname":"eth0","addr_info":[{"local":"192.0.2.10"}]}`
 	for name, tc := range map[string]struct {
 		links string

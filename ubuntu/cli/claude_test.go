@@ -43,6 +43,7 @@ var toolkitPlugins = []string{"design", "docs", "flow", "lean", "lint"}
 
 // plugins' check names a marketplace of the values that claude lacks, and adds none.
 func TestClaudeCheckExitsOneWhereAChangeIsDue(t *testing.T) {
+	t.Parallel()
 	m, ws := claudeProcess("---\nWS_CLAUDE_MARKETPLACES:\n  - name: acme\n    source: acme/plugins\n")
 	toolkitOn(m, "", toolkitPlugins...)
 	status, stdout, stderr := ws("plugins", "--check")
@@ -57,6 +58,7 @@ func TestClaudeCheckExitsOneWhereAChangeIsDue(t *testing.T) {
 }
 
 func TestClaudeCheckExitsZeroWhenDone(t *testing.T) {
+	t.Parallel()
 	m, ws := claudeProcess("---\nWS_CLAUDE_MARKETPLACES:\n  - name: acme\n    source: acme/plugins\n")
 	toolkitOn(m, `,{"name":"acme","repo":"acme/plugins"}`, toolkitPlugins...)
 	if status, stdout, stderr := ws("plugins", "--check"); status != 0 || stdout != "" || stderr != "" {
@@ -66,6 +68,7 @@ func TestClaudeCheckExitsZeroWhenDone(t *testing.T) {
 
 // settings writes root's file through root's account. claudecfg's tests hold what it writes.
 func TestClaudeSettingsWritesRootsFile(t *testing.T) {
+	t.Parallel()
 	m, ws := claudeProcess("---\n")
 	claudecfgtest.ExpectWrite(m, "env -i -C /root HOME=/root "+account.SystemPath, "/root/.claude/settings.json")
 	if status, _, stderr := ws("settings"); status != 0 || len(m.Inputs) != 1 {
@@ -76,6 +79,7 @@ func TestClaudeSettingsWritesRootsFile(t *testing.T) {
 // plugins' check lists the toolkit's plugins as root, names the one claude lacks, and installs
 // none.
 func TestClaudePluginsCheckNamesAPluginMissing(t *testing.T) {
+	t.Parallel()
 	m, ws := claudeProcess("---\n")
 	toolkitOn(m, "", toolkitPlugins[:4]...)
 	status, _, stderr := ws("plugins", "--check")
@@ -90,6 +94,7 @@ func TestClaudePluginsCheckNamesAPluginMissing(t *testing.T) {
 }
 
 func TestClaudeCommandsReadTheValues(t *testing.T) {
+	t.Parallel()
 	p, _ := valuesProcess("---\nWS_NO_SUCH_KEY: 1\n")
 	for _, name := range []string{"settings", "telemetry", "plugins"} {
 		if status, _, stderr := runWs(p, "", "ubuntu", "guest", "claude", name, "--check"); status != 1 ||

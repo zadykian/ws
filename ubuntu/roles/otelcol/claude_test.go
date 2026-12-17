@@ -11,6 +11,7 @@ import (
 // A guest sends claude's metrics through its host alone. Its run writes no claude.env, endpoint or
 // not, and removes one that it finds. Its config has no pipeline of claude's.
 func TestAGuestWritesNoClaudeEnv(t *testing.T) {
+	t.Parallel()
 	for name, e := range map[string]func(kind.Env) kind.Env{
 		"a run with the file":     func(e kind.Env) kind.Env { return e },
 		"a run with the endpoint": func(e kind.Env) kind.Env { return secretsRun(e, "https://d.example:4317") },

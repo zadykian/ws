@@ -13,6 +13,7 @@ import (
 
 // A guest's set, developer, goes into a new file, with the hook that records a fork's sessions.
 func TestSettingsPartsAddTheDeveloperSet(t *testing.T) {
+	t.Parallel()
 	a := account.Account{User: account.User{Name: "root", Home: "/root"}}
 	parts := SettingsParts(values.Default(), a, effecttest.NewMachine(), nil, nil)
 	var changes []string
@@ -34,5 +35,6 @@ func TestSettingsPartsAddTheDeveloperSet(t *testing.T) {
 // mise merges the held keys and the choices into root's settings, and links the rules. Each source
 // is a shared file, which it reaches through the guest's conf.d link.
 func TestMiseEntriesReachTheSharedFiles(t *testing.T) {
+	t.Parallel()
 	claudecfgtest.Dotfiles(t, "mise.guest.toml", "../../guest/mise/conf.d/claude")
 }

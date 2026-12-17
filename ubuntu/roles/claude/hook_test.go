@@ -15,6 +15,7 @@ const rexHook = `"SessionStart":[{"hooks":[{"type":"command",` +
 
 // Telemetry writes its own keys and keeps Rex's hook, as Rex's unit runs after it.
 func TestTelemetryKeepsRexsHook(t *testing.T) {
+	t.Parallel()
 	const path = "/root/.claude/settings.json"
 	m := effecttest.NewMachine()
 	m.Files[path] = []byte(`{"hooks":{` + rexHook + `}}`)
@@ -72,6 +73,7 @@ const ourFlat = "ubuntuguestclauderecord"
 // The settings add the record hook after Rex's group and keep Rex's, as Rex's own setup runs after
 // them and finds its group by its command.
 func TestSettingsAddsTheRecordHookBesideRexs(t *testing.T) {
+	t.Parallel()
 	got := settingsWritten(t, `{"hooks":{`+rexHook+`}}`)
 	rex := strings.Index(got, "rex__internalsession-start")
 	if rex < 0 || strings.Count(got, ourFlat) != 1 || strings.Index(got, ourFlat) < rex {
@@ -81,6 +83,7 @@ func TestSettingsAddsTheRecordHookBesideRexs(t *testing.T) {
 
 // Where the hook is there already, with Rex's group after it, the settings add it no second time.
 func TestSettingsKeepTheRecordHookOnce(t *testing.T) {
+	t.Parallel()
 	got := settingsWritten(t, `{"hooks":{"SessionStart":[`+ourHook+`,{"hooks":[{"type":"command","command":"rex","timeout":5}]}]}}`)
 	if n := strings.Count(got, ourFlat); n != 1 {
 		t.Errorf("the hook is there %d times in %s", n, got)

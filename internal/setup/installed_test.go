@@ -10,6 +10,7 @@ import (
 )
 
 func TestCheckInstalled(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		version string
 		run     effecttest.Result

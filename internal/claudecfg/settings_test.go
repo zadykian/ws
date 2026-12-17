@@ -24,6 +24,7 @@ func newSettings(set string) (*effecttest.Machine, UserSettings) {
 
 // The plan writes nothing, the run writes the file as its owner, and a second plan finds nothing due.
 func TestUserSettingsCreatesTheFile(t *testing.T) {
+	t.Parallel()
 	m, s := newSettings("readonly")
 	got, err := s.Plan(context.Background())
 	if err != nil || len(got) != 1 || got[0].String() != "create "+settingsPath+" with: permissions.allow, permissions.deny" {
@@ -47,6 +48,7 @@ func TestUserSettingsCreatesTheFile(t *testing.T) {
 // A rule of the user's stays, and so do the keys of others, such as a hook. The report names keys
 // alone.
 func TestUserSettingsKeepsWhatIsThere(t *testing.T) {
+	t.Parallel()
 	m, s := newSettings("readonly")
 	m.Files[settingsPath] = []byte(`{"theme":"light","hooks":{"SessionStart":[{"hooks":[]}]},"permissions":{"allow":["Bash(ls:*)"]}}`)
 	got, err := s.Plan(context.Background())
@@ -68,6 +70,7 @@ func TestUserSettingsKeepsWhatIsThere(t *testing.T) {
 }
 
 func TestUserSettingsRefusesASetItLacks(t *testing.T) {
+	t.Parallel()
 	for _, set := range []string{"wide", "../choices", ""} {
 		_, s := newSettings(set)
 		if _, err := s.Plan(context.Background()); err == nil || !strings.Contains(err.Error(), "no permission set") {
@@ -78,6 +81,7 @@ func TestUserSettingsRefusesASetItLacks(t *testing.T) {
 
 // A write through a link to no file would make the file it names, so the plan refuses it.
 func TestUserSettingsRefusesADanglingLink(t *testing.T) {
+	t.Parallel()
 	m, s := newSettings("readonly")
 	m.Links[settingsPath] = "/nowhere"
 	if _, err := s.Plan(context.Background()); err == nil || !strings.Contains(err.Error(), "a file that does not exist") {
@@ -86,6 +90,7 @@ func TestUserSettingsRefusesADanglingLink(t *testing.T) {
 }
 
 func TestUserSettingsRefusesAFileOfAnotherShape(t *testing.T) {
+	t.Parallel()
 	m, s := newSettings("readonly")
 	m.Files[settingsPath] = []byte(`{"permissions":{"allow":"Read"}}`)
 	if _, err := s.Plan(context.Background()); err == nil || !strings.Contains(err.Error(), settingsPath+" permissions.allow") {
@@ -95,6 +100,7 @@ func TestUserSettingsRefusesAFileOfAnotherShape(t *testing.T) {
 
 // A side's keys go in after the set, an entry beside the file's own, and a second plan finds none due.
 func TestUserSettingsAddsItsKeys(t *testing.T) {
+	t.Parallel()
 	m, s := newSettings("readonly")
 	s.Keys = []byte(`{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"ours"}]}]}}`)
 	m.Files[settingsPath] = []byte(`{"hooks":{"SessionStart":[{"matcher":"startup","hooks":[{"type":"command","command":"theirs"}]}]}}`)
@@ -120,6 +126,7 @@ func TestUserSettingsAddsItsKeys(t *testing.T) {
 
 // Keys that are no JSON object fail the plan.
 func TestUserSettingsRefusesBadKeys(t *testing.T) {
+	t.Parallel()
 	_, s := newSettings("readonly")
 	s.Keys = []byte(`[1]`)
 	if _, err := s.Plan(context.Background()); err == nil {

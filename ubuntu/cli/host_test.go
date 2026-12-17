@@ -25,6 +25,7 @@ func placedBy(t *testing.T, m *effecttest.Machine, vars string) (values.Host, er
 // The units' values place a guest that writes no address, so each template renders one: the
 // lowest from .10 before Incus is in, and its NIC's after.
 func TestTheUnitsPlaceAGuestWithNoAddress(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/v.yml"] = []byte("WS_INCUS_GUESTS:\n  - {name: lab}\n  - {name: box, address: 10.99.0.10}\n")
 	placed := func() string {
@@ -54,6 +55,7 @@ func TestTheUnitsPlaceAGuestWithNoAddress(t *testing.T) {
 // An Incus that does not answer fails the units that read a guest's address alone, by a refusal
 // that names the way out. The other units' values load.
 func TestAnIncusThatFailsFailsTheAddressesAlone(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/v.yml"] = []byte("WS_INCUS_GUESTS:\n  - {name: lab}\n")
 	m.Files[incus.Socket] = nil
@@ -74,6 +76,7 @@ func TestAnIncusThatFailsFailsTheAddressesAlone(t *testing.T) {
 
 // A list that writes each address reads no Incus.
 func TestAWrittenListReadsNoIncus(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[incus.Socket] = nil
 	m.Files[hostVars] = []byte("WS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.0.10}\n")

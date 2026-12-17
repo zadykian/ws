@@ -17,6 +17,7 @@ const envSpec = "[file.env]\npath = \"/etc/ws/env\"\nmode = 0o640\ntemplate = \"
 const envTemplate = `{{ with envvar "/etc/ws/inputs" "A" }}` + defaultMark + "\nexport A={{ . }}{{ end }}\n"
 
 func TestSecretTemplateFillsWithTheFactsAlone(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Dirs["/etc"], m.Dirs["/etc/ws"] = 0o755, 0o755
 	m.Files["/etc/ws/env"] = []byte("export T='hunter2'\n")
@@ -41,6 +42,7 @@ func TestSecretTemplateFillsWithTheFactsAlone(t *testing.T) {
 }
 
 func TestAbsentWhenEmptyRemovesTheFile(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Files["/etc/ws/inputs"] = []byte("B=1\n")
 	m.Files["/etc/ws/env"] = []byte(defaultMark + "\nexport A=hunter2\n")
@@ -64,6 +66,7 @@ func TestAbsentWhenEmptyRemovesTheFile(t *testing.T) {
 }
 
 func TestSecretFileTakesACheck(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	units := loadOne(t, e, "[file.a]\npath = \"/etc/a.env\"\nsecret = true\ncheck = [\"c\", \"{}\"]\nsource = \"f\"\n", map[string]string{"f": "TOKEN=1\n"})
 	if len(units) != 1 {

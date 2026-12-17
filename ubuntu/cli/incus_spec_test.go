@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"github.com/zadykian/ws/engine/core/effect"
-	"github.com/zadykian/ws/ubuntu/values"
 	"io"
 
 	"errors"
@@ -25,6 +23,7 @@ func incusUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 }
 
 func TestIncusPoolRunsWhereItsCheckFails(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[incusPoolCommand+" --check"] = effecttest.Result{Err: errors.New("to do: create the storage pool ws")}
 	m.Results[incusPoolCommand] = effecttest.Result{}
@@ -38,6 +37,7 @@ func TestIncusPoolRunsWhereItsCheckFails(t *testing.T) {
 }
 
 func TestIncusPoolIsInSyncWhereItsCheckPasses(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[incusPoolCommand+" --check"] = effecttest.Result{}
 	if got := applyUnit(t, incusUnits(t, m), "state/incus-pool"); got != nil {
@@ -46,6 +46,7 @@ func TestIncusPoolIsInSyncWhereItsCheckPasses(t *testing.T) {
 }
 
 func TestIncusUnitsRunTheObjectsThenTheGuests(t *testing.T) {
+	t.Parallel()
 	units := incusUnits(t, effecttest.NewMachine())
 	var order []string
 	for _, u := range units {
@@ -60,6 +61,7 @@ func TestIncusUnitsRunTheObjectsThenTheGuests(t *testing.T) {
 }
 
 func TestEachIncusUnitRunsItsOwnCommand(t *testing.T) {
+	t.Parallel()
 	for _, object := range []string{"acl", "ingress", "lvm", "ashift", "bridge", "profile", "image", "guests"} {
 		command := asRoot + selfPath + " ubuntu host incus " + object
 		m := effecttest.NewMachine()
@@ -81,6 +83,7 @@ func runIncus(m *effecttest.Machine, args ...string) error {
 }
 
 func TestIncusCommandsCheckAndMakeTheirObject(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		object, list string
 		creates      []string
@@ -110,6 +113,7 @@ func TestIncusCommandsCheckAndMakeTheirObject(t *testing.T) {
 }
 
 func TestIncusImageChecksTheAliasOfItsMetadata(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results["incus image list --format json"] = effecttest.Result{Out: []byte("[]")}
@@ -126,69 +130,10 @@ func TestIncusImageChecksTheAliasOfItsMetadata(t *testing.T) {
 	}
 }
 
-const (
-	guestOutFile = "/usr/local/lib/ws/incus/guest-out.nft"
-	// guestOutInForce and guestOutLoads are the commands of service/incus-guest-out's drift, as the
-	// fake keys them.
-	guestOutInForce = "nft list table ip ws_guest_out"
-	guestOutLoads   = `unshare --net sh -c nft -f "$1" && nft list table ip ws_guest_out sh ` + guestOutFile
-)
-
-// guestOutMachine is a machine whose table checks, with the table in force as in.
-func guestOutMachine(in string) (*effecttest.Machine, *effecttest.Units) {
-	m := effecttest.NewMachine()
-	m.Results["/usr/sbin/nft -c -f "+guestOutFile+".ws-check"] = effecttest.Result{}
-	m.Results[guestOutInForce] = effecttest.Result{Out: []byte(in)}
-	m.Results[guestOutLoads] = effecttest.Result{Out: []byte("chain\n")}
-	return m, &effecttest.Units{States: map[string]effect.UnitState{"incus-guest-out.service": {Active: true}}}
-}
-
-func TestGuestOutIsRequiredByIncus(t *testing.T) {
-	m, _ := guestOutMachine("chain\n")
-	applyUnit(t, incusUnits(t, m), "service/incus-guest-out")
-	unit := string(m.Files["/etc/systemd/system/incus-guest-out.service"])
-	if !strings.Contains(unit, "\nRequiredBy=incus.service\n") || !strings.Contains(unit, "\nBefore=") {
-		t.Errorf("the unit:\n%s\nwant Incus to require it, so a failed load keeps the guests down", unit)
-	}
-}
-
-func TestGuestOutIsCheckedByNftBeforeItGoesLive(t *testing.T) {
-	m, _ := guestOutMachine("chain\n")
-	applyUnit(t, incusUnits(t, m), "service/incus-guest-out")
-	if !slices.Contains(m.Calls, "root /usr/sbin/nft -c -f "+guestOutFile+".ws-check") {
-		t.Errorf("calls %q, want the new file checked by nft", m.Calls)
-	}
-}
-
-func TestGuestOutReloadsWhereTheTableInForceDiffers(t *testing.T) {
-	for _, tc := range []struct {
-		in      string
-		reloads bool
-	}{{"chain\n", false}, {"chain flushed by hand\n", true}} {
-		m, u := guestOutMachine(tc.in)
-		// The file and the unit are in place, so that only the drift is left to plan.
-		applyUnit(t, incusUnits(t, m), "service/incus-guest-out")
-		v, err := values.ParseHost(nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if v.Incus, err = v.Incus.Place(values.Held{}); err != nil {
-			t.Fatal(err)
-		}
-		units := loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "host", Self: selfPath})
-		applyUnit(t, units, "service/incus-guest-out")
-		got := slices.ContainsFunc(u.Calls, func(c string) bool {
-			return strings.Contains(c, "incus-guest-out.service") && c != "enable incus-guest-out.service"
-		})
-		if got != tc.reloads {
-			t.Errorf("in force %q: unit calls %q, want a reload or restart %t", tc.in, u.Calls, tc.reloads)
-		}
-	}
-}
-
 // The host's floors reach ws-egress: with the VPN on its drop leaves them out, and with it off it
 // drops 10.0.0.0/8 whole.
 func TestIncusACLLeavesTheHostsFloorsOutOfItsDrop(t *testing.T) {
+	t.Parallel()
 	const floors = "WS_SLOT: 9\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
 	for yml, whole := range map[string]bool{vpnOn + floors + vpnResolver: false, floors + vpnResolver: true} {
 		m := effecttest.NewMachine()
@@ -209,6 +154,7 @@ func TestIncusACLLeavesTheHostsFloorsOutOfItsDrop(t *testing.T) {
 }
 
 func TestIncusIngressAllowsTheTailnetToEachGuest(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.9.10, cpu: 2, memory: 4GiB, disk: 20GiB, docker: 100GiB}\n")
 	m.Results["incus network acl list --format json"] = effecttest.Result{Out: []byte("[]")}
@@ -225,6 +171,7 @@ func TestIncusIngressAllowsTheTailnetToEachGuest(t *testing.T) {
 // A guest's own file that does not read fails neither the ACL nor the plan: the ACL holds the
 // host's list alone.
 func TestIncusIngressReadsNoGuestFile(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.9.10, cpu: 2, memory: 4GiB, disk: 20GiB, docker: 100GiB}\n")
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_NO_SUCH_KEY: 1\n")

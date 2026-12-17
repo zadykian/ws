@@ -73,6 +73,7 @@ func shape(value any) string {
 // TestNamedSettings holds the Dock's and the Finder's named keys, each to its type. mise ignores
 // a key it does not know with a warning, so the keys here are the ones that its tables list.
 func TestNamedSettings(t *testing.T) {
+	t.Parallel()
 	m := load(t).Bootstrap.Settings.Macos
 	if got, want := shape(m.Dock), "dict{show_recents:bool,tilesize:int}"; got != want {
 		t.Errorf("dock = %s, want %s", got, want)
@@ -86,6 +87,7 @@ func TestNamedSettings(t *testing.T) {
 // An integer 0 never equals a real 0.0, so status would differ for good where the type here is
 // not the Mac's. TOML's 1.0 is a real, and its 0 an integer.
 func TestDefaultsKeepTheirTypes(t *testing.T) {
+	t.Parallel()
 	want := map[string]map[string]string{
 		"com.apple.dock":              {"minimize-to-application": "bool", "wvous-br-corner": "int"},
 		"com.apple.finder":            {"NewWindowTarget": "string", "ShowRecentTags": "bool"},
@@ -135,6 +137,7 @@ func TestDefaultsKeepTheirTypes(t *testing.T) {
 // where macOS keeps it, as an integer. mise writes that scope by an entry with host = "current"
 // alone.
 func TestScreenSaverIdleTimeIsThisHosts(t *testing.T) {
+	t.Parallel()
 	entries := load(t).Bootstrap.Settings.Macos.DefaultsEntries
 	if len(entries) != 1 {
 		t.Fatalf("defaults_entries holds %d entries, want the screen saver's alone", len(entries))

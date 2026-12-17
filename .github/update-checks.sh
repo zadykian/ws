@@ -6,7 +6,8 @@
 # Only the ws under test is real, a build of this tree. serve-releases serves stubs as the releases,
 # which record a call of ubuntu guest setup: that is all that ws update runs of the new ws. A real
 # setup is the trial's to run (#1385). An update leaves a stub, which runs no update, so each case
-# installs a build again.
+# installs a build again. No case asks for the release that ws has already, as that runs the
+# build's own setup. TestUpdateOfTheReleaseAloneRunsSetup of engine/cli tries it.
 
 set -euo pipefail
 
@@ -103,10 +104,6 @@ write_miserc() {
 [ ! -e /etc/mise/miserc.toml ] || fail "/etc/mise/miserc.toml exists: this machine has run a setup"
 [ "$(uname -m)" = x86_64 ] || fail "the builds are for linux amd64"
 [ -z "$(git status --porcelain)" ] || fail "the tree is not clean: the builds would say +dirty"
-# Case 6 runs a ws that is its release already, whose setup is a real one where the system is
-# Ubuntu 26.04. The runner's system refuses it: the install job runs on Ubuntu 24.04's runner.
-# shellcheck disable=SC1091 # the system's own file.
-[ "$(. /etc/os-release && echo "$VERSION_ID")" != 26.04 ] || fail "the system is Ubuntu 26.04, where case 6's setup is real: run it on Ubuntu 24.04"
 
 # The trap comes after the guards: a run they refuse must leave this machine's ws, which it deletes.
 tmp=$(mktemp -d)
@@ -197,16 +194,7 @@ setups ""
 nothing_left
 echo "::endgroup::"
 
-echo "::group::6. A ws that is the release already downloads nothing and runs its own setup"
-install_ws v0.3.0
-# v0.3.0 is not served: a download would fail on its 404. Setup is the build's own, which the
-# runner's system refuses.
-refused 'Ubuntu 26.04 alone' --version 0.3.0
-is_ws v0.3.0
-nothing_left
-echo "::endgroup::"
-
-echo "::group::7. A machine with no miserc has run no setup, so the update runs none"
+echo "::group::6. A machine with no miserc has run no setup, so the update runs none"
 as_root rm -f "$miserc"
 install_ws v0.1.0
 update >"$tmp/none"
@@ -218,7 +206,7 @@ write_miserc
 echo "::endgroup::"
 
 if [ "$(id -u)" != 0 ]; then
-    echo "::group::8. A user is refused before any download"
+    echo "::group::7. A user is refused before any download"
     install_ws v0.3.0
     if WS_RELEASES_URL="$url" /usr/local/bin/ws update 2>"$tmp/refusal"; then
         fail "ws update went through as a user"

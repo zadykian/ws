@@ -36,6 +36,7 @@ func packageFixture(row effecttest.Package) (*effecttest.Machine, apt.Package) {
 }
 
 func TestPackageInstallsFromItsPinWhereTheStateDiffers(t *testing.T) {
+	t.Parallel()
 	for _, row := range []effecttest.Package{{}, {Version: "1.1", Status: "ii"}, {Version: "1.3", Status: "ii"}, {Version: "1.2", Status: "rc"},
 		{Version: "1.2", Status: "hi"}} {
 		m, p := packageFixture(row)
@@ -50,6 +51,7 @@ func TestPackageInstallsFromItsPinWhereTheStateDiffers(t *testing.T) {
 }
 
 func TestPackagePlansNothingWhereThePinIsInstalled(t *testing.T) {
+	t.Parallel()
 	m, p := packageFixture(effecttest.Package{Version: "1.2", Status: "ii"})
 	if got := applyAll(t, p); got != nil {
 		t.Errorf("plan = %q, want none", got)
@@ -60,6 +62,7 @@ func TestPackagePlansNothingWhereThePinIsInstalled(t *testing.T) {
 }
 
 func TestPackageRemovesAStrayCacheFile(t *testing.T) {
+	t.Parallel()
 	m, p := packageFixture(effecttest.Package{Version: "1.2", Status: "ii"})
 	m.Files[pkgFile] = []byte("deb")
 	if got := applyAll(t, p); len(got) != 1 || got[0] != "remove "+pkgFile {
@@ -68,6 +71,7 @@ func TestPackageRemovesAStrayCacheFile(t *testing.T) {
 }
 
 func TestPackageAppliesAndThenPlansNothing(t *testing.T) {
+	t.Parallel()
 	m, p := packageFixture(effecttest.Package{})
 	if got := applyAll(t, p); len(got) != 3 {
 		t.Fatalf("first plan = %q, want three changes", got)
@@ -82,6 +86,7 @@ func TestPackageAppliesAndThenPlansNothing(t *testing.T) {
 }
 
 func TestPackageRefusesAFileOfAnotherNameOrVersion(t *testing.T) {
+	t.Parallel()
 	for _, field := range []string{"Package: b\nVersion: 1.2\n", "Package: a\nVersion: 1.3\n"} {
 		m, p := packageFixture(effecttest.Package{})
 		m.Results[pkgDeb] = effecttest.Result{Out: []byte(field)}

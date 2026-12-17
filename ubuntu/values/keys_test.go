@@ -16,6 +16,7 @@ func keyOf(t *testing.T, name string) Key {
 }
 
 func TestKeysHoldEachKindAndNoTable(t *testing.T) {
+	t.Parallel()
 	kinds := map[string]Kind{}
 	for _, k := range Keys() {
 		kinds[k.Name] = k.Kind
@@ -36,6 +37,7 @@ func TestKeysHoldEachKindAndNoTable(t *testing.T) {
 }
 
 func TestCheckRefusesWhatTheKindCantTake(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		key, value, want string
 	}{
@@ -58,6 +60,7 @@ func TestCheckRefusesWhatTheKindCantTake(t *testing.T) {
 }
 
 func TestTextGivesTheValueAsALine(t *testing.T) {
+	t.Parallel()
 	v, err := Parse([]byte("WS_VPN_DOMAINS: [a.example, b.example]\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -78,6 +81,7 @@ func TestTextGivesTheValueAsALine(t *testing.T) {
 }
 
 func TestLineQuotesWhatReadsAsAnotherType(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		key, value, want string
 	}{
@@ -94,6 +98,7 @@ func TestLineQuotesWhatReadsAsAnotherType(t *testing.T) {
 }
 
 func TestLineKeepsALongValueOnOneLine(t *testing.T) {
+	t.Parallel()
 	long := "Etc/" + strings.Repeat("word ", 60) + "end"
 	line, err := keyOf(t, "WS_BASE_TIMEZONE").line(long)
 	if err != nil {
@@ -105,6 +110,7 @@ func TestLineKeepsALongValueOnOneLine(t *testing.T) {
 }
 
 func TestSwitchTakesTrueOrFalse(t *testing.T) {
+	t.Parallel()
 	k := Key{Name: "WS_SWITCH", Kind: Switch}
 	for value, want := range map[string]string{"true": "WS_SWITCH: true\n", "false": "WS_SWITCH: false\n"} {
 		if line, err := k.line(value); err != nil || line != want || k.Check(value) != nil {

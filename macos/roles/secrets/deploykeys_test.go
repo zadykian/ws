@@ -20,6 +20,7 @@ const (
 )
 
 func TestDeployKeysReadsGhsLines(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[keysLine] = effecttest.Result{Out: []byte("7\tws-a\t" + hostKey + "\ttrue\n" +
 		"9\tci\\tbox\t" + otherHost + " a comment\tfalse\n")}
@@ -31,6 +32,7 @@ func TestDeployKeysReadsGhsLines(t *testing.T) {
 }
 
 func TestDeployKeysOfNoneIsEmpty(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[keysLine] = effecttest.Result{}
 	if keys, err := secrets.DeployKeys(context.Background(), m, secrets.GH, "o/n"); err != nil || len(keys) > 0 {
@@ -39,6 +41,7 @@ func TestDeployKeysOfNoneIsEmpty(t *testing.T) {
 }
 
 func TestDeployKeysFails(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		r    effecttest.Result
 		want string
@@ -59,6 +62,7 @@ func TestDeployKeysFails(t *testing.T) {
 }
 
 func TestPlanDeployKeys(t *testing.T) {
+	t.Parallel()
 	inPlace := secrets.DeployKey{ID: 7, Title: "ws-a", Key: hostKey, ReadOnly: true}
 	older := secrets.DeployKey{ID: 8, Title: "ws-a", Key: newerKey, ReadOnly: true}
 	elsewhere := secrets.DeployKey{ID: 9, Title: "ws-old", Key: hostKey, ReadOnly: true}
@@ -85,6 +89,7 @@ func TestPlanDeployKeys(t *testing.T) {
 }
 
 func TestAddDeployKeyIsReadOnly(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[postLine] = effecttest.Result{}
 	if err := secrets.AddDeployKey(context.Background(), m, secrets.GH, "o/n", "ws-a", deployKey); err != nil {
@@ -96,6 +101,7 @@ func TestAddDeployKeyIsReadOnly(t *testing.T) {
 }
 
 func TestAddDeployKeyRefusesABadKeyOrTitle(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	// A host key is no agent's: a TPM makes no ed25519 key.
 	for _, tc := range [][2]string{{"ws-a", "ssh-rsa AAAAB3"}, {"ws-a", hostKey}, {"@title", deployKey}, {"nano", deployKey}} {
@@ -109,6 +115,7 @@ func TestAddDeployKeyRefusesABadKeyOrTitle(t *testing.T) {
 }
 
 func TestDeleteDeployKey(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[deleteLine] = effecttest.Result{}
 	if err := secrets.DeleteDeployKey(context.Background(), m, secrets.GH, "o/n", 7); err != nil ||

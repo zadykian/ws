@@ -12,6 +12,7 @@ import (
 // publishes a bottle of the current version alone, so a version in the value makes mise skip the
 // entry with a warning.
 func TestMacFormulaeTakeTheLatest(t *testing.T) {
+	t.Parallel()
 	for _, f := range macMiseFiles(t) {
 		text, err := os.ReadFile(f) //nolint:gosec // a file of the tree, found by the test
 		if err != nil {

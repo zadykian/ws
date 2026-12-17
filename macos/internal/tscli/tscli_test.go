@@ -16,6 +16,7 @@ import (
 )
 
 func TestStatusReadsTheBackendState(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[tsclitest.Line("status", "--json")] = effecttest.Result{Out: []byte(`{"BackendState":"NeedsLogin","Self":null}`)}
 	s, err := tscli.Status(t.Context(), m)
@@ -25,6 +26,7 @@ func TestStatusReadsTheBackendState(t *testing.T) {
 }
 
 func TestStatusFailsOnAnExitWithNoJSON(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string]struct {
 		r    effecttest.Result
 		want string
@@ -41,6 +43,7 @@ func TestStatusFailsOnAnExitWithNoJSON(t *testing.T) {
 }
 
 func TestReadPrefsReadsTheTwoSettings(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[tsclitest.Line("debug", "prefs")] = effecttest.Result{Out: []byte(`{"RouteAll":true,"CorpDNS":false,"Config":{"PrivateNodeKey":"x"}}`)}
 	p, err := tscli.ReadPrefs(t.Context(), m)
@@ -50,6 +53,7 @@ func TestReadPrefsReadsTheTwoSettings(t *testing.T) {
 }
 
 func TestStatusTakesTheJSONOfAnExit(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[tsclitest.Line("status", "--json")] = effecttest.Result{Out: tsclitest.StatusJSON(tailnet.Status{BackendState: "NeedsLogin"}), Err: errors.New("exit status 1")}
 	if s, err := tscli.Status(t.Context(), m); err != nil || s.BackendState != "NeedsLogin" {
@@ -58,6 +62,7 @@ func TestStatusTakesTheJSONOfAnExit(t *testing.T) {
 }
 
 func TestReadPrefsFailsWhereASettingIsMissing(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[tsclitest.Line("debug", "prefs")] = effecttest.Result{Out: []byte(`{"CorpDNS":false}`)}
 	if _, err := tscli.ReadPrefs(t.Context(), m); err == nil {
@@ -66,6 +71,7 @@ func TestReadPrefsFailsWhereASettingIsMissing(t *testing.T) {
 }
 
 func TestReadPrefsNeverNamesItsOutputInAnError(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[tsclitest.Line("debug", "prefs")] = effecttest.Result{Out: []byte("PrivateNodeKey-made-up")}
 	_, err := tscli.ReadPrefs(t.Context(), m)
@@ -75,6 +81,7 @@ func TestReadPrefsNeverNamesItsOutputInAnError(t *testing.T) {
 }
 
 func TestSetPassesItsArgumentsAndCallsNoSudo(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[tsclitest.Line("set", "--accept-routes=true", "--accept-dns=false")] = effecttest.Result{}
 	if err := tscli.Set(t.Context(), m, "--accept-routes=true", "--accept-dns=false"); err != nil {
@@ -102,6 +109,7 @@ func (m *silent) Run(ctx context.Context, _ string, _ ...string) ([]byte, error)
 
 // An app that was never opened holds the command line with no end, and with it a whole setup.
 func TestARunWithNoAnswerEndsAtItsDeadline(t *testing.T) {
+	t.Parallel()
 	past, cancel := context.WithDeadline(t.Context(), time.Now().Add(-time.Second))
 	defer cancel()
 	m := &silent{Machine: effecttest.NewMachine()}
@@ -113,6 +121,7 @@ func TestARunWithNoAnswerEndsAtItsDeadline(t *testing.T) {
 
 // The caller's own end is no silence of the app, and the error must not send the user to it.
 func TestARunCarriesADeadlineOfSeconds(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithCancel(t.Context())
 	m := &silent{Machine: effecttest.NewMachine()}
 	done := make(chan error, 1)

@@ -56,6 +56,7 @@ func runUnits(t *testing.T, us map[string]kind.Unit) error {
 // The limit names root, as limits.conf(5) says a `*` line does not apply to root, and takes the
 // value of values.yml.
 func TestZedNofileNamesRootAndTheValue(t *testing.T) {
+	t.Parallel()
 	m, us := loadUnits(t, "WS_ZED_NOFILE: 4096\n")
 	if err := runUnits(t, us); err != nil {
 		t.Fatal(err)
@@ -71,6 +72,7 @@ func TestZedNofileNamesRootAndTheValue(t *testing.T) {
 }
 
 func TestZedSettingsOnAnEmptyHome(t *testing.T) {
+	t.Parallel()
 	m, us := loadUnits(t, "")
 	if err := runUnits(t, us); err != nil {
 		t.Fatal(err)
@@ -95,6 +97,7 @@ func TestZedSettingsOnAnEmptyHome(t *testing.T) {
 
 // The servers sit under root's home.
 func TestZedSettingsNameTheToolPathsUnderRootsHome(t *testing.T) {
+	t.Parallel()
 	m, us := loadUnits(t, "")
 	if err := runUnits(t, us); err != nil {
 		t.Fatal(err)
@@ -108,6 +111,7 @@ func TestZedSettingsNameTheToolPathsUnderRootsHome(t *testing.T) {
 }
 
 func TestZedUnitsRefuseALink(t *testing.T) {
+	t.Parallel()
 	m, us := loadUnits(t, "")
 	m.Links["/root/.config/zed"] = "/srv/target"
 	if err := runUnits(t, us); err == nil || !strings.Contains(err.Error(), "/root/.config/zed is a link to /srv/target") {

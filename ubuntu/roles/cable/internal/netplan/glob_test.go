@@ -3,6 +3,7 @@ package netplan
 import "testing"
 
 func TestGlobMatches(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		glob, name string
 		want       bool

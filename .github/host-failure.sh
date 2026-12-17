@@ -1,6 +1,6 @@
 #!/bin/bash
-# What a failed host job leaves to read of the host's swap, of its guest main and of each guest's
-# failed units, run as root on the runner. A command may fail, as a guest may not exist, so the
+# What a failed host job leaves to read: the host's swap, its guest main, and each guest's failed
+# units and sshd. Root runs it on the runner. A command may fail, as a guest may not exist, so the
 # script goes on past one and exits 0.
 set -u
 
@@ -46,5 +46,7 @@ for guest in main review; do
     show incus exec "$guest" -- sh -c 'for unit in $(systemctl list-units --state=failed --no-legend --plain | cut -d " " -f 1); do
         systemctl status --no-pager --full -n 40 "$unit"
     done'
+    # sshd's starts and reloads, as a setup that fails at ssh.service may leave no unit failed.
+    show incus exec "$guest" -- journalctl --no-pager -o short-precise -n 120 -u ssh.service -u ssh.socket
 done
 exit 0

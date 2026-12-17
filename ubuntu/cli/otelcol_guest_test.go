@@ -36,6 +36,7 @@ func readMise(t *testing.T, name string) miseFile {
 // A guest's device names the collector's account by number, for the socket's owner. So ws makes the
 // account with those ids before the .deb, which keeps an account that it finds.
 func TestTheGuestMakesTheCollectorsAccountAtTheDevicesIds(t *testing.T) {
+	t.Parallel()
 	f := readMise(t, "otelcol/mise.guest.toml")
 	user, group := f.Bootstrap.Users["otelcol-contrib"], f.Bootstrap.Groups["otelcol-contrib"]
 	if user.UID != handles.OtelcolID || group.GID != handles.OtelcolID {
@@ -47,6 +48,7 @@ func TestTheGuestMakesTheCollectorsAccountAtTheDevicesIds(t *testing.T) {
 // A guest's sysfs shows the host's hwmon, so node_exporter, its service and its arguments are the
 // host's alone.
 func TestNodeExporterIsTheHostsAlone(t *testing.T) {
+	t.Parallel()
 	const pkg, file = "apt:prometheus-node-exporter", "/etc/default/prometheus-node-exporter"
 	guest, host := readMise(t, "otelcol/mise.guest.toml"), readMise(t, "otelcol/mise.host.toml")
 	if _, ok := guest.Bootstrap.Packages[pkg]; ok {

@@ -31,6 +31,7 @@ func imageMachine(t *testing.T, body string, listed string) (*effecttest.Machine
 }
 
 func TestTheImageIsPinnedByASumForEachArchitectureItRuns(t *testing.T) {
+	t.Parallel()
 	for _, arch := range []string{"amd64", "arm64"} {
 		if len(imageSHA256[arch]) != 64 {
 			t.Errorf("the pin for %s is %q, not a SHA-256", arch, imageSHA256[arch])
@@ -42,6 +43,7 @@ func TestTheImageIsPinnedByASumForEachArchitectureItRuns(t *testing.T) {
 }
 
 func TestAnImageUnderTheAliasIsLeftAlone(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	alias, err := Image{M: m}.Alias(t.Context())
@@ -58,6 +60,7 @@ func TestAnImageUnderTheAliasIsLeftAlone(t *testing.T) {
 }
 
 func TestAMissingImageIsDownloadedImportedAndDropped(t *testing.T) {
+	t.Parallel()
 	m, image, alias := imageMachine(t, "rootfs", "[]")
 	m.Results["incus image import /var/cache/ws/"+alias+"-metadata.tar.gz /var/cache/ws/"+path.Base(imageURL(imageRelease, "amd64"))+" --alias "+alias] = effecttest.Result{}
 	changes, err := image.Plan(t.Context())
@@ -89,6 +92,7 @@ func TestAMissingImageIsDownloadedImportedAndDropped(t *testing.T) {
 }
 
 func TestAnImageWhoseDownloadFailsItsSumIsNeverImported(t *testing.T) {
+	t.Parallel()
 	m, image, _ := imageMachine(t, "rootfs", "[]")
 	m.Pages[imageURL(imageRelease, "amd64")] = []byte("another body")
 	changes, err := image.Plan(t.Context())
@@ -112,6 +116,7 @@ func TestAnImageWhoseDownloadFailsItsSumIsNeverImported(t *testing.T) {
 }
 
 func TestAnImageOfAnArchitectureWithNoPinIsRefused(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("s390x\n")}
 	m.Results[imageList] = effecttest.Result{Out: []byte("[]")}

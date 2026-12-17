@@ -9,6 +9,7 @@ import (
 )
 
 func TestDir(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	d := file.Dir{M: m, Path: "/srv/d", Mode: 0o750, UID: 1000, GID: 1000}
 	if got := applyAll(t, d); len(got) != 1 || !strings.HasPrefix(got[0], "create directory /srv/d") {
@@ -27,6 +28,7 @@ func TestDir(t *testing.T) {
 }
 
 func TestDirCreateOnlyLeavesAnExistingOne(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	d := file.Dir{M: m, Path: "/srv/d", Mode: 0o755, CreateOnly: true}
 	if got := applyAll(t, d); len(got) != 1 {

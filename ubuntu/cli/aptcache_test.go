@@ -9,6 +9,7 @@ import (
 )
 
 func TestAptCacheMirrorsPrintsOneURLALine(t *testing.T) {
+	t.Parallel()
 	p := fakeProcess()
 	p.Machine.(*effecttest.Machine).Files[aptcache.SourcesFile] = []byte("URIs: http://mirror.example/ubuntu\n")
 	status, stdout, stderr := runWs(p, "", "ubuntu", "host", "apt-cache", "mirrors")
@@ -19,6 +20,7 @@ func TestAptCacheMirrorsPrintsOneURLALine(t *testing.T) {
 }
 
 func TestAptCacheAuthRefusesANonRoot(t *testing.T) {
+	t.Parallel()
 	p := fakeProcess()
 	p.Euid = 1000
 	status, _, stderr := runWs(p, "", "ubuntu", "host", "apt-cache", "auth", "--check")
@@ -28,6 +30,7 @@ func TestAptCacheAuthRefusesANonRoot(t *testing.T) {
 }
 
 func TestAptCacheAuthCheckFailsWhereThePasswordIsDue(t *testing.T) {
+	t.Parallel()
 	p := rootProcess()
 	m := p.Machine.(*effecttest.Machine)
 	m.Results["getent group "+aptcache.Group] = effecttest.Result{Out: []byte(aptcache.Group + ":x:108:\n")}

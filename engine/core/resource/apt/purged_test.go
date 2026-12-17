@@ -10,6 +10,7 @@ import (
 )
 
 func TestPurgedRemovesWhatIsThereAndWhatLeftItsSettings(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Packages = effecttest.Packages{"lxd-installer": {Version: "1", Status: "rc"}, "snapd": {Version: "2", Status: "ii"}}
 	m.Results["env DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold purge -y lxd-installer snapd"] = effecttest.Result{}
@@ -23,6 +24,7 @@ func TestPurgedRemovesWhatIsThereAndWhatLeftItsSettings(t *testing.T) {
 }
 
 func TestPurgedLeavesAPackageThatIsNotThere(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Packages = effecttest.Packages{"snapd": {Status: "un"}}
 	if got := applyAll(t, apt.Purged{M: m, Names: []string{"lxd-installer", "snapd"}}); got != nil {
@@ -31,6 +33,7 @@ func TestPurgedLeavesAPackageThatIsNotThere(t *testing.T) {
 }
 
 func TestPurgedWithNoNamesPlansNothingAndRunsNothing(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Packages = effecttest.Packages{"snapd": {Version: "2", Status: "ii"}}
 	if got := applyAll(t, apt.Purged{M: m}); got != nil || len(m.Calls) != 0 {

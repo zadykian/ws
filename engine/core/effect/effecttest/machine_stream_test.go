@@ -14,6 +14,7 @@ import (
 
 // A streamer plays its command, and a Result stands for one that writes its output and exits.
 func TestMachineStream(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Streamers = map[string]effecttest.Streamer{"cat": func(_ context.Context, spec effect.StreamSpec) (int, error) {
 		_, err := io.Copy(spec.Stdout, spec.Stdin)

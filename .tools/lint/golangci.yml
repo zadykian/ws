@@ -16,6 +16,7 @@ linters:
     - gosec
     - misspell
     - nolintlint
+    - paralleltest
     - revive
     - unparam
   settings:
@@ -128,6 +129,9 @@ linters:
       require-explanation: true
       require-specific: true
       allow-unused: false
+    # A parallel subtest outlives its parent's body, and so the fixture that its rows share.
+    paralleltest:
+      ignore-missing-subtests: true
 
 formatters:
   enable:

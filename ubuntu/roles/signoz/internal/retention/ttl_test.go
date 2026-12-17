@@ -49,6 +49,7 @@ func newRetention(t *testing.T, f *fakeTTL) Retention {
 }
 
 func TestSetSignalsSetsThenWaitsForTheTables(t *testing.T) {
+	t.Parallel()
 	f := &fakeTTL{hours: map[string]int{"traces": 360, "metrics": 720}, status: map[string]string{},
 		pending: map[string]int{}}
 	r := newRetention(t, f)
@@ -65,6 +66,7 @@ func TestSetSignalsSetsThenWaitsForTheTables(t *testing.T) {
 }
 
 func TestSignalsDueWhereTheHoursDifferOrTheLastChangeFailed(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		t    ttl
 		want bool

@@ -7,6 +7,7 @@ import (
 )
 
 func TestAuthority(t *testing.T) {
+	t.Parallel()
 	tree := treeOf(t, family(t))
 	a, a1, b := Caller{Name: "a"}, Caller{Name: "a-1"}, Caller{Name: "b"}
 	root := Caller{Root: true}
@@ -64,6 +65,7 @@ func TestAuthority(t *testing.T) {
 
 // A fork whose parent is gone is the host's root's alone.
 func TestAuthorityOfAnOrphan(t *testing.T) {
+	t.Parallel()
 	tree := treeOf(t, incusList(t, held{name: "a", id: 900001}, held{name: "lost-1", id: 900002, parent: "lost"}))
 	if err := tree.Authorize(Caller{Name: "a"}, OnSubtree, []string{"lost-1"}); !errors.Is(err, errNotFound) {
 		t.Errorf("a guest reaches an orphan: %v", err)

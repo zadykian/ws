@@ -15,6 +15,7 @@ const scopesLine = "incus exec a-1 -- systemctl list-units --type=scope --state=
 // A fork is busy while a client holds an exec open on it, or while a scope of an exec lives in it,
 // as a detached process keeps its scope. A stopped fork runs none.
 func TestBusyByOpenExecsAndLiveScopes(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[listCommand] = effecttest.Result{Out: family(t)}
 	svc := service(t, m, &fakeListen{})
@@ -48,6 +49,7 @@ func TestBusyByOpenExecsAndLiveScopes(t *testing.T) {
 
 // A count that fails says so, so that the reclaim keeps the fork.
 func TestActiveScopesFailsOnAFailedList(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[scopesLine] = effecttest.Result{Err: effecttest.ExitError(1)}
 	svc := service(t, m, &fakeListen{})
@@ -57,6 +59,7 @@ func TestActiveScopesFailsOnAFailedList(t *testing.T) {
 }
 
 func TestScopeUnitsDiffer(t *testing.T) {
+	t.Parallel()
 	a, err := scopeUnit()
 	b, _ := scopeUnit()
 	if err != nil || a == b || !strings.HasPrefix(a, scopePrefix) || len(a) != len(scopePrefix)+16 {
@@ -66,6 +69,7 @@ func TestScopeUnitsDiffer(t *testing.T) {
 
 // A fork whose count of scopes fails is not reclaimed, as it may run a command.
 func TestTotalKeepsAForkWhoseBusyFails(t *testing.T) {
+	t.Parallel()
 	svc, m := createHost(t, Limits{Running: 8, Total: 1, Depth: 3}, guestA(), guestB(), forkNode("b-2", "b", "Running", 900005, 4, ""))
 	svc.Clean = func(context.Context, Node) (bool, error) { return true, nil }
 	svc.Busy = func(context.Context, Node) (bool, error) { return false, errors.New("no answer") }

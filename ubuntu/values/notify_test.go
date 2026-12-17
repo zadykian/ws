@@ -6,6 +6,7 @@ import (
 )
 
 func TestNotifyTakesTelegramsAPIByDefault(t *testing.T) {
+	t.Parallel()
 	if got := DefaultHost().Notify.API; got != "https://api.telegram.org" {
 		t.Errorf("WS_NOTIFY_API = %q, want Telegram's", got)
 	}
@@ -14,6 +15,7 @@ func TestNotifyTakesTelegramsAPIByDefault(t *testing.T) {
 // The token rides in the API's path, so the base takes https, or http on loopback alone, and no
 // part that would move or extend the path.
 func TestNotifyCheckTakesABaseAlone(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		api string
 		ok  bool
@@ -51,6 +53,7 @@ func TestNotifyCheckTakesABaseAlone(t *testing.T) {
 }
 
 func TestParseHostTakesTheNotifyKey(t *testing.T) {
+	t.Parallel()
 	h, err := ParseHost([]byte("WS_NOTIFY_API: http://127.0.0.1:18080\n"))
 	if err != nil || h.Notify.API != "http://127.0.0.1:18080" {
 		t.Errorf("ParseHost = %+v, %v, want the fake's base", h.Notify, err)

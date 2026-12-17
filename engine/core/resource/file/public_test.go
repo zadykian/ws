@@ -22,6 +22,7 @@ func rootCalls(m *effecttest.Machine) []string {
 }
 
 func TestPublicPlansACreateAsFileDoes(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	want, err := file.File{M: effecttest.NewMachine(), Path: "/etc/x", Content: []byte("a\n"), Mode: 0o644}.Plan(context.Background())
 	if err != nil || len(want) != 1 {
@@ -34,6 +35,7 @@ func TestPublicPlansACreateAsFileDoes(t *testing.T) {
 }
 
 func TestPublicAsksForNoRootWhereNothingDiffers(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	p := file.Public{M: m, Path: "/etc/x", Content: []byte("a\n"), Mode: 0o644}
 	if got := applyAll(t, p); len(got) != 1 {
@@ -49,6 +51,7 @@ func TestPublicAsksForNoRootWhereNothingDiffers(t *testing.T) {
 }
 
 func TestPublicWritesOtherContentAndFixesTheOwner(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/etc/x"] = []byte("old\n")
 	p := file.Public{M: m, Path: "/etc/x", Content: []byte("a\n"), Mode: 0o644}
@@ -66,6 +69,7 @@ func TestPublicWritesOtherContentAndFixesTheOwner(t *testing.T) {
 }
 
 func TestPublicReadsAsRootWhereTheUserCannot(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/etc/x"] = []byte("a\n")
 	m.Root["/etc/x"] = effect.Attrs{Mode: 0o644}
@@ -76,6 +80,7 @@ func TestPublicReadsAsRootWhereTheUserCannot(t *testing.T) {
 }
 
 func TestPublicDir(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	d := file.PublicDir{M: m, Path: "/etc/ws", Mode: 0o755}
 	if got := applyAll(t, d); len(got) != 1 || !strings.HasPrefix(got[0], "create directory /etc/ws") {

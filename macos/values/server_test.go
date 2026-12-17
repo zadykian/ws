@@ -13,12 +13,14 @@ func loadNamed(m effect.Machine, name string) (Conf, error) { return ReadFleet(m
 const dirPath = "/h/.config/ws/servers"
 
 func TestServerPathIsBelowTheDirectory(t *testing.T) {
+	t.Parallel()
 	if got, want := ServerPath(dirPath, "box"), "/h/.config/ws/servers/box/values.yml"; got != want {
 		t.Errorf("ServerPath = %q, want %q", got, want)
 	}
 }
 
 func TestLoadReadsTheServersFile(t *testing.T) {
+	t.Parallel()
 	m := machineWith("ws")
 	server := ServerPath(dirPath, FirstServer)
 	m.Files[server] = []byte(Text(
@@ -36,6 +38,7 @@ func TestLoadReadsTheServersFile(t *testing.T) {
 }
 
 func TestLoadKeepsADefaultWhereAFileHasNoLine(t *testing.T) {
+	t.Parallel()
 	m := machineWith("ws")
 	server := ServerPath(dirPath, FirstServer)
 	m.Files[server] = nil
@@ -46,6 +49,7 @@ func TestLoadKeepsADefaultWhereAFileHasNoLine(t *testing.T) {
 }
 
 func TestLoadRefusesASlotThatAnotherServerHolds(t *testing.T) {
+	t.Parallel()
 	m := machineWith("ws", "lab")
 	server := ServerPath(dirPath, "ws")
 	m.Files[server] = []byte(Text("WS_SLOT", "1"))

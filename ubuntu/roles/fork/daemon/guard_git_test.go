@@ -40,6 +40,7 @@ func (l *localFork) Stream(ctx context.Context, spec effect.StreamSpec, _ string
 // dir outside git guard nothing. Past the birth an unpushed commit, a changed, a new and a deleted
 // path guard it, and a renamed top leaves it unchecked.
 func TestGuardReflogOnARealRepository(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS != "linux" {
 		t.Skip("stat --printf is GNU's")
 	}

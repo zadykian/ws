@@ -8,6 +8,7 @@ import (
 )
 
 func TestLoadedHoldsTheLineAtTheTopAlone(t *testing.T) {
+	t.Parallel()
 	bind := "rex.bind(\"ctrl+cmd+n\", \"mine\")\n"
 	for _, c := range []struct {
 		text, why string

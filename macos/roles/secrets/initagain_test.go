@@ -38,6 +38,7 @@ func (u unread) Read([]byte) (int, error) {
 }
 
 func TestInitAgainDeclaresTheNewInputsAlone(t *testing.T) {
+	t.Parallel()
 	m := fleetMac("OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_APP_PRIVATE_KEY", "WS_GIT_TOKENS")
 	m.Results[initStatus] = effecttest.Result{Out: []byte(" M fnox.toml\n")}
 	i, out := initOn(m, unread{t}, nil)
@@ -56,6 +57,7 @@ func TestInitAgainDeclaresTheNewInputsAlone(t *testing.T) {
 }
 
 func TestInitAgainWithNothingNewOpensNothing(t *testing.T) {
+	t.Parallel()
 	m := fleetMac("OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_APP_PRIVATE_KEY")
 	i, out := initOn(m, unread{t}, nil)
 	if err := i.Run(context.Background()); err != nil {
@@ -70,6 +72,7 @@ func TestInitAgainWithNothingNewOpensNothing(t *testing.T) {
 }
 
 func TestInitRefusesAFnoxTomlWithoutBothRecipients(t *testing.T) {
+	t.Parallel()
 	m := initMac(inputsTitle, inputsBody, "WS_GITHUB_APP_PRIVATE_KEY")
 	m.Files[sharedFile] = []byte(strings.Replace(fnoxWrote, "backup = ", "spare = ", 1))
 	i, _ := initOn(m, unread{t}, nil)
@@ -83,6 +86,7 @@ func TestInitRefusesAFnoxTomlWithoutBothRecipients(t *testing.T) {
 }
 
 func TestInitRefusesWhileItsPullRequestIsOpen(t *testing.T) {
+	t.Parallel()
 	m := initMac(startTitle, startBody, "WS_GITHUB_APP_PRIVATE_KEY")
 	m.Results[pullsLine] = effecttest.Result{Out: []byte("ws/add-ws-a-20261119-170000\thttps://github.com/o/n/pull/4\n" +
 		"ws/init-20261119-170000\thttps://github.com/o/n/pull/3\n")}
@@ -105,6 +109,7 @@ func TestInitRefusesWhileItsPullRequestIsOpen(t *testing.T) {
 }
 
 func TestInitFailsWhereFnoxLeavesFnoxTomlAsItWas(t *testing.T) {
+	t.Parallel()
 	m := fleetMac("OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_APP_PRIVATE_KEY", "WS_GIT_TOKENS")
 	m.Results[initStatus] = effecttest.Result{}
 	i, _ := initOn(m, unread{t}, nil)
@@ -120,6 +125,7 @@ func TestInitFailsWhereFnoxLeavesFnoxTomlAsItWas(t *testing.T) {
 // A fnox.toml that init started before the fleet key takes it by one pull request. Its file and its
 // recipient land with the shared values encrypted again, which takes the Nano's touch.
 func TestInitAddsTheFleetKeyToAStartedFileByOnePullRequest(t *testing.T) {
+	t.Parallel()
 	title := "chore: add the fleet key"
 	body := "The recipient fleet, whose identity fleet.age holds, sealed to nano and backup alone. Every value " +
 		"is encrypted again. " + inputsBody
@@ -156,6 +162,7 @@ func TestInitAddsTheFleetKeyToAStartedFileByOnePullRequest(t *testing.T) {
 
 // A recipient fleet whose identity's file is gone would leave the hosts with no key to be sent.
 func TestInitRefusesARecipientFleetWithoutItsFile(t *testing.T) {
+	t.Parallel()
 	m := fleetMac("WS_GITHUB_APP_PRIVATE_KEY")
 	delete(m.Files, fleetFile)
 	i, _ := initOn(m, unread{t}, nil)

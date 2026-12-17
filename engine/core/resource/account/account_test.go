@@ -11,6 +11,7 @@ import (
 )
 
 func TestLookupFindsTheAccount(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["id -u ws"] = effecttest.Result{Out: []byte("1000\n")}
 	m.Results["id -g ws"] = effecttest.Result{Out: []byte("1001\n")}
@@ -28,6 +29,7 @@ func TestLookupFindsTheAccount(t *testing.T) {
 }
 
 func TestWithAccountMakesItsPartsFromTheAccount(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["id -u ws"] = effecttest.Result{Out: []byte("1000\n")}
 	m.Results["id -g ws"] = effecttest.Result{Out: []byte("1001\n")}

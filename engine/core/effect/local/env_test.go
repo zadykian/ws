@@ -9,6 +9,7 @@ import (
 )
 
 func TestWithEnv(t *testing.T) {
+	t.Parallel()
 	base := []string{"PATH=/bin", "LANG=C", "A=1"}
 	got := withEnv(base, []string{"LANG=C.UTF-8", "NEW=x"})
 	want := []string{"PATH=/bin", "A=1", "LANG=C.UTF-8", "NEW=x"}
@@ -22,6 +23,7 @@ func TestWithEnv(t *testing.T) {
 
 // repoVars holds each variable that the git on PATH lists as one that names a repository.
 func TestRepoVarsHoldGitsList(t *testing.T) {
+	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("no git on PATH")
 	}
@@ -39,6 +41,7 @@ func TestRepoVarsHoldGitsList(t *testing.T) {
 }
 
 func TestOSMachineExecNoCommand(t *testing.T) {
+	t.Parallel()
 	if err := (OSMachine{}).Exec("ws-no-such-command", nil, nil); err == nil {
 		t.Error("Exec of a missing command returned nil")
 	}

@@ -10,6 +10,7 @@ import (
 )
 
 func TestSetLogsSendsTheRulesBack(t *testing.T) {
+	t.Parallel()
 	var body string
 	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
@@ -28,6 +29,7 @@ func TestSetLogsSendsTheRulesBack(t *testing.T) {
 }
 
 func TestSetLogsSendsNoRulesAsAList(t *testing.T) {
+	t.Parallel()
 	var body string
 	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
@@ -43,6 +45,7 @@ func TestSetLogsSendsNoRulesAsAList(t *testing.T) {
 }
 
 func TestLogsDueWhereTheDaysDifferOrTheChangeIsNotDone(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		l    logsTTL
 		want bool

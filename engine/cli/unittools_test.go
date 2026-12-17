@@ -16,6 +16,7 @@ import (
 // TestUnitSpecsReadTheSidesToolsFiles: a spec's tool reads the mise files that its side names. A
 // side's specs so render the pins of the plain file and of the side's own, never another side's.
 func TestUnitSpecsReadTheSidesToolsFiles(t *testing.T) {
+	t.Parallel()
 	e, _ := unitEnv(t, map[string]string{
 		"r/units.toml.tmpl": "[file.a]\npath = \"/etc/{{ tool \"go\" }}-{{ tool \"rg\" }}\"\nsource = \"a\"\n", "r/a": "1\n",
 		"r/mise.toml": "[tools]\nrg = \"4.5.6\"\n", "r/mise.guest.toml": "[tools]\ngo = \"1.2.3\"\n",

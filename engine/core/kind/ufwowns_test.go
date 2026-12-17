@@ -8,6 +8,7 @@ import (
 )
 
 func TestUFWOwnsLeavesARuleOfAnotherShape(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	// Each rule carries the comment WG, 5747 in hex: the old port's, and two made by hand on
 	// tailscale0.

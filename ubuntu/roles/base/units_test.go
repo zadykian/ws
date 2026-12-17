@@ -23,6 +23,7 @@ const gitCorePrint = "F911AB184317630C59970973E363C90F8F1B6217"
 // A git below 2.54 lacks the hooks that git's config holds, so git comes from the PPA, whose key
 // the source pins by the fingerprint that Launchpad lists.
 func TestGitComesFromThePPAByItsPinnedKey(t *testing.T) {
+	t.Parallel()
 	for _, file := range miseFiles {
 		t.Run(file, func(t *testing.T) { testGitComesFromThePPAByItsPinnedKey(t, file) })
 	}
@@ -65,6 +66,7 @@ func testGitComesFromThePPAByItsPinnedKey(t *testing.T, file string) {
 // Unattended upgrades take a package from an origin that their config allows. The PPA's git is
 // above Ubuntu's, so without the PPA's origin git would stay at its first install.
 func TestUpgradesAllowThePPAsOrigin(t *testing.T) {
+	t.Parallel()
 	for _, file := range miseFiles {
 		t.Run(file, func(t *testing.T) { testUpgradesAllowThePPAsOrigin(t, file) })
 	}
@@ -103,6 +105,7 @@ func testUpgradesAllowThePPAsOrigin(t *testing.T, file string) {
 // A host reboots for a kernel's fix at 04:00 on its own, as no one may be there to reboot it. apt
 // reads its files in order, so the reboot's file sorts after the stock 50unattended-upgrades.
 func TestAHostRebootsAfterAnUpgradeAtFour(t *testing.T) {
+	t.Parallel()
 	const name = "51unattended-upgrades-reboot"
 	conf, err := os.ReadFile("files/" + name)
 	if err != nil {
@@ -150,6 +153,7 @@ func sideUnits(t *testing.T, side string) (*effecttest.Machine, []kind.Unit) {
 // Ubuntu names fd's program fdfind, so a guest links fd's name to it, as the Mac's formula names
 // it. A host keeps fdfind alone.
 func TestFdLinksToFdfindOnAGuestAlone(t *testing.T) {
+	t.Parallel()
 	m, us := sideUnits(t, "guest")
 	for _, d := range []string{"/usr", "/usr/local", "/usr/local/bin"} {
 		m.Dirs[d] = 0o755

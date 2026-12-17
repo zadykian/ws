@@ -16,6 +16,7 @@ import (
 // A round counts as an exec while it waits on its fork's lock, so that an idle sweep whose guard
 // ran meanwhile keeps the fork.
 func TestReviewDuringTheIdleGuardKeepsTheFork(t *testing.T) {
+	t.Parallel()
 	h, _ := reviewHost(t, Review{Guest: "b", Parallel: 1}, played("posted\n", "", 0))
 	checking, proceed, swept := make(chan struct{}), make(chan struct{}), make(chan error, 1)
 	h.svc.Busy = func(context.Context, Node) (bool, error) { return false, nil }
@@ -50,6 +51,7 @@ func TestReviewDuringTheIdleGuardKeepsTheFork(t *testing.T) {
 // A decrypt that fails answers 69 with its exit status alone: systemd-creds's output may hold the
 // token.
 func TestReviewDecryptFailsWithItsStatusAlone(t *testing.T) {
+	t.Parallel()
 	h, r := reviewHost(t, Review{Guest: "b", Parallel: 1}, played("posted\n", "", 0))
 	h.m.Results["systemd-creds decrypt --name="+handles.ReviewToken+" --newline=no "+reviewToken+" -"] = effecttest.Result{
 		Out: []byte("partial " + roundToken), Err: effecttest.ExitError(1)}
@@ -74,6 +76,7 @@ func TestReviewDecryptFailsWithItsStatusAlone(t *testing.T) {
 // A reload that drops the reviewer refuses the rounds that wait in line, and the one that runs
 // ends as it would.
 func TestReviewReloadWithNoReviewerRefusesTheWaiting(t *testing.T) {
+	t.Parallel()
 	release, ended := make(chan struct{}), make(chan bool, 2)
 	h, r := reviewHost(t, Review{Guest: "b", Parallel: 1}, waiting(release, ended))
 	first := make(chan wire.ReviewReply, 1)
@@ -102,6 +105,7 @@ func TestReviewReloadWithNoReviewerRefusesTheWaiting(t *testing.T) {
 
 // A line past the cap is cut there, and the rest of it dropped, whatever the writes' sizes.
 func TestLinesCutALongLine(t *testing.T) {
+	t.Parallel()
 	var notes []string
 	l := &lines{note: func(s string) { notes = append(notes, s) }}
 	text := strings.Repeat("a", 100<<10) + "\nnext\ntail"

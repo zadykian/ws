@@ -55,6 +55,7 @@ func settledNode() *effecttest.Machine {
 }
 
 func TestAuthKeyFrom(t *testing.T) {
+	t.Parallel()
 	for in, want := range map[string]string{"": "", "  \n": "", madeUpKey + "\n": madeUpKey} {
 		if got := AuthKeyFrom(func(k string) (string, bool) { return in, k == AuthKeyVar }); got != want {
 			t.Errorf("AuthKeyFrom(%q) = %q; want %q", in, got, want)
@@ -67,6 +68,7 @@ func TestAuthKeyFrom(t *testing.T) {
 
 // A run with no key plans no mark, and reads nothing.
 func TestUpIsOffWithoutTheKey(t *testing.T) {
+	t.Parallel()
 	m := loggedOut()
 	delete(m.Files, Mark)
 	u, out := upOf(m, "")
@@ -80,6 +82,7 @@ func TestUpIsOffWithoutTheKey(t *testing.T) {
 }
 
 func TestUpRefusesASecretOfAnotherShape(t *testing.T) {
+	t.Parallel()
 	for _, key := range []string{"tskey-auth-abc", madeUpKey + "?ephemeral=true", madeUpKey + " x", "tskey-client-a&b"} {
 		u, _ := upOf(loggedOut(), key)
 		_, err := u.Plan(t.Context())
@@ -90,6 +93,7 @@ func TestUpRefusesASecretOfAnotherShape(t *testing.T) {
 }
 
 func TestUpJoinsWhereLoggedOut(t *testing.T) {
+	t.Parallel()
 	m := loggedOut()
 	m.Results[strings.TrimPrefix(upCall, "run ")] = effecttest.Result{}
 	m.Results[strings.TrimPrefix(setAuto, "run ")] = effecttest.Result{}
@@ -126,6 +130,7 @@ func TestUpJoinsWhereLoggedOut(t *testing.T) {
 
 // A Ctrl-C ends the context while up runs: the directory with the key still goes.
 func TestUpRemovesTheKeyWhereTheContextEnds(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithCancel(t.Context())
 	m := loggedOut()
 	m.Results[strings.TrimPrefix(upCall, "run ")] = effecttest.Result{Err: errors.New("interrupted")}
@@ -168,6 +173,7 @@ func (m *endsAtUp) RunRoot(ctx context.Context, name string, args ...string) ([]
 
 // A node that is up under the tag takes its settings by set, with no key and no file.
 func TestUpSetsTheSettingsOfAJoinedNode(t *testing.T) {
+	t.Parallel()
 	m := nodeMachine(statusJSON("Running", tailnet.HostTag), prefsJSON(2, true, true, `"unset"`))
 	m.Results[strings.TrimPrefix(setAll, "run ")] = effecttest.Result{}
 	u, _ := upOf(m, madeUpKey)
@@ -188,6 +194,7 @@ func TestUpSetsTheSettingsOfAJoinedNode(t *testing.T) {
 
 // A second run changes nothing: a node that holds every setting plans nothing, and needs no key's file.
 func TestUpIsSettledWhenAllHold(t *testing.T) {
+	t.Parallel()
 	m := settledNode()
 	u, out := upOf(m, madeUpKey)
 	changes, err := u.Plan(t.Context())
@@ -197,6 +204,7 @@ func TestUpIsSettledWhenAllHold(t *testing.T) {
 }
 
 func TestUpIsDueWhereTheClientIsMissing(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[Mark] = []byte(markText)
 	u, _ := upOf(m, madeUpKey)
@@ -206,6 +214,7 @@ func TestUpIsDueWhereTheClientIsMissing(t *testing.T) {
 }
 
 func TestAFailingUpStillRemovesTheDirectory(t *testing.T) {
+	t.Parallel()
 	m := loggedOut()
 	m.Results[strings.TrimPrefix(upCall, "run ")] = effecttest.Result{Err: errors.New("login failed for " + madeUpKey)}
 	u, _ := upOf(m, madeUpKey)
@@ -224,6 +233,7 @@ func TestAFailingUpStillRemovesTheDirectory(t *testing.T) {
 
 // The key reaches the client by the file alone: no call, input, line or change holds it.
 func TestTheKeyReachesNoCallNorOutput(t *testing.T) {
+	t.Parallel()
 	m := loggedOut()
 	m.Results[strings.TrimPrefix(upCall, "run ")] = effecttest.Result{}
 	m.Results[strings.TrimPrefix(setAuto, "run ")] = effecttest.Result{}
@@ -242,6 +252,7 @@ func TestTheKeyReachesNoCallNorOutput(t *testing.T) {
 }
 
 func TestUpSetsNoSNATWhereTheNodeMasquerades(t *testing.T) {
+	t.Parallel()
 	m := nodeMachine(statusJSON("Running", tailnet.HostTag), prefsWith(`"AdvertiseRoutes": null, "NoSNAT": false`))
 	u, _ := upOf(m, madeUpKey)
 	changes, err := u.Plan(t.Context())

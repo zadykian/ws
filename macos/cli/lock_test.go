@@ -21,6 +21,7 @@ var macLocks = map[string]string{"mise.toml": "../mise/mise.lock", macRoleFile: 
 // checksum alone. A go: tool builds through Go's checksum database. So no tool goes in unchecked.
 // An entry that no role pins is stale, and so is a lock whose files pin nothing, as mise leaves it.
 func TestMacLockHoldsEachTool(t *testing.T) {
+	t.Parallel()
 	for name, path := range macLocks {
 		files, err := filepath.Glob(macRolesDir + "/*/" + name)
 		if err != nil {

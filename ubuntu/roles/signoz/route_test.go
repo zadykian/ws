@@ -54,6 +54,7 @@ func apply(t *testing.T, u kind.Unit) {
 // The route passes the host's signoz name to the UI on loopback, and its change reloads Caddy. A
 // second run changes nothing.
 func TestTheRoutePassesSignozsNameToTheUI(t *testing.T) {
+	t.Parallel()
 	m, units, u := routeUnit(t, "box")
 	if got := rolestest.Changes(t, u); len(got) == 0 {
 		t.Fatal("first plan is empty, want the route written")
@@ -78,6 +79,7 @@ func TestTheRoutePassesSignozsNameToTheUI(t *testing.T) {
 
 // The route's reload would start a Caddy that is off, so the route waits for the token.
 func TestTheRouteWaitsForCaddysToken(t *testing.T) {
+	t.Parallel()
 	m, units, u := routeUnit(t, "box")
 	delete(m.Files, caddySealed)
 	units.States["caddy.service"] = effect.UnitState{}
@@ -88,6 +90,7 @@ func TestTheRouteWaitsForCaddysToken(t *testing.T) {
 
 // The route reaches the port that the forged compose file publishes the UI on, on loopback.
 func TestTheRouteReachesTheUIsPublishedPort(t *testing.T) {
+	t.Parallel()
 	m, _, u := routeUnit(t, "box")
 	apply(t, u)
 	up := regexp.MustCompile(`reverse_proxy (127\.0\.0\.1:\d+)\n`).FindStringSubmatch(string(m.Files[route]))
@@ -103,6 +106,7 @@ func TestTheRouteReachesTheUIsPublishedPort(t *testing.T) {
 // SigNoz asks no login, so the route refuses another site's request before it proxies, as a
 // guest's page sends from a browser of the tailnet. A link's page load passes.
 func TestTheRouteRefusesAnotherSitesRequest(t *testing.T) {
+	t.Parallel()
 	m, _, u := routeUnit(t, "box")
 	apply(t, u)
 	text := string(m.Files[route])
@@ -115,6 +119,7 @@ func TestTheRouteRefusesAnotherSitesRequest(t *testing.T) {
 }
 
 func TestTheRouteRefusesAHostsNameThatIsNoLabel(t *testing.T) {
+	t.Parallel()
 	m, _, u := routeUnit(t, "Bad_Name")
 	if _, err := u.Step.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "no DNS label of lower case") {
 		t.Errorf("plan = %v, want the name refused", err)

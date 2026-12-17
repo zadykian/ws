@@ -43,6 +43,7 @@ var roomy = Limits{Running: 8, Total: 8, Depth: 3}
 // The name is PARENT-N, N written to the parent before the copy, so a failed copy never gives its
 // N again. N passes a name that an instance holds.
 func TestNameNeverReusesN(t *testing.T) {
+	t.Parallel()
 	a := guestA()
 	a.Config[KeySeq] = "3"
 	svc, m := createHost(t, roomy, a, forkNode("a-4", "a", "Stopped", 900002, 1, ""))
@@ -58,6 +59,7 @@ func TestNameNeverReusesN(t *testing.T) {
 
 // A label that one of the caller's forks holds returns that fork and makes none.
 func TestLabelReturnsTheHeldFork(t *testing.T) {
+	t.Parallel()
 	svc, m := createHost(t, roomy, guestA(), forkNode("a-1", "a", "Stopped", 900002, 1, "fix"))
 	r, err := svc.Create(t.Context(), "a", "fix", "/src")
 	if err != nil || r.New || r.Fork.Name != "a-1" || len(m.copies) != 0 {
@@ -68,6 +70,7 @@ func TestLabelReturnsTheHeldFork(t *testing.T) {
 // A label is its parent's own: a sibling's fork or a grandchild that holds the label is not the
 // caller's.
 func TestLabelIsTheParentsOwn(t *testing.T) {
+	t.Parallel()
 	svc, m := createHost(t, roomy, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""),
 		forkNode("a-1-1", "a-1", "Stopped", 900003, 2, ""), forkNode("a-1-1-1", "a-1-1", "Stopped", 900004, 3, "fix"),
 		forkNode("a-2", "a", "Stopped", 900005, 4, "fix"))
@@ -79,6 +82,7 @@ func TestLabelIsTheParentsOwn(t *testing.T) {
 
 // A fork past WS_FORKS depth is refused before any copy.
 func TestCreateRefusesPastDepth(t *testing.T) {
+	t.Parallel()
 	svc, m := createHost(t, Limits{Running: 8, Total: 8, Depth: 1}, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""))
 	_, err := svc.Create(t.Context(), "a-1", "", "")
 	if f := failIn(err); f.Code != "depth" || f.Exit != wire.ExitNoPerm || len(m.copies) != 0 {
@@ -88,6 +92,7 @@ func TestCreateRefusesPastDepth(t *testing.T) {
 
 // The forks that run and the creates in flight count against WS_FORKS running.
 func TestCreateRefusesPastRunningCountingPending(t *testing.T) {
+	t.Parallel()
 	svc, m := createHost(t, Limits{Running: 2, Total: 8, Depth: 3}, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""))
 	svc.inFlight.pending = 1
 	_, err := svc.Create(t.Context(), "a", "", "")
@@ -99,6 +104,7 @@ func TestCreateRefusesPastRunningCountingPending(t *testing.T) {
 // At WS_FORKS total a create removes the oldest fork that is clean, runs no command, holds no fork
 // and is not above the caller.
 func TestTotalRemovesTheOldestCleanIdleFork(t *testing.T) {
+	t.Parallel()
 	svc, m := createHost(t, Limits{Running: 8, Total: 4, Depth: 3}, guestA(), guestB(),
 		forkNode("a-1", "a", "Running", 900002, 1, ""), forkNode("a-1-1", "a-1", "Stopped", 900003, 2, ""),
 		forkNode("b-1", "b", "Running", 900004, 3, ""), forkNode("b-2", "b", "Stopped", 900005, 4, ""))
@@ -116,6 +122,7 @@ func TestTotalRemovesTheOldestCleanIdleFork(t *testing.T) {
 
 // At WS_FORKS total a create removes no fork whose own create is in flight, which has no birth yet.
 func TestTotalSkipsAForkWhoseCreateIsInFlight(t *testing.T) {
+	t.Parallel()
 	half := unborn("b-3", "b", 900006, "")
 	svc, m := createHost(t, Limits{Running: 8, Total: 2, Depth: 3}, guestA(), guestB(), forkNode("b-2", "b", "Stopped", 900005, 4, ""), half)
 	svc.Clean = func(context.Context, Node) (bool, error) { return true, nil }
@@ -147,6 +154,7 @@ func (c *copyingWhile) Run(ctx context.Context, name string, args ...string) ([]
 // A create in flight counts once against WS_FORKS total, though Incus lists its fork before the
 // create ends. Another parent's create below the total then removes nothing and is not refused.
 func TestTotalCountsACreateInFlightOnce(t *testing.T) {
+	t.Parallel()
 	forks := []Instance{guestA(), guestB(), forkNode("b-1", "b", "Stopped", 900002, 1, ""), forkNode("b-2", "b", "Stopped", 900003, 2, "")}
 	svc, m := createHost(t, Limits{Running: 8, Total: 4, Depth: 3}, forks...)
 	half := unborn("a-1", "a", 900004, "")
@@ -165,6 +173,7 @@ func TestTotalCountsACreateInFlightOnce(t *testing.T) {
 // At WS_FORKS total a create removes no fork that holds a fork, even the oldest that is not above
 // the caller: its forks would lose their parent.
 func TestTotalSkipsAForkThatHoldsAFork(t *testing.T) {
+	t.Parallel()
 	svc, m := createHost(t, Limits{Running: 8, Total: 3, Depth: 3}, guestA(), guestB(),
 		forkNode("b-1", "b", "Stopped", 900004, 1, ""), forkNode("b-1-1", "b-1", "Stopped", 900005, 2, ""),
 		forkNode("b-2", "b", "Stopped", 900006, 3, ""))
@@ -181,6 +190,7 @@ func TestTotalSkipsAForkThatHoldsAFork(t *testing.T) {
 // At WS_FORKS total a create removes no fork that another create already removes: each removal
 // makes room for one create alone.
 func TestTotalSkipsAForkAnotherCreateRemoves(t *testing.T) {
+	t.Parallel()
 	svc, m := createHost(t, Limits{Running: 8, Total: 2, Depth: 3}, guestA(), guestB(),
 		forkNode("b-1", "b", "Stopped", 900004, 1, ""), forkNode("b-2", "b", "Stopped", 900005, 2, ""),
 		forkNode("b-3", "b", "Stopped", 900006, 3, ""))
@@ -198,6 +208,7 @@ func TestTotalSkipsAForkAnotherCreateRemoves(t *testing.T) {
 // At WS_FORKS total with no fork to remove, a create is refused, and names the stopped forks below
 // the caller alone.
 func TestTotalRefusesWithNoneToRemoveAndListsTheSubtreesStopped(t *testing.T) {
+	t.Parallel()
 	svc, m := createHost(t, Limits{Running: 8, Total: 3, Depth: 3}, guestA(), guestB(),
 		forkNode("a-1", "a", "Stopped", 900002, 1, ""), forkNode("a-2", "a", "Running", 900003, 2, ""),
 		forkNode("b-1", "b", "Stopped", 900004, 3, ""))
@@ -210,6 +221,7 @@ func TestTotalRefusesWithNoneToRemoveAndListsTheSubtreesStopped(t *testing.T) {
 
 // create acts on the caller alone: the host's root, which is no guest, makes no fork.
 func TestCreateIsOnSelf(t *testing.T) {
+	t.Parallel()
 	op, _ := find(operations(), wire.OpCreate)
 	if op.Scope != OnSelf {
 		t.Errorf("create's scope is %d, want OnSelf", op.Scope)
@@ -227,6 +239,7 @@ func TestCreateIsOnSelf(t *testing.T) {
 
 // A create that goes well names the fork as list does, made for the directory.
 func TestCreateRepliesWithTheNewFork(t *testing.T) {
+	t.Parallel()
 	svc, m := createHost(t, roomy, guestA())
 	r, err := svc.Create(t.Context(), "a", "fix", "/src")
 	want := wire.CreateReply{Fork: wire.Entry{Name: "a-1", Parent: "a", Label: "fix", State: "stopped", Dir: "/src", Depth: 1}, New: true}

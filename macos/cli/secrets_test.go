@@ -62,7 +62,7 @@ func sealByName(t *testing.T) {
 	t.Cleanup(func() { macAge = kept })
 }
 
-func TestSecretsInitRemovesTheCloneOnASignal(t *testing.T) {
+func TestSecretsInitRemovesTheCloneOnASignal(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	sealByName(t)
 	for _, sig := range []syscall.Signal{syscall.SIGINT, syscall.SIGTERM} {
 		m := effecttest.NewMachine()
@@ -87,6 +87,7 @@ func TestSecretsInitRemovesTheCloneOnASignal(t *testing.T) {
 }
 
 func TestSecretsInitRefusesRoot(t *testing.T) {
+	t.Parallel()
 	p := fakeProcess()
 	p.Euid = 0
 	status, _, stderr := runWs(p, "macos", "secrets", "init")
@@ -99,6 +100,7 @@ func TestSecretsInitRefusesRoot(t *testing.T) {
 }
 
 func TestSecretsInitTakesNoServer(t *testing.T) {
+	t.Parallel()
 	status, _, stderr := runWs(fakeProcess(), "macos", "secrets", "init", "--server", "ws")
 	if status != 1 || !strings.Contains(stderr, "init takes no --server") {
 		t.Errorf("init --server ws: status = %d, stderr = %q", status, stderr)
@@ -106,13 +108,14 @@ func TestSecretsInitTakesNoServer(t *testing.T) {
 }
 
 func TestSecretsInitTakesNoArgument(t *testing.T) {
+	t.Parallel()
 	status, _, stderr := runWs(fakeProcess(), "macos", "secrets", "init", "ws")
 	if status != 2 || !strings.Contains(stderr, `unknown command "ws"`) {
 		t.Errorf("init ws: status = %d, stderr = %q", status, stderr)
 	}
 }
 
-func TestSecretsInitReadsTheTree(t *testing.T) {
+func TestSecretsInitReadsTheTree(t *testing.T) { //nolint:paralleltest // init runs macAge, which sets PATH of the process
 	status, _, stderr := runWs(fakeProcess(), "macos", "secrets", "init")
 	if status != 1 || !strings.Contains(stderr, "/opt/ws/mise.toml") {
 		t.Errorf("init without a tree: status = %d, stderr = %q", status, stderr)

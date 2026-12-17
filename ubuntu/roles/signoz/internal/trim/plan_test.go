@@ -14,6 +14,7 @@ func row(db, table, id string, d *string, bytes int64) part {
 }
 
 func TestPlanDropsNothingUnderTheMark(t *testing.T) {
+	t.Parallel()
 	rows := []part{row("signoz_logs", "logs_v2", "20261001-30-0", day("2026-10-01"), gib)}
 	if got := planDrops(rows, "2026-11-30", gib, 2*gib, 2*gib); got.Days != nil || got.Over {
 		t.Errorf("planDrops = %+v, want nothing", got)
@@ -21,6 +22,7 @@ func TestPlanDropsNothingUnderTheMark(t *testing.T) {
 }
 
 func TestPlanTakesWholeDaysOldestFirstUntilUnderTheMark(t *testing.T) {
+	t.Parallel()
 	rows := []part{
 		row("signoz_logs", "logs_v2", "20261003-30-0", day("2026-10-03"), gib),
 		row("signoz_traces", "signoz_index_v3", "20261001", day("2026-10-01"), gib),
@@ -39,6 +41,7 @@ func TestPlanTakesWholeDaysOldestFirstUntilUnderTheMark(t *testing.T) {
 }
 
 func TestPlanStartsAtTheMarkAndDropsToUnderIt(t *testing.T) {
+	t.Parallel()
 	rows := []part{
 		row("signoz_logs", "logs_v2", "20261001-30-0", day("2026-10-01"), gib),
 		row("signoz_logs", "logs_v2", "20261002-30-0", day("2026-10-02"), gib),
@@ -59,6 +62,7 @@ func TestPlanStartsAtTheMarkAndDropsToUnderIt(t *testing.T) {
 }
 
 func TestPlanKeepsTodayAndWhatItMustNotDrop(t *testing.T) {
+	t.Parallel()
 	rows := []part{
 		row("signoz_logs", "logs_v2", "20261130-30-0", day("2026-11-30"), 5*gib),
 		row("signoz_metadata", "column_evolution_metadata", "20261001", day("2026-10-01"), gib),
@@ -73,6 +77,7 @@ func TestPlanKeepsTodayAndWhatItMustNotDrop(t *testing.T) {
 }
 
 func TestPlanLeavesAPartitionWhoseIDDoesNotMatchItsDay(t *testing.T) {
+	t.Parallel()
 	rows := []part{
 		row("signoz_traces", "signoz_index_v3", "20261002", day("2026-10-01"), gib),
 		row("signoz_traces", "signoz_index_v3", "2026100", day("2026-10-01"), gib),
@@ -85,6 +90,7 @@ func TestPlanLeavesAPartitionWhoseIDDoesNotMatchItsDay(t *testing.T) {
 }
 
 func TestPlanIsOverWhereEveryPastDayIsTaken(t *testing.T) {
+	t.Parallel()
 	rows := []part{
 		row("signoz_logs", "logs_v2", "20261001-30-0", day("2026-10-01"), gib),
 		row("signoz_logs", "logs_v2", "20261130-30-0", day("2026-11-30"), 3*gib),

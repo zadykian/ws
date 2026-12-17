@@ -12,6 +12,7 @@ const envFile = "/etc/ws/env"
 
 // The run removes the file that ws wrote, and a second run plans nothing.
 func TestShellRemovesTheEnvFileThatWsWrote(t *testing.T) {
+	t.Parallel()
 	m, e := machine(t)
 	m.Files[envFile] = []byte(file.Header("#") + "\nexport A='dummy-marker'\n")
 	us := units(t, e, "file/shell-env")
@@ -28,6 +29,7 @@ func TestShellRemovesTheEnvFileThatWsWrote(t *testing.T) {
 
 // A file there by hand stops the run, which keeps it and names its path, none of its text.
 func TestShellKeepsAnEnvFileByHand(t *testing.T) {
+	t.Parallel()
 	m, e := machine(t)
 	text := "export A='dummy-marker'\n"
 	m.Files[envFile] = []byte(text)

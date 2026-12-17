@@ -1,7 +1,7 @@
 ---
-# SigNoz on Docker Compose, from which the foundryctl that ci.yml pins forges casting.yaml.lock
-# and deployment/ beside it. After a change here, forge them again, as
-# ubuntu/roles/signoz/README.md says: CI forges them again too and fails on a difference.
+# SigNoz on Docker Compose, from which foundryctl forges casting.yaml.lock and deployment/ beside
+# it. After a change here, forge them again by hand, as ubuntu/roles/signoz/README.md says. This
+# holds by convention, as no check compares them.
 #
 # Each image is pinned by its tag and digest, a word too long for one line, hence the >-.
 apiVersion: v1alpha1

@@ -17,6 +17,7 @@ func noted(t *testing.T, g shadow, rc string, adding bool) string {
 const included = "[include]\n\tpath = /etc/ws/gitconfig\n"
 
 func TestGitconfigNamesGitsXDGFileSettingsWhereItAddsTheInclude(t *testing.T) {
+	t.Parallel()
 	m, sm, g := gitFixture()
 	m.Files["/home/ws/.config/git/config"] = []byte("[user]\n\temail = other@x\n")
 	sm.answers["[core]"] = "core.editor\n"

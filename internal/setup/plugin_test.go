@@ -27,6 +27,7 @@ func settle(t *testing.T, rs []resource.Resource) int {
 }
 
 func TestPluginLinksTheTreesPluginAndSettlesAtOnce(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs["/usr/share"] = 0o755
 	rs := setup.Plugin(m, setup.TreeDir, setup.PluginDir, 0)
@@ -47,6 +48,7 @@ func TestPluginLinksTheTreesPluginAndSettlesAtOnce(t *testing.T) {
 }
 
 func TestPluginMendsAWrongLinkAndAWideDirectory(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Dirs["/usr/share"] = 0o755
 	m.Dirs["/usr/share/mise"] = 0o775

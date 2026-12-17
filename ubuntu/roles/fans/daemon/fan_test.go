@@ -32,6 +32,7 @@ func file(t *testing.T, root, name string) string {
 }
 
 func TestHwmonFanSpeedIsPwmInPercent(t *testing.T) {
+	t.Parallel()
 	got, err := Hwmon{OSSysfs{}, driver(t)}.Fan("nct6687", "Pump Fan").Speed()
 	if err != nil || got < 50.19 || got > 50.20 {
 		t.Errorf("Speed = %v, %v; want 128/255 of 100", got, err)
@@ -39,6 +40,7 @@ func TestHwmonFanSpeedIsPwmInPercent(t *testing.T) {
 }
 
 func TestHwmonFanSetTakesTheFanOnceAndWritesWhatChanges(t *testing.T) {
+	t.Parallel()
 	root := driver(t)
 	fan := Hwmon{OSSysfs{}, root}.Fan("nct6687", "Pump Fan")
 	if err := fan.Set(50); err != nil {
@@ -59,6 +61,7 @@ func TestHwmonFanSetTakesTheFanOnceAndWritesWhatChanges(t *testing.T) {
 }
 
 func TestHwmonFanReleaseHandsTheFanBack(t *testing.T) {
+	t.Parallel()
 	root := driver(t)
 	fan := Hwmon{OSSysfs{}, root}.Fan("nct6687", "Pump Fan")
 	if err := fan.Set(100); err != nil {
@@ -73,6 +76,7 @@ func TestHwmonFanReleaseHandsTheFanBack(t *testing.T) {
 }
 
 func TestHwmonFanIsMissingWhereTheHeaderIs(t *testing.T) {
+	t.Parallel()
 	fan := Hwmon{OSSysfs{}, driver(t)}.Fan("nct6687", "Gone Fan")
 	if _, err := fan.Speed(); !missing.Is(err) {
 		t.Errorf("Speed = %v, want a missing error", err)

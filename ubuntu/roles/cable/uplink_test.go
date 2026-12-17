@@ -19,6 +19,7 @@ func parse(t *testing.T, links, routes string) ([]Link, []Route) {
 }
 
 func TestUplinkProblems(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name, links, routes string
 		want                []string
@@ -56,6 +57,7 @@ func TestUplinkProblems(t *testing.T) {
 }
 
 func TestUplinkRefusesWhatItCannotRead(t *testing.T) {
+	t.Parallel()
 	links, routes := parse(t, `[{"ifname":"enp5s0","addr_info":[{"family":"inet","local":"nope","prefixlen":24,"scope":"global","dynamic":true}]}]`, `[]`)
 	if _, err := UplinkProblems(links, routes); err == nil {
 		t.Error("an unreadable lease: want an error")

@@ -16,6 +16,7 @@ const newFile = "/etc/netplan/60-cable.yaml.ws-check"
 var cableOf = values.Cable{Interface: "enp5s0"}
 
 func TestCableCheckRefusesTheUplink(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		result, line string
 		want         string
@@ -35,6 +36,7 @@ func TestCableCheckRefusesTheUplink(t *testing.T) {
 }
 
 func TestCableCheckRefusesWhatNetplanRefuses(t *testing.T) {
+	t.Parallel()
 	m, u := portMachine()
 	m.Files[newFile] = []byte("network: {}\n")
 	m.Results["netplan get --root-dir "+scratchDir] = effecttest.Result{Out: []byte("network:\n  ethernets:\n    enp5s0: {}\n    lan:\n      match:\n        name: enp*\n")}
@@ -47,6 +49,7 @@ func TestCableCheckRefusesWhatNetplanRefuses(t *testing.T) {
 }
 
 func TestCableCheckReadsTheFileAsRoot(t *testing.T) {
+	t.Parallel()
 	m, u := portMachine()
 	m.Files[newFile] = []byte("the new file\n")
 	if err := Check(t.Context(), m, u, cableOf, newFile); err != nil {
@@ -60,6 +63,7 @@ func TestCableCheckReadsTheFileAsRoot(t *testing.T) {
 }
 
 func TestCableCheckWantsNetworkd(t *testing.T) {
+	t.Parallel()
 	m, u := portMachine()
 	u.States = nil
 	if err := Check(t.Context(), m, u, cableOf, ""); err == nil || !strings.Contains(err.Error(), "systemd-networkd is not running") {
@@ -68,6 +72,7 @@ func TestCableCheckWantsNetworkd(t *testing.T) {
 }
 
 func TestCableCheckWithoutAPortOrItsInterface(t *testing.T) {
+	t.Parallel()
 	m, u := portMachine()
 	if err := Check(t.Context(), m, u, values.Cable{}, ""); err != nil || len(m.Calls) > 0 {
 		t.Errorf("no port: check = %v, calls %q; want none", err, m.Calls)

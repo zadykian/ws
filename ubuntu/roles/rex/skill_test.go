@@ -41,6 +41,7 @@ func skillPlan(t *testing.T, dry effecttest.Result) (*effecttest.Machine, rex.Sk
 // The setup is due where its dry run names a change of either item, as after an upgrade of Rex,
 // and the plan names each. Where both are unchanged, nothing is due.
 func TestTheSkillIsDueWhereTheDryRunNamesAChange(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		skill, hook string
 		want        []string
@@ -59,6 +60,7 @@ func TestTheSkillIsDueWhereTheDryRunNamesAChange(t *testing.T) {
 
 // The change runs the setup itself, after which the dry run finds nothing.
 func TestTheSkillsChangeRunsTheSetup(t *testing.T) {
+	t.Parallel()
 	m, s, _, _ := skillPlan(t, effecttest.Result{Out: report("created", "created")})
 	m.Results[setup] = effecttest.Result{}
 	m.After = map[string]map[string]effecttest.Result{setup: {dryRun: {Out: report("unchanged", "unchanged")}}}
@@ -80,6 +82,7 @@ func TestTheSkillsChangeRunsTheSetup(t *testing.T) {
 // A skill named rex that Rex did not write fails the plan, by its path. ws runs no setup: it passes
 // no --force, and a setup would still write the hook. rex's dry run exits 1 there.
 func TestAForeignSkillFailsThePlan(t *testing.T) {
+	t.Parallel()
 	m, _, got, err := skillPlan(t, effecttest.Result{Out: report("conflict", "created"), Err: os.ErrInvalid})
 	if err == nil || !strings.Contains(err.Error(), "/root/.claude/skills/rex") || got != nil {
 		t.Errorf("plan = %q, %v; want the skill's path in an error", got, err)
@@ -94,6 +97,7 @@ func TestAForeignSkillFailsThePlan(t *testing.T) {
 // A dry run that fails without a report, or reports no item, fails the plan: neither says that a
 // setup would change nothing.
 func TestADryRunWithNoReportFailsThePlan(t *testing.T) {
+	t.Parallel()
 	for name, dry := range map[string]effecttest.Result{
 		"no rex":   {Err: os.ErrNotExist},
 		"no steps": {Out: []byte(`{"dry_run":true,"steps":[]}`)},

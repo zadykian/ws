@@ -1,7 +1,7 @@
 #!/bin/bash
 # install.sh on macOS through sudo, as a Mac runs it, from a release of this clone's build.
 # install.sh refuses a ws that prints another version than its release, and Go stamps HEAD's tag as
-# ws version. So on a pull request, whose build prints none, the case tags HEAD and builds again.
+# ws version. So where the build prints none, the case tags HEAD and builds again.
 # It puts the job's build back at its end, so that the cases after it run as before.
 
 set -eo pipefail

@@ -144,6 +144,7 @@ func (r repo) refused(err error, sha string, rules ...string) {
 }
 
 func TestPrePushPassesSignedCommitsWithTheTrailer(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	r.good("one")
 	tip := r.good("two")
@@ -153,6 +154,7 @@ func TestPrePushPassesSignedCommitsWithTheTrailer(t *testing.T) {
 }
 
 func TestPrePushRefusesEachRule(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	r.good("base")
 	for _, c := range []struct{ name, key, committer, message, rule string }{
@@ -168,6 +170,7 @@ func TestPrePushRefusesEachRule(t *testing.T) {
 }
 
 func TestPrePushListsEachBrokenRuleOfEachCommit(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	a := r.commit("", wsMail, botMail, "a")
 	b := r.good("b")
@@ -179,6 +182,7 @@ func TestPrePushListsEachBrokenRuleOfEachCommit(t *testing.T) {
 }
 
 func TestPrePushLeavesADeletedRefAlone(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	sha := r.commit("", wsMail, wsMail, "unsigned")
 	if err := r.check("refs/heads/gone " + zeros + " refs/heads/gone " + sha); err != nil {
@@ -187,6 +191,7 @@ func TestPrePushLeavesADeletedRefAlone(t *testing.T) {
 }
 
 func TestPrePushChecksTagsByTheirCommits(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	r.good("base")
 	r.push()
@@ -211,6 +216,7 @@ func TestPrePushChecksTagsByTheirCommits(t *testing.T) {
 }
 
 func TestPrePushChecksAMergeCommit(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	r.good("base")
 	r.git("switch", "-q", "-c", "side")
@@ -230,6 +236,7 @@ func TestPrePushChecksAMergeCommit(t *testing.T) {
 }
 
 func TestPrePushChecksTheCommitsAMergeBringsIn(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	r.good("base")
 	r.push()
@@ -243,6 +250,7 @@ func TestPrePushChecksTheCommitsAMergeBringsIn(t *testing.T) {
 }
 
 func TestPrePushTakesTheMacsCommitsAsWsSignsThem(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	r.good("base")
 	r.push()
@@ -258,6 +266,7 @@ func TestPrePushTakesTheMacsCommitsAsWsSignsThem(t *testing.T) {
 }
 
 func TestPrePushChecksAllOfARefWithoutRemoteTrackingRefs(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	old := r.commit("", wsMail, wsMail, "old")
 	tip := r.good("new")
@@ -265,6 +274,7 @@ func TestPrePushChecksAllOfARefWithoutRemoteTrackingRefs(t *testing.T) {
 }
 
 func TestPrePushPassesAnEmptyRange(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	held := r.commit("", wsMail, wsMail, "held by the remote")
 	r.push()
@@ -280,6 +290,7 @@ func TestPrePushPassesAnEmptyRange(t *testing.T) {
 }
 
 func TestPrePushRefusesALineItCannotRead(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	for _, in := range []string{"refs/heads/main", "refs/heads/main abc refs/heads/main " + zeros, "a --all b c"} {
 		if err := r.check(in); err == nil {

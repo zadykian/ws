@@ -40,6 +40,7 @@ func portsHost(t *testing.T) (*effecttest.Machine, *effecttest.Units, []kind.Uni
 
 // The table loads while Caddy is off, starts Caddy by nothing, and stays put on a second run.
 func TestCaddyPortsLoadWithNoToken(t *testing.T) {
+	t.Parallel()
 	m, u, units := portsHost(t)
 	applyUnit(t, units, "service/caddy-ports")
 	if s := u.States[portsService]; !s.Active || !s.Enabled {
@@ -56,6 +57,7 @@ func TestCaddyPortsLoadWithNoToken(t *testing.T) {
 
 // A table that a hand changed or flushed loads again, with no moment between a stop and a start.
 func TestCaddyPortsReloadWhereTheTableInForceDiffers(t *testing.T) {
+	t.Parallel()
 	for name, inForce := range map[string]effecttest.Result{
 		"changed": {Out: []byte("chain changed by hand\n")}, "gone": {Err: errors.New("no such table")},
 	} {
@@ -72,6 +74,7 @@ func TestCaddyPortsReloadWhereTheTableInForceDiffers(t *testing.T) {
 // Each boot loads the table ahead of the network, so no device finds a port of the host's before its
 // redirect. A reload loads the file again, as reload in the unit's spec needs.
 func TestCaddyPortsServiceLoadsTheTableAheadOfTheNetwork(t *testing.T) {
+	t.Parallel()
 	m, _, units := portsHost(t)
 	applyUnit(t, units, "service/caddy-ports")
 	lines := strings.Split(string(m.Files["/etc/systemd/system/"+portsService]), "\n")
@@ -88,6 +91,7 @@ func TestCaddyPortsServiceLoadsTheTableAheadOfTheNetwork(t *testing.T) {
 // What the tailnet opens on the host from port 1024 up goes to Caddy, ahead of a port that Docker
 // publishes. The ports below stay the host's, as sshd's, and a routed packet is not the host's.
 func TestCaddyPortsTakeTheTailnetsAlone(t *testing.T) {
+	t.Parallel()
 	m, _, units := portsHost(t)
 	applyUnit(t, units, "service/caddy-ports")
 	var rules []string

@@ -9,6 +9,7 @@ import (
 // A stopped fork's answer holds where it postdates the last start and the service stopped the fork
 // since. A fork that ran or stopped outside, or that no stop checked, is unchecked.
 func TestStoppedOutsideIsUnchecked(t *testing.T) {
+	t.Parallel()
 	at := func(h int) time.Time { return born.Add(time.Duration(h) * time.Hour) }
 	clean := &Guard{At: at(2), Clean: true}
 	for _, c := range []struct {
@@ -31,6 +32,7 @@ func TestStoppedOutsideIsUnchecked(t *testing.T) {
 
 // Clean reads a stopped fork's kept answer with no command, and a guarded one is not clean.
 func TestCleanOfAStoppedFork(t *testing.T) {
+	t.Parallel()
 	svc, m, n := guardHost(t, "/src")
 	n.Status = "Stopped"
 	n.State.Started, n.State.Stopped = born, born.Add(time.Hour)

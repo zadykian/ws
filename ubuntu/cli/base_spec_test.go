@@ -36,6 +36,7 @@ func baseUnits(t *testing.T, side string, m *effecttest.Machine, u *effecttest.U
 }
 
 func TestBaseUpgradesFileIsTodays(t *testing.T) {
+	t.Parallel()
 	want, err := os.ReadFile("../roles/base/files/20auto-upgrades")
 	if err != nil {
 		t.Fatal(err)
@@ -59,6 +60,7 @@ func TestBaseUpgradesFileIsTodays(t *testing.T) {
 }
 
 func TestBaseSwapOffInAContainer(t *testing.T) {
+	t.Parallel()
 	for _, mark := range []string{"/.dockerenv", "/run/.containerenv", "/run/systemd/container"} {
 		m := effecttest.NewMachine()
 		m.Files[mark] = nil
@@ -82,6 +84,7 @@ func TestBaseSwapOffInAContainer(t *testing.T) {
 // The test reads the spec as the values fill it, and the swap's own tests show that size_mib makes
 // the device's size.
 func TestBaseSwapTakesTheValuesSize(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile("../roles/base/units.toml.tmpl")
 	if err != nil {
 		t.Fatal(err)
@@ -107,6 +110,7 @@ func TestBaseSwapTakesTheValuesSize(t *testing.T) {
 }
 
 func TestBaseSysctlRestartsOnDrift(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		now     string
 		restart bool
@@ -132,6 +136,7 @@ func TestBaseSysctlRestartsOnDrift(t *testing.T) {
 }
 
 func TestBaseSwappinessFileInAContainer(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/.dockerenv"] = nil
 	units, _ := baseUnits(t, "guest", m, &effecttest.Units{})
@@ -176,6 +181,7 @@ const waagentConf = "/etc/waagent.conf"
 // The edit runs the real sed and awk on a key in each place. The fake machine would give each the
 // same result.
 func TestBaseWaagentSwapOff(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	units := coresUnits(t, m, &effecttest.Units{})
 	if got := applyUnit(t, units, "state/base-waagent-swap"); got != nil {

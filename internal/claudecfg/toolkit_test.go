@@ -59,6 +59,7 @@ func headlines(t *testing.T, tk Toolkit) []string {
 // The plan adds the marketplace and installs each plugin that claude does not list as enabled at
 // user scope, and nothing where all are.
 func TestToolkitPlansWhatClaudeLacks(t *testing.T) {
+	t.Parallel()
 	const marketplace = `[{"name":"zadykian","source":"github","repo":"zadykian/toolkit"}]`
 	cases := []struct {
 		name, markets, plugins string
@@ -91,6 +92,7 @@ func TestToolkitPlansWhatClaudeLacks(t *testing.T) {
 
 // Without claude, as in a dry run on a new machine, the plan names every change and runs nothing.
 func TestToolkitWithoutClaudePlansAll(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	if got := headlines(t, toolkitOn(m)); len(got) != 6 || len(runs(m)) > 0 {
 		t.Errorf("plan %q, calls %q; want six changes and no command", got, runs(m))
@@ -99,6 +101,7 @@ func TestToolkitWithoutClaudePlansAll(t *testing.T) {
 
 // A user's list that names the toolkit's own marketplace, at a ref too, adds it once.
 func TestToolkitAddsItsOwnMarketplaceOnce(t *testing.T) {
+	t.Parallel()
 	tk := toolkitOn(effecttest.NewMachine())
 	tk.Marketplaces = Marketplaces{{Name: "zadykian", Source: "zadykian/toolkit#v7", Key: "K"}, {Name: "o", Source: "o/o"}}
 	got := slices.DeleteFunc(headlines(t, tk), func(h string) bool { return !strings.Contains(h, "marketplace") })
@@ -110,6 +113,7 @@ func TestToolkitAddsItsOwnMarketplaceOnce(t *testing.T) {
 
 // A side whose claude comes later plans nothing without it, and runs nothing.
 func TestToolkitThatNeedsClaudeWaitsForIt(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	tk := toolkitOn(m)
 	tk.NeedsClaude = true
@@ -121,6 +125,7 @@ func TestToolkitThatNeedsClaudeWaitsForIt(t *testing.T) {
 // A marketplace of the toolkit's name from another repository fails the plan, as an install would
 // take another's plugins.
 func TestToolkitRefusesAnotherSource(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[toolkitBin] = nil
 	m.Results[listMarket] = effecttest.Result{Out: []byte(`[{"name":"zadykian","source":"github","repo":"other/toolkit"}]`)}
@@ -134,6 +139,7 @@ func TestToolkitRefusesAnotherSource(t *testing.T) {
 // The run adds the marketplace and lists the marketplaces again, then installs each plugin at user
 // scope, which enables it.
 func TestToolkitApplyAddsThenInstalls(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[toolkitBin] = nil
 	m.Results[listMarket] = effecttest.Result{Out: []byte("[]")}
@@ -151,6 +157,7 @@ func TestToolkitApplyAddsThenInstalls(t *testing.T) {
 // A marketplace that names itself otherwise fails the run: claude keeps it under that name, and
 // the plugins' ids would name no marketplace.
 func TestToolkitAddChecksTheName(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[addMarket] = effecttest.Result{Out: []byte(`{"marketplace":"other"}` + "\n")}
 	changes, err := toolkitOn(m).Plan(t.Context())

@@ -35,6 +35,7 @@ func rendered(t *testing.T, data any, env string) map[string]any {
 // SigNoz takes the collector's data by gRPC with no TLS, at the one endpoint that each side's values
 // give. That is the loopback intake on the host, and the socket in a guest.
 func TestCollectorSendsToSigNozAtItsSidesEndpoint(t *testing.T) {
+	t.Parallel()
 	guest, err := values.Parse(nil)
 	if err != nil {
 		t.Fatal(err)
@@ -61,6 +62,7 @@ func TestCollectorSendsToSigNozAtItsSidesEndpoint(t *testing.T) {
 // Temperatures and fans are the host's: a guest's sysfs shows the host's hwmon, so a guest would send
 // them under its own name.
 func TestOnlyTheHostScrapesNodeExporter(t *testing.T) {
+	t.Parallel()
 	guest, _ := values.Parse(nil)
 	host, _ := values.ParseHost(nil)
 	for name, c := range map[string]struct {
@@ -80,6 +82,7 @@ func TestOnlyTheHostScrapesNodeExporter(t *testing.T) {
 // SigNoz takes the host collector's data from every pipeline but the one that sends claude's
 // metrics on. Those are the host's and its guests', without a machine's name.
 func TestCollectorSendsEachPipelineToSigNozButClaudes(t *testing.T) {
+	t.Parallel()
 	m, e := hostMachine(t, variable+"=https://c.example:4317\n")
 	if _, err := step.Run(t.Context(), kind.Steps(collector(t, e)), e.Out, false); err != nil {
 		t.Fatal(err)
@@ -124,6 +127,7 @@ func TestCollectorSendsEachPipelineToSigNozButClaudes(t *testing.T) {
 
 // A guest's collector has no exporter of claude's, an endpoint given or not: its host sends them on.
 func TestAGuestSendsNoClaudesMetricsOn(t *testing.T) {
+	t.Parallel()
 	guest, _ := values.Parse(nil)
 	parsed := rendered(t, guest, variable+"=https://c.example:4317\n")
 	processors, _ := parsed["processors"].(map[string]any)

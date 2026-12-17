@@ -60,6 +60,7 @@ func commandFiles(t *testing.T) []string {
 // tree of commands. No other test resolves a unit's argv, so a command renamed alone breaks a
 // machine and the jobs that set one up.
 func TestSpecsRunCommandsThatExist(t *testing.T) {
+	t.Parallel()
 	p := fakeProcess()
 	root := cli.Root(p, macosCmd(p), ubuntuCmd(p), unitCmd(p))
 	specs, err := filepath.Glob("../*/roles/*/units.toml.tmpl")

@@ -68,6 +68,7 @@ func readLayout(t *testing.T, name string) keylayout {
 // too, is one that an action goes to. maxout, the most UTF-16 units a key types, is the longest
 // output.
 func TestTheLayoutsHoldWhatTheirKeysReach(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"ENG", "RUS"} {
 		k := readLayout(t, name)
 		sets, actions, states := map[string]bool{}, map[string]bool{}, map[string]bool{"none": true}
@@ -115,6 +116,7 @@ func TestTheLayoutsHoldWhatTheirKeysReach(t *testing.T) {
 // TestEachMapTypesTheFunctionKeys keeps F1 to F20 in each key map of each layout, so that no
 // modifier and no keyboard with F17 to F19 leaves a function key typing nothing.
 func TestEachMapTypesTheFunctionKeys(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"ENG", "RUS"} {
 		for _, s := range readLayout(t, name).Sets {
 			for i, m := range s.Maps {
@@ -135,6 +137,7 @@ func TestEachMapTypesTheFunctionKeys(t *testing.T) {
 // TestNoKeyTypesNothing keeps each key of each map to an output or an action. An empty output
 // would leave the key dead under that map's modifiers, where the other maps type a character.
 func TestNoKeyTypesNothing(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"ENG", "RUS"} {
 		for _, s := range readLayout(t, name).Sets {
 			for i, m := range s.Maps {

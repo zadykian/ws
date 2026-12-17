@@ -43,6 +43,7 @@ func caddyMachine(name string) *effecttest.Machine {
 
 // Caddy ends TLS on the host: a guest runs none.
 func TestCaddyRunsOnTheHostAlone(t *testing.T) {
+	t.Parallel()
 	for side, v := range sideValues(t) {
 		names := specLines(t, side, v)
 		for _, name := range caddyUnits {
@@ -58,6 +59,7 @@ func TestCaddyRunsOnTheHostAlone(t *testing.T) {
 
 // The run that seals the token starts Caddy with it.
 func TestCaddyUnitsRunInTheirOrder(t *testing.T) {
+	t.Parallel()
 	for i := 1; i < len(caddyUnits); i++ {
 		before(t, caddyUnits[i-1], caddyUnits[i])
 	}
@@ -65,6 +67,7 @@ func TestCaddyUnitsRunInTheirOrder(t *testing.T) {
 
 // The build's check fails on a new host, so its run is due: ws's own command, as root.
 func TestCaddyIsBuiltByWssCommand(t *testing.T) {
+	t.Parallel()
 	got, err := planned(t, hostSpecs(t, effecttest.NewMachine()), "state/caddy-build")
 	if want := []string{"run /usr/local/bin/ws ubuntu host caddy build as root"}; err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("plan = %q, %v, want %q", got, err, want)
@@ -72,6 +75,7 @@ func TestCaddyIsBuiltByWssCommand(t *testing.T) {
 }
 
 func TestCaddyLetsHTTPSInFromTheTailnetAlone(t *testing.T) {
+	t.Parallel()
 	got, err := planned(t, hostSpecs(t, effecttest.NewMachine()), "state/caddy-ufw")
 	want := []string{"ufw allow in on tailscale0 from any to any port 443 proto tcp"}
 	if err != nil || !reflect.DeepEqual(got, want) {
@@ -80,6 +84,7 @@ func TestCaddyLetsHTTPSInFromTheTailnetAlone(t *testing.T) {
 }
 
 func TestCaddyServesTheHostsZone(t *testing.T) {
+	t.Parallel()
 	m := caddyMachine("runner-1")
 	units := slotUnits(t, m)
 	if got := applyUnit(t, units, "service/caddy"); len(got) == 0 {
@@ -119,6 +124,7 @@ func TestCaddyServesTheHostsZone(t *testing.T) {
 // No site has a certificate without the token, so the role writes no Caddyfile and starts no Caddy.
 // SigNoz's route waits too, as its plan would start the unit.
 func TestCaddyIsOffUntilTheTokenIsSealed(t *testing.T) {
+	t.Parallel()
 	m := caddyMachine("box")
 	delete(m.Files, caddySealed)
 	units := slotUnits(t, m)
@@ -131,6 +137,7 @@ func TestCaddyIsOffUntilTheTokenIsSealed(t *testing.T) {
 
 // The value reaches the Caddyfile bare, so a host of CI's takes the staging directory.
 func TestCaddyAsksTheDirectoryOfTheHostsValues(t *testing.T) {
+	t.Parallel()
 	m := caddyMachine("box")
 	m.Files[hostVars] = []byte("WS_DOMAIN: example.com\nWS_ACME_DIRECTORY: https://ca.example/directory\n")
 	h, err := values.LoadHost(m, hostVars)
@@ -149,6 +156,7 @@ func TestCaddyAsksTheDirectoryOfTheHostsValues(t *testing.T) {
 // own, which the diversion renamed. Or it leaves Caddy on the old token, which nothing else of the
 // unit's shows. The next run restarts it.
 func TestCaddyRestartsWhereItRunsAnotherBinaryOrToken(t *testing.T) {
+	t.Parallel()
 	for _, runs := range []string{"/usr/bin/caddy (deleted)\ntoken", "/usr/bin/caddy.deb\ntoken", "/usr/bin/caddy\nold token"} {
 		m := caddyMachine("box")
 		units := slotUnits(t, m)
@@ -164,6 +172,7 @@ func TestCaddyRestartsWhereItRunsAnotherBinaryOrToken(t *testing.T) {
 // Caddy's Go regexp takes them. A name with no port matches nothing, nor does one that starts with
 // no letter, as _gateway, the bridge's own address.
 func TestCaddyTakesTheGuestAndThePortFromTheHost(t *testing.T) {
+	t.Parallel()
 	m := caddyMachine("box")
 	applyUnit(t, slotUnits(t, m), "service/caddy")
 	found := regexp.MustCompile(`@guest vars_regexp \{http\.request\.hostport\} (\S+)\n`).FindStringSubmatch(string(m.Files[caddyfile]))
@@ -188,6 +197,7 @@ func TestCaddyTakesTheGuestAndThePortFromTheHost(t *testing.T) {
 
 // The roles' routes come before the guests, so that a role's name keeps every port.
 func TestCaddyImportsTheRolesRoutesBeforeTheGuests(t *testing.T) {
+	t.Parallel()
 	m := caddyMachine("box")
 	applyUnit(t, slotUnits(t, m), "service/caddy")
 	text := string(m.Files[caddyfile])
@@ -200,6 +210,7 @@ func TestCaddyImportsTheRolesRoutesBeforeTheGuests(t *testing.T) {
 // The host's name reaches the Caddyfile and the public record. So a name that is no DNS label fails
 // the plan, as an empty one does.
 func TestCaddyRefusesAHostsNameThatIsNoLabel(t *testing.T) {
+	t.Parallel()
 	for name, want := range map[string]string{
 		"Bad_Name": `/etc/hostname holds "Bad_Name", no DNS label of lower case: rename the host with hostnamectl`,
 		"":         "/etc/hostname is empty",

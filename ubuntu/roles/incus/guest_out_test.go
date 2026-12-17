@@ -63,6 +63,7 @@ const (
 // What leaves by ikeward0 is the ACLs', ufw's and Docker's to decide, so the table holds no accept
 // and no drop of it. It reads no guest, and with floors the bridge reaches one by ikeward0 alone.
 func TestGuestOutDropsDockersBridgesAndGuardsTheFloors(t *testing.T) {
+	t.Parallel()
 	const on, floors = "WS_VPN: true\n", "WS_VPN_FLOORS: [10.20.0.0/16, 198.51.100.0/24]\n"
 	for _, tc := range []struct {
 		name, yml string
@@ -89,6 +90,7 @@ func TestGuestOutDropsDockersBridgesAndGuardsTheFloors(t *testing.T) {
 
 // Incus holds each guest to its address, so the file declares the one table.
 func TestGuestOutIsTheFilesOneTable(t *testing.T) {
+	t.Parallel()
 	var tables []string
 	for line := range strings.Lines(guestOut(t, slotGuests)) {
 		if strings.HasPrefix(line, "table ") || strings.HasPrefix(line, "include ") {

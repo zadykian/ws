@@ -22,6 +22,7 @@ var hidden = []string{"A_TOKEN", "B_TOKEN"}
 
 // Another program gets no hand-over: the machine drops the hidden names from its env.
 func TestRunHandsAnotherProgramNothing(t *testing.T) {
+	t.Parallel()
 	e, m := hiddenEnv()
 	const line = "env HOME=/root env " + rootSession + " sh -c x"
 	m.Results[line] = effecttest.Result{}
@@ -32,6 +33,7 @@ func TestRunHandsAnotherProgramNothing(t *testing.T) {
 }
 
 func TestRunHandsWsTheHiddenNames(t *testing.T) {
+	t.Parallel()
 	e, m := hiddenEnv()
 	const line = "env HOME=/root env " + rootSession + " /w/ws x"
 	m.Results[line] = effecttest.Result{}
@@ -43,6 +45,7 @@ func TestRunHandsWsTheHiddenNames(t *testing.T) {
 
 // A plan's check hands the names as the run's command does: to ws's own alone.
 func TestRunCheckHandsWsAlone(t *testing.T) {
+	t.Parallel()
 	e, m := hiddenEnv()
 	const ws, other = "env HOME=/root env " + rootSession + " /w/ws x --check",
 		"env HOME=/root env " + rootSession + " sh -c check"
@@ -61,6 +64,7 @@ func TestRunCheckHandsWsAlone(t *testing.T) {
 }
 
 func TestGuardHandsWsAlone(t *testing.T) {
+	t.Parallel()
 	e, m := hiddenEnv()
 	m.Results["/w/ws check"], m.Results["/usr/bin/check x"] = effecttest.Result{}, effecttest.Result{}
 	for _, spec := range []string{"[guard.a]\ncommand = [\"/w/ws\", \"check\"]\n", commandGuard} {
@@ -74,6 +78,7 @@ func TestGuardHandsWsAlone(t *testing.T) {
 }
 
 func TestLineHasHandsWsAlone(t *testing.T) {
+	t.Parallel()
 	e, m := hiddenEnv()
 	withAccount(m)
 	m.Files["/home/u/.bashrc"] = []byte(". /etc/x\n")
@@ -90,6 +95,7 @@ func TestLineHasHandsWsAlone(t *testing.T) {
 
 // A side that hides nothing hands nothing, even to ws.
 func TestNothingHiddenHandsNothing(t *testing.T) {
+	t.Parallel()
 	e, m := hiddenEnv()
 	e.Hidden = nil
 	m.Results["/w/ws check"] = effecttest.Result{}

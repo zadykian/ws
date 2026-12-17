@@ -17,6 +17,7 @@ const report = `{"errors":[],"checks":[
 {"name":"tailnet","description":"d","source":"s","status":"error","message":"timed out after 1s","hint":"ws ubuntu host tailscale check"}]}`
 
 func TestVerdictListsTheFaults(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name, report string
 		code         int
@@ -40,6 +41,7 @@ func TestVerdictListsTheFaults(t *testing.T) {
 }
 
 func TestMessageNamesEachFault(t *testing.T) {
+	t.Parallel()
 	got := notify.Message([]notify.Fault{{Name: "failed", Hint: "h"}, {Name: notify.NoReport}})
 	if want := "the doctor fails:\n- failed: h\n- no report"; got != want {
 		t.Errorf("Message = %q, want %q", got, want)
@@ -51,6 +53,7 @@ func TestMessageNamesEachFault(t *testing.T) {
 
 // The state compares names alone. A missing state is a pass, and Keep makes its directories.
 func TestKeepAndChanged(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	fail := []notify.Fault{{Name: "failed", Hint: "h"}, {Name: notify.NoReport}}
 	for _, c := range []struct {

@@ -12,6 +12,7 @@ import (
 )
 
 func TestLazyMakesItsPartsAtEachPlan(t *testing.T) {
+	t.Parallel()
 	m, out := effecttest.NewMachine(), &effecttest.Out{}
 	content := "one"
 	lazy := resource.Lazy{Title: "L", Parts: func(context.Context) ([]resource.Resource, error) {
@@ -28,6 +29,7 @@ func TestLazyMakesItsPartsAtEachPlan(t *testing.T) {
 }
 
 func TestLazyFailsWhereItsPartsFail(t *testing.T) {
+	t.Parallel()
 	boom := errors.New("boom")
 	lazy := resource.Lazy{Title: "L", Parts: func(context.Context) ([]resource.Resource, error) { return nil, boom }}
 	if _, err := lazy.Plan(t.Context()); !errors.Is(err, boom) {

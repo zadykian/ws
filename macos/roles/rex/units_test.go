@@ -46,6 +46,7 @@ func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 // The module is the role's file, root's and readable by all. The load line goes above the user's
 // text, which stays, and the user's own file holds it. A second plan changes nothing.
 func TestRexUnitsLoadTheModule(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[loaded] = effecttest.Result{Err: exitStatus(1)}
 	units := macUnits(t, m)
@@ -86,6 +87,7 @@ func TestRexUnitsLoadTheModule(t *testing.T) {
 // A load line below a line of the user's lets ws's binds win over theirs. The has refuses it: the
 // plan fails, and the file stays.
 func TestRexInitRefusesALoadLineBelowTheUsers(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[loaded] = effecttest.Result{Err: exitStatus(2)}
 	units := macUnits(t, m)

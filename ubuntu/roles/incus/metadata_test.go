@@ -39,6 +39,7 @@ func unpack(t *testing.T, tarball []byte) map[string]string {
 }
 
 func TestMetadataDescribesAContainerImageWithTheSeedsTemplates(t *testing.T) {
+	t.Parallel()
 	tarball, _, err := Metadata("amd64")
 	if err != nil {
 		t.Fatal(err)
@@ -77,6 +78,7 @@ func TestMetadataDescribesAContainerImageWithTheSeedsTemplates(t *testing.T) {
 // A proxy device makes a guest's socket and no directory, and a missing one fails the guest's
 // start. So the image holds each socket's directory, by a file that a template of Incus's makes.
 func TestMetadataHoldsTheDirectoryOfEachSocket(t *testing.T) {
+	t.Parallel()
 	tarball, _, err := Metadata("amd64")
 	if err != nil {
 		t.Fatal(err)
@@ -111,6 +113,7 @@ func TestMetadataHoldsTheDirectoryOfEachSocket(t *testing.T) {
 // fails systemd-remount-fs in a container. Its console-getty.service is an empty file, which
 // systemd takes as masked.
 func TestMetadataEmptiesFstabAndMasksTheConsoleGetty(t *testing.T) {
+	t.Parallel()
 	tarball, _, err := Metadata("amd64")
 	if err != nil {
 		t.Fatal(err)
@@ -153,6 +156,7 @@ func TestMetadataEmptiesFstabAndMasksTheConsoleGetty(t *testing.T) {
 }
 
 func TestMetadataIsTheSameEachTime(t *testing.T) {
+	t.Parallel()
 	a, idA, err := Metadata("arm64")
 	if err != nil {
 		t.Fatal(err)
@@ -167,6 +171,7 @@ func TestMetadataIsTheSameEachTime(t *testing.T) {
 }
 
 func TestMetadataRefusesAnArchitectureNoImageIsPinnedFor(t *testing.T) {
+	t.Parallel()
 	if _, _, err := Metadata("riscv64"); err == nil || !strings.Contains(err.Error(), "riscv64") {
 		t.Errorf("Metadata(riscv64) = %v, want it refused by name", err)
 	}

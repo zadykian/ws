@@ -1,7 +1,7 @@
 name: rules
 
-# The checks of zadykian/toolkit against the rules of its skills. Each warns and its job passes, so
-# no ruleset requires it. Each action's README says what it checks:
+# The checks of zadykian/toolkit against the rules of its skills. Each only warns on what it finds.
+# The ruleset on main requires the job, so its name stays. Each action's README says what it checks:
 # https://github.com/zadykian/toolkit/tree/main/actions.
 
 on:
@@ -28,10 +28,10 @@ jobs:
       # Each pin runs past 100 columns, as the comment that names its version stays on its uses:
       # line, where the toolkit's tools/pin reads it.
       # yamllint disable-line rule:line-length
-      - uses: zadykian/toolkit/actions/commits@627b0c0858c390b30cf05c77b39ea3b52e6eb9e8 # v10.0.0
+      - uses: zadykian/toolkit/actions/commits@b5d7192ec8aaffbce24902d3d94005317925c6ab # v10.1.0
       # yamllint disable-line rule:line-length
-      - uses: zadykian/toolkit/actions/pull-requests@627b0c0858c390b30cf05c77b39ea3b52e6eb9e8 # v10.0.0
+      - uses: zadykian/toolkit/actions/pull-requests@b5d7192ec8aaffbce24902d3d94005317925c6ab # v10.1.0
       # yamllint disable-line rule:line-length
-      - uses: zadykian/toolkit/actions/pr-description@627b0c0858c390b30cf05c77b39ea3b52e6eb9e8 # v10.0.0
+      - uses: zadykian/toolkit/actions/pr-description@b5d7192ec8aaffbce24902d3d94005317925c6ab # v10.1.0
       # yamllint disable-line rule:line-length
-      - uses: zadykian/toolkit/actions/banned-terms@627b0c0858c390b30cf05c77b39ea3b52e6eb9e8 # v10.0.0
+      - uses: zadykian/toolkit/actions/banned-terms@b5d7192ec8aaffbce24902d3d94005317925c6ab # v10.1.0

@@ -37,6 +37,7 @@ func taskSpecs(t *testing.T, m *effecttest.Machine, lookup func(string) (string,
 // The task's run seals the App's key and git's tokens for the host's services, by
 // the key that the fact tpm picks. A run outside the task reads no input and seals nothing.
 func TestHostSealsItsInputsInTheTasksRun(t *testing.T) {
+	t.Parallel()
 	inputs := map[string]string{"WS_GITHUB_APP_PRIVATE_KEY": "made-up-key", "WS_GIT_TOKENS": ""}
 	task := func(name string) (string, bool) { v, ok := inputs[name]; return v, ok }
 	none := func(string) (string, bool) { return "", false }
@@ -63,6 +64,7 @@ func TestHostSealsItsInputsInTheTasksRun(t *testing.T) {
 // waits for the clone. journald drops a line of its with a token's shape by the collector's
 // patterns.
 func TestSecretsKeyFetchRunsTheHostsSetupByTheCollectorsFilter(t *testing.T) {
+	t.Parallel()
 	service, err := os.ReadFile("../roles/secrets/files/ws-secrets-fetch.service")
 	if err != nil {
 		t.Fatal(err)
@@ -97,6 +99,7 @@ func TestSecretsKeyFetchRunsTheHostsSetupByTheCollectorsFilter(t *testing.T) {
 // The App's key is a PEM of several lines, which the seal keeps. systemd-creds gets it whole on
 // stdin, and a credential that opens to it whole plans nothing.
 func TestHostSealsTheAppsKeyWholeWithItsNewlines(t *testing.T) {
+	t.Parallel()
 	const pem = "made-up-line-1\nmade-up-line-2\nmade-up-line-3"
 	const sealed = "/etc/credstore.encrypted/ws-github-app-private-key"
 	lookup := func(name string) (string, bool) { return pem, name == "WS_GITHUB_APP_PRIVATE_KEY" }

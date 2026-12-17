@@ -15,6 +15,7 @@ import (
 const profileList = "incus profile list --format json"
 
 func TestAMissingProfileIsCreatedUnprivilegedAndIsolated(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[profileList] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus profile create ws"] = effecttest.Result{}
@@ -40,6 +41,7 @@ func TestAMissingProfileIsCreatedUnprivilegedAndIsolated(t *testing.T) {
 
 // Each guest's proxy runs as that guest's id, so the profile, which every guest takes, holds none.
 func TestTheProfileHoldsNoProxy(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[profileList] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus profile create ws"] = effecttest.Result{}
@@ -63,6 +65,7 @@ func TestTheProfileHoldsNoProxy(t *testing.T) {
 
 // The VPN runs on the host, so a guest asks for none of its modules.
 func TestTheProfileLoadsNoModuleOfAVPN(t *testing.T) {
+	t.Parallel()
 	for _, mod := range []string{"xfrm_user", "xfrm_algo", "esp4", "xfrm_interface", "nft_masq"} {
 		if slices.Contains(KernelModules, mod) {
 			t.Errorf("KernelModules holds %s, a module of the host's VPN: %q", mod, KernelModules)
@@ -71,6 +74,7 @@ func TestTheProfileLoadsNoModuleOfAVPN(t *testing.T) {
 }
 
 func TestAProfileThatHoldsItsKeysIsLeftAlone(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[profileList] = effecttest.Result{Out: []byte(`[{"name":"default","config":{},"devices":{}},
 {"name":"ws","description":"` + profileDescription + `","used_by":["/1.0/instances/a"],
@@ -84,6 +88,7 @@ func TestAProfileThatHoldsItsKeysIsLeftAlone(t *testing.T) {
 }
 
 func TestAProfileThatLostItsIsolationIsEdited(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[profileList] = effecttest.Result{Out: []byte(`[{"name":"ws","description":"` + profileDescription + `",
 "config":{"security.privileged":"false","security.nesting":"true","security.idmap.isolated":"false","security.guestapi":"false","linux.kernel_modules":"` + strings.Join(KernelModules, ",") + `",
@@ -104,6 +109,7 @@ func TestAProfileThatLostItsIsolationIsEdited(t *testing.T) {
 // A guest's /dev/incus answers with its instance's config and devices, which no code of ws's
 // reads. A profile that lacks the key is edited, and Incus takes /dev/incus from a running guest.
 func TestAProfileThatLeavesTheGuestAPIOnIsEdited(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[profileList] = effecttest.Result{Out: []byte(`[{"name":"ws","description":"` + profileDescription + `",
 "config":{"security.privileged":"false","security.nesting":"true","security.idmap.isolated":"true","linux.kernel_modules":"` + strings.Join(KernelModules, ",") + `",
@@ -122,6 +128,7 @@ func TestAProfileThatLeavesTheGuestAPIOnIsEdited(t *testing.T) {
 // A fork's profile is a guest's less the autostart and the snapshots: the keys that a fork's own
 // config cannot drop.
 func TestForkProfileHoldsNoAutostartAndNoSnapshot(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[profileList] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus profile create ws-fork"] = effecttest.Result{}

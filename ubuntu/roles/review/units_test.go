@@ -41,6 +41,7 @@ func units(t *testing.T, yml string) (*effecttest.Machine, kind.Env, kind.Unit) 
 // its start. Its service runs none in a fork, which clones the units. A second run changes
 // nothing.
 func TestTheReviewerGuestPrunesEveryTenMinutes(t *testing.T) {
+	t.Parallel()
 	m, e, u := units(t, "WS_REVIEW: {}\n")
 	p := rolestest.Plan(t, u)
 	if err := u.Step.Apply(t.Context(), p); err != nil {
@@ -70,6 +71,7 @@ func TestTheReviewerGuestPrunesEveryTenMinutes(t *testing.T) {
 
 // Any other guest plans nothing: its forks hold no round.
 func TestAnotherGuestHoldsNoCleanup(t *testing.T) {
+	t.Parallel()
 	for _, yml := range []string{"", "WS_REVIEW:\n"} {
 		m, e, u := units(t, yml)
 		if got := rolestest.Changes(t, u); got != nil {
@@ -87,6 +89,7 @@ func TestAnotherGuestHoldsNoCleanup(t *testing.T) {
 
 // The host takes no unit of review's: a side loads the roles that hold its mise file alone.
 func TestTheCleanupIsNoUnitOfTheHost(t *testing.T) {
+	t.Parallel()
 	if _, err := os.Stat("mise.host.toml"); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("stat mise.host.toml = %v, want none", err)
 	}

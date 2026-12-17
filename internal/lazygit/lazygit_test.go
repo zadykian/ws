@@ -38,6 +38,7 @@ func render(t *testing.T, goos string) []byte {
 }
 
 func TestTheConfigStartsWithItsHeader(t *testing.T) {
+	t.Parallel()
 	for _, goos := range sides {
 		if !bytes.HasPrefix(render(t, goos), []byte("# Written by github.com/zadykian/ws,")) {
 			t.Errorf("%s's config lacks the header", goos)
@@ -75,6 +76,7 @@ func leavesOf(t *testing.T, config []byte) map[string]any {
 
 // A commit in lazygit runs the hooks: an empty prefix skips them on no summary, and w is off.
 func TestTheConfigKeepsTheHooks(t *testing.T) {
+	t.Parallel()
 	keys := leaves(t)
 	if v, ok := keys["git.skipHookPrefixes"].([]any); !ok || len(v) != 0 {
 		t.Errorf("git.skipHookPrefixes is %v, want an empty list", keys["git.skipHookPrefixes"])
@@ -86,6 +88,7 @@ func TestTheConfigKeepsTheHooks(t *testing.T) {
 
 // A colour attribute holds one colour at most, as #rrggbb, beside lazygit's modifiers.
 func TestTheThemeHoldsOneColourAKey(t *testing.T) {
+	t.Parallel()
 	hex := regexp.MustCompile(`^#[0-9a-f]{6}$`)
 	modifiers := []string{"bold", "default", "reverse", "underline", "strikethrough"}
 	theme := 0
@@ -120,6 +123,7 @@ func TestTheThemeHoldsOneColourAKey(t *testing.T) {
 
 // The pager is delta, by its name: each side's role puts it on the PATH.
 func TestThePagerIsDelta(t *testing.T) {
+	t.Parallel()
 	renderers, _ := leaves(t)["git.diffRenderers"].([]any)
 	if len(renderers) != 1 {
 		t.Fatalf("diffRenderers %v", renderers)
@@ -132,6 +136,7 @@ func TestThePagerIsDelta(t *testing.T) {
 
 // Each edit opens Fresh, which needs lazygit's terminal.
 func TestTheEditorIsFresh(t *testing.T) {
+	t.Parallel()
 	keys := leaves(t)
 	for _, key := range []string{"os.edit", "os.editAtLine", "os.editAtLineAndWait", "os.openDirInEditor"} {
 		if v, _ := keys[key].(string); !strings.HasPrefix(v, "fresh ") {
@@ -149,6 +154,7 @@ func TestTheEditorIsFresh(t *testing.T) {
 // The Mac's config is the guest's but for the link opener, so the tests of the guest's hold for
 // both.
 func TestTheSidesDifferInTheLinkOpenerAlone(t *testing.T) {
+	t.Parallel()
 	guest, mac := leaves(t), leavesOf(t, render(t, "darwin"))
 	if mac["os.openLink"] != "open {{link}}" {
 		t.Errorf("the Mac's os.openLink is %q, want lazygit's own for macOS", mac["os.openLink"])

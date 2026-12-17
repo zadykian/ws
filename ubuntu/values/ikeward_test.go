@@ -10,6 +10,7 @@ import (
 // The VPN is a host's: WS_VPN switches it, off by default. On, the load takes the remote network's
 // values from the VPN's file, which turns the VPN on.
 func TestLoadHostTakesTheVPN(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/etc/ws/values.yml"] = []byte("WS_VPN: true\n")
 	m.Files[VPNFile] = []byte("WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n")
@@ -31,6 +32,7 @@ func TestLoadHostTakesTheVPN(t *testing.T) {
 // so a run without the task drops the relay too. That file is then no part of the load: a broken one
 // fails nothing.
 func TestAFileWithoutWSVPNTurnsTheVPNOff(t *testing.T) {
+	t.Parallel()
 	for _, own := range []string{"---\n", "WS_VPN: false\n"} {
 		m := effecttest.NewMachine()
 		m.Files["/etc/ws/values.yml"] = []byte(own)
@@ -52,6 +54,7 @@ func TestAFileWithoutWSVPNTurnsTheVPNOff(t *testing.T) {
 // A guest runs no VPN, so its file refuses the VPN's keys but the resolver and domains, which the
 // host pushes.
 func TestParseRefusesTheVPNsKeys(t *testing.T) {
+	t.Parallel()
 	for _, line := range []string{
 		"WS_VPN: true", "WS_VPN_FLOORS: [10.20.0.0/16]", "WS_IKEWARD_DNS: 10.20.0.53",
 	} {
@@ -65,6 +68,7 @@ func TestParseRefusesTheVPNsKeys(t *testing.T) {
 // The host reads a guest's own file as the guest does, so a VPN's key there fails the read, naming
 // the file.
 func TestAGuestsOwnFileRefusesTheVPNsKeys(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	g := Guest{Name: "lab"}
 	m.Files[g.File()] = []byte("WS_VPN: true\n")

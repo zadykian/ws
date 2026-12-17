@@ -22,6 +22,7 @@ func (r *recorder) Errorf(format string, args ...any) {
 // TestMiseLinesKeepsTheUnitsBesideAPackageTable holds the units of a role file that also pins an
 // app, whose package is a table where a unit's is a string.
 func TestMiseLinesKeepsTheUnitsBesideAPackageTable(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	text := "[bootstrap.packages]\n\"ws:state/a\" = \"in-sync\"\n\"brew-cask:x\" = \"latest\"\n" +
 		"[bootstrap.packages.\"macos-app:x\"]\nversion = \"1\"\nurl = \"https://example.com/x.zip\"\n" +
@@ -38,6 +39,7 @@ func TestMiseLinesKeepsTheUnitsBesideAPackageTable(t *testing.T) {
 // TestLinksRolesNamesAFileOrAnotherTarget holds a side's link to its directory of roles, with
 // directories alone in it.
 func TestLinksRolesNamesAFileOrAnotherTarget(t *testing.T) {
+	t.Parallel()
 	side := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(side, "roles", "frame"), 0o750); err != nil {
 		t.Fatal(err)
@@ -65,6 +67,7 @@ func TestLinksRolesNamesAFileOrAnotherTarget(t *testing.T) {
 // TestSharedToolsNamesAFileOrALinkElsewhere passes a role's relative link to a shared file of
 // [tools] alone, and fails a plain file, an absolute link, a link elsewhere and a wider target.
 func TestSharedToolsNamesAFileOrALinkElsewhere(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	write := func(name, text string) {
 		if err := os.MkdirAll(filepath.Dir(filepath.Join(root, name)), 0o750); err != nil {
@@ -101,6 +104,7 @@ func TestSharedToolsNamesAFileOrALinkElsewhere(t *testing.T) {
 // TestFrameKeysNamesASharedKey fails a role's entry of a path that the frame declares, and passes
 // two apart and a shared table that merges.
 func TestFrameKeysNamesASharedKey(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	write := func(name, text string) string {
 		path := filepath.Join(dir, name)

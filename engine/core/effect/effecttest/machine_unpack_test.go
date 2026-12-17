@@ -42,6 +42,7 @@ func tarball(t *testing.T, members ...member) []byte {
 }
 
 func TestMachineUnpackRecordsTheTree(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/c/go.tgz"] = tarball(t,
 		member{name: "go/", typ: tar.TypeDir, mode: 0o755},
@@ -65,6 +66,7 @@ func TestMachineUnpackRecordsTheTree(t *testing.T) {
 	}
 }
 func TestMachineUnpackRefuses(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		data []byte

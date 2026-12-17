@@ -50,6 +50,7 @@ func macRole(t *testing.T, m *effecttest.Machine, pins []byte) []kind.Unit {
 }
 
 func TestPathNamesHomebrewsAndGosBin(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	npmInstalls(t, m)
 	units := macUnits(t, m)
@@ -62,6 +63,7 @@ func TestPathNamesHomebrewsAndGosBin(t *testing.T) {
 }
 
 func TestGoIsLinkedToMisesInstall(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	npmInstalls(t, m)
 	units := macUnits(t, m)
@@ -81,6 +83,7 @@ func TestGoIsLinkedToMisesInstall(t *testing.T) {
 
 // The role's own mise.toml, the shared file, pins the Go that the link names, so the role loads.
 func TestTheRolesPinsNameGo(t *testing.T) {
+	t.Parallel()
 	pins, err := os.ReadFile("mise.toml")
 	if err != nil {
 		t.Fatal(err)

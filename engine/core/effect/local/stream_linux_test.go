@@ -14,6 +14,7 @@ import (
 )
 
 func TestStreamWithATTYGivesOnePty(t *testing.T) {
+	t.Parallel()
 	tty := &effect.TTY{Rows: 24, Cols: 80}
 	exit, out, errs, err := stream(t.Context(), effect.StreamSpec{TTY: tty}, "tty; test -t 0 && test -t 1 && test -t 2 && echo all; stty size; echo e >&2")
 	if err != nil || exit != 0 || errs != "" {
@@ -28,6 +29,7 @@ func TestStreamWithATTYGivesOnePty(t *testing.T) {
 
 // A size sent after the start reaches the command's terminal.
 func TestStreamResizeSetsTheSize(t *testing.T) {
+	t.Parallel()
 	resize := make(chan [2]uint16)
 	stdin, in := io.Pipe()
 	defer func() { _ = in.Close() }()
@@ -57,6 +59,7 @@ func TestStreamResizeSetsTheSize(t *testing.T) {
 
 // The exit code of a command on a terminal is its own.
 func TestStreamWithATTYReturnsTheExitCode(t *testing.T) {
+	t.Parallel()
 	if exit, _, _, err := stream(t.Context(), effect.StreamSpec{TTY: &effect.TTY{Rows: 1, Cols: 1}}, "exit 7"); err != nil || exit != 7 {
 		t.Errorf("exit %d, %v, want 7", exit, err)
 	}

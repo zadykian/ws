@@ -24,6 +24,7 @@ func unitNamed(t *testing.T, units []kind.Unit, name string) kind.Unit {
 }
 
 func TestGhUnitsRunAsTheUserThroughSelf(t *testing.T) {
+	t.Parallel()
 	for name, verb := range ghUnits {
 		m := effecttest.NewMachine()
 		command := runPath + " /ws macos git " + verb
@@ -45,6 +46,7 @@ func TestGhUnitsRunAsTheUserThroughSelf(t *testing.T) {
 
 // CI's Mac holds no login and no browser, so the units that ask GitHub are off there.
 func TestGhUnitsAreOffOnAVirtualMachine(t *testing.T) {
+	t.Parallel()
 	m, out := effecttest.NewMachine(), &effecttest.Out{}
 	units := loadUnits(t, m, facts.Mac{User: "v", Home: "/Users/v", VM: true, Git: facts.Git{Texts: git.Texts{Config: "[gpg]\n"},
 		GhFrom: misesGh}}, out)

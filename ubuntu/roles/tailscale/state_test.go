@@ -54,6 +54,7 @@ func nodeMachine(state []byte, prefs []byte) *effecttest.Machine {
 }
 
 func TestReadsAMissingClientAsAnEmptyNode(t *testing.T) {
+	t.Parallel()
 	n, err := read(t.Context(), effecttest.NewMachine())
 	if err != nil || n.installed {
 		t.Errorf("read = %+v, %v; want a node with no client", n, err)
@@ -64,6 +65,7 @@ func TestReadsAMissingClientAsAnEmptyNode(t *testing.T) {
 }
 
 func TestReadsALoggedOutNodeThatExitsNonZero(t *testing.T) {
+	t.Parallel()
 	m := nodeMachine(statusJSON("NeedsLogin"), prefsJSON(2, true, false, `"unset"`))
 	m.Results[statusCmd] = effecttest.Result{Out: statusJSON("NeedsLogin"), Err: errors.New("exit status 1")}
 	n, err := read(t.Context(), m)
@@ -76,6 +78,7 @@ func TestReadsALoggedOutNodeThatExitsNonZero(t *testing.T) {
 }
 
 func TestAClientThatGivesNoJSONFailsWithNoOutput(t *testing.T) {
+	t.Parallel()
 	m := nodeMachine([]byte("privkey:made-up-leak not json"), prefsJSON(0, false, false, "false"))
 	_, err := read(t.Context(), m)
 	if err == nil || strings.Contains(err.Error(), "made-up-leak") {
@@ -93,6 +96,7 @@ func TestAClientThatGivesNoJSONFailsWithNoOutput(t *testing.T) {
 }
 
 func TestPrefsThatLackASettingFail(t *testing.T) {
+	t.Parallel()
 	m := nodeMachine(statusJSON("Running", tailnet.HostTag), []byte(`{"AdvertiseTags": ["tag:ws-host"]}`))
 	if _, err := read(t.Context(), m); err == nil {
 		t.Error("prefs without CorpDNS, RouteAll or NetfilterMode read as settled")
@@ -105,6 +109,7 @@ func TestPrefsThatLackASettingFail(t *testing.T) {
 
 // Each setting that differs, alone, makes the node differ, and a node of the role's settings does not.
 func TestDifferencesAreOneForEachSetting(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string]struct {
 		prefs []byte
 		want  string
@@ -132,6 +137,7 @@ func TestDifferencesAreOneForEachSetting(t *testing.T) {
 }
 
 func TestANodeWithNoTagOrAnotherDiffers(t *testing.T) {
+	t.Parallel()
 	for _, tags := range [][]string{nil, {"tag:other"}} {
 		n, err := read(t.Context(), nodeMachine(statusJSON("Running", tags...), prefsJSON(0, false, false, "false")))
 		if err != nil {

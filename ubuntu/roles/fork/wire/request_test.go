@@ -3,6 +3,7 @@ package wire
 import "testing"
 
 func TestRequestRefusesAnUnknownField(t *testing.T) {
+	t.Parallel()
 	var r Request
 	if err := Decode([]byte(`{"op":"list","caller":"other"}`), &r); err == nil {
 		t.Error("a request with a field of its own naming a caller was taken")
@@ -16,6 +17,7 @@ func TestRequestRefusesAnUnknownField(t *testing.T) {
 }
 
 func TestCallMarshalsItsArguments(t *testing.T) {
+	t.Parallel()
 	data, err := Call(OpReload, ReloadRequest{Check: true})
 	if err != nil {
 		t.Fatal(err)

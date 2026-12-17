@@ -41,6 +41,7 @@ OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT= { provider = "age", value = "YWdl" }
 `
 
 func TestStartReadsBackAsTheThreeRecipients(t *testing.T) {
+	t.Parallel()
 	text, err := secrets.Start(recipientB, backupKey, fleetKey)
 	if err != nil {
 		t.Fatal(err)
@@ -72,6 +73,7 @@ func TestStartReadsBackAsTheThreeRecipients(t *testing.T) {
 }
 
 func TestReadConfigTakesFnoxsInlineSecrets(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[sharedFile] = []byte(fnoxWrote)
 	conf, ok, err := secrets.ReadConfig(m, sharedFile, secrets.SharedProvider)
@@ -94,6 +96,7 @@ func TestReadConfigTakesFnoxsInlineSecrets(t *testing.T) {
 }
 
 func TestReadConfigOfAMissingFile(t *testing.T) {
+	t.Parallel()
 	conf, ok, err := secrets.ReadConfig(effecttest.NewMachine(), sharedFile, secrets.SharedProvider)
 	if ok || err != nil || conf.Recipients != nil {
 		t.Errorf("ReadConfig of no file gives %+v, %v, %v, want nothing and no error", conf, ok, err)
@@ -101,6 +104,7 @@ func TestReadConfigOfAMissingFile(t *testing.T) {
 }
 
 func TestReadConfigRefusesRecipientsAsAList(t *testing.T) {
+	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[sharedFile] = []byte("[providers.age]\ntype = \"age\"\nrecipients = [\"" + backupKey + "\"]\n")
 	_, _, err := secrets.ReadConfig(m, sharedFile, secrets.SharedProvider)
@@ -110,6 +114,7 @@ func TestReadConfigRefusesRecipientsAsAList(t *testing.T) {
 }
 
 func TestReadConfigRefusesAnotherProvider(t *testing.T) {
+	t.Parallel()
 	for text, want := range map[string]string{
 		"[providers.age]\ntype = \"1password\"\n": "1password",
 		"[providers.host]\ntype = \"age\"\n":      "[providers.age]",

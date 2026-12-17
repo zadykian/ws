@@ -21,6 +21,7 @@ func treeMachine() *effecttest.Machine {
 }
 
 func TestMachineRemovesATree(t *testing.T) {
+	t.Parallel()
 	m := treeMachine()
 	if _, err := m.RunRoot(context.Background(), "rm", "-rf", "--", "/a"); err != nil {
 		t.Fatal(err)
@@ -31,6 +32,7 @@ func TestMachineRemovesATree(t *testing.T) {
 }
 
 func TestMachineMovesATree(t *testing.T) {
+	t.Parallel()
 	m := treeMachine()
 	if _, err := m.RunRoot(context.Background(), "mv", "--", "/a", "/b"); err != nil {
 		t.Fatal(err)
@@ -42,6 +44,7 @@ func TestMachineMovesATree(t *testing.T) {
 }
 
 func TestMachineRenamesAFileOverAnother(t *testing.T) {
+	t.Parallel()
 	m := treeMachine()
 	m.Owners["/a/g"] = [2]int{0, 0}
 	m.Owners["/ab"] = [2]int{1000, 1000}
@@ -55,6 +58,7 @@ func TestMachineRenamesAFileOverAnother(t *testing.T) {
 }
 
 func TestMachineTreeCommandsYieldToTheTable(t *testing.T) {
+	t.Parallel()
 	boom := errors.New("boom")
 	m := treeMachine()
 	m.Results["rm -rf -- /a"] = effecttest.Result{Err: boom}

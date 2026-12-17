@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/handles"
 )
 
@@ -47,6 +48,7 @@ func run(t *testing.T, env []string, name string, args ...string) {
 // A guest holds no private key: the host's agent does. git signs through the role's script, from
 // an environment that names no agent, and the signature verifies against the .pub.
 func TestTheScriptSignsByTheAgentWithNoKeyFile(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	sock := startAgent(t, dir)
 	key := filepath.Join(dir, "sign")
@@ -60,9 +62,7 @@ func TestTheScriptSignsByTheAgentWithNoKeyFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	script := filepath.Join(dir, "agent-ssh-keygen")
-	if err := os.WriteFile(script, []byte(strings.ReplaceAll(string(text), handles.SSHAgent.Socket, sock)), 0o700); err != nil { //nolint:gosec // G306: the script runs
-		t.Fatal(err)
-	}
+	effecttest.WriteProgram(t, script, strings.ReplaceAll(string(text), handles.SSHAgent.Socket, sock))
 	public, err := os.ReadFile(key + ".pub") //nolint:gosec // G304: the .pub that the test's ssh-keygen made
 	if err != nil {
 		t.Fatal(err)
@@ -86,6 +86,7 @@ func TestTheScriptSignsByTheAgentWithNoKeyFile(t *testing.T) {
 // A commit under the rendered config has the App's bot as author and the maintainer as committer,
 // whom GitHub verifies.
 func TestACommitHasTheBotAsAuthorAndTheMaintainerAsCommitter(t *testing.T) {
+	t.Parallel()
 	r := newGitRepo(t)
 	r.git("commit", "-q", "--allow-empty", "-m", "identity")
 	got := r.git("log", "-1", "--format=%an <%ae>|%cn <%ce>")

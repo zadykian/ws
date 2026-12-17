@@ -26,6 +26,7 @@ func unitTimeout(t *testing.T, key string) time.Duration {
 }
 
 func TestTheUnitWaitsForTheLongestDetachedWork(t *testing.T) {
+	t.Parallel()
 	longest := max(removeOpBound, pruneBound, createBound, startOpBound, stopOpBound, idleActBound, removeBound)
 	if got := unitTimeout(t, "TimeoutStopSec"); got <= longest {
 		t.Errorf("TimeoutStopSec %v must exceed the longest detached bound %v", got, longest)

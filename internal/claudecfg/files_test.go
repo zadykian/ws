@@ -33,6 +33,7 @@ func readPart(t *testing.T, name string) (partOf, map[string]any) {
 
 // Each set is a file.
 func TestTheSetsAreFiles(t *testing.T) {
+	t.Parallel()
 	entries, err := fs.ReadDir(Files, "files/settings/permissions")
 	if err != nil {
 		t.Fatal(err)
@@ -48,6 +49,7 @@ func TestTheSetsAreFiles(t *testing.T) {
 
 // readonly's rules admit no write, and developer's refuse the usual pushes to main.
 func TestTheSetsHoldWhatTheirNamesSay(t *testing.T) {
+	t.Parallel()
 	readOnly, _ := readPart(t, "permissions/readonly.json")
 	for _, rule := range []string{"Edit", "Write", "Bash(git:*)"} {
 		if slices.Contains(readOnly.Permissions.Allow, rule) {
@@ -73,6 +75,7 @@ func covers(by, rule string) bool {
 
 // developer admits what readonly does, so a guest lacks no rule of the Mac's.
 func TestDeveloperCoversReadonly(t *testing.T) {
+	t.Parallel()
 	readOnly, _ := readPart(t, "permissions/readonly.json")
 	developer, _ := readPart(t, "permissions/developer.json")
 	for _, rule := range readOnly.Permissions.Allow {
@@ -84,6 +87,7 @@ func TestDeveloperCoversReadonly(t *testing.T) {
 
 // A rule that another of its set covers adds nothing.
 func TestNoRuleOfASetCoversAnother(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"readonly", "developer"} {
 		set, _ := readPart(t, "permissions/"+name+".json")
 		for _, rules := range [][]string{set.Permissions.Allow, set.Permissions.Deny} {
@@ -100,6 +104,7 @@ func TestNoRuleOfASetCoversAnother(t *testing.T) {
 
 // The choices hold no rule of a set: their permissions hold defaultMode alone.
 func TestTheChoicesHoldNoRule(t *testing.T) {
+	t.Parallel()
 	_, choices := readPart(t, "choices.json")
 	permissions, _ := choices["permissions"].(map[string]any)
 	if keys := slices.Sorted(maps.Keys(permissions)); !slices.Equal(keys, []string{"defaultMode"}) {
@@ -110,6 +115,7 @@ func TestTheChoicesHoldNoRule(t *testing.T) {
 // The held keys' source holds cleanupPeriodDays at KeepDays, which the history's cut takes too, and
 // both caps at mise's count of the cores.
 func TestTheHeldKeysTakeKeepDays(t *testing.T) {
+	t.Parallel()
 	data, err := os.ReadFile("files/settings/held.json")
 	if err != nil {
 		t.Fatal(err)

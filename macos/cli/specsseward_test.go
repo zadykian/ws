@@ -11,6 +11,7 @@ import (
 // /usr/local/bin after mise's tools. launchd names it dev.mise.seward, which the unit that copies
 // seward restarts.
 func TestSewardServiceRunsTheCopy(t *testing.T) {
+	t.Parallel()
 	text, err := os.ReadFile(macRolesDir + "/ssh/" + macRoleFile)
 	if err != nil {
 		t.Fatal(err)

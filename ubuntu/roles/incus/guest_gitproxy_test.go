@@ -19,6 +19,7 @@ const gitProxyJSON = `"git-proxy-gh":{"type":"proxy","bind":"instance","listen":
 // connects to a socket of its own in the guest's directory on the host, as the guest's id. gh's
 // socket in the guest is root's alone.
 func TestAGuestsGitProxyDevicesConnectToItsOwnDirectoryAsItsID(t *testing.T) {
+	t.Parallel()
 	dev := values.Guest{Name: "dev", Address: "10.99.0.11", CPU: 2, Memory: "4GiB", Disk: "100GiB", Docker: "100GiB"}
 	for _, c := range []struct {
 		guest values.Guest
@@ -53,6 +54,7 @@ const aptCacheJSON = `"apt-cache":{"type":"proxy","bind":"instance","listen":"tc
 // socket of its own in the guest's directory as the guest's id, and holds no uid, gid or mode: a
 // port takes none.
 func TestAGuestsAptCacheDeviceConnectsToItsOwnDirectoryAsItsID(t *testing.T) {
+	t.Parallel()
 	devices := launchedDevices(t, lab, 900002)
 	want := map[string]string{
 		"type": "proxy", "bind": "instance", "listen": "tcp:" + handles.AptCache.Port,

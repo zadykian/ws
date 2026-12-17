@@ -9,6 +9,7 @@ import (
 )
 
 func TestGPUsTemperatureIsTheLatestReading(t *testing.T) {
+	t.Parallel()
 	now := time.Unix(100, 0)
 	g := &GPUs{Now: func() time.Time { return now }}
 	g.record("0, 45")
@@ -24,6 +25,7 @@ func TestGPUsTemperatureIsTheLatestReading(t *testing.T) {
 }
 
 func TestGPUsTemperatureIsMissingWithoutAReadingOrWithABadLine(t *testing.T) {
+	t.Parallel()
 	g := &GPUs{}
 	if _, err := g.Temperature(0); !missing.Is(err) {
 		t.Errorf("Temperature before a reading = %v, want a missing error", err)

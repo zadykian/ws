@@ -31,6 +31,7 @@ func sides(t *testing.T) map[string]map[string]any {
 // Every pipeline of traces or logs masks the tokens' shapes before it sends, right after the
 // memory limiter, so that a pipeline added later takes the processor too. Metrics hold no text.
 func TestEachPipelineOfTracesAndLogsRedactsTokens(t *testing.T) {
+	t.Parallel()
 	for side, parsed := range sides(t) {
 		pipelines, _ := parsed["service"].(map[string]any)["pipelines"].(map[string]any)
 		for name, p := range pipelines {
@@ -54,6 +55,7 @@ func TestEachPipelineOfTracesAndLogsRedactsTokens(t *testing.T) {
 // journalctl gives a message with a non-printable or non-UTF-8 byte, such as a colour's escape, as
 // an array of numbers, in which no shape matches. The receiver turns it back into text first.
 func TestJournalMessagesReachTheProcessorAsText(t *testing.T) {
+	t.Parallel()
 	for side, parsed := range sides(t) {
 		receivers, _ := parsed["receivers"].(map[string]any)
 		journald, _ := receivers["journald"].(map[string]any)
@@ -66,6 +68,7 @@ func TestJournalMessagesReachTheProcessorAsText(t *testing.T) {
 // The processor keeps every key, as it drops what allowed_keys lacks otherwise, and logs no summary
 // into the data it sends.
 func TestRedactionKeepsEveryKeySilently(t *testing.T) {
+	t.Parallel()
 	for side, parsed := range sides(t) {
 		p := processor(t, parsed)
 		if p["allow_all_keys"] != true || p["summary"] != "silent" {
@@ -77,6 +80,7 @@ func TestRedactionKeepsEveryKeySilently(t *testing.T) {
 // The processor reads a list or a map attribute as its JSON, as it reads only a string's otherwise,
 // so that a token inside one is masked too.
 func TestRedactionScansListsAndMaps(t *testing.T) {
+	t.Parallel()
 	for side, parsed := range sides(t) {
 		if p := processor(t, parsed); p["redact_all_types"] != true {
 			t.Errorf("%s: %s = %v, want redact_all_types", side, redaction, p)
@@ -87,6 +91,7 @@ func TestRedactionScansListsAndMaps(t *testing.T) {
 // The patterns, in Go's regexp as the processor runs them, mask each shape in a value and leave
 // the rest of it, a SHA-256 in hex among it. A private key's block goes whole, also cut short.
 func TestRedactionMasksTokenShapes(t *testing.T) {
+	t.Parallel()
 	var patterns []*regexp.Regexp
 	for _, v := range processor(t, sides(t)["a guest"])["blocked_values"].([]any) {
 		patterns = append(patterns, regexp.MustCompile(v.(string)))
@@ -148,6 +153,7 @@ func filterPatterns(t *testing.T, text []byte) []string {
 // journald drops a line of the collector's with a token's shape by the processor's patterns. Its
 // private key's pattern is the block's first line, as journald matches each line alone.
 func TestJournalDropsTheCollectorsLinesWithATokensShape(t *testing.T) {
+	t.Parallel()
 	got := filterPatterns(t, specText(t, "files/tokens.conf"))
 	var want []string
 	for _, v := range processor(t, sides(t)["a guest"])["blocked_values"].([]any) {

@@ -17,6 +17,7 @@ const pins = "[tools]\ngo = \"1.2.3\"\n\"go:example.com/x/cmd/y\" = \"0.4.0\"\n\
 // TestToolGivesTheRolesPin: tool gives the version that [tools] of one of the role's mise files
 // pins, a string or a table's version. The tool's name and the file that holds it change nothing.
 func TestToolGivesTheRolesPin(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	e.ToolsFiles = toolsFiles
 	for _, file := range toolsFiles {
@@ -33,6 +34,7 @@ func TestToolGivesTheRolesPin(t *testing.T) {
 // TestToolReadsEachOfTheRolesFiles: one spec reads a tool of the plain file and one of the side's
 // own, and a third side's file pins nothing here.
 func TestToolReadsEachOfTheRolesFiles(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	e.ToolsFiles = toolsFiles
 	units := loadOne(t, e, "[file.a]\npath = \"/x/{{ tool \"go\" }}-{{ tool \"rg\" }}\"\nsource = \"f\"\n",
@@ -45,6 +47,7 @@ func TestToolReadsEachOfTheRolesFiles(t *testing.T) {
 
 // TestToolReadsEachRolesOwnFile: two roles that pin one tool apart each read their own pin.
 func TestToolReadsEachRolesOwnFile(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	e.ToolsFiles = toolsFiles
 	spec := func(name string) string {
@@ -68,6 +71,7 @@ func TestToolReadsEachRolesOwnFile(t *testing.T) {
 // or the role holds none. It fails too where none of its files pins the tool, or two of them do.
 // The error names the tool and the files.
 func TestToolFailsWithNoPin(t *testing.T) {
+	t.Parallel()
 	spec := "[file.a]\npath = \"/x/{{ tool \"rg\" }}\"\nsource = \"f\"\n"
 	for _, c := range []struct {
 		name  string
@@ -100,6 +104,7 @@ func TestToolFailsWithNoPin(t *testing.T) {
 // TestToolRendersInAFileTemplate: a file's template names a tool of each of its role's mise files,
 // as a wrapper names the path of mise's install. A tool that none pins fails the plan.
 func TestToolRendersInAFileTemplate(t *testing.T) {
+	t.Parallel()
 	e, m, _, _ := testEnv()
 	e.ToolsFiles = toolsFiles
 	m.Dirs["/usr/local/bin"] = 0o755
@@ -121,6 +126,7 @@ func TestToolRendersInAFileTemplate(t *testing.T) {
 // TestASpecWithoutToolNeedsNoMiseFile: a role with no mise file loads where its spec calls no
 // tool, whatever the side names.
 func TestASpecWithoutToolNeedsNoMiseFile(t *testing.T) {
+	t.Parallel()
 	e, _, _, _ := testEnv()
 	e.ToolsFiles = toolsFiles
 	if units := loadOne(t, e, "[file.a]\npath = \"/x\"\nsource = \"f\"\n", map[string]string{"f": ""}); len(units) != 1 {
