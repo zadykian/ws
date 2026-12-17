@@ -55,6 +55,11 @@ func TestCases(t *testing.T) {
 		{"28-bootstrap", m.bootstrap},
 		{"29-rex", m.rex},
 		{"44-tailscale", m.tailscale},
+		{"45-again", m.again},
+		{"46-github", m.github},
+		{"47-zed", m.zed},
+		{"48-zed-keymap", m.zedKeymap},
+		{"49-status", m.status},
 	} {
 		e2e.Script(t, c.name, c.cases)
 	}
