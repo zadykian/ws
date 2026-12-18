@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -39,7 +40,7 @@ func newSecretsAddCmd(p enginecli.Env, server *string) *cobra.Command {
 		},
 	}
 	c.Flags().StringVar(&address, "address", "", "the server's address, where the Mac's ssh config names none yet")
-	c.Flags().IntVar(&port, "port", 0, "the server's ssh port at --address, where other than 22")
+	c.Flags().IntVar(&port, "port", 0, "the server's ssh port at --address, 22 where unset")
 	return c
 }
 
@@ -120,11 +121,13 @@ func knownServer(fleet values.Fleet, dir, name string) error {
 }
 
 // sshTarget is ssh's arguments that reach host, a server's host.NAME: at address and port, where
-// given, else as the Mac's ssh config says.
+// given, else as the Mac's ssh config says. An address takes port 22 where none is given, as the
+// config's port is the router's public one.
 func sshTarget(host, address string, port int) []string {
 	var target []string
 	if address != "" {
 		target = append(target, "-o", "HostName="+address)
+		port = cmp.Or(port, 22)
 	}
 	if port != 0 {
 		target = append(target, "-o", "Port="+strconv.Itoa(port))

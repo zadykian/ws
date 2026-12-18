@@ -200,7 +200,7 @@ to the heartbeat.
   edits stay on the Mac. Tabs are often lost (zed#51697), the project panel collapses (zed#56049),
   and a multi-root project may return with one folder (zed#41708).
 - A move between networks costs a pause, not a reconnect, at the tailnet's address. A session
-  opened over the fallback `SERVER.local` of a host on the LAN drops when the Mac leaves home.
+  opened over a host's public address, with the tailnet down, drops when the Mac changes networks.
 - The daemon exits 10 min after its last proxy detaches, and outlives a dropped ssh. Never set
   logind's `KillUserProcesses`, which would end it.
 - The daemon serves one proxy at a time. A stale proxy, suspected from zed#59394 and never

@@ -121,7 +121,7 @@ func TestSSHFactsMatchSshcfg(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := sshcfg.Config(sshcfg.Inputs{
-		Hosts:       []sshcfg.Host{{Name: "ws", Tailnet: netip.MustParseAddr("100.64.0.7"), Fallback: "ws.local", Port: 22}},
+		Hosts:       []sshcfg.Host{{Name: "ws", Tailnet: netip.MustParseAddr("100.64.0.7"), Fallback: "203.0.113.7", Port: 22000}},
 		Patterns:    "UseKeychain",
 		IdentityPub: "~/.ssh/ws-auth.pub", IdentityAgent: "~/.ssh/seward.sock",
 	})
@@ -166,17 +166,28 @@ func TestSSHFactsWithNoNodeHoldTheFallbackAlone(t *testing.T) {
 	m := mac(map[string]string{"ws": slotted("0")})
 	m.Results[statusLine] = effecttest.Result{Err: errors.New("exit status 1")}
 	f, err := Read(t.Context(), m, env, "/p")
-	if err != nil || strings.Contains(f.SSH.Config, "Match") || !strings.Contains(f.SSH.Config, "HostName ws.local\n") {
-		t.Errorf("read = %q, %v; want ws.local and no Match", f.SSH.Config, err)
+	if want := "HostName 203.0.113.7\n    Port 22000\n"; err != nil || strings.Contains(f.SSH.Config, "Match") ||
+		!strings.Contains(f.SSH.Config, want) {
+		t.Errorf("read = %q, %v; want %q and no Match", f.SSH.Config, err, want)
 	}
 }
 
-func TestSSHFactsReachACloudVMAtItsPublicAddressAndPort(t *testing.T) {
+// A home host and a cloud VM read alike: NAME.local is no way of ssh's.
+func TestSSHFactsReachEveryServerAtItsPublicAddressAndPort(t *testing.T) {
 	t.Parallel()
-	m := mac(map[string]string{"box": values.Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "box.example.com", "WS_PUBLIC_SSH_PORT", "2222")})
+	m := mac(map[string]string{
+		"box": values.Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "box.example.com", "WS_PUBLIC_SSH_PORT", "2222"),
+		"ws":  values.Text("WS_SLOT", "1", "WS_TARGET", "lan", "WS_PUBLIC_ADDRESS", "203.0.113.7", "WS_PUBLIC_SSH_PORT", "22022"),
+	})
 	f, err := Read(t.Context(), m, env, "/p")
-	if want := "Host host.box\n    HostName box.example.com\n    Port 2222\n"; err != nil || !strings.Contains(f.SSH.Config, want) {
-		t.Errorf("read = %q, %v; want %q", f.SSH.Config, err, want)
+	if err != nil || strings.Contains(f.SSH.Config, ".local") {
+		t.Errorf("read = %q, %v; want no NAME.local", f.SSH.Config, err)
+	}
+	for _, want := range []string{"Host host.box\n    HostName box.example.com\n    Port 2222\n",
+		"Host host.ws\n    HostName 203.0.113.7\n    Port 22022\n"} {
+		if !strings.Contains(f.SSH.Config, want) {
+			t.Errorf("read = %q; want %q", f.SSH.Config, want)
+		}
 	}
 }
 

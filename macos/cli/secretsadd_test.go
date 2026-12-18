@@ -179,6 +179,26 @@ func TestSecretsAddGoesDirectWithAnAddress(t *testing.T) {
 	}
 }
 
+// An address alone is the host's own, at port 22: the Mac's ssh config sets host.NAME's port to the
+// router's public one.
+func TestSSHTargetTakesPort22WithAnAddressAlone(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		address string
+		port    int
+		want    string
+	}{
+		{"", 0, "host.lab"},
+		{"192.0.2.7", 0, "-o HostName=192.0.2.7 -o Port=22 host.lab"},
+		{"192.0.2.7", 22022, "-o HostName=192.0.2.7 -o Port=22022 host.lab"},
+		{"", 2222, "-o Port=2222 host.lab"},
+	} {
+		if got := strings.Join(sshTarget("host.lab", c.address, c.port), " "); got != c.want {
+			t.Errorf("sshTarget(%q, %d) = %q, want %q", c.address, c.port, got, c.want)
+		}
+	}
+}
+
 func TestSecretsAddStopsWhereTheFingerprintDiffers(t *testing.T) {
 	t.Parallel()
 	for _, stdin := range []string{"no\n", ""} {
