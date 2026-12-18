@@ -52,7 +52,7 @@ func TestReadListsEachServer(t *testing.T) {
 	t.Parallel()
 	m := mac(map[string]string{
 		"ws":  slotted("0"),
-		"lab": values.Text("WS_SLOT", "1", "WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "198.51.100.7", "WS_PUBLIC_SSH_PORT", "22"),
+		"lab": values.Text("WS_SLOT", "1", "WS_PUBLIC_ADDRESS", "198.51.100.7", "WS_PUBLIC_SSH_PORT", "22"),
 	})
 	f, err := Read(t.Context(), m, env, "/p")
 	if err != nil {
@@ -176,8 +176,8 @@ func TestSSHFactsWithNoNodeHoldTheFallbackAlone(t *testing.T) {
 func TestSSHFactsReachEveryServerAtItsPublicAddressAndPort(t *testing.T) {
 	t.Parallel()
 	m := mac(map[string]string{
-		"box": values.Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "box.example.com", "WS_PUBLIC_SSH_PORT", "2222"),
-		"ws":  values.Text("WS_SLOT", "1", "WS_TARGET", "lan", "WS_PUBLIC_ADDRESS", "203.0.113.7", "WS_PUBLIC_SSH_PORT", "22022"),
+		"box": values.Text("WS_PUBLIC_ADDRESS", "box.example.com", "WS_PUBLIC_SSH_PORT", "2222"),
+		"ws":  values.Text("WS_SLOT", "1", "WS_PUBLIC_ADDRESS", "203.0.113.7", "WS_PUBLIC_SSH_PORT", "22022"),
 	})
 	f, err := Read(t.Context(), m, env, "/p")
 	if err != nil || strings.Contains(f.SSH.Config, ".local") {

@@ -13,12 +13,11 @@ import (
 	"github.com/zadykian/ws/internal/e2e"
 )
 
-// conf writes ws's server file: a LAN host at slot 0, behind its router's public address and port.
+// conf writes ws's server file: a home host at slot 0, behind its router's public address and port.
 func (m *mac) conf(t *testing.T) {
 	ctx := t.Context()
 	e2e.Fatal(t, e2e.Run(ctx, "mkdir", "-p", m.home+"/.ssh").Exits(0))
-	e2e.Fatal(t, confWrite(ctx, "/etc/ws", "ws",
-		"WS_TARGET: lan\nWS_PUBLIC_ADDRESS: 203.0.113.7\nWS_PUBLIC_SSH_PORT: 22022\n"))
+	e2e.Fatal(t, confWrite(ctx, "/etc/ws", "ws", "WS_PUBLIC_ADDRESS: 203.0.113.7\nWS_PUBLIC_SSH_PORT: 22022\n"))
 	// A config of the user's own, which mise bootstrap keeps a copy of as it adds the Include.
 	config := m.home + "/.ssh/config"
 	if _, err := os.Stat(config); err != nil {
@@ -127,10 +126,10 @@ func (m *mac) valuesCheck(t *testing.T) {
 	}
 }
 
-// second sets up a second server, lab, a cloud VM, beside ws on the LAN.
+// second sets up a second server, lab, a cloud VM, beside ws.
 func (m *mac) second(t *testing.T) {
 	ctx := t.Context()
-	lab := "WS_SLOT: 1\nWS_TARGET: cloud\nWS_PUBLIC_ADDRESS: localhost\nWS_PUBLIC_SSH_PORT: 22022\n"
+	lab := "WS_SLOT: 1\nWS_PUBLIC_ADDRESS: localhost\nWS_PUBLIC_SSH_PORT: 22022\n"
 	e2e.Fatal(t, confWrite(ctx, "/etc/ws", "lab", lab))
 	if err := m.setup(ctx).Exits(0); err != nil {
 		e2e.Fatal(t, fmt.Errorf("mise bootstrap with lab failed: %w", err))

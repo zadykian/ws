@@ -62,9 +62,6 @@ func (c Conf) Value(name string) string {
 // defaults sets each empty key whose default is not empty to its default. The public address and
 // port have none, as each is a home router's or a provider's.
 func (c *Conf) defaults() {
-	if c.Target == "" {
-		c.Target = "lan"
-	}
 	if c.Slot == "" {
 		c.Slot = "0"
 	}

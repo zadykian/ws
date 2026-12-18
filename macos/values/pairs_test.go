@@ -12,11 +12,9 @@ func TestPairs(t *testing.T) {
 		{"no way", "", need + "WS_PUBLIC_ADDRESS and WS_PUBLIC_SSH_PORT"},
 		{"port alone", Text("WS_PUBLIC_SSH_PORT", "22022"), need + "WS_PUBLIC_ADDRESS"},
 		{"address alone", Text("WS_PUBLIC_ADDRESS", "203.0.113.7"), need + "WS_PUBLIC_SSH_PORT"},
-		{"cloud with no port", Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "a.b"), need + "WS_PUBLIC_SSH_PORT"},
-		{"cloud with a port alone", Text("WS_TARGET", "cloud", "WS_PUBLIC_SSH_PORT", "2222"), need + "WS_PUBLIC_ADDRESS"},
-		{"cloud ok", Text("WS_TARGET", "cloud") + way("a.b", "22"), ""},
-		{"lan ok", Text("WS_TARGET", "lan") + way("203.0.113.7", "22022"), ""},
-		{"the default target ok", way("203.0.113.7", "22022"), ""},
+		{"a name with no port", Text("WS_PUBLIC_ADDRESS", "a.b"), need + "WS_PUBLIC_SSH_PORT"},
+		{"a name ok", way("a.b", "22"), ""},
+		{"an address ok", way("203.0.113.7", "22022"), ""},
 	}
 	for _, tt := range tests {
 		_, errs := Parse(tt.text + "\n")

@@ -21,7 +21,7 @@ func newServersCmd(p enginecli.Env, server *string) *cobra.Command {
 func newServersListCmd(p enginecli.Env, server *string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "list",
-		Short: "list the Mac's servers with their target, slot and tailnet link",
+		Short: "list the Mac's servers with their slot and tailnet link",
 		Long: "A server whose file ws refuses shows -, its errors follow the list, and list exits 1. On a VM it reads " +
 			"no status, and shows each server offline.",
 		Args: cobra.NoArgs,
@@ -40,15 +40,15 @@ func newServersListCmd(p enginecli.Env, server *string) *cobra.Command {
 			var refused []error
 			tailnet := tailscale.Read(c.Context(), p.Machine)
 			w := tabwriter.NewWriter(c.OutOrStdout(), 0, 0, 2, ' ', 0)
-			fmt.Fprintln(w, "NAME\tTARGET\tSLOT\tTAILNET") //nolint:errcheck // tabwriter buffers, and Flush returns the error
+			fmt.Fprintln(w, "NAME\tSLOT\tTAILNET") //nolint:errcheck // tabwriter buffers, and Flush returns the error
 			for _, s := range fleet.Servers {
-				target, slot := "-", "-"
+				slot := "-"
 				if s.Err != nil {
 					refused = append(refused, s.Err)
 				} else {
-					target, slot = s.Conf.Target, fmt.Sprint(s.Conf.HostSlot())
+					slot = fmt.Sprint(s.Conf.HostSlot())
 				}
-				fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", s.Name, target, slot, linkOf(tailnet, s.Name)) //nolint:errcheck // as above
+				fmt.Fprintf(w, "%s\t%s\t%s\n", s.Name, slot, linkOf(tailnet, s.Name)) //nolint:errcheck // as above
 			}
 			return errors.Join(append(refused, w.Flush())...)
 		},

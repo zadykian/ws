@@ -135,11 +135,11 @@ func TestServersCheckNamesAnErrorWithNoStderr(t *testing.T) {
 func TestServersCheckFailsARefusedServer(t *testing.T) {
 	t.Parallel()
 	status, stdout, _ := serversCheck(t, func(m *effecttest.Machine) {
-		m.Files["/e/servers/lab/values.yml"] = []byte(values.Text("WS_TARGET", "moon"))
+		m.Files["/e/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "moon"))
 	})
 	lines := strings.Split(strings.TrimSuffix(stdout, "\n"), "\n")
 	if status != 1 || len(lines) != 1 || !strings.HasPrefix(lines[0], "fail lab: ") ||
-		!strings.Contains(lines[0], "WS_TARGET") {
+		!strings.Contains(lines[0], "WS_SLOT=moon") {
 		t.Errorf("status = %d, stdout = %q; want 1, lab's refusal on one line, and ws's logins passed", status, stdout)
 	}
 }

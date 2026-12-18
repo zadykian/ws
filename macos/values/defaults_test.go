@@ -13,13 +13,11 @@ var unsetByDefault = map[string]string{
 // unsetByDefault.
 func TestEveryKeyTakesADefaultOrSaysWhyNone(t *testing.T) {
 	t.Parallel()
-	for _, text := range []string{"", Text("WS_TARGET", "cloud")} {
-		c, errs := Lines(text)
-		if len(errs) > 0 {
-			t.Fatal(errs)
-		}
-		defaults(t, c)
+	c, errs := Lines("")
+	if len(errs) > 0 {
+		t.Fatal(errs)
 	}
+	defaults(t, c)
 	for name := range unsetByDefault {
 		if _, ok := lookup(name); !ok {
 			t.Errorf("unsetByDefault lists %s, which is no key", name)
@@ -27,7 +25,7 @@ func TestEveryKeyTakesADefaultOrSaysWhyNone(t *testing.T) {
 	}
 }
 
-// defaults checks each key of c, a file of no line but its target's, against unsetByDefault.
+// defaults checks each key of c, a file of no line, against unsetByDefault.
 func defaults(t *testing.T, c Conf) {
 	t.Helper()
 	for _, k := range keys {

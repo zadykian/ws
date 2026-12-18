@@ -182,7 +182,7 @@ func TestServersAddCloudPrintsTheConfigAlone(t *testing.T) {
 	if got := hostValuesOf(t, []byte(stdout), true); got != want {
 		t.Errorf("the host's values = %q, want %q", got, want)
 	}
-	wantMac := values.Text("WS_SLOT", "1", "WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "vm.example", "WS_PUBLIC_SSH_PORT", "22")
+	wantMac := values.Text("WS_SLOT", "1", "WS_PUBLIC_ADDRESS", "vm.example", "WS_PUBLIC_SSH_PORT", "22")
 	if got := string(m.Files["/etc/ws/servers/lab/values.yml"]); got != wantMac {
 		t.Errorf("the Mac's file = %q, want %q", got, wantMac)
 	}

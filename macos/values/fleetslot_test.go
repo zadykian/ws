@@ -37,15 +37,14 @@ func TestFreeSlot(t *testing.T) {
 
 func TestAdmitsRefusesWhatAnotherServerTakes(t *testing.T) {
 	t.Parallel()
-	f := fleetOf(map[string]string{"ws": Text("WS_SLOT", "0", "WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "vm.example",
-		"WS_PUBLIC_SSH_PORT", "22")})
+	f := fleetOf(map[string]string{"ws": Text("WS_SLOT", "0", "WS_PUBLIC_ADDRESS", "vm.example", "WS_PUBLIC_SSH_PORT", "22")})
 	if err := f.Admits(dirPath, "lab", slotted("1")); err != nil {
 		t.Errorf("Admits refused a free slot: %v", err)
 	}
 	for text, want := range map[string]string{
 		slotted("0"): "WS_SLOT=0 is server ws's too",
-		Text("WS_SLOT", "1", "WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "vm.example", "WS_PUBLIC_SSH_PORT", "22"): "WS_PUBLIC_SSH_PORT=22 is server ws's too",
-		Text("WS_SLOT", "1", "WS_TARGET", "cloud"): "every server needs WS_PUBLIC_ADDRESS and WS_PUBLIC_SSH_PORT",
+		Text("WS_SLOT", "1", "WS_PUBLIC_ADDRESS", "vm.example", "WS_PUBLIC_SSH_PORT", "22"): "WS_PUBLIC_SSH_PORT=22 is server ws's too",
+		Text("WS_SLOT", "1"): "every server needs WS_PUBLIC_ADDRESS and WS_PUBLIC_SSH_PORT",
 	} {
 		err := f.Admits(dirPath, "lab", text)
 		if err == nil || !strings.Contains(err.Error(), want) || !strings.HasPrefix(err.Error(), ServerPath(dirPath, "lab")) {
