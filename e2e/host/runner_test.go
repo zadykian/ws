@@ -2,9 +2,11 @@ package host
 
 import (
 	"context"
+	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -14,6 +16,9 @@ import (
 
 // aptBound bounds a run of apt-get, which downloads from mirrors that are at times slow.
 const aptBound = 10 * time.Minute
+
+// mainAlone sets the host up with main as its one guest, for the jobs of the fork groups alone.
+var mainAlone = flag.Bool("main-alone", false, "list main alone in WS_INCUS_GUESTS, with no review, for TestCases")
 
 // runner is what the cases learn of the runner as they go, which later cases read. That is the loop
 // device of Incus's pool, and the first setup's output and start.
@@ -114,7 +119,7 @@ func poolDevice(t *testing.T) string {
 }
 
 // hostValues are the host's values. The default guests, main and review, take their default sizes
-// and addresses. WS_FORKS's bounds differ from their defaults, so that a default cannot pass for a
+// and addresses, and -main-alone drops review. WS_FORKS's bounds differ from their defaults, so that a default cannot pass for a
 // value read. Let's Encrypt's staging signs Caddy's certificate, as its limits stand each run.
 var hostValues = []string{
 	"---",
@@ -133,13 +138,18 @@ var hostValues = []string{
 }
 
 // writeValues writes the host's values, on the pool's device and the Mac's key, and main's own
-// file, which is empty. review holds none, so it takes WS_REVIEW by default.
+// file, which is empty. review holds none, so it takes WS_REVIEW by default. With -main-alone, the
+// values list main alone, which takes its default sizes still.
 func writeValues(t *testing.T, loop, key string) {
 	t.Helper()
 	ctx := t.Context()
 	halt(t, e2e.Run(ctx, "install", "-d", "-m", "755", "/etc/ws").Exits(0))
 	halt(t, e2e.Run(ctx, "install", "-d", "-m", "700", "/etc/ws/guests/main").Exits(0))
-	values := strings.NewReplacer("%LOOP%", loop, "%KEY%", key).Replace(strings.Join(hostValues, "\n") + "\n")
+	lines := hostValues
+	if *mainAlone {
+		lines = append(slices.Clone(hostValues), "WS_INCUS_GUESTS: [{name: main}]")
+	}
+	values := strings.NewReplacer("%LOOP%", loop, "%KEY%", key).Replace(strings.Join(lines, "\n") + "\n")
 	for file, body := range map[string]string{valuesFile: values, "/etc/ws/guests/main/values.yml": "---\n"} {
 		install := e2e.Cmd{Args: []string{"install", "-m", "600", "/dev/stdin", file}, Stdin: strings.NewReader(body)}
 		halt(t, install.Run(ctx).Exits(0))
