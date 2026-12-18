@@ -31,6 +31,7 @@ func forkService(t *testing.T) {
 			{"61-history", forkHistory},
 			{"70-remove", forkRemove},
 			{"80-idle", forkIdle},
+			{"81-idle-session", idleSession},
 			{"90-sem", forkSem},
 			{"91-mark", forkMark},
 			{"92-claude-session", forkClaude},
