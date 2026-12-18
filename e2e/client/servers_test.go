@@ -93,8 +93,8 @@ func volume(ctx context.Context, tmp, label string) error {
 
 // refused holds where servers add on the path exits 1, with one of the whys in what it prints.
 func refused(ctx context.Context, at string, whys ...string) error {
-	r := joined(ctx, ws, "macos", "servers", "add", "lab2", "--volume", at, "--address", "203.0.113.7",
-		"--port", "22024")
+	r := joined(ctx, ws, "macos", "servers", "add", "lab2", "--target", "metal", "--volume", at,
+		"--address", "203.0.113.7", "--port", "22024")
 	if err := r.Exits(1); err != nil {
 		return err
 	}
@@ -103,7 +103,7 @@ func refused(ctx context.Context, at string, whys ...string) error {
 			return nil
 		}
 	}
-	return fmt.Errorf("servers add --volume %s printed none of %q:\n%s", at, whys, r.Stdout)
+	return fmt.Errorf("servers add --target metal --volume %s printed none of %q:\n%s", at, whys, r.Stdout)
 }
 
 // valuesCheck checks that the frame's check of the values fails the plan of mise bootstrap, and
