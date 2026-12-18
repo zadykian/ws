@@ -103,6 +103,35 @@ func TestRemoveTreeThatFailsNamesTheForksGone(t *testing.T) {
 	}
 }
 
+// On a full pool incus stop stops a fork, then fails. Its removal goes on and deletes it, and the
+// journal names the stop's failure.
+func TestRemoveDropsAForkWhoseStopFailed(t *testing.T) {
+	t.Parallel()
+	svc, m := removeHost(t, forkNode("a-1", "a", "Running", 900002, 1, ""))
+	m.Results["incus stop a-1"] = effecttest.Result{Err: effecttest.ExitError(1)}
+	var journal []string
+	svc.Log = func(l string) { journal = append(journal, l) }
+	reply, err := svc.RemoveForks(t.Context(), wire.RemoveRequest{Name: "a-1", Force: true})
+	if err != nil || strings.Join(reply.Forks, " ") != "a-1" || strings.Join(deletes(m.Calls), " ") != "a-1" {
+		t.Errorf("RemoveForks = %+v, %v, deleted %q, want a-1 removed", reply, err, deletes(m.Calls))
+	}
+	if logged := strings.Join(journal, "\n"); !strings.Contains(logged, "a-1 is removed, though its stop failed") {
+		t.Errorf("journal %q, want the stop's failure", journal)
+	}
+}
+
+// A removal whose stop and drop both fail names both.
+func TestRemoveThatFailsNamesTheStopAndTheDrop(t *testing.T) {
+	t.Parallel()
+	svc, m := removeHost(t, forkNode("a-1", "a", "Running", 900002, 1, ""))
+	m.Results["incus stop a-1"] = effecttest.Result{Err: effecttest.ExitError(1)}
+	m.Results["incus delete --force a-1"] = effecttest.Result{Err: effecttest.ExitError(1)}
+	_, err := svc.RemoveForks(t.Context(), wire.RemoveRequest{Name: "a-1", Force: true})
+	if err == nil || !strings.Contains(err.Error(), "incus stop a-1") || !strings.Contains(err.Error(), "incus delete --force a-1") {
+		t.Errorf("RemoveForks = %v, want the stop's and the drop's failures", err)
+	}
+}
+
 // A removal runs each part's Removing and Removed hooks, the last part's first.
 func TestRemoveRunsThePartsHooksInReverse(t *testing.T) {
 	t.Parallel()
