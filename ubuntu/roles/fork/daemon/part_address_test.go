@@ -26,7 +26,7 @@ func startResults(t *testing.T, m *copying, addr string) {
 	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), b, addressed("a-1", "10.99.0.2"), addressed("a-2", addr))}
 	m.Results["incus start a-2"] = effecttest.Result{}
 	m.Results["incus exec a-2 -- sh -c "+incusrole.ReadyScript] = effecttest.Result{}
-	m.Results["incus stop a-2"] = effecttest.Result{}
+	m.Results["incus stop --timeout 30 a-2"] = effecttest.Result{}
 }
 
 // A start gives the fork the highest address of the bridge that neither the bridge, a listed guest

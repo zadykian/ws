@@ -40,7 +40,7 @@ func newIdleHost(t *testing.T) *idleHost {
 	}
 	svc.Clean = func(_ context.Context, n Node) (bool, error) { return n.Name != "a-2", nil }
 	for _, name := range []string{"a-1", "a-2", "a-3"} {
-		m.Results["incus stop "+name] = effecttest.Result{}
+		m.Results["incus stop --timeout 30 "+name] = effecttest.Result{}
 	}
 	return h
 }
@@ -52,7 +52,7 @@ func (h *idleHost) sweepAt(t *testing.T, d time.Duration) {
 }
 
 // stops returns the forks that Incus stopped, in their order.
-func stops(calls []string) []string { return callsWith(calls, "run incus stop ") }
+func stops(calls []string) []string { return callsWith(calls, "run incus stop --timeout 30 ") }
 
 func TestSweepBounds(t *testing.T) {
 	t.Parallel()
@@ -115,7 +115,7 @@ func TestDetachedScopeKeepsItUp(t *testing.T) {
 	t.Parallel()
 	h := newIdleHost(t)
 	h.busy["a-1"], h.busy["a-2"] = nil, errors.New("no answer")
-	listsAfter(h.m, "incus stop a-3", instanceList(t, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""),
+	listsAfter(h.m, "incus stop --timeout 30 a-3", instanceList(t, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""),
 		forkNode("a-2", "a", "Running", 900003, 1, ""), forkNode("a-3", "a", "Stopped", 900004, 1, ""), forkNode("a-3-1", "a-3", "Stopped", 900005, 2, "")))
 	h.sweepAt(t, 0)
 	h.sweepAt(t, time.Hour)
@@ -192,7 +192,7 @@ func TestIdleStopOutlivesTheService(t *testing.T) {
 func TestOneForksFailureLeavesTheSweep(t *testing.T) {
 	t.Parallel()
 	h := newIdleHost(t)
-	h.m.Results["incus stop a-3"] = effecttest.Result{Err: effecttest.ExitError(1)}
+	h.m.Results["incus stop --timeout 30 a-3"] = effecttest.Result{Err: effecttest.ExitError(1)}
 	h.sweepAt(t, 0)
 	h.sweepAt(t, time.Hour)
 	if got := stops(h.m.Calls); !slices.Contains(got, "a-2") {
@@ -241,7 +241,7 @@ type stopping struct {
 }
 
 func (c *stopping) Run(ctx context.Context, name string, args ...string) ([]byte, error) {
-	if name == "incus" && slices.Equal(args, []string{"stop", c.fork}) {
+	if name == "incus" && slices.Equal(args, []string{"stop", "--timeout", "30", c.fork}) {
 		c.during()
 	}
 	return c.copying.Run(ctx, name, args...)

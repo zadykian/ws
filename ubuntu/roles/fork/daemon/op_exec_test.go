@@ -183,7 +183,7 @@ func TestExecWithRemoveRemovesAfterTheExit(t *testing.T) {
 	t.Parallel()
 	h, _ := execHost(t, 8, func(context.Context, []string, effect.StreamSpec) (int, error) { return 3, nil })
 	h.svc.Parts = nil
-	h.m.Results["incus stop a-1-1"] = effecttest.Result{}
+	h.m.Results["incus stop --timeout 30 a-1-1"] = effecttest.Result{}
 	h.m.Results["incus delete --force a-1-1"] = effecttest.Result{}
 	h.m.Results["rm -rf -- "+h.dir+"/a-1-1"] = effecttest.Result{}
 	frames := execCall(t, h.sock("a"), wire.ExecRequest{Name: "a-1-1", Argv: []string{"true"}, Remove: true})

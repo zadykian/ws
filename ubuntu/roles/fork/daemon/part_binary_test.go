@@ -234,7 +234,7 @@ func TestStopWaitsForAReloadsPush(t *testing.T) {
 		_, _ = spec.Stdout.Write([]byte("bbb  /usr/local/bin/ws\n"))
 		return 0, nil
 	}}
-	m.Results["incus stop a-1"] = effecttest.Result{}
+	m.Results["incus stop --timeout 30 a-1"] = effecttest.Result{}
 	go func() {
 		defer close(reconciled)
 		svc.reconcileParts(context.WithoutCancel(t.Context()))
@@ -257,7 +257,7 @@ func TestStopWaitsForAReloadsPush(t *testing.T) {
 	if err := <-stopped; err != nil {
 		t.Fatal(err)
 	}
-	if move, stop := called(m.Calls, "stream "+moveLine), called(m.Calls, "run incus stop a-1"); move < 0 || stop < move {
+	if move, stop := called(m.Calls, "stream "+moveLine), called(m.Calls, "run incus stop --timeout 30 a-1"); move < 0 || stop < move {
 		t.Errorf("calls = %q, want the move, then the stop", m.Calls)
 	}
 }

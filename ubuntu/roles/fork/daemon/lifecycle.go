@@ -199,14 +199,14 @@ func (s *Service) Start(ctx context.Context, f Fork) (err error) {
 	return runHooks(ctx, s.Parts, func(p Part) func(context.Context, Fork) error { return p.Started }, false, f)
 }
 
-// Stop stops the fork: the parts' Stopping hooks, incus stop, then its stamp.
+// Stop stops the fork: the parts' Stopping hooks, incus stop, forced past stopGrace, then its stamp.
 func (s *Service) Stop(ctx context.Context, f Fork) (err error) {
 	s.events.begin(f.Name, false)
 	defer s.events.end(f.Name, &err)
 	if err := runHooks(ctx, s.Parts, func(p Part) func(context.Context, Fork) error { return p.Stopping }, true, f); err != nil {
 		return err
 	}
-	if _, err := incus(ctx, s.M, stopLimit, "stop", f.Name); err != nil {
+	if err := s.halt(ctx, f.Name); err != nil {
 		return err
 	}
 	// The stamp is the service's alone: a stop outside leaves the kept answer older than the start.

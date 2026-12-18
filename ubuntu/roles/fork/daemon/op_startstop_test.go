@@ -23,7 +23,7 @@ func listsAfter(m *copying, line string, list []byte) {
 // stopHost is a service over guest a and its fork a-1, which runs, and stops at incus stop.
 func stopHost(t *testing.T) (*Service, *copying) {
 	svc, m := createHost(t, roomy, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""))
-	m.Results["incus stop a-1"] = effecttest.Result{}
+	m.Results["incus stop --timeout 30 a-1"] = effecttest.Result{}
 	m.Results["incus config set a-1 "+KeyStopped+"=2026-12-01T10:00:00Z"] = effecttest.Result{}
 	return svc, m
 }
@@ -58,12 +58,12 @@ func TestStopRefusesWhileAnExecIsOpen(t *testing.T) {
 func TestStopForce(t *testing.T) {
 	t.Parallel()
 	svc, m := stopHost(t)
-	listsAfter(m, "incus stop a-1", instanceList(t, guestA(), forkNode("a-1", "a", "Stopped", 900002, 1, "")))
+	listsAfter(m, "incus stop --timeout 30 a-1", instanceList(t, guestA(), forkNode("a-1", "a", "Stopped", 900002, 1, "")))
 	entry, err := svc.StopFork(t.Context(), wire.StopRequest{Name: "a-1", Force: true})
 	if err != nil || entry.Name != "a-1" || entry.State != "stopped" {
 		t.Errorf("StopFork = %+v, %v, want a-1 stopped", entry, err)
 	}
-	if called(m.Calls, "stream "+scopesLine) >= 0 || called(m.Calls, "run incus stop a-1") < 0 {
+	if called(m.Calls, "stream "+scopesLine) >= 0 || called(m.Calls, "run incus stop --timeout 30 a-1") < 0 {
 		t.Errorf("calls = %q, want the stop and no count", m.Calls)
 	}
 }

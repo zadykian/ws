@@ -108,6 +108,12 @@ claude loads into each session of the fork beside the guest's rules
 leaves by a push alone, and what [the guard](#the-guard) does not see. A fork made before a
 change of the text keeps what it has.
 
+### A fork's stop
+
+Each stop, by `fork stop`, the idle sweep or a removal, gives a fork's processes 30 seconds to
+end, then forces the fork, and the journal names each forced stop. A process that ignores SIGTERM,
+as a container's first process with no init may, ends at the force with what it has not written.
+
 ### Idle forks
 
 - A fork with no command running past `WS_FORKS` idle is stopped. A clean one that holds no fork is
