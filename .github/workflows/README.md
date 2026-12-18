@@ -60,7 +60,7 @@ release.
   `main`, and runs it there as root, so its probes read `main`'s files and units directly.
 - The composite action [prepare-host](../actions/prepare-host/action.yml) holds the steps that each
   job of the host takes before its cases.
-- [The host's cases](host.md) says more of the DNS token, the fork cases and GitHub's cache.
+- [The host's cases](host.md) says more of the DNS token, the fork cases and GitHub's caches.
 - Each job aims at 20 minutes, and runs out at 30. A job's step gives its test a `-test.timeout`
   that ends before the job does, so a failure's steps still print. Time a new case first, and give
   its job the minutes, or a job of its own.

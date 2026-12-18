@@ -13,6 +13,9 @@ outputs:
   apt-key:
     description: The key of the cache's entry of apt's packages that came back, empty on a miss.
     value: ${{ steps.apt.outputs.cache-matched-key }}
+  caddy-key:
+    description: The key of the cache's entry of Caddy's build that came back, empty on a miss.
+    value: ${{ steps.caddy.outputs.cache-matched-key }}
 runs:
   using: composite
   steps:
@@ -33,6 +36,7 @@ runs:
         "$go" test -c -o "$RUNNER_TEMP/e2e-host" ./e2e/host
         "$go" build -o "$RUNNER_TEMP/host-apt" ./e2e/host/apt
         "$go" build -o "$RUNNER_TEMP/host-failure" ./e2e/host/failure
+        "$go" build -o "$RUNNER_TEMP/host-caddycache" ./e2e/host/caddycache
     # e2e/guest's run in main, for linux/amd64 with no libc.
     - name: Build the guest's tests
       if: inputs.guest == 'true'
@@ -70,6 +74,24 @@ runs:
       if: steps.apt.outputs.cache-matched-key != ''
       shell: bash
       run: '"$RUNNER_TEMP/host-apt" give'
+    # Go's caches of Caddy's build from main's last save, as e2e/host/apt does apt's: the first
+    # setup's build then compiles what moved alone. The step program e2e/host/caddycache hands them
+    # to root's directory.
+    - name: Restore Caddy's build caches
+      id: caddy
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/caddy-build
+        key: host-caddy-run-${{ github.run_id }}
+        restore-keys: host-caddy-
+    - name: Show a miss of Caddy's build caches
+      if: steps.caddy.outputs.cache-matched-key == ''
+      shell: bash
+      run: echo "::notice::No cache entry matches host-caddy-, so Caddy's build starts with none"
+    - name: Give the host Caddy's build caches
+      if: steps.caddy.outputs.cache-matched-key != ''
+      shell: bash
+      run: '"$RUNNER_TEMP/host-caddycache" give'
     # The runner's image may leave units failed that are not ws's. The step prints each and resets
     # it, so that the doctor's check failed counts the units that ws's setup failed alone.
     - name: Reset the runner's failed units

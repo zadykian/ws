@@ -1,7 +1,7 @@
 # The host's cases
 
 The parts of the [host's jobs](README.md#the-host-job) that need more than a line: the DNS token,
-the fork cases, and the cache that a job takes from GitHub's.
+the fork cases, and the caches that a job takes from GitHub's.
 
 ## The DNS token of CI
 
@@ -79,3 +79,9 @@ save.
 - apt's lists stay out of the entry, as apt trusts a list it finds on disk, even a stale one. So a
   503 on a source's index still fails the job.
 - A restore that matches no key prints a `::notice::` that names the prefix.
+
+Go's caches of Caddy's build come back the same way, by the step program
+[caddycache](../../e2e/host/caddycache/main.go), into `/var/cache/ws/caddy-build`
+([caddy](../../ubuntu/roles/caddy/README.md#the-build)). `host` alone saves them, where a build
+added a file. The checksum database's files stay out of the entry's key, as they grow with the
+database alone.
