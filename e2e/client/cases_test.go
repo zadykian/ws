@@ -71,7 +71,6 @@ func TestCases(t *testing.T) {
 		{"63-updates", m.updates},
 		{"64-fresh", m.fresh},
 		{"65-lazygit", m.lazygit},
-		{"80-conf-keys", m.cableKeys},
 		{"81-keyboard", m.keyboard},
 		{"82-desktop", m.desktop},
 		{"83-devtools", m.devtools},

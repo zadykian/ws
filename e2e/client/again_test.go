@@ -34,9 +34,6 @@ func (m *mac) again(t *testing.T) {
 	if err := m.plan(ctx).Exits(0); err != nil {
 		e2e.Error(t, fmt.Errorf("the plan: %w", err))
 	}
-	if err := joined(ctx, ws, "macos", "cable", "--check").Empty(); err != nil {
-		e2e.Error(t, fmt.Errorf("ws macos cable --check is not in sync: %w", err))
-	}
 }
 
 // github checks the units that ask GitHub. The runner holds no gh login and no browser, so they are

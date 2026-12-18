@@ -122,17 +122,6 @@ After [Tailscale](#tailscale), with `ssh NAME` working
 4. Open a tab on a guest: it must show a shell there. Press `ctrl+cmd+n` in it: a new session
    starts claude in a fork. After a run that changed ws's module, quit and open the app first.
 
-### The cable
-
-Skip it on a cloud host.
-
-1. Dock the Mac. At the host, list the wired ports with their carrier: `ip -br link` and
-   `ip -br addr`.
-2. Set `WS_CABLE_INTERFACE` at the host, and `WS_CABLE_SERVICE` on the Mac. `networksetup
-   -listallnetworkservices` lists the services, and the cable's has a `169.254` address.
-3. Run the host's setup, then `ws macos setup`.
-4. Ping `10.77.0.1`, the host's end ([The cable](README.md#the-cable)).
-
 ### What stays by hand
 
 - With Secure Boot on, where the kernel refuses the fans' driver, DKMS's key, enrolled at the

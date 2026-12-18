@@ -14,59 +14,34 @@ import (
 )
 
 // addSlot returns the slot of the server called name: its own with --rewrite, else the smallest
-// free. With --rewrite it returns the lines of the server's file that the flags do not set too.
-func addSlot(fleet values.Fleet, name string, f serverFlags, dir string) (slot.Slot, string, error) {
+// free.
+func addSlot(fleet values.Fleet, name string, f serverFlags, dir string) (slot.Slot, error) {
 	if fleet.NamesErr != nil {
-		return 0, "", fleet.NamesErr
+		return 0, fleet.NamesErr
 	}
 	own, held := fleet.Server(name)
 	switch {
 	case held && !f.rewrite:
-		return 0, "", fmt.Errorf("server %s is the Mac's already: pass --rewrite to write its answers again", name)
+		return 0, fmt.Errorf("server %s is the Mac's already: pass --rewrite to write its answers again", name)
 	case !held && f.rewrite:
-		return 0, "", fmt.Errorf("no server named %s in %s to write again: drop --rewrite", name, dir)
+		return 0, fmt.Errorf("no server named %s in %s to write again: drop --rewrite", name, dir)
 	}
 	// A refused file stops the bootstrap at its end, so the add would leave ssh without the server.
 	for _, s := range fleet.Without(name).Servers {
 		if s.Err != nil {
-			return 0, "", values.RefuseSibling(s.Name, s.Err)
+			return 0, values.RefuseSibling(s.Name, s.Err)
 		}
 	}
 	if held {
 		lines, _ := own.Lines()
-		return lines.HostSlot(), keptValues(lines, !f.cloud()), nil
+		return lines.HostSlot(), nil
 	}
 	s, ok := fleet.FreeSlot()
 	if !ok {
-		return 0, "", fmt.Errorf("every slot, 0 to %d, is a server's: remove one by ws macos servers remove NAME",
+		return 0, fmt.Errorf("every slot, 0 to %d, is a server's: remove one by ws macos servers remove NAME",
 			slot.Last)
 	}
-	return s, "", nil
-}
-
-// keptValues returns the lines of the keys that a rewrite keeps from c, which no flag sets. They
-// are the cable's, where lan says the new target is the LAN: a cloud VM takes none.
-func keptValues(c values.Conf, lan bool) string {
-	if !lan {
-		return ""
-	}
-	var pairs []string
-	for _, k := range []string{"WS_CABLE_SERVICE", "WS_CABLE_INTERFACE"} {
-		if v := c.Value(k); v != "" {
-			pairs = append(pairs, k, v)
-		}
-	}
-	return values.Text(pairs...)
-}
-
-// droppedCable returns the cable's service of name's file where a rewrite to a cloud VM drops it.
-func droppedCable(fleet values.Fleet, name string, f serverFlags) string {
-	own, held := fleet.Server(name)
-	if !held || !f.rewrite || !f.cloud() {
-		return ""
-	}
-	lines, _ := own.Lines()
-	return lines.CableService
+	return s, nil
 }
 
 // serverValues is the Mac's file of the server: its slot always, as FreeSlot reads each server's,
