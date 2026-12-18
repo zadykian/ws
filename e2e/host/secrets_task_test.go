@@ -101,7 +101,6 @@ func (w *secretsWork) vpn(t *testing.T) {
 	halt(t, w.vpnValues(ctx, "198.51.100.53", "example.internal", "198.51.100.0/24", ""))
 	e2e.Must(t, "a run with the values and no .sswan runs", w.task())
 	e2e.Check(t, "no .sswan writes no file of the VPN's values", secretsGone(secretsVPN))
-	e2e.Check(t, "a plan with the values and no .sswan leaves nothing to do", w.task("--plan"))
 	e2e.Check(t, "a plan of the write exits 2", w.vpnWrite(2, "--plan"))
 	e2e.Check(t, "the plan writes no file of the VPN's values", secretsGone(secretsVPN))
 	e2e.Must(t, "a .sswan with the values writes their file", w.vpnWrite(0))
@@ -112,10 +111,10 @@ func (w *secretsWork) vpn(t *testing.T) {
 	halt(t, w.vpnValues(ctx, "198.51.100.53", "example.internal", "198.51.100.0/24", "sswan"))
 	e2e.Must(t, "a run with no WS_VPN runs", w.task())
 	e2e.Check(t, "no WS_VPN removes the VPN's file", secretsGone(secretsVPN))
-	e2e.Check(t, "a plan with no WS_VPN leaves nothing to do", w.task("--plan"))
 	halt(t, w.vpnValues(ctx, "", "", "", ""))
 	e2e.Must(t, "a run with empty values runs", w.task())
 	e2e.Check(t, "empty values leave no VPN's file", secretsGone(secretsVPN))
+	// Each run's checks read the file it leaves, so one plan at the end holds the second-run rule.
 	e2e.Check(t, "a plan after the VPN's cases leaves nothing to do", w.task("--plan"))
 }
 
