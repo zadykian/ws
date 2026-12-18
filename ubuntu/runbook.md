@@ -67,6 +67,28 @@ whose `/usr/bin` programs the wrapper and delta's link in `/usr/local/bin` pass 
 ([lazygit](roles/lazygit/README.md#limits)). Remove them in each such guest by
 `apt-get purge lazygit git-delta`, after a setup that installed mise's pair.
 
+### The router
+
+Before enroll, a home host's router takes these rules by hand, on RouterOS 7. PUBLIC and PORT are
+`WS_PUBLIC_ADDRESS` and `WS_PUBLIC_SSH_PORT`, HOST and ADDRESS the host's lease, LAN its subnet:
+
+```routeros
+/ip dhcp-server lease make-static [find host-name=HOST]
+/ip firewall nat add chain=dstnat dst-address=PUBLIC protocol=tcp dst-port=PORT \
+    action=dst-nat to-addresses=ADDRESS to-ports=22
+/ip firewall nat add chain=srcnat src-address=LAN dst-address=ADDRESS protocol=tcp dst-port=22 \
+    action=masquerade
+/ip firewall nat add chain=dstnat in-interface-list=WAN protocol=udp dst-port=41641 \
+    action=dst-nat to-addresses=ADDRESS to-ports=41641
+```
+
+- The TCP rule names PUBLIC, not the WAN, so the Mac at home takes it too, and not the router's own
+  sshd. The masquerade sends the host's replies back through the router.
+- UDP 41641 spares a device behind a hard NAT the relays
+  ([The port](roles/tailscale/README.md#the-port)). Or let tailscaled ask for it, as can any device
+  of the LAN: `/ip nat-pmp set enabled=yes`, and add `ether1` as `external`, `bridge` as
+  `internal`, by `/ip nat-pmp interfaces add`.
+
 ### The tailnet
 
 The maintainer takes these steps once for the tailnet, and 5 and 7 for each host
@@ -91,24 +113,7 @@ The maintainer takes these steps once for the tailnet, and 5 and 7 for each host
    `WS_VPN: true` ([The fleet's VPN](roles/ikeward/README.md#the-fleets-vpn)), takes two steps more
    ([The relay](roles/ikeward/README.md#the-relay)): approve its `WS_VPN_FLOORS`, and send its
    `WS_VPN_DOMAINS` to its `WS_VPN_DNS`.
-7. Behind a home router with a public IPv4 address, forward UDP 41641 to the host, so that a device
-   behind a hard NAT needs no relay ([The port](roles/tailscale/README.md#the-port)). On
-   RouterOS 7, pin the host's lease and forward the port, HOST and ADDRESS being the lease's:
-
-   ```routeros
-   /ip dhcp-server lease make-static [find host-name=HOST]
-   /ip firewall nat add chain=dstnat in-interface-list=WAN protocol=udp dst-port=41641 \
-       action=dst-nat to-addresses=ADDRESS to-ports=41641
-   ```
-
-   Or turn NAT-PMP on, and tailscaled asks for the port itself. So can any device of the LAN, with
-   no authentication. `ether1` and `bridge` are the default's names:
-
-   ```routeros
-   /ip nat-pmp set enabled=yes
-   /ip nat-pmp interfaces add interface=ether1 type=external
-   /ip nat-pmp interfaces add interface=bridge type=internal
-   ```
+7. Behind a home router, forward UDP 41641 to the host ([The router](#the-router)).
 
 ### The DNS token
 
