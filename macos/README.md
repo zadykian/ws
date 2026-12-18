@@ -27,7 +27,8 @@ as the server's side does with its own.
 - `ws macos setup --plan` shows what setup and the units would change, the preferences, the Dock,
   the login items and the dotfiles included.
 - `ws macos servers list` shows each server's link on the tailnet.
-- `ws macos servers check` logs in to each server's host and its guest `main`, with no prompt.
+- `ws macos servers check` logs in to each server's host by the tailnet and by its public address,
+  and to its guest `main`, with no prompt.
 
 ### The doctor
 
@@ -41,9 +42,10 @@ out. It changes nothing and asks no sudo. `--json` prints mise's report, as on t
 | `values` | the root's | a server's `values.yml` holds a bad or missing key |
 | `tailnet` | tailscale | the Mac's node is not up within 10 s |
 | `agent` | ssh | seward's agent lists not both keys of `ws-auth.pub` and `ws-sign.pub` |
-| `servers` | ssh | ssh with `BatchMode` fails to log in to a host or its `main` |
+| `servers` | ssh | ssh with `BatchMode` fails to log in to a host by either path, or to its `main` |
 
-mise shows a check's hint alone, so the hint names the read to run by hand:
+`servers` fails by plan for every host while Tailscale is down, and for a new server until its
+enroll. mise shows a check's hint alone, so the hint names the read to run by hand:
 `ws macos values check` or `ws macos servers check`, each of which prints a line for each
 problem. Whether the Mac differs from the tree stays `ws macos setup --plan`'s question, and a step
 by hand, as FileVault, the runbook's.
