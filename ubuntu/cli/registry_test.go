@@ -186,6 +186,9 @@ func TestRegistryWipeTakesItsUnitsFromTheMirrorsFile(t *testing.T) {
 	m.Results["zfs get -Hp -o value referenced,refquota ws/registry/mirrors"] = effecttest.Result{Out: []byte("90\n100\n")}
 	m.Results["zfs get -Hp -o value referenced,refquota ws/registry/cache"] = effecttest.Result{Out: []byte("10\n100\n")}
 	m.Results["find /var/lib/registry/mirrors -mindepth 1 -delete"] = effecttest.Result{}
+	m.After = map[string]map[string]effecttest.Result{"find /var/lib/registry/mirrors -mindepth 1 -delete": {
+		"zfs get -Hp -o value referenced,refquota ws/registry/mirrors": {Out: []byte("0\n100\n")},
+	}}
 	// The registry's commands alone, on fake units: ws's root gives them the host's systemd.
 	u := &effecttest.Units{}
 	if status, _, stderr := clitest.Run(p, []*cobra.Command{newRegistryCmd(p, u)}, "", "registry", "wipe"); status != 0 {

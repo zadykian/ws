@@ -54,7 +54,7 @@ func registryWipe(p enginecli.Env, u effect.Units) *cobra.Command {
 		Use:   "wipe",
 		Short: "empty the mirrors' dataset and the build cache's once each passes 80% of its quota",
 		Long: "A dataset past 80% of its refquota has its registries stopped, emptied below its mount, and " +
-			"started again. One at or under the mark is left alone, so a run by hand does what the timer does. A " +
+			"started again once ZFS has freed its space. One at or under the mark is left alone, so a run by hand does what the timer does. A " +
 			"wiped dataset starts cold, as the registry keeps no time of use.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
