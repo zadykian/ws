@@ -24,8 +24,9 @@ const (
 	gib = 1 << 30
 )
 
-// fillScript writes 1 GiB files in a fork till a write fails, and prints that error.
-const fillScript = `i=0; while dd if=/dev/urandom of=/root/fill-$i bs=1M count=1024 status=none 2>/root/dd.err; do i=$((i + 1)); done; grep -i error /root/dd.err | tail -n 1`
+// fillScript writes 1 GiB files in a fork till a write fails, and prints that error. It keeps dd's
+// error in a variable, as a file on the full pool would take none of it.
+const fillScript = `i=0; while err=$(dd if=/dev/urandom of=/root/fill-$i bs=1M count=1024 status=none 2>&1); do i=$((i + 1)); done; printf '%s\n' "$err"`
 
 // poolFull holds check 26 of the real machine's forks. Forks fill the pool till a write fails for
 // it, and main still writes beside them. The pool's space comes back as they go.
