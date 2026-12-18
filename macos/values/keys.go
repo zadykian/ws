@@ -10,8 +10,8 @@ import (
 // Conf is values.yml's settings, each key's value as the file gives it, with the default of a key
 // that has no line or an empty value.
 type Conf struct {
-	Target, Slot, Remote, RemoteSSHPort string
-	CableService, CablePort             string
+	Target, Slot, PublicAddress, PublicSSHPort string
+	CableService, CablePort                    string
 }
 
 // HostSlot gives the slot that c.Slot names, the host's. ReadFleet has checked it, and an empty one
@@ -29,7 +29,7 @@ type key struct {
 	form  string
 }
 
-// port is the form of WS_REMOTE_SSH_PORT.
+// port is the form of WS_PUBLIC_SSH_PORT.
 const port = "a port, 1 to 65535"
 
 // keys is values.yml's keys in the order of the file's docs, with their checks.
@@ -39,9 +39,9 @@ var keys = []key{
 		"lan or cloud: a machine on the LAN or a cloud VM"},
 	{"WS_SLOT", func(c *Conf) *string { return &c.Slot }, func(v string) bool { _, ok := slot.Parse(v); return ok },
 		"a number from 0 to " + strconv.Itoa(slot.Last)},
-	{"WS_REMOTE", func(c *Conf) *string { return &c.Remote }, check.Name,
+	{"WS_PUBLIC_ADDRESS", func(c *Conf) *string { return &c.PublicAddress }, check.Name,
 		"a host name or an IPv4 address"},
-	{"WS_REMOTE_SSH_PORT", func(c *Conf) *string { return &c.RemoteSSHPort }, check.Port, port},
+	{"WS_PUBLIC_SSH_PORT", func(c *Conf) *string { return &c.PublicSSHPort }, check.Port, port},
 	{"WS_CABLE_SERVICE", func(c *Conf) *string { return &c.CableService }, check.CableService,
 		"a network service as networksetup -listallnetworkservices prints it, no * first"},
 	{"WS_CABLE_INTERFACE", func(c *Conf) *string { return &c.CablePort }, check.CablePort,

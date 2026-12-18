@@ -218,7 +218,7 @@ func TestAnswersRefuseAnEmptyField(t *testing.T) {
 
 func TestValuesStayOneScalar(t *testing.T) {
 	t.Parallel()
-	values := "WS_REMOTE: a:b # not a comment\n\"quoted\" \\ back\n\ttab\n- item\nkey: {x: y}\n"
+	values := "WS_PUBLIC_ADDRESS: a:b # not a comment\n\"quoted\" \\ back\n\ttab\n- item\nkey: {x: y}\n"
 	for _, write := range []func(Release, Answers) ([]byte, error){UserData, CloudConfig} {
 		text, err := write(Release{tag, stubSum}, answersOf(values))
 		if err != nil {

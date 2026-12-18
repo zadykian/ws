@@ -69,7 +69,7 @@ compare the fingerprint they print with the host's console. A guest's is trusted
 login ([Login](#login)). To trust a host's key by hand:
 
 1. Read its key with `ssh-keyscan -t ed25519 -p PORT ADDRESS`, at the host's fallback: `NAME.local`
-   at port 22 for a machine on the LAN, a cloud VM's `WS_REMOTE` at `WS_REMOTE_SSH_PORT`.
+   at port 22 for a machine on the LAN, a cloud VM's `WS_PUBLIC_ADDRESS` at `WS_PUBLIC_SSH_PORT`.
 2. At the host's console, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints its
    fingerprint. Compare it with the scan's, from `ssh-keygen -lf -`.
 3. Where they match, append the scan's line to `~/.ssh/known_hosts`, with `host.NAME`, NAME the
@@ -78,7 +78,7 @@ login ([Login](#login)). To trust a host's key by hand:
 ### Login
 
 1. Run `ssh host.NAME` for the host, which reaches its fallback until the tailnet answers:
-   `NAME.local` for a machine on the LAN, a cloud VM's `WS_REMOTE`
+   `NAME.local` for a machine on the LAN, a cloud VM's `WS_PUBLIC_ADDRESS`
    ([The host's name](../ubuntu/roles/base/README.md#the-hosts-name)). It logs in as root by the
    Mac's key.
 2. Run `ssh NAME` for the guest `main`, and `ssh GUEST.NAME` for another guest, through the host.

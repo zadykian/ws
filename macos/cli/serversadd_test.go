@@ -177,7 +177,7 @@ func TestServersAddRewriteKeepsTheCableOnTheLANAlone(t *testing.T) {
 	}{
 		{[]string{"--volume", "/Volumes/CIDATA"}, values.Text(append([]string{"WS_SLOT", "5"}, cable...)...), false},
 		{[]string{"--target", "cloud", "--address", "vm.example"},
-			values.Text("WS_SLOT", "5", "WS_TARGET", "cloud", "WS_REMOTE", "vm.example", "WS_REMOTE_SSH_PORT", "22"), true},
+			values.Text("WS_SLOT", "5", "WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "vm.example", "WS_PUBLIC_SSH_PORT", "22"), true},
 	} {
 		p, m, _ := serverAddFixture(t)
 		m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text(append([]string{"WS_SLOT", "5"}, cable...)...))
@@ -207,7 +207,7 @@ func TestServersAddCloudPrintsTheConfigAlone(t *testing.T) {
 	if got := hostValuesOf(t, []byte(stdout), true); got != want {
 		t.Errorf("the host's values = %q, want %q", got, want)
 	}
-	wantMac := values.Text("WS_SLOT", "1", "WS_TARGET", "cloud", "WS_REMOTE", "vm.example", "WS_REMOTE_SSH_PORT", "22")
+	wantMac := values.Text("WS_SLOT", "1", "WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "vm.example", "WS_PUBLIC_SSH_PORT", "22")
 	if got := string(m.Files["/etc/ws/servers/lab/values.yml"]); got != wantMac {
 		t.Errorf("the Mac's file = %q, want %q", got, wantMac)
 	}

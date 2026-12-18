@@ -53,9 +53,9 @@ exit status are seward's. Each refuses root, as the keys and the agent are the u
    `BatchMode`, and names each login that fails with ssh's last line. A login to a key that ssh
    does not know yet fails: log in once by `ssh NAME`, which asks to trust it.
 
-A host's fallback is `NAME.local` for a machine on the LAN, and a cloud VM's `WS_REMOTE` at
-`WS_REMOTE_SSH_PORT`. A guest goes through its host, so a new guest or a fork needs no step on the
-Mac. `ssh NAME` fails where the host runs no `main`. It takes no first guest of the list in its
+A host's fallback is `NAME.local` for a machine on the LAN, and a cloud VM's `WS_PUBLIC_ADDRESS`
+at `WS_PUBLIC_SSH_PORT`. A guest goes through its host, so a new guest or a fork needs no step on
+the Mac. `ssh NAME` fails where the host runs no `main`. It takes no first guest of the list in its
 place, as a change of the list's order would move it.
 
 `host.NAME` matches the guests' `*.NAME` too, and ssh keeps a setting's first value. So the host's

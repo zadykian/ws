@@ -44,7 +44,7 @@ func TestReadListsEachServer(t *testing.T) {
 	t.Parallel()
 	m := mac(map[string]string{
 		"ws":  values.Text("WS_SLOT", "0"),
-		"lab": values.Text("WS_SLOT", "1", "WS_TARGET", "cloud", "WS_REMOTE", "198.51.100.7", "WS_REMOTE_SSH_PORT", "22"),
+		"lab": values.Text("WS_SLOT", "1", "WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "198.51.100.7", "WS_PUBLIC_SSH_PORT", "22"),
 	})
 	f, err := Read(t.Context(), m, env, "/p")
 	if err != nil {
@@ -54,7 +54,7 @@ func TestReadListsEachServer(t *testing.T) {
 		t.Fatalf("facts = %+v, want v, /Users/v and two servers", f)
 	}
 	lab, ws := f.Servers[0], f.Servers[1]
-	if lab.Name != "lab" || lab.Slot != "1" || lab.Remote != "198.51.100.7" || ws.Name != "ws" {
+	if lab.Name != "lab" || lab.Slot != "1" || lab.PublicAddress != "198.51.100.7" || ws.Name != "ws" {
 		t.Errorf("servers = %+v, want lab at slot 1, then ws", f.Servers)
 	}
 }
@@ -163,9 +163,9 @@ func TestSSHFactsWithNoNodeHoldTheFallbackAlone(t *testing.T) {
 	}
 }
 
-func TestSSHFactsReachACloudVMAtItsRemoteAndPort(t *testing.T) {
+func TestSSHFactsReachACloudVMAtItsPublicAddressAndPort(t *testing.T) {
 	t.Parallel()
-	m := mac(map[string]string{"box": values.Text("WS_TARGET", "cloud", "WS_REMOTE", "box.example.com", "WS_REMOTE_SSH_PORT", "2222")})
+	m := mac(map[string]string{"box": values.Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "box.example.com", "WS_PUBLIC_SSH_PORT", "2222")})
 	f, err := Read(t.Context(), m, env, "/p")
 	if want := "Host host.box\n    HostName box.example.com\n    Port 2222\n"; err != nil || !strings.Contains(f.SSH.Config, want) {
 		t.Errorf("read = %q, %v; want %q", f.SSH.Config, err, want)

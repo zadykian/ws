@@ -21,11 +21,11 @@ func TestParse(t *testing.T) {
 		{"later line", "WS_CABLE_INTERFACE: 1\nWS_CABLE_INTERFACE: 2\n", Conf{Target: "lan", Slot: "0"},
 			[]Error{{2, "WS_CABLE_INTERFACE is set already, on line 1"}}},
 		{"empty values", "WS_SLOT:\nWS_TARGET: \"\"\nWS_CABLE_INTERFACE: ~\n", Conf{Target: "lan", Slot: "0"}, nil},
-		{"cloud", Text("WS_TARGET", "cloud", "WS_REMOTE", "h", "WS_REMOTE_SSH_PORT", "22"), Conf{Target: "cloud", Slot: "0", Remote: "h", RemoteSSHPort: "22"}, nil},
-		{"cloud's default port", Text("WS_TARGET", "cloud", "WS_REMOTE", "h", "WS_REMOTE_SSH_PORT", ""),
-			Conf{Target: "cloud", Slot: "0", Remote: "h", RemoteSSHPort: "22"}, nil},
-		{"cloud's port after the target", Text("WS_REMOTE", "h", "WS_TARGET", "cloud"),
-			Conf{Target: "cloud", Slot: "0", Remote: "h", RemoteSSHPort: "22"}, nil},
+		{"cloud", Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "h", "WS_PUBLIC_SSH_PORT", "22"), Conf{Target: "cloud", Slot: "0", PublicAddress: "h", PublicSSHPort: "22"}, nil},
+		{"cloud's default port", Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "h", "WS_PUBLIC_SSH_PORT", ""),
+			Conf{Target: "cloud", Slot: "0", PublicAddress: "h", PublicSSHPort: "22"}, nil},
+		{"cloud's port after the target", Text("WS_PUBLIC_ADDRESS", "h", "WS_TARGET", "cloud"),
+			Conf{Target: "cloud", Slot: "0", PublicAddress: "h", PublicSSHPort: "22"}, nil},
 		{"slot", Text("WS_SLOT", "15"), Conf{Target: "lan", Slot: "15"}, nil},
 		{"empty slot", "WS_SLOT:\n", Conf{Target: "lan", Slot: "0"}, nil},
 		{"slot past 15", Text("WS_SLOT", "16"), Conf{Target: "lan", Slot: "0"},
@@ -44,6 +44,9 @@ func TestParse(t *testing.T) {
 			[]Error{{1, "unknown key WS_RESOLVERS"}}},
 		{"the old port key", Text("WS_PORT", "51821"), Conf{Target: "lan", Slot: "0"},
 			[]Error{{1, "unknown key WS_PORT"}}},
+		{"the renamed address and port", Text("WS_REMOTE", "vm.example", "WS_REMOTE_SSH_PORT", "22"),
+			Conf{Target: "lan", Slot: "0"},
+			[]Error{{1, "unknown key WS_REMOTE"}, {2, "unknown key WS_REMOTE_SSH_PORT"}}},
 		{"the removed name", Text("WS_GIT_NAME", "Ada", "WS_GIT_EMAIL", "a@b.c"), Conf{Target: "lan", Slot: "0"},
 			[]Error{{1, "unknown key WS_GIT_NAME"}, {2, "unknown key WS_GIT_EMAIL"}}},
 		{"not a line", "WS_CABLE_INTERFACE\n", Conf{Target: "lan", Slot: "0"},
@@ -76,21 +79,21 @@ func TestParse(t *testing.T) {
 
 func TestLines(t *testing.T) {
 	t.Parallel()
-	if _, errs := Lines(Text("WS_REMOTE_SSH_PORT", "22")); len(errs) != 0 {
+	if _, errs := Lines(Text("WS_PUBLIC_SSH_PORT", "22")); len(errs) != 0 {
 		t.Errorf("Lines refused a key that goes with another: %v", errs)
 	}
-	if _, errs := Parse(Text("WS_REMOTE_SSH_PORT", "22")); len(errs) != 1 {
+	if _, errs := Parse(Text("WS_PUBLIC_SSH_PORT", "22")); len(errs) != 1 {
 		t.Errorf("Parse took a key that goes with another: %v", errs)
 	}
 }
 
 func TestValue(t *testing.T) {
 	t.Parallel()
-	c, errs := Lines(Text("WS_REMOTE", "r.example"))
+	c, errs := Lines(Text("WS_PUBLIC_ADDRESS", "r.example"))
 	if len(errs) > 0 {
 		t.Fatal(errs)
 	}
-	for name, want := range map[string]string{"WS_REMOTE": "r.example", "WS_TARGET": "lan", "WS_REMOTE_SSH_PORT": "", "NOT_A_KEY": ""} {
+	for name, want := range map[string]string{"WS_PUBLIC_ADDRESS": "r.example", "WS_TARGET": "lan", "WS_PUBLIC_SSH_PORT": "", "NOT_A_KEY": ""} {
 		if got := c.Value(name); got != want {
 			t.Errorf("Value(%s) = %q; want %q", name, got, want)
 		}

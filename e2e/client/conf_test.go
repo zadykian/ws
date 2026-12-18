@@ -101,8 +101,8 @@ func TestSetLineSetsTheKeysFirstLineAlone(t *testing.T) {
 	for _, c := range []struct{ line, want string }{
 		{"WS_CABLE_SERVICE: c", "WS_SLOT: 0\nWS_TARGET: lan\nWS_CABLE_SERVICE: c\n"},
 		{"WS_CABLE_SERVICE", "WS_SLOT: 0\nWS_TARGET: lan\n"},
-		{"WS_REMOTE_SSH_PORT: 22022", text + "WS_REMOTE_SSH_PORT: 22022\n"},
-		{"WS_REMOTE_SSH_PORT", text},
+		{"WS_PUBLIC_SSH_PORT: 22022", text + "WS_PUBLIC_SSH_PORT: 22022\n"},
+		{"WS_PUBLIC_SSH_PORT", text},
 		{"WS_TARGET: cloud", "WS_SLOT: 0\nWS_TARGET: cloud\nWS_CABLE_SERVICE: a\nWS_CABLE_SERVICE: b\n"},
 	} {
 		if err := e2e.Equal(setLine(text, c.line), c.want); err != nil {

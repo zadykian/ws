@@ -35,8 +35,8 @@ func serversFixture() (*effecttest.Machine, func(...string) (int, string, string
 	m.Files["/e/servers/lab/values.yml"] = []byte(values.Text(
 		"WS_TARGET", "cloud",
 		"WS_SLOT", "1",
-		"WS_REMOTE", "192.0.2.9",
-		"WS_REMOTE_SSH_PORT", "22",
+		"WS_PUBLIC_ADDRESS", "192.0.2.9",
+		"WS_PUBLIC_SSH_PORT", "22",
 	))
 	withServerDirs(m)
 	m.Results[tailnetLine] = effecttest.Result{Out: nodesOf(
