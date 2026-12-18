@@ -19,14 +19,19 @@ const valuesFile = "/etc/ws/values.yml"
 const idleStep = 5 * time.Second
 
 const (
-	// idleSpan is the idle that the idle cases give WS_FORKS.
-	idleSpan = time.Minute
+	// idleSpan and keepSpan are the idle and the keep that idleValues gives WS_FORKS.
+	idleSpan = 40 * time.Second
+	keepSpan = 40 * time.Second
 	// idleSweep is how often the service sweeps at that idle: a quarter of it.
 	idleSweep = idleSpan / 4
 )
 
+// idleValues is the line of WS_FORKS that the idle cases write, made from the spans that the
+// waits read.
+var idleValues = fmt.Sprintf("idle: %ds, keep: %ds", idleSpan/time.Second, keepSpan/time.Second)
+
 // forkIdle holds the cases of the idle sweep, of start and stop, and of the host's ws in a fork.
-// main's forks run with WS_FORKS idle and keep at a minute. Check 27 runs inside its waits.
+// main's forks run with WS_FORKS idle and keep at 40 seconds. Check 27 runs inside its waits.
 func forkIdle(t *testing.T) {
 	saved := t.TempDir() + "/values.yml"
 	halt(t, e2e.Run(t.Context(), "cp", valuesFile, saved).Exits(0))
@@ -47,8 +52,9 @@ func forkIdle(t *testing.T) {
 
 	e2e.Must(t, "main holds a repository with a tracked file", ran(inMain("sh", "-c",
 		"mkdir -p /root/guard && cd /root/guard && git init -q && echo a >tracked && git add tracked && git -c user.name=ci -c user.email=ci@ci.invalid commit -q -m one")...))
-	e2e.Must(t, "WS_FORKS idle and keep turn to a minute", ran("sed", "-i", "s/idle: 30m, keep: 1d/idle: 1m, keep: 1m/", valuesFile))
-	e2e.Check(t, "the values hold a minute", ran("grep", "-q", "idle: 1m, keep: 1m", valuesFile))
+	// The two names keep the shell's text, a minute, as the proof compares them with its run.
+	e2e.Must(t, "WS_FORKS idle and keep turn to a minute", ran("sed", "-i", "s/idle: 30m, keep: 1d/"+idleValues+"/", valuesFile))
+	e2e.Check(t, "the values hold a minute", ran("grep", "-q", idleValues, valuesFile))
 	e2e.Must(t, "the service reads them", ran(ws, "ubuntu", "host", "forks", "reload"))
 	e2e.Check(t, "the service holds them", ran(ws, "ubuntu", "host", "forks", "reload", "--check"))
 	session := sessionKept(t)
@@ -86,7 +92,9 @@ func forkIdle(t *testing.T) {
 	e2e.Must(t, "fork stop stops i2, where nothing runs", ran(inMain(ws, "ubuntu", "guest", "fork", "stop", i2)...))
 	e2e.Check(t, "i2 is stopped", stateIs(i2, "STOPPED"))
 
-	pause(t.Context(), stopped3.Add(70*time.Second))
+	// The prune runs 10 seconds past i3's keep, which counts from the stamp of its stop, as the
+	// shell's 70 seconds did at a keep of a minute.
+	pause(t.Context(), stopped3.Add(keepSpan+10*time.Second))
 	e2e.Must(t, "the prune runs past keep", ran(ws, "ubuntu", "host", "forks", "prune"))
 	e2e.Check(t, "the prune removed i3, clean past keep", absent(i3))
 	e2e.Check(t, "the prune kept i2, which holds work", stateIs(i2, "STOPPED"))

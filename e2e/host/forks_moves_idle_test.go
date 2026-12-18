@@ -25,7 +25,7 @@ const (
 var inIdleRepo = regexp.MustCompile(`"cwd": ?"` + idleRepo + `"`)
 
 // idleSession is check 27 of the real machine's forks, which runs inside 80-idle's waits and
-// under its WS_FORKS, idle at a minute. A forked session's claude ends, and the guard keeps its
+// under its WS_FORKS, idle at 40 seconds. A forked session's claude ends, and the guard keeps its
 // fork, which holds a commit. The idle sweep stops the fork, and main's Rex enters the pane again:
 // the fork runs a claude that resumes its record. A stand-in claude and a commit make the state
 // that a person made by hand.
