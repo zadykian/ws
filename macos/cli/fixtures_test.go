@@ -21,7 +21,14 @@ func runWs(p enginecli.Env, args ...string) (status int, stdout, stderr string) 
 }
 
 func oneServer(m *effecttest.Machine) {
-	writeWsValues(m, values.Text("WS_SLOT", "0"))
+	writeWsValues(m, slotted("0"))
+}
+
+// slotted is a server's file at slot s. Its public port is its slot's, so two servers clash on a
+// shared slot alone.
+func slotted(s string) string {
+	n, _ := strconv.Atoi(s)
+	return values.Text("WS_SLOT", s, "WS_PUBLIC_ADDRESS", "203.0.113.7", "WS_PUBLIC_SSH_PORT", strconv.Itoa(22000+n))
 }
 
 func writeWsValues(m *effecttest.Machine, server string) {

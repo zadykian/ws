@@ -61,10 +61,12 @@ its host's hostname. A step that stops says why, and what to run, in its own err
    command, then runs the Mac's bootstrap, so that ssh reaches the host as `host.NAME`
    ([The installer's answers](.github/workflows/release.md#the-installers-answers)).
    - A physical server: erase a USB stick as MS-DOS (FAT) named `CIDATA`, and run
-     `ws macos servers add NAME --volume /Volumes/CIDATA`.
+     `ws macos servers add NAME --volume /Volumes/CIDATA --address PUBLIC --port PORT`. PUBLIC is
+     the home router's public IPv4 address, and PORT a TCP port of it that no other server takes,
+     as 22022.
    - A cloud VM: reserve its address and make its pool's volume at the provider first. Run
-     `ws macos servers add NAME --target cloud --address ADDRESS --pool-source DEV`, DEV the
-     volume's `/dev/disk/by-id/ID`, with `--port PORT` where SSH's port is not 22.
+     `ws macos servers add NAME --target cloud --address ADDRESS --port 22 --pool-source DEV`, DEV
+     the volume's `/dev/disk/by-id/ID`, with another `--port` where the provider forwards one.
 2. Start the machine. Its first boot runs `ws ubuntu host setup` to the end: the pool, and the
    guests `main` and `review` ([The pool](ubuntu/roles/incus/README.md#the-pool)). It has ended
    where `cloud-init status --wait`, as root at the console, prints `status: done`. Step 3 waits

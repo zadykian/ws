@@ -18,8 +18,8 @@ func fleetOf(files map[string]string) Fleet {
 
 func TestFleetGivesEachServerItsRefusalAlone(t *testing.T) {
 	t.Parallel()
-	slot := Text("WS_SLOT", "1")
-	f := fleetOf(map[string]string{"ws": Text("WS_SLOT", "0"), "box": slot, "lab": slot, "bad": Text("WS_SLOT", "999")})
+	slot := slotted("1")
+	f := fleetOf(map[string]string{"ws": slotted("0"), "box": slot, "lab": slot, "bad": Text("WS_SLOT", "999")})
 	if got, want := strings.Join(f.Names(), " "), "bad box lab ws"; got != want {
 		t.Errorf("Names = %q, want %q", got, want)
 	}
@@ -44,7 +44,7 @@ func TestFleetGivesEachServerItsRefusalAlone(t *testing.T) {
 // TestFleetLeavesARefusedFileOutOfTheClashes: a bad file takes no slot from a good one.
 func TestFleetLeavesARefusedFileOutOfTheClashes(t *testing.T) {
 	t.Parallel()
-	f := fleetOf(map[string]string{"ws": Text("WS_SLOT", "1"), "lab": Text("WS_SLOT", "1", "WS_PUBLIC_SSH_PORT", "0")})
+	f := fleetOf(map[string]string{"ws": slotted("1"), "lab": Text("WS_SLOT", "1", "WS_PUBLIC_SSH_PORT", "0")})
 	if ws, _ := f.Server("ws"); ws.Err != nil {
 		t.Errorf("ws is refused: %v", ws.Err)
 	}
@@ -58,14 +58,14 @@ func TestFleetRefusesEachRefusedServerInTheSiblingsWords(t *testing.T) {
 		!strings.HasPrefix(err.Error(), want) || !strings.HasSuffix(err.Error(), BadFileHint("ws")) {
 		t.Errorf("Refused = %v, want %q first and the hint last", err, want)
 	}
-	if fleetOf(map[string]string{"ws": ""}).Refused() != nil {
+	if fleetOf(map[string]string{"ws": slotted("0")}).Refused() != nil {
 		t.Error("Refused names a server that nothing refuses")
 	}
 }
 
 func TestFleetWithoutTakesTheServersClashesAway(t *testing.T) {
 	t.Parallel()
-	f := fleetOf(map[string]string{"ws": Text("WS_SLOT", "1"), "lab": Text("WS_SLOT", "1")})
+	f := fleetOf(map[string]string{"ws": slotted("1"), "lab": slotted("1")})
 	if f.Refused() == nil {
 		t.Fatal("two servers at one slot are accepted")
 	}
