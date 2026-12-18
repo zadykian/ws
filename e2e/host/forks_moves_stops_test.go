@@ -22,18 +22,24 @@ func stopLabel(label string) func(context.Context) error {
 	}
 }
 
-// fork19 matches the label of a fork that made makes for check 19.
-var fork19 = regexp.MustCompile(`^ws-check-19-f[0-9]+$`)
+var (
+	// fork19 matches the label of a fork that made makes for check 19.
+	fork19 = regexp.MustCompile(`^ws-check-19-f[0-9]+$`)
+	// top19 matches the label of any fork of check 19 right below main: made's, and those of the
+	// creates after them.
+	top19 = regexp.MustCompile(`^ws-check-19-`)
+)
 
-// runningLabel gives the label of the first of main's running forks that made made for check 19,
-// or "" where none runs. A create at total removes the oldest, so no label is sure to be left.
-func runningLabel(ctx context.Context) (string, error) {
+// runningLabel gives the label of the first of main's running forks whose label matches, or ""
+// where none runs. A create at total removes the oldest clean and idle fork, which may run, so no
+// label is sure to be left.
+func runningLabel(ctx context.Context, labels *regexp.Regexp) (string, error) {
 	rows, err := hostRows(ctx)
 	if err != nil {
 		return "", err
 	}
 	for _, row := range rows {
-		if field(row, 1) == "main" && fork19.MatchString(field(row, 2)) && field(row, 3) == "running" {
+		if field(row, 1) == "main" && labels.MatchString(field(row, 2)) && field(row, 3) == "running" {
 			return row[2], nil
 		}
 	}
@@ -42,7 +48,7 @@ func runningLabel(ctx context.Context) (string, error) {
 
 // stopOne stops a fork of the check that still runs, as a person would.
 func stopOne(ctx context.Context) error {
-	label, err := runningLabel(ctx)
+	label, err := runningLabel(ctx, fork19)
 	if err != nil {
 		return err
 	}
@@ -86,9 +92,10 @@ func stopOurs(ctx context.Context) error {
 }
 
 // nest19 tries a fork below depth, in a fork of a running fork of check 19. An empty label would
-// make a new fork of main, which no sweep finds.
+// make a new fork of main, which no sweep finds. The parent may be a later create's, as the create
+// at total may have removed a running fork of made's, and the stops took the rest.
 func nest19(ctx context.Context) error {
-	parent, err := runningLabel(ctx)
+	parent, err := runningLabel(ctx, top19)
 	if err != nil {
 		return err
 	}
