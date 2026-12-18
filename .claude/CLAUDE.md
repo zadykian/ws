@@ -46,7 +46,9 @@ text, such as a pull request's body, as they do, and exits 0 where it holds none
   whatever its base.
 - The jobs of `e2e.yml` run after the merge: on `main`'s push, each night, on a release's tag and
   by hand, and on no pull request ([Checks](../.github/workflows/README.md#checks)).
-- A run of `e2e.yml` by hand is the maintainer's call, and no agent starts one.
+- An agent reproduces a failed e2e case by a run of its job alone on an `e2e/*` branch, and fixes
+  it there before the next full run ([Use](../.github/workflows/README.md#use)). A run of `e2e.yml`
+  on any other branch is the maintainer's call.
 - Merges go on while `main`'s run of `e2e.yml` is red.
 - Pull requests land on `main` by GitHub's merge commits, as
   [`/flow:land`](https://github.com/zadykian/toolkit/blob/main/skills/land/SKILL.md) does. A pull

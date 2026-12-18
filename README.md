@@ -153,7 +153,7 @@ Secrets are never in this repository. Beside the steps above, these stay by hand
 - the GitHub App `ws-upkeep`, which opens the weekly pull request of the stale pins, and its key
   ([The pins](.github/workflows/README.md#the-pins));
 - CI's own DNS token, the secret `WS_CI_DNS_TOKEN` of the environment `dns` on GitHub, which
-  `main` and the tags `v*` alone may take
+  `main`, the tags `v*`, the branches `e2e/*` and an integration branch may take
   ([The DNS token of CI](.github/workflows/host.md#the-dns-token-of-ci));
 - the local list of words: the secret `FORBIDDEN_WORDS` on GitHub, and
   `~/.config/ws/forbidden-words`, mode 600, on each machine that commits
@@ -167,8 +167,9 @@ Secrets are never in this repository. Beside the steps above, these stay by hand
    [land](https://github.com/zadykian/toolkit/blob/main/skills/land/SKILL.md) skill says, with its
    commits signed.
 3. Its merge starts a run that sets a host, a guest and a Mac up on CI's runners. A red one opens an
-   issue labelled `e2e` ([Checks](.github/workflows/README.md#use)), and merges go on. A run by hand
-   is the maintainer's call, and no agent starts one.
+   issue labelled `e2e` ([Checks](.github/workflows/README.md#use)), and merges go on. A failed
+   case is reproduced by a run of its job alone on an `e2e/*` branch, which an agent may start. A
+   run by hand on any other branch is the maintainer's call.
 
 ## Limits
 
