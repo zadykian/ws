@@ -72,12 +72,6 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 			return values.RefuseSibling(s.Name, s.Err)
 		}
 	}
-	// A file that ws refuses goes all the same, as remove is the way out of it. It names no cable.
-	gone, _ := fleet.Server(name)
-	var cable string
-	if gone.Err == nil {
-		cable = gone.Conf.CableService
-	}
 	// The secrets go first, as they read the host's key, then the host. A failure of either leaves
 	// the server whole, and remove runs again.
 	byHand, err := dropSecrets(c, p, name, skip, stays)
@@ -103,9 +97,6 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 	for _, line := range byHand {
 		_, _ = fmt.Fprintln(c.OutOrStdout(), line)
 	}
-	if cable != "" {
-		_, _ = fmt.Fprintln(c.OutOrStdout(), cableByHand(cable))
-	}
 	_, _ = fmt.Fprintln(c.OutOrStdout(), recordByHand(name))
 	return err
 }
@@ -115,13 +106,6 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 func recordByHand(name string) string {
 	return fmt.Sprintf("By hand: where no host takes %s's hostname again, delete its public record, *.HOSTNAME, "+
 		"at Cloudflare, once %s is off or its DNS token revoked: see ubuntu/roles/caddy/README.md#the-record", name, name)
-}
-
-// cableByHand is the line by hand for a cable's service that a server's file drops: the service
-// keeps the settings that the cable's command gave it.
-func cableByHand(service string) string {
-	return fmt.Sprintf("By hand: the cable's service %s keeps 10.77.0.2: name it in another server's "+
-		"WS_CABLE_SERVICE, or delete it in System Settings", service)
 }
 
 // forgetHost drops the lines of name's host, host.NAME, and of its guests, GUEST.NAME, from

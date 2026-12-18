@@ -38,10 +38,6 @@ func TestKeys(t *testing.T) {
 		{"WS_SLOT", "+1", false},
 		{"WS_PUBLIC_ADDRESS", "vm.example.com", true},
 		{"WS_PUBLIC_SSH_PORT", "22", true},
-		{"WS_CABLE_INTERFACE", "enp5s0", true},
-		{"WS_CABLE_INTERFACE", "-enp5s0", false},
-		{"WS_CABLE_SERVICE", "USB 10/100/1G/2.5G LAN", true},
-		{"WS_CABLE_SERVICE", "*Ethernet", false},
 	}
 	for _, tt := range tests {
 		if got := find(t, tt.key).ok(tt.value); got != tt.want {

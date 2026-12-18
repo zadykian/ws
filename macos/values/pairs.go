@@ -27,11 +27,5 @@ func foreign(c Conf) []string {
 	if c.Target != "cloud" && c.PublicSSHPort != "" {
 		away = append(away, "WS_PUBLIC_SSH_PORT")
 	}
-	if c.Target != "lan" && c.CableService != "" {
-		away = append(away, "WS_CABLE_SERVICE")
-	}
-	if c.Target != "lan" && c.CablePort != "" {
-		away = append(away, "WS_CABLE_INTERFACE")
-	}
 	return away
 }

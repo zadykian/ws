@@ -1,3 +1,0 @@
-# The cable's line for the Mac.
-[bootstrap.packages]
-"ws:state/cable" = "in-sync"

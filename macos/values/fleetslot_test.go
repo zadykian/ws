@@ -45,8 +45,7 @@ func TestAdmitsRefusesWhatAnotherServerTakes(t *testing.T) {
 	for text, want := range map[string]string{
 		Text("WS_SLOT", "0"): "WS_SLOT=0 is server ws's too",
 		Text("WS_SLOT", "1", "WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "vm.example", "WS_PUBLIC_SSH_PORT", "22"): "WS_PUBLIC_SSH_PORT=22 is server ws's too",
-		Text("WS_SLOT", "1", "WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "vm.example", "WS_PUBLIC_SSH_PORT", "22",
-			"WS_CABLE_SERVICE", "USB LAN"): "WS_TARGET=cloud takes no WS_CABLE_SERVICE",
+		Text("WS_SLOT", "1", "WS_TARGET", "cloud"): "WS_TARGET=cloud needs WS_PUBLIC_ADDRESS",
 	} {
 		err := f.Admits(dirPath, "lab", text)
 		if err == nil || !strings.Contains(err.Error(), want) || !strings.HasPrefix(err.Error(), ServerPath(dirPath, "lab")) {

@@ -23,7 +23,6 @@ func TestClashesRefuseWhatTwoServersCannotShare(t *testing.T) {
 		"same port":            {Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "r.example", "WS_PUBLIC_SSH_PORT", "22022", "WS_SLOT", "1"), Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "r.example", "WS_PUBLIC_SSH_PORT", "22022"), "WS_PUBLIC_SSH_PORT=22022 is server lab's too, behind WS_PUBLIC_ADDRESS r.example: give each server its own"},
 		"same in another case": {Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "R.Example", "WS_PUBLIC_SSH_PORT", "22022", "WS_SLOT", "1"), Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "r.example", "WS_PUBLIC_SSH_PORT", "22022"), "WS_PUBLIC_SSH_PORT=22022 is server lab's too, behind WS_PUBLIC_ADDRESS R.Example: give each server its own"},
 		"default port":         {Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "r.example", "WS_SLOT", "1"), Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "r.example", "WS_PUBLIC_SSH_PORT", "22"), "WS_PUBLIC_SSH_PORT=22 is server lab's too, behind WS_PUBLIC_ADDRESS r.example: give each server its own"},
-		"second cable":         {Text("WS_CABLE_SERVICE", "USB LAN"), Text("WS_CABLE_SERVICE", "Thunderbolt Ethernet"), "WS_CABLE_SERVICE is server lab's too: set it for one server alone"},
 	} {
 		got := clashes(parse(t, tc.own), sibling(tc.theirs))
 		if len(got) != 1 || !strings.Contains(got[0].Msg, tc.want) {

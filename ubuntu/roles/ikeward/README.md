@@ -70,8 +70,8 @@ Before the bootstrap, the secrets task runs `ws ubuntu host ikeward values`, whi
 `/etc/ws/vpn.yml`, root's alone, as the bootstrap's templates read them. It writes the file where
 the switch is on ([The switch](#the-switch)), and removes it otherwise. A run without the task
 keeps the file. Before the bootstrap starts, the command refuses a resolver outside every floor and
-a value of the wrong form. It refuses a floor that overlaps the hosts' slots, the cable or the
-tailnet too. The host's load reads the file and checks it again. No message quotes a value.
+a value of the wrong form. It refuses a floor that overlaps the hosts' slots or the tailnet too.
+The host's load reads the file and checks it again. No message quotes a value.
 
 A client needs the resolver, a domain and a floor, as each guest's resolved takes the first two.
 The resolver lies in a floor, as the guests and the tailnet reach the floors alone. ikeward's

@@ -5,9 +5,7 @@ import "testing"
 // unsetByDefault is each key of a server's file whose default is empty, and why. Only the machine
 // or its network knows each, and its page tells where to read it.
 var unsetByDefault = map[string]string{
-	"WS_PUBLIC_ADDRESS":  "a cloud VM's name or address, which its provider gives",
-	"WS_CABLE_SERVICE":   "the Mac's adapter, as networksetup names it",
-	"WS_CABLE_INTERFACE": "the host's port, as ip link names it",
+	"WS_PUBLIC_ADDRESS": "a cloud VM's name or address, which its provider gives",
 }
 
 // TestEveryKeyTakesADefaultOrSaysWhyNone holds a new key to a default, or to a line of

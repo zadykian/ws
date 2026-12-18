@@ -10,10 +10,10 @@ func TestLine(t *testing.T) {
 	for _, tt := range []struct{ key, value, want string }{
 		{"WS_SLOT", "0", "WS_SLOT: 0"},
 		{"WS_PUBLIC_SSH_PORT", "22022", "WS_PUBLIC_SSH_PORT: 22022"},
-		{"WS_CABLE_SERVICE", "USB LAN", "WS_CABLE_SERVICE: USB LAN"},
-		{"WS_CABLE_SERVICE", "USB 10/100/1G/2.5G LAN", "WS_CABLE_SERVICE: USB 10/100/1G/2.5G LAN"},
+		{"WS_SLOT", "USB LAN", "WS_SLOT: USB LAN"},
+		{"WS_SLOT", "USB 10/100/1G/2.5G LAN", "WS_SLOT: USB 10/100/1G/2.5G LAN"},
 		{"WS_PUBLIC_ADDRESS", "ab+/cd=", "WS_PUBLIC_ADDRESS: ab+/cd="},
-		{"WS_CABLE_SERVICE", "", `WS_CABLE_SERVICE: ""`},
+		{"WS_SLOT", "", `WS_SLOT: ""`},
 		{"WS_PUBLIC_SSH_PORT", "a: b", `WS_PUBLIC_SSH_PORT: "a: b"`},
 		{"WS_PUBLIC_SSH_PORT", "#x", `WS_PUBLIC_SSH_PORT: "#x"`},
 		{"WS_PUBLIC_SSH_PORT", "~", `WS_PUBLIC_SSH_PORT: "~"`},
@@ -56,10 +56,10 @@ func TestText(t *testing.T) {
 	}{
 		{"no pairs", nil, ""},
 		{"one", []string{"WS_TARGET", "lan"}, Line("WS_TARGET", "lan") + "\n"},
-		{"several in order", []string{"WS_SLOT", "0", "WS_CABLE_SERVICE", "10.0.0.0/24"},
-			Line("WS_SLOT", "0") + "\n" + Line("WS_CABLE_SERVICE", "10.0.0.0/24") + "\n"},
-		{"an empty value", []string{"WS_CABLE_SERVICE", ""}, Line("WS_CABLE_SERVICE", "") + "\n"},
-		{"a value with a blank", []string{"WS_CABLE_SERVICE", "USB LAN"}, Line("WS_CABLE_SERVICE", "USB LAN") + "\n"},
+		{"several in order", []string{"WS_SLOT", "0", "WS_TARGET", "10.0.0.0/24"},
+			Line("WS_SLOT", "0") + "\n" + Line("WS_TARGET", "10.0.0.0/24") + "\n"},
+		{"an empty value", []string{"WS_SLOT", ""}, Line("WS_SLOT", "") + "\n"},
+		{"a value with a blank", []string{"WS_SLOT", "USB LAN"}, Line("WS_SLOT", "USB LAN") + "\n"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -74,8 +74,8 @@ func TestTextOddCount(t *testing.T) {
 	t.Parallel()
 	defer func() {
 		if recover() == nil {
-			t.Error("Text(\"WS_CABLE_SERVICE\") did not panic")
+			t.Error("Text(\"WS_SLOT\") did not panic")
 		}
 	}()
-	Text(strings.Fields("WS_CABLE_SERVICE")...)
+	Text(strings.Fields("WS_SLOT")...)
 }

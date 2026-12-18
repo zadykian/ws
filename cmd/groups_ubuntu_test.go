@@ -17,8 +17,8 @@ func TestUbuntuGroupOnLinux(t *testing.T) {
 	if status, stdout, _ := runGroups(p, "ubuntu", "guest"); status != 0 || !strings.Contains(stdout, "Available Commands:") || !strings.Contains(stdout, "\n  setup ") {
 		t.Errorf("status = %d, stdout = %q, want the commands of ubuntu guest", status, stdout)
 	}
-	if status, stdout, _ := runGroups(p, "ubuntu", "host"); status != 0 || !strings.Contains(stdout, "\n  setup ") || !strings.Contains(stdout, "\n  fans ") || !strings.Contains(stdout, "\n  cable ") {
-		t.Errorf("status = %d, stdout = %q, want the commands of ubuntu host", status, stdout)
+	if status, stdout, _ := runGroups(p, "ubuntu", "host"); status != 0 || !strings.Contains(stdout, "\n  setup ") || !strings.Contains(stdout, "\n  fans ") || strings.Contains(stdout, "\n  cable ") {
+		t.Errorf("status = %d, stdout = %q, want the commands of ubuntu host, and no cable", status, stdout)
 	}
 	if status, stdout, _ := runGroups(p, "unit"); status != 0 || !strings.Contains(stdout, "\n  list ") {
 		t.Errorf("status = %d, stdout = %q, want the commands of unit", status, stdout)

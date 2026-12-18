@@ -11,7 +11,6 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/zadykian/ws/engine/core/effect"
-	"github.com/zadykian/ws/internal/cablenet"
 	"github.com/zadykian/ws/internal/slot"
 	"github.com/zadykian/ws/internal/tailnet"
 )
@@ -53,7 +52,6 @@ func (v VPN) Check() error {
 		net  netip.Prefix
 	}{
 		{"the hosts' slots", slot.Range},
-		{"the cable's subnet", cablenet.Net},
 		{"the tailnet's range", tailnet.Range},
 	}
 	var floors []netip.Prefix

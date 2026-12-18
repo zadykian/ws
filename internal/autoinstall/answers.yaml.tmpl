@@ -27,8 +27,7 @@ autoinstall:
     - avahi-daemon
     - ufw
   # No identity and no network key: a wired host takes the screen's default. That is DHCP on each
-  # wired port that got an address there, and no entry for one that got none, as the cable's port.
-  # Its check refuses a glob that fits other ports (ubuntu/roles/cable/README.md).
+  # wired port that got an address there, and no entry for one that got none.
   ssh:
     install-server: true
     allow-pw: false

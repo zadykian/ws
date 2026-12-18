@@ -70,8 +70,8 @@ since it would set its own pipe again at each boot.
 
 ### The host's name
 
-A host announces its name as `NAME.local` by mDNS, so the Mac finds it over the LAN or the cable,
-with no static lease on the router. It announces its addresses alone, and no service.
+A host announces its name as `NAME.local` by mDNS, so the Mac finds it over the LAN, with no
+static lease on the router. It announces its addresses alone, and no service.
 
 - No guest learns the name: avahi ignores Incus's bridge. Docker's containers on the host hear it.
 - ufw's stock rules pass mDNS, and ws adds no rule
