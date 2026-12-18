@@ -25,14 +25,14 @@ func TestLoadReadsTheServersFile(t *testing.T) {
 	server := ServerPath(dirPath, FirstServer)
 	m.Files[server] = []byte(Text(
 		"WS_TARGET", "cloud",
-		"WS_REMOTE", "r.example",
-		"WS_REMOTE_SSH_PORT", "22",
+		"WS_PUBLIC_ADDRESS", "r.example",
+		"WS_PUBLIC_SSH_PORT", "22",
 	))
 	c, err := loadNamed(m, FirstServer)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Target != "cloud" || c.Remote != "r.example" || c.RemoteSSHPort != "22" {
+	if c.Target != "cloud" || c.PublicAddress != "r.example" || c.PublicSSHPort != "22" {
 		t.Errorf("Load = %+v", c)
 	}
 }

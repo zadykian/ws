@@ -108,17 +108,17 @@ func refused(ctx context.Context, at string, whys ...string) error {
 func (m *mac) valuesCheck(t *testing.T) {
 	ctx := t.Context()
 	e2e.Cleanup(t, e2e.Bound, func(ctx context.Context) {
-		_ = confSet(ctx, "/etc/ws", "ws", "WS_REMOTE_SSH_PORT")
+		_ = confSet(ctx, "/etc/ws", "ws", "WS_PUBLIC_SSH_PORT")
 	})
-	e2e.Fatal(t, confSet(ctx, "/etc/ws", "ws", "WS_REMOTE_SSH_PORT: 22022"))
+	e2e.Fatal(t, confSet(ctx, "/etc/ws", "ws", "WS_PUBLIC_SSH_PORT: 22022"))
 	plan := m.mise("bootstrap", "plan").Run(ctx)
 	e2e.Error(t, ended(plan))
-	if refusal := "servers/ws/values.yml: WS_REMOTE_SSH_PORT needs WS_REMOTE"; plan.Code == 0 ||
+	if refusal := "servers/ws/values.yml: WS_PUBLIC_SSH_PORT needs WS_PUBLIC_ADDRESS"; plan.Code == 0 ||
 		!strings.Contains(plan.Stdout, refusal) {
 		e2e.Error(t, fmt.Errorf("mise bootstrap's plan exited %d, where a failure and the pair's refusal, %q, were due",
 			plan.Code, refusal))
 	}
-	e2e.Fatal(t, confSet(ctx, "/etc/ws", "ws", "WS_REMOTE_SSH_PORT"))
+	e2e.Fatal(t, confSet(ctx, "/etc/ws", "ws", "WS_PUBLIC_SSH_PORT"))
 	if err := m.mise("bootstrap", "plan").Run(ctx).Exits(0); err != nil {
 		e2e.Error(t, fmt.Errorf("the plan with the key dropped failed: %w", err))
 	}
@@ -127,7 +127,7 @@ func (m *mac) valuesCheck(t *testing.T) {
 // second sets up a second server, lab, a cloud VM, beside ws on the LAN.
 func (m *mac) second(t *testing.T) {
 	ctx := t.Context()
-	lab := "WS_SLOT: 1\nWS_TARGET: cloud\nWS_REMOTE: localhost\nWS_REMOTE_SSH_PORT: 22022\n"
+	lab := "WS_SLOT: 1\nWS_TARGET: cloud\nWS_PUBLIC_ADDRESS: localhost\nWS_PUBLIC_SSH_PORT: 22022\n"
 	e2e.Fatal(t, confWrite(ctx, "/etc/ws", "lab", lab))
 	if err := m.setup(ctx).Exits(0); err != nil {
 		e2e.Fatal(t, fmt.Errorf("mise bootstrap with lab failed: %w", err))

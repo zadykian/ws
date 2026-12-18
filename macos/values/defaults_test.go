@@ -5,13 +5,13 @@ import "testing"
 // unsetByDefault is each key of a server's file whose default is empty, and why. Only the machine
 // or its network knows each, and its page tells where to read it.
 var unsetByDefault = map[string]string{
-	"WS_REMOTE":          "a cloud VM's name or address, which its provider gives",
+	"WS_PUBLIC_ADDRESS":  "a cloud VM's name or address, which its provider gives",
 	"WS_CABLE_SERVICE":   "the Mac's adapter, as networksetup names it",
 	"WS_CABLE_INTERFACE": "the host's port, as ip link names it",
 }
 
 // TestEveryKeyTakesADefaultOrSaysWhyNone holds a new key to a default, or to a line of
-// unsetByDefault. A cloud VM's file shows WS_REMOTE_SSH_PORT's, which the LAN's way takes none of.
+// unsetByDefault. A cloud VM's file shows WS_PUBLIC_SSH_PORT's, which the LAN's way takes none of.
 func TestEveryKeyTakesADefaultOrSaysWhyNone(t *testing.T) {
 	t.Parallel()
 	lan, errs := Lines("")
@@ -24,7 +24,7 @@ func TestEveryKeyTakesADefaultOrSaysWhyNone(t *testing.T) {
 	}
 	for _, k := range keys {
 		c := lan
-		if k.name == "WS_REMOTE_SSH_PORT" {
+		if k.name == "WS_PUBLIC_SSH_PORT" {
 			c = cloud
 		}
 		_, unset := unsetByDefault[k.name]

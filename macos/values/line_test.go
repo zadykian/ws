@@ -9,21 +9,21 @@ func TestLine(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct{ key, value, want string }{
 		{"WS_SLOT", "0", "WS_SLOT: 0"},
-		{"WS_REMOTE_SSH_PORT", "22022", "WS_REMOTE_SSH_PORT: 22022"},
+		{"WS_PUBLIC_SSH_PORT", "22022", "WS_PUBLIC_SSH_PORT: 22022"},
 		{"WS_CABLE_SERVICE", "USB LAN", "WS_CABLE_SERVICE: USB LAN"},
 		{"WS_CABLE_SERVICE", "USB 10/100/1G/2.5G LAN", "WS_CABLE_SERVICE: USB 10/100/1G/2.5G LAN"},
-		{"WS_REMOTE", "ab+/cd=", "WS_REMOTE: ab+/cd="},
+		{"WS_PUBLIC_ADDRESS", "ab+/cd=", "WS_PUBLIC_ADDRESS: ab+/cd="},
 		{"WS_CABLE_SERVICE", "", `WS_CABLE_SERVICE: ""`},
-		{"WS_REMOTE_SSH_PORT", "a: b", `WS_REMOTE_SSH_PORT: "a: b"`},
-		{"WS_REMOTE_SSH_PORT", "#x", `WS_REMOTE_SSH_PORT: "#x"`},
-		{"WS_REMOTE_SSH_PORT", "~", `WS_REMOTE_SSH_PORT: "~"`},
-		{"WS_REMOTE_SSH_PORT", "null", `WS_REMOTE_SSH_PORT: "null"`},
-		{"WS_REMOTE_SSH_PORT", " x", `WS_REMOTE_SSH_PORT: " x"`},
-		{"WS_REMOTE_SSH_PORT", "x ", `WS_REMOTE_SSH_PORT: "x "`},
-		{"WS_REMOTE_SSH_PORT", "@x", `WS_REMOTE_SSH_PORT: "@x"`},
-		{"WS_REMOTE_SSH_PORT", "%x", `WS_REMOTE_SSH_PORT: "%x"`},
-		{"WS_REMOTE_SSH_PORT", "-x", `WS_REMOTE_SSH_PORT: "-x"`},
-		{"WS_REMOTE_SSH_PORT", "a\"b", `WS_REMOTE_SSH_PORT: "a\"b"`},
+		{"WS_PUBLIC_SSH_PORT", "a: b", `WS_PUBLIC_SSH_PORT: "a: b"`},
+		{"WS_PUBLIC_SSH_PORT", "#x", `WS_PUBLIC_SSH_PORT: "#x"`},
+		{"WS_PUBLIC_SSH_PORT", "~", `WS_PUBLIC_SSH_PORT: "~"`},
+		{"WS_PUBLIC_SSH_PORT", "null", `WS_PUBLIC_SSH_PORT: "null"`},
+		{"WS_PUBLIC_SSH_PORT", " x", `WS_PUBLIC_SSH_PORT: " x"`},
+		{"WS_PUBLIC_SSH_PORT", "x ", `WS_PUBLIC_SSH_PORT: "x "`},
+		{"WS_PUBLIC_SSH_PORT", "@x", `WS_PUBLIC_SSH_PORT: "@x"`},
+		{"WS_PUBLIC_SSH_PORT", "%x", `WS_PUBLIC_SSH_PORT: "%x"`},
+		{"WS_PUBLIC_SSH_PORT", "-x", `WS_PUBLIC_SSH_PORT: "-x"`},
+		{"WS_PUBLIC_SSH_PORT", "a\"b", `WS_PUBLIC_SSH_PORT: "a\"b"`},
 	} {
 		if got := Line(tt.key, tt.value); got != tt.want {
 			t.Errorf("Line(%q, %q) = %q, want %q", tt.key, tt.value, got, tt.want)
@@ -40,7 +40,7 @@ func TestLineReadsBackAsItself(t *testing.T) {
 		"a: b", "#x", "~", "null", "Null", " x", "x ", "@x", "%x", "-x", "a, b", "yes", "1e3", "a\tb",
 		"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+/=", "a'b", `a"b`,
 	} {
-		got, errs := entries(Line("WS_REMOTE_SSH_PORT", value) + "\n")
+		got, errs := entries(Line("WS_PUBLIC_SSH_PORT", value) + "\n")
 		if len(errs) > 0 || len(got) != 1 || got[0].err != "" || got[0].value != value {
 			t.Errorf("%q came back as %+v, %v", value, got, errs)
 		}

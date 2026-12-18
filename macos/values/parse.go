@@ -71,7 +71,7 @@ func (c *Conf) defaults() {
 	if c.Slot == "" {
 		c.Slot = "0"
 	}
-	if c.Target == "cloud" && c.RemoteSSHPort == "" {
-		c.RemoteSSHPort = CloudSSHPort
+	if c.Target == "cloud" && c.PublicSSHPort == "" {
+		c.PublicSSHPort = CloudSSHPort
 	}
 }

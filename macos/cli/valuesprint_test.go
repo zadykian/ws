@@ -36,17 +36,17 @@ func TestValuesPrintCommand(t *testing.T) {
 		{"argument", []string{"/a/servers"}, "/e/servers", 0, "WS_TARGET='lan'\nWS_SLOT='5'\n", ""},
 		{"missing", []string{"/none/servers"}, "", 1, "", "ws macos values print: no server in /none/servers: add one by ws macos servers add NAME"},
 		{"refused", []string{"/bad/servers"}, "", 1, "", "ws macos values print: /bad/servers/ws/values.yml, line 2: unknown key WS_NOPE"},
-		{"lines", []string{"--lines", "/lines/servers"}, "", 0, "WS_TARGET='lan'\nWS_SLOT='0'\nWS_REMOTE=''\nWS_REMOTE_SSH_PORT='22'\n", ""},
+		{"lines", []string{"--lines", "/lines/servers"}, "", 0, "WS_TARGET='lan'\nWS_SLOT='0'\nWS_PUBLIC_ADDRESS=''\nWS_PUBLIC_SSH_PORT='22'\n", ""},
 		{"lines of the server's file", []string{"--lines"}, "", 0, "WS_TARGET='lan'\nWS_SLOT='0'\n", ""},
-		{"pair", []string{"/pairs/servers"}, "", 1, "", "WS_REMOTE_SSH_PORT needs WS_REMOTE"},
+		{"pair", []string{"/pairs/servers"}, "", 1, "", "WS_PUBLIC_SSH_PORT needs WS_PUBLIC_ADDRESS"},
 		{"two files", []string{"a", "b"}, "", 2, "", "ws macos values print: accepts at most 1 arg(s), received 2"},
 	}
 	m := effecttest.NewMachine()
 	m.Files["/etc/ws/servers/ws/values.yml"] = []byte(values.Text("WS_SLOT", "0"))
 	m.Files["/e/servers/ws/values.yml"] = []byte(values.Text("WS_SLOT", "3"))
 	m.Files["/a/servers/ws/values.yml"] = []byte(values.Text("WS_SLOT", "5"))
-	m.Files["/lines/servers/ws/values.yml"] = []byte(values.Text("WS_REMOTE_SSH_PORT", "22"))
-	m.Files["/pairs/servers/ws/values.yml"] = []byte(values.Text("WS_REMOTE_SSH_PORT", "22"))
+	m.Files["/lines/servers/ws/values.yml"] = []byte(values.Text("WS_PUBLIC_SSH_PORT", "22"))
+	m.Files["/pairs/servers/ws/values.yml"] = []byte(values.Text("WS_PUBLIC_SSH_PORT", "22"))
 	m.Files["/bad/servers/ws/values.yml"] = []byte(values.Text("WS_SLOT", "1", "WS_NOPE", "1"))
 	withServerDirs(m)
 	for _, tt := range tests {

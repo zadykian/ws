@@ -74,7 +74,7 @@ func droppedCable(fleet values.Fleet, name string, f serverFlags) string {
 func serverValues(s slot.Slot, f serverFlags) string {
 	pairs := []string{"WS_SLOT", strconv.Itoa(int(s))}
 	if f.cloud() {
-		pairs = append(pairs, "WS_TARGET", "cloud", "WS_REMOTE", f.address, "WS_REMOTE_SSH_PORT", f.port)
+		pairs = append(pairs, "WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", f.address, "WS_PUBLIC_SSH_PORT", f.port)
 	}
 	return values.Text(pairs...)
 }

@@ -44,7 +44,7 @@ func TestFleetGivesEachServerItsRefusalAlone(t *testing.T) {
 // TestFleetLeavesARefusedFileOutOfTheClashes: a bad file takes no slot from a good one.
 func TestFleetLeavesARefusedFileOutOfTheClashes(t *testing.T) {
 	t.Parallel()
-	f := fleetOf(map[string]string{"ws": Text("WS_SLOT", "1"), "lab": Text("WS_SLOT", "1", "WS_REMOTE_SSH_PORT", "0")})
+	f := fleetOf(map[string]string{"ws": Text("WS_SLOT", "1"), "lab": Text("WS_SLOT", "1", "WS_PUBLIC_SSH_PORT", "0")})
 	if ws, _ := f.Server("ws"); ws.Err != nil {
 		t.Errorf("ws is refused: %v", ws.Err)
 	}
@@ -80,7 +80,7 @@ func TestFleetWithoutTakesTheServersClashesAway(t *testing.T) {
 func TestFleetLoadRefusesAServersBadFile(t *testing.T) {
 	t.Parallel()
 	m := machineWith("ws")
-	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22"))
+	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "r.example", "WS_PUBLIC_SSH_PORT", "22"))
 	c, err := ReadFleet(m, dirPath).Load("ws")
 	if err != nil || c.Target != "cloud" {
 		t.Errorf("Load = %+v, %v", c, err)
@@ -109,17 +109,17 @@ func TestFleetReadsNoServerBesideAMissingServersDir(t *testing.T) {
 func TestFleetKeepsTheLinesOfARefusedFile(t *testing.T) {
 	t.Parallel()
 	m := machineWith("pair", "line", "yaml")
-	m.Files[ServerPath(dirPath, "pair")] = []byte(Text("WS_SLOT", "1", "WS_REMOTE", "a.test"))
-	m.Files[ServerPath(dirPath, "line")] = []byte(Text("WS_SLOT", "2", "WS_REMOTE_SSH_PORT", "x"))
+	m.Files[ServerPath(dirPath, "pair")] = []byte(Text("WS_SLOT", "1", "WS_PUBLIC_ADDRESS", "a.test"))
+	m.Files[ServerPath(dirPath, "line")] = []byte(Text("WS_SLOT", "2", "WS_PUBLIC_SSH_PORT", "x"))
 	m.Files[ServerPath(dirPath, "yaml")] = []byte("WS_SLOT: [3\n")
 	f := ReadFleet(m, dirPath)
 	for name, want := range map[string]struct {
-		slot, remote string
-		whole        bool
+		slot, address string
+		whole         bool
 	}{"pair": {"1", "a.test", true}, "line": {"2", "", false}, "yaml": {"0", "", false}} {
 		s, _ := f.Server(name)
 		c, whole := s.Lines()
-		if s.Err == nil || s.Conf.Slot != "" || c.Slot != want.slot || c.Remote != want.remote || whole != want.whole {
+		if s.Err == nil || s.Conf.Slot != "" || c.Slot != want.slot || c.PublicAddress != want.address || whole != want.whole {
 			t.Errorf("%s: Err = %v, Conf.Slot = %q, Lines = %+v, %t; want a refusal, no Conf and %+v", name, s.Err,
 				s.Conf.Slot, c, whole, want)
 		}
