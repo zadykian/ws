@@ -30,15 +30,16 @@ const (
 	mainRead  = "user root\nhostname main.ws\nproxyjump host.ws\n"
 )
 
-// host is ws on the tailnet at 100.64.0.7, and at ws.local on the LAN where that does not answer.
+// host is ws on the tailnet at 100.64.0.7, and at its router's public address and port where that
+// does not answer.
 func host() sshcfg.Host {
-	return sshcfg.Host{Name: "ws", Tailnet: netip.MustParseAddr("100.64.0.7"), Fallback: "ws.local", Port: 22}
+	return sshcfg.Host{Name: "ws", Tailnet: netip.MustParseAddr("100.64.0.7"), Fallback: "203.0.113.7", Port: 22022}
 }
 
 func TestTextNamesTheTailnetAddressAndTheFallback(t *testing.T) {
 	t.Parallel()
 	text, err := ssh.Text(t.Context(), textMachine(), "/h", []sshcfg.Host{host()})
-	for _, want := range []string{"HostName 100.64.0.7\n", "HostName ws.local\n", "Host ws\n    HostName main.ws\n", "Host *.ws\n    ProxyJump host.ws\n"} {
+	for _, want := range []string{"HostName 100.64.0.7\n", "HostName 203.0.113.7\n", "Host ws\n    HostName main.ws\n", "Host *.ws\n    ProxyJump host.ws\n"} {
 		if err != nil || !strings.Contains(text, want) {
 			t.Errorf("Text = %q, %v; want %q", text, err, want)
 		}
@@ -47,7 +48,7 @@ func TestTextNamesTheTailnetAddressAndTheFallback(t *testing.T) {
 
 func TestTextAcceptsEitherEndOfAHost(t *testing.T) {
 	t.Parallel()
-	for _, read := range []string{"user root\nhostname 100.64.0.7\nport 22\n", "user root\nhostname ws.local\nport 22\n"} {
+	for _, read := range []string{"user root\nhostname 100.64.0.7\nport 22\n", "user root\nhostname 203.0.113.7\nport 22022\n"} {
 		m := textMachine()
 		m.Results["ssh -T -G -F /tmp/x/whole host.ws"] = effecttest.Result{Out: []byte(read)}
 		if _, err := ssh.Text(t.Context(), m, "/h", []sshcfg.Host{host()}); err != nil {
@@ -69,7 +70,7 @@ func TestTextAcceptsACloudHostWhoseNameHasUpperCase(t *testing.T) {
 func TestTextRefusesAHostThatSSHLogsInAsAnotherUser(t *testing.T) {
 	t.Parallel()
 	m := textMachine()
-	m.Results["ssh -T -G -F /tmp/x/whole host.ws"] = effecttest.Result{Out: []byte("user me\nhostname ws.local\nport 22\n")}
+	m.Results["ssh -T -G -F /tmp/x/whole host.ws"] = effecttest.Result{Out: []byte("user me\nhostname 203.0.113.7\nport 22022\n")}
 	_, err := ssh.Text(t.Context(), m, "/h", []sshcfg.Host{host()})
 	if err == nil || !strings.Contains(err.Error(), "ssh reads host.ws as user me") {
 		t.Errorf("Text = %v, want a refusal of the user", err)
@@ -78,7 +79,8 @@ func TestTextRefusesAHostThatSSHLogsInAsAnotherUser(t *testing.T) {
 
 func TestTextRefusesAHostThatSSHReadsElsewhere(t *testing.T) {
 	t.Parallel()
-	for _, read := range []string{"hostname 10.99.7.1\nport 22", "hostname ws.local\nport 2222", "hostname 100.64.0.7\nport 2222"} {
+	for _, read := range []string{"hostname 10.99.7.1\nport 22", "hostname 203.0.113.7\nport 22",
+		"hostname 100.64.0.7\nport 22022", "hostname ws.local\nport 22"} {
 		m := textMachine()
 		m.Results["ssh -T -G -F /tmp/x/whole host.ws"] = effecttest.Result{Out: []byte("user root\n" + read + "\n")}
 		_, err := ssh.Text(t.Context(), m, "/h", []sshcfg.Host{host()})
@@ -126,7 +128,7 @@ func TestTextRefusesANameThatSSHReadsAsAnotherGuest(t *testing.T) {
 	t.Parallel()
 	for read, want := range map[string]string{
 		"user root\nhostname db.ws\nproxyjump host.ws\n": "ssh reads ws as hostname db.ws",
-		"user root\nhostname ws.local\nport 22\n":        "ssh reads ws as proxyjump",
+		"user root\nhostname 203.0.113.7\nport 22022\n":  "ssh reads ws as proxyjump",
 	} {
 		m := textMachine()
 		m.Results["ssh -T -G -F /tmp/x/whole ws"] = effecttest.Result{Out: []byte(read)}

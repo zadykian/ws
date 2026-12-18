@@ -26,13 +26,14 @@ func (m *mac) sshConfig(t *testing.T) {
 	e2e.Error(t, stats(ctx, "/etc/ws/ssh_config", "%Su:%Sg %Lp", "root:wheel 644"))
 }
 
-// sshG checks what ssh -G gives. host.ws gets its fallback, port, user, alias and key with no jump.
+// sshG checks what ssh -G gives. host.ws gets its public address and port, user, alias and key with
+// no jump, as the runner has no tailnet.
 // ws gets its guest main through host.ws, and a guest of ws gets its jump.
 func (m *mac) sshG(t *testing.T) {
 	ctx := t.Context()
 	for _, c := range []struct{ host, key, want string }{
-		{"host.ws", "hostname", "ws.local"},
-		{"host.ws", "port", "22"},
+		{"host.ws", "hostname", "203.0.113.7"},
+		{"host.ws", "port", "22022"},
 		{"host.ws", "user", "root"},
 		{"host.ws", "hostkeyalias", "host.ws"},
 		{"host.ws", "proxyjump", ""},

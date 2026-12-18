@@ -142,7 +142,7 @@ func (m *mac) second(t *testing.T) {
 	// ssh gives each host its fallback, as the runner has no tailnet. host.lab's port is its own,
 	// apart from the guests' 22, so the order of the blocks shows.
 	for _, c := range []struct{ host, want string }{
-		{"host.lab", "localhost:22022"}, {"host.ws", "ws.local:22"}, {"lab", "main.lab:22"},
+		{"host.lab", "localhost:22022"}, {"host.ws", "203.0.113.7:22022"}, {"lab", "main.lab:22"},
 	} {
 		if end, err := endOf(ctx, c.host); err != nil {
 			e2e.Error(t, err)
