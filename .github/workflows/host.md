@@ -8,13 +8,20 @@ the fork cases, and the caches that a job takes from GitHub's.
 Caddy gets its certificate from Let's Encrypt's staging for real, so `second` needs the secret
 `WS_CI_DNS_TOKEN`. This Cloudflare token is CI's own, with Zone.DNS:Edit and Zone.Zone:Read on the
 zone of `WS_DOMAIN`'s default. Whoever reads it can edit every record of the domain. So the
-environment `dns` holds it, which `host` and `secrets` name, and which `main` and the tags `v*` alone
-may take. No pull request reads it, and a run by hand on another branch fails both before their
-first step. `forks` and `fork-moves` take no token, and leave Caddy off, as the first setup does.
-An empty token fails the job at its first step.
+environment `dns` holds it, which `host` and `secrets` name. No pull request reads it, and a run by
+hand on a branch that `dns` does not admit fails both before their first step. `forks` and
+`fork-moves` take no token, and leave Caddy off, as the first setup does. An empty token fails the
+job at its first step.
 
-- The environment and its two rules stand in the repository's settings, by hand. Each run of
-  `host` and `secrets` shows in the repository's deployments of `dns`.
+- The environment and its rules stand in the repository's settings, by hand. `dns` admits:
+  - the branch `main`, for its push and the night's run;
+  - the tags `v*`, for a release's call;
+  - the branches `e2e/*`, for a focused run of a failed case ([Use](README.md#use)).
+- An integration branch's proof run takes a rule of its own while the branch stands, which goes
+  once the branch lands.
+- A workflow pushed to an `e2e/*` branch can read the token, as one on an integration branch can.
+  Only the repository's writers push a branch, and no pull request reads it.
+- Each run of `host` and `secrets` shows in the repository's deployments of `dns`.
 - The step program [dnstoken](../../e2e/host/dnstoken/main.go) seals it by the runner's key, and
   no later step reads the secret.
 - The first setup runs with no token and must leave Caddy off

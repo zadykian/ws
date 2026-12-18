@@ -37,8 +37,9 @@ jobs:
   # print.
   #
   # host and secrets take the second setup, which starts Caddy by the DNS token. The token is a
-  # secret of the environment dns, which main and the tags v* alone may take. A run on another
-  # branch fails there, and a release's call passes (host.md#the-dns-token-of-ci).
+  # secret of the environment dns, which main, the tags v*, the branches e2e/* and an integration
+  # branch while it stands may take. A run on a branch that dns does not admit fails there, and a
+  # release's call passes (host.md#the-dns-token-of-ci).
   host:
     if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' host ') }}
     runs-on: ubuntu-26.04
