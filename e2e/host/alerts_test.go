@@ -28,7 +28,10 @@ const (
 func (w *secretsWork) transient(t *testing.T, b *notifyBot) {
 	t.Helper()
 	ctx := t.Context()
-	halt(t, e2e.Run(ctx, "systemd-run", "--unit="+trialUnit, "-p", "Restart=no", "sh", "-c", "kill -KILL $$").Exits(0))
+	// Without the flag, systemd would expand the command as an ExecStart=, which turns $$ into a lone
+	// $, and sh would kill nothing and exit 1.
+	halt(t, e2e.Run(ctx, "systemd-run", "--expand-environment=no", "--unit="+trialUnit, "-p", "Restart=no",
+		"sh", "-c", "kill -KILL $$").Exits(0))
 	e2e.Check(t, "36 a transient unit killed by a signal sends one message", func(ctx context.Context) error {
 		return e2e.Poll(ctx, sentBound, e2e.Step, b.took(1, w.host+": "+trialUnit+" failed (signal)"))
 	})
