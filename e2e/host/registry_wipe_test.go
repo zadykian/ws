@@ -16,6 +16,8 @@ const (
 	bigRef = "127.0.0.1:14400/ws-check-25"
 	// bigBuildBound bounds check 25's build of an image over 2 GiB and the push of its cache.
 	bigBuildBound = 10 * time.Minute
+	// spaceBound bounds the wait for the cache's space after the wipe.
+	spaceBound = 2 * time.Minute
 	// bigDockerfile is check 25's build: a layer of 2304 MiB of noise, past the cache's 2 GiB, which
 	// no compression shrinks.
 	bigDockerfile = "FROM docker.io/library/busybox:latest\nRUN dd if=/dev/urandom of=/big bs=1M count=2304\n"
@@ -82,6 +84,11 @@ func wipedBuild(ctx context.Context) error {
 	}
 	if wiped != nil {
 		return wiped
+	}
+	// ZFS frees the removed files' blocks over the transaction groups after the wipe, and a write
+	// meanwhile exceeds the refquota. The runbook's next build came minutes later.
+	if err := e2e.Poll(ctx, spaceBound, e2e.Step, underMark("ws/registry/cache")); err != nil {
+		return fmt.Errorf("the cache's space after the wipe: %w", err)
 	}
 	next, err := buildDir(ctx, cachedDockerfile)
 	defer e2e.Run(context.WithoutCancel(ctx), inMain("rm", "-rf", next)...)

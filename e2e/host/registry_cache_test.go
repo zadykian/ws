@@ -142,19 +142,7 @@ func stepCached(log string) error {
 // pastMark holds where ZFS counts the bytes that the dataset refers to past 80% of its refquota.
 func pastMark(dataset string) func(context.Context) error {
 	return func(ctx context.Context) error {
-		got, err := text(ctx, "zfs", "get", "-Hp", "-o", "value", "referenced,refquota", dataset)
-		if err != nil {
-			return err
-		}
-		fields := strings.Fields(got)
-		if len(fields) != 2 {
-			return fmt.Errorf("zfs gave %q, want the referenced bytes and the refquota", got)
-		}
-		held, err := strconv.ParseInt(fields[0], 10, 64)
-		if err != nil {
-			return err
-		}
-		quota, err := strconv.ParseInt(fields[1], 10, 64)
+		held, quota, err := heldOf(ctx, dataset)
 		if err != nil {
 			return err
 		}
@@ -163,6 +151,39 @@ func pastMark(dataset string) func(context.Context) error {
 		}
 		return nil
 	}
+}
+
+// underMark holds where the dataset refers to 80% of its refquota or less.
+func underMark(dataset string) func(context.Context) error {
+	return func(ctx context.Context) error {
+		held, quota, err := heldOf(ctx, dataset)
+		if err != nil {
+			return err
+		}
+		if held*100 > quota*80 {
+			return fmt.Errorf("%s refers to %d bytes, past 80%% of its refquota %d", dataset, held, quota)
+		}
+		return nil
+	}
+}
+
+// heldOf gives the bytes that the dataset refers to, and its refquota.
+func heldOf(ctx context.Context, dataset string) (held, quota int64, err error) {
+	got, err := text(ctx, "zfs", "get", "-Hp", "-o", "value", "referenced,refquota", dataset)
+	if err != nil {
+		return 0, 0, err
+	}
+	fields := strings.Fields(got)
+	if len(fields) != 2 {
+		return 0, 0, fmt.Errorf("zfs gave %q, want the referenced bytes and the refquota", got)
+	}
+	if held, err = strconv.ParseInt(fields[0], 10, 64); err != nil {
+		return 0, 0, err
+	}
+	if quota, err = strconv.ParseInt(fields[1], 10, 64); err != nil {
+		return 0, 0, err
+	}
+	return held, quota, nil
 }
 
 // wipesPastTheMark is a case that writes noise below dir to 82% of the dataset's refquota, past its
