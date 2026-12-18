@@ -7,6 +7,8 @@ import (
 	"net"
 	"net/http"
 	"slices"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -83,12 +85,17 @@ func (b *notifyBot) count(match func(string) bool) int {
 	return n
 }
 
-// took is a probe that holds where the fake took n messages of the text.
+// took is a probe that holds where the fake took n messages of the text. Its error lists the texts
+// that the fake took, as a near miss, such as another result, names its cause.
 func (b *notifyBot) took(n int, text string) func(context.Context) error {
 	return func(context.Context) error {
 		got := b.count(func(t string) bool { return t == text })
 		if got != n {
-			return fmt.Errorf("got %d messages of %q, want %d", got, text, n)
+			var texts []string
+			for _, m := range b.messages() {
+				texts = append(texts, strconv.Quote(m.text))
+			}
+			return fmt.Errorf("got %d messages of %q, want %d; the fake took: %s", got, text, n, strings.Join(texts, ", "))
 		}
 		return nil
 	}

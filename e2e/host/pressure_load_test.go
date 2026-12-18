@@ -98,8 +98,9 @@ func contend(t *testing.T) {
 	t.Helper()
 	ctx := t.Context()
 	// RuntimeMaxSec= ends the load where the test dies before it stops the unit.
-	halt(t, e2e.Run(ctx, "systemd-run", "--quiet", "--collect", "--unit="+pressureUnit, "--slice=system.slice",
-		"-p", "RuntimeMaxSec=60", "sh", "-c", cpuLoad).Exits(0))
+	// The script's $ is sh's, so systemd expands nothing in it.
+	halt(t, e2e.Run(ctx, "systemd-run", "--quiet", "--collect", "--expand-environment=no", "--unit="+pressureUnit,
+		"--slice=system.slice", "-p", "RuntimeMaxSec=60", "sh", "-c", cpuLoad).Exits(0))
 	e2e.Cleanup(t, e2e.Bound, func(ctx context.Context) {
 		_ = loud(ctx, e2e.Bound, "systemctl", "stop", pressureUnit)
 	})
