@@ -18,8 +18,15 @@ const valuesFile = "/etc/ws/values.yml"
 // idleStep is how often a poll of the idle cases runs its probe, as the idle watch is slow.
 const idleStep = 5 * time.Second
 
+const (
+	// idleSpan is the idle that the idle cases give WS_FORKS.
+	idleSpan = time.Minute
+	// idleSweep is how often the service sweeps at that idle: a quarter of it.
+	idleSweep = idleSpan / 4
+)
+
 // forkIdle holds the cases of the idle sweep, of start and stop, and of the host's ws in a fork.
-// main's forks run with WS_FORKS idle and keep at a minute.
+// main's forks run with WS_FORKS idle and keep at a minute. Check 27 runs inside its waits.
 func forkIdle(t *testing.T) {
 	saved := t.TempDir() + "/values.yml"
 	halt(t, e2e.Run(t.Context(), "cp", valuesFile, saved).Exits(0))
@@ -44,6 +51,7 @@ func forkIdle(t *testing.T) {
 	e2e.Check(t, "the values hold a minute", ran("grep", "-q", "idle: 1m, keep: 1m", valuesFile))
 	e2e.Must(t, "the service reads them", ran(ws, "ubuntu", "host", "forks", "reload"))
 	e2e.Check(t, "the service holds them", ran(ws, "ubuntu", "host", "forks", "reload", "--check"))
+	session := sessionKept(t)
 
 	i1 := madeIn(t, "i1", "true")
 	i2 := madeIn(t, "i2", "sh", "-c", "echo z >>tracked")
@@ -58,28 +66,31 @@ func forkIdle(t *testing.T) {
 	e2e.Check(t, "the clean idle fork goes within 3 minutes", poll(3*time.Minute, absent(i1)))
 	e2e.Check(t, "the idle fork with work stops within 3 minutes", poll(3*time.Minute, stateIs(i2, "STOPPED")))
 	e2e.Must(t, "fork remove refuses it, with exit 3", offTerminal(3, "remove", i2))
-	// The detached process's scope keeps i3 up past two idles and their sweeps.
-	pause(t.Context(), made3.Add(150*time.Second))
+	// The detached process's scope keeps i3 up past an idle and two sweeps. The sweep that found it
+	// past its idle has run by then, and i2's stop showed that it acts.
+	pause(t.Context(), made3.Add(idleSpan+2*idleSweep))
 	e2e.Check(t, "the fork with a detached process still runs", stateIs(i3, "RUNNING"))
 
 	e2e.Must(t, "i3's ws turns to another", ran("incus", "exec", i3, "--", "cp", "/bin/true", ws))
 	e2e.Must(t, "a reload pushes the host's ws into the running fork", ran(ws, "ubuntu", "host", "forks", "reload"))
 	e2e.Check(t, "i3 holds the host's ws again within a minute", poll(time.Minute, sameWS(i3)))
+	e2e.Must(t, "fork stop off a terminal refuses i3, with exit 4", offTerminal(4, "stop", i3))
+	e2e.Must(t, "fork stop --force stops it", ran(inMain(ws, "ubuntu", "guest", "fork", "stop", "--force", i3)...))
+	e2e.Check(t, "i3 is stopped", stateIs(i3, "STOPPED"))
+	stopped3 := time.Now()
+
+	// i2's work runs inside the wait for i3's keep.
 	e2e.Must(t, "stopped i2's ws turns to another", ran("incus", "file", "push", "/bin/true", i2+ws))
 	e2e.Must(t, "fork start starts i2", booting(inMain(ws, "ubuntu", "guest", "fork", "start", i2)...))
 	e2e.Check(t, "i2 holds the host's ws after its start", sameWS(i2))
 	e2e.Must(t, "fork stop stops i2, where nothing runs", ran(inMain(ws, "ubuntu", "guest", "fork", "stop", i2)...))
 	e2e.Check(t, "i2 is stopped", stateIs(i2, "STOPPED"))
 
-	e2e.Must(t, "fork stop off a terminal refuses i3, with exit 4", offTerminal(4, "stop", i3))
-	e2e.Must(t, "fork stop --force stops it", ran(inMain(ws, "ubuntu", "guest", "fork", "stop", "--force", i3)...))
-	e2e.Check(t, "i3 is stopped", stateIs(i3, "STOPPED"))
-	stopped3 := time.Now()
-
 	pause(t.Context(), stopped3.Add(70*time.Second))
 	e2e.Must(t, "the prune runs past keep", ran(ws, "ubuntu", "host", "forks", "prune"))
 	e2e.Check(t, "the prune removed i3, clean past keep", absent(i3))
 	e2e.Check(t, "the prune kept i2, which holds work", stateIs(i2, "STOPPED"))
+	session.reentered(t)
 
 	e2e.Must(t, "WS_FORKS goes back", restore)
 	i4 := madeIn(t, "i4", "true")

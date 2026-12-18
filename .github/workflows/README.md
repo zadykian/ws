@@ -56,8 +56,8 @@ release.
 | Job | Guests | Its cases |
 |---|---|---|
 | `host` | `main`, `review` | `second`, `os` and `services`, then the guest's cases and `TestRexRestart` |
-| `forks` | `main` | the fork groups from `10-list` to `94-rex-reenter`, but `80-idle` and `81-idle-session` |
-| `fork-moves` | `main` | `10-list`, `80-idle`, `81-idle-session` and `95-review` |
+| `forks` | `main` | the fork groups from `10-list` to `94-rex-reenter`, but `80-idle` |
+| `fork-moves` | `main` | `10-list`, `80-idle` and `95-review` |
 | `secrets` | `main`, `review` | `second`, then `TestSecretsKey` |
 
 - `second` runs `ws ubuntu host setup` again, and `main`'s setup again by force, and the plan must
