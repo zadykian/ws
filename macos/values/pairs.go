@@ -6,10 +6,10 @@ func pairs(c Conf) []Error {
 	refuse := func(msg string) []Error { return []Error{{0, msg}} }
 	switch {
 	// A cloud VM is reached at its name or address alone.
-	case c.Target == "cloud" && c.Remote == "":
-		return refuse("WS_TARGET=cloud needs WS_REMOTE")
-	case c.RemoteSSHPort != "" && c.Remote == "":
-		return refuse("WS_REMOTE_SSH_PORT needs WS_REMOTE")
+	case c.Target == "cloud" && c.PublicAddress == "":
+		return refuse("WS_TARGET=cloud needs WS_PUBLIC_ADDRESS")
+	case c.PublicSSHPort != "" && c.PublicAddress == "":
+		return refuse("WS_PUBLIC_SSH_PORT needs WS_PUBLIC_ADDRESS")
 	}
 	if away := foreign(c); len(away) > 0 {
 		return refuse("WS_TARGET=" + c.Target + " takes no " + List(away) + ": drop them")
@@ -21,11 +21,11 @@ func pairs(c Conf) []Error {
 // lacks.
 func foreign(c Conf) []string {
 	var away []string
-	if c.Target != "cloud" && c.Remote != "" {
-		away = append(away, "WS_REMOTE")
+	if c.Target != "cloud" && c.PublicAddress != "" {
+		away = append(away, "WS_PUBLIC_ADDRESS")
 	}
-	if c.Target != "cloud" && c.RemoteSSHPort != "" {
-		away = append(away, "WS_REMOTE_SSH_PORT")
+	if c.Target != "cloud" && c.PublicSSHPort != "" {
+		away = append(away, "WS_PUBLIC_SSH_PORT")
 	}
 	if c.Target != "lan" && c.CableService != "" {
 		away = append(away, "WS_CABLE_SERVICE")

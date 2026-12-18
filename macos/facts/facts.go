@@ -143,15 +143,16 @@ func serversOf(fleet values.Fleet) ([]Server, error) {
 }
 
 // readSSH returns ssh's text, a block for each host. A host is at its node on the tailnet where
-// the app lists one, and else at its fallback: NAME.local on the LAN, WS_REMOTE for a cloud VM.
+// the app lists one, and else at its fallback: NAME.local on the LAN, WS_PUBLIC_ADDRESS for a cloud
+// VM.
 func (f Mac) readSSH(ctx context.Context, m effect.Machine) (SSH, error) {
 	tailnet := tailscale.Read(ctx, m)
 	hosts := make([]sshcfg.Host, 0, len(f.Servers))
 	for _, s := range f.Servers {
 		h := sshcfg.Host{Name: s.Name, Fallback: s.Name + ".local", Port: 22}
 		if s.Target == "cloud" {
-			h.Fallback = s.Remote
-			h.Port, _ = strconv.Atoi(s.RemoteSSHPort)
+			h.Fallback = s.PublicAddress
+			h.Port, _ = strconv.Atoi(s.PublicSSHPort)
 		}
 		if n, ok := tailnet.Host(s.Name); ok {
 			h.Tailnet = n.Addr

@@ -20,7 +20,7 @@ type Host struct {
 	// is invalid, and ssh goes to Fallback alone.
 	Tailnet netip.Addr
 	// Fallback is where ssh goes where the tailnet does not answer, at Port: NAME.local for a
-	// machine on the LAN, a cloud VM's WS_REMOTE.
+	// machine on the LAN, a cloud VM's WS_PUBLIC_ADDRESS.
 	Fallback string
 	Port     int
 }
