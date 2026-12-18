@@ -5,8 +5,9 @@ import (
 	"strings"
 )
 
-// clashes refuses c's slot where another server holds it, and a port that another takes behind the
-// same router. Both servers refuse until one changes. So no order of servers decides which does.
+// clashes refuses c's slot where another server holds it, and a public port that another takes
+// behind the same address. Both servers refuse until one changes. So no order of servers decides
+// which does.
 func clashes(c Conf, others []Sibling) []Error {
 	var errs []Error
 	for _, o := range others {
@@ -26,11 +27,11 @@ func slotClashes(c Conf, o Sibling) []Error {
 		c.HostSlot(), o.Name)}}
 }
 
-// portClashes returns a refusal where c's router port is o's too, behind the same
-// WS_PUBLIC_ADDRESS, whatever its case: a name on the internet has none.
+// portClashes returns a refusal where c's public port is o's too, behind the same
+// WS_PUBLIC_ADDRESS, whatever its case: a name on the internet has none. Two home servers share
+// their router's address, which forwards a port to one host.
 func portClashes(c Conf, o Sibling) []Error {
-	if c.PublicAddress == "" || c.PublicSSHPort == "" ||
-		!strings.EqualFold(c.PublicAddress, o.Conf.PublicAddress) || c.PublicSSHPort != o.Conf.PublicSSHPort {
+	if !strings.EqualFold(c.PublicAddress, o.Conf.PublicAddress) || c.PublicSSHPort != o.Conf.PublicSSHPort {
 		return nil
 	}
 	return []Error{{Msg: fmt.Sprintf(

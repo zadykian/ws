@@ -8,8 +8,8 @@ import (
 func TestCheckPassesFilesThatHoldNoRefusal(t *testing.T) {
 	t.Parallel()
 	m := machineWith("ws", "lab")
-	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_SLOT", "0"))
-	m.Files[ServerPath(dirPath, "lab")] = []byte(Text("WS_SLOT", "1"))
+	m.Files[ServerPath(dirPath, "ws")] = []byte(slotted("0"))
+	m.Files[ServerPath(dirPath, "lab")] = []byte(slotted("1"))
 	if err := Check(m, dirPath); err != nil {
 		t.Errorf("Check = %v, want none", err)
 	}
@@ -45,7 +45,7 @@ func TestCheckNamesAServerFileThatLacksItsPair(t *testing.T) {
 	m := machineWith("ws")
 	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_PUBLIC_SSH_PORT", "22"))
 	err := Check(m, dirPath)
-	if want := "WS_PUBLIC_SSH_PORT needs WS_PUBLIC_ADDRESS"; err == nil || !strings.Contains(err.Error(), want) {
+	if want := "every server needs WS_PUBLIC_ADDRESS and WS_PUBLIC_SSH_PORT: add WS_PUBLIC_ADDRESS"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("Check = %v, want %q", err, want)
 	}
 }
@@ -53,8 +53,8 @@ func TestCheckNamesAServerFileThatLacksItsPair(t *testing.T) {
 func TestCheckRefusesWhatTwoServersShare(t *testing.T) {
 	t.Parallel()
 	m := machineWith("ws", "lab")
-	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_SLOT", "1"))
-	m.Files[ServerPath(dirPath, "lab")] = []byte(Text("WS_SLOT", "1"))
+	m.Files[ServerPath(dirPath, "ws")] = []byte(slotted("1"))
+	m.Files[ServerPath(dirPath, "lab")] = []byte(slotted("1"))
 	err := Check(m, dirPath)
 	if want := "is server lab's too"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("Check = %v, want %q", err, want)
@@ -64,7 +64,7 @@ func TestCheckRefusesWhatTwoServersShare(t *testing.T) {
 func TestCheckNamesTheServerAndTheWayOutOfItsFile(t *testing.T) {
 	t.Parallel()
 	m := machineWith("ws", "lab")
-	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_SLOT", "1"))
+	m.Files[ServerPath(dirPath, "ws")] = []byte(slotted("1"))
 	m.Files[ServerPath(dirPath, "lab")] = []byte(Text("WS_SLOT", "999"))
 	err := Check(m, dirPath)
 	if err == nil {

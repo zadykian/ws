@@ -44,14 +44,14 @@ func addSlot(fleet values.Fleet, name string, f serverFlags, dir string) (slot.S
 	return s, nil
 }
 
-// serverValues is the Mac's file of the server: its slot always, as FreeSlot reads each server's,
-// and a cloud VM's way.
+// serverValues is the Mac's file of the server: its slot, as FreeSlot reads each server's, a cloud
+// VM's target, and the public address and port.
 func serverValues(s slot.Slot, f serverFlags) string {
 	pairs := []string{"WS_SLOT", strconv.Itoa(int(s))}
 	if f.cloud() {
-		pairs = append(pairs, "WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", f.address, "WS_PUBLIC_SSH_PORT", f.port)
+		pairs = append(pairs, "WS_TARGET", "cloud")
 	}
-	return values.Text(pairs...)
+	return values.Text(append(pairs, "WS_PUBLIC_ADDRESS", f.address, "WS_PUBLIC_SSH_PORT", f.port)...)
 }
 
 // writeServer writes the Mac's file of the server, through sudo where /etc/ws holds it, as remove

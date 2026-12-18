@@ -1,5 +1,5 @@
 // Package ssh reads the text of /etc/ws/ssh_config, which ssh's units write, and checks it as ssh
-// reads it. The text has a Host for each host, at the tailnet or its fallback. A server's name
+// reads it. The text has a Host for each host, at the tailnet or its public address. A server's name
 // reaches its guest main, and a pattern its other guests.
 package ssh
 
