@@ -21,7 +21,6 @@ var unsetByDefault = map[string]string{
 	"WS_GIT_CLONES":                        "no clone",
 	"WS_NVIDIA_GPU":                        "no card in the guest",
 	"WS_REVIEW":                            "no reviewer, but in the guest named review",
-	"WS_CABLE_INTERFACE":                   "no cable: the port is the host's own",
 	"WS_SECURITY_MAC_KEY_FINGERPRINT":      "the Mac key's, which servers add writes",
 	"WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT":   "an eighth of root's drive, or a quarter of root",
 	"WS_SLOT":                              "slot 0",

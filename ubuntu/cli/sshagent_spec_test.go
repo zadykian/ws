@@ -15,7 +15,7 @@ var sshAgentUnits = []string{"file/sshagent-socket", "file/sshagent-service-tpm"
 
 // agentUnits loads the host's specs on m and returns their units in the order they run.
 func agentUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
-	units, _ := cableUnits(t, m, "---\n")
+	units, _ := hostUnits(t, m, "---\n")
 	return units
 }
 

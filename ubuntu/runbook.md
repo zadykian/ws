@@ -29,7 +29,8 @@ in as root by the password that `ws macos servers add NAME` asked for:
 
 A host on Wi-Fi joins at the installer's network screen, as WPA2 or WPA2/WPA3 mixed. ws keeps no
 Wi-Fi password: a new one is an edit of `/etc/netplan/00-installer-config.yaml` and
-`netplan apply`, at the console or over the cable ([wifi](roles/wifi/README.md)).
+`netplan apply`, at the console ([wifi](roles/wifi/README.md)). A wired port serves too where it
+got an address at the install, as the installer writes no entry for any other.
 
 ### The guests of a host
 
