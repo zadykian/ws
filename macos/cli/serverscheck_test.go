@@ -3,32 +3,52 @@ package cli
 import (
 	"context"
 	"os/exec"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/tailnet"
+	"github.com/zadykian/ws/macos/roles/tailscale"
 	"github.com/zadykian/ws/macos/values"
 )
 
-// loginLine is ssh's command line for a login to target, as the test machine keys it. A login to
-// main jumps through its host by a ProxyCommand whose ssh asks no more than the login's own.
-func loginLine(target string) string {
-	opts := "-o BatchMode=yes -o ConnectTimeout=5 "
-	if strings.HasPrefix(target, "host.") {
-		return "ssh " + opts + target + " true"
-	}
-	return "ssh " + opts + "-o ProxyCommand=ssh " + opts + "-W '[%h]:%p' host." + target + " " + target + " true"
+// sshOpts are the options that every login of the check and its jump pass first.
+const sshOpts = "ssh -o BatchMode=yes -o ConnectTimeout=5 "
+
+// pathLine is ssh's command line for a login to host.NAME at address and port, as the test machine
+// keys it. mainLine is one to NAME, which jumps through its host by a ProxyCommand whose ssh asks no
+// more than the login's own.
+func pathLine(name, address, port string) string {
+	return sshOpts + "-o HostName=" + address + " -o Port=" + port + " host." + name + " true"
 }
 
-// serversCheck runs ws macos servers check on serversFixture's two servers, ws and lab, whose
-// logins each pass unless edit says otherwise.
+func mainLine(name string) string {
+	return sshOpts + "-o ProxyCommand=" + sshOpts + "-W '[%h]:%p' host." + name + " " + name + " true"
+}
+
+// The logins of serversFixture's two servers, each with a node at the same tailnet address. ws's
+// public address is a router's, and lab's a VM's.
+var (
+	wsTailnet  = pathLine("ws", "100.64.0.7", "22")
+	wsPublic   = pathLine("ws", "203.0.113.7", "22000")
+	wsMain     = mainLine("ws")
+	labTailnet = pathLine("lab", "100.64.0.7", "22")
+	labPublic  = pathLine("lab", "192.0.2.9", "22")
+	labMain    = mainLine("lab")
+)
+
+// serversCheck runs ws macos servers check on serversFixture's two servers, ws and lab, each with a
+// node, whose logins each pass unless edit says otherwise.
 func serversCheck(t *testing.T, edit func(m *effecttest.Machine), args ...string) (status int, stdout, stderr string) {
 	t.Helper()
 	m, _ := serversFixture()
-	for _, target := range []string{"host.lab", "lab", "host.ws", "ws"} {
-		m.Results[loginLine(target)] = effecttest.Result{}
+	m.Results[tailnetLine] = effecttest.Result{Out: nodesOf(
+		tailnet.Peer{HostName: "ws", Online: true}, tailnet.Peer{HostName: "lab", Online: true})}
+	for _, line := range []string{wsTailnet, wsPublic, wsMain, labTailnet, labPublic, labMain} {
+		m.Results[line] = effecttest.Result{}
 	}
 	if edit != nil {
 		edit(m)
@@ -38,12 +58,51 @@ func serversCheck(t *testing.T, edit func(m *effecttest.Machine), args ...string
 	return runWs(p, append([]string{"macos", "servers", "check"}, args...)...)
 }
 
-func TestServersCheckLogsInToEachHostAndMain(t *testing.T) {
+// Each host's login by a path sets its address and port ahead of ssh's config. main's login goes
+// as ssh's config says.
+func TestServersCheckLogsInToEachHostByEachPathAndToMain(t *testing.T) {
 	t.Parallel()
-	status, stdout, stderr := serversCheck(t, nil)
+	var m *effecttest.Machine
+	status, stdout, stderr := serversCheck(t, func(fake *effecttest.Machine) { m = fake })
 	want := "ws servers: checked\n"
 	if status != 0 || stdout != want || stderr != "" {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want 0, %q", status, stdout, stderr, want)
+	}
+	for _, line := range []string{wsTailnet, wsPublic, wsMain, labTailnet, labPublic, labMain} {
+		if !slices.Contains(m.Calls, "run "+line) {
+			t.Errorf("no call ran %q, in %q", line, m.Calls)
+		}
+	}
+}
+
+// A router that lost its forward fails the public path alone, which the tailnet hides from ssh.
+func TestServersCheckNamesThePathThatFails(t *testing.T) {
+	t.Parallel()
+	status, stdout, _ := serversCheck(t, func(m *effecttest.Machine) {
+		m.Results[wsPublic] = effecttest.Result{Err: &exec.ExitError{
+			Stderr: []byte("ssh: connect to host 203.0.113.7 port 22000: Connection refused\n")}}
+	})
+	want := "fail host.ws by the public address (203.0.113.7:22000): ssh: connect to host 203.0.113.7 port 22000: " +
+		"Connection refused\n"
+	if status != 1 || stdout != want {
+		t.Errorf("status = %d, stdout = %q; want 1, %q", status, stdout, want)
+	}
+}
+
+// A host that the app lists no node of fails its tailnet path, and still logs in by its public one.
+func TestServersCheckFailsTheTailnetPathOfAHostWithNoNode(t *testing.T) {
+	t.Parallel()
+	var m *effecttest.Machine
+	status, stdout, _ := serversCheck(t, func(fake *effecttest.Machine) {
+		m = fake
+		m.Results[tailnetLine] = effecttest.Result{Out: nodesOf(tailnet.Peer{HostName: "ws", Online: true})}
+	})
+	want := "fail host.lab by the tailnet: the Tailscale app lists no node of lab\n"
+	if status != 1 || stdout != want {
+		t.Errorf("status = %d, stdout = %q; want 1, %q", status, stdout, want)
+	}
+	if !slices.Contains(m.Calls, "run "+labPublic) || !slices.Contains(m.Calls, "run "+labMain) {
+		t.Errorf("lab's public path or main went unchecked, in %q", m.Calls)
 	}
 }
 
@@ -51,7 +110,7 @@ func TestServersCheckLogsInToEachHostAndMain(t *testing.T) {
 func TestServersCheckNamesTheLoginThatFails(t *testing.T) {
 	t.Parallel()
 	status, stdout, _ := serversCheck(t, func(m *effecttest.Machine) {
-		m.Results[loginLine("ws")] = effecttest.Result{Err: &exec.ExitError{
+		m.Results[wsMain] = effecttest.Result{Err: &exec.ExitError{
 			Stderr: []byte("No ED25519 host key is known for main.host.ws and you have requested strict checking.\n" +
 				"Host key verification failed.\n")}}
 	})
@@ -65,10 +124,10 @@ func TestServersCheckNamesTheLoginThatFails(t *testing.T) {
 func TestServersCheckNamesAnErrorWithNoStderr(t *testing.T) {
 	t.Parallel()
 	status, stdout, _ := serversCheck(t, func(m *effecttest.Machine) {
-		m.Results[loginLine("host.lab")] = effecttest.Result{Err: effecttest.ExitError(255)}
+		m.Results[labTailnet] = effecttest.Result{Err: effecttest.ExitError(255)}
 	})
-	if status != 1 || !strings.Contains(stdout, "fail host.lab: exit status 255\n") {
-		t.Errorf("status = %d, stdout = %q; want host.lab's exit status", status, stdout)
+	if want := "fail host.lab by the tailnet (100.64.0.7:22): exit status 255\n"; status != 1 || stdout != want {
+		t.Errorf("status = %d, stdout = %q; want 1, %q", status, stdout, want)
 	}
 }
 
@@ -116,8 +175,9 @@ func TestServersCheckStopsALoginAtItsDeadline(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 	start := time.Now()
-	got := login(ctx, hangingMachine{effecttest.NewMachine()}, "host.ws", "", 10*time.Millisecond)
-	if want := "fail host.ws: no answer within 10ms"; got != want || time.Since(start) > 5*time.Second {
+	l := pathLogin("host.ws", "the tailnet", "100.64.0.7", 22)
+	got := login(ctx, hangingMachine{effecttest.NewMachine()}, l, 10*time.Millisecond)
+	if want := "fail host.ws by the tailnet (100.64.0.7:22): no answer within 10ms"; got != want || time.Since(start) > 5*time.Second {
 		t.Errorf("login = %q after %s, want %q at its own deadline", got, time.Since(start), want)
 	}
 }
@@ -146,9 +206,12 @@ func (b barrierMachine) Run(ctx context.Context, _ string, _ ...string) ([]byte,
 func TestServersCheckLogsInAtOnce(t *testing.T) {
 	t.Parallel()
 	m := barrierMachine{effecttest.NewMachine(), new(atomic.Int32), make(chan struct{})}
-	m.left.Store(4)
-	servers := []values.Server{{Name: "lab"}, {Name: "ws"}}
-	if got := loginProblems(t.Context(), m, servers, 10*time.Second); len(got) != 0 {
+	m.left.Store(6)
+	nodes := effecttest.NewMachine()
+	nodes.Results[tailnetLine] = effecttest.Result{Out: nodesOf(tailnet.Peer{HostName: "lab"}, tailnet.Peer{HostName: "ws"})}
+	conf := values.Conf{PublicAddress: "203.0.113.7", PublicSSHPort: "22000"}
+	servers := []values.Server{{Name: "lab", Conf: conf}, {Name: "ws", Conf: conf}}
+	if got := loginProblems(t.Context(), m, servers, tailscale.Read(t.Context(), nodes), 10*time.Second); len(got) != 0 {
 		t.Errorf("loginProblems = %q, want none", got)
 	}
 }
