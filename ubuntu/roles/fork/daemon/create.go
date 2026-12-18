@@ -20,8 +20,10 @@ type inFlight struct {
 	sources  map[string]int
 	removing map[string]bool
 	// names holds by id the name that each create gives, as a list shows its fork before it ends.
-	names    map[int]string
-	starting int
+	names map[int]string
+	// starting holds the forks whose start is in flight, which Incus lists Running from incus start
+	// on, before the boot that the start waits for is over.
+	starting map[string]bool
 }
 
 // Create makes a stopped fork of the caller for dir, or returns the caller's fork that holds label
