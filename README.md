@@ -167,8 +167,9 @@ Secrets are never in this repository. Beside the steps above, these stay by hand
    [land](https://github.com/zadykian/toolkit/blob/main/skills/land/SKILL.md) skill says, with its
    commits signed.
 3. Its merge starts a run that sets a host, a guest and a Mac up on CI's runners. A red one opens an
-   issue labelled `e2e` ([Checks](.github/workflows/README.md#use)), and merges go on. A run by hand
-   is the maintainer's call, and no agent starts one.
+   issue labelled `e2e` ([Checks](.github/workflows/README.md#use)), and merges go on. A failed
+   case is reproduced by a run of its job alone on an `e2e/*` branch, which an agent may start. A
+   run by hand on any other branch is the maintainer's call.
 
 ## Limits
 

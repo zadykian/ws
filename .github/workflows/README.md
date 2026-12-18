@@ -19,9 +19,16 @@ CI tries ws as far as a runner can, in two workflows:
 1. Read the open issue labelled `e2e`, which is there while `main`'s run of `e2e.yml` is red. Each
    red run adds its link with each failed job and step, and the next green run closes the issue.
    Merges go on meanwhile.
-1. Leave a run of `e2e.yml` by hand to the maintainer, who tries a branch by
+1. Reproduce a failed e2e case by a run of its job alone on a branch `e2e/NAME`, and fix it there
+   before the next full run. An agent may start one, by
+   `gh workflow run e2e.yml --ref e2e/NAME -f jobs=JOB`. `dns` admits `e2e/*`, so `host` and
+   `secrets` run there too ([The DNS token of CI](host.md#the-dns-token-of-ci)). A newer run on the
+   branch cancels the older.
+1. Land the fix by a pull request from its `e2e/*` branch, as any change. A focused run proves its
+   job alone, so the fix holds once a full run is green.
+1. Leave a run of `e2e.yml` on any other branch to the maintainer, who tries a branch by
    `gh workflow run e2e.yml --ref BRANCH`, and some of its jobs by `-f jobs='forks fork-moves'`.
-   No agent starts one, and no landing waits for one.
+   No landing waits for one.
 1. Read a failure in its step's log. A job of the host that fails prints the system daemon's log, on
    the host and in `main`, the host's swap, and `main`'s first boot.
 1. Rerun a job that a mirror's 503 failed. A rerun that ends green closes the issue too, unless a
