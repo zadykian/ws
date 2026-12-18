@@ -117,7 +117,7 @@ func incusGuests(p enginecli.Env) *cobra.Command {
 	return procedure("guests", "launch, edit, start and set up each guest of WS_INCUS_GUESTS",
 		"A guest keeps its id and the address that its launch gave it, "+
 			"the lowest free from .10 where it writes none. A guest of ws's that the list lacks gets a warning, and is never deleted: ws ubuntu host guests "+
-			"remove deletes it. Each guest's setup runs where its own plan finds a change, for up to an hour.",
+			"remove deletes it. The guests are set up at once, each where its own plan finds a change, for up to an hour.",
 		func(ctx context.Context, out effect.Out) ([]resource.Resource, error) {
 			v, err := placedHost(ctx, p.Machine)
 			if err != nil {
