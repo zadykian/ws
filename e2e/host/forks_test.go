@@ -11,35 +11,51 @@ import (
 	"github.com/zadykian/ws/internal/e2e"
 )
 
-// forkService runs the cases of the fork service as the case "the fork service serves main", a scripted
-// case a file of the shell's, in order. Each takes the host as the one before left it.
-func forkService(t *testing.T) {
+// forkGroup is a group of the fork service's cases, a scripted case of its name.
+type forkGroup struct {
+	name  string
+	cases func(t *testing.T)
+}
+
+// forkGroups are the fork service's groups, in order. Each takes the host as the one before left
+// it, and 10-list leads each job's, as it checks the service and its plan.
+var forkGroups = []forkGroup{
+	{"10-list", forkList},
+	{"20-create", forkCreate},
+	{"30-exec", forkExec},
+	{"40-tables", forkTables},
+	{"50-mounts", forkMounts},
+	{"60-volume", forkVolume},
+	{"61-history", forkHistory},
+	{"70-remove", forkRemove},
+	{"80-idle", forkIdle},
+	{"81-idle-session", idleSession},
+	{"90-sem", forkSem},
+	{"91-mark", forkMark},
+	{"92-claude-session", forkClaude},
+	{"93-rex-session", forkRexSession},
+	{"94-rex-reenter", forkReenter},
+	{"95-review", forkReview},
+}
+
+// forkService runs the groups that p picks as the case "the fork service serves main", a scripted
+// case a file of the shell's, in order. It runs nothing where p picks none.
+func forkService(t *testing.T, p picked) {
 	t.Helper()
+	var groups []forkGroup
+	for _, g := range forkGroups {
+		if p.runs(g.name) {
+			groups = append(groups, g)
+		}
+	}
+	if len(groups) == 0 {
+		return
+	}
 	var j journal
 	e2e.Cleanup(t, e2e.Bound, j.print)
 	e2e.Script(t, "the fork service serves main", func(t *testing.T) {
-		for _, c := range []struct {
-			name  string
-			cases func(t *testing.T)
-		}{
-			{"10-list", forkList},
-			{"20-create", forkCreate},
-			{"30-exec", forkExec},
-			{"40-tables", forkTables},
-			{"50-mounts", forkMounts},
-			{"60-volume", forkVolume},
-			{"61-history", forkHistory},
-			{"70-remove", forkRemove},
-			{"80-idle", forkIdle},
-			{"81-idle-session", idleSession},
-			{"90-sem", forkSem},
-			{"91-mark", forkMark},
-			{"92-claude-session", forkClaude},
-			{"93-rex-session", forkRexSession},
-			{"94-rex-reenter", forkReenter},
-			{"95-review", forkReview},
-		} {
-			j.script(t, c.name, c.cases)
+		for _, g := range groups {
+			j.script(t, g.name, g.cases)
 		}
 	})
 }
