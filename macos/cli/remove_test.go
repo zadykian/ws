@@ -249,18 +249,3 @@ func TestRemoveTakesAServerThatClashesWithOneThatStays(t *testing.T) {
 		t.Errorf("stdout = %q, stderr = %q; want removed lab", stdout, stderr)
 	}
 }
-
-func TestRemoveNamesTheCableOfTheGoneServer(t *testing.T) {
-	t.Parallel()
-	p, m := removeFixture()
-	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text(
-		"WS_SLOT", "1",
-		"WS_TARGET", "lan",
-		"WS_CABLE_INTERFACE", "eth1",
-		"WS_CABLE_SERVICE", "USB 10/100/1000 LAN",
-	))
-	_, stdout, _ := runWs(p, "macos", "servers", "remove", "lab")
-	if want := "By hand: the cable's service USB 10/100/1000 LAN keeps 10.77.0.2"; !strings.Contains(stdout, want) {
-		t.Errorf("stdout = %q; want it to hold %q", stdout, want)
-	}
-}

@@ -60,7 +60,7 @@ func confPrint(conf, server string) (string, error) {
 // confSet handles each line in turn. A KEY: value line takes the place of KEY's first line and
 // drops the later ones, or goes at the end where the server's file has no KEY. A bare KEY drops its
 // lines.
-func confSet(ctx context.Context, conf, server string, lines ...string) error { //nolint:unparam // a conf function names its conf, as confWrite does
+func confSet(ctx context.Context, conf, server string, lines ...string) error {
 	for _, line := range lines {
 		text, err := confPrint(conf, server)
 		if err != nil {
@@ -97,13 +97,13 @@ func setLine(text, line string) string {
 
 func TestSetLineSetsTheKeysFirstLineAlone(t *testing.T) {
 	t.Parallel()
-	text := "WS_SLOT: 0\nWS_TARGET: lan\nWS_CABLE_SERVICE: a\nWS_CABLE_SERVICE: b\n"
+	text := "WS_SLOT: 0\nWS_TARGET: lan\nWS_PUBLIC_ADDRESS: a\nWS_PUBLIC_ADDRESS: b\n"
 	for _, c := range []struct{ line, want string }{
-		{"WS_CABLE_SERVICE: c", "WS_SLOT: 0\nWS_TARGET: lan\nWS_CABLE_SERVICE: c\n"},
-		{"WS_CABLE_SERVICE", "WS_SLOT: 0\nWS_TARGET: lan\n"},
+		{"WS_PUBLIC_ADDRESS: c", "WS_SLOT: 0\nWS_TARGET: lan\nWS_PUBLIC_ADDRESS: c\n"},
+		{"WS_PUBLIC_ADDRESS", "WS_SLOT: 0\nWS_TARGET: lan\n"},
 		{"WS_PUBLIC_SSH_PORT: 22022", text + "WS_PUBLIC_SSH_PORT: 22022\n"},
 		{"WS_PUBLIC_SSH_PORT", text},
-		{"WS_TARGET: cloud", "WS_SLOT: 0\nWS_TARGET: cloud\nWS_CABLE_SERVICE: a\nWS_CABLE_SERVICE: b\n"},
+		{"WS_TARGET: cloud", "WS_SLOT: 0\nWS_TARGET: cloud\nWS_PUBLIC_ADDRESS: a\nWS_PUBLIC_ADDRESS: b\n"},
 	} {
 		if err := e2e.Equal(setLine(text, c.line), c.want); err != nil {
 			t.Errorf("%s: %v", c.line, err)
