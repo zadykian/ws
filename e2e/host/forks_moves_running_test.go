@@ -120,15 +120,15 @@ func alone(ctx context.Context) error {
 	return nil
 }
 
-// made starts main's forks of the labels PREFIX-f1 to PREFIX-fN together, each with a container
-// up, and waits for them. Each start's Result is the check's to read. A label ends in a letter, as
-// create refuses a fork's name's form.
+// made starts main's forks PREFIX-f1 to PREFIX-fN together, each with a container up, and waits.
+// A label ends in a letter, as create refuses a fork's name's form. The container's init passes
+// SIGTERM on to sleep, so a fork's stop takes seconds, not the whole grace.
 func made(ctx context.Context, prefix string, n int) []e2e.Result {
 	starts := make([]e2e.Result, n)
 	var wg sync.WaitGroup
 	for k := range n {
 		wg.Go(func() {
-			starts[k] = forkRun(ctx, boot, fmt.Sprintf("%s-f%d", prefix, k+1), "docker", "run", "-d", "busybox", "sleep", "infinity")
+			starts[k] = forkRun(ctx, boot, fmt.Sprintf("%s-f%d", prefix, k+1), "docker", "run", "-d", "--init", "busybox", "sleep", "infinity")
 		})
 	}
 	wg.Wait()
