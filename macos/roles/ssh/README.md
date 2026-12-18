@@ -49,9 +49,9 @@ exit status are seward's. Each refuses root, as the keys and the agent are the u
 4. Run `ssh-keygen -R GUEST.NAME` where a new guest reuses a name on a server that stays.
    `ws macos servers remove NAME` drops the lines of `host.NAME` and of its guests, `GUEST.NAME`.
    It leaves a hashed line of a guest other than `main` and `review`.
-5. Run `ws macos servers check`, which logs in to each `host.NAME` and `NAME` by ssh with
-   `BatchMode`, and names each login that fails with ssh's last line. A login to a key that ssh
-   does not know yet fails: log in once by `ssh NAME`, which asks to trust it.
+5. Run `ws macos servers check`, which logs in by ssh with `BatchMode` to each `host.NAME` by
+   each path, and to `NAME`. It names each path and login that fails with ssh's last line. A login
+   to a key that ssh does not know yet fails: log in once by `ssh NAME`, which asks to trust it.
 
 ssh tries a host's tailnet address, then its `WS_PUBLIC_ADDRESS` at `WS_PUBLIC_SSH_PORT`. These
 are a home router's, which forwards the port to the host with NAT loopback, or a cloud VM's
@@ -77,6 +77,9 @@ port 22. Its key sits in `~/.ssh/known_hosts` under `host.NAME`, and a guest's u
 `ws macos doctor` runs two checks of this role's. `agent` fails where seward's agent lists not both
 keys of `ws-auth.pub` and `ws-sign.pub`. It lists them alone, as a sign may ask for a touch.
 `servers` runs `ws macos servers check`, within 40 s for all the logins, each of which has 15 s.
+The check logs in by each path, as ssh takes the first that answers and would hide a router's lost
+forward. A host's tailnet path fails where the app lists no node of it: every host while Tailscale
+is down, and a new server until its enroll.
 
 ## Limits
 

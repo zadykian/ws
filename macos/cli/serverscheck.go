@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"os/exec"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -16,6 +18,7 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/internal/sshcfg"
+	"github.com/zadykian/ws/macos/roles/tailscale"
 	"github.com/zadykian/ws/macos/values"
 )
 
@@ -32,10 +35,11 @@ const (
 func newServersCheckCmd(p enginecli.Env, server *string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "check",
-		Short: "check that ssh logs in to each server's host and its guest main, with no prompt",
-		Long: "It logs in to host.NAME and NAME of each server by ssh with BatchMode, all at once, each within " +
-			"15 s. It exits 1 where a login fails, and names each with ssh's last line; else it prints one line. " +
-			"ssh refuses a key it does not know yet: log in once by ssh NAME to trust main's.",
+		Short: "check that ssh logs in to each server's host by each path and to its guest main, with no prompt",
+		Long: "It logs in by ssh with BatchMode to host.NAME by the tailnet and by its public address, and to NAME, " +
+			"all at once and each within 15 s. It exits 1 where any login fails, and names each with its path and " +
+			"ssh's last line; a host with no Tailscale node fails its tailnet path. ssh refuses a key it does not " +
+			"know yet: log in once by ssh NAME to trust main's.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if *server != "" {
@@ -49,7 +53,8 @@ func newServersCheckCmd(p enginecli.Env, server *string) *cobra.Command {
 			if len(fleet.Servers) == 0 {
 				return fmt.Errorf("no server in %s: add one by ws macos servers add NAME", dir)
 			}
-			problems := loginProblems(c.Context(), p.Machine, fleet.Servers, loginWait)
+			tailnet := tailscale.Read(c.Context(), p.Machine)
+			problems := loginProblems(c.Context(), p.Machine, fleet.Servers, tailnet, loginWait)
 			if len(problems) == 0 {
 				_, err := fmt.Fprintln(c.OutOrStdout(), serversChecked)
 				return err
@@ -62,25 +67,34 @@ func newServersCheckCmd(p enginecli.Env, server *string) *cobra.Command {
 	}
 }
 
-// loginProblems logs in to each server's host and main at once, each within wait, and returns a
-// line for each that fails, in the fleet's order. A refused server gets one line, as ssh's config
-// holds none of its names.
-func loginProblems(ctx context.Context, m effect.Machine, servers []values.Server, wait time.Duration) []string {
-	type hop struct{ target, jump string }
+// loginProblems logs in to each server's host by each path and to its main, all at once and each
+// within wait. It returns a line for each that fails, in the fleet's order. A refused server gets
+// one line, as ssh's config holds none of its names, and a host with no node fails its tailnet path.
+func loginProblems(ctx context.Context, m effect.Machine, servers []values.Server, tailnet tailscale.Status,
+	wait time.Duration) []string {
 	var lines []string
-	var logins []hop
+	var logins []sshLogin
 	for _, s := range servers {
 		if s.Err != nil {
 			lines = append(lines, "fail "+s.Name+": "+strings.ReplaceAll(s.Err.Error(), "\n", "; "))
 			continue
 		}
-		logins = append(logins, hop{sshcfg.HostOf(s.Name), ""}, hop{s.Name, sshcfg.HostOf(s.Name)})
+		host := sshcfg.HostOf(s.Name)
+		if n, ok := tailnet.Host(s.Name); ok {
+			logins = append(logins, pathLogin(host, "the tailnet", n.Addr.String(), 22))
+			lines = append(lines, "")
+		} else {
+			lines = append(lines, "fail "+host+" by the tailnet: the Tailscale app lists no node of "+s.Name)
+		}
+		port, _ := strconv.Atoi(s.Conf.PublicSSHPort)
+		logins = append(logins, pathLogin(host, "the public address", s.Conf.PublicAddress, port),
+			sshLogin{s.Name, loginArgs([]string{s.Name}, host)})
 		lines = append(lines, "", "")
 	}
 	results := make([]string, len(logins))
 	var wg sync.WaitGroup
-	for i, h := range logins {
-		wg.Go(func() { results[i] = login(ctx, m, h.target, h.jump, wait) })
+	for i, l := range logins {
+		wg.Go(func() { results[i] = login(ctx, m, l, wait) })
 	}
 	wg.Wait()
 	var problems []string
@@ -95,28 +109,41 @@ func loginProblems(ctx context.Context, m effect.Machine, servers []values.Serve
 	return problems
 }
 
-// loginArgs are ssh's arguments to run true at target with no prompt, through a non-empty jump.
-// ssh passes no -o to a ProxyJump's own ssh, so the jump is a ProxyCommand that carries them.
-func loginArgs(target, jump string) []string {
+// sshLogin is one login of the check: what its failed line names, and ssh's arguments.
+type sshLogin struct {
+	name string
+	args []string
+}
+
+// pathLogin logs in to host, a server's host.NAME, by the path called path, at address and port.
+// The -o options go ahead of ssh's config, which still sets HostKeyAlias host.NAME.
+func pathLogin(host, path, address string, port int) sshLogin {
+	at := net.JoinHostPort(address, strconv.Itoa(port))
+	return sshLogin{fmt.Sprintf("%s by %s (%s)", host, path, at), loginArgs(sshTarget(host, address, port), "")}
+}
+
+// loginArgs are ssh's arguments to run true at target, the host and any -o ahead of it, with no
+// prompt, through a non-empty jump. ssh passes no -o to a ProxyJump's own ssh, so the jump is a
+// ProxyCommand that carries them.
+func loginArgs(target []string, jump string) []string {
 	opts := []string{"-o", "BatchMode=yes", "-o", "ConnectTimeout=" + connectWait}
 	args := slices.Clone(opts)
 	if jump != "" {
 		args = append(args, "-o", "ProxyCommand=ssh "+strings.Join(opts, " ")+" -W '[%h]:%p' "+jump)
 	}
-	return append(args, target, "true")
+	return append(append(args, target...), "true")
 }
 
-// login runs true at target by ssh with no prompt, through a non-empty jump, within wait. It returns
-// "" where the login passes, else its failed line.
-func login(ctx context.Context, m effect.Machine, target, jump string, wait time.Duration) string {
+// login runs l by ssh within wait. It returns "" where the login passes, else its failed line.
+func login(ctx context.Context, m effect.Machine, l sshLogin, wait time.Duration) string {
 	ctx, cancel := context.WithTimeout(ctx, wait)
 	defer cancel()
-	_, err := m.Run(ctx, "ssh", loginArgs(target, jump)...)
+	_, err := m.Run(ctx, "ssh", l.args...)
 	switch {
 	case err == nil:
 		return ""
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
-		return fmt.Sprintf("fail %s: no answer within %s", target, wait)
+		return fmt.Sprintf("fail %s: no answer within %s", l.name, wait)
 	}
 	reason := err.Error()
 	var ee *exec.ExitError
@@ -125,7 +152,7 @@ func login(ctx context.Context, m effect.Machine, target, jump string, wait time
 			reason = last
 		}
 	}
-	return "fail " + target + ": " + reason
+	return "fail " + l.name + ": " + reason
 }
 
 // lastLine is the last line of text that holds more than space, or "".
