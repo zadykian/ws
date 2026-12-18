@@ -20,9 +20,9 @@ func TestClashesRefuseWhatTwoServersCannotShare(t *testing.T) {
 	for name, tc := range map[string]struct{ own, theirs, want string }{
 		"same slot":            {Text("WS_SLOT", "1"), Text("WS_SLOT", "1"), "WS_SLOT=1 is server lab's too: give each server its own"},
 		"no line is 0":         {Text("WS_TARGET", "lan"), Text("WS_SLOT", "0"), "WS_SLOT=0 is server lab's too: give each server its own"},
-		"same port":            {Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22022", "WS_SLOT", "1"), Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22022"), "WS_REMOTE_SSH_PORT=22022 is server lab's too, behind WS_REMOTE r.example: give each server its own"},
-		"same in another case": {Text("WS_TARGET", "cloud", "WS_REMOTE", "R.Example", "WS_REMOTE_SSH_PORT", "22022", "WS_SLOT", "1"), Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22022"), "WS_REMOTE_SSH_PORT=22022 is server lab's too, behind WS_REMOTE R.Example: give each server its own"},
-		"default port":         {Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_SLOT", "1"), Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22"), "WS_REMOTE_SSH_PORT=22 is server lab's too, behind WS_REMOTE r.example: give each server its own"},
+		"same port":            {Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "r.example", "WS_PUBLIC_SSH_PORT", "22022", "WS_SLOT", "1"), Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "r.example", "WS_PUBLIC_SSH_PORT", "22022"), "WS_PUBLIC_SSH_PORT=22022 is server lab's too, behind WS_PUBLIC_ADDRESS r.example: give each server its own"},
+		"same in another case": {Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "R.Example", "WS_PUBLIC_SSH_PORT", "22022", "WS_SLOT", "1"), Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "r.example", "WS_PUBLIC_SSH_PORT", "22022"), "WS_PUBLIC_SSH_PORT=22022 is server lab's too, behind WS_PUBLIC_ADDRESS R.Example: give each server its own"},
+		"default port":         {Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "r.example", "WS_SLOT", "1"), Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "r.example", "WS_PUBLIC_SSH_PORT", "22"), "WS_PUBLIC_SSH_PORT=22 is server lab's too, behind WS_PUBLIC_ADDRESS r.example: give each server its own"},
 		"second cable":         {Text("WS_CABLE_SERVICE", "USB LAN"), Text("WS_CABLE_SERVICE", "Thunderbolt Ethernet"), "WS_CABLE_SERVICE is server lab's too: set it for one server alone"},
 	} {
 		got := clashes(parse(t, tc.own), sibling(tc.theirs))
@@ -38,16 +38,16 @@ func TestClashesAllowTheServersOfEachTargetAndOfTwoServersOfOne(t *testing.T) {
 	cloud := Text(
 		"WS_SLOT", "1",
 		"WS_TARGET", "cloud",
-		"WS_REMOTE_SSH_PORT", "22",
-		"WS_REMOTE", "198.51.100.7",
+		"WS_PUBLIC_SSH_PORT", "22",
+		"WS_PUBLIC_ADDRESS", "198.51.100.7",
 	)
 	// Each second server holds its placed slot and port: two machines on the LAN and two cloud VMs.
 	lan2 := Text("WS_SLOT", "3", "WS_TARGET", "lan")
 	cloud2 := Text(
 		"WS_SLOT", "4",
 		"WS_TARGET", "cloud",
-		"WS_REMOTE_SSH_PORT", "22",
-		"WS_REMOTE", "198.51.100.8",
+		"WS_PUBLIC_SSH_PORT", "22",
+		"WS_PUBLIC_ADDRESS", "198.51.100.8",
 	)
 	for _, pair := range [][2]string{{lan, cloud}, {lan, lan2}, {cloud, cloud2}} {
 		for _, order := range [][2]string{pair, {pair[1], pair[0]}} {
@@ -74,10 +74,10 @@ func parse(t *testing.T, keys string) Conf {
 	return c
 }
 
-func TestClashesAllowTwoCloudHostsBehindOneRemoteAtTwoPorts(t *testing.T) {
+func TestClashesAllowTwoCloudHostsBehindOnePublicAddressAtTwoPorts(t *testing.T) {
 	t.Parallel()
-	a := Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22022", "WS_SLOT", "1")
-	b := Text("WS_TARGET", "cloud", "WS_REMOTE", "r.example", "WS_REMOTE_SSH_PORT", "22023")
+	a := Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "r.example", "WS_PUBLIC_SSH_PORT", "22022", "WS_SLOT", "1")
+	b := Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "r.example", "WS_PUBLIC_SSH_PORT", "22023")
 	if got := clashes(parse(t, a), sibling(b)); len(got) != 0 {
 		t.Errorf("clashes = %+v, want none", got)
 	}

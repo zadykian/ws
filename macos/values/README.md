@@ -21,8 +21,8 @@ its host.
    - `WS_SLOT`: the host's slot, the smallest that no other server held at the add, and 0 where
      the file sets none. The host's values hold it too. Where you change it there, set it here as
      well: the next add picks by these files alone.
-   - `WS_REMOTE` and `WS_REMOTE_SSH_PORT`: a cloud VM's name or address, which only its provider
-     knows, and its SSH port, 22 by default.
+   - `WS_PUBLIC_ADDRESS` and `WS_PUBLIC_SSH_PORT`: a cloud VM's name or address, which only its
+     provider knows, and its SSH port, 22 by default.
    - `WS_CABLE_SERVICE` and `WS_CABLE_INTERFACE`: the cable of a machine on the LAN, none by
      default ([The cable](../README.md#the-cable)).
 
@@ -60,7 +60,8 @@ record ([After remove](../roles/secrets/README.md#after-remove)).
 - Two servers may not share:
   - `WS_CABLE_SERVICE`, as the cable reaches one server;
   - `WS_SLOT`, as each host's guests are the subnet of its slot;
-  - `WS_REMOTE_SSH_PORT` behind one `WS_REMOTE`, as the router forwards a port to one server.
+  - `WS_PUBLIC_SSH_PORT` behind one `WS_PUBLIC_ADDRESS`, as the router forwards a port to one
+    server.
 
   A refused file fails every unit's read, and its error names `ws macos servers remove NAME`.
 

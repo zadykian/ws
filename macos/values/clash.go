@@ -31,14 +31,14 @@ func slotClashes(c Conf, o Sibling) []Error {
 		c.HostSlot(), o.Name)}}
 }
 
-// portClashes returns a refusal where c's router port is o's too, behind the same WS_REMOTE,
-// whatever its case: a name on the internet has none.
+// portClashes returns a refusal where c's router port is o's too, behind the same
+// WS_PUBLIC_ADDRESS, whatever its case: a name on the internet has none.
 func portClashes(c Conf, o Sibling) []Error {
-	if c.Remote == "" || c.RemoteSSHPort == "" || !strings.EqualFold(c.Remote, o.Conf.Remote) ||
-		c.RemoteSSHPort != o.Conf.RemoteSSHPort {
+	if c.PublicAddress == "" || c.PublicSSHPort == "" ||
+		!strings.EqualFold(c.PublicAddress, o.Conf.PublicAddress) || c.PublicSSHPort != o.Conf.PublicSSHPort {
 		return nil
 	}
 	return []Error{{Msg: fmt.Sprintf(
-		"WS_REMOTE_SSH_PORT=%s is server %s's too, behind WS_REMOTE %s: give each server its own",
-		c.RemoteSSHPort, o.Name, c.Remote)}}
+		"WS_PUBLIC_SSH_PORT=%s is server %s's too, behind WS_PUBLIC_ADDRESS %s: "+
+			"give each server its own", c.PublicSSHPort, o.Name, c.PublicAddress)}}
 }
