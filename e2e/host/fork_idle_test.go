@@ -26,7 +26,7 @@ const (
 )
 
 // forkIdle holds the cases of the idle sweep, of start and stop, and of the host's ws in a fork.
-// main's forks run with WS_FORKS idle and keep at a minute.
+// main's forks run with WS_FORKS idle and keep at a minute. Check 27 runs inside its waits.
 func forkIdle(t *testing.T) {
 	saved := t.TempDir() + "/values.yml"
 	halt(t, e2e.Run(t.Context(), "cp", valuesFile, saved).Exits(0))
@@ -51,6 +51,7 @@ func forkIdle(t *testing.T) {
 	e2e.Check(t, "the values hold a minute", ran("grep", "-q", "idle: 1m, keep: 1m", valuesFile))
 	e2e.Must(t, "the service reads them", ran(ws, "ubuntu", "host", "forks", "reload"))
 	e2e.Check(t, "the service holds them", ran(ws, "ubuntu", "host", "forks", "reload", "--check"))
+	session := sessionKept(t)
 
 	i1 := madeIn(t, "i1", "true")
 	i2 := madeIn(t, "i2", "sh", "-c", "echo z >>tracked")
@@ -89,6 +90,7 @@ func forkIdle(t *testing.T) {
 	e2e.Must(t, "the prune runs past keep", ran(ws, "ubuntu", "host", "forks", "prune"))
 	e2e.Check(t, "the prune removed i3, clean past keep", absent(i3))
 	e2e.Check(t, "the prune kept i2, which holds work", stateIs(i2, "STOPPED"))
+	session.reentered(t)
 
 	e2e.Must(t, "WS_FORKS goes back", restore)
 	i4 := madeIn(t, "i4", "true")

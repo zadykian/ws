@@ -24,22 +24,23 @@ const (
 // inIdleRepo matches the process of a pane whose shell runs in idleRepo.
 var inIdleRepo = regexp.MustCompile(`"cwd": ?"` + idleRepo + `"`)
 
-// idleSession holds check 27 of the real machine's forks.
-// A forked session's claude ends, and the guard keeps its fork, which holds a commit. The idle
-// sweep stops the fork, and main's Rex enters the pane again: the fork runs a claude that resumes
-// its record. A stand-in claude, a commit and WS_FORKS idle at a minute make the state that a
-// person made by hand.
-func idleSession(t *testing.T) {
-	var s rexSession
-	trialValues(t, "s/idle: 30m/idle: 1m/")
-	e2e.Cleanup(t, boot+5*time.Minute, func(ctx context.Context) {
-		s.end(ctx)
-		rexMain(ctx, "kill", "ws-check-27")
-		dropStandIn(ctx)
-		e2e.Run(ctx, inMain("rm", "-rf", idleRepo, "/root/.claude/projects/p27")...)
-	})
+// idleSession is check 27 of the real machine's forks, which runs inside 80-idle's waits and
+// under its WS_FORKS, idle at a minute. A forked session's claude ends, and the guard keeps its
+// fork, which holds a commit. The idle sweep stops the fork, and main's Rex enters the pane again:
+// the fork runs a claude that resumes its record. A stand-in claude and a commit make the state
+// that a person made by hand.
+type idleSession struct {
+	s rexSession
+	n string
+}
+
+// sessionKept starts check 27's session, ends its claude, and checks that the guard keeps its fork.
+// A failure to start it stops the scripted case, and its cleanup ends the session.
+func sessionKept(t *testing.T) *idleSession {
+	t.Helper()
+	i := &idleSession{}
+	e2e.Cleanup(t, boot+5*time.Minute, i.end)
 	ctx := t.Context()
-	halt(t, hostForks(ctx, "reload").Exits(0))
 	halt(t, standIn("p27", true)(ctx))
 	halt(t, e2e.Run(ctx, inMain("sh", "-c", "mkdir -p "+idleRepo+" && cd "+idleRepo+" && git init -q && echo a >one && git add one && "+
 		"git -c user.name=ci -c user.email=ci@ci.invalid commit -q -m one")...).Exits(0))
@@ -56,50 +57,67 @@ func idleSession(t *testing.T) {
 		}
 		return nil
 	}))
-	halt(t, s.launched("-b", block)(ctx))
-	halt(t, rexPoll(boot, s.forked)(ctx))
-	halt(t, rexPoll(boot, s.logged)(ctx))
-	halt(t, guestFork(ctx, "exec", s.fork, "--", "sh", "-c", "cd "+idleRepo+" && echo b >two && git add two && "+
+	halt(t, i.s.launched("-b", block)(ctx))
+	halt(t, rexPoll(boot, i.s.forked)(ctx))
+	halt(t, rexPoll(boot, i.s.logged)(ctx))
+	halt(t, guestFork(ctx, "exec", i.s.fork, "--", "sh", "-c", "cd "+idleRepo+" && echo b >two && git add two && "+
 		"git -c user.name=ci -c user.email=ci@ci.invalid commit -q -m two").Exits(0))
 
-	var n string
-	e2e.Must(t, "27 the host lists a fork of "+s.label, func(ctx context.Context) error {
+	e2e.Must(t, "27 the host lists a fork of "+i.s.label, func(ctx context.Context) error {
 		var err error
-		if n, err = nameOf(ctx, s.label); err != nil {
+		if i.n, err = nameOf(ctx, i.s.label); err != nil {
 			return err
 		}
-		if n == "" {
-			return fmt.Errorf("the host lists no fork of main labelled %s", s.label)
+		if i.n == "" {
+			return fmt.Errorf("the host lists no fork of main labelled %s", i.s.label)
 		}
 		return nil
 	})
-	if e2e.Run(ctx, "incus", "exec", n, "--", "pkill", "-TERM", "-f", "[c]laude").Exits(0) != nil {
-		t.Logf("no claude of %s took SIGTERM", n)
+	if e2e.Run(ctx, "incus", "exec", i.n, "--", "pkill", "-TERM", "-f", "[c]laude").Exits(0) != nil {
+		t.Logf("no claude of %s took SIGTERM", i.n)
 	}
-	e2e.Check(t, "27 the guard keeps "+n, func(ctx context.Context) error {
+	e2e.Check(t, "27 the guard keeps "+i.n, func(ctx context.Context) error {
 		pause(ctx, time.Now().Add(grace))
-		if err := listedAs(s.label, "running")(ctx); err != nil {
+		if err := listedAs(i.s.label, "running")(ctx); err != nil {
 			return fmt.Errorf("the fork is gone, though it holds a commit: %w", err)
 		}
 		return nil
 	})
-	t.Logf("%s waits for its idle stop: up to %s", n, idleWait)
-	if e2e.Poll(ctx, idleWait, checkStep, listedAs(s.label, "stopped")) != nil {
-		t.Logf("%s is not stopped after %s", n, idleWait)
+	return i
+}
+
+// reentered checks that the idle sweep stopped the session's fork and that main's Rex enters its
+// pane again. It then ends the session, so that its fork runs beside none of 80-idle's later cases.
+func (i *idleSession) reentered(t *testing.T) {
+	t.Helper()
+	ctx := t.Context()
+	t.Logf("%s waits for its idle stop: up to %s", i.n, idleWait)
+	if e2e.Poll(ctx, idleWait, checkStep, listedAs(i.s.label, "stopped")) != nil {
+		t.Logf("%s is not stopped after %s", i.n, idleWait)
 	}
-	e2e.Must(t, "27 the guest's Rex enters the pane of "+s.label, func(ctx context.Context) error {
+	e2e.Must(t, "27 the guest's Rex enters the pane of "+i.s.label, func(ctx context.Context) error {
 		r := rexMain(ctx, "do", "ws_reenter_forks", "--json")
-		if !strings.Contains(r.Stdout+r.Stderr, s.label) {
+		if !strings.Contains(r.Stdout+r.Stderr, i.s.label) {
 			return fmt.Errorf("rex entered: %q", r.Stdout+r.Stderr)
 		}
 		return nil
 	})
-	e2e.Check(t, "27 the host lists "+s.label+" running", func(ctx context.Context) error {
-		return e2e.Poll(ctx, 120*time.Second, checkStep, listedAs(s.label, "running"))
+	e2e.Check(t, "27 the host lists "+i.s.label+" running", func(ctx context.Context) error {
+		return e2e.Poll(ctx, 120*time.Second, checkStep, listedAs(i.s.label, "running"))
 	})
-	e2e.Check(t, "27 the claude of "+n+" resumes its record", func(ctx context.Context) error {
-		return e2e.Poll(ctx, 120*time.Second, checkStep, resumed(n))
+	e2e.Check(t, "27 the claude of "+i.n+" resumes its record", func(ctx context.Context) error {
+		return e2e.Poll(ctx, 120*time.Second, checkStep, resumed(i.n))
 	})
+	i.end(ctx)
+}
+
+// end kills the session, drops its fork, and takes its stand-in and repository out of main. A
+// second end finds nothing left to drop.
+func (i *idleSession) end(ctx context.Context) {
+	i.s.end(ctx)
+	rexMain(ctx, "kill", "ws-check-27")
+	dropStandIn(ctx)
+	e2e.Run(ctx, inMain("rm", "-rf", idleRepo, "/root/.claude/projects/p27")...)
 }
 
 // resumed is a probe that holds where the fork runs a claude with --resume and the id of the

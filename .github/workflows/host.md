@@ -51,8 +51,8 @@ which `80-idle` installs as the host's ws before a setup, as an update would.
   its bound.
 - `ws-forks.service`'s journal of each failed group prints after the groups.
 - Checks 19, 24, 26 and 27 of the real machine's forks run among them, each after the case whose
-  state it needs. Each of their cases' names starts with its check's number. Check 27 is the group
-  `81-idle-session`, and 19 and 26 are `95-review`'s.
+  state it needs. Each of their cases' names starts with its check's number. Check 27 runs inside
+  `80-idle`'s waits, under its values, and 19 and 26 are `95-review`'s.
 - The review rounds' refusals run in `host`, beside its fork of `review`, as they need the reviewer
   guest.
 - Add a group to `forkGroups` after the group whose state it needs, named by the number after that

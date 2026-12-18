@@ -122,7 +122,7 @@ jobs:
         if: failure()
         uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/
 
-  # The fork groups but 80-idle and 81-idle-session, on a host of main alone, as no group reads
+  # The fork groups but 80-idle and 95-review, on a host of main alone, as no group reads
   # review, Caddy or the token. The steps before take about 2 minutes, the first setup 10, and the
   # groups about 6.
   forks:
@@ -148,8 +148,8 @@ jobs:
         if: failure()
         uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/
 
-  # 80-idle, 81-idle-session and 95-review, whose waits take most of their minutes, on a host of
-  # main alone, after 10-list. 80-idle's check 24 updates the host to the second ws.
+  # 80-idle, with check 27 inside its waits, and 95-review, whose waits take most of their minutes,
+  # on a host of main alone, after 10-list. 80-idle's check 24 updates the host to the second ws.
   fork-moves:
     if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' fork-moves ') }}
     runs-on: ubuntu-26.04
@@ -169,7 +169,7 @@ jobs:
         run: |
           sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
               -test.run '^TestCases$' -test.timeout 27m -main-alone \
-              -cases 10-list,80-idle,81-idle-session,95-review -next-ws "$RUNNER_TEMP/ws-next"
+              -cases 10-list,80-idle,95-review -next-ws "$RUNNER_TEMP/ws-next"
       - name: The host's failure
         if: failure()
         uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/
