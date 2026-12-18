@@ -31,8 +31,8 @@ func newAddCmd(p enginecli.Env, server *string) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "add NAME",
 		Short: "add a server to the Mac, with the answers that set up its host at the first boot",
-		Long: "It writes NAME's file on the Mac at the smallest free slot, then the answers: user-data on " +
-			"--volume, or a cloud-config on stdout with --target cloud. They hold root's console password hash " +
+		Long: "It writes NAME's file at the smallest free slot, then the answers: user-data on --volume for " +
+			"--target metal, or a cloud-config on stdout for cloud. They hold root's console password hash " +
 			"and no secret. Then it runs the Mac's bootstrap, so that ssh reaches the host as host.NAME, and " +
 			"ws macos servers enroll gives the host its secrets once it has booted.",
 		Args: cobra.ExactArgs(1),
@@ -41,7 +41,8 @@ func newAddCmd(p enginecli.Env, server *string) *cobra.Command {
 		},
 	}
 	c.Flags().StringVar(&f.volume, "volume", "", "the mounted volume, FAT and labelled CIDATA, that the installer reads")
-	c.Flags().StringVar(&f.target, "target", "lan", "lan, a machine that the installer sets up, or cloud, a VM")
+	c.Flags().StringVar(&f.target, "target", "", "required, the server's kind: metal, a machine that the "+
+		"installer sets up, or cloud, a VM")
 	c.Flags().StringVar(&f.address, "address", "", "the public name or address that reaches the host: "+
 		"a home router's, or a cloud VM's")
 	c.Flags().StringVar(&f.port, "port", "", "the public TCP port at --address that reaches the host's SSH")
@@ -139,8 +140,10 @@ func addRefusal(p enginecli.Env, server, name string, f serverFlags) error {
 		return errors.New("servers add takes the server's name alone, not --server")
 	case !values.IsName(name):
 		return fmt.Errorf("%s is not a server's name: %s", name, values.NameForm)
-	case f.target != "lan" && f.target != "cloud":
-		return fmt.Errorf("--target %s is not lan or cloud", f.target)
+	case f.target == "":
+		return errors.New("servers add needs --target, the server's kind: metal or cloud")
+	case f.target != "metal" && f.target != "cloud":
+		return fmt.Errorf("--target %s is not metal or cloud", f.target)
 	case f.address == "" || f.port == "":
 		return errors.New("servers add needs --address and --port, the public address and port that reach " +
 			"the host's SSH")
@@ -149,7 +152,7 @@ func addRefusal(p enginecli.Env, server, name string, f serverFlags) error {
 	case !f.cloud() && f.poolSource != "":
 		return errors.New("--pool-source is a cloud VM's: pass --target cloud")
 	case !f.cloud() && f.volume == "":
-		return errors.New("servers add needs --volume, the installer's volume, or --target cloud")
+		return errors.New("--target metal needs --volume, the installer's volume")
 	}
 	switch {
 	case !check.Name(f.address):
