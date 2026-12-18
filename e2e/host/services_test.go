@@ -10,13 +10,23 @@ import (
 )
 
 // ciServices checks what the host serves main once main runs: its Docker volume, the host's apt
-// cache, the fork service, and the registry's mirrors and build cache. See
-// .github/workflows/README.md#the-host-job.
-func ciServices(t *testing.T) {
+// cache, the fork service, and the registry's mirrors and build cache. The part services holds
+// all but the fork service, whose groups p picks each. See .github/workflows/README.md#the-host-job.
+func ciServices(t *testing.T, p picked) {
 	t.Helper()
-	e2e.Script(t, "main's Docker volume holds Docker's data and no snapshot", dockerVolume)
-	e2e.Script(t, "the host's apt cache serves main", aptCache)
-	forkService(t)
+	if p.runs("services") {
+		e2e.Script(t, "main's Docker volume holds Docker's data and no snapshot", dockerVolume)
+		e2e.Script(t, "the host's apt cache serves main", aptCache)
+	}
+	if !p.runs("services") {
+		// The part services pulls main's first image, which check 20 and the moves' guests run.
+		e2e.Must(t, "main's Docker pulls busybox, which the fork cases run", func(ctx context.Context) error {
+			return e2e.Cmd{Args: inMain("docker", "pull", "-q", "busybox"), Bound: pullBound}.Run(ctx).Exits(0)
+		})
+		forkService(t, p)
+		return
+	}
+	forkService(t, p)
 	reviewFork(t)
 	e2e.Script(t, "the host's mirrors serve main's second pull", mirrors)
 	e2e.Script(t, "main pushes a build cache to the host's registry and reads it back", buildCache)

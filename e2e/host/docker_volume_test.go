@@ -9,7 +9,7 @@ import (
 )
 
 // dockerVolume checks main's Docker volume: it holds Docker's data and takes a tenth of the pool.
-// A snapshot of main leaves it out (.github/workflows/README.md#the-docker-volume-case).
+// A snapshot of main leaves it out (.github/workflows/host.md#the-docker-volume-case).
 func dockerVolume(t *testing.T) {
 	const (
 		dataset  = "ws/custom/default_main-docker"

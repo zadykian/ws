@@ -113,5 +113,4 @@ func forkReenter(t *testing.T) {
 	e2e.Check(t, "the pane drops its label", rexPoll(240*time.Second, s.unlabelled))
 	e2e.Must(t, "a press prints no label", func(ctx context.Context) error { return printed(press(ctx), `""`) })
 	e2e.Check(t, "the host's plan exits 0", hostPlan)
-	idleSession(t)
 }

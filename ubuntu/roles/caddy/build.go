@@ -13,6 +13,7 @@ import (
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/account"
 	"github.com/zadykian/ws/engine/core/resource/apt"
+	"github.com/zadykian/ws/engine/core/resource/file"
 	"github.com/zadykian/ws/internal/setup"
 )
 
@@ -25,6 +26,9 @@ const (
 	coreModule = "github.com/caddyserver/caddy/v2"
 	// buildParent holds a build's temporary files, 2 GB of them: /tmp is in memory.
 	buildParent = "/var/tmp"
+	// BuildCaches holds Go's module and build caches across builds, root's alone, as a cached
+	// build's output is trusted as it stands.
+	BuildCaches = "/var/cache/ws/caddy-build"
 )
 
 // modulesText pins the modules that the package's Caddy lacks, each MODULE@VERSION on a line of
@@ -36,7 +40,10 @@ var modulesText string
 // Build is Caddy's binary, built with the modules of files/modules.txt in place of the package's.
 // tree is the directory whose mise config pins Go and xcaddy.
 func Build(m effect.Machine, tree string) []resource.Resource {
-	return []resource.Resource{build{m: m, tree: tree, modules: strings.Fields(modulesText)}}
+	return []resource.Resource{
+		file.Dir{M: m, Path: BuildCaches, Mode: 0o700},
+		build{m: m, tree: tree, modules: strings.Fields(modulesText)},
+	}
 }
 
 // build takes the package's version of Caddy, so that one pin names both. The binary names its
@@ -134,12 +141,13 @@ func (c buildCaddy) Apply(ctx context.Context) error {
 }
 
 // env is the build's whole environment, so that no secret of the run reaches a module's code. Go
-// checks each module against its checksum database, and takes it from the proxy alone.
+// checks each module against its checksum database, and takes it from the proxy alone. Its caches
+// outlive the build, so the next one downloads and compiles what moved alone.
 func (c buildCaddy) env(dir string) []string {
 	return []string{
 		"PATH=" + path.Dir(c.goBin) + ":" + strings.TrimPrefix(account.SystemPath, "PATH="),
 		"HOME=" + dir, "TMPDIR=" + dir + "/tmp",
-		"GOPATH=" + dir + "/go", "GOMODCACHE=" + dir + "/mod", "GOCACHE=" + dir + "/cache",
+		"GOPATH=" + dir + "/go", "GOMODCACHE=" + BuildCaches + "/mod", "GOCACHE=" + BuildCaches + "/go-build",
 		"GOENV=off", "GOWORK=off", "GOTOOLCHAIN=local", "CGO_ENABLED=0", "GOFLAGS=-modcacherw",
 		"GOPROXY=https://proxy.golang.org", "GOSUMDB=sum.golang.org",
 	}

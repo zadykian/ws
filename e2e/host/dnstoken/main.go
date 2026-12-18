@@ -1,7 +1,7 @@
 // Command dnstoken seals the DNS token of the host job's Caddy into FILE, as the runner. The token
 // comes in WS_CI_DNS_TOKEN, the secret of the environment dns, which this step alone reads. So no
 // later step holds it in the clear. TestCases takes the file after the first setup, which runs
-// with no token (.github/workflows/README.md#the-dns-token-of-ci).
+// with no token (.github/workflows/host.md#the-dns-token-of-ci).
 //
 //	go run ./e2e/host/dnstoken FILE
 package main

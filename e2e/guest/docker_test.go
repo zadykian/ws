@@ -21,7 +21,7 @@ const web = `while true; do printf "HTTP/1.0 200 OK\r\n\r\nhi\n" | nc -l -p 80; 
 
 const (
 	// pullBound bounds a pull of the image, which waits on Docker's registry.
-	pullBound = 5 * time.Minute
+	pullBound = 90 * time.Second
 	// upBound bounds the wait for a port that a container has just published: the shell's 30
 	// tries a second apart, each fetch up to its 5 seconds.
 	upBound = 30 * (5*time.Second + e2e.Step)

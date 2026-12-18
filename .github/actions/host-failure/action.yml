@@ -1,0 +1,18 @@
+name: The host's failure
+description: >-
+  Prints what a failed job of the host points to, after its cases, in each job of e2e.yml that
+  sets a host up (.github/workflows/README.md#the-host-job).
+runs:
+  using: composite
+  steps:
+    # A failed start of Docker points only to its log, on the host and in main.
+    - name: The daemon's log
+      shell: bash
+      run: |
+        sudo journalctl -n 80 --no-pager -u docker.service
+        sudo incus exec main -- journalctl -n 80 --no-pager -u docker.service || true
+    # A guest that never came up says why in cloud-init's log, and a refused swap in its state.
+    # The step program e2e/host/failure prints them, where the preparation built it.
+    - name: The host's swap and the guest's first boot
+      shell: bash
+      run: sudo "$RUNNER_TEMP/host-failure" || true

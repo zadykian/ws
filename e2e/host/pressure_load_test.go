@@ -5,8 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -15,9 +13,9 @@ import (
 	"github.com/zadykian/ws/internal/e2e"
 )
 
-// Check 35 under a guest's load: review holds the runner's every core and its RAM, as a guest of
-// the default size does. It loads each CPU, then fills the RAM till the kernel ends its filler, and
-// the host's services must answer and live on.
+// Check 35 under a guest's load: review holds the runner's every core, as a guest of the default
+// size does. It loads each CPU, and the host's services must answer and keep up. It fills no RAM:
+// on a runner the fill ends the job, as review's RAM is the runner's.
 
 const (
 	// loaded is the guest that the cases load.
@@ -26,17 +24,12 @@ const (
 	loadSettle = 10 * time.Second
 	// loadBound bounds a load, which a pkill ends before it.
 	loadBound = 3 * time.Minute
-	// ramBound bounds the filler of the RAM, whose end the kernel's OOM killer makes.
-	ramBound = 11 * time.Minute
 	// pressureUnit is the transient unit of the load in system.slice.
 	pressureUnit = "pressure-load.service"
 )
 
 // cpuLoad is a script of a yes a CPU, which a pkill of its yes ends.
 const cpuLoad = `for i in $(seq "$(nproc)"); do yes ws-pressure >/dev/null & done; wait`
-
-// tookKill matches the kernel's line of the OOM killer that ends a tail.
-var tookKill = regexp.MustCompile(`Killed process [0-9]+ \(tail\)`)
 
 // hostProbes are the probes of the host's services: SigNoz's UI, and the guests' list, which asks
 // Incus.
@@ -48,7 +41,7 @@ var hostProbes = []struct {
 	{"guests", []string{ws, "ubuntu", "host", "guests", "list"}},
 }
 
-// pressure loads review's CPUs, then system.slice's beside them, then its RAM.
+// pressure loads review's CPUs, then system.slice's beside them.
 func pressure(t *testing.T) {
 	t.Helper()
 	idle := map[string]time.Duration{}
@@ -72,7 +65,6 @@ func pressure(t *testing.T) {
 	contend(t)
 	stopLoad(ctx)
 	<-done
-	fill(t)
 }
 
 // timed is a case whose command exits 0, and whose time it keeps in took under name.
@@ -163,35 +155,6 @@ func usage(cgroup string) (int64, error) {
 // stopLoad ends review's yes, which ends the load's sh.
 func stopLoad(ctx context.Context) {
 	_ = e2e.Run(ctx, "incus", "exec", loaded, "--", "pkill", "-xf", "yes ws-pressure")
-}
-
-// fill fills review's RAM by a tail of /dev/zero till the kernel ends it, and each daemon of the
-// host's must live on at its PID.
-func fill(t *testing.T) {
-	t.Helper()
-	ctx := t.Context()
-	before, err := daemons(ctx)
-	halt(t, err)
-	since := time.Now().Format(time.DateTime)
-	// The kernel ends it, so it exits non-zero. The bound ends a guest whose cap the RAM outlasts.
-	_ = e2e.Cmd{Args: []string{"incus", "exec", loaded, "--", "tail", "/dev/zero"}, Bound: ramBound}.Run(ctx)
-	_ = e2e.Run(ctx, "incus", "exec", loaded, "--", "pkill", "-xf", "tail /dev/zero")
-	after, err := daemons(ctx)
-	halt(t, err)
-	e2e.Check(t, "35 the kernel ends "+loaded+"'s tail",
-		holds(tookKill, "journalctl", "-k", "-q", "--no-pager", "--since", since))
-	e2e.Check(t, "35 each daemon of the host's lives on", func(context.Context) error {
-		var gone []string
-		for _, line := range before {
-			if !slices.Contains(after, line) {
-				gone = append(gone, line)
-			}
-		}
-		if len(gone) > 0 {
-			return fmt.Errorf("these died or run at a new PID: %s", strings.Join(gone, " "))
-		}
-		return nil
-	})
 }
 
 // settle waits for d, and fails where the test ends first.

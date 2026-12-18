@@ -52,7 +52,7 @@ func info(goVersion string, mods ...string) effecttest.Result {
 // buildLine is the build's whole command line: its environment, the version and each module.
 func buildLine(t *testing.T) string {
 	line := "env -i PATH=/tools/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=" + work +
-		" TMPDIR=" + work + "/tmp GOPATH=" + work + "/go GOMODCACHE=" + work + "/mod GOCACHE=" + work + "/cache" +
+		" TMPDIR=" + work + "/tmp GOPATH=" + work + "/go GOMODCACHE=" + caddy.BuildCaches + "/mod GOCACHE=" + caddy.BuildCaches + "/go-build" +
 		" GOENV=off GOWORK=off GOTOOLCHAIN=local CGO_ENABLED=0 GOFLAGS=-modcacherw" +
 		" GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org " + xcaddy + " build " + caddyAt + " --output " + work + "/caddy"
 	for _, mod := range pins(t) {
@@ -67,6 +67,7 @@ func buildMachine(t *testing.T) *effecttest.Machine {
 	m := effecttest.NewMachine()
 	m.Packages = effecttest.Packages{"caddy": {Version: strings.TrimPrefix(caddyAt, "v"), Status: "ii"}}
 	m.Files[caddy.Binary] = []byte("stock")
+	m.Dirs[caddy.BuildCaches] = 0o700
 	right := info(goAt, append(pins(t), "github.com/caddyserver/caddy/v2@"+caddyAt)...)
 	for line, out := range map[string]string{
 		"/usr/local/bin/mise -C " + tree + " which go":                goBin + "\n",
@@ -222,8 +223,27 @@ func TestBuildsPlanChangesNothing(t *testing.T) {
 		t.Fatalf("plan = %q, %v; want the build due", got, err)
 	}
 	for _, call := range m.Calls {
-		if !strings.HasPrefix(call, "run ") || strings.Contains(call, "xcaddy") || strings.Contains(call, "mktemp") {
+		if !strings.HasPrefix(call, "run ") && !strings.HasPrefix(call, "stat ") || strings.Contains(call, "xcaddy") ||
+			strings.Contains(call, "mktemp") {
 			t.Errorf("a plan ran %q", call)
 		}
+	}
+}
+
+// Go's caches stand in root's directory of their own, which a build leaves in place for the next.
+func TestBuildKeepsGosCachesForTheNext(t *testing.T) {
+	t.Parallel()
+	m := buildMachine(t)
+	delete(m.Dirs, caddy.BuildCaches)
+	got, err := runBuild(t, m, true)
+	want := "create directory " + caddy.BuildCaches + ", owner 0:0, mode 700"
+	if err != nil || len(got) != 2 || got[0] != want {
+		t.Fatalf("run = %q, %v; want %q first, then the build", got, err, want)
+	}
+	if mode, ok := m.Dirs[caddy.BuildCaches]; !ok || mode != 0o700 {
+		t.Errorf("%s: got %o, made %v; want 700", caddy.BuildCaches, mode, ok)
+	}
+	if !slices.Contains(m.Calls, "run "+buildLine(t)) {
+		t.Errorf("calls %q, want the build with its caches in %s", m.Calls, caddy.BuildCaches)
 	}
 }

@@ -31,7 +31,7 @@ var since = flag.Int64("since", 0, "a Unix time: TestScan reads what changed sin
 const (
 	// scanBound bounds the find of the files and the journal's export. The whole scan took 3
 	// seconds in main's run 50017451154.
-	scanBound = 5 * time.Minute
+	scanBound = 90 * time.Second
 	// scanChunk is how much of a file a search reads at a time.
 	scanChunk = 1 << 20
 )

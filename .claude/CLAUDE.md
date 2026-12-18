@@ -20,8 +20,8 @@ make test                         # every test, as CI's test job runs it
 - An agent runs `make test` before a push, as no hook runs a test.
 - Go's `./...` leaves out a dot directory, so the Makefile names the packages of `.tools/` too. Name
   them in any `go test` or `go vet` of your own.
-- The other tests are CI's post-merge jobs ([Checks](../.github/workflows/README.md)). `host` and
-  `client` set up the runner they run on.
+- The other tests are CI's post-merge jobs ([Checks](../.github/workflows/README.md)). The jobs of
+  the host, `host`, `forks`, `fork-moves` and `secrets`, and `client` set up the runner they run on.
 
 The hooks check a commit for the local list's words by `.tools/words`. This checks any other
 text, such as a pull request's body, as they do, and exits 0 where it holds none:
@@ -44,9 +44,8 @@ text, such as a pull request's body, as they do, and exits 0 where it holds none
 
 - Pull requests are stacked, each on the one below it. CI runs `lint` and `test` on each,
   whatever its base.
-- `host`, `client` and `install` are post-merge jobs, in `e2e.yml`: they run on `main`'s push, each
-  night, on a release's tag and by hand, and on no pull request
-  ([Checks](../.github/workflows/README.md#checks)).
+- The jobs of `e2e.yml` run after the merge: on `main`'s push, each night, on a release's tag and
+  by hand, and on no pull request ([Checks](../.github/workflows/README.md#checks)).
 - A run of `e2e.yml` by hand is the maintainer's call, and no agent starts one.
 - Merges go on while `main`'s run of `e2e.yml` is red.
 - Pull requests land on `main` by GitHub's merge commits, as
