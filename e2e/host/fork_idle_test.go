@@ -45,9 +45,9 @@ func forkIdle(t *testing.T) {
 	e2e.Must(t, "the service reads them", ran(ws, "ubuntu", "host", "forks", "reload"))
 	e2e.Check(t, "the service holds them", ran(ws, "ubuntu", "host", "forks", "reload", "--check"))
 
-	i1 := madeIn(t, "i1", "/root/guard", "true")
-	i2 := madeIn(t, "i2", "/root/guard", "sh", "-c", "echo z >>tracked")
-	i3 := madeIn(t, "i3", "/root/guard", "sh", "-c", "setsid sleep 600 </dev/null >/dev/null 2>&1 & echo ok")
+	i1 := madeIn(t, "i1", "true")
+	i2 := madeIn(t, "i2", "sh", "-c", "echo z >>tracked")
+	i3 := madeIn(t, "i3", "sh", "-c", "setsid sleep 600 </dev/null >/dev/null 2>&1 & echo ok")
 	made3 := time.Now()
 	e2e.Must(t, "main lists the three forks", func(context.Context) error {
 		if i1 == "" || i2 == "" || i3 == "" {
@@ -82,7 +82,7 @@ func forkIdle(t *testing.T) {
 	e2e.Check(t, "the prune kept i2, which holds work", stateIs(i2, "STOPPED"))
 
 	e2e.Must(t, "WS_FORKS goes back", restore)
-	i4 := madeIn(t, "i4", "/root/guard", "true")
+	i4 := madeIn(t, "i4", "true")
 	e2e.Check(t, "i4 runs beside stopped i2", stateIs(i4, "RUNNING"))
 	// A fork's profile alone keeps it out of these, so the Go tests of Strays try the parent's key.
 	e2e.Check(t, "the plan exits 0 and warns of no fork", planClean)
@@ -107,6 +107,17 @@ func stateIs(name, want string) func(context.Context) error {
 // absent is a case that holds where Incus holds no instance of the name.
 func absent(name string) func(context.Context) error {
 	return printing("", "incus", "list", "^"+name+"$", "--format", "csv", "--columns", "s")
+}
+
+// madeIn makes main's fork of the label for /root/guard, runs the rest there, and gives its name.
+// Its failure stops the scripted case, as the shell's assignment of it did.
+func madeIn(t *testing.T, label string, args ...string) string {
+	t.Helper()
+	ctx := t.Context()
+	halt(t, booted(ctx, inMain(append([]string{"/usr/local/bin/fork", "--label", label, "--dir", "/root/guard", "--"}, args...)...)...).Exits(0))
+	name, err := labelled(ctx, label)
+	halt(t, err)
+	return name
 }
 
 // offTerminal is a case that runs ws's fork command in main off a terminal, and wants the exit code.
