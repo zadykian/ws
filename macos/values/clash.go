@@ -5,18 +5,13 @@ import (
 	"strings"
 )
 
-// clashes returns a refusal for a cable that another server names too. It refuses c's slot where
-// another holds it, and a port that another takes behind the same router. Both servers refuse until
-// one changes. So no order of servers decides which does.
+// clashes refuses c's slot where another server holds it, and a port that another takes behind the
+// same router. Both servers refuse until one changes. So no order of servers decides which does.
 func clashes(c Conf, others []Sibling) []Error {
 	var errs []Error
 	for _, o := range others {
 		errs = append(errs, slotClashes(c, o)...)
 		errs = append(errs, portClashes(c, o)...)
-		if c.CableService != "" && o.Conf.CableService != "" {
-			errs = append(errs, Error{Msg: fmt.Sprintf(
-				"WS_CABLE_SERVICE is server %s's too: set it for one server alone", o.Name)})
-		}
 	}
 	return errs
 }

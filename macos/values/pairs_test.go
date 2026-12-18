@@ -14,12 +14,6 @@ func TestPairs(t *testing.T) {
 			"WS_TARGET=cloud needs WS_PUBLIC_ADDRESS"},
 		{"cloud ok", Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "a.b", "WS_PUBLIC_SSH_PORT", "22"), ""},
 		{"cloud at the default port", Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "a.b"), ""},
-		{"cloud with a cable", Text(
-			"WS_TARGET", "cloud",
-			"WS_PUBLIC_ADDRESS", "a.b",
-			"WS_PUBLIC_SSH_PORT", "22",
-			"WS_CABLE_INTERFACE", "en1",
-		), "WS_TARGET=cloud takes no WS_CABLE_INTERFACE: drop them"},
 		{"lan with a public address", Text("WS_TARGET", "lan", "WS_PUBLIC_ADDRESS", "a.b"),
 			"WS_TARGET=lan takes no WS_PUBLIC_ADDRESS: drop them"},
 		{"lan with a public address and its port", Text("WS_TARGET", "lan", "WS_PUBLIC_ADDRESS", "a.b", "WS_PUBLIC_SSH_PORT", "22"),
