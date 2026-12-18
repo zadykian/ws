@@ -20,10 +20,10 @@ type Forks struct {
 	Keep Span `yaml:"keep"`
 }
 
-// Span is a length of time in whole minutes, hours or days, as 60m, 12h or 14d.
+// Span is a length of time in whole seconds, minutes, hours or days, as 40s, 60m, 12h or 14d.
 type Span string
 
-var spanFormat = regexp.MustCompile(`^([1-9][0-9]*)(m|h|d)$`)
+var spanFormat = regexp.MustCompile(`^([1-9][0-9]*)(s|m|h|d)$`)
 
 // maxDepth is the deepest chain of forks that WS_FORKS may allow.
 const maxDepth = 8
@@ -48,7 +48,7 @@ func (s Span) length() (time.Duration, bool) {
 	if m == nil {
 		return 0, false
 	}
-	unit := map[string]time.Duration{"m": time.Minute, "h": time.Hour, "d": 24 * time.Hour}[m[2]]
+	unit := map[string]time.Duration{"s": time.Second, "m": time.Minute, "h": time.Hour, "d": 24 * time.Hour}[m[2]]
 	n, err := strconv.ParseInt(m[1], 10, 64)
 	if err != nil || n > int64(maxSpan/unit) {
 		return 0, false
@@ -66,7 +66,7 @@ func (f Forks) check() error {
 	}
 	for _, s := range [...][2]string{{"idle", string(f.Idle)}, {"keep", string(f.Keep)}} {
 		if _, ok := Span(s[1]).length(); !ok {
-			return fmt.Errorf("WS_FORKS %s is %q: it takes a whole number and a unit, as 60m, 12h or 14d, up to 36500d", s[0], s[1])
+			return fmt.Errorf("WS_FORKS %s is %q: it takes a whole number and a unit, as 40s, 60m, 12h or 14d, up to 36500d", s[0], s[1])
 		}
 	}
 	return nil

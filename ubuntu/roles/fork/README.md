@@ -35,7 +35,8 @@ Host main-3
 
 1. Set `WS_FORKS` in the host's `values.yml`, whose default is
    `WS_FORKS: {running: 32, total: 256, depth: 3, idle: 60m, keep: 14d}`. A `running` of 0 turns
-   new forks off.
+   new forks off. A span, `idle` or `keep`, takes a whole number and `s`, `m`, `h` or `d`, as
+   `40s`.
 2. Run `ws ubuntu host setup`, or `ws ubuntu host forks reload` to apply the bounds alone.
 
 At its total, a create removes the oldest clean fork that holds no fork, or fails and names the

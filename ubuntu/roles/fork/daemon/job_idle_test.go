@@ -57,7 +57,7 @@ func stops(calls []string) []string { return callsWith(calls, "run incus stop --
 func TestSweepBounds(t *testing.T) {
 	t.Parallel()
 	for idle, want := range map[time.Duration]time.Duration{
-		time.Minute: 15 * time.Second, 10 * time.Second: 5 * time.Second, time.Hour: time.Minute,
+		time.Minute: 15 * time.Second, 40 * time.Second: 10 * time.Second, 10 * time.Second: 5 * time.Second, time.Hour: time.Minute,
 	} {
 		if got := sweepEvery(idle); got != want {
 			t.Errorf("sweepEvery(%s) = %s, want %s", idle, got, want)
@@ -76,6 +76,22 @@ func TestRestartGivesAFullIdle(t *testing.T) {
 		t.Fatalf("calls = %q, want none within the idle", h.m.Calls)
 	}
 	h.sweepAt(t, 10*time.Minute+time.Second)
+	if got := stops(h.m.Calls); len(got) != 3 {
+		t.Errorf("stops = %q, want each fork past its idle", got)
+	}
+}
+
+// An idle in seconds holds to the second, as WS_FORKS takes 40s.
+func TestIdleInSeconds(t *testing.T) {
+	t.Parallel()
+	h := newIdleHost(t)
+	h.svc.limits.Idle = 40 * time.Second
+	h.sweepAt(t, 0)
+	h.sweepAt(t, 40*time.Second)
+	if len(stops(h.m.Calls)) != 0 {
+		t.Fatalf("calls = %q, want none within the idle", h.m.Calls)
+	}
+	h.sweepAt(t, 41*time.Second)
 	if got := stops(h.m.Calls); len(got) != 3 {
 		t.Errorf("stops = %q, want each fork past its idle", got)
 	}
