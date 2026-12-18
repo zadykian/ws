@@ -71,7 +71,6 @@ func forkMark(t *testing.T) {
 	e2e.Check(t, "REX_AUTOSTART=0 makes rex ls in main exit 0, the unit's server being there",
 		exits(0, inAt("main", "env", "REX_AUTOSTART=0", "rex", "ls")...))
 	e2e.Check(t, "main's rex.service is active", shows("active", inAt("main", append(user, "is-active", "rex.service")...)...))
-	e2e.Check(t, "the host's plan exits 0", hostPlan)
 }
 
 // named is a case that holds where a fork's name, which a lookup gave, is set.

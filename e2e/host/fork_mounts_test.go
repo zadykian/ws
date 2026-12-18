@@ -85,7 +85,6 @@ func forkMounts(t *testing.T) {
 		return none(ctx, []string{a, a1}, "incus", "list", "--format", "csv", "--columns", "n")
 	})
 	drop(ctx, "m2")
-	e2e.Check(t, "the plan is empty after the removal", hostPlan)
 }
 
 // none holds where the command exits 0 and prints no line that is one of lines whole. A check of

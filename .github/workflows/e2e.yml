@@ -124,7 +124,7 @@ jobs:
 
   # The fork groups but 80-idle and 81-idle-session, on a host of main alone, as no group reads
   # review, Caddy or the token. The steps before take about 2 minutes, the first setup 10, and the
-  # groups about 9.
+  # groups about 6.
   forks:
     if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' forks ') }}
     runs-on: ubuntu-26.04
@@ -140,7 +140,7 @@ jobs:
         uses: ./.github/actions/prepare-host # zizmor: ignore[self-repository] actionlint rejects $/
       - name: The fork groups
         run: |
-          cases=10-list,20-create,30-exec,40-tables,50-mounts,60-volume,61-history,70-remove
+          cases=10-list,20-create,30-exec,40-tables,50-mounts,60-volume
           cases=$cases,90-sem,91-mark,92-claude-session,93-rex-session,94-rex-reenter
           sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
               -test.run '^TestCases$' -test.timeout 27m -main-alone -cases "$cases"

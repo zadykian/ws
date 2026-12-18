@@ -186,19 +186,6 @@ func childOf(ctx context.Context, name string) (string, error) {
 	return column(ctx, 1, name)
 }
 
-// unlisted holds where main's list lacks the fork name. It fails where the list fails, which shows
-// no fork too.
-func unlisted(ctx context.Context, name string) error {
-	held, err := column(ctx, 0, name)
-	if err != nil {
-		return err
-	}
-	if held != "" {
-		return fmt.Errorf("main still lists the fork %s", name)
-	}
-	return nil
-}
-
 // dropping drops main's forks of the labels as the scripted case ends.
 func dropping(t *testing.T, labels ...string) {
 	t.Helper()

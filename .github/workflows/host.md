@@ -63,8 +63,7 @@ which `80-idle` installs as the host's ws before a setup, as an update would.
 [registry_test.go](../../e2e/host/registry_test.go) and
 [registry_cache_test.go](../../e2e/host/registry_cache_test.go) run in `host`, after its fork of
 `review`, for the registry mirrors and the build cache's registry. The build cache's case empties
-the mirrors' mount last, as no later case reads them. Then a wipe runs under a build's push of its
-cache, with the cache at 2 GiB, and the next build must pass.
+the mirrors' mount last, as no later case reads them.
 
 ## The Docker volume case
 

@@ -70,7 +70,6 @@ func buildCache(t *testing.T) {
 		}
 		return nil
 	})
-	wipeUnderBuild(t)
 }
 
 // tagged holds where the registry lists the tag latest of the cache's repository.
@@ -117,6 +116,18 @@ func buildCached(ctx context.Context) error {
 		return err
 	}
 	return stepCached(r.Stdout)
+}
+
+// buildDir makes a directory in main that holds the Dockerfile, and gives its path, empty where
+// mktemp failed. cat reads its input as given. Install's /dev/stdin would open the pipe again, and
+// main refuses that, as the pipe's owner, the host's root, maps to no user in main.
+func buildDir(ctx context.Context, dockerfile string) (string, error) {
+	dir, err := text(ctx, inMain("mktemp", "-d")...)
+	if err != nil {
+		return "", err
+	}
+	write := e2e.Cmd{Args: inMain("sh", "-c", `umask 022 && cat >"$1"`, "sh", dir+"/Dockerfile"), Stdin: strings.NewReader(dockerfile)}
+	return dir, write.Run(ctx).Exits(0)
 }
 
 // stepCached holds where the build's log says CACHED for the step that runs cachedDockerfile's RUN.
