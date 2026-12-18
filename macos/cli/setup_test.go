@@ -16,7 +16,6 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/internal/setup"
 	"github.com/zadykian/ws/internal/setup/setuptest"
-	"github.com/zadykian/ws/macos/values"
 )
 
 const (
@@ -54,7 +53,7 @@ func setupProcess(rel setup.MiseRelease) (enginecli.Env, *effecttest.Machine) {
 	for _, dir := range []string{"/", "/usr", "/usr/local", "/usr/local/bin", "/usr/local/share", "/opt"} {
 		m.Dirs[dir] = 0o755
 	}
-	writeWsValues(m, values.Text("WS_SLOT", "0"))
+	writeWsValues(m, slotted("0"))
 	m.Results["uname -sm"] = effecttest.Result{Out: []byte("Darwin arm64\n")}
 	m.Results[toolsLine] = effecttest.Result{Out: []byte("/Library/Developer/CommandLineTools\n")}
 	m.Results["git --version"] = effecttest.Result{Out: []byte("git version 2.50.0\n")}

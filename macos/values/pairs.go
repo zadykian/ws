@@ -4,28 +4,18 @@ package values
 // key passed its own check, so that a network and an address parse.
 func pairs(c Conf) []Error {
 	refuse := func(msg string) []Error { return []Error{{0, msg}} }
-	switch {
-	// A cloud VM is reached at its name or address alone.
-	case c.Target == "cloud" && c.PublicAddress == "":
-		return refuse("WS_TARGET=cloud needs WS_PUBLIC_ADDRESS")
-	case c.PublicSSHPort != "" && c.PublicAddress == "":
-		return refuse("WS_PUBLIC_SSH_PORT needs WS_PUBLIC_ADDRESS")
+	// ssh reaches every server at its public address and port where the tailnet fails. Neither has
+	// a default, as each is a home router's or a provider's.
+	var missing []string
+	for _, k := range []struct{ name, value string }{
+		{"WS_PUBLIC_ADDRESS", c.PublicAddress}, {"WS_PUBLIC_SSH_PORT", c.PublicSSHPort},
+	} {
+		if k.value == "" {
+			missing = append(missing, k.name)
+		}
 	}
-	if away := foreign(c); len(away) > 0 {
-		return refuse("WS_TARGET=" + c.Target + " takes no " + List(away) + ": drop them")
+	if len(missing) > 0 {
+		return refuse("every server needs WS_PUBLIC_ADDRESS and WS_PUBLIC_SSH_PORT: add " + List(missing))
 	}
 	return nil
-}
-
-// foreign lists the keys of another target's way, which would lead ssh to a host that this target
-// lacks.
-func foreign(c Conf) []string {
-	var away []string
-	if c.Target != "cloud" && c.PublicAddress != "" {
-		away = append(away, "WS_PUBLIC_ADDRESS")
-	}
-	if c.Target != "cloud" && c.PublicSSHPort != "" {
-		away = append(away, "WS_PUBLIC_SSH_PORT")
-	}
-	return away
 }

@@ -105,7 +105,7 @@ func hostValuesOf(t *testing.T, answers []byte, cloud bool) string {
 func TestServersAddWritesTheAnswersToTheVolume(t *testing.T) {
 	t.Parallel()
 	p, m, fingerprint := serverAddFixture(t)
-	status, stdout, stderr := runWs(p, "macos", "servers", "add", "lab", "--volume", "/Volumes/CIDATA")
+	status, stdout, stderr := runWs(p, "macos", "servers", "add", "lab", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
 	if status != 0 {
 		t.Fatalf("status %d, stderr %q", status, stderr)
 	}
@@ -116,14 +116,16 @@ func TestServersAddWritesTheAnswersToTheVolume(t *testing.T) {
 	if meta, ok := m.Files["/Volumes/CIDATA/meta-data"]; !ok || len(meta) != 0 {
 		t.Errorf("meta-data = %q, %v; want an empty file", meta, ok)
 	}
-	if got := string(m.Files["/etc/ws/servers/lab/values.yml"]); got != values.Text("WS_SLOT", "1") {
-		t.Errorf("the Mac's file = %q, want WS_SLOT: 1", got)
+	want = values.Text("WS_SLOT", "1", "WS_PUBLIC_ADDRESS", "203.0.113.7", "WS_PUBLIC_SSH_PORT", "22022")
+	if got := string(m.Files["/etc/ws/servers/lab/values.yml"]); got != want {
+		t.Errorf("the Mac's file = %q, want %q", got, want)
 	}
 	if m.Root["/etc/ws/servers/lab/values.yml"].Mode != 0o644 {
 		t.Errorf("the Mac's file is not root's at 0644: %v", m.Root["/etc/ws/servers/lab/values.yml"])
 	}
-	if !strings.Contains(stdout, "run ws macos servers enroll --server lab") {
-		t.Errorf("stdout %q names no enroll", stdout)
+	if !strings.Contains(stdout, "forward the router's TCP port 22022 to the host's 22, then run ws macos servers "+
+		"enroll --server lab") {
+		t.Errorf("stdout %q names no forward and enroll", stdout)
 	}
 	if m.Calls[len(m.Calls)-1] != macBootstrapCall {
 		t.Errorf("calls %q; want the bootstrap last", m.Calls)
@@ -134,13 +136,14 @@ func TestServersAddTakesTheSmallestFreeSlot(t *testing.T) {
 	t.Parallel()
 	p, m, _ := serverAddFixture(t)
 	for name, s := range map[string]string{"box": "1", "db": "3"} {
-		m.Files["/etc/ws/servers/"+name+"/values.yml"] = []byte(values.Text("WS_SLOT", s))
+		m.Files["/etc/ws/servers/"+name+"/values.yml"] = []byte(slotted(s))
 		m.Dirs["/etc/ws/servers/"+name] = 0o755
 	}
-	if status, _, stderr := runWs(p, "macos", "servers", "add", "lab", "--volume", "/Volumes/CIDATA"); status != 0 {
+	if status, _, stderr := runWs(p, "macos", "servers", "add", "lab", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022"); status != 0 {
 		t.Fatalf("status %d, stderr %q", status, stderr)
 	}
-	if got := string(m.Files["/etc/ws/servers/lab/values.yml"]); got != values.Text("WS_SLOT", "2") {
+	if got := string(m.Files["/etc/ws/servers/lab/values.yml"]); got != values.Text("WS_SLOT", "2",
+		"WS_PUBLIC_ADDRESS", "203.0.113.7", "WS_PUBLIC_SSH_PORT", "22022") {
 		t.Errorf("the Mac's file = %q, want slot 2", got)
 	}
 }
@@ -148,13 +151,13 @@ func TestServersAddTakesTheSmallestFreeSlot(t *testing.T) {
 func TestServersAddRewriteKeepsTheSlot(t *testing.T) {
 	t.Parallel()
 	p, m, fingerprint := serverAddFixture(t)
-	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "5"))
+	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(slotted("5"))
 	m.Dirs["/etc/ws/servers/lab"] = 0o755
-	status, _, stderr := runWs(p, "macos", "servers", "add", "lab", "--rewrite", "--volume", "/Volumes/CIDATA")
+	status, _, stderr := runWs(p, "macos", "servers", "add", "lab", "--rewrite", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
 	if status != 0 {
 		t.Fatalf("status %d, stderr %q", status, stderr)
 	}
-	want := values.Text("WS_SLOT", "5")
+	want := values.Text("WS_SLOT", "5", "WS_PUBLIC_ADDRESS", "203.0.113.7", "WS_PUBLIC_SSH_PORT", "22022")
 	if got := string(m.Files["/etc/ws/servers/lab/values.yml"]); got != want {
 		t.Errorf("the Mac's file = %q, want %q", got, want)
 	}
@@ -168,7 +171,7 @@ func TestServersAddCloudPrintsTheConfigAlone(t *testing.T) {
 	t.Parallel()
 	p, m, fingerprint := serverAddFixture(t)
 	status, stdout, stderr := runWs(p, "macos", "servers", "add", "lab", "--target", "cloud",
-		"--address", "vm.example", "--pool-source", "/dev/sdb")
+		"--address", "vm.example", "--port", "22", "--pool-source", "/dev/sdb")
 	if status != 0 {
 		t.Fatalf("status %d, stderr %q", status, stderr)
 	}
@@ -196,7 +199,7 @@ func TestServersAddCloudPrintsTheConfigAlone(t *testing.T) {
 func TestServersAddKeepsThePasswordOutOfEveryWrite(t *testing.T) {
 	t.Parallel()
 	p, m, _ := serverAddFixture(t)
-	_, stdout, stderr := runWs(p, "macos", "servers", "add", "lab", "--volume", "/Volumes/CIDATA")
+	_, stdout, stderr := runWs(p, "macos", "servers", "add", "lab", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
 	seen := append([]string{stdout, stderr}, m.Calls...)
 	seen = append(seen, m.Inputs...)
 	for _, data := range m.Files {

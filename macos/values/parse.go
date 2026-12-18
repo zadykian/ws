@@ -59,19 +59,13 @@ func (c Conf) Value(name string) string {
 	return *k.field(&c)
 }
 
-// CloudSSHPort is a cloud VM's SSH port where its file names none: sshd's own.
-const CloudSSHPort = "22"
-
-// defaults sets each empty key whose default is not empty to its default. A cloud VM's port has
-// one, and the LAN's way takes no port.
+// defaults sets each empty key whose default is not empty to its default. The public address and
+// port have none, as each is a home router's or a provider's.
 func (c *Conf) defaults() {
 	if c.Target == "" {
 		c.Target = "lan"
 	}
 	if c.Slot == "" {
 		c.Slot = "0"
-	}
-	if c.Target == "cloud" && c.PublicSSHPort == "" {
-		c.PublicSSHPort = CloudSSHPort
 	}
 }

@@ -14,7 +14,6 @@ import (
 	"github.com/zadykian/ws/internal/agekey"
 	"github.com/zadykian/ws/macos/roles/secrets"
 	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
-	"github.com/zadykian/ws/macos/values"
 )
 
 // The host lab, whose hostname is ws-a, and the lines that ws macos secrets add lab runs.
@@ -58,7 +57,7 @@ S1 = { provider = "age", value = "` + sealed + `" }
 func addFixture(files map[string]string) (enginecli.Env, *secretstest.Mac) {
 	m := effecttest.NewMachine()
 	oneServer(m)
-	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "1"))
+	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(slotted("1"))
 	m.Dirs["/etc/ws/servers/lab"] = 0o755
 	m.Files[fnoxKeyFile] = []byte("AGE-PLUGIN-YUBIKEY-1QQQ\n")
 	m.Files[knownHosts] = []byte("host.ws ssh-ed25519 AAAA\nhost.lab " + labKey + "\n")
