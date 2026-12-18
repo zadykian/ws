@@ -5,9 +5,9 @@ CI tries ws as far as a runner can, in two workflows:
 - `ci.yml` runs `lint`, the linters, and `test`, every test, on every pull request, whatever its
   base, and on each push to `main`. The ruleset on `main` requires both.
 - `e2e.yml` runs after the merge: on each push to `main`, each night, on a release's tag and by
-  hand. Its `host` sets a runner up as a host with a guest, `client` sets up a Mac, and `install`
-  tries `install.sh` and `ws update`. They run on no pull request, as `host` can take more than an
-  hour.
+  hand. Its `host`, `forks`, `fork-moves` and `secrets` each set a runner up as a host with its
+  guests, `client` sets up a Mac, and `install` tries `install.sh` and `ws update`. They run on no
+  pull request, as each job takes up to 20 minutes.
 
 `e2e-issue.yml` opens an issue where `e2e.yml` ends red on `main`'s push or at night, by
 [e2e-issue](../../.tools/e2e-issue/main.go).
@@ -20,8 +20,9 @@ CI tries ws as far as a runner can, in two workflows:
    red run adds its link with each failed job and step, and the next green run closes the issue.
    Merges go on meanwhile.
 1. Leave a run of `e2e.yml` by hand to the maintainer, who tries a branch by
-   `gh workflow run e2e.yml --ref BRANCH`. No agent starts one, and no landing waits for one.
-1. Read a failure in its step's log. A step of `host` that fails prints the system daemon's log, on
+   `gh workflow run e2e.yml --ref BRANCH`, and some of its jobs by `-f jobs='forks fork-moves'`.
+   No agent starts one, and no landing waits for one.
+1. Read a failure in its step's log. A job of the host that fails prints the system daemon's log, on
    the host and in `main`, the host's swap, and `main`'s first boot.
 1. Rerun a job that a mirror's 503 failed. A rerun that ends green closes the issue too, unless a
    newer run is red.
@@ -30,28 +31,45 @@ CI tries ws as far as a runner can, in two workflows:
 
 ## The warnings check
 
-`host` fails where a bootstrap, a plan or the secrets task prints a warning, whatever its exit code.
+A job of the host fails where a bootstrap, a plan or the secrets task prints a warning, whatever
+its exit code.
 It allows no line: fix what the warning names. The e2e tests in Go check a run by the harness's
 `Result.Clean` ([warnings.go](../../internal/e2e/warnings.go)), on the host and in `main`.
 
 ## The host job
 
-`host` sets up GitHub's `ubuntu-26.04` runner, which boots, as a host from Ubuntu Server's image,
-with the default guests, `main` and `review`, at their default sizes on a pool of 96 GiB. It runs
-`ws ubuntu host setup` by the tree's build twice, and `main`'s setup again by force, and setup's
-`--plan` must exit 0 after each. Its cases then check both sides. On the host, the tests of
-[e2e/host](../../e2e/host) run as root, a test a step: `TestCases` first, then `TestSecretsKey`
-and `TestRexRestart` after the guest's cases. The job builds `TestCases` of
-[e2e/guest](../../e2e/guest) for `linux/amd64`, pushes it into `main`, and runs it there as root,
-so its probes read `main`'s files and units directly. A failed case turns `main`'s run red, and
-stops a release.
+Four jobs at once set up GitHub's `ubuntu-26.04` runner, which boots, as a host from Ubuntu
+Server's image. Its guests take their default sizes on a pool of 96 GiB. Each runs
+`ws ubuntu host setup` by the tree's build, and setup's `--plan` must exit 0 after it. Its cases
+then check both sides. On the host, the tests of [e2e/host](../../e2e/host) run as root, a test a
+step. `TestCases`' flag `-cases` names the parts after the first setup that a job runs: `second`,
+`os`, `services`, and the fork groups by name. A failed case turns `main`'s run red, and stops a
+release.
 
+| Job | Guests | Its cases |
+|---|---|---|
+| `host` | `main`, `review` | `second`, `os` and `services`, then the guest's cases and `TestRexRestart` |
+| `forks` | `main` | the fork groups from `10-list` to `94-rex-reenter`, but `80-idle` and `81-idle-session` |
+| `fork-moves` | `main` | `10-list`, `80-idle`, `81-idle-session` and `95-review` |
+| `secrets` | `main`, `review` | `second`, then `TestSecretsKey` |
+
+- `second` runs `ws ubuntu host setup` again, and `main`'s setup again by force, and the plan must
+  exit 0 after each. It starts Caddy, which `os` and the secrets' cases need.
+- `-main-alone` lists `main` alone in `WS_INCUS_GUESTS`, as no fork group reads `review`.
+- `host` builds `TestCases` of [e2e/guest](../../e2e/guest) for `linux/amd64`, pushes it into
+  `main`, and runs it there as root, so its probes read `main`'s files and units directly.
+- The composite action [prepare-host](../actions/prepare-host/action.yml) holds the steps that each
+  job of the host takes before its cases.
+- [The host's cases](host.md) says more of the DNS token, the fork cases and GitHub's cache.
+- Each job aims at 20 minutes, and runs out at 30. A job's step gives its test a `-test.timeout`
+  that ends before the job does, so a failure's steps still print. Time a new case first, and give
+  its job the minutes, or a job of its own.
 - A case is a subtest of its step's test, by the harness [internal/e2e](../../internal/e2e). A
   `Must` changes state, and stops the test where it fails. A `Check` only reads, and the test goes
   on past it. A case waits on a service outside the runner only as a `Try`, which warns alone.
-  Caddy's certificate is the one exception ([The DNS token of CI](#the-dns-token-of-ci)).
+  Caddy's certificate is the one exception ([The DNS token of CI](host.md#the-dns-token-of-ci)).
 - Add a case to the file of its part, in the order of the state it needs. A part that adds a `Try`
-  lists it under [The try cases](#the-try-cases), with the service that it waits on.
+  lists it under [The try cases](host.md#the-try-cases), with the service that it waits on.
 - No step of the job is a `Try`, as its cases share the machine's state.
 - [caddy_test.go](../../e2e/host/caddy_test.go) opens a page server of `main` and SigNoz's readyz
   through Caddy, by names of the host's zone, and `main` must reach neither. Caddy must refuse a
@@ -66,15 +84,15 @@ stops a release.
   `reboot` by a mise file of its own ([doctor](../../ubuntu/roles/doctor/README.md#limits)). The
   timer's service must run it and pass there too, as the verdict's line in that run's journal says
   ([The timer](../../ubuntu/roles/doctor/README.md#the-timer)).
-- The last of `TestCases` load `review`, which holds the runner's cores and RAM, on each CPU, then
-  fill its RAM till the kernel's OOM killer ends the filler. The host's services must keep up
-  and live on ([pressure_load_test.go](../../e2e/host/pressure_load_test.go)). `TestRexRestart`
-  wrecks `review` and restores it from an older snapshot.
+- The last of `host`'s `TestCases` load `review`, which holds the runner's cores and RAM, on each
+  CPU, then fill its RAM till the kernel's OOM killer ends the filler. The host's services must
+  keep up and live on ([pressure_load_test.go](../../e2e/host/pressure_load_test.go)).
+  `TestRexRestart` wrecks `review` and restores it from an older snapshot.
 - The disks' cases expect smartd's unit to skip itself, as the runner is a virtual machine. Each
   read of `ws ubuntu host disks` must pass, as the guests are new and the pool is healthy. The
   runner's root holds its image's tools, so its floor is 5%
   ([disks_test.go](../../e2e/host/disks_test.go), [disks](../../ubuntu/roles/disks/README.md)).
-- The secrets' step builds `age-keygen` from go.sum's module, which makes the fleet key of its
+- `secrets` builds `age-keygen` from go.sum's module, which makes the fleet key of its
   stand-in repository ([secrets_key_test.go](../../e2e/host/secrets_key_test.go)). Its test pushes
   [e2e/guest](../../e2e/guest)'s binary into `main` and `review`, where its `TestScan` seeks the
   made-up values.
@@ -82,76 +100,6 @@ stops a release.
   `WS_NOTIFY_API` names, and seed a made-up token and chat. A unit that fails, and a change of the
   doctor's verdict, must reach it, with no token in the journal
   ([notify_test.go](../../e2e/host/notify_test.go), [notify](../../ubuntu/roles/notify/README.md)).
-
-### The DNS token of CI
-
-Caddy gets its certificate from Let's Encrypt's staging for real, so `host` needs the secret
-`WS_CI_DNS_TOKEN`. This Cloudflare token is CI's own, with Zone.DNS:Edit and Zone.Zone:Read on the
-zone of `WS_DOMAIN`'s default. Whoever reads it can edit every record of the domain. So the
-environment `dns` holds it, which `host` names, and which `main` and the tags `v*` alone may take.
-No pull request reads it, and a run by hand on another branch fails `host` before its first step.
-An empty token fails the job at its first step.
-
-- The environment and its two rules stand in the repository's settings, by hand. Each run of
-  `host` shows in the repository's deployments of `dns`.
-- The step program [dnstoken](../../e2e/host/dnstoken/main.go) seals it by the runner's key, and
-  no later step reads the secret.
-- The first setup runs with no token and must leave Caddy off
-  ([caddy_off_test.go](../../e2e/host/caddy_off_test.go)). The second must start it.
-- The certificate is a `Check`, though it waits on two services outside the runner, for 5 minutes:
-  a warning would hide a host with no site.
-- The secrets' step first proves that an empty `WS_DNS_TOKEN` fails the run and changes nothing.
-  It then sets a made-up one, so no case after it may ask for a certificate.
-
-### The try cases
-
-- `main` must not open Azure's metadata service, `169.254.169.254:80`, or its platform address,
-  `168.63.129.16:80`. Where the host cannot open one either, the probe proves nothing, and its case
-  warns ([egress_test.go](../../e2e/host/egress_test.go)).
-
-### The fork cases
-
-The case "the fork service serves main" of `TestCases` runs the cases of the fork service, after
-the host's apt cache ([forks_test.go](../../e2e/host/forks_test.go)). Each is a scripted case of its
-own, named by its number. The job builds ws a second time, with another SHA-256, which a case
-installs as the host's ws before a setup, as an update would.
-
-- Each case takes the host as the one before left it, so a case that changes state stops the rest
-  where it fails. A probe that only reads fails its case, and the rest go on, unless it ran out of
-  its bound.
-- `ws-forks.service`'s journal of each failed case prints after the cases.
-- Checks 19, 24, 26 and 27 of the real machine's forks run among them, each after the case whose
-  state it needs. Each of their cases' names starts with its check's number.
-- Add a case to `forkService`'s list after the case whose state it needs, named by the number
-  after that case's.
-
-### The registry cases
-
-[registry_test.go](../../e2e/host/registry_test.go) and
-[registry_cache_test.go](../../e2e/host/registry_cache_test.go) run after the fork cases, for the
-registry mirrors and the build cache's registry. The build cache's case empties the mirrors' mount
-last, as no later case reads them. Then a wipe runs under a build's push of its cache, with the
-cache at 2 GiB, and the next build must pass.
-
-### The Docker volume case
-
-[docker_volume_test.go](../../e2e/host/docker_volume_test.go) checks `main`'s Docker volume, once
-`TestCases` finds `main` running. It proves two facts that no source settles: containerd's
-overlay on a ZFS volume in an unprivileged guest, and the volume's IDs with no `security.shifted`.
-
-### The apt cache
-
-`host` takes apt's packages from GitHub's cache, the host's and `main`'s, as a source that is down
-fails the first setup. A push to `main` and a night save them. A release's call and a run by hand,
-`main`'s too, only read them. The step program [apt](../../e2e/host/apt/main.go) hands them to apt
-and to the host's apt cache, and back for the save.
-
-- A run of the versions the cache holds downloads none, so it proves none of setup's downloads.
-- A cached package is trusted by its name and size alone. A damaged one fails `main`'s apt with a
-  hash mismatch on each run: delete the `host-apt-` entry in the repository's caches.
-- apt's lists stay out of the entry, as apt trusts a list it finds on disk, even a stale one. So a
-  503 on a source's index still fails the job.
-- A restore that matches no key prints a `::notice::` that names the prefix.
 
 ## The Mac
 

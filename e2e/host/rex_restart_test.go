@@ -34,7 +34,7 @@ func TestRexRestart(t *testing.T) {
 	})
 	e2e.Check(t, "rex lists the session", rexListed)
 	e2e.Must(t, "main restarts", func(ctx context.Context) error {
-		return e2e.Cmd{Args: []string{"incus", "restart", "main"}, Bound: 300 * time.Second}.Run(ctx).Exits(0)
+		return e2e.Cmd{Args: []string{"incus", "restart", "main"}, Bound: 150 * time.Second}.Run(ctx).Exits(0)
 	})
 	// Lingering starts root's rex.socket at boot.
 	e2e.Check(t, "root's rex.socket listens within 2 minutes after main restarts", func(ctx context.Context) error {

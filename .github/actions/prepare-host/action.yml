@@ -1,0 +1,79 @@
+name: Prepare a host
+description: >-
+  Builds ws and the host's tests, and makes the runner a host's before e2e/host's first setup, for
+  each job of e2e.yml that sets a host up (.github/workflows/README.md#the-host-job).
+inputs:
+  guest:
+    description: '"true" builds e2e/guest''s test binary, which runs in main.'
+    default: "false"
+  next-ws:
+    description: '"true" builds the second ws, which check 24 updates the host to.'
+    default: "false"
+outputs:
+  apt-key:
+    description: The key of the cache's entry of apt's packages that came back, empty on a miss.
+    value: ${{ steps.apt.outputs.cache-matched-key }}
+runs:
+  using: composite
+  steps:
+    # The tree's build, never a release's: the build names no release, so the guests take the
+    # tree too.
+    # setfacl drops /opt's default ACL: setup's guard refuses a tree that anyone may write.
+    - name: Build ws
+      shell: bash
+      run: |
+        sudo setfacl -k /opt && sudo install -d -o "$(id -un)" /opt/ws && cp -a . /opt/ws
+        .tools/install-build
+    # The host's Go tests build as the runner's user, and run as root in the steps of their cases.
+    # The step programs of e2e/host build beside them.
+    - name: Build the tests
+      shell: bash
+      run: |
+        go=$(sh .tools/run -path go)
+        "$go" test -c -o "$RUNNER_TEMP/e2e-host" ./e2e/host
+        "$go" build -o "$RUNNER_TEMP/host-apt" ./e2e/host/apt
+        "$go" build -o "$RUNNER_TEMP/host-failure" ./e2e/host/failure
+    # e2e/guest's run in main, for linux/amd64 with no libc.
+    - name: Build the guest's tests
+      if: inputs.guest == 'true'
+      shell: bash
+      run: |
+        go=$(sh .tools/run -path go)
+        CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+            "$go" test -c -o "$RUNNER_TEMP/e2e-guest" ./e2e/guest
+    # Check 24 updates the host to a second build of ws, whose SHA-256 differs from the host's, as
+    # it holds no stamp of install.sh.
+    - name: Build the second ws
+      if: inputs.next-ws == 'true'
+      shell: bash
+      run: |
+        go=$(sh .tools/run -path go)
+        CGO_ENABLED=0 "$go" build -trimpath -o "$RUNNER_TEMP/ws-next" ./cmd/ws
+    # apt's packages from main's last save, as a source that is down failed the first setup:
+    # Launchpad's 503s, in #1511. The run's ID matches no key, so the newest save of the prefix
+    # comes back. The action can't write apt's directory, root's, so the files wait in temp, and
+    # the step program e2e/host/apt hands them over.
+    - name: Restore apt's packages
+      id: apt
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/apt
+        key: host-apt-run-${{ github.run_id }}
+        restore-keys: host-apt-
+    # A miss means no save matches the prefix: a rename that empties the cache shows in the run's
+    # summary, as the step below skips without a word.
+    - name: Show a miss of apt's packages
+      if: steps.apt.outputs.cache-matched-key == ''
+      shell: bash
+      run: echo "::notice::No cache entry matches host-apt-, so apt downloads the host's packages"
+    - name: Give apt the packages
+      if: steps.apt.outputs.cache-matched-key != ''
+      shell: bash
+      run: '"$RUNNER_TEMP/host-apt" give'
+    # The runner's image may leave units failed that are not ws's. The step prints each and resets
+    # it, so that the doctor's check failed counts the units that ws's setup failed alone.
+    - name: Reset the runner's failed units
+      shell: bash
+      run: |
+        sudo systemctl list-units --state=failed --no-legend --plain
+        sudo systemctl reset-failed

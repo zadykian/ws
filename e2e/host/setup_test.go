@@ -14,8 +14,8 @@ import (
 )
 
 const (
-	// setupBound bounds a setup. The first took 11 minutes in main's run 50017451154.
-	setupBound = 30 * time.Minute
+	// setupBound bounds a setup, within each step's -test.timeout. The first takes 8 to 13.5 minutes.
+	setupBound = 17 * time.Minute
 	// planBound bounds a plan, which holds each guest's. One took 15 seconds in that run.
 	planBound = 5 * time.Minute
 )

@@ -35,7 +35,7 @@ const (
 
 // TestSecretsKey checks the secrets key and the secrets task, on a bare repository on disk that
 // stands in for GitHub's. Its values are made up, and no output of the task's may hold one. It runs
-// after the guest's cases, as root on the host. Its cases share one machine, and t.Setenv keeps it
+// in the job secrets, after TestCases's part second, as root on the host. Its cases share one machine, and t.Setenv keeps it
 // from running in parallel.
 func TestSecretsKey(t *testing.T) {
 	e2e.Gate(t)
@@ -69,6 +69,9 @@ func (w *secretsWork) key(t *testing.T) {
 		}
 		return nil
 	})
+	// The job runs no Caddy case, so the swap waits for staging's certificate first. Under the
+	// made-up token below, Caddy would never get it.
+	halt(t, e2e.Poll(ctx, certBound, e2e.Step, ran(ws, "ubuntu", "host", "caddy", "check")))
 	// The DNS token alone may not stay empty: the task names it and changes nothing. A made-up
 	// one, of Cloudflare's form, then takes the place of the job's, so Caddy renews nothing after
 	// this step.

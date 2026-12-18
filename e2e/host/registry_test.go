@@ -23,7 +23,7 @@ var registryMirrors = []struct{ upstream, image string }{
 
 // mirrors checks the registry's mirrors after main's setup: each serves main's second pull. A pull
 // falls back to its upstream where its mirror is down, and a mirror takes no push
-// (.github/workflows/README.md#the-registry-cases).
+// (.github/workflows/host.md#the-registry-cases).
 func mirrors(t *testing.T) {
 	const dir = "/var/lib/registry/mirrors"
 	for i, m := range registryMirrors {

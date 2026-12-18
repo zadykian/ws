@@ -170,5 +170,5 @@ on its standard input alone, and no file of a guest holds it.
 
 - `ws ubuntu guest fork --help`, `ws ubuntu guest sem --help` and `ws ubuntu host forks --help`:
   the commands, their flags and their exit codes.
-- [The fork cases](../../../.github/workflows/README.md#the-fork-cases): CI's checks of the service.
+- [The fork cases](../../../.github/workflows/host.md#the-fork-cases): CI's checks of the service.
 - [incus](../incus/README.md): the guests that forks clone.

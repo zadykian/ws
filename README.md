@@ -154,7 +154,7 @@ Secrets are never in this repository. Beside the steps above, these stay by hand
   ([The pins](.github/workflows/README.md#the-pins));
 - CI's own DNS token, the secret `WS_CI_DNS_TOKEN` of the environment `dns` on GitHub, which
   `main` and the tags `v*` alone may take
-  ([The DNS token of CI](.github/workflows/README.md#the-dns-token-of-ci));
+  ([The DNS token of CI](.github/workflows/host.md#the-dns-token-of-ci));
 - the local list of words: the secret `FORBIDDEN_WORDS` on GitHub, and
   `~/.config/ws/forbidden-words`, mode 600, on each machine that commits
   ([The hooks](.github/workflows/README.md#the-hooks)).

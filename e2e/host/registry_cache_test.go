@@ -35,7 +35,7 @@ var runStep = regexp.MustCompile(`^#([0-9]+) \[[^]]*\] RUN echo built`)
 
 // buildCache checks the build cache's registry after the mirrors' cases: main pushes BuildKit's
 // cache to its device and reads it back. The wipe's unit empties a dataset past its mark alone
-// (.github/workflows/README.md#the-registry-cases).
+// (.github/workflows/host.md#the-registry-cases).
 func buildCache(t *testing.T) {
 	const dir = "/var/lib/registry/cache"
 	e2e.Check(t, "the cache's registry runs and listens on its port alone", servesAlone("ws-registry@cache.service", 14400))

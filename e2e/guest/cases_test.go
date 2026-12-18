@@ -16,11 +16,12 @@ const ws = "/usr/local/bin/ws"
 
 const (
 	// setupBound bounds a setup of main. Each took 10 seconds at most in main's run 50017451154.
-	setupBound = 10 * time.Minute
-	// planBound bounds a plan of main, as the host's cases bound theirs.
-	planBound = 5 * time.Minute
+	// Each bound here fits, with the cases' minute, in the step's -test.timeout of 2 minutes.
+	setupBound = 90 * time.Second
+	// planBound bounds a plan of main.
+	planBound = 90 * time.Second
 	// aptBound bounds a run of apt-get, which downloads from mirrors that are at times slow.
-	aptBound = 10 * time.Minute
+	aptBound = 90 * time.Second
 )
 
 // TestCases checks main after the host's cases, as root in main, with the ws and the tree that the
