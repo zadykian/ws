@@ -1,22 +1,21 @@
 # The Mac's values
 
-Each of the Mac's servers is a host, a machine on the LAN or a cloud VM, with a values file on the
-Mac. The file names the Mac's ways to the server. A guest has no file: the Mac reaches it through
-its host.
+Each of the Mac's servers is a host, bare metal or a cloud VM, with a values file on the Mac.
+The file names the Mac's ways to the server. A guest has no file: the Mac reaches it through its
+host.
 
 ## Use
 
 ### The server's file
 
-1. Run `ws macos servers add NAME`, which writes the file with the server's slot, its public address
-   and port, and a cloud VM's target ([A new server](../../README.md#a-new-server)).
+1. Run `ws macos servers add NAME`, which writes the file with the server's slot, and its public
+   address and port ([A new server](../../README.md#a-new-server)).
 2. Add the rest to its `values.yml`, as root, as for ws, the first server:
 
    ```yaml
    WS_SLOT: 0
    ```
 
-   - `WS_TARGET`: `lan` by default, a machine on the router's LAN, or `cloud`, a VM at a provider.
    - `WS_SLOT`: the host's slot, the smallest that no other server held at the add, and 0 where
      the file sets none. The host's values hold it too. Where you change it there, set it here as
      well: the next add picks by these files alone.
@@ -36,9 +35,9 @@ A cloud VM takes the cloud-config that `ws macos servers add NAME --target cloud
 [A new server](../../README.md#a-new-server) says. Its root takes the Mac's key alone, and it
 leaves no user but root. A provider that takes no cloud-config has no written path.
 
-### A move to another target
+### A move to another machine
 
-1. Set `WS_TARGET`, `WS_PUBLIC_ADDRESS` and `WS_PUBLIC_SSH_PORT` to the new machine's.
+1. Set `WS_PUBLIC_ADDRESS` and `WS_PUBLIC_SSH_PORT` to the new machine's.
 2. Run `ssh-keygen -R host.NAME`, and `ssh-keygen -R GUEST.NAME` for each guest, as the new
    machine offers other host keys.
 3. Set the machine up, as [the server's runbook](../../ubuntu/runbook.md) says.

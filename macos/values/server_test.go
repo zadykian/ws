@@ -32,7 +32,7 @@ func TestLoadReadsTheServersFile(t *testing.T) {
 	m := machineWith("ws")
 	server := ServerPath(dirPath, FirstServer)
 	m.Files[server] = []byte(Text(
-		"WS_TARGET", "cloud",
+		"WS_SLOT", "2",
 		"WS_PUBLIC_ADDRESS", "r.example",
 		"WS_PUBLIC_SSH_PORT", "22",
 	))
@@ -40,7 +40,7 @@ func TestLoadReadsTheServersFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Target != "cloud" || c.PublicAddress != "r.example" || c.PublicSSHPort != "22" {
+	if c.Slot != "2" || c.PublicAddress != "r.example" || c.PublicSSHPort != "22" {
 		t.Errorf("Load = %+v", c)
 	}
 }
@@ -51,7 +51,7 @@ func TestLoadKeepsADefaultWhereAFileHasNoLine(t *testing.T) {
 	server := ServerPath(dirPath, FirstServer)
 	m.Files[server] = []byte(way("203.0.113.7", "22022"))
 	c, err := loadNamed(m, FirstServer)
-	if err != nil || c.Target != "lan" {
+	if err != nil || c.Slot != "0" {
 		t.Errorf("Load = %+v, %v; want the defaults", c, err)
 	}
 }

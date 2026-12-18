@@ -118,7 +118,7 @@ func TestServersAddRefusesWhatTheFleetRefuses(t *testing.T) {
 			server("s"+strconv.Itoa(n), slotted(strconv.Itoa(n)))(m)
 		}
 	}, "lab", "--target", "metal", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
-	cloud := values.Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "vm.example", "WS_PUBLIC_SSH_PORT", "22")
+	cloud := values.Text("WS_PUBLIC_ADDRESS", "vm.example", "WS_PUBLIC_SSH_PORT", "22")
 	refusedAdd(t, "WS_PUBLIC_SSH_PORT=22 is server ws's too", func(m *effecttest.Machine) {
 		m.Files["/etc/ws/servers/ws/values.yml"] = []byte(cloud)
 	}, "lab", "--target", "cloud", "--address", "vm.example", "--port", "22")
