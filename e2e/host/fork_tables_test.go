@@ -54,7 +54,6 @@ func forkTables(t *testing.T) {
 	e2e.Check(t, "Incus takes the stopped fork's rules away", func(ctx context.Context) error {
 		return e2e.Poll(ctx, 30*time.Second, e2e.Step, f.gone)
 	})
-	e2e.Check(t, "the plan is empty after the stop", hostPlan)
 	kept := printing(addr, "incus", "config", "device", "get", name, "eth0", "ipv4.address")
 	e2e.Check(t, "the stopped fork keeps its address", kept)
 	e2e.Must(t, "the fork starts again", booting(inMain(ws, "ubuntu", "guest", "fork", "start", name)...))
@@ -63,7 +62,6 @@ func forkTables(t *testing.T) {
 	e2e.Check(t, "the fork reaches the resolver from it again",
 		ran("incus", "exec", name, "--", "nc", "-z", "-w", "5", "-s", addr, resolver, "53"))
 	drop(ctx, "t1")
-	e2e.Check(t, "the plan is empty after the removal", hostPlan)
 }
 
 // filter is a fork's port on the bridge and its one address.

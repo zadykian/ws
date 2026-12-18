@@ -124,7 +124,7 @@ jobs:
 
   # The fork groups but 80-idle and 81-idle-session, on a host of main alone, as no group reads
   # review, Caddy or the token. The steps before take about 2 minutes, the first setup 10, and the
-  # groups about 7.
+  # groups about 6.
   forks:
     if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' forks ') }}
     runs-on: ubuntu-26.04

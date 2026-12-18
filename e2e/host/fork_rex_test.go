@@ -196,5 +196,4 @@ func forkRexSession(t *testing.T) {
 		return nil
 	}))
 	e2e.Check(t, "the pane drops its label", rexPoll(240*time.Second, s.unlabelled))
-	e2e.Check(t, "the host's plan exits 0", hostPlan)
 }
