@@ -60,10 +60,10 @@ its host's hostname. A step that stops says why, and what to run, in its own err
 1. On the Mac, write the server's answers. It asks root's console password twice, names step 4's
    command, then runs the Mac's bootstrap, so that ssh reaches the host as `host.NAME`
    ([The installer's answers](.github/workflows/release.md#the-installers-answers)).
-   - A physical server: erase a USB stick as MS-DOS (FAT) named `CIDATA`, and run
-     `ws macos servers add NAME --volume /Volumes/CIDATA --address PUBLIC --port PORT`. PUBLIC is
-     the home router's public IPv4 address, and PORT a TCP port of it that no other server takes,
-     as 22022.
+   - A bare-metal server: erase a USB stick as MS-DOS (FAT) named `CIDATA`, and run
+     `ws macos servers add NAME --target metal --volume /Volumes/CIDATA --address PUBLIC --port PORT`.
+     PUBLIC is the home router's public IPv4 address, and PORT a TCP port of it that no other
+     server takes, as 22022.
    - A cloud VM: reserve its address and make its pool's volume at the provider first. Run
      `ws macos servers add NAME --target cloud --address ADDRESS --port 22 --pool-source DEV`, DEV
      the volume's `/dev/disk/by-id/ID`, with another `--port` where the provider forwards one.
@@ -71,7 +71,7 @@ its host's hostname. A step that stops says why, and what to run, in its own err
    guests `main` and `review` ([The pool](ubuntu/roles/incus/README.md#the-pool)). It has ended
    where `cloud-init status --wait`, as root at the console, prints `status: done`. Step 4 waits
    for that end too.
-   - A physical server: plug the stick in beside the installer's, and boot the installer with
+   - A bare-metal server: plug the stick in beside the installer's, and boot the installer with
      `autoinstall` on the kernel's line. At the network screen, a host on Wi-Fi joins by its name
      and password, and a wired one takes the default. At the storage screen, pick the ws drive in
      "Use an entire disk", with "Set up this disk as an LVM group" on, as by default. The first
@@ -80,7 +80,7 @@ its host's hostname. A step that stops says why, and what to run, in its own err
      22, or the `--port`, and UDP 41641 at the provider's firewall
      ([The host's firewall](ubuntu/roles/security/README.md#the-hosts-firewall)). The pool takes
      the `--pool-source` volume whole.
-3. A physical server: at the home router, pin the host's lease and forward PORT at PUBLIC to the
+3. A bare-metal server: at the home router, pin the host's lease and forward PORT at PUBLIC to the
    host's 22 with NAT loopback ([The router](ubuntu/runbook.md#the-router)). Enroll reaches the
    host there, before it joins the tailnet. On the Mac, `nc -z -G 1 PUBLIC PORT` must exit 0 at
    home, and from another network, as a phone's hotspot. A cloud VM's port was let in at step 2.
