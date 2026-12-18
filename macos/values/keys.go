@@ -10,7 +10,7 @@ import (
 // Conf is values.yml's settings, each key's value as the file gives it, with the default of a key
 // that has no line or an empty value.
 type Conf struct {
-	Target, Slot, PublicAddress, PublicSSHPort string
+	Slot, PublicAddress, PublicSSHPort string
 }
 
 // HostSlot gives the slot that c.Slot names, the host's. ReadFleet has checked it, and an empty one
@@ -33,9 +33,6 @@ const port = "a port, 1 to 65535"
 
 // keys is values.yml's keys in the order of the file's docs, with their checks.
 var keys = []key{
-	{"WS_TARGET", func(c *Conf) *string { return &c.Target },
-		func(v string) bool { return v == "lan" || v == "cloud" },
-		"lan or cloud: a machine on the LAN or a cloud VM"},
 	{"WS_SLOT", func(c *Conf) *string { return &c.Slot }, func(v string) bool { _, ok := slot.Parse(v); return ok },
 		"a number from 0 to " + strconv.Itoa(slot.Last)},
 	{"WS_PUBLIC_ADDRESS", func(c *Conf) *string { return &c.PublicAddress }, check.Name,

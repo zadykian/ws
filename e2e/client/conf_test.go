@@ -97,13 +97,13 @@ func setLine(text, line string) string {
 
 func TestSetLineSetsTheKeysFirstLineAlone(t *testing.T) {
 	t.Parallel()
-	text := "WS_SLOT: 0\nWS_TARGET: lan\nWS_PUBLIC_ADDRESS: a\nWS_PUBLIC_ADDRESS: b\n"
+	text := "WS_SLOT: 0\nWS_PUBLIC_ADDRESS: a\nWS_PUBLIC_ADDRESS: b\n"
 	for _, c := range []struct{ line, want string }{
-		{"WS_PUBLIC_ADDRESS: c", "WS_SLOT: 0\nWS_TARGET: lan\nWS_PUBLIC_ADDRESS: c\n"},
-		{"WS_PUBLIC_ADDRESS", "WS_SLOT: 0\nWS_TARGET: lan\n"},
+		{"WS_PUBLIC_ADDRESS: c", "WS_SLOT: 0\nWS_PUBLIC_ADDRESS: c\n"},
+		{"WS_PUBLIC_ADDRESS", "WS_SLOT: 0\n"},
 		{"WS_PUBLIC_SSH_PORT: 22022", text + "WS_PUBLIC_SSH_PORT: 22022\n"},
 		{"WS_PUBLIC_SSH_PORT", text},
-		{"WS_TARGET: cloud", "WS_SLOT: 0\nWS_TARGET: cloud\nWS_PUBLIC_ADDRESS: a\nWS_PUBLIC_ADDRESS: b\n"},
+		{"WS_SLOT: 1", "WS_SLOT: 1\nWS_PUBLIC_ADDRESS: a\nWS_PUBLIC_ADDRESS: b\n"},
 	} {
 		if err := e2e.Equal(setLine(text, c.line), c.want); err != nil {
 			t.Errorf("%s: %v", c.line, err)

@@ -14,16 +14,16 @@ func TestEntries(t *testing.T) {
 	}{
 		{name: "empty"},
 		{name: "comments", text: "# a\n\n  # b\n"},
-		{"pairs", "WS_PUBLIC_SSH_PORT: ada\nWS_SLOT: 3\nWS_TARGET: \"10.88.0.0/24\"\n", []entry{
+		{"pairs", "WS_PUBLIC_SSH_PORT: ada\nWS_SLOT: 3\nWS_PUBLIC_ADDRESS: \"10.88.0.0/24\"\n", []entry{
 			{key: "WS_PUBLIC_SSH_PORT", value: "ada", line: 1},
 			{key: "WS_SLOT", value: "3", line: 2},
-			{key: "WS_TARGET", value: "10.88.0.0/24", line: 3},
+			{key: "WS_PUBLIC_ADDRESS", value: "10.88.0.0/24", line: 3},
 		}, nil},
-		{"blank in a bare value", "# c\nWS_TARGET: USB LAN\n", []entry{
-			{key: "WS_TARGET", value: "USB LAN", line: 2},
+		{"blank in a bare value", "# c\nWS_PUBLIC_ADDRESS: home router\n", []entry{
+			{key: "WS_PUBLIC_ADDRESS", value: "home router", line: 2},
 		}, nil},
-		{"empty values", "WS_PUBLIC_SSH_PORT:\nWS_TARGET: \"\"\nWS_SLOT: ~\nWS_PUBLIC_ADDRESS: null\n", []entry{
-			{key: "WS_PUBLIC_SSH_PORT", line: 1}, {key: "WS_TARGET", line: 2},
+		{"empty values", "WS_PUBLIC_SSH_PORT:\nWS_NOPE: \"\"\nWS_SLOT: ~\nWS_PUBLIC_ADDRESS: null\n", []entry{
+			{key: "WS_PUBLIC_SSH_PORT", line: 1}, {key: "WS_NOPE", line: 2},
 			{key: "WS_SLOT", line: 3}, {key: "WS_PUBLIC_ADDRESS", line: 4},
 		}, nil},
 		{"quoted null is text", "WS_PUBLIC_SSH_PORT: \"null\"\n", []entry{{key: "WS_PUBLIC_SSH_PORT", value: "null", line: 1}}, nil},

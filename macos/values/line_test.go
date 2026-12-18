@@ -55,9 +55,9 @@ func TestText(t *testing.T) {
 		want  string
 	}{
 		{"no pairs", nil, ""},
-		{"one", []string{"WS_TARGET", "lan"}, Line("WS_TARGET", "lan") + "\n"},
-		{"several in order", []string{"WS_SLOT", "0", "WS_TARGET", "10.0.0.0/24"},
-			Line("WS_SLOT", "0") + "\n" + Line("WS_TARGET", "10.0.0.0/24") + "\n"},
+		{"one", []string{"WS_SLOT", "3"}, Line("WS_SLOT", "3") + "\n"},
+		{"several in order", []string{"WS_SLOT", "0", "WS_PUBLIC_ADDRESS", "10.0.0.0/24"},
+			Line("WS_SLOT", "0") + "\n" + Line("WS_PUBLIC_ADDRESS", "10.0.0.0/24") + "\n"},
 		{"an empty value", []string{"WS_SLOT", ""}, Line("WS_SLOT", "") + "\n"},
 		{"a value with a blank", []string{"WS_SLOT", "USB LAN"}, Line("WS_SLOT", "USB LAN") + "\n"},
 	}

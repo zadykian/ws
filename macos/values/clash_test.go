@@ -24,9 +24,9 @@ func TestClashesRefuseWhatTwoServersCannotShare(t *testing.T) {
 	t.Parallel()
 	for name, tc := range map[string]struct{ own, theirs, want string }{
 		"same slot":                    {Text("WS_SLOT", "1") + way("a.example", "22"), Text("WS_SLOT", "1") + way("b.example", "22"), "WS_SLOT=1 is server lab's too: give each server its own"},
-		"no line is 0":                 {Text("WS_TARGET", "lan") + way("a.example", "22"), Text("WS_SLOT", "0") + way("b.example", "22"), "WS_SLOT=0 is server lab's too: give each server its own"},
-		"same port":                    {Text("WS_TARGET", "cloud", "WS_SLOT", "1") + way("r.example", "22022"), Text("WS_TARGET", "cloud") + way("r.example", "22022"), "WS_PUBLIC_SSH_PORT=22022 is server lab's too, behind WS_PUBLIC_ADDRESS r.example: give each server its own"},
-		"same in another case":         {Text("WS_TARGET", "cloud", "WS_SLOT", "1") + way("R.Example", "22022"), Text("WS_TARGET", "cloud") + way("r.example", "22022"), "WS_PUBLIC_SSH_PORT=22022 is server lab's too, behind WS_PUBLIC_ADDRESS R.Example: give each server its own"},
+		"no line is 0":                 {way("a.example", "22"), Text("WS_SLOT", "0") + way("b.example", "22"), "WS_SLOT=0 is server lab's too: give each server its own"},
+		"same port":                    {Text("WS_SLOT", "1") + way("r.example", "22022"), way("r.example", "22022"), "WS_PUBLIC_SSH_PORT=22022 is server lab's too, behind WS_PUBLIC_ADDRESS r.example: give each server its own"},
+		"same in another case":         {Text("WS_SLOT", "1") + way("R.Example", "22022"), way("r.example", "22022"), "WS_PUBLIC_SSH_PORT=22022 is server lab's too, behind WS_PUBLIC_ADDRESS R.Example: give each server its own"},
 		"two home servers at one port": {Text("WS_SLOT", "1") + way("203.0.113.7", "22022"), way("203.0.113.7", "22022"), "WS_PUBLIC_SSH_PORT=22022 is server lab's too, behind WS_PUBLIC_ADDRESS 203.0.113.7: give each server its own"},
 	} {
 		got := clashes(parse(t, tc.own), sibling(tc.theirs))
@@ -36,15 +36,15 @@ func TestClashesRefuseWhatTwoServersCannotShare(t *testing.T) {
 	}
 }
 
-func TestClashesAllowTheServersOfEachTargetAndOfTwoServersOfOne(t *testing.T) {
+func TestClashesAllowServersOfTheirOwnSlotsAndWays(t *testing.T) {
 	t.Parallel()
-	lan := Text("WS_TARGET", "lan") + way("203.0.113.7", "22022")
-	cloud := Text("WS_SLOT", "1", "WS_TARGET", "cloud") + way("198.51.100.7", "22")
+	home := way("203.0.113.7", "22022")
+	vm := Text("WS_SLOT", "1") + way("198.51.100.7", "22")
 	// Each second server holds its placed slot and port: two machines behind one router, and two
 	// cloud VMs.
-	lan2 := Text("WS_SLOT", "3", "WS_TARGET", "lan") + way("203.0.113.7", "22023")
-	cloud2 := Text("WS_SLOT", "4", "WS_TARGET", "cloud") + way("198.51.100.8", "22")
-	for _, pair := range [][2]string{{lan, cloud}, {lan, lan2}, {cloud, cloud2}} {
+	home2 := Text("WS_SLOT", "3") + way("203.0.113.7", "22023")
+	vm2 := Text("WS_SLOT", "4") + way("198.51.100.8", "22")
+	for _, pair := range [][2]string{{home, vm}, {home, home2}, {vm, vm2}} {
 		for _, order := range [][2]string{pair, {pair[1], pair[0]}} {
 			if got := clashes(parse(t, order[0]), sibling(order[1])); len(got) != 0 {
 				t.Errorf("%q beside %q: clashes = %+v, want none", order[0], order[1], got)
