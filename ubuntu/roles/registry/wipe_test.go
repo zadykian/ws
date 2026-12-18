@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
@@ -15,9 +16,10 @@ import (
 )
 
 const (
-	getCache   = "zfs get -Hp -o value referenced,refquota ws/registry/cache"
-	getMirrors = "zfs get -Hp -o value referenced,refquota ws/registry/mirrors"
-	findCache  = "find /var/lib/registry/cache -mindepth 1 -delete"
+	getCache    = "zfs get -Hp -o value referenced,refquota ws/registry/cache"
+	getMirrors  = "zfs get -Hp -o value referenced,refquota ws/registry/mirrors"
+	findCache   = "find /var/lib/registry/cache -mindepth 1 -delete"
+	findMirrors = "find /var/lib/registry/mirrors -mindepth 1 -delete"
 )
 
 // logged records the order of the root commands and of the units' stops and starts.
@@ -43,12 +45,17 @@ func (l logged) Start(ctx context.Context, name string) error {
 }
 
 // zfsHolds is the machine whose zfs prints each dataset's referenced bytes and refquota, two lines.
+// A dataset's removal leaves it empty.
 func zfsHolds(cache, mirrors string) *effecttest.Machine {
 	m := effecttest.NewMachine()
 	m.Results[getCache] = effecttest.Result{Out: []byte(cache)}
 	m.Results[getMirrors] = effecttest.Result{Out: []byte(mirrors)}
 	m.Results[findCache] = effecttest.Result{}
-	m.Results["find /var/lib/registry/mirrors -mindepth 1 -delete"] = effecttest.Result{}
+	m.Results[findMirrors] = effecttest.Result{}
+	m.After = map[string]map[string]effecttest.Result{
+		findCache:   {getCache: {Out: []byte("0\n1000\n")}},
+		findMirrors: {getMirrors: {Out: []byte("0\n1000\n")}},
+	}
 	return m
 }
 
@@ -57,8 +64,49 @@ var twoFile, _ = values.Registry{Mirrors: []string{"docker.io", "ghcr.io"}}.File
 func wipe(m *effecttest.Machine, targets []Target, log *[]string) (*effecttest.Out, error) {
 	out := &effecttest.Out{}
 	u := &effecttest.Units{}
-	err := Wipe{M: logged{m, u, log}, U: logged{m, u, log}}.Run(context.Background(), out, targets)
+	sleep := func(context.Context, time.Duration) error { *log = append(*log, "sleep"); return nil }
+	err := Wipe{M: logged{m, u, log}, U: logged{m, u, log}, Sleep: sleep}.Run(context.Background(), out, targets)
 	return out, err
+}
+
+// ZFS frees the removed files over the transaction groups after the removal. The cache's unit starts
+// once its dataset is under the mark, as a push before it would exceed the refquota.
+func TestWipeStartsOnceTheSpaceIsBack(t *testing.T) {
+	t.Parallel()
+	m := zfsHolds("999\n1000\n", "100\n1000\n")
+	m.After[findCache] = map[string]effecttest.Result{getCache: {Out: []byte("990\n1000\n")}}
+	var log []string
+	out := &effecttest.Out{}
+	u := &effecttest.Units{}
+	sleep := func(context.Context, time.Duration) error {
+		log = append(log, "sleep")
+		m.Results[getCache] = effecttest.Result{Out: []byte("5\n1000\n")}
+		return nil
+	}
+	err := Wipe{M: logged{m, u, &log}, U: logged{m, u, &log}, Sleep: sleep}.Run(context.Background(), out, Targets(twoFile))
+	want := []string{"stop ws-registry@cache.service", findCache, "sleep", "start ws-registry@cache.service"}
+	if err != nil || !slices.Equal(log, want) {
+		t.Errorf("err = %v, calls = %q, want %q", err, log, want)
+	}
+}
+
+// A dataset still past the mark after the wait fails the wipe with what it holds, and its unit
+// starts all the same.
+func TestWipeFailsWhereTheSpaceStaysTaken(t *testing.T) {
+	t.Parallel()
+	m := zfsHolds("999\n1000\n", "100\n1000\n")
+	m.After[findCache] = map[string]effecttest.Result{getCache: {Out: []byte("990\n1000\n")}}
+	var log []string
+	_, err := wipe(m, Targets(twoFile), &log)
+	if err == nil || !strings.Contains(err.Error(), "ws/registry/cache holds 990 of 1000 bytes after its wipe") {
+		t.Errorf("err = %v, want the bytes that the cache holds", err)
+	}
+	if n := strings.Count(strings.Join(log, "\n"), "sleep"); n != freeTries-1 {
+		t.Errorf("slept %d times, want %d", n, freeTries-1)
+	}
+	if log[len(log)-1] != "start ws-registry@cache.service" {
+		t.Errorf("calls %q, want the cache's start last", log)
+	}
 }
 
 func TestWipeTargetsAreTheTwoDatasets(t *testing.T) {
