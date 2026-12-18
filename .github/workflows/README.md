@@ -84,9 +84,9 @@ release.
   `reboot` by a mise file of its own ([doctor](../../ubuntu/roles/doctor/README.md#limits)). The
   timer's service must run it and pass there too, as the verdict's line in that run's journal says
   ([The timer](../../ubuntu/roles/doctor/README.md#the-timer)).
-- The last of `host`'s `TestCases` load `review`, which holds the runner's cores and RAM, on each
-  CPU, then fill its RAM till the kernel's OOM killer ends the filler. The host's services must
-  keep up and live on ([pressure_load_test.go](../../e2e/host/pressure_load_test.go)).
+- The last of `host`'s `TestCases` load `review`, which holds the runner's cores, on each CPU. The
+  host's services must keep up ([pressure_load_test.go](../../e2e/host/pressure_load_test.go)). No
+  case fills the RAM, as on a runner the fill ends the job.
   `TestRexRestart` wrecks `review` and restores it from an older snapshot.
 - The disks' cases expect smartd's unit to skip itself, as the runner is a virtual machine. Each
   read of `ws ubuntu host disks` must pass, as the guests are new and the pool is healthy. The
