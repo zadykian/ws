@@ -14,8 +14,8 @@ import (
 )
 
 // detachedBound bounds the wait for check 20's stop, which a fork refuses with exit 4 while it runs
-// a command: the detached sleep keeps its scope for 30 seconds.
-const detachedBound = 45 * time.Second
+// a command: the detached sleep keeps its scope for 10 seconds.
+const detachedBound = 25 * time.Second
 
 // forkExec holds the cases of exec, through fork and fork exec in main. The probes take the fork's
 // name, which a lookup outside the cases gives.
@@ -127,10 +127,11 @@ func started(ctx context.Context, fork string) error {
 	return prints(ctx, "RUNNING", "incus", "list", "^"+fork+"$", "--format", "csv", "--columns", "s")
 }
 
-// detached holds where a command that detaches a process returns within 10 seconds.
+// detached holds where a command that detaches a process returns within 10 seconds. Its sleep
+// outlasts the scope's check right after it, and a command that waited for it would pass the bound.
 func detached(ctx context.Context, fork string) error {
 	r := e2e.Cmd{
-		Args:  forkExecArgs(fork, "sh", "-c", "setsid sleep 30 </dev/null >/dev/null 2>&1 & echo ok"),
+		Args:  forkExecArgs(fork, "sh", "-c", "setsid sleep 10 </dev/null >/dev/null 2>&1 & echo ok"),
 		Bound: 10 * time.Second,
 	}.Run(ctx)
 	return printed(r, "ok")
