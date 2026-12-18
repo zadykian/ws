@@ -20,7 +20,7 @@ const maxName = 12
 
 // IsName reports whether s is a server's name. Four words are not. Direct, first and key name
 // ssh's direct master socket, ws's first-server file and the key reader's link beside the servers'.
-// Local ends a host's fallback, which a guests' pattern `*.local` would catch.
+// Local ends a host's mDNS name, NAME.local, which a guests' pattern `*.local` would catch.
 func IsName(s string) bool {
 	if s == "direct" || s == "first" || s == "key" || s == "local" {
 		return false
