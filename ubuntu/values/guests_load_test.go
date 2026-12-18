@@ -64,6 +64,20 @@ func TestATunnelKeyIsAnUnknownKeyOnEachSide(t *testing.T) {
 	}
 }
 
+// A WS_CABLE_* key fails on each side, as any unknown key does.
+func TestACableKeyIsAnUnknownKeyOnEachSide(t *testing.T) {
+	t.Parallel()
+	for _, key := range []string{"WS_CABLE_INTERFACE", "WS_CABLE_SERVICE"} {
+		data := []byte(key + ": enp5s0\n")
+		if _, err := Parse(data); err == nil || !strings.Contains(err.Error(), "field "+key+" not found") {
+			t.Errorf("Parse(%s) = %v, want the unknown key refused", key, err)
+		}
+		if _, err := ParseHost(data); err == nil || !strings.Contains(err.Error(), "field "+key+" not found") {
+			t.Errorf("ParseHost(%s) = %v, want the unknown key refused", key, err)
+		}
+	}
+}
+
 // The load holds a bad guest file as the guest's reason, so that the roles that need no values of
 // the guest's run with it. Own names the file, and another guest keeps its own values.
 func TestTheLoadKeepsAGuestWithABadFileAndOwnNamesIt(t *testing.T) {

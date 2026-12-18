@@ -39,7 +39,7 @@ func TestIkewardSpecOffWithTheVPNOff(t *testing.T) {
 func ikewardSpecOff(t *testing.T, yml string) {
 	t.Helper()
 	m := effecttest.NewMachine()
-	units, out := cableUnits(t, m, yml)
+	units, out := hostUnits(t, m, yml)
 	for _, name := range ikewardUnits {
 		if got := applyUnit(t, units, name); got != nil {
 			t.Errorf("%s planned %q, want nothing", name, got)
@@ -57,7 +57,7 @@ func TestIkewardGuardRunsTheCheck(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[selfPath+" ubuntu host ikeward check"] = effecttest.Result{Err: errors.New("WS_VPN_SSWAN is empty")}
-	units, _ := cableUnits(t, m, ikewardValues)
+	units, _ := hostUnits(t, m, ikewardValues)
 	i := slices.IndexFunc(units, func(u kind.Unit) bool { return u.Name == "guard/ikeward" })
 	if _, err := units[i].Step.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "WS_VPN_SSWAN is empty") {
 		t.Errorf("plan = %v, want the check's failure", err)
@@ -66,7 +66,7 @@ func TestIkewardGuardRunsTheCheck(t *testing.T) {
 
 func TestIkewardOrder(t *testing.T) {
 	t.Parallel()
-	units, _ := cableUnits(t, effecttest.NewMachine(), ikewardValues)
+	units, _ := hostUnits(t, effecttest.NewMachine(), ikewardValues)
 	names := kind.Names(units)
 	at := func(name string) int { return slices.Index(names, name) }
 	for _, pair := range [][2]string{

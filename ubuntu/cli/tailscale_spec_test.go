@@ -131,7 +131,7 @@ func TestTailscaleUpUnitRunsTheCommandWhereItsCheckFails(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[tailscaleUp+" --check"] = effecttest.Result{Err: errors.New("to do")}
 	m.Results[tailscaleUp] = effecttest.Result{}
-	units, _ := cableUnits(t, m, "---\n")
+	units, _ := hostUnits(t, m, "---\n")
 	if got := applyUnit(t, units, "state/tailscale-up"); len(got) != 1 {
 		t.Errorf("changes %q, want the one run", got)
 	}
@@ -141,7 +141,7 @@ func TestTailscaleUpUnitRunsTheCommandWhereItsCheckFails(t *testing.T) {
 
 	m = effecttest.NewMachine()
 	m.Results[tailscaleUp+" --check"] = effecttest.Result{}
-	units, _ = cableUnits(t, m, "---\n")
+	units, _ = hostUnits(t, m, "---\n")
 	if got := applyUnit(t, units, "state/tailscale-up"); got != nil {
 		t.Errorf("changes %q, want none where the check passes", got)
 	}

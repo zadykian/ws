@@ -1,4 +1,0 @@
-[bootstrap.packages]
-"ws:file/cable" = "in-sync"
-"ws:guard/cable" = "in-sync"
-"ws:state/cable-reload" = "in-sync"
