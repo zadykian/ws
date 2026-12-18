@@ -2,6 +2,7 @@ package values
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -21,10 +22,9 @@ func TestParse(t *testing.T) {
 		{"empty values", "WS_SLOT:\nWS_TARGET: \"\"\n", Conf{Target: "lan", Slot: "0"}, nil},
 		{"a null value", "WS_SLOT: ~\n", Conf{Target: "lan", Slot: "0"}, nil},
 		{"cloud", Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "h", "WS_PUBLIC_SSH_PORT", "22"), Conf{Target: "cloud", Slot: "0", PublicAddress: "h", PublicSSHPort: "22"}, nil},
-		{"cloud's default port", Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "h", "WS_PUBLIC_SSH_PORT", ""),
-			Conf{Target: "cloud", Slot: "0", PublicAddress: "h", PublicSSHPort: "22"}, nil},
-		{"cloud's port after the target", Text("WS_PUBLIC_ADDRESS", "h", "WS_TARGET", "cloud"),
-			Conf{Target: "cloud", Slot: "0", PublicAddress: "h", PublicSSHPort: "22"}, nil},
+		{"no default port", Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "h", "WS_PUBLIC_SSH_PORT", ""),
+			Conf{Target: "cloud", Slot: "0", PublicAddress: "h"},
+			[]Error{{0, "every server needs WS_PUBLIC_ADDRESS and WS_PUBLIC_SSH_PORT: add WS_PUBLIC_SSH_PORT"}}},
 		{"slot", Text("WS_SLOT", "15"), Conf{Target: "lan", Slot: "15"}, nil},
 		{"empty slot", "WS_SLOT:\n", Conf{Target: "lan", Slot: "0"}, nil},
 		{"slot past 15", Text("WS_SLOT", "16"), Conf{Target: "lan", Slot: "0"},
@@ -69,6 +69,12 @@ func TestParse(t *testing.T) {
 		{"CRLF line ends", "WS_TARGET: lan\r\nWS_SLOT: 1\r\n", Conf{Target: "lan", Slot: "1"}, nil},
 	}
 	for _, tt := range tests {
+		// A file that names no public key gets both after its lines, as every server's file holds
+		// them.
+		if !strings.Contains(tt.text, "WS_PUBLIC_") {
+			tt.text = strings.TrimSuffix(tt.text, "\n") + "\n" + way("203.0.113.7", "22022")
+			tt.want.PublicAddress, tt.want.PublicSSHPort = "203.0.113.7", "22022"
+		}
 		got, errs := Parse(tt.text)
 		if !reflect.DeepEqual(errs, tt.errs) {
 			t.Errorf("%s: errors %v, want %v", tt.name, errs, tt.errs)

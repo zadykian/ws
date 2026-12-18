@@ -8,8 +8,8 @@ its host.
 
 ### The server's file
 
-1. Run `ws macos servers add NAME`, which writes the file with the server's slot, and a cloud VM's
-   way ([A new server](../../README.md#a-new-server)).
+1. Run `ws macos servers add NAME`, which writes the file with the server's slot, its public address
+   and port, and a cloud VM's target ([A new server](../../README.md#a-new-server)).
 2. Add the rest to its `values.yml`, as root, as for ws, the first server:
 
    ```yaml
@@ -20,8 +20,10 @@ its host.
    - `WS_SLOT`: the host's slot, the smallest that no other server held at the add, and 0 where
      the file sets none. The host's values hold it too. Where you change it there, set it here as
      well: the next add picks by these files alone.
-   - `WS_PUBLIC_ADDRESS` and `WS_PUBLIC_SSH_PORT`: a cloud VM's name or address, which only its
-     provider knows, and its SSH port, 22 by default.
+   - `WS_PUBLIC_ADDRESS` and `WS_PUBLIC_SSH_PORT`: where ssh reaches the host when the tailnet does
+     not answer. A home host's are its router's public IPv4 address and the TCP port it forwards
+     to the host's 22. A cloud VM's are its name or address and SSH port. Every server names both,
+     with no default.
 
 3. Run `ws macos values check`, which names each bad or missing key with its file. Setup and each
    plan run it first too.
@@ -36,7 +38,7 @@ leaves no user but root. A provider that takes no cloud-config has no written pa
 
 ### A move to another target
 
-1. Set `WS_TARGET`, remove the keys of the old target's ways, and name the new one's.
+1. Set `WS_TARGET`, `WS_PUBLIC_ADDRESS` and `WS_PUBLIC_SSH_PORT` to the new machine's.
 2. Run `ssh-keygen -R host.NAME`, and `ssh-keygen -R GUEST.NAME` for each guest, as the new
    machine offers other host keys.
 3. Set the machine up, as [the server's runbook](../../ubuntu/runbook.md) says.

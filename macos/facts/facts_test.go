@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/netip"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -14,6 +15,13 @@ import (
 	"github.com/zadykian/ws/macos/internal/tscli/tsclitest"
 	"github.com/zadykian/ws/macos/values"
 )
+
+// slotted is a server's file at slot s. Its public port is its slot's, so two servers clash on a
+// shared slot alone.
+func slotted(s string) string {
+	n, _ := strconv.Atoi(s)
+	return values.Text("WS_SLOT", s, "WS_PUBLIC_ADDRESS", "203.0.113.7", "WS_PUBLIC_SSH_PORT", strconv.Itoa(22000+n))
+}
 
 // env is the process's environment of a user v, with no WS_SERVERS.
 func env(k string) string {
@@ -43,7 +51,7 @@ func mac(servers map[string]string) *effecttest.Machine {
 func TestReadListsEachServer(t *testing.T) {
 	t.Parallel()
 	m := mac(map[string]string{
-		"ws":  values.Text("WS_SLOT", "0"),
+		"ws":  slotted("0"),
 		"lab": values.Text("WS_SLOT", "1", "WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "198.51.100.7", "WS_PUBLIC_SSH_PORT", "22"),
 	})
 	f, err := Read(t.Context(), m, env, "/p")
@@ -61,7 +69,7 @@ func TestReadListsEachServer(t *testing.T) {
 
 func TestReadRefusesAClash(t *testing.T) {
 	t.Parallel()
-	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "1"), "lab": values.Text("WS_SLOT", "1")})
+	m := mac(map[string]string{"ws": slotted("1"), "lab": slotted("1")})
 	if _, err := Read(t.Context(), m, env, "/p"); err == nil || !strings.Contains(err.Error(), "WS_SLOT=1") {
 		t.Errorf("read = %v, want the clash of the slot", err)
 	}
@@ -106,7 +114,7 @@ func tailnetOf(m *effecttest.Machine, names ...string) {
 
 func TestSSHFactsMatchSshcfg(t *testing.T) {
 	t.Parallel()
-	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "0")})
+	m := mac(map[string]string{"ws": slotted("0")})
 	tailnetOf(m, "ws")
 	f, err := Read(t.Context(), m, env, "/p")
 	if err != nil {
@@ -127,7 +135,7 @@ func TestSSHFactsMatchSshcfg(t *testing.T) {
 
 func TestSSHFactsGiveEachHostItsOwnNode(t *testing.T) {
 	t.Parallel()
-	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "0"), "lab": values.Text("WS_SLOT", "1")})
+	m := mac(map[string]string{"ws": slotted("0"), "lab": slotted("1")})
 	tailnetOf(m, "lab", "ws")
 	f, err := Read(t.Context(), m, env, "/p")
 	if err != nil {
@@ -143,7 +151,7 @@ func TestSSHFactsGiveEachHostItsOwnNode(t *testing.T) {
 // A VM never runs the app's command line, which gives no answer where no extension is allowed.
 func TestSSHFactsReadNoTailnetOnAVM(t *testing.T) {
 	t.Parallel()
-	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "0")})
+	m := mac(map[string]string{"ws": slotted("0")})
 	m.Results["sysctl -n kern.hv_vmm_present"] = effecttest.Result{Out: []byte("1\n")}
 	tailnetOf(m, "ws")
 	f, err := Read(t.Context(), m, env, "/p")
@@ -155,7 +163,7 @@ func TestSSHFactsReadNoTailnetOnAVM(t *testing.T) {
 // With no node, as in CI or before the Mac's login, each host has its fallback alone.
 func TestSSHFactsWithNoNodeHoldTheFallbackAlone(t *testing.T) {
 	t.Parallel()
-	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "0")})
+	m := mac(map[string]string{"ws": slotted("0")})
 	m.Results[statusLine] = effecttest.Result{Err: errors.New("exit status 1")}
 	f, err := Read(t.Context(), m, env, "/p")
 	if err != nil || strings.Contains(f.SSH.Config, "Match") || !strings.Contains(f.SSH.Config, "HostName ws.local\n") {
@@ -174,7 +182,7 @@ func TestSSHFactsReachACloudVMAtItsPublicAddressAndPort(t *testing.T) {
 
 func TestSSHFactsRefuseAnOwnHost(t *testing.T) {
 	t.Parallel()
-	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "0")})
+	m := mac(map[string]string{"ws": slotted("0")})
 	m.Files["/Users/v/.ssh/config"] = []byte("Host ws\n    User other\n")
 	if _, err := Read(t.Context(), m, env, "/p"); err == nil || !strings.Contains(err.Error(), "line 1 of ~/.ssh/config") {
 		t.Errorf("read = %v, want the own Host refused", err)
@@ -183,7 +191,7 @@ func TestSSHFactsRefuseAnOwnHost(t *testing.T) {
 
 func TestSSHFactsRefuseWhatSSHRefuses(t *testing.T) {
 	t.Parallel()
-	m := mac(map[string]string{"ws": values.Text("WS_SLOT", "0")})
+	m := mac(map[string]string{"ws": slotted("0")})
 	m.Results["ssh -T -G -F /tmp/x/new host.ws"] = effecttest.Result{Err: errors.New("exit status 255: bad line")}
 	if _, err := Read(t.Context(), m, env, "/p"); err == nil || !strings.Contains(err.Error(), "ssh refuses the config") {
 		t.Errorf("read = %v, want ssh's refusal", err)

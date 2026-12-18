@@ -31,7 +31,7 @@ func nodesOf(nodes ...tailnet.Peer) []byte {
 func serversFixture() (*effecttest.Machine, func(...string) (int, string, string)) {
 	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": "/e/servers"})
 	m := p.Machine.(*effecttest.Machine)
-	m.Files["/e/servers/ws/values.yml"] = []byte(values.Text("WS_SLOT", "0"))
+	m.Files["/e/servers/ws/values.yml"] = []byte(slotted("0"))
 	m.Files["/e/servers/lab/values.yml"] = []byte(values.Text(
 		"WS_TARGET", "cloud",
 		"WS_SLOT", "1",
@@ -139,7 +139,7 @@ func TestServersWithNoneSaysHowToAddOne(t *testing.T) {
 func TestServersRefusesABadNameAlone(t *testing.T) {
 	t.Parallel()
 	m, run := serversFixture()
-	m.Files["/e/servers/Lab/values.yml"] = []byte(values.Text("WS_SLOT", "2"))
+	m.Files["/e/servers/Lab/values.yml"] = []byte(slotted("2"))
 	withServerDirs(m)
 	status, stdout, stderr := run()
 	if status != 1 || stdout != "" || strings.Count(stderr, "not a server's name") != 1 {

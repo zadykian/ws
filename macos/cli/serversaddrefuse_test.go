@@ -38,17 +38,22 @@ func refusedAdd(t *testing.T, want string, change func(*effecttest.Machine), arg
 func TestServersAddRefusesFlagsOfTheOtherTarget(t *testing.T) {
 	t.Parallel()
 	vol := []string{"--volume", "/Volumes/CIDATA"}
+	home := append([]string{"--address", "203.0.113.7", "--port", "22022"}, vol...)
+	cloud := []string{"--target", "cloud", "--address", "vm.example", "--port", "22"}
+	need := "servers add needs --address and --port"
 	for want, args := range map[string][]string{
-		"servers add takes the server's name alone, not --server": append([]string{"lab", "--server", "ws"}, vol...),
-		"Lab is not a server's name":                              append([]string{"Lab"}, vol...),
+		"servers add takes the server's name alone, not --server": append([]string{"lab", "--server", "ws"}, home...),
+		"Lab is not a server's name":                              append([]string{"Lab"}, home...),
 		"--target box is not lan or cloud":                        {"lab", "--target", "box"},
-		"--target cloud needs --address":                          {"lab", "--target", "cloud"},
-		"--volume is the installer's":                             append([]string{"lab", "--target", "cloud", "--address", "vm.example"}, vol...),
-		"--address, --port and --pool-source are a cloud VM's":    append([]string{"lab", "--port", "2222"}, vol...),
-		"servers add needs --volume":                              {"lab"},
-		"--address vm_1 is not a host name":                       {"lab", "--target", "cloud", "--address", "vm_1"},
-		"--port 0 is not a port":                                  {"lab", "--target", "cloud", "--address", "vm.example", "--port", "0"},
-		"--pool-source sdb is not a device's path":                {"lab", "--target", "cloud", "--address", "vm.example", "--pool-source", "sdb"},
+		need + ", the public address":                             append([]string{"lab"}, vol...),
+		need:                                                      {"lab", "--target", "cloud", "--address", "vm.example"},
+		need + ",":                                                append([]string{"lab", "--port", "22022"}, vol...),
+		"--volume is the installer's":                             append(append([]string{"lab"}, cloud...), vol...),
+		"--pool-source is a cloud VM's: pass --target cloud":      append([]string{"lab", "--pool-source", "/dev/sdb"}, home...),
+		"servers add needs --volume":                              {"lab", "--address", "203.0.113.7", "--port", "22022"},
+		"--address vm_1 is not a host name":                       {"lab", "--target", "cloud", "--address", "vm_1", "--port", "22"},
+		"--port 0 is not a port":                                  append([]string{"lab", "--port", "0", "--address", "203.0.113.7"}, vol...),
+		"--pool-source sdb is not a device's path":                append(append([]string{"lab"}, cloud...), "--pool-source", "sdb"),
 	} {
 		refusedAdd(t, want, nil, args...)
 	}
@@ -58,7 +63,7 @@ func TestServersAddRefusesTheRootUser(t *testing.T) {
 	t.Parallel()
 	p, _, _ := serverAddFixture(t)
 	p.Euid = 0
-	if status, _, stderr := runWs(p, "macos", "servers", "add", "lab", "--volume", "/Volumes/CIDATA"); status != 1 ||
+	if status, _, stderr := runWs(p, "macos", "servers", "add", "lab", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022"); status != 1 ||
 		!strings.Contains(stderr, "run it as yourself, not root") {
 		t.Errorf("status %d, stderr %q; want root's refusal", status, stderr)
 	}
@@ -72,27 +77,27 @@ func TestServersAddRefusesAVolumeThatIsNotCIDATA(t *testing.T) {
 		}
 	}
 	not := "/Volumes/CIDATA is not a FAT volume labelled CIDATA"
-	refusedAdd(t, not, answer(plist("hfs", "CIDATA")), "lab", "--volume", "/Volumes/CIDATA")
-	refusedAdd(t, not, answer(plist("msdos", "OTHER")), "lab", "--volume", "/Volumes/CIDATA")
+	refusedAdd(t, not, answer(plist("hfs", "CIDATA")), "lab", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
+	refusedAdd(t, not, answer(plist("msdos", "OTHER")), "lab", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
 	refusedAdd(t, "cannot read diskutil's answer for /Volumes/CIDATA", answer([]byte("not a plist")),
-		"lab", "--volume", "/Volumes/CIDATA")
+		"lab", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
 	refusedAdd(t, "/Volumes/CIDATA/sub is inside volume CIDATA: pass its top, /Volumes/CIDATA", func(m *effecttest.Machine) {
 		m.Results["diskutil info -plist /Volumes/CIDATA/sub"] = effecttest.Result{Out: plist("msdos", "CIDATA")}
-	}, "lab", "--volume", "/Volumes/CIDATA/sub")
-	refusedAdd(t, "/Volumes/none is not a FAT volume labelled CIDATA", nil, "lab", "--volume", "/Volumes/none")
+	}, "lab", "--volume", "/Volumes/CIDATA/sub", "--address", "203.0.113.7", "--port", "22022")
+	refusedAdd(t, "/Volumes/none is not a FAT volume labelled CIDATA", nil, "lab", "--volume", "/Volumes/none", "--address", "203.0.113.7", "--port", "22022")
 }
 
 func TestServersAddRefusesABuildOfNoRelease(t *testing.T) {
 	t.Parallel()
-	refusedAdd(t, "this ws is", nil, "lab", "--volume", "/Volumes/CIDATA")
+	refusedAdd(t, "this ws is", nil, "lab", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
 }
 
 func TestServersAddRefusesANameTheMacHolds(t *testing.T) {
 	t.Parallel()
 	refusedAdd(t, "server ws is the Mac's already: pass --rewrite to write its answers again", nil,
-		"ws", "--volume", "/Volumes/CIDATA")
+		"ws", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
 	refusedAdd(t, "no server named lab in /etc/ws/servers to write again: drop --rewrite", nil,
-		"lab", "--rewrite", "--volume", "/Volumes/CIDATA")
+		"lab", "--rewrite", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
 }
 
 func TestServersAddRefusesWhatTheFleetRefuses(t *testing.T) {
@@ -103,19 +108,19 @@ func TestServersAddRefusesWhatTheFleetRefuses(t *testing.T) {
 			m.Dirs["/etc/ws/servers/"+name] = 0o755
 		}
 	}
-	refusedAdd(t, "server box: ", server("box", values.Text("WS_SLOT", "99")), "lab", "--volume", "/Volumes/CIDATA")
+	refusedAdd(t, "server box: ", server("box", values.Text("WS_SLOT", "99")), "lab", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
 	refusedAdd(t, "every slot, 0 to 15, is a server's", func(m *effecttest.Machine) {
 		for n := 1; n <= 15; n++ {
-			server("s"+strconv.Itoa(n), values.Text("WS_SLOT", strconv.Itoa(n)))(m)
+			server("s"+strconv.Itoa(n), slotted(strconv.Itoa(n)))(m)
 		}
-	}, "lab", "--volume", "/Volumes/CIDATA")
+	}, "lab", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
 	cloud := values.Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "vm.example", "WS_PUBLIC_SSH_PORT", "22")
 	refusedAdd(t, "WS_PUBLIC_SSH_PORT=22 is server ws's too", func(m *effecttest.Machine) {
 		m.Files["/etc/ws/servers/ws/values.yml"] = []byte(cloud)
-	}, "lab", "--target", "cloud", "--address", "vm.example")
+	}, "lab", "--target", "cloud", "--address", "vm.example", "--port", "22")
 	refusedAdd(t, "~/.ssh/ws-auth.pub is missing: run ws macos setup", func(m *effecttest.Machine) {
 		delete(m.Files, "/h/.ssh/ws-auth.pub")
-	}, "lab", "--volume", "/Volumes/CIDATA")
+	}, "lab", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
 }
 
 func TestServersAddRefusesPasswordsThatDiffer(t *testing.T) {
@@ -131,7 +136,7 @@ func TestServersAddRefusesPasswordsThatDiffer(t *testing.T) {
 			pws = append(pws, []byte(pw))
 		}
 		p.Console = &clitest.Console{Terminal: true, Passwords: pws}
-		status, _, stderr := runWs(p, "macos", "servers", "add", "lab", "--volume", "/Volumes/CIDATA")
+		status, _, stderr := runWs(p, "macos", "servers", "add", "lab", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
 		if status != 1 || !strings.Contains(stderr, want) {
 			t.Errorf("typed %q: status %d, stderr %q; want %q", typed, status, stderr, want)
 		}
