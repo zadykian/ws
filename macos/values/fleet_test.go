@@ -33,7 +33,7 @@ func TestFleetGivesEachServerItsRefusalAlone(t *testing.T) {
 		!strings.HasPrefix(box.Err.Error(), box.File+": ") {
 		t.Errorf("box's refusal = %v, want %q in box's file's words", box.Err, want)
 	}
-	if bad, _ := f.Server("bad"); bad.Err == nil || bad.Conf.Target != "" {
+	if bad, _ := f.Server("bad"); bad.Err == nil || bad.Conf != (Conf{}) {
 		t.Errorf("bad = %+v, want a refusal and no values", bad)
 	}
 	if got := len(f.Accepted()); got != 1 {
@@ -80,9 +80,9 @@ func TestFleetWithoutTakesTheServersClashesAway(t *testing.T) {
 func TestFleetLoadRefusesAServersBadFile(t *testing.T) {
 	t.Parallel()
 	m := machineWith("ws")
-	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_TARGET", "cloud", "WS_PUBLIC_ADDRESS", "r.example", "WS_PUBLIC_SSH_PORT", "22"))
+	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_PUBLIC_ADDRESS", "r.example", "WS_PUBLIC_SSH_PORT", "22"))
 	c, err := ReadFleet(m, dirPath).Load("ws")
-	if err != nil || c.Target != "cloud" {
+	if err != nil || c.PublicAddress != "r.example" {
 		t.Errorf("Load = %+v, %v", c, err)
 	}
 	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_NOPE", "1"))
