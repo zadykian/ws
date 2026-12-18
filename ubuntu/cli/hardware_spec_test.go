@@ -1,7 +1,9 @@
 package cli
 
 import (
+	"context"
 	"os"
+	"slices"
 	"testing"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
@@ -53,6 +55,38 @@ func guestUnits(t *testing.T, m *effecttest.Machine, yml string) ([]kind.Unit, *
 	}
 	out := &effecttest.Out{}
 	return loadSpecs(t, kind.Env{M: m, U: &effecttest.Units{}, Out: out, Data: v, Side: "guest", Self: selfPath}), out
+}
+
+// hostUnits loads the host's specs for the values in yml on m, and returns their units in the
+// order they run, with what they say on out.
+func hostUnits(t *testing.T, m *effecttest.Machine, yml string) ([]kind.Unit, *effecttest.Out) {
+	v := hostParsed(t, yml)
+	var err error
+	if v.Incus, err = v.Incus.Place(values.Held{}); err != nil {
+		t.Fatal(err)
+	}
+	out := &effecttest.Out{}
+	return loadSpecs(t, kind.Env{M: m, U: &effecttest.Units{}, Out: out, Data: v, Side: "host", Self: selfPath}), out
+}
+
+// applyUnit plans the unit name of units and applies its changes.
+func applyUnit(t *testing.T, units []kind.Unit, name string) []string {
+	i := slices.IndexFunc(units, func(u kind.Unit) bool { return u.Name == name })
+	if i < 0 {
+		t.Fatalf("no unit %s", name)
+	}
+	p, err := units[i].Step.Plan(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, c := range p.Changes {
+		got = append(got, step.Headline(c))
+		if err := c.(interface{ Apply(context.Context) error }).Apply(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return got
 }
 
 // loadSpecs loads the specs of the roles that hold the mise file of e's side, on e, and returns

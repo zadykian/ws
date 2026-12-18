@@ -1,11 +1,5 @@
 package values
 
-import (
-	"net/netip"
-
-	"github.com/zadykian/ws/internal/cablenet"
-)
-
 // Zed is roles/zed's keys.
 type Zed struct {
 	// Nofile is the soft limit of open files for root's logins. Zed's server busy-loops past
@@ -42,22 +36,11 @@ type IkewardGuest struct {
 	Domains []string `yaml:"WS_VPN_DOMAINS"`
 }
 
-// Cable is roles/cable's keys.
-type Cable struct {
-	// Interface is the cable's interface on the server. Empty, the role sets up no cable.
-	Interface string `yaml:"WS_CABLE_INTERFACE"`
-}
-
 // Security is roles/security's keys of a host's own.
 type Security struct {
 	// MacKeyFingerprint is the Mac key's SHA-256 fingerprint, as ssh-keygen -l prints it: the one key
 	// that logs in as root. Empty, the lockout guard fails.
 	MacKeyFingerprint string `yaml:"WS_SECURITY_MAC_KEY_FINGERPRINT"`
-}
-
-// Address is the server's address on the cable, fixed, as the Mac's end is.
-func (Cable) Address() netip.Prefix {
-	return cablenet.ServerPrefix()
 }
 
 // Review is a guest's WS_REVIEW: the bounds of the reviewer's rounds. The guest that takes it
