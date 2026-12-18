@@ -111,7 +111,7 @@ func TestEventOfAnOwnStartRunsNoSecondStarted(t *testing.T) {
 	svc, m, c := eventHost(t)
 	m.Results["incus start a-1"] = effecttest.Result{}
 	m.Results["incus exec a-1 -- sh -c "+incusrole.ReadyScript] = effecttest.Result{}
-	m.Results["incus stop a-1"] = effecttest.Result{}
+	m.Results["incus stop --timeout 30 a-1"] = effecttest.Result{}
 	f := Fork{Name: "a-1", ID: 900003, Parent: "a"}
 	if err := svc.Start(t.Context(), f); err != nil {
 		t.Fatal(err)
@@ -138,7 +138,7 @@ func TestAStaleEventRunsNoHook(t *testing.T) {
 	svc, m, c := eventHost(t)
 	m.Results["incus start a-1"] = effecttest.Result{}
 	m.Results["incus exec a-1 -- sh -c "+incusrole.ReadyScript] = effecttest.Result{}
-	m.Results["incus stop a-1"] = effecttest.Result{}
+	m.Results["incus stop --timeout 30 a-1"] = effecttest.Result{}
 	f := Fork{Name: "a-1", ID: 900003, Parent: "a"}
 	if err := svc.Start(t.Context(), f); err != nil {
 		t.Fatal(err)

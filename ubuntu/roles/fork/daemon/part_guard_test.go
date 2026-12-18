@@ -17,7 +17,7 @@ func TestStopPhaseChecksAndStamps(t *testing.T) {
 		t.Fatal(err)
 	}
 	answer, stop, stamp := called(m.Calls, "run incus config set a-2 "+KeyGuard+`={"at":"2026-12-05T11:00:00Z","clean":true}`),
-		called(m.Calls, "run incus stop a-2"), called(m.Calls, "run incus config set a-2 "+KeyStopped+"=2026-12-05T11:00:00Z")
+		called(m.Calls, "run incus stop --timeout 30 a-2"), called(m.Calls, "run incus config set a-2 "+KeyStopped+"=2026-12-05T11:00:00Z")
 	if answer < 0 || stop < answer || stamp < stop {
 		t.Errorf("calls = %q, want the answer, the stop, then its stamp", m.Calls)
 	}
@@ -40,7 +40,7 @@ func TestRemovalKeepsNoAnswer(t *testing.T) {
 	if err := svc.Remove(t.Context(), forkOf, true); err != nil {
 		t.Fatal(err)
 	}
-	if called(m.Calls, "run incus config set a-2 "+KeyGuard) >= 0 || called(m.Calls, "run incus stop a-2") < 0 {
+	if called(m.Calls, "run incus config set a-2 "+KeyGuard) >= 0 || called(m.Calls, "run incus stop --timeout 30 a-2") < 0 {
 		t.Errorf("calls = %q, want a stop and no answer", m.Calls)
 	}
 }

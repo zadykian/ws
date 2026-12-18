@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -18,11 +20,49 @@ const (
 	listLimit   = 60 * time.Second
 	copyLimit   = 10 * time.Minute
 	startLimit  = 10 * time.Minute
-	stopLimit   = 5 * time.Minute
+	stopLimit   = 5 * time.Minute // the whole stop, its force included
 	deleteLimit = 5 * time.Minute
 	editLimit   = time.Minute
 	readyLimit  = 15 * time.Minute
 )
+
+// stopGrace is how long a stop gives a fork's processes to end before it forces the fork. A process
+// that ignores SIGTERM would hold each stop for systemd's 90 seconds.
+const stopGrace = 30 * time.Second
+
+// halt stops the instance within stopLimit, and forces a stop that failed where the instance still
+// runs. On a full pool incus stop stops the instance, then fails: that forces nothing and fails.
+func (s *Service) halt(ctx context.Context, name string) error {
+	bounded, cancel := context.WithTimeout(ctx, stopLimit)
+	defer cancel()
+	_, err := incus(bounded, s.M, stopLimit, "stop", "--timeout", strconv.Itoa(int(stopGrace.Seconds())), name)
+	if err == nil {
+		return nil
+	}
+	if runs, listErr := running(bounded, s.M, name); listErr != nil || !runs {
+		return errors.Join(err, listErr)
+	}
+	s.Log(fmt.Sprintf("fork: %s still runs after its stop failed, so the stop is forced: %v", name, err))
+	_, forceErr := incus(bounded, s.M, stopLimit, "stop", "--force", name)
+	if forceErr == nil {
+		return nil
+	}
+	// A fork that ended between the list and the force is stopped, though Incus refuses the force.
+	if runs, listErr := running(bounded, s.M, name); listErr != nil || runs {
+		return errors.Join(err, forceErr, listErr)
+	}
+	s.Log(fmt.Sprintf("fork: %s stopped, though its forced stop failed: %v", name, forceErr))
+	return nil
+}
+
+// running reports whether Incus lists the instance as running. One not listed counts as stopped.
+func running(ctx context.Context, m effect.Machine, name string) (bool, error) {
+	all, err := Instances(ctx, m)
+	if err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(all, func(i Instance) bool { return i.Name == name && i.Status == "Running" }), nil
+}
 
 // pushText writes text as root's read-only file at path, a fork's file by the stopped instance's
 // name.

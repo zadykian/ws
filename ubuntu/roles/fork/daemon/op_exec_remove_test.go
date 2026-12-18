@@ -36,7 +36,7 @@ func TestExecWithRemoveKeepsTheForkAtARestart(t *testing.T) {
 	})
 	began := make(chan string, 1)
 	h.svc.Parts = removing(began)
-	h.m.Results["incus stop a-1-1"] = effecttest.Result{}
+	h.m.Results["incus stop --timeout 30 a-1-1"] = effecttest.Result{}
 	startExec(t, h, wire.ExecRequest{Name: "a-1-1", Remove: true})
 	<-s.execs
 	h.stop()
@@ -84,7 +84,7 @@ func TestExecRemovalHoldsTheForksCreates(t *testing.T) {
 	h, _ := execHost(t, 8, func(context.Context, []string, effect.StreamSpec) (int, error) { return 0, nil })
 	began := make(chan string, 1)
 	h.svc.Parts = removing(began)
-	h.m.Results["incus stop a-1-1"] = effecttest.Result{}
+	h.m.Results["incus stop --timeout 30 a-1-1"] = effecttest.Result{}
 	unlock := h.svc.childLocks.Lock("a-1-1")
 	startExec(t, h, wire.ExecRequest{Name: "a-1-1", Remove: true})
 	select {
@@ -111,7 +111,7 @@ func TestExecRemovalHoldsTheForksStarts(t *testing.T) {
 		<-release
 		return nil
 	}}}
-	h.m.Results["incus stop a-1-1"] = effecttest.Result{}
+	h.m.Results["incus stop --timeout 30 a-1-1"] = effecttest.Result{}
 	startExec(t, h, wire.ExecRequest{Name: "a-1-1", Remove: true})
 	<-began
 	if removing, _ := h.svc.inFlight.held(); !removing["a-1-1"] {
@@ -149,7 +149,7 @@ func TestExecWithRemoveKeepsAForkThatRunsAnotherCommand(t *testing.T) {
 	})
 	began := make(chan string, 1)
 	h.svc.Parts = removing(began)
-	h.m.Results["incus stop a-1-1"] = effecttest.Result{}
+	h.m.Results["incus stop --timeout 30 a-1-1"] = effecttest.Result{}
 	startExec(t, h, wire.ExecRequest{Name: "a-1-1", Argv: []string{"nc"}})
 	<-s.execs
 	frames := execCall(t, h.sock("a"), wire.ExecRequest{Name: "a-1-1", Argv: []string{"true"}, Remove: true})
@@ -174,7 +174,7 @@ func TestExecWithRemoveSaysTheEndBeforeTheRemoval(t *testing.T) {
 		<-release
 		return nil
 	}}}
-	h.m.Results["incus stop a-1-1"] = effecttest.Result{}
+	h.m.Results["incus stop --timeout 30 a-1-1"] = effecttest.Result{}
 	conn := startExec(t, h, wire.ExecRequest{Name: "a-1-1", Argv: []string{"true"}, Remove: true})
 	_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
 	for {
