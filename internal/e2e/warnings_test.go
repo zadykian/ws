@@ -14,6 +14,7 @@ const clean = `Setting up liberror-perl (0.17030-1) ...
 Setting up libgpg-error0:amd64 (1.55-2) ...
 Unpacking libgpg-error-l10n (1.55-2) ...
 Get:1 http://archive.ubuntu.com/ubuntu resolute/main amd64 liberror-perl all 0.17030-1 [25.6 kB]
+main: Get:2 http://archive.ubuntu.com/ubuntu resolute/main amd64 git all 1:2.53.0-1 [4120 kB]
 ` + "\x1b[2mmise\x1b[0m" + ` bootstrap: package plugins
 unchanged  package:ws:file/docker-resolved   installed (in-sync)  installed (in-sync)
 ws unit write: service/base-sysctl: off on this machine, as its container is "yes"
@@ -33,6 +34,7 @@ hint: Using 'master' as the name for the initial branch.
 Unable to find image 'alpine:1.0.0' locally
 W: Some index files failed to download.
 E: Unable to locate package nonesuch
+main: W: Some index files failed to download.
 DEPRECATION: the key is deprecated
 ::warning::/usr/local/bin was runner:admin 775
 mise ERROR runtime error: state/ws-binary fails

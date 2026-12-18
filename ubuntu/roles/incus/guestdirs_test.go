@@ -7,11 +7,26 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/resource"
 )
 
-// firstInstance is the place of the first guest's instance among the guests' steps, after the
-// directories' file, the directories and the guest's Docker, claude and history volumes.
-const firstInstance = 5
+// firstInstance is the place of the guest's instance in its chain, after its Docker, claude and
+// history volumes.
+const firstInstance = 3
+
+// chainOf returns the parts of the i-th guest's chain among the guests' steps, which come after
+// the directories' file and the directories.
+func chainOf(t *testing.T, steps []resource.Resource, i int) []resource.Resource {
+	t.Helper()
+	if len(steps) < 3 {
+		t.Fatalf("steps = %d, want the chains third", len(steps))
+	}
+	chains, ok := steps[2].(resource.AtOnce)
+	if !ok || len(chains) <= i {
+		t.Fatalf("steps[2] = %#v, want the guests' chains", steps[2])
+	}
+	return chains[i].Parts
+}
 
 // The file holds a line a guest of ws's, a stray too, as a stray keeps its sockets until its
 // removal.

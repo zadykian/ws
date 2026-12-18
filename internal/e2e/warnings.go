@@ -7,12 +7,12 @@ import (
 	"strings"
 )
 
-// warning matches a line that warns, as no run of ws's may print one
-// (.github/workflows/README.md#the-warnings-check). A word counts alone, not in a name such as
-// liberror-perl or a path. A line that starts as apt's W: and E: do warns too.
+// warning matches a line that warns (.github/workflows/README.md#the-warnings-check). A word counts
+// alone, not in a name such as liberror-perl or a path. A line that starts as apt's W: and E: do
+// warns too, after the guest's name that the host puts before each line of a guest's.
 var warning = regexp.MustCompile(`(?i)(^|[^[:alnum:]_./-])(warn|warns|warning|warnings|hint|hints|` +
 	`notice|notices|deprecated|deprecation|error|errors|cannot|unable|could not|ignoring)` +
-	`([^[:alnum:]_-]|$)|^[[:space:]]*[WE]: `)
+	`([^[:alnum:]_-]|$)|^([[:alnum:]_.-]+: )?[[:space:]]*[WE]: `)
 
 // escape matches a terminal's escape, as mise's colors.
 var escape = regexp.MustCompile(`\x1b\[[0-9;?]*[A-Za-z]`)
