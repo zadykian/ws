@@ -93,12 +93,13 @@ func wipedBuild(ctx context.Context) error {
 }
 
 // buildDir makes a directory in main that holds the Dockerfile, and gives its path, empty where
-// mktemp failed.
+// mktemp failed. cat reads its input as given. Install's /dev/stdin would open the pipe again, and
+// main refuses that, as the pipe's owner, the host's root, maps to no user in main.
 func buildDir(ctx context.Context, dockerfile string) (string, error) {
 	dir, err := text(ctx, inMain("mktemp", "-d")...)
 	if err != nil {
 		return "", err
 	}
-	write := e2e.Cmd{Args: inMain("install", "-m", "644", "/dev/stdin", dir+"/Dockerfile"), Stdin: strings.NewReader(dockerfile)}
+	write := e2e.Cmd{Args: inMain("sh", "-c", `umask 022 && cat >"$1"`, "sh", dir+"/Dockerfile"), Stdin: strings.NewReader(dockerfile)}
 	return dir, write.Run(ctx).Exits(0)
 }

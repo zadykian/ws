@@ -94,13 +94,11 @@ func wipe(ctx context.Context) error {
 // goes. A second build, from the registry alone, must find its RUN step cached. The base image may
 // stay in the store, so any other CACHED step proves nothing.
 func buildCached(ctx context.Context) error {
-	dir, err := text(ctx, inMain("mktemp", "-d")...)
-	if err != nil {
-		return err
+	dir, err := buildDir(ctx, cachedDockerfile)
+	if dir != "" {
+		defer e2e.Run(context.WithoutCancel(ctx), inMain("rm", "-rf", dir)...)
 	}
-	defer e2e.Run(context.WithoutCancel(ctx), inMain("rm", "-rf", dir)...)
-	write := e2e.Cmd{Args: inMain("install", "-m", "644", "/dev/stdin", dir+"/Dockerfile"), Stdin: strings.NewReader(cachedDockerfile)}
-	if err := write.Run(ctx).Exits(0); err != nil {
+	if err != nil {
 		return err
 	}
 	first := e2e.Cmd{Args: inMain("docker", "buildx", "build", "--quiet", "--cache-to", "type=registry,ref="+cacheRef+",mode=max", dir),
