@@ -55,7 +55,3 @@ would never run the formula's.
 - gpg's pinentry is `pinentry-mac`: gnupg's own is a curses program, which finds no terminal where
   an agent asks. The setting is the user's after the first run.
 - A first run pours about 30 bottles, as `gnupg` brings its dependencies.
-
-## See also
-
-- [The Mac's checks](../../checks/README.md): trials 1 and 9 try the tools and gpg on a real Mac.

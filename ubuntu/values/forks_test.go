@@ -34,6 +34,18 @@ func TestForksFromTheFile(t *testing.T) {
 	}
 }
 
+// A span takes seconds, as a short idle sweeps within a minute.
+func TestForksTakeSeconds(t *testing.T) {
+	t.Parallel()
+	h, err := ParseHost([]byte("WS_FORKS: {idle: 40s, keep: 3153600000s}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h.Forks.Idle.Duration() != 40*time.Second || h.Forks.Keep.Duration() != maxSpan {
+		t.Errorf("idle %v, keep %v, want 40s and %v", h.Forks.Idle.Duration(), h.Forks.Keep.Duration(), maxSpan)
+	}
+}
+
 func TestForksRefuseBounds(t *testing.T) {
 	t.Parallel()
 	for in, want := range map[string]string{
@@ -43,6 +55,8 @@ func TestForksRefuseBounds(t *testing.T) {
 		"{depth: 9}":                       "depth is 9",
 		"{idle: 60}":                       `idle is "60"`,
 		"{idle: 0m}":                       `idle is "0m"`,
+		"{idle: 0s}":                       `idle is "0s"`,
+		"{keep: 3153600001s}":              `keep is "3153600001s"`,
 		"{keep: 14 days}":                  `keep is "14 days"`,
 		"{keep: 1w}":                       `keep is "1w"`,
 		"{keep: 36501d}":                   `keep is "36501d"`,

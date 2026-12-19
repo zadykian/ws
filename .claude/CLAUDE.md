@@ -20,15 +20,15 @@ make test                         # every test, as CI's test job runs it
 - An agent runs `make test` before a push, as no hook runs a test.
 - Go's `./...` leaves out a dot directory, so the Makefile names the packages of `.tools/` too. Name
   them in any `go test` or `go vet` of your own.
-- The other tests are CI's post-merge jobs ([Checks](../.github/workflows/README.md)). `host` and
-  `client` set up the runner they run on.
+- The other tests are CI's post-merge jobs ([Checks](../.github/workflows/README.md)). The jobs of
+  the host, `host`, `forks`, `fork-moves`, `fork-review` and `secrets`, and `client` set up the
+  runner they run on.
 
-The hooks check a commit for the local list's words. This checks any other text, such as a pull
-request's body, as they do, and prints 0 where it holds none:
+The hooks check a commit for the local list's words by `.tools/words`. This checks any other
+text, such as a pull request's body, as they do, and exits 0 where it holds none:
 
 ```sh
-LC_ALL=C tr _ ' ' <FILE | grep -ciwF -f <(sed -e 'y/_/ /' -e 's/^[[:space:]]*//' \
-    -e 's/[[:space:]]*$//' -e '/^$/d' -e '/^#/d' ~/.config/ws/forbidden-words)
+.tools/run go run ./.tools/words files FILE
 ```
 
 ## Where a new file goes
@@ -45,10 +45,11 @@ LC_ALL=C tr _ ' ' <FILE | grep -ciwF -f <(sed -e 'y/_/ /' -e 's/^[[:space:]]*//'
 
 - Pull requests are stacked, each on the one below it. CI runs `lint` and `test` on each,
   whatever its base.
-- `host`, `client` and `install` are post-merge jobs, in `e2e.yml`: they run on `main`'s push, each
-  night, on a release's tag and by hand, and on no pull request
-  ([Checks](../.github/workflows/README.md#checks)).
-- A run of `e2e.yml` by hand is the maintainer's call, and no agent starts one.
+- The jobs of `e2e.yml` run after the merge: on `main`'s push, each night, on a release's tag and
+  by hand, and on no pull request ([Checks](../.github/workflows/README.md#checks)).
+- An agent reproduces a failed e2e case by a run of its job alone on an `e2e/*` branch, and fixes
+  it there before the next full run ([Use](../.github/workflows/README.md#use)). A run of `e2e.yml`
+  on any other branch is the maintainer's call.
 - Merges go on while `main`'s run of `e2e.yml` is red.
 - Pull requests land on `main` by GitHub's merge commits, as
   [`/flow:land`](https://github.com/zadykian/toolkit/blob/main/skills/land/SKILL.md) does. A pull
@@ -68,10 +69,10 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
 - `mise bootstrap`, each `setup` and `install.sh` set up the machine that runs them. CI runs them
   on its runners ([The host job](../.github/workflows/README.md#the-host-job)).
 - A second run changes nothing. After the merge, CI's `host` job fails where
-  `ws ubuntu host setup --plan` does not exit 0 after a run
-  ([host-checks.sh](../.github/host-checks.sh)). `client` fails on the same of
-  `ws macos setup --plan`, and on a sudo in its second run
-  ([28-bootstrap.sh](../.github/client/28-bootstrap.sh)).
+  `ws ubuntu host setup --plan` does not exit 0 after a run, by `TestCases`'s cases "... leaves
+  nothing to do" ([setup_test.go](../e2e/host/setup_test.go)). `client` fails on the same of
+  `ws macos setup --plan`, and on a sudo in its second run (`28-bootstrap` in
+  [setup_test.go](../e2e/client/setup_test.go)).
 - A download is checked before use against what ws pins. That is its SHA-256, or else a key's
   fingerprint, an npm lockfile's sha512, a clone's commit or Go's checksum database. Outside the
   rule stand:
@@ -118,8 +119,10 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
   exclusion or keep a baseline. Never weaken a linter's config in `.tools/lint/`.
 - ws's layers import downward: cobra lives in `cmd`, the `cli` packages and `.tools/`;
   `engine/core` imports itself alone; a role imports `engine/core`, `internal` and its own
-  side, but not that side's `cli`. The Mac imports nothing of Ubuntu's side.
-  depguard's lists in [golangci.yml](../.tools/lint/golangci.yml) fail an import across them.
+  side, but not that side's `cli`. The Mac imports nothing of Ubuntu's side. The e2e harness,
+  `internal/e2e`, imports the standard library alone, and an e2e test the harness and
+  `e2e/probe` beside it. depguard's lists in [golangci.yml](../.tools/lint/golangci.yml) fail an
+  import across them.
 - The caps are those of the
   [writing](https://github.com/zadykian/toolkit/blob/main/skills/writing/SKILL.md#the-caps-and-vale)
   skill, which `make sizecheck`, `make vale` and `make rumdl` check. This file and those of

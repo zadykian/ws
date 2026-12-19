@@ -1,0 +1,39 @@
+---
+paths:
+  - "**/*_test.go"
+  - "e2e/**"
+  - "internal/e2e/**"
+  - ".github/workflows/e2e.yml"
+---
+
+# Tests
+
+The design that each test of ws keeps, as [#2502](https://github.com/zadykian/ws/issues/2502)
+settled it. The harness's [package comment](../../internal/e2e/e2e.go) says how a case fails, and
+[The host job](../../.github/workflows/README.md#the-host-job) how a case joins its job.
+
+- Every test is Go, run by `go test`. No test is a shell script, Bats or goss: one shape names
+  each case, and shows what it got beside what it wanted.
+- A test imports no test library: no testify and no mock. A unit test fakes ws's effects by
+  [effecttest](../../engine/core/effect/effecttest/effecttest.go), a command's process by
+  `engine/cli/clitest`, and an HTTP API by `net/http/httptest`.
+- A unit test proves ws's own logic, and an e2e case an effect on a real OS: a file, a unit, a
+  port or a package. An e2e case stands only where no unit test can prove its claim, as #2503's
+  audit dropped each case that one proved.
+- A check that no CI runner can reproduce is not written, as of a GPU, a TPM, the LAN or the
+  Mac's display. No test is run by hand.
+- An e2e package is one job's: `e2e/host` serves the host's five jobs, `e2e/guest` runs inside
+  `main`, and `e2e/client` and `e2e/install` serve their own. They share probes by `e2e/probe`.
+  Each step of a job runs one top-level test, by `-test.run`, and `TestCases`'s `-cases` picks
+  its parts.
+- An e2e test file restates ws's paths and names as literals, and imports no ws package but the
+  harness and `e2e/probe`. A wrong value in ws then fails the case, and is not shared with it. A
+  step's program beside the tests, as `e2e/host/caddycache`, may import ws.
+- A top-level e2e test calls `e2e.Gate` first, so `make test` builds it and skips it. Its cases
+  run in order on one machine, so none runs in parallel. Each takes `//nolint:paralleltest` with
+  its reason, unless its `t.Setenv` forbids parallel runs already.
+- An agent never runs an e2e test with `-e2e`, as it changes the machine that runs it. A failure
+  is reproduced by a run of its job on an `e2e/*` branch ([CLAUDE.md](../CLAUDE.md)).
+- A new e2e case pays its minutes from its job's 20. Each job repeats a first setup of 9 to 14
+  minutes ([e2e.yml](../../.github/workflows/e2e.yml)'s comments). So a slow case of little value
+  goes before a job is split.

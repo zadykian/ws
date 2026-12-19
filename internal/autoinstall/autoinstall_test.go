@@ -3,8 +3,6 @@ package autoinstall
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -12,7 +10,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// served is the install.sh that the install job's stub curl serves, and stubSum its SHA-256.
+// served is a made-up install.sh of a release, and stubSum its SHA-256.
 const served = ": the install.sh of a release\n"
 
 var stubSum = func() string { s := sha256.Sum256([]byte(served)); return hex.EncodeToString(s[:]) }()
@@ -239,35 +237,6 @@ func TestValuesStayOneScalar(t *testing.T) {
 		}
 		if len(got) != 1 || got[0].Content != values {
 			t.Errorf("values came back as %+v, want %q", got, values)
-		}
-	}
-}
-
-// TestWriteAnswers writes the answers that the install job checks (.github/autoinstall-checks.sh),
-// where WS_ANSWERS_DIR names a directory. They are user-data, an empty meta-data and cloud-config,
-// beside install.sh, which the script's stub curl serves.
-func TestWriteAnswers(t *testing.T) {
-	t.Parallel()
-	dir := os.Getenv("WS_ANSWERS_DIR")
-	if dir == "" {
-		t.Skip("WS_ANSWERS_DIR names no directory")
-	}
-	if err := os.MkdirAll(dir, 0o750); err != nil { //nolint:gosec // CI names its own directory
-		t.Fatal(err)
-	}
-	user, err := UserData(Release{tag, stubSum}, answersOf(hostValues))
-	if err != nil {
-		t.Fatal(err)
-	}
-	cloud, err := CloudConfig(Release{tag, stubSum}, answersOf(hostValues))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for name, data := range map[string][]byte{
-		"user-data": user, "meta-data": nil, "cloud-config": cloud, "install.sh": []byte(served),
-	} {
-		if err := os.WriteFile(filepath.Join(dir, name), data, 0o600); err != nil { //nolint:gosec // as above
-			t.Fatal(err)
 		}
 	}
 }

@@ -84,8 +84,6 @@ left out.
 - The shell keys are `noop` in Fresh's terminal, so the shell gets them. Leave the terminal by
   ctrl+space, ctrl+], F9 or alt+o.
 - Fresh asks the terminal for kitty's keys, so that a Shift+Ctrl key keeps its Shift.
-  [The trial in Rex's pane](../../../macos/checks/README.md#the-trial-in-rexs-pane) checks that they
-  reach it.
 
 ### The theme
 
@@ -122,4 +120,3 @@ The maintainer's trial from the Mac has yet to prove these:
 - [devtools](../devtools/README.md): the language servers that the config names.
 - [Fresh's config](../../../internal/fresh/README.md): the pin, the config and the theme, which
   the role links.
-- [The trial in Rex's pane](../../../macos/checks/README.md#the-trial-in-rexs-pane): the keys' trial.

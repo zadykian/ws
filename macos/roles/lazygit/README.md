@@ -42,6 +42,3 @@ macOS takes none of lazygit's default keys: on macOS, lazygit moves by word with
 alt+right, not the ctrl keys that switch Spaces. An Alt key, such as alt+up to move a commit,
 reaches lazygit where the terminal sends Option as Alt, as the runbook sets for Rex
 ([Rex](../../runbook.md#rex)). Terminal.app takes it by its profile's "Use Option as Meta key".
-
-The title, the edits in Fresh, a copy and a link on a real Mac are part of the trial in Rex's
-pane ([The trial in Rex's pane](../../checks/README.md#the-trial-in-rexs-pane)).

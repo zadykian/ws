@@ -33,11 +33,11 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+      # .tools/run's Go, which the step downloads and checks against its pin.
       - name: The issue
-        run: .github/e2e-issue.sh
+        run: sh .tools/run go run ./.tools/e2e-issue
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
           RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}

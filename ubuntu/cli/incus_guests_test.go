@@ -53,8 +53,9 @@ func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
 	m.Results["incus exec lab -- sh -c systemctl is-system-running --wait >/dev/null 2>&1; cloud-init status --wait >/dev/null sh"] = effecttest.Result{}
 	m.Results["incus exec lab -- /usr/local/bin/ws ubuntu guest setup"] = effecttest.Result{}
 	m.Results["systemd-tmpfiles --create "+incus.DirsConf] = effecttest.Result{}
-	if err := runIncus(m, "guests", "--check"); !errors.Is(err, enginecli.ErrDue) || !strings.Contains(err.Error(), "create the guest lab") {
-		t.Errorf("guests --check = %v, want the launch of lab due", err)
+	// --check names a guest's first change alone, as its later parts read once that one applies.
+	if err := runIncus(m, "guests", "--check"); !errors.Is(err, enginecli.ErrDue) || !strings.Contains(err.Error(), "lab: create the storage volume lab-docker") {
+		t.Errorf("guests --check = %v, want lab's first change due", err)
 	}
 	shown, err := runIncusShown(m, "guests")
 	if err != nil || !slices.ContainsFunc(m.Inputs, func(in string) bool { return strings.Contains(in, "host_name: ws-lab") }) {

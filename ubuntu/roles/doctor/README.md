@@ -79,16 +79,17 @@ and exits 1 where any stands.
 
 ## Limits
 
-- A check reads the running host alone, and no value of the secrets. Trial 15's scan of each guest
-  for them stays by hand ([The real machine's checks](../../checks/README.md)).
+- A check reads the running host alone, and no value of the secrets.
 - A host that no run joined to the tailnet with a key passes `tailnet` with a note, so the check
   holds where a run of `ws ubuntu host tailscale up` held the key.
 - mise runs the checks side by side. Each read of a guest stops after 10 s, so a guest that
   hangs fails `guests` and leaves the others their time.
 - A check of the same name in a later file replaces the whole entry. CI's `host` job writes
-  `/opt/ws/ubuntu/host/mise.local.toml`, root's and 0644. doctor-checks.sh writes it where the
-  runner asks for a reboot, whose `reboot` adds `os = ["macos"]`, so the check skips there.
-  notify-checks.sh writes its own on each run, which skips `units` and adds the check `ci-notify`.
+  `/opt/ws/ubuntu/host/mise.local.toml`, root's and 0644. The doctor's cases write it where the
+  runner asks for a reboot, whose `reboot` adds `os = ["macos"]`, so the check skips there
+  ([doctor_test.go](../../../e2e/host/doctor_test.go)). The notifier's cases write their own on each
+  run, which skips `units` and adds the check `ci-notify`
+  ([notify_test.go](../../../e2e/host/notify_test.go)).
 
 ## See also
 

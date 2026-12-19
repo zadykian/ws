@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/ubuntu/handles"
@@ -14,6 +15,13 @@ import (
 
 // Threshold is the percent of a dataset's quota that it may hold before the wipe empties it.
 const Threshold = 80
+
+// freeTries and freeDelay bound the wait for a wiped dataset's space. ZFS frees a removed file's
+// blocks over the transaction groups after the removal, and a write meanwhile exceeds the refquota.
+const (
+	freeTries = 60
+	freeDelay = time.Second
+)
 
 // Target is a registry dataset that the wipe watches: its mount, and the units that write to it.
 type Target struct {
@@ -38,11 +46,13 @@ func Targets(file values.Mirrors) []Target {
 type Wipe struct {
 	M effect.Machine
 	U effect.Units
+	// Sleep waits d, or until ctx ends. Nil sleeps for real.
+	Sleep func(ctx context.Context, d time.Duration) error
 }
 
 // Run wipes the targets that pass the mark and leaves the others. It stops a target's units first,
-// as a registry keeps descriptors in memory, then empties the mount, which stays, and starts the
-// units again even where the removal failed.
+// as a registry keeps descriptors in memory, then empties the mount, which stays. It starts the
+// units again once the dataset is under the mark, and even where the removal or the wait failed.
 func (w Wipe) Run(ctx context.Context, out effect.Out, targets []Target) error {
 	var errs []error
 	for _, t := range targets {
@@ -84,8 +94,9 @@ func (w Wipe) read(ctx context.Context, dataset string) (held, quota int64, err 
 	return held, quota, nil
 }
 
-// empty stops the target's units, removes what is below its mount, and starts the units. A unit
-// that failed to stop leaves the files, as its registry may still write them.
+// empty stops the target's units, removes what is below its mount, waits for the space, and
+// starts the units. A unit that failed to stop leaves the files, as its registry may still write
+// them.
 func (w Wipe) empty(ctx context.Context, t Target) error {
 	var errs []error
 	for _, name := range t.Units {
@@ -94,10 +105,47 @@ func (w Wipe) empty(ctx context.Context, t Target) error {
 	if errors.Join(errs...) == nil {
 		if _, err := w.M.RunRoot(ctx, "find", t.Mount, "-mindepth", "1", "-delete"); err != nil {
 			errs = append(errs, fmt.Errorf("emptying %s: %w", t.Mount, err))
+		} else {
+			errs = append(errs, w.freed(ctx, t.Dataset))
 		}
 	}
 	for _, name := range t.Units {
 		errs = append(errs, w.U.Start(ctx, name))
 	}
 	return errors.Join(errs...)
+}
+
+// freed reads the wiped dataset, freeDelay apart for freeTries reads at most, till the dataset
+// holds no more than the mark (#2558).
+func (w Wipe) freed(ctx context.Context, dataset string) error {
+	var held, quota int64
+	for try := range freeTries {
+		if try > 0 {
+			if err := w.sleep(ctx, freeDelay); err != nil {
+				return err
+			}
+		}
+		var err error
+		if held, quota, err = w.read(ctx, dataset); err != nil {
+			return err
+		}
+		if float64(held) <= float64(quota)*Threshold/100 {
+			return nil
+		}
+	}
+	return fmt.Errorf("%s holds %d of %d bytes after its wipe, past %d%%", dataset, held, quota, Threshold)
+}
+
+func (w Wipe) sleep(ctx context.Context, d time.Duration) error {
+	if w.Sleep != nil {
+		return w.Sleep(ctx, d)
+	}
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-t.C:
+		return nil
+	}
 }

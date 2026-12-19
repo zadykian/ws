@@ -22,7 +22,3 @@ the Mac by [`mise.macos.toml`](mise.macos.toml). The server's
   `cliPluginsExtraDirs`, where `docker` finds its plugins, and `credsStore`, `osxkeychain`. A file
   of the user's without the first finds no plugin. `bootstrap status --missing` shows a missing
   file, and the plan does not ([Root's paths](../frame/README.md#roots-paths)).
-
-## See also
-
-- [The Mac's checks](../../checks/README.md): trial 8 runs a container.

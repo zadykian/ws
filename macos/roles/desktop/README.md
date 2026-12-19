@@ -28,7 +28,3 @@ each screen, as the user, in the login session.
   sees no screen, and the unit's check fails.
 - The wallpaper covers each screen's current Space alone.
 - CI drops the wallpaper's unit and formula, as a runner has no screen.
-
-## See also
-
-- [The Mac's checks](../../checks/README.md): trials 2 and 7 read the preferences and the wallpaper.

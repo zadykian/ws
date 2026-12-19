@@ -35,7 +35,8 @@ Host main-3
 
 1. Set `WS_FORKS` in the host's `values.yml`, whose default is
    `WS_FORKS: {running: 32, total: 256, depth: 3, idle: 60m, keep: 14d}`. A `running` of 0 turns
-   new forks off.
+   new forks off. A span, `idle` or `keep`, takes a whole number and `s`, `m`, `h` or `d`, as
+   `40s`.
 2. Run `ws ubuntu host setup`, or `ws ubuntu host forks reload` to apply the bounds alone.
 
 At its total, a create removes the oldest clean fork that holds no fork, or fails and names the
@@ -108,6 +109,12 @@ claude loads into each session of the fork beside the guest's rules
 leaves by a push alone, and what [the guard](#the-guard) does not see. A fork made before a
 change of the text keeps what it has.
 
+### A fork's stop
+
+Each stop, by `fork stop`, the idle sweep or a removal, gives a fork's processes 30 seconds to
+end, then forces the fork, and the journal names each forced stop. A process that ignores SIGTERM,
+as a container's first process with no init may, ends at the force with what it has not written.
+
 ### Idle forks
 
 - A fork with no command running past `WS_FORKS` idle is stopped. A clean one that holds no fork is
@@ -170,5 +177,5 @@ on its standard input alone, and no file of a guest holds it.
 
 - `ws ubuntu guest fork --help`, `ws ubuntu guest sem --help` and `ws ubuntu host forks --help`:
   the commands, their flags and their exit codes.
-- [The fork cases](../../../.github/workflows/README.md#the-fork-cases): CI's checks of the service.
+- [The fork cases](../../../.github/workflows/host.md#the-fork-cases): CI's checks of the service.
 - [incus](../incus/README.md): the guests that forks clone.

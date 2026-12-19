@@ -112,6 +112,11 @@ jobs:
       TAG: ${{ github.ref_name }}
       GH_REPO: ${{ github.repository }}
     steps:
+      # The tag's tree, for the check of the list's words.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release
@@ -130,20 +135,14 @@ jobs:
               echo "the secret FORBIDDEN_WORDS is empty" >&2
               exit 1
           }
-          printf '%s\n' "$FORBIDDEN_WORDS" | sed -e 'y/_/ /' -e 's/^[[:space:]]*//' \
-              -e 's/[[:space:]]*$//' -e '/^$/d' -e '/^#/d' >"$RUNNER_TEMP/words"
-          [ -s "$RUNNER_TEMP/words" ] || {
-              echo "the secret FORBIDDEN_WORDS holds no word" >&2
-              exit 1
-          }
-          found=0
-          for f in "$RUNNER_TEMP"/dist/* "$RUNNER_TEMP/notes.md"; do
-              if LC_ALL=C tr _ ' ' <"$f" | grep -aqiwF -f "$RUNNER_TEMP/words"; then
-                  echo "$f holds a word of the list" >&2
-                  found=1
-              fi
-          done
-          [ "$found" = 0 ]
+          (
+              umask 077
+              printf '%s\n' "$FORBIDDEN_WORDS" >"$RUNNER_TEMP/list"
+          )
+          go=$(.tools/run -path go)
+          GOTOOLCHAIN=local GOWORK=off CGO_ENABLED=0 \
+              "$go" run ./.tools/words -list "$RUNNER_TEMP/list" files "$RUNNER_TEMP"/dist/* \
+              "$RUNNER_TEMP/notes.md"
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}

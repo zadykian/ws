@@ -103,6 +103,39 @@ func TestRemoveTreeThatFailsNamesTheForksGone(t *testing.T) {
 	}
 }
 
+// On a full pool incus stop stops a fork, then fails. Nothing is forced, its removal goes on and
+// deletes it, and the journal names the stop's failure.
+func TestRemoveDropsAForkWhoseStopFailed(t *testing.T) {
+	t.Parallel()
+	svc, m := removeHost(t, forkNode("a-1", "a", "Running", 900002, 1, ""))
+	m.Results["incus stop --timeout 30 a-1"] = effecttest.Result{Err: effecttest.ExitError(1)}
+	listsAfter(m, "incus stop --timeout 30 a-1", instanceList(t, guestA(), forkNode("a-1", "a", "Stopped", 900002, 1, "")))
+	var journal []string
+	svc.Log = func(l string) { journal = append(journal, l) }
+	reply, err := svc.RemoveForks(t.Context(), wire.RemoveRequest{Name: "a-1", Force: true})
+	if err != nil || strings.Join(reply.Forks, " ") != "a-1" || strings.Join(deletes(m.Calls), " ") != "a-1" {
+		t.Errorf("RemoveForks = %+v, %v, deleted %q, want a-1 removed", reply, err, deletes(m.Calls))
+	}
+	if logged := strings.Join(journal, "\n"); !strings.Contains(logged, "a-1 is removed, though its stop failed") {
+		t.Errorf("journal %q, want the stop's failure", journal)
+	}
+	if called(m.Calls, "run incus stop --force") >= 0 {
+		t.Errorf("calls = %q, want no forced stop", m.Calls)
+	}
+}
+
+// A removal whose stop and drop both fail names both.
+func TestRemoveThatFailsNamesTheStopAndTheDrop(t *testing.T) {
+	t.Parallel()
+	svc, m := removeHost(t, forkNode("a-1", "a", "Running", 900002, 1, ""))
+	m.Results["incus stop --timeout 30 a-1"] = effecttest.Result{Err: effecttest.ExitError(1)}
+	m.Results["incus delete --force a-1"] = effecttest.Result{Err: effecttest.ExitError(1)}
+	_, err := svc.RemoveForks(t.Context(), wire.RemoveRequest{Name: "a-1", Force: true})
+	if err == nil || !strings.Contains(err.Error(), "incus stop --timeout 30 a-1") || !strings.Contains(err.Error(), "incus delete --force a-1") {
+		t.Errorf("RemoveForks = %v, want the stop's and the drop's failures", err)
+	}
+}
+
 // A removal runs each part's Removing and Removed hooks, the last part's first.
 func TestRemoveRunsThePartsHooksInReverse(t *testing.T) {
 	t.Parallel()
@@ -127,7 +160,7 @@ func TestRemoveRunsThePartsHooksInReverse(t *testing.T) {
 func TestRemoveMarksNoneWhileItChecks(t *testing.T) {
 	t.Parallel()
 	svc, m := removeHost(t, forkNode("a-1", "a", "Stopped", 900002, 1, ""))
-	for _, c := range []string{"incus start a-1", "incus exec a-1 -- sh -c " + incusrole.ReadyScript, "incus stop a-1",
+	for _, c := range []string{"incus start a-1", "incus exec a-1 -- sh -c " + incusrole.ReadyScript, "incus stop --timeout 30 a-1",
 		"incus config set a-1 " + KeyStopped + "=2026-12-01T10:00:00Z"} {
 		m.Results[c] = effecttest.Result{}
 	}
@@ -149,10 +182,10 @@ func TestRemoveStopsAForkWhoseCheckStartFailed(t *testing.T) {
 	svc, m := removeHost(t, forkNode("a-1", "a", "Stopped", 900002, 1, ""))
 	m.Results["incus start a-1"] = effecttest.Result{}
 	m.Results["incus exec a-1 -- sh -c "+incusrole.ReadyScript] = effecttest.Result{Err: effecttest.ExitError(1)}
-	m.Results["incus stop a-1"] = effecttest.Result{}
+	m.Results["incus stop --timeout 30 a-1"] = effecttest.Result{}
 	m.Results["incus config set a-1 "+KeyStopped+"=2026-12-01T10:00:00Z"] = effecttest.Result{}
 	_, err := svc.RemoveForks(t.Context(), wire.RemoveRequest{Name: "a-1"})
-	if called(m.Calls, "run incus stop a-1") < 0 || failIn(err).Code != "guarded" {
+	if called(m.Calls, "run incus stop --timeout 30 a-1") < 0 || failIn(err).Code != "guarded" {
 		t.Errorf("RemoveForks = %v, calls %q, want a-1 stopped and a refusal", err, m.Calls)
 	}
 }
@@ -208,12 +241,12 @@ func TestRemoveChecksAForkStoppedOutside(t *testing.T) {
 	t.Parallel()
 	outside := forkNode("a-1", "a", "Stopped", 900002, 1, "")
 	svc, m := removeHost(t, outside)
-	for _, c := range []string{"incus start a-1", "incus exec a-1 -- sh -c " + incusrole.ReadyScript, "incus stop a-1",
+	for _, c := range []string{"incus start a-1", "incus exec a-1 -- sh -c " + incusrole.ReadyScript, "incus stop --timeout 30 a-1",
 		"incus config set a-1 " + KeyStopped + "=2026-12-01T10:00:00Z"} {
 		m.Results[c] = effecttest.Result{}
 	}
 	_, err := svc.RemoveForks(t.Context(), wire.RemoveRequest{Name: "a-1"})
-	if start := called(m.Calls, "run incus start a-1"); start < 0 || called(m.Calls[start:], "run incus stop a-1") < 0 {
+	if start := called(m.Calls, "run incus start a-1"); start < 0 || called(m.Calls[start:], "run incus stop --timeout 30 a-1") < 0 {
 		t.Errorf("calls = %q, want a-1 started and stopped", m.Calls)
 	}
 	if f := failIn(err); f.Code != "guarded" || len(deletes(m.Calls)) > 0 {
@@ -236,7 +269,7 @@ func (e ending) Run(ctx context.Context, name string, args ...string) ([]byte, e
 func TestRemoveStopsTheCheckedForkPastTheClient(t *testing.T) {
 	t.Parallel()
 	svc, m := removeHost(t, forkNode("a-1", "a", "Stopped", 900002, 1, ""))
-	for _, c := range []string{"incus start a-1", "incus exec a-1 -- sh -c " + incusrole.ReadyScript, "incus stop a-1",
+	for _, c := range []string{"incus start a-1", "incus exec a-1 -- sh -c " + incusrole.ReadyScript, "incus stop --timeout 30 a-1",
 		"incus config set a-1 " + KeyStopped + "=2026-12-01T10:00:00Z"} {
 		m.Results[c] = effecttest.Result{}
 	}
@@ -245,7 +278,7 @@ func TestRemoveStopsTheCheckedForkPastTheClient(t *testing.T) {
 	svc.M = ending{m}
 	svc.Parts = []Part{{Name: "client", Started: func(context.Context, Fork) error { leave(); return nil }}}
 	_, _ = svc.RemoveForks(ctx, wire.RemoveRequest{Name: "a-1"})
-	if start := called(m.Calls, "run incus start a-1"); start < 0 || called(m.Calls[start:], "run incus stop a-1") < 0 {
+	if start := called(m.Calls, "run incus start a-1"); start < 0 || called(m.Calls[start:], "run incus stop --timeout 30 a-1") < 0 {
 		t.Errorf("calls = %q, want a-1 started and stopped", m.Calls)
 	}
 }

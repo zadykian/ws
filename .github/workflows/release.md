@@ -54,17 +54,16 @@ Run `ws update`, as root on a server and as the user on a Mac, where it asks sud
 
 ## The install job
 
-CI's `install` job runs [install-checks.sh](../install-checks.sh) and
-[update-checks.sh](../update-checks.sh) as a user with sudo on GitHub's `ubuntu-26.04` runner,
-against stubs of ws that [serve-releases](../../.tools/serve-releases/main.go) serves on loopback. A
-step writes the answers by `TestWriteAnswers` of [autoinstall](../../internal/autoinstall), and
-checks them by [autoinstall-checks.sh](../autoinstall-checks.sh) with the runner's cloud-init, which
-is the installer's. `client`'s [16-install.sh](../client/16-install.sh) runs `install.sh` on macOS
-with the tree's build.
+CI's `install` job runs `TestInstall` and `TestUpdate` of [e2e/install](../../e2e/install) as a
+user with sudo on GitHub's `ubuntu-26.04` runner, against stubs of ws that
+[serve-releases](../../.tools/serve-releases/main.go) serves on loopback. A step writes the answers
+by the step program [answers](../../e2e/install/answers/main.go), and `TestAnswers` checks them
+with the runner's cloud-init, which is the installer's. `client`'s
+`16-install` ([runner_test.go](../../e2e/client/runner_test.go)) runs `install.sh` on macOS with
+the tree's build.
 
-update-checks.sh deletes `/usr/local/bin/ws` as it ends. Its test,
-[update-checks-test.sh](../update-checks-test.sh), checks that a run its guards refuse deletes
-nothing.
+`TestUpdate` deletes `/usr/local/bin/ws` as it ends. `TestARefusedUpdateDeletesNothing`, which
+`make test` runs, checks that a run its guard refuses deletes nothing.
 
 ## Cutting a release
 
@@ -83,7 +82,7 @@ caller, marked `!`, bumps y, and any other bumps z.
    branch, and tag the next patch version.
 
 `publish` checks the release's files and notes for the words of the secret `FORBIDDEN_WORDS`, as
-ws is public. It fails where one holds a word, and on an empty secret.
+ws is public, by `.tools/words`. It fails where one holds a word, and on an empty secret.
 
 A pre-release is a tag `vX.Y.Z-rc.N`, N from 1, on a commit of a `feat/` branch. It lets you try
 the branch before it lands on `main`.

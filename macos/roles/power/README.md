@@ -10,4 +10,3 @@ To see the setting, run `pmset -g custom` and read `displaysleep` under `AC Powe
 ## See also
 
 - [updates](../updates/README.md), which keeps the App Store's updates off.
-- [The Mac's checks](../../checks/README.md): trial 6 reads the setting.

@@ -23,7 +23,7 @@ func listsAfter(m *copying, line string, list []byte) {
 // stopHost is a service over guest a and its fork a-1, which runs, and stops at incus stop.
 func stopHost(t *testing.T) (*Service, *copying) {
 	svc, m := createHost(t, roomy, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""))
-	m.Results["incus stop a-1"] = effecttest.Result{}
+	m.Results["incus stop --timeout 30 a-1"] = effecttest.Result{}
 	m.Results["incus config set a-1 "+KeyStopped+"=2026-12-01T10:00:00Z"] = effecttest.Result{}
 	return svc, m
 }
@@ -58,12 +58,12 @@ func TestStopRefusesWhileAnExecIsOpen(t *testing.T) {
 func TestStopForce(t *testing.T) {
 	t.Parallel()
 	svc, m := stopHost(t)
-	listsAfter(m, "incus stop a-1", instanceList(t, guestA(), forkNode("a-1", "a", "Stopped", 900002, 1, "")))
+	listsAfter(m, "incus stop --timeout 30 a-1", instanceList(t, guestA(), forkNode("a-1", "a", "Stopped", 900002, 1, "")))
 	entry, err := svc.StopFork(t.Context(), wire.StopRequest{Name: "a-1", Force: true})
 	if err != nil || entry.Name != "a-1" || entry.State != "stopped" {
 		t.Errorf("StopFork = %+v, %v, want a-1 stopped", entry, err)
 	}
-	if called(m.Calls, "stream "+scopesLine) >= 0 || called(m.Calls, "run incus stop a-1") < 0 {
+	if called(m.Calls, "stream "+scopesLine) >= 0 || called(m.Calls, "run incus stop --timeout 30 a-1") < 0 {
 		t.Errorf("calls = %q, want the stop and no count", m.Calls)
 	}
 }
@@ -199,13 +199,31 @@ func TestStartCountsAStartThatEndedSinceItsRead(t *testing.T) {
 		a1, a2, a3 := forkNode("a-1", "a", "Running", 900002, 1, ""), forkNode("a-2", "a", "Stopped", 900003, 2, ""), forkNode("a-3", "a", "Stopped", 900004, 3, "")
 		svc, m := createHost(t, Limits{Running: 2, Total: 8, Depth: 3}, guestA(), a1, a2, a3)
 		m.Results["incus start a-3"] = effecttest.Result{}
-		svc.inFlight.starting = 1
+		svc.inFlight.starting = map[string]bool{"a-2": true}
 		svc.reader.M = &listingAt{copying: m, turn: turn, during: func() {
-			svc.giveStart()
+			svc.giveStart("a-2")
 			m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), a1, forkNode("a-2", "a", "Running", 900003, 2, ""), a3)}
 		}}
 		if _, err := svc.StartFork(t.Context(), func(string) {}, "a-3"); failIn(err).Code != "running" || called(m.Calls, "run incus start") >= 0 {
 			t.Errorf("turn %d: StartFork = %v, calls %q, want the running bound's refusal", turn, err, m.Calls)
 		}
+	}
+}
+
+// Incus lists a fork Running from incus start on, while its start waits for the boot. A second
+// start beside it counts that fork once, so it goes through within WS_FORKS running.
+func TestStartCountsABootingForkOnce(t *testing.T) {
+	t.Parallel()
+	a1, a2 := forkNode("a-1", "a", "Running", 900002, 1, ""), forkNode("a-2", "a", "Stopped", 900003, 2, "")
+	svc, m := createHost(t, Limits{Running: 2, Total: 8, Depth: 3}, guestA(), a1, a2)
+	m.Results["incus start a-2"] = effecttest.Result{}
+	m.Results["incus exec a-2 -- sh -c "+incusrole.ReadyScript] = effecttest.Result{}
+	listsAfter(m, "incus start a-2", instanceList(t, guestA(), a1, forkNode("a-2", "a", "Running", 900003, 2, "")))
+	svc.inFlight.starting = map[string]bool{"a-1": true}
+	if _, err := svc.StartFork(t.Context(), func(string) {}, "a-2"); err != nil {
+		t.Fatalf("StartFork = %v, want a-2 started beside the start of a-1", err)
+	}
+	if called(m.Calls, "run incus start a-2") < 0 {
+		t.Errorf("calls = %q, want the start of a-2", m.Calls)
 	}
 }

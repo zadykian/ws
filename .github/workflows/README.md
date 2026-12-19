@@ -5,11 +5,12 @@ CI tries ws as far as a runner can, in two workflows:
 - `ci.yml` runs `lint`, the linters, and `test`, every test, on every pull request, whatever its
   base, and on each push to `main`. The ruleset on `main` requires both.
 - `e2e.yml` runs after the merge: on each push to `main`, each night, on a release's tag and by
-  hand. Its `host` sets a runner up as a host with a guest, `client` sets up a Mac, and `install`
-  tries `install.sh` and `ws update`. They run on no pull request, as `host` can take most of an
-  hour.
+  hand. Its `host`, `forks`, `fork-moves`, `fork-review` and `secrets` each set a runner up as a
+  host with its guests, `client` sets up a Mac, and `install` tries `install.sh` and `ws update`.
+  They run on no pull request, as each job aims at 20 minutes.
 
-`e2e-issue.yml` opens an issue where `e2e.yml` ends red on `main`'s push or at night.
+`e2e-issue.yml` opens an issue where `e2e.yml` ends red on `main`'s push or at night, by
+[e2e-issue](../../.tools/e2e-issue/main.go).
 
 ## Use
 
@@ -18,9 +19,17 @@ CI tries ws as far as a runner can, in two workflows:
 1. Read the open issue labelled `e2e`, which is there while `main`'s run of `e2e.yml` is red. Each
    red run adds its link with each failed job and step, and the next green run closes the issue.
    Merges go on meanwhile.
-1. Leave a run of `e2e.yml` by hand to the maintainer, who tries a branch by
-   `gh workflow run e2e.yml --ref BRANCH`. No agent starts one, and no landing waits for one.
-1. Read a failure in its step's log. A step of `host` that fails prints the system daemon's log, on
+1. Reproduce a failed e2e case by a run of its job alone on a branch `e2e/NAME`, and fix it there
+   before the next full run. An agent may start one, by
+   `gh workflow run e2e.yml --ref e2e/NAME -f jobs=JOB`. `dns` admits `e2e/*`, so `host` and
+   `secrets` run there too ([The DNS token of CI](host.md#the-dns-token-of-ci)). A newer run on the
+   branch cancels the older.
+1. Land the fix by a pull request from its `e2e/*` branch, as any change. A focused run proves its
+   job alone, so the fix holds once a full run is green.
+1. Leave a run of `e2e.yml` on any other branch to the maintainer, who tries a branch by
+   `gh workflow run e2e.yml --ref BRANCH`, and some of its jobs by `-f jobs='forks fork-moves'`.
+   No landing waits for one.
+1. Read a failure in its step's log. A job of the host that fails prints the system daemon's log, on
    the host and in `main`, the host's swap, and `main`'s first boot.
 1. Rerun a job that a mirror's 503 failed. A rerun that ends green closes the issue too, unless a
    newer run is red.
@@ -29,130 +38,109 @@ CI tries ws as far as a runner can, in two workflows:
 
 ## The warnings check
 
-[warnings-check.sh](../warnings-check.sh) fails `host` where a bootstrap, a plan or the secrets
-task prints a warning, whatever its exit code. It allows no line: fix what the warning names. Its
-header lists the words that count.
+A job of the host fails where a bootstrap, a plan or the secrets task prints a warning, whatever
+its exit code.
+It allows no line: fix what the warning names. The e2e tests in Go check a run by the harness's
+`Result.Clean` ([warnings.go](../../internal/e2e/warnings.go)), on the host and in `main`.
 
 ## The host job
 
-`host` sets up GitHub's `ubuntu-26.04` runner, which boots, as a host from Ubuntu Server's image,
-with the default guests, `main` and `review`, at their default sizes on a pool of 96 GiB. It runs
-`ws ubuntu host setup` by the tree's build twice, and `main`'s setup again by force, and setup's
-`--plan` must exit 0 after each. Its cases then check both sides:
-[host-checks.sh](../host-checks.sh) on the host, [guest-checks.sh](../guest-checks.sh) in `main`,
-and the scripts that each sources. A failed case turns `main`'s run red, and stops a release.
+Five jobs at once set up GitHub's `ubuntu-26.04` runner, which boots, as a host from Ubuntu
+Server's image. Its guests take their default sizes on a pool of 96 GiB. Each runs
+`ws ubuntu host setup` by the tree's build, and setup's `--plan` must exit 0 after it. Its cases
+then check both sides. On the host, the tests of [e2e/host](../../e2e/host) run as root, a test a
+step. `TestCases`' flag `-cases` names the parts after the first setup that a job runs: `second`,
+`os`, `services`, and the fork groups by name. A failed case turns `main`'s run red, and stops a
+release.
 
-- A case is a `must` of [case-checks.sh](../case-checks.sh), and fails the job. A case waits on a
-  service outside the runner only as a `try`, which warns alone. Caddy's certificate is the one
-  exception ([The DNS token of CI](#the-dns-token-of-ci)).
-- Add a case to the script of its part, as a `must`. A part that adds a `try` lists it under
-  [The try cases](#the-try-cases), with the service that it waits on.
-- No step of the job is a `try`, as its cases share the script's state.
-- [caddy-checks.sh](../caddy-checks.sh) opens a page server of `main` and SigNoz's readyz
+| Job | Guests | Its cases | Minutes |
+|---|---|---|---|
+| `host` | `main`, `review` | `second`, `os` and `services`, then the guest's cases and `TestRexRestart` | 16 |
+| `forks` | `main` | the fork groups from `10-list` to `94-rex-reenter`, but `80-idle` | 20 |
+| `fork-moves` | `main` | `10-list` and `80-idle` | 19 |
+| `fork-review` | `main` | `10-list` and `95-review` | 16 |
+| `secrets` | `main`, `review` | `second`, then `TestSecretsKey` | 24 |
+
+The minutes are run 50371789475's. That run ran `95-review` in `fork-moves`, after `80-idle`, so
+the two rows split that job's 23 minutes by its steps, each with the job's prepare and first setup.
+
+- `second` runs `ws ubuntu host setup` again, and `main`'s setup again by force, and the plan must
+  exit 0 after each. It starts Caddy, which `os` and the secrets' cases need.
+- `-main-alone` lists `main` alone in `WS_INCUS_GUESTS`, as no fork group reads `review`.
+- `host` builds `TestCases` of [e2e/guest](../../e2e/guest) for `linux/amd64`, pushes it into
+  `main`, and runs it there as root, so its probes read `main`'s files and units directly.
+- The composite action [prepare-host](../actions/prepare-host/action.yml) holds the steps that each
+  job of the host takes before its cases.
+- [The host's cases](host.md) says more of the DNS token, the fork cases and GitHub's caches.
+- Each job aims at 20 minutes, and runs out at 30. A job's step gives its test a `-test.timeout`
+  that ends before the job does, so a failure's steps still print. Time a new case first, and give
+  its job the minutes, or a job of its own.
+- A case is a subtest of its step's test, by the harness [internal/e2e](../../internal/e2e). A
+  `Must` changes state, and stops the test where it fails. A `Check` only reads, and the test goes
+  on past it. A case waits on a service outside the runner only as a `Try`, which warns alone.
+  Caddy's certificate is the one exception ([The DNS token of CI](host.md#the-dns-token-of-ci)).
+- Add a case to the file of its part, in the order of the state it needs. A part that adds a `Try`
+  lists it under [The try cases](host.md#the-try-cases), with the service that it waits on.
+- No step of the job is a `Try`, as its cases share the machine's state.
+- [caddy_test.go](../../e2e/host/caddy_test.go) opens a page server of `main` and SigNoz's readyz
   through Caddy, by names of the host's zone, and `main` must reach neither. Caddy must refuse a
   request to SigNoz that another site's page sends. `/usr/bin/caddy` must hold the DNS modules,
   beside the package's own. CI joins no tailnet, so Caddy must find no address and write no public
   record to the real zone. A namespace across a link stands in for a device, with the role's table
-  of ports loaded for that link, and must open `main`'s port by its own number. The record, and the
-  Mac's and the iPad's trust, are [trials](../../ubuntu/checks/sites.md) on a real host.
+  of ports loaded for that link, and must open `main`'s port by its own number. No case proves the
+  record, or the Mac's and the iPad's trust.
 - `ws ubuntu host doctor` must pass after the guests' cases. The job prints and resets the
   runner's failed units before ws's setup, so its check `failed` counts ws's alone. Where the
-  runner asks for a reboot, [doctor-checks.sh](../doctor-checks.sh) skips the check `reboot` by a
-  mise file of its own ([doctor](../../ubuntu/roles/doctor/README.md#limits)). The timer's service
-  must run it and pass there too, as the verdict's line in that run's journal says
+  runner asks for a reboot, [doctor_test.go](../../e2e/host/doctor_test.go) skips the check
+  `reboot` by a mise file of its own ([doctor](../../ubuntu/roles/doctor/README.md#limits)). The
+  timer's service must run it and pass there too, as the verdict's line in that run's journal says
   ([The timer](../../ubuntu/roles/doctor/README.md#the-timer)).
+- The last of `host`'s `TestCases` load `review`, which holds the runner's cores, on each CPU. The
+  host's services must keep up ([pressure_load_test.go](../../e2e/host/pressure_load_test.go)). No
+  case fills the RAM, as on a runner the fill ends the job.
+  `TestRexRestart` wrecks `review` and restores it from an older snapshot.
 - The disks' cases expect smartd's unit to skip itself, as the runner is a virtual machine. Each
   read of `ws ubuntu host disks` must pass, as the guests are new and the pool is healthy. The
   runner's root holds its image's tools, so its floor is 5%
-  ([disks-checks.sh](../disks-checks.sh), [disks](../../ubuntu/roles/disks/README.md)).
-- The secrets' step builds `age-keygen` from go.sum's module, which makes the fleet key of its
-  stand-in repository ([secrets-key-checks.sh](../secrets-key-checks.sh)).
+  ([disks_test.go](../../e2e/host/disks_test.go), [disks](../../ubuntu/roles/disks/README.md)).
+- `secrets` builds `age-keygen` from go.sum's module, which makes the fleet key of its
+  stand-in repository ([secrets_key_test.go](../../e2e/host/secrets_key_test.go)). Its test pushes
+  [e2e/guest](../../e2e/guest)'s binary into `main` and `review`, where its `TestScan` seeks the
+  made-up values.
 - The bot's cases stand a fake of Telegram's Bot API on the runner's loopback, which
   `WS_NOTIFY_API` names, and seed a made-up token and chat. A unit that fails, and a change of the
   doctor's verdict, must reach it, with no token in the journal
-  ([notify-checks.sh](../notify-checks.sh), [notify](../../ubuntu/roles/notify/README.md)).
-
-### The DNS token of CI
-
-Caddy gets its certificate from Let's Encrypt's staging for real, so `host` needs the secret
-`WS_CI_DNS_TOKEN`. This Cloudflare token is CI's own, with Zone.DNS:Edit and Zone.Zone:Read on the
-zone of `WS_DOMAIN`'s default. Whoever reads it can edit every record of the domain. So the
-environment `dns` holds it, which `host` names, and which `main` and the tags `v*` alone may take.
-No pull request reads it, and a run by hand on another branch fails `host` before its first step.
-An empty token fails the job at its first step.
-
-- The environment and its two rules stand in the repository's settings, by hand. Each run of
-  `host` shows in the repository's deployments of `dns`.
-- [dns-token.sh](../dns-token.sh) seals it by the runner's key, and no later step reads the secret.
-- The first setup runs with no token and must leave Caddy off
-  ([caddy-off-checks.sh](../caddy-off-checks.sh)). The second must start it.
-- The certificate is a `must`, though it waits on two services outside the runner, for 5 minutes:
-  a warning would hide a host with no site.
-- The secrets' step first proves that an empty `WS_DNS_TOKEN` fails the run and changes nothing.
-  It then sets a made-up one, so no case after it may ask for a certificate.
-
-### The try cases
-
-- `main` must not open Azure's metadata service, `169.254.169.254:80`, or its platform address,
-  `168.63.129.16:80`. Where the host cannot open one either, the probe proves nothing, and its case
-  warns ([egress-checks.sh](../egress-checks.sh)).
-
-### The fork cases
-
-[fork/checks.sh](../fork/checks.sh) runs the cases of the fork service, `NN-*.sh` beside it, in
-order, after the host's cases. Each takes the host as the one before left it, so the first that
-fails stops the rest. A new case takes the number after the case whose state it needs.
-
-### The registry cases
-
-[registry-checks.sh](../registry-checks.sh) and
-[registry-cache-checks.sh](../registry-cache-checks.sh) run after the fork cases, for the registry
-mirrors and the build cache's registry. The build cache's case empties the mirrors' mount last, as
-no later case reads them.
-
-### The Docker volume case
-
-[docker-volume-checks.sh](../docker-volume-checks.sh) checks `main`'s Docker volume, once
-host-checks.sh finds `main` running. It proves two facts that no source settles: containerd's
-overlay on a ZFS volume in an unprivileged guest, and the volume's IDs with no `security.shifted`.
-
-### The apt cache
-
-`host` takes apt's packages from GitHub's cache, the host's and `main`'s, as a source that is down
-fails the first setup. A push to `main` and a night save them. A release's call and a run by hand,
-`main`'s too, only read them.
-
-- A run of the versions the cache holds downloads none, so it proves none of setup's downloads.
-- A cached package is trusted by its name and size alone. A damaged one fails `main`'s apt with a
-  hash mismatch on each run: delete the `host-apt-` entry in the repository's caches.
-- apt's lists stay out of the entry, as apt trusts a list it finds on disk, even a stale one. So a
-  503 on a source's index still fails the job.
-- A restore that matches no key prints a `::notice::` that names the prefix.
+  ([notify_test.go](../../e2e/host/notify_test.go), [notify](../../ubuntu/roles/notify/README.md)).
 
 ## The Mac
 
 `client` sets up a Mac on GitHub's macOS runner by `ws macos setup --in-place`, as the
 [runbook](../../macos/runbook.md) runs it, on the tree in `/opt/ws` with ws's build. Its cases are
-`.github/client/NN-*.sh`, in order. Setup's plan must exit 2 before the first run and 0 after it,
-and a later run must call no sudo.
+`TestCases` of [e2e/client](../../e2e/client), in order. The job builds the test binary and runs
+it as the runner's user, from the checkout's root, with a timeout under the job's. Setup's plan
+must exit 2 before the first run and 0 after it, and a later run must call no sudo.
 
-- Add a case as `.github/client/NN-NAME.sh`, numbered after the case whose state it needs, and
-  nothing in `e2e.yml`. A case that works on a second server sets `conf_server` of
-  [client-conf.sh](../client-conf.sh), and sets it back to `ws`.
+- Each case takes the runner as the one before left it, so a case that changes state stops the
+  rest where it fails. A probe that only reads fails its case, and the rest go on, unless it ran
+  out of its bound.
+- Add a case to `TestCases`'s list, numbered after the case whose state it needs, and nothing in
+  `e2e.yml`. A case that works on a second server passes its name to `confWrite` of
+  [conf_test.go](../../e2e/client/conf_test.go).
 - A case that compares a server's file with the lines it wrote lists no `WS_SLOT`, as
-  `conf_write` adds `WS_SLOT: 0` where the lines hold none.
-- The cases of a second server run before the last bootstrap's case, as the job stops at the first
-  case that fails.
+  `confWrite` adds `WS_SLOT: 0` where the lines hold none.
+- The cases of a second server run before the last bootstrap's case, as a failed setup stops the
+  cases after it.
 - `ws macos doctor` must pass after setup, its checks `values` and `agent` included. The runner has
-  no tailnet login and no server, so [60-doctor.sh](../client/60-doctor.sh) skips `tailnet` and
-  `servers` by a `mise.local.toml` of its own, which its trap removes.
+  no tailnet login and no server, so `60-doctor` ([tools_test.go](../../e2e/client/tools_test.go))
+  skips `tailnet` and `servers` by a `mise.local.toml` of its own, which its cleanup removes.
 
 ## The install job
 
-`install` runs `install.sh` and `ws update` against stubs of releases on loopback, and writes the
-installer's answers and checks them against cloud-init's schema
+`install` runs the Go tests of [e2e/install](../../e2e/install), built once as the runner's user.
+They run `install.sh` and `ws update` against stubs of releases on loopback, and check the
+installer's answers, which a step program writes, against cloud-init's schema
 ([The install job](release.md#the-install-job)). `client` runs `install.sh` on macOS with the
-tree's build ([16-install.sh](../client/16-install.sh)).
+tree's build (`16-install` in [runner_test.go](../../e2e/client/runner_test.go)).
 
 ## The release
 
@@ -208,11 +196,17 @@ local list, and a staged secret where gitleaks is installed.
 1. In a clone's checkout, run `git config core.hooksPath "$PWD/.githooks"`. The path is absolute,
    so that each worktree runs the checkout's hooks, never those of the branch it holds.
 
+Each hook runs the checkout's `.tools/words` with `go run`, by the Go that `.tools/run` pins, so
+the first commit of a clone downloads Go. A hook refuses the commit where Go cannot be fetched or
+the check does not build. A pass there would leave a word in a pushed commit by the time the
+`words` job finds it.
+
 ## The `words` job
 
 `words.yml` checks a pull request's commits, branch's name, title and body for the list's words,
 from the secret `FORBIDDEN_WORDS`, and an issue's title and body. It fails on an empty secret, and
-`main` requires it.
+`main` requires it. It builds `.tools/words` from the head's tree, as the hooks run it, and takes
+its files by `git archive`, with no checkout.
 
 - It skips a pull request from a fork, and an issue that neither the owner nor `ws-author[bot]`
   opened. A skipped job passes the required check.
@@ -238,12 +232,10 @@ server. So the plugin runs them only on a tree that the maintainer vouches for, 
 ## Limits
 
 - `host` has no GPU, TPM, Wi-Fi, VPN, Mac or LAN, and never reboots. Its guests are made with
-  every device, so no case shows a device added to a running guest.
-  [The real machine's checks](../../ubuntu/checks/README.md) try these on a real host.
+  every device, so no case shows a device added to a running guest. No case tries these.
 - `client` drops the role `apps` and desktop's wallpaper: no run needs the casks, and the runner
   has no screen. It holds no tailnet, no YubiKey and no Touch ID, and cannot approve Tailscale's
-  extension: case 62 reads sudo's file alone.
-  [The Mac's checks](../../macos/checks/README.md) try what only a clean Mac shows.
+  extension: case 62 reads sudo's file alone. No case tries these.
 - The fork cases run no claude and no Rex app: their stand-ins prove no real session.
 - `host`'s reviewer guest is `review`, by default, but the host holds no claude token before the
   secrets' step, so no review round runs in its fork cases.

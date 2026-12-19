@@ -1,0 +1,180 @@
+package host
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/zadykian/ws/internal/e2e"
+)
+
+// aptBound bounds a run of apt-get, which downloads from mirrors that are at times slow.
+const aptBound = 10 * time.Minute
+
+// mainAlone sets the host up with main as its one guest, for the jobs of the fork groups alone.
+var mainAlone = flag.Bool("main-alone", false, "list main alone in WS_INCUS_GUESTS, with no review, for TestCases")
+
+// runner is what the cases learn of the runner as they go, which later cases read. That is the loop
+// device of Incus's pool, and the first setup's output and start.
+type runner struct {
+	loop  string
+	log   string
+	since time.Time
+}
+
+// prepare makes the runner a new host, as the installer leaves one, before ws's first setup.
+func prepare(t *testing.T) *runner {
+	t.Helper()
+	ctx := t.Context()
+	// The runner's sudo keeps its environment, and its /etc/environment names its own directories,
+	// which would send root's settings to the runner's home. Its apt takes a variant no machine has.
+	t.Setenv("XDG_CONFIG_HOME", "")
+	halt(t, os.Unsetenv("XDG_CONFIG_HOME"))
+	halt(t, e2e.Run(ctx, "sed", "-i", "/^XDG_/d", "/etc/environment").Exits(0))
+	conf, err := os.OpenFile("/etc/apt/apt.conf", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644) //nolint:gosec // apt's own mode
+	halt(t, err)
+	_, err = conf.WriteString("#clear APT::Architecture-Variants;\n")
+	halt(t, err)
+	halt(t, conf.Close())
+	t.Setenv("HOME", "/root")
+	t.Setenv("DEBIAN_FRONTEND", "noninteractive")
+	purgeDocker(t)
+	key := rootKey(t)
+	r := &runner{loop: poolDevice(t)}
+	writeValues(t, r.loop, key)
+	// apt's daily timers keep the stamps of the image's build, which systemd takes as runs missed at
+	// the boot. The bootstrap's reloads then start an upgrade that holds dpkg's lock. A new
+	// machine's timers have no stamp before their first start, so the stamps go.
+	halt(t, aptState(ctx))
+	halt(t, loud(ctx, e2e.Bound, "rm", "-fv", "/var/lib/systemd/timers/stamp-apt-daily.timer",
+		"/var/lib/systemd/timers/stamp-apt-daily-upgrade.timer"))
+	// The tree must be root's alone, as setup's guard needs, and /opt and /usr/share too, for mise's.
+	halt(t, e2e.Run(ctx, "chown", "-R", "0:0", "/opt/ws").Exits(0))
+	halt(t, e2e.Run(ctx, "chmod", "-R", "go-w", "/opt/ws").Exits(0))
+	halt(t, e2e.Run(ctx, "chmod", "go-w", "/opt", "/usr/share").Exits(0))
+	return r
+}
+
+// purgeDocker removes the image's Docker, as ws installs its own; the purge leaves docker0. apt
+// refuses a repository signed by two keys, so the image's sources of Docker and of git's PPA go.
+// The image put plugins in Docker's directory past dpkg, which would keep it on the purge and warn.
+func purgeDocker(t *testing.T) {
+	t.Helper()
+	ctx := t.Context()
+	halt(t, os.RemoveAll("/usr/libexec/docker/cli-plugins"))
+	halt(t, loud(ctx, aptBound, "apt-get", "purge", "-y", "docker-ce", "docker-ce-cli", "containerd.io"))
+	for _, dir := range []string{"/etc/docker", "/var/lib/docker", "/var/lib/containerd"} {
+		halt(t, os.RemoveAll(dir))
+	}
+	sources, err := filepath.Glob("/etc/apt/sources.list.d/*")
+	halt(t, err)
+	for _, source := range sources {
+		if info, err := os.Stat(source); err != nil || !info.Mode().IsRegular() {
+			continue
+		}
+		text, err := os.ReadFile(source) //nolint:gosec // a source of apt's, which the glob listed
+		halt(t, err)
+		if strings.Contains(string(text), "download.docker.com") || strings.Contains(string(text), "git-core/ppa") {
+			halt(t, os.Remove(source))
+		}
+	}
+	halt(t, loud(ctx, aptBound, "apt-get", "update"))
+}
+
+// rootKey lets root log in by a key made here, so that the lockout guard passes, as on the
+// installer's host. The key stands for the Mac's, which alone logs in to a host. It gives the
+// key's fingerprint.
+func rootKey(t *testing.T) string {
+	t.Helper()
+	ctx := t.Context()
+	key := filepath.Join(t.TempDir(), "key")
+	halt(t, e2e.Run(ctx, "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key).Exits(0))
+	halt(t, e2e.Run(ctx, "install", "-d", "-m", "700", "/root/.ssh").Exits(0))
+	halt(t, e2e.Run(ctx, "install", "-m", "600", key+".pub", "/root/.ssh/authorized_keys").Exits(0))
+	listed, err := text(ctx, "ssh-keygen", "-lf", key+".pub")
+	halt(t, err)
+	fields := strings.Split(listed, " ")
+	if len(fields) < 2 {
+		t.Fatalf("ssh-keygen -lf printed no fingerprint: %q", listed)
+	}
+	return fields[1]
+}
+
+// poolDevice makes Incus's pool a sparse file on a loop device, as the runner has no spare
+// partition, and gives the device. Main's quarter of it comes to about 24 GiB, and the rest holds
+// the snapshot of main that its Docker case takes.
+func poolDevice(t *testing.T) string {
+	t.Helper()
+	ctx := t.Context()
+	halt(t, e2e.Run(ctx, "truncate", "-s", "96G", "/mnt/ws-pool.img").Exits(0))
+	loop, err := text(ctx, "losetup", "--find", "--show", "/mnt/ws-pool.img")
+	halt(t, err)
+	return loop
+}
+
+// hostValues are the host's values. The default guests, main and review, take their default sizes
+// and addresses, and -main-alone drops review. WS_FORKS's bounds differ from their defaults, so that a default cannot pass for a
+// value read. Let's Encrypt's staging signs Caddy's certificate, as its limits stand each run.
+var hostValues = []string{
+	"---",
+	"WS_BASE_SWAP_SIZE_MIB: 64",
+	"WS_SLOT: 2",
+	"WS_INCUS_POOL_SOURCE: %LOOP%",
+	"WS_SECURITY_MAC_KEY_FINGERPRINT: %KEY%",
+	"WS_SIGNOZ_STORAGE_CAP_GIB: 2",
+	"WS_FORKS: {running: 4, total: 16, depth: 2, idle: 30m, keep: 1d}",
+	"WS_FORKS_SEMAPHORES: {ci1: 1}",
+	// The notifier's cases' stand-in for Telegram's Bot API, on the runner's loopback.
+	"WS_NOTIFY_API: http://127.0.0.1:18080",
+	// The runner's root holds its image's tools beside the job's, so its floor of free space is 5%.
+	"WS_DISKS_ROOT_FREE_PERCENT: 5",
+	"WS_ACME_DIRECTORY: https://acme-staging-v02.api.letsencrypt.org/directory",
+}
+
+// writeValues writes the host's values, on the pool's device and the Mac's key, and main's own
+// file, which is empty. review holds none, so it takes WS_REVIEW by default. With -main-alone, the
+// values list main alone, which takes its default sizes still.
+func writeValues(t *testing.T, loop, key string) {
+	t.Helper()
+	ctx := t.Context()
+	halt(t, e2e.Run(ctx, "install", "-d", "-m", "755", "/etc/ws").Exits(0))
+	halt(t, e2e.Run(ctx, "install", "-d", "-m", "700", "/etc/ws/guests/main").Exits(0))
+	lines := hostValues
+	if *mainAlone {
+		lines = append(slices.Clone(hostValues), "WS_INCUS_GUESTS: [{name: main}]")
+	}
+	values := strings.NewReplacer("%LOOP%", loop, "%KEY%", key).Replace(strings.Join(lines, "\n") + "\n")
+	for file, body := range map[string]string{valuesFile: values, "/etc/ws/guests/main/values.yml": "---\n"} {
+		install := e2e.Cmd{Args: []string{"install", "-m", "600", "/dev/stdin", file}, Stdin: strings.NewReader(body)}
+		halt(t, install.Run(ctx).Exits(0))
+	}
+}
+
+// aptUnits are apt's daily timers and services, which the image keeps off.
+var aptUnits = []string{"apt-daily.timer", "apt-daily-upgrade.timer", "apt-daily.service", "apt-daily-upgrade.service"}
+
+// aptState prints what starts an upgrade: the uptime, the stamps, and apt's timers and services.
+func aptState(ctx context.Context) error {
+	uptime, err := os.ReadFile("/proc/uptime")
+	if err != nil {
+		return err
+	}
+	fmt.Print("uptime: " + strings.Fields(string(uptime))[0] + " s\n")
+	stamps, err := filepath.Glob("/var/lib/systemd/timers/stamp-apt-daily*")
+	if err != nil {
+		return err
+	}
+	if len(stamps) == 0 {
+		stamps = []string{"/var/lib/systemd/timers/stamp-apt-daily*"}
+	}
+	// ls fails on a stamp that is missing, which the state shows alone.
+	_ = loud(ctx, e2e.Bound, append(append([]string{"ls", "-l", "--time-style=+%FT%T"}, stamps...), "/var/lib/apt/periodic")...)
+	return loud(ctx, e2e.Bound, append([]string{"systemctl", "show", "-p", "Id,LastTriggerUSec,NextElapseUSecRealtime",
+		"-p", "InactiveExitTimestamp,InactiveEnterTimestamp"}, aptUnits...)...)
+}

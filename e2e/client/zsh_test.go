@@ -1,0 +1,255 @@
+package client
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/zadykian/ws/internal/e2e"
+)
+
+// ref matches the commit that a line of mise.macos.toml pins a clone at.
+var ref = regexp.MustCompile(`.*ref = "([0-9a-f]{40})".*`)
+
+// zsh checks the zshrc, oh-my-zsh, starship, fzf, zoxide and atuin that an interactive zsh loads,
+// and the resets it prints before each prompt.
+func (m *mac) zsh(t *testing.T) {
+	ctx := t.Context()
+	e2e.Error(t, same("/etc/ws/zshrc", "macos/roles/zsh/files/zshrc"))
+	if err := lastLine(m.home+"/.zshrc", "source /etc/ws/zshrc"); err != nil {
+		e2e.Error(t, fmt.Errorf("~/.zshrc does not end with the line that sources the hook: %w", err))
+	}
+	for _, clone := range []string{".oh-my-zsh", ".oh-my-zsh/custom/plugins/zsh-autosuggestions",
+		".oh-my-zsh/custom/plugins/zsh-syntax-highlighting"} {
+		e2e.Error(t, m.pinned(ctx, clone))
+	}
+
+	// An interactive zsh with only a home loads the git plugin and the two others. It keeps
+	// oh-my-zsh's update off, and has ~/.local/bin first on PATH.
+	if err := m.interactive(ctx, "-ic", `
+    alias gst >/dev/null && alias genpass >/dev/null &&
+        whence -w _zsh_autosuggest_start >/dev/null && whence -w _zsh_highlight >/dev/null &&
+        zstyle -s ":omz:update" mode mode && [[ $mode == disabled ]] &&
+        [[ ${path[1]} == $HOME/.local/bin ]]`).Exits(0); err != nil {
+		e2e.Error(t, fmt.Errorf("zsh -i lacks a plugin, an alias, the update setting or ~/.local/bin first on PATH: %w", err))
+	}
+	// A login zsh, whose PATH is the system's, edits by the fresh role's wrapper.
+	if err := m.interactive(ctx, "-lic", `
+    [[ $EDITOR == fresh && $VISUAL == fresh && $(whence -p fresh) == /usr/local/bin/fresh ]]`).Exits(0); err != nil {
+		e2e.Error(t, fmt.Errorf("zsh -li's EDITOR or VISUAL is not fresh, or fresh is not /usr/local/bin/fresh: %w", err))
+	}
+
+	// starship is mise's, root's and 0755. It reads ws's config, which the zshrc names, with no
+	// warning: it warns of a key it does not know on stderr and still exits 0.
+	e2e.Error(t, rootsCopy(ctx, "starship"))
+	config := exported("STARSHIP_CONFIG")
+	if err := same(config, "internal/shellcfg/starship.toml"); err != nil {
+		e2e.Error(t, fmt.Errorf("the zshrc's starship config %q is not ws's: %w", config, err))
+	} else {
+		r := e2e.Run(ctx, "env", "STARSHIP_CONFIG="+config, "/usr/local/bin/starship", "print-config")
+		if err := r.Exits(0); err != nil || r.Stderr != "" {
+			e2e.Error(t, errors.Join(fmt.Errorf("starship warns of the zshrc's config: %s", r.Stderr), err))
+		}
+	}
+	// atuin is mise's, root's and 0755, as starship. It reads ws's config, where the zshrc names it.
+	e2e.Error(t, rootsCopy(ctx, "atuin"))
+	config = exported("ATUIN_CONFIG_DIR") + "/config.toml"
+	if err := same(config, "internal/shellcfg/atuin.toml"); err != nil {
+		e2e.Error(t, fmt.Errorf("the zshrc's atuin config %q is not ws's: %w", config, err))
+	}
+
+	// An interactive zsh has no theme of oh-my-zsh's, and runs starship's hook after ws's, which
+	// stays first, where $? is the command's.
+	if err := m.interactive(ctx, "-ic", `
+    [[ -z $ZSH_THEME && ${precmd_functions[1]} == ws_precmd ]] &&
+        ((${precmd_functions[(I)prompt_starship_precmd]} > 1))`).Exits(0); err != nil {
+		e2e.Error(t, fmt.Errorf("zsh -i keeps oh-my-zsh's theme, or lacks starship's hook after ws_precmd: %w", err))
+	}
+
+	m.zshKeys(t)
+	for _, c := range []struct {
+		command string
+		screens int
+	}{{"ssh ws", 1}, {"(exit 255)", 0}, {"true", 0}} {
+		e2e.Error(t, prompts(ctx, c.command, c.screens))
+	}
+	// A new shell asks a person nothing.
+	r := joined(ctx, "env", "-i", "HOME="+m.home, "zsh", "-ic", ":")
+	if err := ended(r); err != nil {
+		e2e.Error(t, err)
+	} else if line := asked(r.Stdout); line != "" {
+		e2e.Error(t, fmt.Errorf("a new zsh -i asks %q, want no question", line))
+	}
+}
+
+// asks matches what oh-my-zsh prints at its pinned commit where it would ask a person: compfix's
+// warning of insecure directories, and the update's prompt.
+var asks = regexp.MustCompile(`(?i)insecure (completion-dependent )?directories|would you like to update|time to update`)
+
+// asked gives the first line of the output that asks, or nothing.
+func asked(out string) string {
+	for line := range strings.Lines(out) {
+		if asks.MatchString(line) {
+			return strings.TrimSuffix(line, "\n")
+		}
+	}
+	return ""
+}
+
+// pinned holds where the clone in the home is at the commit that mise.macos.toml names for it.
+func (m *mac) pinned(ctx context.Context, clone string) error {
+	text, err := read("macos/roles/zsh/mise.macos.toml")
+	if err != nil {
+		return err
+	}
+	var want []string
+	for line := range strings.Lines(text) {
+		if strings.Contains(line, `"~/`+clone+`"`) {
+			want = append(want, ref.ReplaceAllString(strings.TrimSuffix(line, "\n"), "$1"))
+		}
+	}
+	head := e2e.Run(ctx, "git", "-C", m.home+"/"+clone, "rev-parse", "HEAD")
+	if err := ended(head); err != nil {
+		return err
+	}
+	if len(want) == 0 || head.Text() != strings.Join(want, "\n") {
+		return fmt.Errorf("~/%s is at %q, not at the commit %q of macos/roles/zsh/mise.macos.toml", clone, head.Text(), want)
+	}
+	return nil
+}
+
+// interactive runs the script in zsh with only a home, with the flags that make it interactive or
+// a login shell too, and no input.
+func (m *mac) interactive(ctx context.Context, flags, script string) e2e.Result {
+	return e2e.Run(ctx, "env", "-i", "HOME="+m.home, "zsh", flags, script)
+}
+
+// rootsCopy holds where /usr/local/bin's copy of the tool is mise's, root's and 0755.
+func rootsCopy(ctx context.Context, tool string) error {
+	file := "/usr/local/bin/" + tool
+	from, err := which(ctx, tool)
+	if err == nil {
+		err = same(file, from)
+	}
+	if err == nil {
+		err = stats(ctx, file, "%u:%g:%Lp", "0:0:755")
+	}
+	if err != nil {
+		return fmt.Errorf("%s is not mise's %s, root's and 0755: %w", file, tool, err)
+	}
+	return nil
+}
+
+// exported gives the values that the zshrc's export lines give the variable, a line each.
+func exported(name string) string {
+	text, _ := read("/etc/ws/zshrc")
+	var values []string
+	for line := range strings.Lines(text) {
+		if value, ok := strings.CutPrefix(strings.TrimSuffix(line, "\n"), "export "+name+"="); ok {
+			values = append(values, value)
+		}
+	}
+	return strings.Join(values, "\n")
+}
+
+// zshKeys checks fzf's keys and completion, zoxide's z and atuin's Ctrl+R, in a login zsh: it finds
+// Homebrew's formulae by /etc/paths.d. The fzf lines leave Ctrl+R to atuin, which leaves Up to zsh
+// and is zsh-autosuggestions' one strategy. Ctrl+T and Alt+C list by fd, which skips .git and what
+// git ignores.
+func (m *mac) zshKeys(t *testing.T) {
+	ctx := t.Context()
+	dir := t.TempDir()
+	for _, sub := range []string{"sub", "gone"} {
+		e2e.Fatal(t, os.Mkdir(dir+"/"+sub, 0o700))
+	}
+	e2e.Fatal(t, e2e.Run(ctx, "git", "-C", dir, "init", "-q").Exits(0))
+	e2e.Fatal(t, os.WriteFile(dir+"/.gitignore", []byte("ignored\ngone/\n"), 0o600))
+	for _, file := range []string{"kept", "ignored"} {
+		e2e.Fatal(t, os.WriteFile(dir+"/"+file, nil, 0o600))
+	}
+	script := `
+    bindkey "^T"; bindkey "\ec"; bindkey "^R"; bindkey "^I"; whence -w z
+    print -r "strategy=${(j:,:)ZSH_AUTOSUGGEST_STRATEGY}"
+    bindkey | grep -q atuin-up-search && print -r up=atuin
+    print -r "files=$(eval "$FZF_CTRL_T_COMMAND" | sort | paste -sd , -)"
+    print -r "dirs=$(eval "$FZF_ALT_C_COMMAND" | sort | paste -sd , -)"`
+	r := e2e.Cmd{Args: []string{"env", "-i", "HOME=" + m.home, "zsh", "-lic", script}, Dir: dir, Show: io.Discard}.Run(ctx)
+	e2e.Error(t, ended(r))
+	out := ""
+	if r.Code == 0 {
+		out = r.Text()
+	}
+	if !lineIn(out, `"^T" fzf-file-widget`) || !lineIn(out, `"^[c" fzf-cd-widget`) || !lineIn(out, `"^I" fzf-completion`) ||
+		strings.Contains(out, "fzf-history-widget") || !lineIn(out, "z: function") {
+		e2e.Error(t, fmt.Errorf("zsh -li lacks fzf's Ctrl+T, Alt+C or Tab, or zoxide's z, or gives fzf Ctrl+R: %s", out))
+	}
+	if !lineIn(out, `"^R" atuin-search`) || !lineIn(out, "strategy=atuin") || lineIn(out, "up=atuin") {
+		e2e.Error(t, fmt.Errorf("zsh -li lacks atuin's Ctrl+R, suggests from more than atuin, or gives it Up: %s", out))
+	}
+	if !lineIn(out, "files=.gitignore,kept") || !lineIn(out, "dirs=sub/") {
+		e2e.Error(t, fmt.Errorf("fzf's lists are not fd's, less what git ignores: %s", out))
+	}
+}
+
+// The terminal's resets that ws's precmd prints. The mode's comes before each prompt. The alternate
+// screen's comes after ESC 7, and before the resets once more.
+const (
+	modeReset   = "\x1b[?2031l"
+	screenReset = "\x1b[?25h\x1b7\x1b[?1049l\x1b"
+)
+
+// prompts runs the command in zsh -i, and checks that the resets come before each of its three
+// prompts: the stand-in's line, the command and exit. The alternate screen's reset comes screens
+// times, and the resets once more after each.
+func prompts(ctx context.Context, command string, screens int) error {
+	input := "ssh() { return 255; }\n" + command + "\nexit 0\n"
+	r := e2e.Cmd{Args: []string{"zsh", "-i"}, Stdin: strings.NewReader(input)}.Run(ctx)
+	if err := r.Exits(0); err != nil {
+		return err
+	}
+	modes, got := strings.Count(r.Stdout, modeReset), strings.Count(r.Stdout, screenReset)
+	if modes != 3+screens || got != screens {
+		return fmt.Errorf("zsh -i on %q: %d resets and %d of the alternate screen; want %d and %d",
+			command, modes, got, 3+screens, screens)
+	}
+	return nil
+}
+
+// lastLine holds where the file's last line is want, as tail -n 1 prints it.
+func lastLine(path, want string) error {
+	text, err := read(path)
+	if err != nil {
+		return err
+	}
+	text = strings.TrimSuffix(text, "\n")
+	return e2e.Equal(text[strings.LastIndex(text, "\n")+1:], want)
+}
+
+// power reads power's unit as the user. The display's timer read 10 before setup, so its 0 is the
+// unit's.
+func (m *mac) power(t *testing.T) {
+	r := e2e.Run(t.Context(), "pmset", "-g", "custom")
+	e2e.Error(t, r.Exits(0))
+	if err := e2e.Equal(acDisplaySleep(r.Stdout), "0"); err != nil {
+		e2e.Error(t, fmt.Errorf("pmset -g custom's displaysleep under AC Power: %w", err))
+	}
+}
+
+func TestAskedFindsOhMyZshsQuestions(t *testing.T) {
+	t.Parallel()
+	if got := asked("a new shell\n"); got != "" {
+		t.Errorf("a shell that asks nothing: got %q", got)
+	}
+	for _, ask := range []string{"[oh-my-zsh] Insecure completion-dependent directories detected:",
+		"[oh-my-zsh] Would you like to update? [Y/n] ",
+		"[oh-my-zsh] It's time to update! You can do that by running `omz update`"} {
+		if got := asked("a new shell\n" + ask + "\n"); got != ask {
+			t.Errorf("got %q, want %q", got, ask)
+		}
+	}
+}

@@ -291,6 +291,4 @@ Take each step as root, on the host.
 
 ## See also
 
-- [The checks on the real machine](checks/README.md): what CI cannot settle, with the scripts to
-  run on a host, a guest, the Mac and the LAN.
 - [The README](../README.md) and [Releases](../.github/workflows/release.md)

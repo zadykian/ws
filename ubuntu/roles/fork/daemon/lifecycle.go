@@ -199,14 +199,14 @@ func (s *Service) Start(ctx context.Context, f Fork) (err error) {
 	return runHooks(ctx, s.Parts, func(p Part) func(context.Context, Fork) error { return p.Started }, false, f)
 }
 
-// Stop stops the fork: the parts' Stopping hooks, incus stop, then its stamp.
+// Stop stops the fork: the parts' Stopping hooks, incus stop, forced past stopGrace, then its stamp.
 func (s *Service) Stop(ctx context.Context, f Fork) (err error) {
 	s.events.begin(f.Name, false)
 	defer s.events.end(f.Name, &err)
 	if err := runHooks(ctx, s.Parts, func(p Part) func(context.Context, Fork) error { return p.Stopping }, true, f); err != nil {
 		return err
 	}
-	if _, err := incus(ctx, s.M, stopLimit, "stop", f.Name); err != nil {
+	if err := s.halt(ctx, f.Name); err != nil {
 		return err
 	}
 	// The stamp is the service's alone: a stop outside leaves the kept answer older than the start.
@@ -217,15 +217,22 @@ func (s *Service) Stop(ctx context.Context, f Fork) (err error) {
 }
 
 // Remove removes the fork: it stops it where it runs, then drops it with each part's share. Its
-// stop keeps no guard's answer, as the fork goes.
+// stop keeps no guard's answer, as the fork goes. A stop that failed leaves the drop to it. On a
+// full pool incus stop stops the fork, then fails as it clears the ownership. The drop's incus
+// delete --force stops one that still runs, and only a failed drop fails the removal (#2546).
 func (s *Service) Remove(ctx context.Context, f Fork, running bool) error {
 	ctx = inRemoval(ctx)
+	var stopErr error
 	if running {
-		if err := s.Stop(ctx, f); err != nil {
-			return err
-		}
+		stopErr = s.Stop(ctx, f)
 	}
-	return s.drop(ctx, s.Parts, f)
+	if err := s.drop(ctx, s.Parts, f); err != nil {
+		return errors.Join(stopErr, err)
+	}
+	if stopErr != nil {
+		s.Log(fmt.Sprintf("fork: %s is removed, though its stop failed: %v", f.Name, stopErr))
+	}
+	return nil
 }
 
 // drop runs the Removing hooks of parts, deletes the instance where Incus holds it, closes the

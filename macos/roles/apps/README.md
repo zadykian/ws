@@ -46,5 +46,4 @@ failed cask. Homebrew disabled qBittorrent's cask, as it fails Gatekeeper.
 
 ## See also
 
-- [The Mac's checks](../../checks/README.md): trials 1, 5 and 9 try the apps on a real Mac.
 - [The firewall](../firewall/README.md): no app takes an exception.

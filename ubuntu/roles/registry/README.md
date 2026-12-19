@@ -57,6 +57,9 @@ minutes, a timer empties each dataset that passes 80% of its quota, whole.
 - A push or a pull in flight through a registry that the wipe stops fails, and so does an export of
   the cache.
 - A full dataset fails each push until the next wipe.
+- A wiped registry starts again once its dataset is under the mark, a minute at most after the
+  removal. ZFS frees the removed files over the next seconds, and a push meanwhile would exceed
+  the quota.
 - `ws ubuntu host registry wipe` by hand wipes only past the mark, as the timer does.
 
 ## See also

@@ -57,8 +57,14 @@ against its checksum database.
   stands at `/usr/bin/caddy`. The package still gives the unit and the user.
 - A run builds anew where the version of the package, of a module or of Go moved, as
   `caddy build-info` tells. A new xcaddy alone builds nothing.
-- A build takes about a minute on 8 cores and 2 GB in `/var/tmp`, which the run clears. It gets an
-  environment of its own, with no secret of the run.
+- A build with empty caches takes about a minute on 8 cores and 2 GB, most of it Go's caches. Its
+  own files wait in `/var/tmp`, which the run clears. It gets an environment of its own, with no
+  secret of the run.
+- Go's module and build caches stay in `/var/cache/ws/caddy-build`, root's alone, so a later build
+  downloads and compiles what moved alone. Go still checks each module it takes from the cache
+  against its checksum database, but trusts a cached build's output: a file planted there reaches
+  the binary. Go trims
+  the build cache's old entries, and the module cache keeps each version it took.
 - A build that fails, or whose binary lacks a pinned version, fails the run and leaves the binary in
   place. So does a diversion of `/usr/bin/caddy` that ws did not add.
 - A bump of the package stops Caddy and takes it off the boot until the new build stands. Where

@@ -40,7 +40,7 @@ func newIdleHost(t *testing.T) *idleHost {
 	}
 	svc.Clean = func(_ context.Context, n Node) (bool, error) { return n.Name != "a-2", nil }
 	for _, name := range []string{"a-1", "a-2", "a-3"} {
-		m.Results["incus stop "+name] = effecttest.Result{}
+		m.Results["incus stop --timeout 30 "+name] = effecttest.Result{}
 	}
 	return h
 }
@@ -52,12 +52,12 @@ func (h *idleHost) sweepAt(t *testing.T, d time.Duration) {
 }
 
 // stops returns the forks that Incus stopped, in their order.
-func stops(calls []string) []string { return callsWith(calls, "run incus stop ") }
+func stops(calls []string) []string { return callsWith(calls, "run incus stop --timeout 30 ") }
 
 func TestSweepBounds(t *testing.T) {
 	t.Parallel()
 	for idle, want := range map[time.Duration]time.Duration{
-		time.Minute: 15 * time.Second, 10 * time.Second: 5 * time.Second, time.Hour: time.Minute,
+		time.Minute: 15 * time.Second, 40 * time.Second: 10 * time.Second, 10 * time.Second: 5 * time.Second, time.Hour: time.Minute,
 	} {
 		if got := sweepEvery(idle); got != want {
 			t.Errorf("sweepEvery(%s) = %s, want %s", idle, got, want)
@@ -76,6 +76,22 @@ func TestRestartGivesAFullIdle(t *testing.T) {
 		t.Fatalf("calls = %q, want none within the idle", h.m.Calls)
 	}
 	h.sweepAt(t, 10*time.Minute+time.Second)
+	if got := stops(h.m.Calls); len(got) != 3 {
+		t.Errorf("stops = %q, want each fork past its idle", got)
+	}
+}
+
+// An idle in seconds holds to the second, as WS_FORKS takes 40s.
+func TestIdleInSeconds(t *testing.T) {
+	t.Parallel()
+	h := newIdleHost(t)
+	h.svc.limits.Idle = 40 * time.Second
+	h.sweepAt(t, 0)
+	h.sweepAt(t, 40*time.Second)
+	if len(stops(h.m.Calls)) != 0 {
+		t.Fatalf("calls = %q, want none within the idle", h.m.Calls)
+	}
+	h.sweepAt(t, 41*time.Second)
 	if got := stops(h.m.Calls); len(got) != 3 {
 		t.Errorf("stops = %q, want each fork past its idle", got)
 	}
@@ -115,7 +131,7 @@ func TestDetachedScopeKeepsItUp(t *testing.T) {
 	t.Parallel()
 	h := newIdleHost(t)
 	h.busy["a-1"], h.busy["a-2"] = nil, errors.New("no answer")
-	listsAfter(h.m, "incus stop a-3", instanceList(t, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""),
+	listsAfter(h.m, "incus stop --timeout 30 a-3", instanceList(t, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""),
 		forkNode("a-2", "a", "Running", 900003, 1, ""), forkNode("a-3", "a", "Stopped", 900004, 1, ""), forkNode("a-3-1", "a-3", "Stopped", 900005, 2, "")))
 	h.sweepAt(t, 0)
 	h.sweepAt(t, time.Hour)
@@ -192,7 +208,7 @@ func TestIdleStopOutlivesTheService(t *testing.T) {
 func TestOneForksFailureLeavesTheSweep(t *testing.T) {
 	t.Parallel()
 	h := newIdleHost(t)
-	h.m.Results["incus stop a-3"] = effecttest.Result{Err: effecttest.ExitError(1)}
+	h.m.Results["incus stop --timeout 30 a-3"] = effecttest.Result{Err: effecttest.ExitError(1)}
 	h.sweepAt(t, 0)
 	h.sweepAt(t, time.Hour)
 	if got := stops(h.m.Calls); !slices.Contains(got, "a-2") {
@@ -241,7 +257,7 @@ type stopping struct {
 }
 
 func (c *stopping) Run(ctx context.Context, name string, args ...string) ([]byte, error) {
-	if name == "incus" && slices.Equal(args, []string{"stop", c.fork}) {
+	if name == "incus" && slices.Equal(args, []string{"stop", "--timeout", "30", c.fork}) {
 		c.during()
 	}
 	return c.copying.Run(ctx, name, args...)

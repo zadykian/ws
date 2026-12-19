@@ -8,6 +8,13 @@ on:
   schedule:
     - cron: "17 2 * * *"
   workflow_dispatch:
+    inputs:
+      jobs:
+        description: >-
+          The jobs to run, by name, a space between two, as "forks fork-moves". Empty runs every
+          job.
+        type: string
+        default: ""
   workflow_call:
 
 # A newer run by hand on a branch cancels the older. A push, a night and a release's call each take
@@ -22,13 +29,18 @@ concurrency:
 permissions: {}
 
 jobs:
-  # host needs a booted runner, as Docker's forward policy and its published ports need systemd.
-  # The DNS token is a secret of the environment dns, which main and the tags v* alone may take.
-  # A run on another branch fails here, and a release's call passes
-  # (README.md#the-dns-token-of-ci).
+  # The host's cases run in five jobs at once, each aiming at 20 minutes, a share of e2e/host's
+  # TestCases each (README.md#the-host-job). Each sets a booted runner up as a host, as Docker's
+  # forward policy and its published ports need systemd. A run by hand runs the jobs that its
+  # input jobs names, and every job where it names none. Each step's -test.timeout ends within 29
+  # of the job's 30 minutes, past the steps before it, so a failure's steps still print.
+  #
+  # host and secrets take the second setup, which starts Caddy by the DNS token of the environment
+  # dns. A run on a branch that dns does not admit fails there (host.md#the-dns-token-of-ci).
   host:
+    if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' host ') }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 60
+    timeout-minutes: 30
     environment: dns
     permissions:
       contents: read
@@ -40,83 +52,189 @@ jobs:
       # First, as it needs neither the tree's build nor the host, and fails the job on an empty
       # secret. This step alone reads the token: the next ones take the sealed file.
       - name: Seal the DNS token
-        run: bash .github/dns-token.sh "$RUNNER_TEMP/ws-dns-token"
+        run: |
+          go=$(sh .tools/run -path go)
+          "$go" run ./e2e/host/dnstoken "$RUNNER_TEMP/ws-dns-token"
         env:
           WS_CI_DNS_TOKEN: ${{ secrets.WS_CI_DNS_TOKEN }}
-      # The tree's build, never a release's: the build names no release, so the guests take the
-      # tree too.
-      # setfacl drops /opt's default ACL: setup's guard refuses a tree that anyone may write.
-      - name: Build ws
-        run: |
-          sudo setfacl -k /opt && sudo install -d -o "$(id -un)" /opt/ws && cp -a . /opt/ws
-          .tools/install-build
-      # apt's packages from main's last save, as a source that is down failed the first setup:
-      # Launchpad's 503s, in #1511. The run's ID matches no key, so the newest save of the prefix
-      # comes back. The action can't write apt's directory, root's, so the files wait in temp,
-      # and host-apt.sh hands them over.
-      - name: Restore apt's packages
-        id: apt
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Prepare the host
+        id: prepare
+        uses: ./.github/actions/prepare-host # zizmor: ignore[self-repository] actionlint rejects $/
         with:
-          path: ${{ runner.temp }}/apt
-          key: host-apt-run-${{ github.run_id }}
-          restore-keys: host-apt-
-      # A miss means no save matches the prefix: a rename that empties the cache shows in the
-      # run's summary, as the step below skips without a word.
-      - name: Show a miss of apt's packages
-        if: steps.apt.outputs.cache-matched-key == ''
-        run: echo "::notice::No cache entry matches host-apt-, so apt downloads the host's packages"
-      - name: Give apt the packages
-        if: steps.apt.outputs.cache-matched-key != ''
-        run: bash .github/host-apt.sh give
-      # The runner's image may leave units failed that are not ws's. The step prints each and resets
-      # it, so that the doctor's check failed counts the units that ws's setup failed alone.
-      - name: Reset the runner's failed units
-        run: |
-          sudo systemctl list-units --state=failed --no-legend --plain
-          sudo systemctl reset-failed
+          guest: "true"
+      # GITHUB_ACTIONS passes sudo, so that each test binary prints its groups, annotations and
+      # masks. Run 50371789475 took 1 minute to prepare, 9 in the first setup and 5 in the rest.
       - name: The cases
         id: cases
-        run: sudo bash .github/host-checks.sh "$RUNNER_TEMP/ws-dns-token"
-      # A push to main and a night save the packages. A run by hand only reads them, as does a
-      # release's call, whose event is the tag's push. The save runs where the cases failed, as a
-      # failure in the guest main's apt came after the host's own downloads.
+        run: |
+          sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
+              -test.run '^TestCases$' -test.timeout 22m -cases second,os,services \
+              -sealed "$RUNNER_TEMP/ws-dns-token"
+      # host alone saves the packages and Caddy's build caches, on a push to main and a night
+      # (host.md#the-apt-cache). The save runs where the cases failed, as a failure in the guest
+      # main's apt came after the host's own downloads.
       - name: Keep apt's packages
         id: kept
         if: >-
           always() && steps.cases.outcome != 'skipped' && github.ref == 'refs/heads/main' &&
           (github.event_name == 'push' || github.event_name == 'schedule')
-        run: bash .github/host-apt.sh keep
+        run: '"$RUNNER_TEMP/host-apt" keep'
       - name: Save apt's packages
         if: >-
           always() && steps.kept.outputs.key != '' &&
-          steps.kept.outputs.key != steps.apt.outputs.cache-matched-key
+          steps.kept.outputs.key != steps.prepare.outputs.apt-key
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/apt
           key: ${{ steps.kept.outputs.key }}
+      - name: Keep Caddy's build caches
+        id: caddy-kept
+        if: >-
+          always() && steps.cases.outcome != 'skipped' && github.ref == 'refs/heads/main' &&
+          (github.event_name == 'push' || github.event_name == 'schedule')
+        run: '"$RUNNER_TEMP/host-caddycache" keep'
+      - name: Save Caddy's build caches
+        if: >-
+          always() && steps.caddy-kept.outputs.key != '' &&
+          steps.caddy-kept.outputs.key != steps.prepare.outputs.caddy-key
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/caddy-build
+          key: ${{ steps.caddy-kept.outputs.key }}
+      # e2e/guest's test runs in main as root, so its probes read main's files and units directly.
+      # Its timeout and Rex's cover one bound each, and end within 29 of the job's 30 minutes.
       - name: The guest's cases
-        run: sudo incus exec main -- bash /opt/ws/.github/guest-checks.sh
-      # age-keygen from go.sum's module makes the fleet key.
+        run: |
+          sudo incus file push --mode 0700 "$RUNNER_TEMP/e2e-guest" main/root/e2e-guest
+          sudo incus exec main --env "GITHUB_ACTIONS=$GITHUB_ACTIONS" -- \
+              /root/e2e-guest -e2e -test.v -test.run '^TestCases$' -test.timeout 2m
+      # Last, as the cases above count on a guest main that never restarted.
+      - name: Rex across main's restart
+        run: |
+          sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
+              -test.run '^TestRexRestart$' -test.timeout 3m
+      - name: The host's failure
+        if: failure()
+        uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/
+
+  # The fork groups but 80-idle and 95-review, on a host of main alone, as none reads review,
+  # Caddy or the token. Run 50371789475 took 1 minute to prepare, 11 to set up, 7 in the groups.
+  forks:
+    if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' forks ') }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
+        with:
+          persist-credentials: false
+      - name: Prepare the host
+        uses: ./.github/actions/prepare-host # zizmor: ignore[self-repository] actionlint rejects $/
+      - name: The fork groups
+        run: |
+          cases=10-list,20-create,30-exec,40-tables,50-mounts,60-volume
+          cases=$cases,90-sem,91-mark,92-claude-session,93-rex-session,94-rex-reenter
+          sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
+              -test.run '^TestCases$' -test.timeout 27m -main-alone -cases "$cases"
+      - name: The host's failure
+        if: failure()
+        uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/
+
+  # 10-list and 80-idle on a host of main alone: check 24 updates it to the second ws, and check
+  # 27 runs inside 80-idle's waits. Run 50371789475 took 1 minute to prepare, 11 to set up, 6 here.
+  fork-moves:
+    if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' fork-moves ') }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
+        with:
+          persist-credentials: false
+      - name: Prepare the host
+        uses: ./.github/actions/prepare-host # zizmor: ignore[self-repository] actionlint rejects $/
+        with:
+          next-ws: "true"
+      - name: The fork groups
+        run: |
+          sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
+              -test.run '^TestCases$' -test.timeout 27m -main-alone \
+              -cases 10-list,80-idle -next-ws "$RUNNER_TEMP/ws-next"
+      - name: The host's failure
+        if: failure()
+        uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/
+
+  # 10-list and 95-review, checks 19 and 26, on a host of main alone. Run 50371789475 ran them in
+  # fork-moves, after 80-idle: 1 minute to prepare, 11 to set up, 3 in 95-review.
+  fork-review:
+    if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' fork-review ') }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
+        with:
+          persist-credentials: false
+      - name: Prepare the host
+        uses: ./.github/actions/prepare-host # zizmor: ignore[self-repository] actionlint rejects $/
+      - name: The fork groups
+        run: |
+          sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
+              -test.run '^TestCases$' -test.timeout 27m -main-alone -cases 10-list,95-review
+      - name: The host's failure
+        if: failure()
+        uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/
+
+  # The secrets key, after the second setup, which starts Caddy, as the secrets' cases swap its
+  # token. review stays, as the leak scan reads it.
+  secrets:
+    if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' secrets ') }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    environment: dns
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
+        with:
+          persist-credentials: false
+      - name: Seal the DNS token
+        run: |
+          go=$(sh .tools/run -path go)
+          "$go" run ./e2e/host/dnstoken "$RUNNER_TEMP/ws-dns-token"
+        env:
+          WS_CI_DNS_TOKEN: ${{ secrets.WS_CI_DNS_TOKEN }}
+      - name: Prepare the host
+        uses: ./.github/actions/prepare-host # zizmor: ignore[self-repository] actionlint rejects $/
+        with:
+          guest: "true"
+      # Run 50371789475 took 1 minute to prepare, 14 in the first setup and 2 in the second.
+      - name: The second setup
+        run: |
+          sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
+              -test.run '^TestCases$' -test.timeout 18m -cases second \
+              -sealed "$RUNNER_TEMP/ws-dns-token"
+      # age-keygen from go.sum's module makes the fleet key. The test pushes e2e/guest's binary into
+      # main and review, where its TestScan seeks the made-up values: 7 minutes in run 50371789475.
       - name: The secrets key
         run: |
           .tools/build linux amd64 "$RUNNER_TEMP/age-keygen" filippo.io/age/cmd/age-keygen
-          sudo bash .github/secrets-key-checks.sh "$RUNNER_TEMP/age-keygen"
-      # Last, as the cases above count on a guest main that never restarted.
-      - name: Rex across main's restart
-        run: sudo bash .github/rex-restart-checks.sh
-      # A failed start of Docker points only to its log, on the host and in main.
-      - name: The daemon's log
+          sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
+              -test.run '^TestSecretsKey$' -test.timeout 9m \
+              -age-keygen "$RUNNER_TEMP/age-keygen" -guest "$RUNNER_TEMP/e2e-guest"
+      - name: The host's failure
         if: failure()
-        run: |
-          sudo journalctl -n 80 --no-pager -u docker.service
-          sudo incus exec main -- journalctl -n 80 --no-pager -u docker.service || true
-      # A guest that never came up says why in cloud-init's log, and a refused swap in its state.
-      - name: The host's swap and the guest's first boot
-        if: failure()
-        run: sudo bash .github/host-failure.sh || true
+        uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/
 
   client:
+    if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' client ') }}
     runs-on: macos-latest
     timeout-minutes: 20
     permissions:
@@ -130,9 +248,6 @@ jobs:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
       HOMEBREW_NO_ENV_HINTS: "1"
-      WS_BIN: /usr/local/bin/ws
-      # The file of the regular style of the font that Zed's settings name.
-      FONT: JetBrainsMonoNerdFontMono-Regular.ttf
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
@@ -140,11 +255,20 @@ jobs:
           persist-credentials: false
       - name: Build ws
         run: sh .tools/install-build darwin arm64
-      # A new case goes in .github/client, and nothing here.
+      # The Mac's Go tests build and run as the runner's user, and a case runs sudo where a command
+      # needs root. They run from the checkout's root, as the cases read the tree's files. A new
+      # case goes in e2e/client's TestCases, and nothing here.
+      - name: Build the tests
+        run: |
+          go=$(sh .tools/run -path go)
+          "$go" test -c -o "$RUNNER_TEMP/e2e-client" ./e2e/client
+      # Run 50371789475 took 9 minutes here and 1 before: the timeout leaves the job a margin.
       - name: The cases
-        run: sh .github/client/checks.sh
+        run: |
+          "$RUNNER_TEMP/e2e-client" -e2e -test.v -test.run '^TestCases$' -test.timeout 17m
 
   install:
+    if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' install ') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
@@ -154,15 +278,23 @@ jobs:
         env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
         with:
           persist-credentials: false
+      # The tests build and run as the runner's user, and a case runs sudo where a command needs
+      # root. Run 50371789475 took a minute. Each step's -test.timeout fits in the job's 15 minutes.
+      - name: Build the tests
+        run: |
+          go=$(sh .tools/run -path go)
+          "$go" test -c -o "$RUNNER_TEMP/e2e-install" ./e2e/install
       - name: install.sh's cases
-        run: .github/install-checks.sh
+        run: |
+          "$RUNNER_TEMP/e2e-install" -e2e -test.v -test.run '^TestInstall$' -test.timeout 3m
       - name: ws update's cases
-        run: .github/update-checks.sh
-      # The runner's cloud-init is Ubuntu 26.04's, as the installer's. A Go test writes the answers,
-      # as the Mac's commands build here too.
+        run: |
+          "$RUNNER_TEMP/e2e-install" -e2e -test.v -test.run '^TestUpdate$' -test.timeout 5m
+      # The runner's cloud-init is Ubuntu 26.04's, as the installer's. A step program writes the
+      # answers, as the Mac's commands build here too.
       - name: The installer's answers
         run: |
           go=$(sh .tools/run -path go)
-          WS_ANSWERS_DIR=$RUNNER_TEMP/answers "$go" test -count=1 -run '^TestWriteAnswers$' \
-              ./internal/autoinstall
-          .github/autoinstall-checks.sh "$RUNNER_TEMP/answers"
+          "$go" run ./e2e/install/answers "$RUNNER_TEMP/answers"
+          "$RUNNER_TEMP/e2e-install" -e2e -test.v -test.run '^TestAnswers$' -test.timeout 2m \
+              -answers "$RUNNER_TEMP/answers"

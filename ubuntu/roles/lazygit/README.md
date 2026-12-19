@@ -13,8 +13,7 @@ over ws's config in each repository under the home.
 
 The title reads `NAME: BRANCH`, such as `ws: main`, and follows lazygit to another branch or
 repository. A linked worktree shows its main tree's name, and a detached HEAD its short hash. A
-pane of Rex's app shows it, and so does Zed's terminal toolbar, but not Zed's tab
-([the trial](../../../macos/checks/README.md#the-trial-in-rexs-pane)).
+pane of Rex's app shows it, and so does Zed's terminal toolbar, but not Zed's tab.
 
 ### The config
 

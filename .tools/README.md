@@ -4,14 +4,16 @@
 run both before a push. The lint plugin runs `make lint` as Claude ends its turn, and no hook runs
 a test ([Claude's hooks](../.github/workflows/README.md#claudes-hooks)). Any finding fails
 `make lint`, warnings included. `.tools/` holds what the gates need beyond their linters: the pins,
-the lists of files, the size cap and Vale's readers of comments and help.
+the lists of files, the size cap and Vale's readers of comments and help. It holds `words` too,
+the check for the local list's words that the hooks and CI run
+([The hooks](../.github/workflows/README.md#the-hooks)).
 
 ## Use
 
 1. Run `make lint`, or `make -k lint` to run every gate past a failure. It needs Python 3.12 to
    3.14 and unzip, on Linux or on macOS on arm64.
-1. Run `make test` for the Go tests, under the race detector, and the shell tests of the checks. One
-   that fails stops none of the rest. It needs a C compiler, for the race detector.
+1. Run `make test` for the Go tests, under the race detector. A package that fails stops none of
+   the rest. It needs a C compiler, for the race detector.
 1. Run one gate by its target, such as `make vale`. A gate that checks files takes `FILES`, as in
    `make vale FILES=README.md`.
 1. Fix each finding. Where a finding must stay, justify it in place with its linter's own inline

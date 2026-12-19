@@ -16,7 +16,7 @@ import (
 var inspectLimit = 10 * time.Second
 
 // hostOnly are the files that no guest holds: the clone, the signing key, and what a guest's
-// secrets' run wrote of old. Keep it in step with held of ubuntu/checks/held.sh.
+// secrets' run wrote of old.
 var hostOnly = []string{"/etc/ws/git-tokens.toml", "/var/lib/ws/secrets", "/etc/ws/gh-token", "/etc/ws/env",
 	"/etc/otelcol-contrib/claude.env", "/root/.ssh/ws-sign"}
 
