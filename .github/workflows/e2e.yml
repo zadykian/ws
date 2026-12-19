@@ -92,7 +92,7 @@ jobs:
         if: >-
           always() && steps.cases.outcome != 'skipped' && github.ref == 'refs/heads/main' &&
           (github.event_name == 'push' || github.event_name == 'schedule')
-        run: '"$RUNNER_TEMP/host-gocache" keep'
+        run: '"$RUNNER_TEMP/host-gocache" keep caddy'
       - name: Save Caddy's build caches
         if: >-
           always() && steps.caddy-kept.outputs.key != '' &&

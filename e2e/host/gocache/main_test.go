@@ -23,7 +23,7 @@ func TestEntryKey(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		got, err := entryKey(dir)
+		got, err := entryKey(dir, "host-caddy-")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -50,7 +50,7 @@ func TestEntryKey(t *testing.T) {
 	if got := key(t, nil); got != "" {
 		t.Errorf("an empty entry: got %q, want no key", got)
 	}
-	if got, err := entryKey(filepath.Join(t.TempDir(), "none")); err != nil || got != "" {
+	if got, err := entryKey(filepath.Join(t.TempDir(), "none"), "host-caddy-"); err != nil || got != "" {
 		t.Errorf("no entry: got %q, %v; want no key", got, err)
 	}
 }

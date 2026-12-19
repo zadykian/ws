@@ -1,13 +1,14 @@
-// Command gocache moves Go's caches of Caddy's build between the cache's entry in
-// $RUNNER_TEMP/caddy-build and the host's directory of them, root's alone. It runs as the runner's
-// user, and by sudo where root's directories need it.
+// Command gocache moves Go's caches between an entry of GitHub's cache in $RUNNER_TEMP and the
+// host's directories of them, root's alone. It runs as the runner's user, and by sudo where root's
+// directories need it.
 //
-// give hands a restored entry to the host before its first setup, as root's at 0700, the mode
-// that setup wants. keep copies the host's caches back for the save, and writes the entry's key to
-// GITHUB_OUTPUT. The key hashes the files' paths and sizes, so a run that built nothing new saves
-// nothing.
+// give hands a restored entry to the host before its first setup, as root's. keep copies the
+// host's caches back for the save, and writes the entry's key to GITHUB_OUTPUT. The key hashes
+// the files' paths and sizes, so a run that built nothing new saves nothing.
 //
-//	gocache give | keep
+//	gocache give | keep  caddy
+//
+// caddy is Caddy's build's, in caddy.BuildCaches.
 package main
 
 import (
@@ -30,16 +31,41 @@ import (
 // the database alone and change no build, so the key leaves them out.
 const sumdb = "mod/cache/download/sumdb"
 
+// entry is one entry of GitHub's cache: its directory under $RUNNER_TEMP, its key's prefix, and
+// the host's directories that it holds.
+type entry struct {
+	dir    string
+	prefix string
+	parts  []part
+}
+
+// part is a directory of the host, root's, held at sub of its entry, "." the entry itself. mode
+// is the one the host's setup wants of it.
+type part struct {
+	sub  string
+	host string
+	mode string
+}
+
+// entries names each entry by the argument that picks it.
+var entries = map[string]entry{
+	"caddy": {dir: "caddy-build", prefix: "host-caddy-", parts: []part{{".", caddy.BuildCaches, "700"}}},
+}
+
 func main() {
+	e, ok := entry{}, len(os.Args) == 3
+	if ok {
+		e, ok = entries[os.Args[2]]
+	}
 	var err error
-	dir := filepath.Join(os.Getenv("RUNNER_TEMP"), "caddy-build")
+	dir := filepath.Join(os.Getenv("RUNNER_TEMP"), e.dir)
 	switch {
-	case len(os.Args) == 2 && os.Args[1] == "give":
-		err = give(dir)
-	case len(os.Args) == 2 && os.Args[1] == "keep":
-		err = keep(dir, os.Getenv("GITHUB_OUTPUT"))
+	case ok && os.Args[1] == "give":
+		err = give(e, dir)
+	case ok && os.Args[1] == "keep":
+		err = keep(e, dir, os.Getenv("GITHUB_OUTPUT"))
 	default:
-		_, _ = fmt.Fprintln(os.Stderr, "usage: gocache give | keep")
+		_, _ = fmt.Fprintln(os.Stderr, "usage: gocache give | keep  caddy")
 		os.Exit(2)
 	}
 	if err != nil {
@@ -48,44 +74,61 @@ func main() {
 	}
 }
 
-// give hands the entry in dir to the host, as its caches.
-func give(dir string) error {
-	for _, args := range [][]string{
-		{"sudo", "install", "-d", "-m", "755", path.Dir(caddy.BuildCaches)},
-		{"sudo", "install", "-d", "-m", "700", caddy.BuildCaches},
-		{"sudo", "cp", "-a", dir + "/.", caddy.BuildCaches},
-		{"sudo", "chown", "-R", "0:0", caddy.BuildCaches},
-		{"sudo", "chmod", "700", caddy.BuildCaches},
-	} {
-		if err := run(args...); err != nil {
-			return err
+// give hands the entry in dir to the host, as its caches. A part that the entry lacks is left.
+func give(e entry, dir string) error {
+	for _, p := range e.parts {
+		src := filepath.Join(dir, p.sub)
+		if _, err := os.Stat(src); err != nil { //nolint:gosec // the entry, under the runner's temp
+			continue
+		}
+		for _, args := range [][]string{
+			{"sudo", "install", "-d", "-m", "755", path.Dir(p.host)},
+			{"sudo", "install", "-d", "-m", p.mode, p.host},
+			{"sudo", "cp", "-a", src + "/.", p.host},
+			{"sudo", "chown", "-R", "0:0", p.host},
+			{"sudo", "chmod", p.mode, p.host},
+		} {
+			if err := run(args...); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
 }
 
 // keep copies the host's caches into dir, and writes the entry's key to output.
-func keep(dir, output string) error {
+func keep(e entry, dir, output string) error {
 	if err := os.RemoveAll(dir); err != nil { //nolint:gosec // the runner's temp, which Actions names
 		return err
 	}
-	// Its parent is open to all, so the runner's user sees it, though it may not read it.
-	if info, err := os.Stat(caddy.BuildCaches); err != nil || !info.IsDir() {
-		fmt.Println("::notice::The host holds no caches of Caddy's build, so no save")
-		return nil
+	held := false
+	for _, p := range e.parts {
+		// root's home is closed to the runner's user, so sudo looks.
+		if exec.Command("sudo", "test", "-d", p.host).Run() != nil { //nolint:gosec // the entry's own directory
+			continue
+		}
+		held = true
+		dst := filepath.Join(dir, p.sub)
+		if err := os.MkdirAll(dst, 0o750); err != nil { //nolint:gosec // the entry, under the runner's temp
+			return err
+		}
+		if err := run("sudo", "cp", "-a", p.host+"/.", dst); err != nil {
+			return err
+		}
 	}
-	if err := run("sudo", "cp", "-a", caddy.BuildCaches, dir); err != nil {
-		return err
+	if !held {
+		fmt.Printf("::notice::The host holds none of the caches of %s, so no save\n", e.dir)
+		return nil
 	}
 	if err := run("sudo", "chown", "-R", fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid()), dir); err != nil {
 		return err
 	}
-	key, err := entryKey(dir)
+	key, err := entryKey(dir, e.prefix)
 	if err != nil {
 		return err
 	}
 	if key == "" {
-		fmt.Println("::notice::The caches of Caddy's build hold no file, so no save")
+		fmt.Printf("::notice::The caches of %s hold no file, so no save\n", e.dir)
 		return nil
 	}
 	f, err := os.OpenFile(output, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644) //nolint:gosec // Actions' own file
@@ -96,10 +139,10 @@ func keep(dir, output string) error {
 	return errors.Join(err, f.Close())
 }
 
-// entryKey gives the entry's key: host-caddy- and 16 hex digits of a SHA-256. It hashes a line a
-// file, its path under dir and its size, in sorted order, but the checksum database's. Empty is
-// no file, so no save.
-func entryKey(dir string) (string, error) {
+// entryKey gives the entry's key: prefix and 16 hex digits of a SHA-256. It hashes a line a file,
+// its path under dir and its size, in sorted order, but the checksum database's. Empty is no file,
+// so no save.
+func entryKey(dir, prefix string) (string, error) {
 	var lines []string
 	//nolint:gosec // the entry, under the runner's temp
 	err := filepath.WalkDir(dir, func(file string, d fs.DirEntry, err error) error {
@@ -134,7 +177,7 @@ func entryKey(dir string) (string, error) {
 	}
 	slices.Sort(lines)
 	sum := sha256.Sum256([]byte(strings.Join(lines, "")))
-	return "host-caddy-" + hex.EncodeToString(sum[:])[:16], nil
+	return prefix + hex.EncodeToString(sum[:])[:16], nil
 }
 
 // run runs a command, its output the step's.

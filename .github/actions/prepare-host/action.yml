@@ -91,7 +91,7 @@ runs:
     - name: Give the host Caddy's build caches
       if: steps.caddy.outputs.cache-matched-key != ''
       shell: bash
-      run: '"$RUNNER_TEMP/host-gocache" give'
+      run: '"$RUNNER_TEMP/host-gocache" give caddy'
     # The runner's image puts rustup's, cargo's and nvm's trees in /etc/skel. useradd copies them
     # into each new home, as caddy's postinst makes one: 18 to 98 seconds a job. A real host's skel
     # holds what its packages own alone, so the step removes each entry that no package owns.
