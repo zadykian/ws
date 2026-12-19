@@ -48,11 +48,15 @@ jobs:
     permissions:
       contents: read
 
+  # A called job gets its environment's secret from its caller alone, and an empty one where the
+  # caller passes none. So the call names dns's token, which host and secrets read.
   e2e:
     needs: check
     uses: ./.github/workflows/e2e.yml # zizmor: ignore[self-repository] actionlint rejects $/
     permissions:
       contents: read
+    secrets:
+      WS_CI_DNS_TOKEN: ${{ secrets.WS_CI_DNS_TOKEN }}
 
   # Go stamps the tag into ws version from the clean tree at the tag: the files go outside it.
   build:
