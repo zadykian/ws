@@ -34,7 +34,8 @@ For a host with a profile, `fnox.HOSTNAME.toml`:
 1. Let the host's first boot end, as [A new server](../../../README.md#a-new-server) says: its
    setup makes the secrets key.
 2. Plug the Nano in, and run `ws macos secrets add HOST`. Where the Mac's ssh names no way to the
-   host yet, give `--address` and `--port`.
+   host yet, give `--address`, which add reaches at port 22 unless `--port` names another. ssh's
+   own port for `host.HOST` is the router's public one.
 3. Compare each fingerprint it prints with the host's console: the host's key, where
    `~/.ssh/known_hosts` holds none under `host.HOST`, and the secrets key, which the host's setup
    prints last. add reaches the host by ssh as `host.HOST`, as `HOST` alone is its guest `main`.
@@ -113,6 +114,8 @@ sealed. Where the host may be lost to another, make each value that it opened an
 4. Where no host takes the hostname again, delete the host's public record, `*.HOSTNAME`, at
    Cloudflare ([The record](../../../ubuntu/roles/caddy/README.md#the-record)). A host that still
    runs may write it again until the old DNS token is revoked, at step 3.
+5. At home, delete the router's rules for the host: its port forward, its masquerade and its
+   static lease ([The router](../../../ubuntu/runbook.md#the-router)).
 
 ### The tools
 

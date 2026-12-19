@@ -14,7 +14,6 @@ import (
 	"github.com/zadykian/ws/internal/agekey"
 	"github.com/zadykian/ws/macos/roles/secrets"
 	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
-	"github.com/zadykian/ws/macos/values"
 )
 
 // The host lab, whose hostname is ws-a, and the lines that ws macos secrets add lab runs.
@@ -58,7 +57,7 @@ S1 = { provider = "age", value = "` + sealed + `" }
 func addFixture(files map[string]string) (enginecli.Env, *secretstest.Mac) {
 	m := effecttest.NewMachine()
 	oneServer(m)
-	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "1"))
+	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(slotted("1"))
 	m.Dirs["/etc/ws/servers/lab"] = 0o755
 	m.Files[fnoxKeyFile] = []byte("AGE-PLUGIN-YUBIKEY-1QQQ\n")
 	m.Files[knownHosts] = []byte("host.ws ssh-ed25519 AAAA\nhost.lab " + labKey + "\n")
@@ -176,6 +175,26 @@ func TestSecretsAddGoesDirectWithAnAddress(t *testing.T) {
 		"ssh " + target + " hostname", "ssh " + target + " cat /var/lib/ws/secrets-key/secrets-key.pub"} {
 		if !slices.Contains(mac.Calls, "run "+line) {
 			t.Errorf("calls lack %q:\n%q", line, mac.Calls)
+		}
+	}
+}
+
+// An address alone is the host's own, at port 22: the Mac's ssh config sets host.NAME's port to the
+// router's public one.
+func TestSSHTargetTakesPort22WithAnAddressAlone(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		address string
+		port    int
+		want    string
+	}{
+		{"", 0, "host.lab"},
+		{"192.0.2.7", 0, "-o HostName=192.0.2.7 -o Port=22 host.lab"},
+		{"192.0.2.7", 22022, "-o HostName=192.0.2.7 -o Port=22022 host.lab"},
+		{"", 2222, "-o Port=2222 host.lab"},
+	} {
+		if got := strings.Join(sshTarget("host.lab", c.address, c.port), " "); got != c.want {
+			t.Errorf("sshTarget(%q, %d) = %q, want %q", c.address, c.port, got, c.want)
 		}
 	}
 }

@@ -29,7 +29,8 @@ in as root by the password that `ws macos servers add NAME` asked for:
 
 A host on Wi-Fi joins at the installer's network screen, as WPA2 or WPA2/WPA3 mixed. ws keeps no
 Wi-Fi password: a new one is an edit of `/etc/netplan/00-installer-config.yaml` and
-`netplan apply`, at the console or over the cable ([wifi](roles/wifi/README.md)).
+`netplan apply`, at the console ([wifi](roles/wifi/README.md)). A wired port serves too where it
+got an address at the install, as the installer writes no entry for any other.
 
 ### The guests of a host
 
@@ -66,6 +67,37 @@ whose `/usr/bin` programs the wrapper and delta's link in `/usr/local/bin` pass 
 ([lazygit](roles/lazygit/README.md#limits)). Remove them in each such guest by
 `apt-get purge lazygit git-delta`, after a setup that installed mise's pair.
 
+### The router
+
+Before enroll, a home host's router takes these rules by hand, on RouterOS 7. PUBLIC and PORT are
+`WS_PUBLIC_ADDRESS` and `WS_PUBLIC_SSH_PORT`, HOST and ADDRESS the host's lease, LAN its subnet:
+
+```routeros
+/ip dhcp-server lease make-static [find host-name=HOST]
+/ip firewall nat add chain=dstnat dst-address=PUBLIC protocol=tcp dst-port=PORT \
+    action=dst-nat to-addresses=ADDRESS to-ports=22
+/ip firewall nat add chain=srcnat src-address=LAN dst-address=ADDRESS protocol=tcp dst-port=22 \
+    action=masquerade
+/ip firewall nat add chain=dstnat in-interface-list=WAN protocol=udp dst-port=41641 \
+    action=dst-nat to-addresses=ADDRESS to-ports=41641
+```
+
+- The TCP rule names PUBLIC, not the WAN, so the Mac at home takes it too, and not the router's own
+  sshd. The masquerade sends the host's replies back through the router.
+- UDP 41641 spares a device behind a hard NAT the relays
+  ([The port](roles/tailscale/README.md#the-port)). Or let tailscaled ask for it, as can any device
+  of the LAN: `/ip nat-pmp set enabled=yes`, and add `ether1` as `external`, `bridge` as
+  `internal`, by `/ip nat-pmp interfaces add`.
+
+The rules outlive the host. A removal deletes them and the static lease, and a move points them at
+the new lease:
+
+```routeros
+/ip firewall nat remove [find dst-address=PUBLIC dst-port=PORT]
+/ip firewall nat remove [find dst-address=ADDRESS dst-port=22 action=masquerade]
+/ip firewall nat remove [find dst-port=41641 to-addresses=ADDRESS]
+```
+
 ### The tailnet
 
 The maintainer takes these steps once for the tailnet, and 5 and 7 for each host
@@ -77,8 +109,7 @@ The maintainer takes these steps once for the tailnet, and 5 and 7 for each host
    no host reaches anything. Keep a `tests` section out of the file: its test refuses one. A host
    that advertised its slot first waits: approve its route by hand on the console's Machines page.
 2. Make an OAuth client that may create auth keys, tagged `tag:ws-host`. Its secret shows once.
-3. On the Mac, run `ws macos secrets init` again, so that `fnox.toml` declares
-   `WS_TAILSCALE_AUTHKEY`.
+3. On the Mac, run `ws macos secrets init` again: `fnox.toml` then declares `WS_TAILSCALE_AUTHKEY`.
 4. In a clone of the secrets' repository, run `fnox set WS_TAILSCALE_AUTHKEY --provider age` with
    the secret on standard input, and land it by a pull request.
 5. On the Mac, run `ws macos servers enroll --server NAME`, whose setup under the secrets joins
@@ -90,24 +121,7 @@ The maintainer takes these steps once for the tailnet, and 5 and 7 for each host
    `WS_VPN: true` ([The fleet's VPN](roles/ikeward/README.md#the-fleets-vpn)), takes two steps more
    ([The relay](roles/ikeward/README.md#the-relay)): approve its `WS_VPN_FLOORS`, and send its
    `WS_VPN_DOMAINS` to its `WS_VPN_DNS`.
-7. Behind a home router with a public IPv4 address, forward UDP 41641 to the host, so that a device
-   behind a hard NAT needs no relay ([The port](roles/tailscale/README.md#the-port)). On
-   RouterOS 7, pin the host's lease and forward the port, HOST and ADDRESS being the lease's:
-
-   ```routeros
-   /ip dhcp-server lease make-static [find host-name=HOST]
-   /ip firewall nat add chain=dstnat in-interface-list=WAN protocol=udp dst-port=41641 \
-       action=dst-nat to-addresses=ADDRESS to-ports=41641
-   ```
-
-   Or turn NAT-PMP on, and tailscaled asks for the port itself. So can any device of the LAN, with
-   no authentication. `ether1` and `bridge` are the default's names:
-
-   ```routeros
-   /ip nat-pmp set enabled=yes
-   /ip nat-pmp interfaces add interface=ether1 type=external
-   /ip nat-pmp interfaces add interface=bridge type=internal
-   ```
+7. Behind a home router, forward UDP 41641 to the host ([The router](#the-router)).
 
 ### The DNS token
 
@@ -140,8 +154,7 @@ A device of the tailnet opens a guest's port as `https://GUEST.HOST.DOMAIN:PORT`
 1. Run `ws ubuntu ssh keygen NAME` to make a key and its `.pub`.
 2. Run `ws ubuntu ssh list` to see each key, its fingerprint, and where it lives: in a file, or in
    the host's agent, as a guest's `ws-sign`.
-3. Run `ws ubuntu ssh remove NAME` to delete a key and its `.pub`. It asks for the name again, and
-   `--yes` skips the question.
+3. Run `ws ubuntu ssh remove NAME` to delete a key and its `.pub`. It asks again: `--yes` skips.
 
 ### A guest's signing key
 
@@ -150,11 +163,9 @@ A guest signs its commits by the host's agent, which holds its key
 unverified, and the ruleset on `main` refuses them.
 
 1. After a guest's first run, run `ws macos servers enroll --server NAME` on the Mac. It adds each
-   guest's `/var/lib/ws/keys/guests/GUEST/sign.pub` that the account lacks, titled `GUEST@NAME`,
-   by the Mac's gh.
+   guest's `/var/lib/ws/keys/guests/GUEST/sign.pub` the account lacks, titled `GUEST@NAME`, by gh.
 2. To revoke it, delete the key on GitHub, then the host's `sign.tpm` or `sign.cred`, and
-   `sign.pub`, in that directory. Run `ws ubuntu host setup`, which makes a new key, and enroll
-   again.
+   `sign.pub`, in that directory. Run `ws ubuntu host setup`, which makes a new key. Enroll again.
 
 ### A guest's key for GitHub
 
@@ -164,8 +175,7 @@ its account's rights, not the App's token's. To remove one:
 
 1. Find it in `ws ubuntu ssh list` in the guest. `ws-sign` is the host's, not such a key.
 2. Run `ws ubuntu ssh remove NAME` there.
-3. Delete its `.pub` from the settings on GitHub that hold it, as an authentication key or a
-   deploy key.
+3. Delete its `.pub` from the settings on GitHub that hold it, as an authentication or deploy key.
 
 ### The reviewer
 
@@ -175,8 +185,7 @@ App `ws-author`, whose approval GitHub refuses on its own pull request
 steps once:
 
 1. Register the GitHub App `ws-review` under `@zadykian`'s account, with no webhook. Give it
-   Contents read, Pull requests write, Issues read, Checks read and Actions read. Note its client
-   ID.
+   Contents read, Pull requests write, and Issues, Checks and Actions read. Note its client ID.
 2. Install it on `@zadykian`'s repositories, all but the secrets' repository.
 3. Make its private key, and set it as `WS_GITHUB_REVIEW_APP_PRIVATE_KEY` in the secrets'
    repository, a shared value, by steps 3 to 6 of [The secrets](../macos/runbook.md#the-secrets).
@@ -217,8 +226,7 @@ Telegram bot ([notify](roles/notify/README.md)). A host with no token sends noth
 
 ### The TPM's lockout
 
-Until lockoutAuth is set, any root on the host may clear the TPM, and its keys with it. Set it once,
-on a host with a TPM:
+Until lockoutAuth is set, any root may clear the TPM and its keys. Set it once, on a TPM host:
 
 1. Make a random value on the Mac, and keep it there, as in its password manager.
 2. Pass it on stdin, never as an argument, which `ps` would show:
@@ -269,8 +277,7 @@ Take each step as root, on the host.
   with its table and its `partition_id` from `system.parts`:
   `docker exec signoz-telemetrystore-clickhouse-0-0 clickhouse-client --query "ALTER TABLE
   signoz_logs.logs_v2 DROP PARTITION ID 'ID'"`. Else wait for midnight UTC, when the trim may drop
-  today's, or grow the volume. `systemctl status ws-signoz-trim.service` says why the trim freed
-  none.
+  today's, or grow the volume. `systemctl status ws-signoz-trim.service` says why it freed none.
 
 ## Limits
 
@@ -286,8 +293,7 @@ Take each step as root, on the host.
   chains. Remove them before the setup, or take another image.
 - The first boot's run keeps root's line of the Mac key's fingerprint alone. Where no line has it,
   the setup's guard fails and names the keys.
-- The installer makes the ws drive the firmware's first to boot. The firmware's boot menu reaches
-  another drive's system.
+- The installer makes the ws drive the firmware's first to boot. Its menu reaches another system.
 
 ## See also
 

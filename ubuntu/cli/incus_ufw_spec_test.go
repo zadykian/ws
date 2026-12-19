@@ -48,7 +48,7 @@ func TestIncusUFWRoutesTheTailnetToTheVPNWhileItIsOn(t *testing.T) {
 		"ufw route allow in on tailscale0 out on incusbr0 from any to any", relay} {
 		m.Results[w+" comment incus: DHCP and routes to and from the guests"] = effecttest.Result{}
 	}
-	units, _ := cableUnits(t, m, ikewardValues)
+	units, _ := hostUnits(t, m, ikewardValues)
 	if got := applyUnit(t, units, "state/incus-ufw"); len(got) != 4 {
 		t.Fatalf("plan %q, want the three rules and the relay's", got)
 	}

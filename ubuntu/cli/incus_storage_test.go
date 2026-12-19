@@ -12,7 +12,7 @@ import (
 func TestIncusLVMIsOffWhereThePoolSourceIsSet(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	units, out := cableUnits(t, m, "---\nWS_INCUS_POOL_SOURCE: /dev/loop9\n")
+	units, out := hostUnits(t, m, "---\nWS_INCUS_POOL_SOURCE: /dev/loop9\n")
 	if got := applyUnit(t, units, "state/incus-lvm"); got != nil {
 		t.Errorf("plan %q, want none", got)
 	}

@@ -1,7 +1,7 @@
 # The Mac
 
-The Mac's side sets up the Mac that works on ws's servers. It covers its end of the cable, ssh to
-each server and its guests, and Touch ID for sudo. It sets up git, lazygit, Zed, Fresh, Rex, the
+The Mac's side sets up the Mac that works on ws's servers. It covers ssh to each server and its
+guests, and Touch ID for sudo. It sets up git, lazygit, Zed, Fresh, Rex, the
 shell, the apps and the secrets' tools. `ws macos setup` runs mise's bootstrap over the roles in [`roles/`](roles),
 as the server's side does with its own.
 
@@ -27,8 +27,8 @@ as the server's side does with its own.
 - `ws macos setup --plan` shows what setup and the units would change, the preferences, the Dock,
   the login items and the dotfiles included.
 - `ws macos servers list` shows each server's link on the tailnet.
-- `ws macos servers check` logs in to each server's host and its guest `main`, with no prompt.
-- `ws macos cable --check` warns of a cable's service that is disabled, which no bootstrap shows.
+- `ws macos servers check` logs in to each server's host by the tailnet and by its public address,
+  and to its guest `main`, with no prompt.
 
 ### The doctor
 
@@ -42,9 +42,10 @@ out. It changes nothing and asks no sudo. `--json` prints mise's report, as on t
 | `values` | the root's | a server's `values.yml` holds a bad or missing key |
 | `tailnet` | tailscale | the Mac's node is not up within 10 s |
 | `agent` | ssh | seward's agent lists not both keys of `ws-auth.pub` and `ws-sign.pub` |
-| `servers` | ssh | ssh with `BatchMode` fails to log in to a host or its `main` |
+| `servers` | ssh | ssh with `BatchMode` fails to log in to a host by either path, or to its `main` |
 
-mise shows a check's hint alone, so the hint names the read to run by hand:
+`servers` fails by plan for every host while Tailscale is down, and for a new server until its
+enroll. mise shows a check's hint alone, so the hint names the read to run by hand:
 `ws macos values check` or `ws macos servers check`, each of which prints a line for each
 problem. Whether the Mac differs from the tree stays `ws macos setup --plan`'s question, and a step
 by hand, as FileVault, the runbook's.
@@ -54,42 +55,6 @@ by hand, as FileVault, the runbook's.
 ws is public and names no server, so each server's values go in a file on the Mac alone
 ([The Mac's values](values/README.md)). `--server NAME` picks the server that a `ws macos` command
 acts on, and may be left out where the Mac has one.
-
-### The cable
-
-The cable runs from the display's 2.5GbE adapter to ws's port, with no router between.
-
-1. Set up ws's end first ([cable](../ubuntu/roles/cable/README.md)).
-2. Find the adapter's network service by `networksetup -listallnetworkservices`. Set it as
-   `WS_CABLE_SERVICE` in the file of the one server that the cable reaches, and ws's interface as
-   `WS_CABLE_INTERFACE`.
-3. Run `ws macos setup`. The service gets `10.77.0.2/30`, with no router.
-4. Docked, check that the uplink keeps the default route:
-
-   ```sh
-   route -n get default | grep interface
-   ```
-
-   It must name the uplink's device, which `networksetup -listnetworkserviceorder` pairs with its
-   service. Where it names the adapter's, move the adapter's service below the uplink's: Set Service
-   Order, in the menu of System Settings › Network.
-5. To measure the cable, install iperf3 on ws, and let its port in on the cable for the run alone
-   ([The host's firewall](../ubuntu/roles/security/README.md#the-hosts-firewall)):
-
-   ```sh
-   ufw allow in on CABLE_INTERFACE to 10.77.0.1 port 5201 proto tcp
-   iperf3 -s -B 10.77.0.1
-   ufw delete allow in on CABLE_INTERFACE to 10.77.0.1 port 5201 proto tcp
-   ```
-
-   Run `iperf3 -c 10.77.0.1` on the Mac, then with `-R`. `ethtool CABLE_INTERFACE` on ws must show
-   2500Mb/s.
-
-The cable's command replaces every setting of its service. Emptying the key leaves them: run
-`sudo networksetup -setdhcp SERVICE` to give the service DHCP again. Where the command cannot set
-the service, it stops. Then set it by hand: in System Settings › Network, the service › Details ›
-TCP/IP, configure IPv4 manually at `10.77.0.2`, mask `255.255.255.252`, with no router. Or empty the
-key, which leaves the service alone.
 
 ## Limits
 
@@ -101,7 +66,9 @@ key, which leaves the service alone.
   Mac, setup's checkout of a tag removes it, as it keeps the tag's tree clean.
 - Failed logins ban the Mac's address on a server for an hour.
   `ssh -o HostName=ADDRESS -o Port=PORT host.NAME` from another address reaches the host, and
-  `fail2ban-client set sshd unbanip BANNED` there lifts the ban of the Mac's address BANNED.
+  `fail2ban-client set sshd unbanip BANNED` there lifts the ban of the Mac's address BANNED. At
+  home the router's loopback gives every login of the LAN the router's LAN address, so BANNED is
+  that address.
 
 ## See also
 

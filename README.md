@@ -15,8 +15,8 @@ the secrets, and serves its guests what needs them, by handles. These are an ssh
 with the GitHub App's tokens, the image mirrors, an apt cache, the forks and SigNoz, which keeps the
 telemetry. A Telegram bot of its own hears its failed units and a change of its doctor's verdict.
 smartd watches its drives, and the doctor its pool's health and free space and its guests'
-snapshots. Its hardware's roles, the fans, the cable to the Mac, NVIDIA's driver and the Wi-Fi's
-power save, stay off on a machine that lacks the hardware.
+snapshots. Its hardware's roles, the fans, NVIDIA's driver and the Wi-Fi's power save, stay off on
+a machine that lacks the hardware.
 
 **A guest** ([ubuntu/roles](ubuntu/roles)) holds the shell, git, Docker, the language tools,
 claude, Rex's server, lazygit, the Fresh editor and Zed's server. A fork of a guest gives one agent
@@ -57,19 +57,21 @@ Each of these is done once, and its page holds its steps:
 Take each step once the one before it shows its result. NAME is the server's name, which becomes
 its host's hostname. A step that stops says why, and what to run, in its own error.
 
-1. On the Mac, write the server's answers. It asks root's console password twice, names step 3's
+1. On the Mac, write the server's answers. It asks root's console password twice, names step 4's
    command, then runs the Mac's bootstrap, so that ssh reaches the host as `host.NAME`
    ([The installer's answers](.github/workflows/release.md#the-installers-answers)).
-   - A physical server: erase a USB stick as MS-DOS (FAT) named `CIDATA`, and run
-     `ws macos servers add NAME --volume /Volumes/CIDATA`.
+   - A bare-metal server: erase a USB stick as MS-DOS (FAT) named `CIDATA`, and run
+     `ws macos servers add NAME --target metal --volume /Volumes/CIDATA --address PUBLIC --port PORT`.
+     PUBLIC is the home router's public IPv4 address, and PORT a TCP port of it that no other
+     server takes, as 22022.
    - A cloud VM: reserve its address and make its pool's volume at the provider first. Run
-     `ws macos servers add NAME --target cloud --address ADDRESS --pool-source DEV`, DEV the
-     volume's `/dev/disk/by-id/ID`, with `--port PORT` where SSH's port is not 22.
+     `ws macos servers add NAME --target cloud --address ADDRESS --port 22 --pool-source DEV`, DEV
+     the volume's `/dev/disk/by-id/ID`, with another `--port` where the provider forwards one.
 2. Start the machine. Its first boot runs `ws ubuntu host setup` to the end: the pool, and the
    guests `main` and `review` ([The pool](ubuntu/roles/incus/README.md#the-pool)). It has ended
-   where `cloud-init status --wait`, as root at the console, prints `status: done`. Step 3 waits
+   where `cloud-init status --wait`, as root at the console, prints `status: done`. Step 4 waits
    for that end too.
-   - A physical server: plug the stick in beside the installer's, and boot the installer with
+   - A bare-metal server: plug the stick in beside the installer's, and boot the installer with
      `autoinstall` on the kernel's line. At the network screen, a host on Wi-Fi joins by its name
      and password, and a wired one takes the default. At the storage screen, pick the ws drive in
      "Use an entire disk", with "Set up this disk as an LVM group" on, as by default. The first
@@ -78,7 +80,11 @@ its host's hostname. A step that stops says why, and what to run, in its own err
      22, or the `--port`, and UDP 41641 at the provider's firewall
      ([The host's firewall](ubuntu/roles/security/README.md#the-hosts-firewall)). The pool takes
      the `--pool-source` volume whole.
-3. On the Mac, at a terminal with the Nano, run `ws macos servers enroll --server NAME`, which
+3. A bare-metal server: at the home router, pin the host's lease and forward PORT at PUBLIC to the
+   host's 22 with NAT loopback ([The router](ubuntu/runbook.md#the-router)). Enroll reaches the
+   host there, before it joins the tailnet. On the Mac, `nc -z -G 1 PUBLIC PORT` must exit 0 at
+   home, and from another network, as a phone's hotspot. A cloud VM's port was let in at step 2.
+4. On the Mac, at a terminal with the Nano, run `ws macos servers enroll --server NAME`, which
    must exit 0. It waits for the first boot, gives the host the fleet key and GitHub its keys, and
    runs its setup under the secrets
    ([ws macos servers enroll](macos/roles/secrets/README.md#ws-macos-servers-enroll)).
@@ -88,20 +94,19 @@ its host's hostname. A step that stops says why, and what to run, in its own err
    - The one host that runs the VPN: add `WS_VPN: true` to its `/etc/ws/values.yml` by
      `ssh host.NAME` before enroll, as one client serves the fleet
      ([The fleet's VPN](ubuntu/roles/ikeward/README.md#the-fleets-vpn)).
-4. On the Mac, run `ssh NAME`, which must give a shell in the guest `main`, where `hostname`
+5. On the Mac, run `ssh NAME`, which must give a shell in the guest `main`, where `hostname`
    prints `main`. `ssh host.NAME` reaches the host ([Login](macos/runbook.md#login)).
-5. On the Mac, log claude in on `main` by `ssh -t NAME claude auth login`, and on another guest
+6. On the Mac, log claude in on `main` by `ssh -t NAME claude auth login`, and on another guest
    by `ssh -t GUEST.NAME claude auth login` ([claude](macos/runbook.md#claude)). Add `ssh://NAME`
    to Rex, whose tab on it must show a shell ([Rex](macos/runbook.md#rex)).
 
 A reinstall, or a lost stick, takes the same steps, with `ws macos servers add NAME --rewrite` in
-step 1. It keeps the server's slot, and its file's keys of the cable on the LAN.
-To a cloud VM, it names the cable's service, which keeps its address, as one to free by hand.
-Before step 3, drop the old host keys by `ssh-keygen -R host.NAME`, and `ssh-keygen -R GUEST.NAME`
-for each guest. After it, delete each old `GUEST@NAME` at <https://github.com/settings/keys>. Where
-`ws macos servers remove NAME` comes before the add, it drops both, or names a key to delete by
-hand. It leaves a hashed line of a guest other than `main` and `review`: drop it by
-`ssh-keygen -R GUEST.NAME`.
+step 1, and the same `--target`, `--address` and `--port`, and `--volume` or `--pool-source`. It
+keeps the server's slot. Before step 4, drop the old host keys by `ssh-keygen -R host.NAME`, and
+`ssh-keygen -R GUEST.NAME` for each guest. After it, delete each old `GUEST@NAME` at
+<https://github.com/settings/keys>. Where `ws macos servers remove NAME` comes before the add, it
+drops both, or names a key to delete by hand. It leaves a hashed line of a guest
+other than `main` and `review`: drop it by `ssh-keygen -R GUEST.NAME`.
 
 Where the first boot fails, enroll names its log. A host that is not up yet stops enroll at the scan
 of its host key or at the first boot's wait: run it again once the host answers. Where ssh still

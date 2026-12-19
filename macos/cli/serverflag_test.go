@@ -13,11 +13,11 @@ func TestServerFlagNamesTheServerOfConf(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	for slot, name := range []string{"ws", "box"} {
-		m.Files[values.ServerPath("/etc/ws/servers", name)] = []byte(values.Text("WS_SLOT", strconv.Itoa(slot)))
+		m.Files[values.ServerPath("/etc/ws/servers", name)] = []byte(slotted(strconv.Itoa(slot)))
 	}
 	p := withEnv(fakeProcess(), map[string]string{"HOME": "/h"})
 	p.Machine = withServerDirs(m)
-	if status, stdout, _ := runWs(p, "macos", "values", "print", "--server", "box"); status != 0 || !strings.HasPrefix(stdout, "WS_TARGET='lan'\nWS_SLOT='1'\n") {
+	if status, stdout, _ := runWs(p, "macos", "values", "print", "--server", "box"); status != 0 || !strings.HasPrefix(stdout, "WS_SLOT='1'\n") {
 		t.Errorf("--server box: status = %d, stdout = %q", status, stdout)
 	}
 	if status, _, stderr := runWs(p, "macos", "values", "print"); status != 1 || !strings.Contains(stderr, "several servers") {

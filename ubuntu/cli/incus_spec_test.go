@@ -18,7 +18,7 @@ const incusPoolCommand = asRoot + selfPath + " ubuntu host incus pool"
 
 // incusUnits loads the host's units for the default values.
 func incusUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
-	units, _ := cableUnits(t, m, "---\n")
+	units, _ := hostUnits(t, m, "---\n")
 	return units
 }
 

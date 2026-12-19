@@ -31,12 +31,11 @@ func nodesOf(nodes ...tailnet.Peer) []byte {
 func serversFixture() (*effecttest.Machine, func(...string) (int, string, string)) {
 	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": "/e/servers"})
 	m := p.Machine.(*effecttest.Machine)
-	m.Files["/e/servers/ws/values.yml"] = []byte(values.Text("WS_SLOT", "0"))
+	m.Files["/e/servers/ws/values.yml"] = []byte(slotted("0"))
 	m.Files["/e/servers/lab/values.yml"] = []byte(values.Text(
-		"WS_TARGET", "cloud",
 		"WS_SLOT", "1",
-		"WS_REMOTE", "192.0.2.9",
-		"WS_REMOTE_SSH_PORT", "22",
+		"WS_PUBLIC_ADDRESS", "192.0.2.9",
+		"WS_PUBLIC_SSH_PORT", "22",
 	))
 	withServerDirs(m)
 	m.Results[tailnetLine] = effecttest.Result{Out: nodesOf(
@@ -50,9 +49,9 @@ func TestServersListsEachServerWithItsTailnetLink(t *testing.T) {
 	t.Parallel()
 	_, run := serversFixture()
 	status, stdout, stderr := run()
-	want := "NAME  TARGET  SLOT  TAILNET\n" +
-		"lab   cloud   1     offline\n" +
-		"ws    lan     0     direct\n"
+	want := "NAME  SLOT  TAILNET\n" +
+		"lab   1     offline\n" +
+		"ws    0     direct\n"
 	if status != 0 || stdout != want || stderr != "" {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want 0, %q", status, stdout, stderr, want)
 	}
@@ -78,7 +77,7 @@ func TestServersShowsARelayedAndAnOfflineNode(t *testing.T) {
 	m, run := serversFixture()
 	m.Results[tailnetLine] = effecttest.Result{Out: nodesOf(
 		tailnet.Peer{HostName: "ws", Online: true}, tailnet.Peer{HostName: "lab"})}
-	if _, stdout, _ := run(); !strings.Contains(stdout, "ws    lan     0     relayed\n") || !strings.Contains(stdout, "lab   cloud   1     offline\n") {
+	if _, stdout, _ := run(); !strings.Contains(stdout, "ws    0     relayed\n") || !strings.Contains(stdout, "lab   1     offline\n") {
 		t.Errorf("stdout = %q, want ws relayed and lab offline", stdout)
 	}
 }
@@ -116,12 +115,12 @@ func TestServersRefusesAServerFlag(t *testing.T) {
 func TestServersNamesTheFileItRefuses(t *testing.T) {
 	t.Parallel()
 	m, run := serversFixture()
-	m.Files["/e/servers/lab/values.yml"] = []byte(values.Text("WS_TARGET", "moon"))
+	m.Files["/e/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "moon"))
 	status, stdout, stderr := run()
-	if status != 1 || !strings.Contains(stdout, "lab   -       -     offline\n") || !strings.Contains(stdout, "ws    lan     0     direct") {
+	if status != 1 || !strings.Contains(stdout, "lab   -     offline\n") || !strings.Contains(stdout, "ws    0     direct") {
 		t.Errorf("status = %d, stdout = %q; want 1 with every row, lab as -", status, stdout)
 	}
-	if !strings.Contains(stderr, "/e/servers/lab/values.yml") || !strings.Contains(stderr, "WS_TARGET") {
+	if !strings.Contains(stderr, "/e/servers/lab/values.yml") || !strings.Contains(stderr, "WS_SLOT=moon") {
 		t.Errorf("stderr = %q, want lab's errors", stderr)
 	}
 }
@@ -139,7 +138,7 @@ func TestServersWithNoneSaysHowToAddOne(t *testing.T) {
 func TestServersRefusesABadNameAlone(t *testing.T) {
 	t.Parallel()
 	m, run := serversFixture()
-	m.Files["/e/servers/Lab/values.yml"] = []byte(values.Text("WS_SLOT", "2"))
+	m.Files["/e/servers/Lab/values.yml"] = []byte(slotted("2"))
 	withServerDirs(m)
 	status, stdout, stderr := run()
 	if status != 1 || stdout != "" || strings.Count(stderr, "not a server's name") != 1 {

@@ -44,7 +44,7 @@ func (m rmMachine) take(name string, args []string, err error) {
 func removeFixture() (enginecli.Env, *effecttest.Machine) {
 	m := effecttest.NewMachine()
 	oneServer(m)
-	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "1"))
+	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(slotted("1"))
 	m.Dirs["/etc/ws/servers/lab"] = 0o755
 	m.Files["/h/.ssh/known_hosts"] = []byte("host.ws ssh-ed25519 AAAA\nhost.lab ssh-ed25519 BBBB\n")
 	m.Dirs["/Applications/Zed.app"] = 0o755
@@ -231,7 +231,7 @@ func TestRemoveTakesAServerWhoseOwnFileIsRefused(t *testing.T) {
 func TestRemoveRefusesABadNameInServers(t *testing.T) {
 	t.Parallel()
 	p, m := removeFixture()
-	m.Files["/etc/ws/servers/Abc/values.yml"] = []byte(values.Text("WS_SLOT", "2"))
+	m.Files["/etc/ws/servers/Abc/values.yml"] = []byte(slotted("2"))
 	m.Dirs["/etc/ws/servers/Abc"] = 0o755
 	status, _, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	if status != 1 || strings.Count(stderr, "not a server's name") != 1 || strings.Contains(stderr, "server ws") {
@@ -244,23 +244,8 @@ func TestRemoveRefusesABadNameInServers(t *testing.T) {
 func TestRemoveTakesAServerThatClashesWithOneThatStays(t *testing.T) {
 	t.Parallel()
 	p, m := removeFixture()
-	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "0"))
+	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(slotted("0"))
 	if _, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab"); !strings.HasPrefix(stdout, "removed lab\n") {
 		t.Errorf("stdout = %q, stderr = %q; want removed lab", stdout, stderr)
-	}
-}
-
-func TestRemoveNamesTheCableOfTheGoneServer(t *testing.T) {
-	t.Parallel()
-	p, m := removeFixture()
-	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text(
-		"WS_SLOT", "1",
-		"WS_TARGET", "lan",
-		"WS_CABLE_INTERFACE", "eth1",
-		"WS_CABLE_SERVICE", "USB 10/100/1000 LAN",
-	))
-	_, stdout, _ := runWs(p, "macos", "servers", "remove", "lab")
-	if want := "By hand: the cable's service USB 10/100/1000 LAN keeps 10.77.0.2"; !strings.Contains(stdout, want) {
-		t.Errorf("stdout = %q; want it to hold %q", stdout, want)
 	}
 }

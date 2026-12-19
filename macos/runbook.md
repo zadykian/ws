@@ -68,8 +68,8 @@ account's keys from GitHub, and nothing copies a key to the server.
 compare the fingerprint they print with the host's console. A guest's is trusted at its first
 login ([Login](#login)). To trust a host's key by hand:
 
-1. Read its key with `ssh-keyscan -t ed25519 -p PORT ADDRESS`, at the host's fallback: `NAME.local`
-   at port 22 for a machine on the LAN, a cloud VM's `WS_REMOTE` at `WS_REMOTE_SSH_PORT`.
+1. Read its key with `ssh-keyscan -t ed25519 -p PORT ADDRESS`, at the server's `WS_PUBLIC_ADDRESS`
+   and `WS_PUBLIC_SSH_PORT`.
 2. At the host's console, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints its
    fingerprint. Compare it with the scan's, from `ssh-keygen -lf -`.
 3. Where they match, append the scan's line to `~/.ssh/known_hosts`, with `host.NAME`, NAME the
@@ -77,10 +77,11 @@ login ([Login](#login)). To trust a host's key by hand:
 
 ### Login
 
-1. Run `ssh host.NAME` for the host, which reaches its fallback until the tailnet answers:
-   `NAME.local` for a machine on the LAN, a cloud VM's `WS_REMOTE`
-   ([The host's name](../ubuntu/roles/base/README.md#the-hosts-name)). It logs in as root by the
-   Mac's key.
+1. Run `ssh host.NAME` for the host, which reaches its public address and port until the tailnet
+   answers ([ssh's hosts](roles/ssh/README.md#sshs-hosts)). It logs in as root by the Mac's key.
+   Where neither answers, a host on the LAN takes `ssh -o HostName=NAME.local -p 22 host.NAME`,
+   as `host.NAME`'s port is the router's
+   ([The host's name](../ubuntu/roles/base/README.md#the-hosts-name)).
 2. Run `ssh NAME` for the guest `main`, and `ssh GUEST.NAME` for another guest, through the host.
    A guest's first login asks to trust its key, which ssh files under `main.NAME` or `GUEST.NAME`.
 3. Where ssh names another host key, as a new machine that reuses the name gives, drop the old one
@@ -121,17 +122,6 @@ After [Tailscale](#tailscale), with `ssh NAME` working
    notifications where macOS asks, or in System Settings › Notifications › Rex.
 4. Open a tab on a guest: it must show a shell there. Press `ctrl+cmd+n` in it: a new session
    starts claude in a fork. After a run that changed ws's module, quit and open the app first.
-
-### The cable
-
-Skip it on a cloud host.
-
-1. Dock the Mac. At the host, list the wired ports with their carrier: `ip -br link` and
-   `ip -br addr`.
-2. Set `WS_CABLE_INTERFACE` at the host, and `WS_CABLE_SERVICE` on the Mac. `networksetup
-   -listallnetworkservices` lists the services, and the cable's has a `169.254` address.
-3. Run the host's setup, then `ws macos setup`.
-4. Ping `10.77.0.1`, the host's end ([The cable](README.md#the-cable)).
 
 ### What stays by hand
 

@@ -7,23 +7,14 @@ import (
 
 func TestPairs(t *testing.T) {
 	t.Parallel()
+	need := "every server needs WS_PUBLIC_ADDRESS and WS_PUBLIC_SSH_PORT: add "
 	tests := []struct{ name, text, want string }{
-		{"port alone", Text("WS_REMOTE_SSH_PORT", "22"), "WS_REMOTE_SSH_PORT needs WS_REMOTE"},
-		{"cloud", Text("WS_TARGET", "cloud"), "WS_TARGET=cloud needs WS_REMOTE"},
-		{"cloud with a port alone", Text("WS_TARGET", "cloud", "WS_REMOTE_SSH_PORT", "2222"),
-			"WS_TARGET=cloud needs WS_REMOTE"},
-		{"cloud ok", Text("WS_TARGET", "cloud", "WS_REMOTE", "a.b", "WS_REMOTE_SSH_PORT", "22"), ""},
-		{"cloud at the default port", Text("WS_TARGET", "cloud", "WS_REMOTE", "a.b"), ""},
-		{"cloud with a cable", Text(
-			"WS_TARGET", "cloud",
-			"WS_REMOTE", "a.b",
-			"WS_REMOTE_SSH_PORT", "22",
-			"WS_CABLE_INTERFACE", "en1",
-		), "WS_TARGET=cloud takes no WS_CABLE_INTERFACE: drop them"},
-		{"lan with a remote", Text("WS_TARGET", "lan", "WS_REMOTE", "a.b"),
-			"WS_TARGET=lan takes no WS_REMOTE: drop them"},
-		{"lan with a remote and its port", Text("WS_TARGET", "lan", "WS_REMOTE", "a.b", "WS_REMOTE_SSH_PORT", "22"),
-			"WS_TARGET=lan takes no WS_REMOTE and WS_REMOTE_SSH_PORT: drop them"},
+		{"no way", "", need + "WS_PUBLIC_ADDRESS and WS_PUBLIC_SSH_PORT"},
+		{"port alone", Text("WS_PUBLIC_SSH_PORT", "22022"), need + "WS_PUBLIC_ADDRESS"},
+		{"address alone", Text("WS_PUBLIC_ADDRESS", "203.0.113.7"), need + "WS_PUBLIC_SSH_PORT"},
+		{"a name with no port", Text("WS_PUBLIC_ADDRESS", "a.b"), need + "WS_PUBLIC_SSH_PORT"},
+		{"a name ok", way("a.b", "22"), ""},
+		{"an address ok", way("203.0.113.7", "22022"), ""},
 	}
 	for _, tt := range tests {
 		_, errs := Parse(tt.text + "\n")

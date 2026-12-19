@@ -38,25 +38,35 @@ exit status are seward's. Each refuses root, as the keys and the agent are the u
 
 ### ssh's hosts
 
-1. Run `ws macos setup` again after Tailscale's login: the first run writes each host's fallback
-   alone, and a run after the login its tailnet address
+1. Run `ws macos setup` again after Tailscale's login: the first run writes each host's public
+   address alone, and a run after the login its tailnet address
    ([The node](../tailscale/README.md#the-node)).
 2. At the first login to `host.NAME`, compare the host's key with the one that
    `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints at its console
    ([A host's key](../../runbook.md#a-hosts-key)).
 3. Where macOS asks whether Rex, Zed or another app may find devices on the local network, allow
-   it. Only the fallback `NAME.local` and a direct way need it.
+   it. Only a login by hand at `NAME.local` and a direct way need it.
 4. Run `ssh-keygen -R GUEST.NAME` where a new guest reuses a name on a server that stays.
    `ws macos servers remove NAME` drops the lines of `host.NAME` and of its guests, `GUEST.NAME`.
    It leaves a hashed line of a guest other than `main` and `review`.
-5. Run `ws macos servers check`, which logs in to each `host.NAME` and `NAME` by ssh with
-   `BatchMode`, and names each login that fails with ssh's last line. A login to a key that ssh
-   does not know yet fails: log in once by `ssh NAME`, which asks to trust it.
+5. Run `ws macos servers check`, which logs in by ssh with `BatchMode` to each `host.NAME` by
+   each path, and to `NAME`. It names each path and login that fails with ssh's last line. A login
+   to a key that ssh does not know yet fails: log in once by `ssh NAME`, which asks to trust it.
 
-A host's fallback is `NAME.local` for a machine on the LAN, and a cloud VM's `WS_REMOTE` at
-`WS_REMOTE_SSH_PORT`. A guest goes through its host, so a new guest or a fork needs no step on the
-Mac. `ssh NAME` fails where the host runs no `main`. It takes no first guest of the list in its
-place, as a change of the list's order would move it.
+ssh tries a host's tailnet address, then its `WS_PUBLIC_ADDRESS` at `WS_PUBLIC_SSH_PORT`. These
+are a home router's, which forwards the port to the host with NAT loopback, or a cloud VM's
+([The router](../../../ubuntu/runbook.md#the-router)). A home host and a cloud VM read alike. The
+tailnet goes first, as it works on a network that blocks outbound high ports, through Tailscale's
+relays on 443.
+
+`NAME.local` is no path of ssh's. Where the router's rule is lost and the tailnet is down, log in at
+home by hand: `ssh -o HostName=NAME.local -p 22 host.NAME`. The `-p 22` passes over the block's
+port, the router's, as the host's sshd listens on 22
+([The host's name](../../../ubuntu/roles/base/README.md#the-hosts-name)).
+
+A guest goes through its host, so a new guest or a fork needs no step on the Mac. `ssh NAME` fails
+where the host runs no `main`. It takes no first guest of the list in its place, as a change of
+the list's order would move it.
 
 `host.NAME` matches the guests' `*.NAME` too, and ssh keeps a setting's first value. So the host's
 block comes first, with `ProxyJump none` and its own port, or ssh would reach it through itself at
@@ -67,6 +77,9 @@ port 22. Its key sits in `~/.ssh/known_hosts` under `host.NAME`, and a guest's u
 `ws macos doctor` runs two checks of this role's. `agent` fails where seward's agent lists not both
 keys of `ws-auth.pub` and `ws-sign.pub`. It lists them alone, as a sign may ask for a touch.
 `servers` runs `ws macos servers check`, within 40 s for all the logins, each of which has 15 s.
+The check logs in by each path, as ssh takes the first that answers and would hide a router's lost
+forward. A host's tailnet path fails where the app lists no node of it: every host while Tailscale
+is down, and a new server until its enroll.
 
 ## Limits
 

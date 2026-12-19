@@ -12,7 +12,7 @@ func Command(p enginecli.Env) *cobra.Command {
 	var server string
 	g := enginecli.Group("macos", "the commands for a Mac",
 		newValuesCmd(p, &server),
-		newServersCmd(p, &server), newCableCmd(p), newSSHCmd(p), newGitCmd(p), newRexCmd(),
+		newServersCmd(p, &server), newSSHCmd(p), newGitCmd(p), newRexCmd(),
 		newClaudeCmd(p),
 		newSecretsCmd(p, &server), newTailscaleCmd(p), newSetupCmd(p, &server, liveSetup()),
 		newUpgradeCmd(p, &server), newDoctorCmd(p, &server))

@@ -10,19 +10,19 @@ import (
 
 func inputs() sshcfg.Inputs {
 	return sshcfg.Inputs{
-		Hosts:    []sshcfg.Host{{Name: "ws", Tailnet: netip.MustParseAddr("100.64.0.7"), Fallback: "ws.local", Port: 22}},
+		Hosts:    []sshcfg.Host{{Name: "ws", Tailnet: netip.MustParseAddr("100.64.0.7"), Fallback: "203.0.113.7", Port: 22022}},
 		Patterns: "UseKeychain", IdentityPub: "~/.ssh/k.pub", IdentityAgent: "~/.ssh/a.sock",
 	}
 }
 
 const identity = "    IdentityFile ~/.ssh/k.pub\n    IdentitiesOnly yes\n    IdentityAgent \"~/.ssh/a.sock\"\n"
 
-func TestConfigTriesTheTailnetFirstAndFallsBackToTheNameOnTheLAN(t *testing.T) {
+func TestConfigTriesTheTailnetFirstAndFallsBackToThePublicAddress(t *testing.T) {
 	t.Parallel()
 	got := sshcfg.Config(inputs())
 	// The Match line comes first: ssh keeps the first value of a setting, so it beats Host's.
 	want := "Match originalhost host.ws exec \"nc -z -G 1 100.64.0.7 22\"\n    HostName 100.64.0.7\n    Port 22\n" +
-		"Host host.ws\n    HostName ws.local\n    Port 22\n    User root\n    HostKeyAlias host.ws\n    ProxyJump none\n" +
+		"Host host.ws\n    HostName 203.0.113.7\n    Port 22022\n    User root\n    HostKeyAlias host.ws\n    ProxyJump none\n" +
 		identity + "    ServerAliveInterval 30\n"
 	if !strings.Contains(got, want) {
 		t.Errorf("Config lacks the host's two blocks:\n%s", got)
@@ -37,7 +37,7 @@ func TestConfigWithNoTailnetNodeHoldsTheFallbackAlone(t *testing.T) {
 	in := inputs()
 	in.Hosts[0].Tailnet = netip.Addr{}
 	got := sshcfg.Config(in)
-	if strings.Contains(got, "Match") || strings.Contains(got, "100.64") || !strings.Contains(got, "Host host.ws\n    HostName ws.local\n") {
+	if strings.Contains(got, "Match") || strings.Contains(got, "100.64") || !strings.Contains(got, "Host host.ws\n    HostName 203.0.113.7\n") {
 		t.Errorf("Config holds a Match or an address, or lacks the fallback:\n%s", got)
 	}
 }
@@ -72,8 +72,8 @@ func TestConfigTwoHostsInNameOrder(t *testing.T) {
 	t.Parallel()
 	in := inputs()
 	in.Hosts = []sshcfg.Host{
-		{Name: "ws", Tailnet: netip.MustParseAddr("100.64.0.7"), Fallback: "ws.local", Port: 22},
-		{Name: "lab", Fallback: "lab.local", Port: 22},
+		{Name: "ws", Tailnet: netip.MustParseAddr("100.64.0.7"), Fallback: "203.0.113.7", Port: 22022},
+		{Name: "lab", Fallback: "203.0.113.7", Port: 22023},
 	}
 	got := sshcfg.Config(in)
 	lab, ws := strings.Index(got, "\nHost host.lab\n"), strings.Index(got, "\nHost host.ws\n")
@@ -81,7 +81,7 @@ func TestConfigTwoHostsInNameOrder(t *testing.T) {
 		t.Fatalf("Config does not put lab before ws:\n%s", got)
 	}
 	for _, want := range []string{
-		"Host host.lab\n    HostName lab.local\n    Port 22\n    User root\n    HostKeyAlias host.lab\n",
+		"Host host.lab\n    HostName 203.0.113.7\n    Port 22023\n    User root\n    HostKeyAlias host.lab\n",
 		"Host lab\n    HostName main.lab\n    ProxyJump host.lab\n",
 		"Host *.lab\n    ProxyJump host.lab\n",
 	} {

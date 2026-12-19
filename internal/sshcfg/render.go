@@ -19,8 +19,8 @@ type Host struct {
 	// Tailnet is the host's address on the tailnet. Where the app lists no node of it, the address
 	// is invalid, and ssh goes to Fallback alone.
 	Tailnet netip.Addr
-	// Fallback is where ssh goes where the tailnet does not answer, at Port: NAME.local for a
-	// machine on the LAN, a cloud VM's WS_REMOTE.
+	// Fallback is where ssh goes where the tailnet does not answer, at Port: the server's
+	// WS_PUBLIC_ADDRESS, a home router's or a cloud VM's.
 	Fallback string
 	Port     int
 }
@@ -54,7 +54,7 @@ type Inputs struct {
 }
 
 // Config returns File's text. ssh reaches a host at its tailnet address where port 22 answers
-// within a second, and else at its fallback. It reaches the server's name and each guest through
+// within a second, and else at its public address and port. It reaches the server's name and each guest through
 // the host. ssh keeps the first value of a setting, so a host's Match and Host come before its
 // guests'.
 func Config(in Inputs) string {
@@ -73,7 +73,7 @@ IgnoreUnknown %s
 			b.WriteString("\n")
 		}
 		host := HostOf(h.Name)
-		fmt.Fprintf(&b, "# %[1]s at its tailnet address where that answers, else at its fallback. One known_hosts\n"+
+		fmt.Fprintf(&b, "# %[1]s at its tailnet address where that answers, else at its public one. One known_hosts\n"+
 			"# entry, %[1]s's. No jump, as %[1]s matches *.%[2]s too. 30 s between checks, 3 of them\n"+
 			"# unanswered before ssh gives up.\n", host, h.Name)
 		if h.Tailnet.IsValid() {

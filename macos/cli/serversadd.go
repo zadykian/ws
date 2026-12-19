@@ -19,7 +19,8 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// serverFlags are servers add's flags: the installer's volume, or a cloud VM's way and pool.
+// serverFlags are servers add's flags: the installer's volume or a cloud VM's pool, and the public
+// address and port that reach the host.
 type serverFlags struct {
 	volume, target, address, port, poolSource string
 	rewrite                                   bool
@@ -30,8 +31,8 @@ func newAddCmd(p enginecli.Env, server *string) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "add NAME",
 		Short: "add a server to the Mac, with the answers that set up its host at the first boot",
-		Long: "It writes NAME's file on the Mac at the smallest free slot, then the answers: user-data on " +
-			"--volume, or a cloud-config on stdout with --target cloud. They hold root's console password hash " +
+		Long: "It writes NAME's file at the smallest free slot, then the answers: user-data on --volume for " +
+			"--target metal, or a cloud-config on stdout for cloud. They hold root's console password hash " +
 			"and no secret. Then it runs the Mac's bootstrap, so that ssh reaches the host as host.NAME, and " +
 			"ws macos servers enroll gives the host its secrets once it has booted.",
 		Args: cobra.ExactArgs(1),
@@ -40,9 +41,11 @@ func newAddCmd(p enginecli.Env, server *string) *cobra.Command {
 		},
 	}
 	c.Flags().StringVar(&f.volume, "volume", "", "the mounted volume, FAT and labelled CIDATA, that the installer reads")
-	c.Flags().StringVar(&f.target, "target", "lan", "lan, a machine that the installer sets up, or cloud, a VM")
-	c.Flags().StringVar(&f.address, "address", "", "a cloud VM's name or address, which the provider reserves")
-	c.Flags().StringVar(&f.port, "port", "", "a cloud VM's SSH port, 22 where unset")
+	c.Flags().StringVar(&f.target, "target", "", "required, the server's kind: metal, a machine that the "+
+		"installer sets up, or cloud, a VM")
+	c.Flags().StringVar(&f.address, "address", "", "required, the public name or address that reaches the host: "+
+		"a home router's, or a cloud VM's")
+	c.Flags().StringVar(&f.port, "port", "", "required, the public TCP port at --address that reaches the host's SSH")
 	c.Flags().StringVar(&f.poolSource, "pool-source", "", "a cloud VM's device that its pool takes whole")
 	c.Flags().BoolVar(&f.rewrite, "rewrite", false, "write the answers again for a server of the Mac's, at its slot")
 	return c
@@ -51,7 +54,7 @@ func newAddCmd(p enginecli.Env, server *string) *cobra.Command {
 // runAdd writes the server called name's answers and its file on the Mac, once every refusal has
 // passed, and then runs the Mac's bootstrap.
 func runAdd(c *cobra.Command, p enginecli.Env, server, name string, f serverFlags) error {
-	if err := addRefusal(p, server, name, &f); err != nil {
+	if err := addRefusal(p, server, name, f); err != nil {
 		return err
 	}
 	if !f.cloud() {
@@ -65,11 +68,11 @@ func runAdd(c *cobra.Command, p enginecli.Env, server, name string, f serverFlag
 	}
 	dir := values.ServersDir(p.Getenv, p.Pwd)
 	fleet := values.ReadFleet(p.Machine, dir)
-	s, kept, err := addSlot(fleet, name, f, dir)
+	s, err := addSlot(fleet, name, f, dir)
 	if err != nil {
 		return err
 	}
-	mac := serverValues(s, f) + kept
+	mac := serverValues(s, f)
 	if err := fleet.Admits(dir, name, mac); err != nil {
 		return err
 	}
@@ -83,7 +86,7 @@ func runAdd(c *cobra.Command, p enginecli.Env, server, name string, f serverFlag
 	}
 	a := autoinstall.Answers{Hostname: name, PasswordHash: hash, Values: hostValues(fingerprint, s, f.poolSource)}
 	if f.cloud() {
-		return addCloud(c, p, dir, name, mac, droppedCable(fleet, name, f), release, a)
+		return addCloud(c, p, dir, name, mac, release, a)
 	}
 	data, err := autoinstall.UserData(release, a)
 	if err != nil {
@@ -98,16 +101,16 @@ func runAdd(c *cobra.Command, p enginecli.Env, server, name string, f serverFlag
 		return err
 	}
 	if _, err := fmt.Fprintf(c.OutOrStdout(), "wrote %s's answers to %s, at slot %d: boot the installer with "+
-		"them, then run ws macos servers enroll --server %s\n", name, f.volume, s, name); err != nil {
+		"them, forward the router's TCP port %s to the host's 22, then run ws macos servers enroll --server %s\n",
+		name, f.volume, s, f.port, name); err != nil {
 		return err
 	}
 	return bootstrapMac(c, p, "run it again to write ssh's config for "+name)
 }
 
 // addCloud writes the Mac's file of a cloud VM, and its cloud-config on stdout alone. The
-// bootstrap's output goes to stderr, so that the person may pipe the config. cable names the
-// service that a rewrite takes off the file.
-func addCloud(c *cobra.Command, p enginecli.Env, dir, name, mac, cable string, r autoinstall.Release,
+// bootstrap's output goes to stderr, so that the person may pipe the config.
+func addCloud(c *cobra.Command, p enginecli.Env, dir, name, mac string, r autoinstall.Release,
 	a autoinstall.Answers) error {
 	data, err := autoinstall.CloudConfig(r, a)
 	if err != nil {
@@ -115,9 +118,6 @@ func addCloud(c *cobra.Command, p enginecli.Env, dir, name, mac, cable string, r
 	}
 	if err := writeServer(c, p, dir, name, mac); err != nil {
 		return err
-	}
-	if cable != "" {
-		defer func() { _, _ = fmt.Fprintln(c.ErrOrStderr(), cableByHand(cable)) }()
 	}
 	if _, err := c.OutOrStdout().Write(data); err != nil {
 		return err
@@ -131,9 +131,8 @@ func addCloud(c *cobra.Command, p enginecli.Env, dir, name, mac, cable string, r
 
 func (f serverFlags) cloud() bool { return f.target == "cloud" }
 
-// addRefusal refuses the user, the name and the flags, before ws reads anything. It sets a cloud
-// VM's port to 22 where none is given.
-func addRefusal(p enginecli.Env, server, name string, f *serverFlags) error {
+// addRefusal refuses the user, the name and the flags, before ws reads anything.
+func addRefusal(p enginecli.Env, server, name string, f serverFlags) error {
 	switch {
 	case p.Euid == 0:
 		return errors.New("run it as yourself, not root")
@@ -141,22 +140,19 @@ func addRefusal(p enginecli.Env, server, name string, f *serverFlags) error {
 		return errors.New("servers add takes the server's name alone, not --server")
 	case !values.IsName(name):
 		return fmt.Errorf("%s is not a server's name: %s", name, values.NameForm)
-	case f.target != "lan" && f.target != "cloud":
-		return fmt.Errorf("--target %s is not lan or cloud", f.target)
-	case f.cloud() && f.address == "":
-		return errors.New("--target cloud needs --address, the VM's name or address")
+	case f.target == "":
+		return errors.New("servers add needs --target, the server's kind: metal or cloud")
+	case f.target != "metal" && f.target != "cloud":
+		return fmt.Errorf("--target %s is not metal or cloud", f.target)
+	case f.address == "" || f.port == "":
+		return errors.New("servers add needs --address and --port, the public address and port that reach " +
+			"the host's SSH")
 	case f.cloud() && f.volume != "":
 		return errors.New("--volume is the installer's, and a cloud VM takes the cloud-config on stdout: drop it")
-	case !f.cloud() && (f.address != "" || f.port != "" || f.poolSource != ""):
-		return errors.New("--address, --port and --pool-source are a cloud VM's: pass --target cloud")
+	case !f.cloud() && f.poolSource != "":
+		return errors.New("--pool-source is a cloud VM's: pass --target cloud")
 	case !f.cloud() && f.volume == "":
-		return errors.New("servers add needs --volume, the installer's volume, or --target cloud")
-	}
-	if !f.cloud() {
-		return nil
-	}
-	if f.port == "" {
-		f.port = values.CloudSSHPort
+		return errors.New("--target metal needs --volume, the installer's volume")
 	}
 	switch {
 	case !check.Name(f.address):

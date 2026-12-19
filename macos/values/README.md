@@ -1,30 +1,32 @@
 # The Mac's values
 
-Each of the Mac's servers is a host, a machine on the LAN or a cloud VM, with a values file on the
-Mac. The file names the Mac's ways to the server. A guest has no file: the Mac reaches it through
-its host.
+Each of the Mac's servers is a host, bare metal or a cloud VM, with a values file on the Mac.
+The file names the Mac's ways to the server. A guest has no file: the Mac reaches it through its
+host.
 
 ## Use
 
 ### The server's file
 
-1. Run `ws macos servers add NAME`, which writes the file with the server's slot, and a cloud VM's
-   way ([A new server](../../README.md#a-new-server)).
-2. Add the rest to its `values.yml`, as root, as for ws, the first server:
+1. Run `ws macos servers add NAME --target metal --volume VOLUME --address PUBLIC --port PORT`,
+   or `ws macos servers add NAME --target cloud --address ADDRESS --port 22 --pool-source DEV`. It
+   writes the file with the server's slot, and its public address and port
+   ([A new server](../../README.md#a-new-server)).
+2. To change a key later, edit the file's `values.yml` as root. It holds these keys, as an example:
 
    ```yaml
    WS_SLOT: 0
-   WS_CABLE_SERVICE: USB 10/100/1G/2.5G LAN
+   WS_PUBLIC_ADDRESS: 203.0.113.7
+   WS_PUBLIC_SSH_PORT: 22022
    ```
 
-   - `WS_TARGET`: `lan` by default, a machine on the router's LAN, or `cloud`, a VM at a provider.
    - `WS_SLOT`: the host's slot, the smallest that no other server held at the add, and 0 where
      the file sets none. The host's values hold it too. Where you change it there, set it here as
      well: the next add picks by these files alone.
-   - `WS_REMOTE` and `WS_REMOTE_SSH_PORT`: a cloud VM's name or address, which only its provider
-     knows, and its SSH port, 22 by default.
-   - `WS_CABLE_SERVICE` and `WS_CABLE_INTERFACE`: the cable of a machine on the LAN, none by
-     default ([The cable](../README.md#the-cable)).
+   - `WS_PUBLIC_ADDRESS` and `WS_PUBLIC_SSH_PORT`: where ssh reaches the host when the tailnet does
+     not answer. A home host's are its router's public IPv4 address and the TCP port it forwards
+     to the host's 22. A cloud VM's are its name or address and SSH port. Every server names both,
+     with no default.
 
 3. Run `ws macos values check`, which names each bad or missing key with its file. Setup and each
    plan run it first too.
@@ -37,9 +39,10 @@ A cloud VM takes the cloud-config that `ws macos servers add NAME --target cloud
 [A new server](../../README.md#a-new-server) says. Its root takes the Mac's key alone, and it
 leaves no user but root. A provider that takes no cloud-config has no written path.
 
-### A move to another target
+### A move to another machine
 
-1. Set `WS_TARGET`, remove the keys of the old target's ways, and name the new one's.
+1. Set `WS_PUBLIC_ADDRESS` and `WS_PUBLIC_SSH_PORT` to the new machine's. At home, point the
+   router's rules at the new machine's lease ([The router](../../ubuntu/runbook.md#the-router)).
 2. Run `ssh-keygen -R host.NAME`, and `ssh-keygen -R GUEST.NAME` for each guest, as the new
    machine offers other host keys.
 3. Set the machine up, as [the server's runbook](../../ubuntu/runbook.md) says.
@@ -48,9 +51,9 @@ leaves no user but root. A provider that takes no cloud-config has no written pa
 ### A server's removal
 
 Run `ws macos servers remove NAME`. It changes nothing on the server. Where its bootstrap fails, run
-it again to end the removal. Where NAME held the cable, give the service DHCP again by hand
-([The cable](../README.md#the-cable)). Then make anew what the host opened, and delete its public
-record ([After remove](../roles/secrets/README.md#after-remove)).
+it again to end the removal. Then make anew what the host opened, and delete its public
+record ([After remove](../roles/secrets/README.md#after-remove)). At home, delete the router's rules
+for it too ([The router](../../ubuntu/runbook.md#the-router)).
 
 ## Limits
 
@@ -58,9 +61,10 @@ record ([After remove](../roles/secrets/README.md#after-remove)).
   map, a value wrapped over lines and a `---` marker are refused. A key with an empty value counts
   as missing.
 - Two servers may not share:
-  - `WS_CABLE_SERVICE`, as the cable reaches one server;
   - `WS_SLOT`, as each host's guests are the subnet of its slot;
-  - `WS_REMOTE_SSH_PORT` behind one `WS_REMOTE`, as the router forwards a port to one server.
+  - `WS_PUBLIC_SSH_PORT` behind one `WS_PUBLIC_ADDRESS`, as the router forwards a port to one
+    server. Name the router by one spelling on every server, as the check compares the text: two
+    spellings of one address pass it.
 
   A refused file fails every unit's read, and its error names `ws macos servers remove NAME`.
 
