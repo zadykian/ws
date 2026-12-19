@@ -70,37 +70,20 @@ jobs:
           sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
               -test.run '^TestCases$' -test.timeout 22m -cases second,os,services \
               -sealed "$RUNNER_TEMP/ws-dns-token"
-      # host alone saves the packages and Caddy's build caches, on a push to main and a night
+      # host alone saves the packages and the Go caches, on a push to main and a night
       # (host.md#the-apt-cache). The save runs where the cases failed, as a failure in the guest
       # main's apt came after the host's own downloads.
-      - name: Keep apt's packages
-        id: kept
+      - name: Keep the host's caches
         if: >-
           always() && steps.cases.outcome != 'skipped' && github.ref == 'refs/heads/main' &&
           (github.event_name == 'push' || github.event_name == 'schedule')
-        run: '"$RUNNER_TEMP/host-apt" keep'
-      - name: Save apt's packages
-        if: >-
-          always() && steps.kept.outputs.key != '' &&
-          steps.kept.outputs.key != steps.prepare.outputs.apt-key
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/keep-caches # zizmor: ignore[self-repository] actionlint rejects $/
         with:
-          path: ${{ runner.temp }}/apt
-          key: ${{ steps.kept.outputs.key }}
-      - name: Keep Caddy's build caches
-        id: caddy-kept
-        if: >-
-          always() && steps.cases.outcome != 'skipped' && github.ref == 'refs/heads/main' &&
-          (github.event_name == 'push' || github.event_name == 'schedule')
-        run: '"$RUNNER_TEMP/host-caddycache" keep'
-      - name: Save Caddy's build caches
-        if: >-
-          always() && steps.caddy-kept.outputs.key != '' &&
-          steps.caddy-kept.outputs.key != steps.prepare.outputs.caddy-key
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/caddy-build
-          key: ${{ steps.caddy-kept.outputs.key }}
+          apt-key: ${{ steps.prepare.outputs.apt-key }}
+          caddy-key: ${{ steps.prepare.outputs.caddy-key }}
+          root-go-key: ${{ steps.prepare.outputs.root-go-key }}
+          build-go-key: ${{ steps.prepare.outputs.build-go-key }}
+          build-go-matched-key: ${{ steps.prepare.outputs.build-go-matched-key }}
       # e2e/guest's test runs in main as root, so its probes read main's files and units directly.
       # Its timeout and Rex's cover one bound each, and end within 29 of the job's 30 minutes.
       - name: The guest's cases

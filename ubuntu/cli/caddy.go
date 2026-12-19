@@ -27,7 +27,7 @@ const (
 )
 
 // caddyAt is where the check asks Caddy, which listens on every address.
-var caddyAt = netip.MustParseAddrPort("127.0.0.1:443")
+var caddyAt = netip.MustParseAddrPort("127.0.0.1:444")
 
 // caddyChecker is the form of caddy.Check, which a test replaces to see what the command asks.
 type caddyChecker func(ctx context.Context, zone string, server netip.AddrPort, now time.Time, wait time.Duration) []string

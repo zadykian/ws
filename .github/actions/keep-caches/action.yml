@@ -1,0 +1,70 @@
+name: Keep the host's caches
+description: >-
+  Saves the caches that prepare-host restored, where the host's run changed them, for the job host
+  of e2e.yml alone (.github/workflows/host.md#the-apt-cache).
+inputs:
+  apt-key:
+    description: prepare-host's output apt-key.
+    default: ""
+  caddy-key:
+    description: prepare-host's output caddy-key.
+    default: ""
+  root-go-key:
+    description: prepare-host's output root-go-key.
+    default: ""
+  build-go-key:
+    description: prepare-host's output build-go-key.
+    default: ""
+  build-go-matched-key:
+    description: prepare-host's output build-go-matched-key.
+    default: ""
+runs:
+  using: composite
+  steps:
+    # Each save runs where the one before failed, as each entry stands alone.
+    - name: Keep apt's packages
+      id: apt
+      shell: bash
+      run: '"$RUNNER_TEMP/host-apt" keep'
+    - name: Save apt's packages
+      if: always() && steps.apt.outputs.key != '' && steps.apt.outputs.key != inputs.apt-key
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/apt
+        key: ${{ steps.apt.outputs.key }}
+    - name: Keep Caddy's build caches
+      id: caddy
+      if: always()
+      shell: bash
+      run: '"$RUNNER_TEMP/host-gocache" keep caddy'
+    - name: Save Caddy's build caches
+      if: always() && steps.caddy.outputs.key != '' && steps.caddy.outputs.key != inputs.caddy-key
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/caddy-build
+        key: ${{ steps.caddy.outputs.key }}
+    - name: Keep root's Go caches
+      id: root-go
+      if: always()
+      shell: bash
+      run: '"$RUNNER_TEMP/host-gocache" keep root'
+    - name: Save root's Go caches
+      if: >-
+        always() && steps.root-go.outputs.key != '' &&
+        steps.root-go.outputs.key != inputs.root-go-key
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/root-go
+        key: ${{ steps.root-go.outputs.key }}
+    # The checkout's own, which prepare-host's builds left as they stand, saved under the key that
+    # this tree wants where it did not come back.
+    - name: Save Go's caches of the builds
+      if: >-
+        always() && inputs.build-go-key != '' &&
+        inputs.build-go-key != inputs.build-go-matched-key
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          .cache/go/pkg/mod
+          .cache/go-build
+        key: ${{ inputs.build-go-key }}

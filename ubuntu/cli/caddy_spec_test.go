@@ -77,7 +77,7 @@ func TestCaddyIsBuiltByWssCommand(t *testing.T) {
 func TestCaddyLetsHTTPSInFromTheTailnetAlone(t *testing.T) {
 	t.Parallel()
 	got, err := planned(t, hostSpecs(t, effecttest.NewMachine()), "state/caddy-ufw")
-	want := []string{"ufw allow in on tailscale0 from any to any port 443 proto tcp"}
+	want := []string{"ufw allow in on tailscale0 from any to any port 444 proto tcp"}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("plan = %q, %v, want %q", got, err, want)
 	}
@@ -93,7 +93,7 @@ func TestCaddyServesTheHostsZone(t *testing.T) {
 	text := string(m.Files[caddyfile])
 	for _, line := range []string{
 		"\n\tadmin unix//run/caddy/admin.sock|0600\n",
-		"\tauto_https disable_redirects\n",
+		"\tauto_https disable_redirects\n", "\thttps_port 444\n",
 		"\tacme_ca https://acme-v02.api.letsencrypt.org/directory\n",
 		"\tacme_dns cloudflare {file./run/credentials/caddy.service/ws-dns-token}\n",
 		"\tdynamic_dns {\n\t\tprovider cloudflare {file./run/credentials/caddy.service/ws-dns-token}\n" +

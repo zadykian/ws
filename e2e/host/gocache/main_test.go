@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -23,7 +24,7 @@ func TestEntryKey(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		got, err := entryKey(dir)
+		got, err := entryKey(dir, "host-caddy-")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -50,7 +51,46 @@ func TestEntryKey(t *testing.T) {
 	if got := key(t, nil); got != "" {
 		t.Errorf("an empty entry: got %q, want no key", got)
 	}
-	if got, err := entryKey(filepath.Join(t.TempDir(), "none")); err != nil || got != "" {
+	if got, err := entryKey(filepath.Join(t.TempDir(), "none"), "host-caddy-"); err != nil || got != "" {
 		t.Errorf("no entry: got %q, %v; want no key", got, err)
+	}
+}
+
+// TestRemoveTree wants a tree with a read-only directory gone, as Go's module cache leaves its
+// directories, and no error where the tree is missing.
+func TestRemoveTree(t *testing.T) {
+	t.Parallel()
+	dir := filepath.Join(t.TempDir(), "root-go")
+	module := filepath.Join(dir, "mod", "example.com", "x@v1.0.0")
+	if err := os.MkdirAll(module, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(module, "go.mod"), []byte("module example.com/x\n"), 0o400); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(module, 0o500); err != nil { //nolint:gosec // read-only, as Go leaves a module
+		t.Fatal(err)
+	}
+	if err := removeTree(dir); err != nil {
+		t.Fatalf("got %v, want the tree removed", err)
+	}
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Errorf("after the removal: got %v, want no tree", err)
+	}
+	if err := removeTree(dir); err != nil {
+		t.Errorf("a missing tree: got %v, want nil", err)
+	}
+}
+
+// TestEntries wants each entry's prefix to be no other's prefix, as a restore takes the newest
+// entry whose key starts with it.
+func TestEntries(t *testing.T) {
+	t.Parallel()
+	for name, e := range entries {
+		for other, o := range entries {
+			if name != other && strings.HasPrefix(o.prefix, e.prefix) {
+				t.Errorf("%s's prefix %q starts %s's %q", name, e.prefix, other, o.prefix)
+			}
+		}
 	}
 }

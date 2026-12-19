@@ -70,8 +70,10 @@ the two rows split that job's 23 minutes by its steps, each with the job's prepa
 - `host` builds `TestCases` of [e2e/guest](../../e2e/guest) for `linux/amd64`, pushes it into
   `main`, and runs it there as root, so its probes read `main`'s files and units directly.
 - The composite action [prepare-host](../actions/prepare-host/action.yml) holds the steps that each
-  job of the host takes before its cases.
-- [The host's cases](host.md) says more of the DNS token, the fork cases and GitHub's caches.
+  job of the host takes before its cases. [keep-caches](../actions/keep-caches/action.yml)
+  saves the caches that it restored, in `host` alone.
+- [The host's cases](host.md) says more of the DNS token, the fork cases, the runner's skel and
+  GitHub's caches.
 - Each job aims at 20 minutes, and runs out at 30. A job's step gives its test a `-test.timeout`
   that ends before the job does, so a failure's steps still print. Time a new case first, and give
   its job the minutes, or a job of its own.
@@ -87,8 +89,8 @@ the two rows split that job's 23 minutes by its steps, each with the job's prepa
   request to SigNoz that another site's page sends. `/usr/bin/caddy` must hold the DNS modules,
   beside the package's own. CI joins no tailnet, so Caddy must find no address and write no public
   record to the real zone. A namespace across a link stands in for a device, with the role's table
-  of ports loaded for that link, and must open `main`'s port by its own number. No case proves the
-  record, or the Mac's and the iPad's trust.
+  of ports loaded for that link. It must open `main`'s port by its own number, and Caddy by 443.
+  No case proves the record, or the Mac's and the iPad's trust.
 - `ws ubuntu host doctor` must pass after the guests' cases. The job prints and resets the
   runner's failed units before ws's setup, so its check `failed` counts ws's alone. Where the
   runner asks for a reboot, [doctor_test.go](../../e2e/host/doctor_test.go) skips the check

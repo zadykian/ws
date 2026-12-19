@@ -115,6 +115,10 @@ Each stop, by `fork stop`, the idle sweep or a removal, gives a fork's processes
 end, then forces the fork, and the journal names each forced stop. A process that ignores SIGTERM,
 as a container's first process with no init may, ends at the force with what it has not written.
 
+While a fork stops, Incus lists it by its name and the status `Error` alone. So the service reads
+it again by `incus query`: a create beside the stop takes another id, and the fork's label still
+returns the fork.
+
 ### Idle forks
 
 - A fork with no command running past `WS_FORKS` idle is stopped. A clean one that holds no fork is
@@ -165,6 +169,9 @@ on its standard input alone, and no file of a guest holds it.
 ### The service
 
 - A restart of the service cuts each connection, and a client dials once.
+- A `fork exec` or `fork run` whose stdout loses its reader, as at its ssh's end, ends its call and
+  CMD with it, so a ProxyCommand's `nc` frees the fork. A process that CMD detached keeps its
+  scope.
 - A lease is the connection: a client's exit, crash or kill frees its slot, as a fork's stop does.
   A restart of the service frees it too, and CMD then runs on outside the count.
 - A semaphore is not reentrant: a holder of a name of count 1 that asks for it again waits on

@@ -1,6 +1,7 @@
 package incus
 
 import (
+	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -106,5 +107,35 @@ func TestGuestsGiveAHeldGuestWithNoIDOneByAnEdit(t *testing.T) {
 	}
 	if head, _, _ := strings.Cut(changes[0].String(), "\n"); head != "edit the guest lab: config.user.ws.uid" {
 		t.Errorf("first line = %q", head)
+	}
+}
+
+// A guest that stops during a run keeps its id, though the list gives it with no config: its
+// query reads the id. Without it, lab would take the lowest free, 900001, and other its 900002.
+func TestGuestsKeepTheIDOfAStoppingGuest(t *testing.T) {
+	t.Parallel()
+	var held []json.RawMessage
+	if err := json.Unmarshal([]byte(strings.Replace(heldLab(), `"user.ws.uid":"900001"`, `"user.ws.uid":"900002"`, 1)), &held); err != nil {
+		t.Fatal(err)
+	}
+	m := effecttest.NewMachine()
+	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
+	m.Results[guestList] = effecttest.Result{Out: []byte(`[` + string(held[0]) + `,{"name":"lab","status":"Error"}]`)}
+	m.Results["incus query /1.0/instances/lab"] = effecttest.Result{Out: held[1]}
+	steps, err := Guests(t.Context(), m, labAndOther(t), release, &effecttest.Out{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	changes, err := steps[0].Plan(t.Context())
+	if err != nil || len(changes) != 1 {
+		t.Fatalf("changes = %v, err = %v", changes, err)
+	}
+	if err := changes[0].Apply(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSpace(string(m.Files[DirsConf])), "\n")
+	want := []string{"d /run/ws/guests/lab 0710 0 900002 -", "d /run/ws/guests/other 0710 0 900001 -"}
+	if got := slices.DeleteFunc(lines, func(l string) bool { return strings.HasPrefix(l, "#") }); !slices.Equal(got, want) {
+		t.Errorf("the file's lines = %q, want %q", got, want)
 	}
 }

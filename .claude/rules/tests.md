@@ -28,7 +28,7 @@ settled it. The harness's [package comment](../../internal/e2e/e2e.go) says how 
   its parts.
 - An e2e test file restates ws's paths and names as literals, and imports no ws package but the
   harness and `e2e/probe`. A wrong value in ws then fails the case, and is not shared with it. A
-  step's program beside the tests, as `e2e/host/caddycache`, may import ws.
+  step's program beside the tests, as `e2e/host/gocache`, may import ws.
 - A top-level e2e test calls `e2e.Gate` first, so `make test` builds it and skips it. Its cases
   run in order on one machine, so none runs in parallel. Each takes `//nolint:paralleltest` with
   its reason, unless its `t.Setenv` forbids parallel runs already.

@@ -54,12 +54,12 @@ when = { side = "host" }
 [state.caddy-ufw.ufw]
 comment = "caddy: HTTPS from the tailnet"
 rules = [
-  { action = "allow", proto = "tcp", to_port = "443", dir = "in", interface = "tailscale0" },
+  { action = "allow", proto = "tcp", to_port = "444", dir = "in", interface = "tailscale0" },
 ]
 
-# The redirect of the tailnet's ports from 1024 up to Caddy, in a table of the role's own. The table
-# in force is compared with the one that the file loads in a network namespace of its own, so a
-# table changed by hand reloads. It needs no token: while Caddy is off, each such port refuses.
+# The redirect of the tailnet's 443 and ports from 1024 up to Caddy, in a table of the role's own.
+# The table in force is compared with the one that the file loads in a network namespace of its
+# own, so a table changed by hand reloads. It needs no token: while Caddy is off, each port refuses.
 [service.caddy-ports]
 after = "state/caddy-ufw"
 unit = "ws-caddy-ports.service"

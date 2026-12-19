@@ -17,6 +17,8 @@ const (
 	// caddyAt is where the host asks Caddy, as CI joins no tailnet, by the same names of its zone
 	// (ubuntu/roles/caddy/README.md#the-sites).
 	caddyAt = "127.0.0.1"
+	// caddyPort is Caddy's own port, where the table sends a device's 443 and ports from 1024 up.
+	caddyPort = "444"
 	// bridgeAt is the host's address on the guests' bridge.
 	bridgeAt = "10.99.2.1"
 	// stagingRoots are the roots of Let's Encrypt's staging, which signs Caddy's certificate here.
@@ -62,21 +64,26 @@ func caddyCases(t *testing.T) {
 	e2e.Check(t, "Caddy passes signoz.HOST.DOMAIN to SigNoz's UI, under staging's root",
 		c.answers("200", "signoz", readyz, 60*time.Second))
 	e2e.Check(t, "Caddy refuses another site's page a request to SigNoz's UI", c.foreignRefused)
-	e2e.Check(t, "Caddy listens on TCP 443 of every address alone", listensAlone)
+	e2e.Check(t, "Caddy listens on TCP 444 of every address alone", listensAlone)
 	e2e.Check(t, "Caddy's admin API answers on its socket, and no user but Caddy's and root", adminKept)
 	e2e.Check(t, "ufw lets HTTPS in from the tailnet alone", httpsRule)
 	e2e.Check(t, "main does not reach Caddy", mainRefused)
 	e2e.Check(t, "main does not reach SigNoz's UI by its name", c.mainNoUI)
-	e2e.Check(t, "the table of the tailnet's ports from 1024 up is in force, and its unit enabled", tableLoaded)
+	e2e.Check(t, "the table of the tailnet's 443 and ports from 1024 up is in force, and its unit enabled", tableLoaded)
 	e2e.Must(t, "a device's link to the host stands", plug)
-	e2e.Check(t, "a device opens no port of main's without the table of ports", func(ctx context.Context) error {
-		if err := e2e.Poll(ctx, 10*time.Second, e2e.Step, c.device("404", "443")); err != nil {
-			return err
-		}
-		return c.device("000", "8080")(ctx)
-	})
+	e2e.Check(t, "a device opens Caddy's own port, but not 443 or main's port, without the table of ports",
+		func(ctx context.Context) error {
+			if err := e2e.Poll(ctx, 10*time.Second, e2e.Step, c.device("502", caddyPort)); err != nil {
+				return err
+			}
+			if err := c.device("000", "443")(ctx); err != nil {
+				return err
+			}
+			return c.device("000", "8080")(ctx)
+		})
 	e2e.Must(t, "the table of ports loads for the device's link", loadPorts)
 	e2e.Check(t, "a device opens main.HOST.DOMAIN:8080 as main's page", c.device("200", "8080"))
+	e2e.Check(t, "a device opens Caddy at 443, as a name with no port", c.device("404", "443"))
 	e2e.Check(t, "a port below 1024 stays the host's, and the last one is Caddy's", func(ctx context.Context) error {
 		for _, edge := range [][2]string{{"000", "1023"}, {"502", "1024"}, {"502", "65535"}} {
 			if err := c.device(edge[0], edge[1])(ctx); err != nil {
@@ -137,7 +144,7 @@ func (c caddy) url(nameport, path string) string {
 // connection gives 000.
 func (c caddy) status(ctx context.Context, nameport, path string) (string, error) {
 	return said(ctx, "curl", "--silent", "--output", "/dev/null", "--write-out", "%{http_code}", "--max-time", "10",
-		"--connect-to", "::"+caddyAt+":443", "--cacert", stagingRoots, c.url(nameport, path))
+		"--connect-to", "::"+caddyAt+":"+caddyPort, "--cacert", stagingRoots, c.url(nameport, path))
 }
 
 // is is a case that holds where name's path answers code.
@@ -190,7 +197,7 @@ func (c caddy) certificate(ctx context.Context) error {
 		_ = loud(ctx, e2e.Bound, "journalctl", "--unit", "caddy.service", "--no-pager", "--lines", "60")
 		return err
 	}
-	served := e2e.Run(ctx, "openssl", "s_client", "-connect", caddyAt+":443", "-servername", "www."+c.zone)
+	served := e2e.Run(ctx, "openssl", "s_client", "-connect", caddyAt+":"+caddyPort, "-servername", "www."+c.zone)
 	issuer := e2e.Cmd{Args: []string{"openssl", "x509", "-noout", "-issuer"}, Stdin: strings.NewReader(served.Stdout)}.Run(ctx)
 	fmt.Println(issuer.Text())
 	if !strings.Contains(issuer.Stdout, "(STAGING)") {
@@ -215,7 +222,7 @@ func (c caddy) asked(ctx context.Context, site, mode, dest string) (string, erro
 	name := "signoz." + c.zone
 	return said(ctx, "curl", "--silent", "--output", "/dev/null", "--write-out", "%{http_code}", "--max-time", "10",
 		"--header", "Sec-Fetch-Site: "+site, "--header", "Sec-Fetch-Mode: "+mode, "--header", "Sec-Fetch-Dest: "+dest,
-		"--resolve", name+":443:"+caddyAt, "--cacert", stagingRoots, "https://"+name+"/"+readyz)
+		"--connect-to", "::"+caddyAt+":"+caddyPort, "--cacert", stagingRoots, "https://"+name+"/"+readyz)
 }
 
 // foreignRefused holds where Caddy refuses another site's fetch of SigNoz's API, and passes a link's
