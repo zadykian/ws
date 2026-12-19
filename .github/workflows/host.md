@@ -1,7 +1,7 @@
 # The host's cases
 
-The parts of the [host's jobs](README.md#the-host-job) that need more than a line: the DNS token,
-the fork cases, and the caches that a job takes from GitHub's.
+The parts of the [host's jobs](README.md#the-host-job) that need more than a line. They are the DNS
+token, the fork cases, the runner's skel, and the caches that a job takes from GitHub's.
 
 ## The DNS token of CI
 
@@ -70,6 +70,14 @@ the mirrors' mount last, as no later case reads them.
 [docker_volume_test.go](../../e2e/host/docker_volume_test.go) checks `main`'s Docker volume, once
 `TestCases` finds `main` running. It proves two facts that no source settles: containerd's
 overlay on a ZFS volume in an unprivileged guest, and the volume's IDs with no `security.shifted`.
+
+## The runner's skel
+
+The runner's image puts rustup's, cargo's and nvm's trees in `/etc/skel`. useradd would copy them
+into each home that a package makes, as caddy's postinst does for `/var/lib/caddy`.
+[prepare-host](../actions/prepare-host/action.yml) removes each entry of `/etc/skel` that no
+package owns before the first setup, and prints its size before and after. The setup then makes
+caddy's home as a real host's, and the token's scan of `/var/lib/caddy` reads that home.
 
 ## The apt cache
 

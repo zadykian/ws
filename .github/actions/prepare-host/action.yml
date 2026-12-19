@@ -92,6 +92,21 @@ runs:
       if: steps.caddy.outputs.cache-matched-key != ''
       shell: bash
       run: '"$RUNNER_TEMP/host-caddycache" give'
+    # The runner's image puts rustup's, cargo's and nvm's trees in /etc/skel. useradd copies them
+    # into each new home, as caddy's postinst makes one: 18 to 98 seconds a job. A real host's skel
+    # holds what its packages own alone, so the step removes each entry that no package owns.
+    - name: Give the host a stock /etc/skel
+      shell: bash
+      run: |
+        sudo du -sh /etc/skel
+        shopt -s dotglob nullglob
+        for entry in /etc/skel/*; do
+            if ! dpkg -S "$entry" >/dev/null 2>&1; then
+                echo "No package owns $entry, so it goes"
+                sudo rm -rf "$entry"
+            fi
+        done
+        sudo du -sh /etc/skel
     # The runner's image may leave units failed that are not ws's. The step prints each and resets
     # it, so that the doctor's check failed counts the units that ws's setup failed alone.
     - name: Reset the runner's failed units
