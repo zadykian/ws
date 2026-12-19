@@ -66,7 +66,9 @@ acts on, and may be left out where the Mac has one.
   Mac, setup's checkout of a tag removes it, as it keeps the tag's tree clean.
 - Failed logins ban the Mac's address on a server for an hour.
   `ssh -o HostName=ADDRESS -o Port=PORT host.NAME` from another address reaches the host, and
-  `fail2ban-client set sshd unbanip BANNED` there lifts the ban of the Mac's address BANNED.
+  `fail2ban-client set sshd unbanip BANNED` there lifts the ban of the Mac's address BANNED. At
+  home the router's loopback gives every login of the LAN the router's LAN address, so BANNED is
+  that address.
 
 ## See also
 

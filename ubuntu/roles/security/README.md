@@ -32,7 +32,9 @@ Where the Mac's key changes, change its line and the value together, by hand.
   of keys that a cloud image may set. A value of sshd's `-o`, or a later `Match` block, still wins,
   and the guard reads neither.
 - fail2ban bans an address for an hour after 5 failed logins in 10 minutes, on every network, with
-  no peer exempt.
+  no peer exempt. Through a home router's loopback every login of the LAN carries the router's LAN
+  address. So one ban shuts the public path for every device of the LAN, the Mac's too. The tailnet
+  and the `NAME.local` login stay.
 - A host with a VPN gives every guest and fork, and the tailnet's members, the VPN's networks
   ([ikeward](../ikeward/README.md#the-guests)). The tailnet's membership and each service's own
   token guard the VPN's services, as no rule of ws's does.

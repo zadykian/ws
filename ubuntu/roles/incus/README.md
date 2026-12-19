@@ -138,8 +138,7 @@ its plan, but the host's other units run. A missing file gives the guest its def
   the installer names it `ubuntu-vg-1` beside another drive's `ubuntu-vg`. B is an eighth of the
   drive, up to 256 GiB. Root's volume and its ext4 grow online to 2B: B for the host, B for
   [SigNoz's image](../signoz/README.md#the-volume). `ws-pool` takes the group's free rest.
-- A root over 2B stays, as ext4 shrinks only unmounted. Root stays 2B for good, as ZFS never gives
-  back its device.
+- A root over 2B stays, as ext4 shrinks only unmounted. Root stays 2B, as ZFS keeps its device.
 - The step refuses a root on no LVM volume, a group of more than one physical volume, and a root to
   grow that is not ext4. It refuses a group that leaves `ws-pool` under 1 GiB, and a pool that Incus
   holds on another device. A host that sets `WS_INCUS_POOL_SOURCE` skips it.
@@ -176,6 +175,8 @@ device of the tailnet, or a provider's metadata, and only [the floors](#the-vpns
 private ranges. So the bridge's DHCP hands out public resolvers, `WS_INCUS_BRIDGE_DNS`, `9.9.9.9`
 and `1.1.1.1` by default, and the values refuse a private one. A check of a drop needs an open twin,
 as a drop proves nothing where nothing listens.
+A home host's guest still reaches the host's sshd at the router's `PUBLIC:PORT`: the ACL allows
+public IPv4, and the router's loopback returns it. Only the login is open, as the internet has it.
 
 ### What reaches it
 
@@ -286,8 +287,7 @@ guest's disks, and masks `console-getty.service`, as no account of a guest has a
 
 - The host pushes the guest its `ws`, `mise`, values, signing key's `.pub`, the mirrors' file and
   git's servers' file. A build that names no release pushes the host's tree, where the setup runs.
-- A guest that took a tree holds no checkout, so a release's setup fails there until you remove
-  `/opt/ws` by hand.
+- A guest that took a tree holds no checkout, so a release's setup fails until you remove `/opt/ws`.
 - A guest's root controls what the host reads from it. So each command in it stops after a limit,
   and what it prints loses its control characters.
 - A guest runs no secrets task: the host keeps the secrets and serves them by sockets.
