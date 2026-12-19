@@ -61,6 +61,14 @@ with the casting.
 
 - A change of retention applies to the data that comes in after it. The days stored keep the
   retention they were written with.
+- The project starts ahead of the guests' setup, and the sync and the trim's timer wait on the
+  guests, so SigNoz boots while they set up. A run stops at its first failure, and what follows
+  waits for a run that gets past it. A failure in the guests leaves a change of the retention or the
+  dashboards unmade. One in SigNoz's password, volume or project leaves the guests, forks and VPN
+  unmade. One in the sync or the collector leaves the VPN unmade.
+- The chains of the sync, the trim's timer and the collector hold the guests' setup. So
+  `ws unit write` of one of them plans each guest too, and fails while a guest is stopped or has
+  changes to make.
 - A token that the collector's mask missed rests in SigNoz until the retention ends it
   ([otelcol](../otelcol/README.md#the-tokens-shapes)). ws scrubs nothing that SigNoz stored.
 - ClickHouse may use 4 GB of memory.

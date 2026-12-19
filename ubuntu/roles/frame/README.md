@@ -38,6 +38,9 @@ the order of their `after`, across roles.
   start it with the role's name.
 - A service of mise's runs before any unit. A service that needs a unit's package or file is a
   `service` unit instead.
+- A chain may run another role's units first, to overlap a wait. On a host, SigNoz's project
+  starts ahead of the guests and its sync waits on them, so SigNoz boots while the guests set up
+  ([signoz](../signoz/README.md#limits)).
 
 ### Secret inputs
 

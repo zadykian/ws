@@ -1,6 +1,8 @@
-# The project runs on the system's daemon. The chain's first unit names no after: as a root, it
-# sorts after state/docker-routes, so service/docker runs before it, as TestSignozRunsAfterDocker
-# holds.
+# The project runs on the system's daemon, whose units run first by name, as
+# TestSignozRunsAfterDocker holds. It boots while the guests set up: state/incus-guests waits on it,
+# and the sync and the trim's timer wait on the guests, by which time SigNoz answers.
+[state.signoz-password]
+after = "service/registry-wipe"
 
 [state.signoz-password.run]
 user = "root"
@@ -36,7 +38,7 @@ after = "service/signoz-volume"
 # SigNoz's retention and dashboards go in before the collector sends: a retention applies only to
 # data that comes in after it.
 [state.signoz-sync]
-after = "compose/signoz"
+after = "state/incus-guests"
 
 [state.signoz-sync.run]
 user = "root"
@@ -49,7 +51,7 @@ check = ["/usr/local/bin/ws", "ubuntu", "host", "signoz", "sync", "--check"]
 unit = "ws-signoz-trim.timer"
 enabled = true
 run = "running"
-after = "compose/signoz"
+after = "state/incus-guests"
 
 [[service.signoz-trim.file]]
 path = "/etc/systemd/system/ws-signoz-trim.service"

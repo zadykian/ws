@@ -20,13 +20,16 @@ const (
 	caddySealed = "/etc/credstore.encrypted/ws-dns-token"
 )
 
-// routeUnit loads signoz's spec, with a stand-in for caddy's service, on a host named host whose
-// Caddy runs, as its token is sealed.
+// routeUnit loads signoz's spec on a host named host whose Caddy runs, as its token is sealed.
+// Stand-ins hold caddy's service and the registry's and incus's units that the chain waits on.
 func routeUnit(t *testing.T, host string) (*effecttest.Machine, *effecttest.Units, kind.Unit) {
 	t.Helper()
 	fsys := rolestest.Specs(t, "signoz/units.toml.tmpl", "signoz/files/signoz.caddy.tmpl",
 		"signoz/files/var-lib-ws-signoz-clickhouse.mount", "signoz/files/ws-signoz-trim.service", "signoz/files/ws-signoz-trim.timer")
 	fsys["caddy/units.toml.tmpl"] = &fstest.MapFile{Data: []byte("[service.caddy]\nunit = \"caddy.service\"\nrun = \"running\"\n")}
+	fsys["registry/units.toml.tmpl"] = &fstest.MapFile{Data: []byte("[service.registry-wipe]\nunit = \"ws-registry-wipe.timer\"\nrun = \"running\"\n")}
+	fsys["incus/units.toml.tmpl"] = &fstest.MapFile{Data: []byte("[state.incus-guests]\nafter = \"compose/signoz\"\n\n" +
+		"[state.incus-guests.run]\nuser = \"root\"\ncommand = [\"true\"]\ncreates = [\"/etc\"]\n")}
 	v, err := values.ParseHost(nil)
 	if err != nil {
 		t.Fatal(err)

@@ -132,8 +132,9 @@ when = { side = "host" }
 # the agents' keys and sockets. It runs after the git proxies', which the guests' setups reach GitHub
 # by, and the apt cache's, which their apt reaches the archive by. It runs after the registry's
 # mirrors, whose file each guest gets, and the timer that wipes them. Those wait on the agents' keys.
+# SigNoz's project runs between those and the guests, so that it boots while they set up.
 [state.incus-guests]
-after = "service/registry-wipe"
+after = "compose/signoz"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "guests"], check = ["{{ self }}", "ubuntu", "host", "incus", "guests", "--check"] }
 
 # The host's services before the guests, by systemd's weights, as the page says. No service: the

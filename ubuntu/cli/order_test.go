@@ -143,6 +143,14 @@ func TestSignozTrimTimerRunsAfterTheProject(t *testing.T) {
 	before(t, "compose/signoz", "service/signoz-trim")
 }
 
+// SigNoz boots while the guests set up: its project starts ahead of them, and its sync and the
+// trim's timer wait on them, by which time SigNoz answers.
+func TestSignozBootsWhileTheGuestsSetUp(t *testing.T) {
+	t.Parallel()
+	before(t, "compose/signoz", "state/incus-guests")
+	before(t, "state/incus-guests", "state/signoz-sync", "service/signoz-trim")
+}
+
 // The admin's password for acng is a host's unit alone: a guest runs no acng. mise's packages make
 // the group and the service before any unit, so the unit's after names the git proxy's last unit.
 func TestAptCacheAuthIsTheHostsAlone(t *testing.T) {
