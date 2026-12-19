@@ -70,7 +70,7 @@ jobs:
           sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
               -test.run '^TestCases$' -test.timeout 22m -cases second,os,services \
               -sealed "$RUNNER_TEMP/ws-dns-token"
-      # host alone saves the packages and Caddy's build caches, on a push to main and a night
+      # host alone saves the packages and the Go caches, on a push to main and a night
       # (host.md#the-apt-cache). The save runs where the cases failed, as a failure in the guest
       # main's apt came after the host's own downloads.
       - name: Keep the host's caches
@@ -81,6 +81,7 @@ jobs:
         with:
           apt-key: ${{ steps.prepare.outputs.apt-key }}
           caddy-key: ${{ steps.prepare.outputs.caddy-key }}
+          root-go-key: ${{ steps.prepare.outputs.root-go-key }}
       # e2e/guest's test runs in main as root, so its probes read main's files and units directly.
       # Its timeout and Rex's cover one bound each, and end within 29 of the job's 30 minutes.
       - name: The guest's cases

@@ -96,6 +96,12 @@ save.
 
 Go's caches of Caddy's build come back the same way, by the step program
 [gocache](../../e2e/host/gocache/main.go), into `/var/cache/ws/caddy-build`
-([caddy](../../ubuntu/roles/caddy/README.md#the-build)). `host` alone saves them, where a build
-added a file. The checksum database's files stay out of the entry's key, as they grow with the
-database alone.
+([caddy](../../ubuntu/roles/caddy/README.md#the-build)). So do root's own, `/root/go/pkg/mod` and
+`/root/.cache/go-build`, where mise builds the host's `go:` tools, gopls and xcaddy. `host` alone
+saves each, where a build added a file. The checksum database's files stay out of the entries'
+keys, as they grow with the database alone.
+
+- mise still runs `go install` of each tool, as a real host's second build does. Its installs
+  stay out, as the setup would skip a tool it finds installed.
+- Root's entry holds Go's defaults, as ws sets no `GOMODCACHE` or `GOCACHE` for mise. Where
+  root has neither directory, the step program saves none, and prints a notice.

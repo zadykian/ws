@@ -16,6 +16,9 @@ outputs:
   caddy-key:
     description: The key of the cache's entry of Caddy's build that came back, empty on a miss.
     value: ${{ steps.caddy.outputs.cache-matched-key }}
+  root-go-key:
+    description: The key of the cache's entry of root's Go caches that came back, empty on a miss.
+    value: ${{ steps.root-go.outputs.cache-matched-key }}
 runs:
   using: composite
   steps:
@@ -92,6 +95,23 @@ runs:
       if: steps.caddy.outputs.cache-matched-key != ''
       shell: bash
       run: '"$RUNNER_TEMP/host-gocache" give caddy'
+    # root's Go caches, which mise builds the host's go: tools in, gopls and xcaddy, come back as
+    # Caddy's do. mise still runs go install, and its installs stay out, as setup would skip them.
+    - name: Restore root's Go caches
+      id: root-go
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/root-go
+        key: host-root-go-run-${{ github.run_id }}
+        restore-keys: host-root-go-
+    - name: Show a miss of root's Go caches
+      if: steps.root-go.outputs.cache-matched-key == ''
+      shell: bash
+      run: echo "::notice::No cache entry matches host-root-go-, so the go tools build with none"
+    - name: Give the host root's Go caches
+      if: steps.root-go.outputs.cache-matched-key != ''
+      shell: bash
+      run: '"$RUNNER_TEMP/host-gocache" give root'
     # The runner's image puts rustup's, cargo's and nvm's trees in /etc/skel. useradd copies them
     # into each new home, as caddy's postinst makes one: 18 to 98 seconds a job. A real host's skel
     # holds what its packages own alone, so the step removes each entry that no package owns.

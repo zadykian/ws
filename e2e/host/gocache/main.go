@@ -6,9 +6,11 @@
 // host's caches back for the save, and writes the entry's key to GITHUB_OUTPUT. The key hashes
 // the files' paths and sizes, so a run that built nothing new saves nothing.
 //
-//	gocache give | keep  caddy
+//	gocache give | keep  caddy | root
 //
-// caddy is Caddy's build's, in caddy.BuildCaches.
+// caddy is Caddy's build's, in caddy.BuildCaches. root is root's own, where mise builds the host's
+// go: tools, gopls and xcaddy. ws sets no GOMODCACHE or GOCACHE for mise, so Go's defaults hold.
+// Neither holds mise's installs, which the setup would then skip.
 package main
 
 import (
@@ -50,6 +52,10 @@ type part struct {
 // entries names each entry by the argument that picks it.
 var entries = map[string]entry{
 	"caddy": {dir: "caddy-build", prefix: "host-caddy-", parts: []part{{".", caddy.BuildCaches, "700"}}},
+	"root": {dir: "root-go", prefix: "host-root-go-", parts: []part{
+		{"mod", "/root/go/pkg/mod", "755"},
+		{"go-build", "/root/.cache/go-build", "755"},
+	}},
 }
 
 func main() {
@@ -65,7 +71,7 @@ func main() {
 	case ok && os.Args[1] == "keep":
 		err = keep(e, dir, os.Getenv("GITHUB_OUTPUT"))
 	default:
-		_, _ = fmt.Fprintln(os.Stderr, "usage: gocache give | keep  caddy")
+		_, _ = fmt.Fprintln(os.Stderr, "usage: gocache give | keep  caddy | root")
 		os.Exit(2)
 	}
 	if err != nil {
@@ -82,7 +88,7 @@ func give(e entry, dir string) error {
 			continue
 		}
 		for _, args := range [][]string{
-			{"sudo", "install", "-d", "-m", "755", path.Dir(p.host)},
+			{"sudo", "mkdir", "-p", path.Dir(p.host)},
 			{"sudo", "install", "-d", "-m", p.mode, p.host},
 			{"sudo", "cp", "-a", src + "/.", p.host},
 			{"sudo", "chown", "-R", "0:0", p.host},
@@ -98,7 +104,7 @@ func give(e entry, dir string) error {
 
 // keep copies the host's caches into dir, and writes the entry's key to output.
 func keep(e entry, dir, output string) error {
-	if err := os.RemoveAll(dir); err != nil { //nolint:gosec // the runner's temp, which Actions names
+	if err := removeTree(dir); err != nil {
 		return err
 	}
 	held := false
@@ -137,6 +143,22 @@ func keep(e entry, dir, output string) error {
 	}
 	_, err = fmt.Fprintf(f, "key=%s\n", key)
 	return errors.Join(err, f.Close())
+}
+
+// removeTree removes dir and all it holds. Go's module cache makes its directories read-only, so
+// each directory is first made writable by its owner, the runner's user.
+func removeTree(dir string) error {
+	//nolint:gosec // the entry, under the runner's temp
+	err := filepath.WalkDir(dir, func(file string, d fs.DirEntry, err error) error {
+		if err != nil || !d.IsDir() {
+			return err
+		}
+		return os.Chmod(file, 0o700)
+	})
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return os.RemoveAll(dir) //nolint:gosec // the runner's temp, which Actions names
 }
 
 // entryKey gives the entry's key: prefix and 16 hex digits of a SHA-256. It hashes a line a file,
