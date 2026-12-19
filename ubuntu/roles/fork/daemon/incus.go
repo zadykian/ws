@@ -134,8 +134,8 @@ func (c *capped) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// Instances lists every instance that Incus holds, by the incus role's list within listLimit, as
-// the role sets no bound. The service is root, so it runs incus itself.
+// Instances lists every instance that Incus holds, by the incus role's list and its queries within
+// listLimit, as the role sets no bound. The service is root, so it runs incus itself.
 func Instances(ctx context.Context, m effect.Machine) ([]Instance, error) {
 	bounded, cancel := context.WithTimeout(ctx, listLimit)
 	defer cancel()

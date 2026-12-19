@@ -115,6 +115,10 @@ Each stop, by `fork stop`, the idle sweep or a removal, gives a fork's processes
 end, then forces the fork, and the journal names each forced stop. A process that ignores SIGTERM,
 as a container's first process with no init may, ends at the force with what it has not written.
 
+While a fork stops, Incus lists it by its name and the status `Error` alone. So the service reads
+it again by `incus query`: a create beside the stop takes another id, and the fork's label still
+returns the fork.
+
 ### Idle forks
 
 - A fork with no command running past `WS_FORKS` idle is stopped. A clean one that holds no fork is
