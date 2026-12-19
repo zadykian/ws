@@ -72,12 +72,14 @@ func TestShellUnitsPutTheLinesAtTheTopOfRootsFiles(t *testing.T) {
 	t.Parallel()
 	m, e := machine(t)
 	m.Files["/root/.bashrc"] = []byte("# stock\n")
-	want := []string{"file/shell-atuin", "file/shell-atuin-config", "file/shell-bashrc-line", "file/shell-env",
+	files := []string{"file/shell-atuin", "file/shell-atuin-config", "file/shell-bashrc-line", "file/shell-env",
 		"file/shell-profile-line", "file/shell-starship", "file/shell-starship-config"}
-	if got := kind.Names(units(t, e)); !slices.Equal(got, want) {
+	if got, want := kind.Names(units(t, e)), append(slices.Clone(files), "state/shell-blesh-cache"); !slices.Equal(got, want) {
 		t.Fatalf("units = %q, want %q", got, want)
 	}
-	us := units(t, e)
+	// The cache's build runs a shell under a pty, which TestBleshCacheIsBuiltForEachTERMAndVersion
+	// runs over fakes.
+	us := units(t, e, files...)
 	if err := write(t, e, us); err != nil {
 		t.Fatal(err)
 	}

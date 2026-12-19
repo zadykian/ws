@@ -60,6 +60,19 @@ guest's files as of the cut, and takes neither tool until you remove it and cut 
 - The host installs starship and atuin too, as every env loads the role's `mise.toml`. It runs
   none of the role's units, so its shells keep their own prompt and history.
 
+### ble.sh's cache
+
+ble.sh builds its cache at a shell's first start, in place, and two shells that build it at once
+break each other's. One then drops a line typed before it attached, as a forked pane's line that
+Rex types. So a run builds the cache in `~/.cache/blesh`, for Rex's `TERM` and ssh's, and again
+after an upgrade of the package. Its stamp `~/.cache/blesh/ws-built` names the version and the
+`TERM`s.
+
+- A shell of another `TERM` builds that part at its first start.
+- An upgrade by hand, outside a run, leaves the cache to the next shells until the next run.
+- To clear the cache, remove `~/.cache/blesh` whole, the stamp with it, so that the next run builds
+  it again.
+
 ### The history
 
 atuin keeps the history of a guest and of each fork of its tree in one database,
