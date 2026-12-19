@@ -35,10 +35,16 @@ var forkGroups = []forkGroup{
 	{"95-review", forkReview},
 }
 
-// The trial repeats 93-rex-session, whose cleanup drops its fork just before the next one starts.
+// The trial repeats 93-rex-session on a cold ble.sh cache in main, as at its first pass, so that
+// the session's shell and the action's build the cache at once.
 func init() {
-	for range 140 {
-		forkGroups = append(forkGroups, forkGroup{"93-rex-session", forkRexSession})
+	cold := func(t *testing.T) {
+		r := e2e.Run(t.Context(), inMain("rm", "-rf", "/root/.cache/blesh", "/usr/share/blesh/cache.d/0")...)
+		t.Logf("cleared main's ble.sh cache: %d %s", r.Code, r.Stderr)
+		forkRexSession(t)
+	}
+	for range 60 {
+		forkGroups = append(forkGroups, forkGroup{"93-rex-session", cold})
 	}
 }
 
