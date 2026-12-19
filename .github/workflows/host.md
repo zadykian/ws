@@ -15,7 +15,8 @@ empty token fails the job at its first step.
 
 - The environment and its rules stand in the repository's settings, by hand. `dns` admits:
   - the branch `main`, for its push and the night's run;
-  - the tags `v*`, for a release's call;
+  - the tags `v*`, for a release's call, which passes the secret by name, as a called job gets it
+    from its caller alone;
   - the branches `e2e/*`, for a focused run of a failed case ([Use](README.md#use)).
 - An integration branch's proof run takes a rule of its own while the branch stands, which goes
   once the branch lands.
