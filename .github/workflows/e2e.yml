@@ -82,6 +82,8 @@ jobs:
           apt-key: ${{ steps.prepare.outputs.apt-key }}
           caddy-key: ${{ steps.prepare.outputs.caddy-key }}
           root-go-key: ${{ steps.prepare.outputs.root-go-key }}
+          build-go-key: ${{ steps.prepare.outputs.build-go-key }}
+          build-go-matched-key: ${{ steps.prepare.outputs.build-go-matched-key }}
       # e2e/guest's test runs in main as root, so its probes read main's files and units directly.
       # Its timeout and Rex's cover one bound each, and end within 29 of the job's 30 minutes.
       - name: The guest's cases

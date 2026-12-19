@@ -105,3 +105,12 @@ keys, as they grow with the database alone.
   stay out, as the setup would skip a tool it finds installed.
 - Root's entry holds Go's defaults, as ws sets no `GOMODCACHE` or `GOCACHE` for mise. Where
   root has neither directory, the step program saves none, and prints a notice.
+
+Go's caches of prepare-host's own builds, ws's and the tests', come back into the checkout's
+`.cache`, where `.tools/build` keeps them, after the tree's copy to `/opt/ws`. Their key hashes
+`go.sum` and Go's pin in `internal/devtools/tools.toml`, so `host` saves them on `main` only where
+one of the two moved. A build then compiles ws's own packages that moved since that save.
+
+- A restore by the prefix brings an older entry back, and its old modules stay in the next save.
+  Go trims the build cache's unused entries, but never the module cache's: delete the
+  `host-build-go-` entries to start over.

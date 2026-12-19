@@ -19,21 +19,47 @@ outputs:
   root-go-key:
     description: The key of the cache's entry of root's Go caches that came back, empty on a miss.
     value: ${{ steps.root-go.outputs.cache-matched-key }}
+  build-go-key:
+    description: The key of the entry of Go's caches that the builds of this tree want.
+    value: ${{ steps.build-go.outputs.cache-primary-key }}
+  build-go-matched-key:
+    description: The key of the entry of Go's caches of the builds that came back, empty on a miss.
+    value: ${{ steps.build-go.outputs.cache-matched-key }}
 runs:
   using: composite
   steps:
+    # setfacl drops /opt's default ACL: setup's guard refuses a tree that anyone may write.
+    - name: Copy the tree
+      shell: bash
+      run: sudo setfacl -k /opt && sudo install -d -o "$(id -un)" /opt/ws && cp -a . /opt/ws
+    # Go's caches of the builds below from main's last save, after the copy, which they would
+    # join. .tools/build keeps them in .cache, and the steps below name the same. The key moves
+    # with go.sum and Go's pin, so a commit that changes neither saves nothing.
+    - name: Restore Go's caches of the builds
+      id: build-go
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          .cache/go/pkg/mod
+          .cache/go-build
+        key: host-build-go-${{ hashFiles('go.sum', 'internal/devtools/tools.toml') }}
+        restore-keys: host-build-go-
+    - name: Show a miss of Go's caches of the builds
+      if: steps.build-go.outputs.cache-matched-key == ''
+      shell: bash
+      run: echo "::notice::No cache entry matches host-build-go-, so the builds start with none"
     # The tree's build, never a release's: the build names no release, so the guests take the
     # tree too.
-    # setfacl drops /opt's default ACL: setup's guard refuses a tree that anyone may write.
     - name: Build ws
       shell: bash
-      run: |
-        sudo setfacl -k /opt && sudo install -d -o "$(id -un)" /opt/ws && cp -a . /opt/ws
-        .tools/install-build
+      run: .tools/install-build
     # The host's Go tests build as the runner's user, and run as root in the steps of their cases.
     # The step programs of e2e/host build beside them.
     - name: Build the tests
       shell: bash
+      env:
+        GOMODCACHE: ${{ github.workspace }}/.cache/go/pkg/mod
+        GOCACHE: ${{ github.workspace }}/.cache/go-build
       run: |
         go=$(sh .tools/run -path go)
         "$go" test -c -o "$RUNNER_TEMP/e2e-host" ./e2e/host
@@ -44,6 +70,9 @@ runs:
     - name: Build the guest's tests
       if: inputs.guest == 'true'
       shell: bash
+      env:
+        GOMODCACHE: ${{ github.workspace }}/.cache/go/pkg/mod
+        GOCACHE: ${{ github.workspace }}/.cache/go-build
       run: |
         go=$(sh .tools/run -path go)
         CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
@@ -53,6 +82,9 @@ runs:
     - name: Build the second ws
       if: inputs.next-ws == 'true'
       shell: bash
+      env:
+        GOMODCACHE: ${{ github.workspace }}/.cache/go/pkg/mod
+        GOCACHE: ${{ github.workspace }}/.cache/go-build
       run: |
         go=$(sh .tools/run -path go)
         CGO_ENABLED=0 "$go" build -trimpath -o "$RUNNER_TEMP/ws-next" ./cmd/ws
