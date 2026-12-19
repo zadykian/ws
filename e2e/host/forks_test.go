@@ -35,6 +35,13 @@ var forkGroups = []forkGroup{
 	{"95-review", forkReview},
 }
 
+// The trial repeats 93-rex-session, whose cleanup drops its fork just before the next one starts.
+func init() {
+	for range 100 {
+		forkGroups = append(forkGroups, forkGroup{"93-rex-session", forkRexSession})
+	}
+}
+
 // forkService runs the groups that p picks as the case "the fork service serves main", a scripted
 // case a file of the shell's, in order. It runs nothing where p picks none.
 func forkService(t *testing.T, p picked) {

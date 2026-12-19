@@ -178,7 +178,7 @@ func forkRexSession(t *testing.T) {
 		return nil
 	})
 
-	e2e.Check(t, "a fork of main takes the label", rexPoll(boot, s.forked))
+	e2e.Check(t, "a fork of main takes the label", rexPoll(90*time.Second, s.forkedOrPane))
 	e2e.Check(t, "the stand-in runs in the fork", rexPoll(boot, s.logged))
 	e2e.Check(t, "it runs in the fork, plain, in the pane's directory, with REX_AUTOSTART=0",
 		s.runs(`pwd=/tmp auto=0 args= id=[0-9a-f-]+`))
@@ -196,4 +196,18 @@ func forkRexSession(t *testing.T) {
 		return nil
 	}))
 	e2e.Check(t, "the pane drops its label", rexPoll(240*time.Second, s.unlabelled))
+}
+
+// forkedOrPane is forked, with the pane and main's processes beside a fork that is missing. A trial's
+// alone.
+func (s *rexSession) forkedOrPane(ctx context.Context) error {
+	err := s.forked(ctx)
+	if err == nil {
+		return nil
+	}
+	capture := rexMain(ctx, "capture", "-s", s.label)
+	blocks := rexMain(ctx, "block", "ls", "-s", s.label, "--json")
+	ps := e2e.Run(ctx, inMain("ps", "-eo", "pid,ppid,stat,etime,wchan:24,args")...)
+	return fmt.Errorf("%w\n--- the pane (%d):\n%s\n%s\n--- its blocks:\n%s\n--- main's processes:\n%s",
+		err, capture.Code, capture.Stdout, capture.Stderr, blocks.Stdout, ps.Stdout)
 }
