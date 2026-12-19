@@ -20,6 +20,10 @@ type rexSession struct {
 	label, fork, log string
 }
 
+// forkMade bounds the wait for the fork that a pane's line makes, whose copy took under 20 s in
+// 1,300 trial passes, with every core busy too. A line that never ran fails within it, with the pane.
+const forkMade = 2 * time.Minute
+
 // rexPoll is a case that runs the probe every rexStep until it holds, for at most bound. The
 // fork's start and its log each wait as long as boot does.
 func rexPoll(bound time.Duration, probe func(context.Context) error) func(context.Context) error {
@@ -58,7 +62,8 @@ func (s *rexSession) forked(ctx context.Context) error {
 		return err
 	}
 	if fork == "" {
-		return fmt.Errorf("main lists no fork of the label %s", s.label)
+		pane := rexMain(ctx, "capture", "-s", s.label)
+		return fmt.Errorf("main lists no fork of the label %s, and its pane shows:\n%s", s.label, pane.Text())
 	}
 	s.fork = fork
 	return nil
@@ -178,7 +183,7 @@ func forkRexSession(t *testing.T) {
 		return nil
 	})
 
-	e2e.Check(t, "a fork of main takes the label", rexPoll(boot, s.forked))
+	e2e.Check(t, "a fork of main takes the label", rexPoll(forkMade, s.forked))
 	e2e.Check(t, "the stand-in runs in the fork", rexPoll(boot, s.logged))
 	e2e.Check(t, "it runs in the fork, plain, in the pane's directory, with REX_AUTOSTART=0",
 		s.runs(`pwd=/tmp auto=0 args= id=[0-9a-f-]+`))

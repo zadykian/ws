@@ -58,7 +58,7 @@ func sessionKept(t *testing.T) *idleSession {
 		return nil
 	}))
 	halt(t, i.s.launched("-b", block)(ctx))
-	halt(t, rexPoll(boot, i.s.forked)(ctx))
+	halt(t, rexPoll(forkMade, i.s.forked)(ctx))
 	halt(t, rexPoll(boot, i.s.logged)(ctx))
 	halt(t, guestFork(ctx, "exec", i.s.fork, "--", "sh", "-c", "cd "+idleRepo+" && echo b >two && git add two && "+
 		"git -c user.name=ci -c user.email=ci@ci.invalid commit -q -m two").Exits(0))
