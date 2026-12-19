@@ -17,6 +17,11 @@ settled it. The harness's [package comment](../../internal/e2e/e2e.go) says how 
 - A test imports no test library: no testify and no mock. A unit test fakes ws's effects by
   [effecttest](../../engine/core/effect/effecttest/effecttest.go), a command's process by
   `engine/cli/clitest`, and an HTTP API by `net/http/httptest`.
+- An e2e case and CI's setup take no stub, mock or fake: each runs the real tool, service and
+  package, as a job proves what a real host does. A cache of downloads or builds may stand, but
+  nothing in place of a step that the setup runs. A unit test takes a stand-in only where the
+  real effect cannot run in a test, as one that needs root, Incus or a network. It prefers real
+  pipes, sockets and files.
 - A unit test proves ws's own logic, and an e2e case an effect on a real OS: a file, a unit, a
   port or a package. An e2e case stands only where no unit test can prove its claim, as #2503's
   audit dropped each case that one proved.
