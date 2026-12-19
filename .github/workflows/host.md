@@ -1,7 +1,7 @@
 # The host's cases
 
-The parts of the [host's jobs](README.md#the-host-job) that need more than a line: the DNS token,
-the fork cases, and the caches that a job takes from GitHub's.
+The parts of the [host's jobs](README.md#the-host-job) that need more than a line. They are the DNS
+token, the fork cases, the runner's skel, and the caches that a job takes from GitHub's.
 
 ## The DNS token of CI
 
@@ -71,6 +71,14 @@ the mirrors' mount last, as no later case reads them.
 `TestCases` finds `main` running. It proves two facts that no source settles: containerd's
 overlay on a ZFS volume in an unprivileged guest, and the volume's IDs with no `security.shifted`.
 
+## The runner's skel
+
+The runner's image puts rustup's, cargo's and nvm's trees in `/etc/skel`. useradd would copy them
+into each home that a package makes, as caddy's postinst does for `/var/lib/caddy`.
+[prepare-host](../actions/prepare-host/action.yml) removes each entry of `/etc/skel` that no
+package owns before the first setup, and prints its size before and after. The setup then makes
+caddy's home as a real host's, and the token's scan of `/var/lib/caddy` reads that home.
+
 ## The apt cache
 
 Each job of the host takes apt's packages from GitHub's cache, the host's and `main`'s, as a source
@@ -87,7 +95,22 @@ save.
 - A restore that matches no key prints a `::notice::` that names the prefix.
 
 Go's caches of Caddy's build come back the same way, by the step program
-[caddycache](../../e2e/host/caddycache/main.go), into `/var/cache/ws/caddy-build`
-([caddy](../../ubuntu/roles/caddy/README.md#the-build)). `host` alone saves them, where a build
-added a file. The checksum database's files stay out of the entry's key, as they grow with the
-database alone.
+[gocache](../../e2e/host/gocache/main.go), into `/var/cache/ws/caddy-build`
+([caddy](../../ubuntu/roles/caddy/README.md#the-build)). So do root's own, `/root/go/pkg/mod` and
+`/root/.cache/go-build`, where mise builds the host's `go:` tools, gopls and xcaddy. `host` alone
+saves each, where a build added a file. The checksum database's files stay out of the entries'
+keys, as they grow with the database alone.
+
+- mise still runs `go install` of each tool, as a real host's second build does. Its installs
+  stay out, as the setup would skip a tool it finds installed.
+- Root's entry holds Go's defaults, as ws sets no `GOMODCACHE` or `GOCACHE` for mise. Where
+  root has neither directory, the step program saves none, and prints a notice.
+
+Go's caches of prepare-host's own builds, ws's and the tests', come back into the checkout's
+`.cache`, where `.tools/build` keeps them, after the tree's copy to `/opt/ws`. Their key hashes
+`go.sum` and Go's pin in `internal/devtools/tools.toml`, so `host` saves them on `main` only where
+one of the two moved. A build then compiles ws's own packages that moved since that save.
+
+- A restore by the prefix brings an older entry back, and its old modules stay in the next save.
+  Go trims the build cache's unused entries, but never the module cache's: delete the
+  `host-build-go-` entries to start over.
