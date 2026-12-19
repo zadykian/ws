@@ -9,9 +9,9 @@ Caddy gets its certificate from Let's Encrypt's staging for real, so `second` ne
 `WS_CI_DNS_TOKEN`. This Cloudflare token is CI's own, with Zone.DNS:Edit and Zone.Zone:Read on the
 zone of `WS_DOMAIN`'s default. Whoever reads it can edit every record of the domain. So the
 environment `dns` holds it, which `host` and `secrets` name. No pull request reads it, and a run by
-hand on a branch that `dns` does not admit fails both before their first step. `forks` and
-`fork-moves` take no token, and leave Caddy off, as the first setup does. An empty token fails the
-job at its first step.
+hand on a branch that `dns` does not admit fails both before their first step. `forks`,
+`fork-moves` and `fork-review` take no token, and leave Caddy off, as the first setup does. An
+empty token fails the job at its first step.
 
 - The environment and its rules stand in the repository's settings, by hand. `dns` admits:
   - the branch `main`, for its push and the night's run;
@@ -42,9 +42,9 @@ job at its first step.
 
 The case "the fork service serves main" of `TestCases` runs the fork groups that `-cases` names,
 in the order of `forkGroups` ([forks_test.go](../../e2e/host/forks_test.go)). Each is a scripted
-case of its own, named by its number. `forks` and `fork-moves` run them, each led by `10-list`,
-which checks the service and its plan. `fork-moves` builds ws a second time, with another SHA-256,
-which `80-idle` installs as the host's ws before a setup, as an update would.
+case of its own, named by its number. `forks`, `fork-moves` and `fork-review` run them, each led
+by `10-list`, which checks the service and its plan. `fork-moves` builds ws a second time, with
+another SHA-256, which `80-idle` installs as the host's ws before a setup, as an update would.
 
 - Each group takes the host as the one before left it, so a case that changes state stops the rest
   where it fails. A probe that only reads fails its case, and the rest go on, unless it ran out of

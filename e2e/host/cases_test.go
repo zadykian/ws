@@ -113,7 +113,8 @@ func TestPickReadsTheParts(t *testing.T) {
 	}{
 		{text: "", on: []string{"second", "os", "services", "10-list", "95-review"}},
 		{text: "second,os,services", on: []string{"second", "os", "services"}, off: []string{"10-list", "80-idle"}},
-		{text: "10-list,80-idle,95-review", on: []string{"10-list", "95-review"}, off: []string{"second", "20-create"}},
+		{text: "10-list,80-idle", on: []string{"10-list", "80-idle"}, off: []string{"second", "95-review"}},
+		{text: "10-list,95-review", on: []string{"10-list", "95-review"}, off: []string{"80-idle", "20-create"}},
 		{text: "10-list,81-idle-session", refused: true},
 		{text: "second,oss", refused: true},
 		{text: "os,", refused: true},

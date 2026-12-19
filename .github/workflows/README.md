@@ -5,9 +5,9 @@ CI tries ws as far as a runner can, in two workflows:
 - `ci.yml` runs `lint`, the linters, and `test`, every test, on every pull request, whatever its
   base, and on each push to `main`. The ruleset on `main` requires both.
 - `e2e.yml` runs after the merge: on each push to `main`, each night, on a release's tag and by
-  hand. Its `host`, `forks`, `fork-moves` and `secrets` each set a runner up as a host with its
-  guests, `client` sets up a Mac, and `install` tries `install.sh` and `ws update`. They run on no
-  pull request, as each job takes up to 20 minutes.
+  hand. Its `host`, `forks`, `fork-moves`, `fork-review` and `secrets` each set a runner up as a
+  host with its guests, `client` sets up a Mac, and `install` tries `install.sh` and `ws update`.
+  They run on no pull request, as each job aims at 20 minutes.
 
 `e2e-issue.yml` opens an issue where `e2e.yml` ends red on `main`'s push or at night, by
 [e2e-issue](../../.tools/e2e-issue/main.go).
@@ -45,7 +45,7 @@ It allows no line: fix what the warning names. The e2e tests in Go check a run b
 
 ## The host job
 
-Four jobs at once set up GitHub's `ubuntu-26.04` runner, which boots, as a host from Ubuntu
+Five jobs at once set up GitHub's `ubuntu-26.04` runner, which boots, as a host from Ubuntu
 Server's image. Its guests take their default sizes on a pool of 96 GiB. Each runs
 `ws ubuntu host setup` by the tree's build, and setup's `--plan` must exit 0 after it. Its cases
 then check both sides. On the host, the tests of [e2e/host](../../e2e/host) run as root, a test a
@@ -53,12 +53,16 @@ step. `TestCases`' flag `-cases` names the parts after the first setup that a jo
 `os`, `services`, and the fork groups by name. A failed case turns `main`'s run red, and stops a
 release.
 
-| Job | Guests | Its cases |
-|---|---|---|
-| `host` | `main`, `review` | `second`, `os` and `services`, then the guest's cases and `TestRexRestart` |
-| `forks` | `main` | the fork groups from `10-list` to `94-rex-reenter`, but `80-idle` |
-| `fork-moves` | `main` | `10-list`, `80-idle` and `95-review` |
-| `secrets` | `main`, `review` | `second`, then `TestSecretsKey` |
+| Job | Guests | Its cases | Minutes |
+|---|---|---|---|
+| `host` | `main`, `review` | `second`, `os` and `services`, then the guest's cases and `TestRexRestart` | 16 |
+| `forks` | `main` | the fork groups from `10-list` to `94-rex-reenter`, but `80-idle` | 20 |
+| `fork-moves` | `main` | `10-list` and `80-idle` | 19 |
+| `fork-review` | `main` | `10-list` and `95-review` | 16 |
+| `secrets` | `main`, `review` | `second`, then `TestSecretsKey` | 24 |
+
+The minutes are run 50371789475's. That run ran `95-review` in `fork-moves`, after `80-idle`, so
+the two rows split that job's 23 minutes by its steps, each with the job's prepare and first setup.
 
 - `second` runs `ws ubuntu host setup` again, and `main`'s setup again by force, and the plan must
   exit 0 after each. It starts Caddy, which `os` and the secrets' cases need.
