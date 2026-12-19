@@ -20,12 +20,12 @@ const (
 )
 
 // linkRule is ufw's rule that lets HTTPS in on the device's link, as on tailscale0.
-var linkRule = []string{"allow", "in", "on", devLink, "to", "any", "port", "443", "proto", "tcp"}
+var linkRule = []string{"allow", "in", "on", devLink, "to", "any", "port", caddyPort, "proto", "tcp"}
 
 // caddySocket matches a socket of Caddy's in ss's list.
 var caddySocket = regexp.MustCompile(regexp.QuoteMeta(`"caddy"`))
 
-// listensAlone holds where Caddy listens on every address's 443 alone, and on no UDP.
+// listensAlone holds where Caddy listens on every address's 444 alone, and on no UDP.
 func listensAlone(ctx context.Context) error {
 	sockets, err := lines(ctx, caddySocket, "ss", "-Hlntp")
 	if err != nil {
@@ -40,7 +40,7 @@ func listensAlone(ctx context.Context) error {
 		}
 	}
 	slices.Sort(local)
-	if err := e2e.Equal(strings.Join(local, " "), "*:443"); err != nil {
+	if err := e2e.Equal(strings.Join(local, " "), "*:"+caddyPort); err != nil {
 		return fmt.Errorf("Caddy's TCP sockets: %w", err)
 	}
 	return lacks(caddySocket, "ss", "-Hlnup")(ctx)
@@ -58,25 +58,25 @@ func adminKept(ctx context.Context) error {
 	return refused(e2e.Run(ctx, append([]string{"runuser", "-u", "nobody", "--"}, adminAsk...)...))
 }
 
-// httpsRule holds where one rule of ufw names port 443, and lets it in on tailscale0 alone.
+// httpsRule holds where one rule of ufw names Caddy's port, and lets it in on tailscale0 alone.
 func httpsRule(ctx context.Context) error {
-	rules, err := lines(ctx, regexp.MustCompile(`(^ufw allow| port) 443([ /]|$)`), "ufw", "show", "added")
+	rules, err := lines(ctx, regexp.MustCompile(`(^ufw allow| port) `+caddyPort+`([ /]|$)`), "ufw", "show", "added")
 	if err != nil {
 		return err
 	}
 	if err := e2e.Equal(len(rules), 1); err != nil {
-		return fmt.Errorf("ufw's rules of port 443: %w, of %q", err, rules)
+		return fmt.Errorf("ufw's rules of port %s: %w, of %q", caddyPort, err, rules)
 	}
-	if want := "ufw allow in on tailscale0 to any port 443 proto tcp "; !strings.Contains(rules[0], want) {
-		return fmt.Errorf("ufw's rule of port 443 is %q, want one with %q", rules[0], want)
+	if want := "ufw allow in on tailscale0 to any port " + caddyPort + " proto tcp "; !strings.Contains(rules[0], want) {
+		return fmt.Errorf("ufw's rule of port %s is %q, want one with %q", caddyPort, rules[0], want)
 	}
 	return nil
 }
 
-// mainRefused holds where the host opens TCP 443 at the bridge address, and main does not. A TLS
-// probe would fail at Caddy's handshake too, as a URL of an address sends no name.
+// mainRefused holds where the host opens Caddy's port at the bridge address, and main does not. A
+// TLS probe would fail at Caddy's handshake too, as a URL of an address sends no name.
 func mainRefused(ctx context.Context) error {
-	open := "exec 3<>/dev/tcp/" + bridgeAt + "/443"
+	open := "exec 3<>/dev/tcp/" + bridgeAt + "/" + caddyPort
 	if err := e2e.Run(ctx, "timeout", "5", "bash", "-c", open).Exits(0); err != nil {
 		return err
 	}
@@ -94,7 +94,7 @@ func (c caddy) mainNoUI(ctx context.Context) error {
 	}
 	name := "signoz." + c.zone
 	return refused(e2e.Run(ctx, inMain("curl", "--silent", "--insecure", "--output", "/dev/null", "--max-time", "5",
-		"--resolve", name+":443:"+bridgeAt, "https://"+name+"/"+readyz)...))
+		"--connect-to", "::"+bridgeAt+":"+caddyPort, "https://"+name+"/"+readyz)...))
 }
 
 // tableLoaded holds where the role's table is in force for the tailnet's link, and its unit enabled.
@@ -106,7 +106,7 @@ func tableLoaded(ctx context.Context) error {
 	if err := e2e.Equal(enabled, "enabled"); err != nil {
 		return fmt.Errorf("ws-caddy-ports.service: %w", err)
 	}
-	return holds(regexp.MustCompile(`iifname "tailscale0" .* dport 1024-65535 redirect to :443$`),
+	return holds(regexp.MustCompile(`iifname "tailscale0" .* dport `+regexp.QuoteMeta("{ 443, 1024-65535 } redirect to :444")+`$`),
 		"nft", "list", "table", "ip", "ws_caddy")(ctx)
 }
 

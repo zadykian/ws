@@ -9,11 +9,11 @@ DOMAIN is `WS_DOMAIN`. The role also keeps the host's names in public DNS.
 
 ### The sites
 
-Caddy listens on TCP 443 of every address, with one certificate for every name of
-`*.HOST.DOMAIN`. ufw lets it in by `tailscale0` alone, so no guest and no device of the LAN
-reaches Caddy. Caddy asks Incus's dnsmasq on the bridge for `GUEST.incus`, and sends from the
-bridge address, which the [ingress ACL](../incus/README.md#what-reaches-it) lets reach every
-guest's port.
+Caddy listens on TCP 444 of every address, with one certificate for every name of
+`*.HOST.DOMAIN`, and a device opens it at 443 or at PORT ([The ports](#the-ports)). ufw lets it in
+by `tailscale0` alone, so no guest and no device of the LAN reaches Caddy. Caddy asks Incus's
+dnsmasq on the bridge for `GUEST.incus`, and sends from the bridge address, which the
+[ingress ACL](../incus/README.md#what-reaches-it) lets reach every guest's port.
 
 - `GUEST.HOST.DOMAIN:PORT`, as `main.HOST.DOMAIN:8080`, passes to that guest's port. A dev server
   there binds every address, or the guest's own, and allows the name as its host: Vite's
@@ -33,18 +33,22 @@ opens no port 80.
 
 ### The ports
 
-Caddy listens on 443 alone, as 7,000 listeners took it 700 MB, and one taken port would stop it. So
-the nft table `ws_caddy` sends it what a device of the tailnet opens on the host, on TCP 1024 to
-65535, and Caddy reads the port from the request's `Host`. The unit `ws-caddy-ports.service` loads
-the table before the network is up, and a run reloads it where the one in force differs.
+Caddy listens on 444 alone, as 7,000 listeners took it 700 MB, and one taken port would stop it. So
+the nft table `ws_caddy` sends it what a device of the tailnet opens on the host, on TCP 443 and on
+1024 to 65535. Caddy reads the port from the request's `Host`. The unit
+`ws-caddy-ports.service` loads the table before the network is up, and a run reloads it where the
+one in force differs.
 
-- ufw sees the port 443 that the table gives a packet, so its one rule opens every port.
+- Caddy takes 444, not 443. Linux refuses a bind of every address while a socket listens on one
+  address of the port. GitHub's egress proxy holds 127.0.0.2:443 on some runners. 444 lies below
+  the table's range: only root binds it, and no device names it.
+- ufw sees the port 444 that the table gives a packet, so its one rule opens every port.
 - A packet to a guest's own address, or to the VPN's relay, is not the host's, and passes.
 - The table comes before Docker's rules, so no port that a container of the host publishes takes a
   device's request.
 - While Caddy is off, each port refuses the connection.
 - The table sees a device's packets alone. On the host, ask Caddy on loopback, by
-  `curl --connect-to ::127.0.0.1:443 https://GUEST.HOST.DOMAIN:PORT`.
+  `curl --connect-to ::127.0.0.1:444 https://GUEST.HOST.DOMAIN:PORT`.
 
 ### The build
 

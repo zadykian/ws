@@ -89,8 +89,8 @@ the two rows split that job's 23 minutes by its steps, each with the job's prepa
   request to SigNoz that another site's page sends. `/usr/bin/caddy` must hold the DNS modules,
   beside the package's own. CI joins no tailnet, so Caddy must find no address and write no public
   record to the real zone. A namespace across a link stands in for a device, with the role's table
-  of ports loaded for that link, and must open `main`'s port by its own number. No case proves the
-  record, or the Mac's and the iPad's trust.
+  of ports loaded for that link. It must open `main`'s port by its own number, and Caddy by 443.
+  No case proves the record, or the Mac's and the iPad's trust.
 - `ws ubuntu host doctor` must pass after the guests' cases. The job prints and resets the
   runner's failed units before ws's setup, so its check `failed` counts ws's alone. Where the
   runner asks for a reboot, [doctor_test.go](../../e2e/host/doctor_test.go) skips the check

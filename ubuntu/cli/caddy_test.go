@@ -87,12 +87,12 @@ func TestCaddyCheckAsksForTheZoneOnceATokenIsSealed(t *testing.T) {
 		err          error
 		out          string
 	}{
-		{name: "served", tailnet: `{"local":"100.64.0.7"}`, asked: "box.example.org at 127.0.0.1:443, box.example.org at 100.64.0.7",
+		{name: "served", tailnet: `{"local":"100.64.0.7"}`, asked: "box.example.org at 127.0.0.1:444, box.example.org at 100.64.0.7",
 			out: "caddy: the host serves a certificate of *.box.example.org, and its record gives 100.64.0.7\n"},
-		{name: "no tailnet", record: []string{"never asked"}, asked: "box.example.org at 127.0.0.1:443",
+		{name: "no tailnet", record: []string{"never asked"}, asked: "box.example.org at 127.0.0.1:444",
 			out: "caddy: the host serves a certificate of *.box.example.org, and has no record of it, as tailscale0 holds no IPv4 address\n"},
 		{name: "faults", tailnet: `{"local":"100.64.0.7"}`, cert: []string{"it ends soon"}, record: []string{"no record"},
-			asked: "box.example.org at 127.0.0.1:443, box.example.org at 100.64.0.7",
+			asked: "box.example.org at 127.0.0.1:444, box.example.org at 100.64.0.7",
 			err:   engine.ExitStatus{Code: 1}, out: "it ends soon\nno record\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
