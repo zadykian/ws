@@ -2,8 +2,10 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
+	"syscall"
 
 	"github.com/spf13/cobra"
 
@@ -20,8 +22,9 @@ func forkRun(p enginecli.Env, socket string) *cobra.Command {
 		Use:   "run [--label LABEL] [--dir DIR] [--rm] [-- CMD...]",
 		Short: "run a command in a fork of this guest: the one that holds the label, or a new one",
 		Long: "It runs CMD as root in the directory, in the guest's fork that holds the label, or else in a new " +
-			"one; a login shell runs without CMD. Only TERM passes of the env, and the exit code is CMD's. --rm " +
-			"removes the fork once CMD ends, with no question, whatever it holds.",
+			"one; a login shell runs without CMD. Only TERM passes of the env, and the exit code is CMD's, or 141 " +
+			"where a stdout with no reader ends CMD. --rm removes the fork once CMD ends, with no question, " +
+			"whatever it holds.",
 		Args: cobra.ArbitraryArgs,
 		RunE: func(c *cobra.Command, args []string) error {
 			at := dir
@@ -56,7 +59,8 @@ func forkExec(p enginecli.Env, socket string) *cobra.Command {
 		Use:   "exec NAME [-- CMD...]",
 		Short: "run a command in a fork below this guest, by its name or its label",
 		Long: "It starts the fork where stopped, and runs CMD as root in root's home, or a login shell " +
-			"without CMD. Only TERM passes of the env, and the exit code is CMD's.",
+			"without CMD. Only TERM passes of the env, and the exit code is CMD's, or 141 where a stdout with no " +
+			"reader ends CMD, as at an ssh's end.",
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			// Flags end at NAME, so pflag keeps the -- that follows it as a word of CMD.
@@ -93,12 +97,15 @@ func runExec(c *cobra.Command, socket string, e client.Exec) error {
 }
 
 // commandExit is ws's exit for a command that ran past the service: the signal that ended ws, a
-// fail's own code, or the command's. The command's code prints nothing of ws's own on stderr.
+// fail's own code, or the command's. The command's code prints nothing of ws's own on stderr. A
+// caller that left exits as a write to its pipe would, and gets no line, as nobody reads it.
 func commandExit(ctx context.Context, exit int, err error) error {
 	cut, signaled := enginecli.SignalCause(ctx)
 	switch {
 	case signaled:
 		return cut
+	case errors.Is(err, client.ErrCallerGone):
+		return engine.SignalExit{Sig: syscall.SIGPIPE}
 	case err != nil:
 		return forkExit(err)
 	case exit != 0:

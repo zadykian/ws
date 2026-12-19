@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"net"
 	"os"
@@ -8,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -92,6 +94,36 @@ func TestForkExitCodeIsCMDs(t *testing.T) {
 	status, out, errs := clitest.Run(e, []*cobra.Command{newForkCmd(e, sock)}, "", "fork", "exec", "lab-1", "--", "false", "--")
 	if status != 7 || out != `["false","--"]` || errs != "" || len(s.creates) != 0 || s.execs[0].Name != "lab-1" || s.execs[0].Dir != "" {
 		t.Errorf("status %d, out %q, errs %q, creates %+v, execs %+v", status, out, errs, s.creates, s.execs)
+	}
+}
+
+// A ProxyCommand's stdout loses its reader at its ssh's end. fork exec then ends the call, and exits
+// 141 with no line, as a write to that pipe would.
+func TestForkExecEndsWhereItsCallerGoes(t *testing.T) {
+	t.Parallel()
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = w.Close() }()
+	sock := wiretest.Serve(t, func(conn net.Conn, _ wire.Request) {
+		_ = wire.WriteFrame(conn, wire.TypeStarted, nil)
+		for {
+			if f, err := wire.ReadFrame(conn, wire.MaxData); err != nil || f.Type == wire.TypeInEnd {
+				break
+			}
+		}
+		_ = r.Close()
+		_, _ = wire.ReadFrame(conn, wire.MaxData)
+	})
+	e := clitest.Env()
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	var errs strings.Builder
+	status := enginecli.Execute(ctx, enginecli.Root(e, newForkCmd(e, sock)), []string{"fork", "exec", "lab-1", "--", "nc", "127.0.0.1", "22"},
+		strings.NewReader(""), w, &errs)
+	if status != 141 || errs.String() != "" || ctx.Err() != nil {
+		t.Errorf("status %d, errs %q, ctx %v, want 141 and no line before ctx's end", status, errs.String(), ctx.Err())
 	}
 }
 
