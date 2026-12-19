@@ -2,6 +2,7 @@ package client
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -30,23 +31,36 @@ type Exec struct {
 }
 
 // Run runs e at the service at socket and returns the command's exit code. The terminal is raw from
-// the command's start to its end, and restored on every path. The call ends where ctx does.
+// the command's start to its end, and restored on every path. The call ends where ctx does, and
+// with ErrCallerGone where Stdout's reader goes, as no write may come to show it.
 func Run(ctx context.Context, socket string, e Exec) (exit int, err error) {
 	if e.Terminal != nil {
 		e.Request.TTY = true
 		e.Request.Rows, e.Request.Cols, _ = e.Terminal.Size()
 	}
+	ctx, gone := context.WithCancelCause(ctx)
+	defer gone(nil)
 	conn, stop, err := openCall(ctx, socket, wire.OpExec, e.Request)
 	if err != nil {
 		return 0, err
 	}
 	defer func() { _ = conn.Close() }()
 	defer stop()
+	if f, ok := e.Stdout.(interface{ Fd() uintptr }); ok {
+		unwatch, err := watchCaller(f.Fd(), gone)
+		if err != nil {
+			return 0, err
+		}
+		defer unwatch()
+	}
 	e.Stdout, e.Stderr = orDiscard(e.Stdout), orDiscard(e.Stderr)
 	s := &session{conn: conn, e: e, done: make(chan struct{})}
 	defer s.end()
 	for {
 		frame, err := nextFrame(ctx, conn)
+		if errors.Is(context.Cause(ctx), ErrCallerGone) {
+			return 0, ErrCallerGone
+		}
 		if err != nil {
 			return 0, err
 		}

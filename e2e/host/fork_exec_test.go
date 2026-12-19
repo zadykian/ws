@@ -14,7 +14,8 @@ import (
 )
 
 // detachedBound bounds the wait for check 20's stop, which a fork refuses with exit 4 while it runs
-// a command: the detached sleep keeps its scope for 10 seconds.
+// a command. The detached sleep keeps its scope for 10 seconds, and an exec of check 22 runs until
+// its nc ends.
 const detachedBound = 25 * time.Second
 
 // forkExec holds the cases of exec, through fork and fork exec in main. The probes take the fork's
@@ -56,12 +57,10 @@ func forkExec(t *testing.T) {
 	e2e.Check(t, "a ProxyCommand's nc reaches the fork's sshd", func(ctx context.Context) error {
 		return banner(ctx, name)
 	})
-	// The real machine's check 20 stops a fork that no ssh has reached: in CI, check 22's ssh
-	// leaves its ProxyCommand's exec running (#2541). Check 22's first exec starts the fork again.
+	forkSSH(t, name)
 	e2e.Must(t, "20 a stop of "+name, func(ctx context.Context) error {
 		return e2e.Poll(ctx, detachedBound, e2e.Step, ran(ws, "ubuntu", "host", "forks", "stop", name))
 	})
-	forkSSH(t, name)
 	rows, err := forks(ctx)
 	halt(t, err)
 	e2e.Must(t, "fork --rm runs true", booting(inMain("/usr/local/bin/fork", "--rm", "--", "true")...))

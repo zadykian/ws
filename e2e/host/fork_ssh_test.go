@@ -25,10 +25,14 @@ const (
 	tunnelPort = "127.0.0.1:47022"
 	// tunnelBound bounds the wait for the tunnel's banner.
 	tunnelBound = 10 * time.Second
+	// ncBound bounds the wait for the ProxyCommand's nc to end after its ssh. ws's client in main
+	// sees its stdout's reader go, and the service ends the command (#2541).
+	ncBound = 10 * time.Second
 )
 
 // forkSSH lets a key made here in to main and to the fork. It logs in to the fork through main,
-// forwards a local port to the fork's sshd.
+// forwards a local port to the fork's sshd, and checks after each that its nc ended. The
+// ProxyCommand's nc takes no -N, so that nothing but ws's client ends the chain.
 func forkSSH(t *testing.T, fork string) {
 	t.Helper()
 	ctx := t.Context()
@@ -51,9 +55,20 @@ func forkSSH(t *testing.T, fork string) {
 		"ProxyCommand=ssh "+strings.Join(login, " ")+" -l root "+mainAddress+" "+ws+" ubuntu guest fork exec "+fork+
 			" -- nc 127.0.0.1 22", "-l", "root")
 	e2e.Check(t, "22 ssh reaches "+fork+" through main", printing(fork, append(through, fork, "hostname")...))
+	e2e.Check(t, "22 ssh's nc ends in "+fork, ncEnds(fork))
 	e2e.Check(t, "22 ssh -L reaches the sshd of "+fork, func(ctx context.Context) error {
 		return tunnel(ctx, append(through, "-N", "-o", "ExitOnForwardFailure=yes", "-L", tunnelPort+":127.0.0.1:22", fork))
 	})
+	e2e.Check(t, "22 ssh -L's nc ends in "+fork, ncEnds(fork))
+}
+
+// ncEnds holds where the fork runs no nc within ncBound, as pgrep then exits 1.
+func ncEnds(fork string) func(context.Context) error {
+	return func(ctx context.Context) error {
+		return e2e.Poll(ctx, ncBound, e2e.Step, func(ctx context.Context) error {
+			return e2e.Run(ctx, "incus", "exec", fork, "--", "pgrep", "-x", "nc").Exits(1)
+		})
+	}
 }
 
 // tunnel runs ssh -L and holds where its local port answers with sshd's banner within its bound.
