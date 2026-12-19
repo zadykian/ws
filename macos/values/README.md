@@ -8,12 +8,16 @@ host.
 
 ### The server's file
 
-1. Run `ws macos servers add NAME`, which writes the file with the server's slot, and its public
-   address and port ([A new server](../../README.md#a-new-server)).
-2. Add the rest to its `values.yml`, as root, as for ws, the first server:
+1. Run `ws macos servers add NAME --target metal --volume VOLUME --address PUBLIC --port PORT`,
+   or `ws macos servers add NAME --target cloud --address ADDRESS --port 22 --pool-source DEV`. It
+   writes the file with the server's slot, and its public address and port
+   ([A new server](../../README.md#a-new-server)).
+2. To change a key later, edit the file's `values.yml` as root. It holds these keys, as an example:
 
    ```yaml
    WS_SLOT: 0
+   WS_PUBLIC_ADDRESS: 203.0.113.7
+   WS_PUBLIC_SSH_PORT: 22022
    ```
 
    - `WS_SLOT`: the host's slot, the smallest that no other server held at the add, and 0 where
@@ -37,7 +41,8 @@ leaves no user but root. A provider that takes no cloud-config has no written pa
 
 ### A move to another machine
 
-1. Set `WS_PUBLIC_ADDRESS` and `WS_PUBLIC_SSH_PORT` to the new machine's.
+1. Set `WS_PUBLIC_ADDRESS` and `WS_PUBLIC_SSH_PORT` to the new machine's. At home, point the
+   router's rules at the new machine's lease ([The router](../../ubuntu/runbook.md#the-router)).
 2. Run `ssh-keygen -R host.NAME`, and `ssh-keygen -R GUEST.NAME` for each guest, as the new
    machine offers other host keys.
 3. Set the machine up, as [the server's runbook](../../ubuntu/runbook.md) says.
@@ -47,7 +52,8 @@ leaves no user but root. A provider that takes no cloud-config has no written pa
 
 Run `ws macos servers remove NAME`. It changes nothing on the server. Where its bootstrap fails, run
 it again to end the removal. Then make anew what the host opened, and delete its public
-record ([After remove](../roles/secrets/README.md#after-remove)).
+record ([After remove](../roles/secrets/README.md#after-remove)). At home, delete the router's rules
+for it too ([The router](../../ubuntu/runbook.md#the-router)).
 
 ## Limits
 
@@ -57,7 +63,8 @@ record ([After remove](../roles/secrets/README.md#after-remove)).
 - Two servers may not share:
   - `WS_SLOT`, as each host's guests are the subnet of its slot;
   - `WS_PUBLIC_SSH_PORT` behind one `WS_PUBLIC_ADDRESS`, as the router forwards a port to one
-    server.
+    server. Name the router by one spelling on every server, as the check compares the text: two
+    spellings of one address pass it.
 
   A refused file fails every unit's read, and its error names `ws macos servers remove NAME`.
 
