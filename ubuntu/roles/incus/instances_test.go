@@ -117,3 +117,30 @@ func TestInstancesReadTheSnapshots(t *testing.T) {
 		t.Errorf("b's snapshots = %v, want none", b.Snapshots)
 	}
 }
+
+// incusd lists an instance whose state it cannot render, as during its stop, by its name and the
+// status Error alone. Its query reads it less its state and snapshots, and one that fails leaves
+// the entry as listed.
+func TestInstancesReadAStoppingInstanceByItsQuery(t *testing.T) {
+	t.Parallel()
+	m := effecttest.NewMachine()
+	m.Results[guestList] = effecttest.Result{Out: []byte(`[{"name":"a","status":"Running","config":{"user.ws.uid":"900001"}},
+		{"name":"b","status":"Error","config":null},{"name":"c","status":"Error"},
+		{"name":"d","status":"Error","config":{"user.ws.uid":"900004"}}]`)}
+	m.Results["incus query /1.0/instances/b"] = effecttest.Result{Out: []byte(`{"name":"b","status":"Running",
+		"profiles":["ws"],"config":{"user.ws.uid":"900002"}}`)}
+	all, err := Instances(t.Context(), m)
+	if err != nil || len(all) != 4 {
+		t.Fatalf("all = %v, err = %v, want a, b, c and d", all, err)
+	}
+	if b := all[1]; b.Status != "Running" || b.Config[handles.IDKey] != "900002" || !slices.Equal(b.Profiles, []string{"ws"}) {
+		t.Errorf("b = %+v, want it as its query reads it", b)
+	}
+	if c := all[2]; c.Name != "c" || c.Status != "Error" || c.Config != nil {
+		t.Errorf("c = %+v, want it as listed, as its query failed", c)
+	}
+	want := []string{"run " + guestList, "run incus query /1.0/instances/b", "run incus query /1.0/instances/c"}
+	if !slices.Equal(m.Calls, want) {
+		t.Errorf("calls = %q, want %q: an entry with its config is not read again", m.Calls, want)
+	}
+}
