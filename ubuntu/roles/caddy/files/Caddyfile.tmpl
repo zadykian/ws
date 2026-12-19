@@ -12,7 +12,11 @@
 	admin unix//run/caddy/admin.sock|0600
 	# Caddy opens no :80 for a redirect, as it proves the zone by a DNS record and asks no visitor.
 	auto_https disable_redirects
-	# ufw lets TCP 443 in alone, so Caddy offers no HTTP/3 over UDP.
+	# A bind of every address fails beside any socket on one address of its port. GitHub's egress
+	# proxy holds 127.0.0.2:443 on some runners, so Caddy takes 444, below the table's range. The
+	# table ws_caddy sends a device's 443 here.
+	https_port 444
+	# ufw lets TCP 444 in alone, so Caddy offers no HTTP/3 over UDP.
 	servers {
 		protocols h1 h2
 	}

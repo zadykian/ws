@@ -88,8 +88,9 @@ func TestCaddyPortsServiceLoadsTheTableAheadOfTheNetwork(t *testing.T) {
 	}
 }
 
-// What the tailnet opens on the host from port 1024 up goes to Caddy, ahead of a port that Docker
-// publishes. The ports below stay the host's, as sshd's, and a routed packet is not the host's.
+// What the tailnet opens on the host at 443 and from port 1024 up goes to Caddy's 444, ahead of a
+// port that Docker publishes. The other ports below stay the host's, as sshd's, and a routed packet
+// is not the host's.
 func TestCaddyPortsTakeTheTailnetsAlone(t *testing.T) {
 	t.Parallel()
 	m, _, units := portsHost(t)
@@ -103,7 +104,7 @@ func TestCaddyPortsTakeTheTailnetsAlone(t *testing.T) {
 	want := []string{
 		"destroy table ip ws_caddy", "table ip ws_caddy {", "chain ports {",
 		"type nat hook prerouting priority dstnat - 1; policy accept;",
-		`iifname "tailscale0" fib daddr type local tcp dport 1024-65535 redirect to :443`, "}", "}",
+		`iifname "tailscale0" fib daddr type local tcp dport { 443, 1024-65535 } redirect to :444`, "}", "}",
 	}
 	if !reflect.DeepEqual(rules, want) {
 		t.Errorf("the table is %q, want %q", rules, want)
