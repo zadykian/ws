@@ -67,14 +67,14 @@ the tree's build.
 
 ## Cutting a release
 
-A release is a tag on `main`, after a stack has landed. ws is at 0.y.z: a change that breaks a
-caller, marked `!`, bumps y, and any other bumps z.
+A release is a tag on `main`, after a stack has landed. Its version is X.Y.Z, by SemVer from 1.0.0:
+a change that breaks a caller, marked `!`, bumps X, a `feat` bumps Y, and any other bumps Z.
 
 1. Tag the merge commit and push the tag:
 
    ```sh
    git switch main && git pull --ff-only
-   git tag -s v0.2.0 && git push origin v0.2.0
+   git tag -s v1.1.0 -m v1.1.0 && git push origin v1.1.0
    ```
 
 1. Watch `release.yml`, which checks the tag, runs `ci.yml` and `e2e.yml` on it, builds, and
@@ -91,7 +91,7 @@ the branch before it lands on `main`.
 
    ```sh
    git fetch origin && git switch --detach origin/feat/BRANCH
-   git tag -s v0.13.0-rc.1 -m v0.13.0-rc.1 && git push origin v0.13.0-rc.1
+   git tag -s v1.1.0-rc.1 -m v1.1.0-rc.1 && git push origin v1.1.0-rc.1
    ```
 
 1. Install it by its own `install.sh` and `WS_VERSION`, in place of each line that runs
@@ -102,8 +102,8 @@ the branch before it lands on `main`.
    ```sh
    set -o pipefail
    curl -fsSL --proto '=https' --tlsv1.2 \
-       https://github.com/zadykian/ws/releases/download/v0.13.0-rc.1/install.sh |
-       sudo env WS_VERSION=0.13.0-rc.1 sh
+       https://github.com/zadykian/ws/releases/download/v1.1.0-rc.1/install.sh |
+       sudo env WS_VERSION=1.1.0-rc.1 sh
    ```
 
 1. Where it fails, fix the branch, and tag the next `rc.N`.
