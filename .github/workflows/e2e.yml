@@ -105,11 +105,12 @@ jobs:
   forks:
     if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' forks ') }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
         trial: [1, 2, 3, 4]
+        load: [0, 1]
     permissions:
       contents: read
     steps:
@@ -120,11 +121,16 @@ jobs:
       - name: Prepare the host
         uses: ./.github/actions/prepare-host # zizmor: ignore[self-repository] actionlint rejects $/
       - name: The fork groups
+        env:
+          LOAD: ${{ matrix.load }}
         run: |
+          if [ "$LOAD" = 1 ]; then
+              (sleep 1200 && for _ in $(seq "$(nproc)"); do sh -c 'while :; do :; done' & done) &
+          fi
           cases=10-list,20-create,30-exec,40-tables,50-mounts,60-volume
           cases=$cases,90-sem,91-mark,92-claude-session,93-rex-session,94-rex-reenter
           sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
-              -test.run '^TestCases$' -test.timeout 85m -main-alone -cases "$cases"
+              -test.run '^TestCases$' -test.timeout 115m -main-alone -cases "$cases"
       - name: The host's failure
         if: failure()
         uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/

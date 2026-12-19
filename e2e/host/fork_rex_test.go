@@ -208,6 +208,13 @@ func (s *rexSession) forkedOrPane(ctx context.Context) error {
 	capture := rexMain(ctx, "capture", "-s", s.label)
 	blocks := rexMain(ctx, "block", "ls", "-s", s.label, "--json")
 	ps := e2e.Run(ctx, inMain("ps", "-eo", "pid,ppid,stat,etime,wchan:24,args")...)
-	return fmt.Errorf("%w\n--- the pane (%d):\n%s\n%s\n--- its blocks:\n%s\n--- main's processes:\n%s",
-		err, capture.Code, capture.Stdout, capture.Stderr, blocks.Stdout, ps.Stdout)
+	ids := rexMain(ctx, "block", "ls", "-s", s.label, "-q", "--short=false")
+	var procs strings.Builder
+	for id := range strings.FieldsSeq(ids.Stdout) {
+		r := rexMain(ctx, "block", "call", "-b", id, "process")
+		fmt.Fprintf(&procs, "%s: %s %s\n", id, r.Stdout, r.Stderr)
+	}
+	journal := e2e.Run(ctx, inMain("journalctl", "--no-pager", "-o", "short-precise", "-n", "120", "-u", "rex.service")...)
+	return fmt.Errorf("%w\n--- the pane (%d):\n%s\n%s\n--- its blocks:\n%s\n--- their processes:\n%s\n--- main's processes:\n%s\n--- rex.service:\n%s",
+		err, capture.Code, capture.Stdout, capture.Stderr, blocks.Stdout, procs.String(), ps.Stdout, journal.Stdout)
 }

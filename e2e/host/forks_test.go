@@ -37,7 +37,7 @@ var forkGroups = []forkGroup{
 
 // The trial repeats 93-rex-session, whose cleanup drops its fork just before the next one starts.
 func init() {
-	for range 100 {
+	for range 140 {
 		forkGroups = append(forkGroups, forkGroup{"93-rex-session", forkRexSession})
 	}
 }
