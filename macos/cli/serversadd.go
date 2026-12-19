@@ -43,9 +43,9 @@ func newAddCmd(p enginecli.Env, server *string) *cobra.Command {
 	c.Flags().StringVar(&f.volume, "volume", "", "the mounted volume, FAT and labelled CIDATA, that the installer reads")
 	c.Flags().StringVar(&f.target, "target", "", "required, the server's kind: metal, a machine that the "+
 		"installer sets up, or cloud, a VM")
-	c.Flags().StringVar(&f.address, "address", "", "the public name or address that reaches the host: "+
+	c.Flags().StringVar(&f.address, "address", "", "required, the public name or address that reaches the host: "+
 		"a home router's, or a cloud VM's")
-	c.Flags().StringVar(&f.port, "port", "", "the public TCP port at --address that reaches the host's SSH")
+	c.Flags().StringVar(&f.port, "port", "", "required, the public TCP port at --address that reaches the host's SSH")
 	c.Flags().StringVar(&f.poolSource, "pool-source", "", "a cloud VM's device that its pool takes whole")
 	c.Flags().BoolVar(&f.rewrite, "rewrite", false, "write the answers again for a server of the Mac's, at its slot")
 	return c
