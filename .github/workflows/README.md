@@ -70,7 +70,8 @@ the two rows split that job's 23 minutes by its steps, each with the job's prepa
 - `host` builds `TestCases` of [e2e/guest](../../e2e/guest) for `linux/amd64`, pushes it into
   `main`, and runs it there as root, so its probes read `main`'s files and units directly.
 - The composite action [prepare-host](../actions/prepare-host/action.yml) holds the steps that each
-  job of the host takes before its cases.
+  job of the host takes before its cases. [keep-caches](../actions/keep-caches/action.yml)
+  saves the caches that it restored, in `host` alone.
 - [The host's cases](host.md) says more of the DNS token, the fork cases, the runner's skel and
   GitHub's caches.
 - Each job aims at 20 minutes, and runs out at 30. A job's step gives its test a `-test.timeout`
