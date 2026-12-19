@@ -1,4 +1,4 @@
-// Command caddycache moves Go's caches of Caddy's build between the cache's entry in
+// Command gocache moves Go's caches of Caddy's build between the cache's entry in
 // $RUNNER_TEMP/caddy-build and the host's directory of them, root's alone. It runs as the runner's
 // user, and by sudo where root's directories need it.
 //
@@ -7,7 +7,7 @@
 // GITHUB_OUTPUT. The key hashes the files' paths and sizes, so a run that built nothing new saves
 // nothing.
 //
-//	caddycache give | keep
+//	gocache give | keep
 package main
 
 import (
@@ -39,11 +39,11 @@ func main() {
 	case len(os.Args) == 2 && os.Args[1] == "keep":
 		err = keep(dir, os.Getenv("GITHUB_OUTPUT"))
 	default:
-		_, _ = fmt.Fprintln(os.Stderr, "usage: caddycache give | keep")
+		_, _ = fmt.Fprintln(os.Stderr, "usage: gocache give | keep")
 		os.Exit(2)
 	}
 	if err != nil {
-		_, _ = fmt.Fprintln(os.Stderr, "caddycache:", err)
+		_, _ = fmt.Fprintln(os.Stderr, "gocache:", err)
 		os.Exit(1)
 	}
 }

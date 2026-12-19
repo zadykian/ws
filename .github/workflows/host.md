@@ -95,7 +95,7 @@ save.
 - A restore that matches no key prints a `::notice::` that names the prefix.
 
 Go's caches of Caddy's build come back the same way, by the step program
-[caddycache](../../e2e/host/caddycache/main.go), into `/var/cache/ws/caddy-build`
+[gocache](../../e2e/host/gocache/main.go), into `/var/cache/ws/caddy-build`
 ([caddy](../../ubuntu/roles/caddy/README.md#the-build)). `host` alone saves them, where a build
 added a file. The checksum database's files stay out of the entry's key, as they grow with the
 database alone.
