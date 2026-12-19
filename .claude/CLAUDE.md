@@ -21,7 +21,8 @@ make test                         # every test, as CI's test job runs it
 - Go's `./...` leaves out a dot directory, so the Makefile names the packages of `.tools/` too. Name
   them in any `go test` or `go vet` of your own.
 - The other tests are CI's post-merge jobs ([Checks](../.github/workflows/README.md)). The jobs of
-  the host, `host`, `forks`, `fork-moves` and `secrets`, and `client` set up the runner they run on.
+  the host, `host`, `forks`, `fork-moves`, `fork-review` and `secrets`, and `client` set up the
+  runner they run on.
 
 The hooks check a commit for the local list's words by `.tools/words`. This checks any other
 text, such as a pull request's body, as they do, and exits 0 where it holds none:
