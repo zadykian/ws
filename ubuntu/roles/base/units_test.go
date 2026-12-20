@@ -150,29 +150,28 @@ func sideUnits(t *testing.T, side string) (*effecttest.Machine, []kind.Unit) {
 	return m, us
 }
 
-// Ubuntu names fd's program fdfind, so a guest links fd's name to it, as the Mac's formula names
-// it. A host keeps fdfind alone.
-func TestFdLinksToFdfindOnAGuestAlone(t *testing.T) {
+// Ubuntu names fd's program fdfind, so the host and each guest link fd's name to it, as the Mac's
+// formula names it.
+func TestFdLinksToFdfindOnEachSide(t *testing.T) {
 	t.Parallel()
-	m, us := sideUnits(t, "guest")
-	for _, d := range []string{"/usr", "/usr/local", "/usr/local/bin"} {
-		m.Dirs[d] = 0o755
-	}
-	u := rolestest.Unit(t, us, "file/base-fd")
-	p := rolestest.Plan(t, u)
-	if got := rolestest.Changes(t, u); !slices.Equal(got, []string{"link /usr/local/bin/fd to /usr/bin/fdfind"}) {
-		t.Fatalf("a guest's first plan = %q, want the link", got)
-	}
-	if err := u.Step.Apply(t.Context(), p); err != nil {
-		t.Fatal(err)
-	}
-	if got := m.Links["/usr/local/bin/fd"]; got != "/usr/bin/fdfind" {
-		t.Errorf("/usr/local/bin/fd links to %q, want /usr/bin/fdfind", got)
-	}
-	if got := rolestest.Changes(t, u); len(got) != 0 {
-		t.Errorf("a guest's second plan = %q, want none", got)
-	}
-	if _, host := sideUnits(t, "host"); slices.Contains(kind.Names(host), "file/base-fd") {
-		t.Errorf("a host's units %q hold file/base-fd", kind.Names(host))
+	for _, side := range []string{"host", "guest"} {
+		m, us := sideUnits(t, side)
+		for _, d := range []string{"/usr", "/usr/local", "/usr/local/bin"} {
+			m.Dirs[d] = 0o755
+		}
+		u := rolestest.Unit(t, us, "file/base-fd")
+		p := rolestest.Plan(t, u)
+		if got := rolestest.Changes(t, u); !slices.Equal(got, []string{"link /usr/local/bin/fd to /usr/bin/fdfind"}) {
+			t.Fatalf("a %s's first plan = %q, want the link", side, got)
+		}
+		if err := u.Step.Apply(t.Context(), p); err != nil {
+			t.Fatal(err)
+		}
+		if got := m.Links["/usr/local/bin/fd"]; got != "/usr/bin/fdfind" {
+			t.Errorf("a %s's /usr/local/bin/fd links to %q, want /usr/bin/fdfind", side, got)
+		}
+		if got := rolestest.Changes(t, u); len(got) != 0 {
+			t.Errorf("a %s's second plan = %q, want none", side, got)
+		}
 	}
 }

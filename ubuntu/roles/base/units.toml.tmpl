@@ -6,12 +6,11 @@ locale = { name = "{{ .Base.Locale }}", hint = "Set WS_BASE_LOCALE to one it lis
 [state.base-timezone]
 timezone = { name = "{{ .Base.Timezone }}", hint = "Set WS_BASE_TIMEZONE to another" }
 
-# Ubuntu names fd's program fdfind. On a guest the link gives it fd's name, as on the Mac, from
-# /usr/local/bin, which each PATH of Ubuntu's puts before /usr/bin.
+# Ubuntu names fd's program fdfind. The link gives it fd's name, as on the Mac, from /usr/local/bin,
+# which each PATH of Ubuntu's puts before /usr/bin. The zshrc's fzf lists by fd on every side.
 [file.base-fd]
 path = "/usr/local/bin/fd"
 link = "/usr/bin/fdfind"
-when = { side = "guest" }
 
 # Unattended upgrades, as the package sets them where its question is answered yes.
 [file.base-upgrades]
