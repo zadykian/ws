@@ -37,6 +37,11 @@ settled it. The harness's [package comment](../../internal/e2e/e2e.go) says how 
 - A top-level e2e test calls `e2e.Gate` first, so `make test` builds it and skips it. Its cases
   run in order on one machine, so none runs in parallel. Each takes `//nolint:paralleltest` with
   its reason, unless its `t.Setenv` forbids parallel runs already.
+- A test asserts no version or hash of a tool: it reads the pin or the lock, which holds each
+  version once. A path that holds a version renders `{{ tool "NAME" }}` in a template.
+- A unit test in `ubuntu/cli` that runs ws by `runWs` gets ws's root, whose `unit` reaches the
+  real systemd (`units.OSUnits{}`). As root on a live server, it stops units. Build the command's
+  group with effecttest's `Units` instead.
 - An agent never runs an e2e test with `-e2e`, as it changes the machine that runs it. A failure
   is reproduced by a run of its job on an `e2e/*` branch ([CLAUDE.md](../CLAUDE.md)).
 - A new e2e case pays its minutes from its job's 20. Each job repeats a first setup of 9 to 14
