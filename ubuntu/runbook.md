@@ -104,10 +104,11 @@ The maintainer takes these steps once for the tailnet, and 5 and 7 for each host
 ([tailscale](roles/tailscale/README.md)). Every host shares the client's secret.
 
 1. Paste [policy.hujson](roles/tailscale/policy.hujson) into the console's access controls, before a
-   host first advertises its slot: the policy approves a route only then
-   ([Limits](roles/tailscale/README.md#limits)). Check in the editor, by Preview rules, that
-   no host reaches anything. Keep a `tests` section out of the file: its test refuses one. A host
-   that advertised its slot first waits: approve its route by hand on the console's Machines page.
+   host first advertises its slot and its exit node: the policy approves them only then
+   ([Limits](roles/tailscale/README.md#limits)). Paste it again after each change of the file.
+   Check in the editor, by Preview rules, that no host reaches anything. Keep a `tests` section
+   out of the file: its test refuses one. A host that advertised its slot first waits: approve its
+   route by hand on the console's Machines page.
 2. Make an OAuth client that may create auth keys, tagged `tag:ws-host`. Its secret shows once.
 3. On the Mac, run `ws macos secrets init` again: `fnox.toml` then declares `WS_TAILSCALE_AUTHKEY`.
 4. In a clone of the secrets' repository, run `fnox set WS_TAILSCALE_AUTHKEY --provider age` with
@@ -120,7 +121,8 @@ The maintainer takes these steps once for the tailnet, and 5 and 7 for each host
    device's other lookups stay its own. The one host that runs the VPN, whose values set
    `WS_VPN: true` ([The fleet's VPN](roles/ikeward/README.md#the-fleets-vpn)), takes two steps more
    ([The relay](roles/ikeward/README.md#the-relay)): approve its `WS_VPN_FLOORS`, and send its
-   `WS_VPN_DOMAINS` to its `WS_VPN_DNS`.
+   `WS_VPN_DOMAINS` to its `WS_VPN_DNS`. Mark that nameserver Use with exit node, so that a device
+   on an exit node resolves them too.
 7. Behind a home router, forward UDP 41641 to the host ([The router](#the-router)).
 
 ### The DNS token

@@ -1,0 +1,14 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+#
+# Masquerades what a device of the tailnet sends through the host's exit node, IPv4's and IPv6's,
+# so that the reply finds the host. tailscaled writes no rule, as its netfilter mode is off, and its
+# own filter keeps the private ranges out, the approved routes aside. What goes to a guest or to
+# the VPN's relay keeps the device's address.
+destroy table inet ws_tailscale
+
+table inet ws_tailscale {
+    chain exit {
+        type nat hook postrouting priority srcnat; policy accept;
+        iifname "tailscale0" oifname != { "incusbr0", "ikeward0" } masquerade
+    }
+}

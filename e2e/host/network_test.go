@@ -26,6 +26,10 @@ func firewall(t *testing.T) {
 	e2e.Check(t, "ufw lets SSH in", holds(regexp.MustCompile(`^22/tcp +ALLOW`), "ufw", "status"))
 	e2e.Check(t, "ufw lets Tailscale's UDP port in", holds(regexp.MustCompile(`^41641/udp +ALLOW`), "ufw", "status"))
 	e2e.Check(t, "tailscaled runs and joins no node, as the runner holds no tailnet's secret", loggedOut)
+	e2e.Check(t, "the host forwards IPv4 and IPv6, for the exit node", forwardsBoth)
+	e2e.Check(t, "ufw routes what comes in by tailscale0 out by any link", holds(
+		regexp.MustCompile(`^ufw route allow in on tailscale0( comment '[^']*')?$`), "ufw", "show", "added"))
+	e2e.Check(t, "the exit node's masquerade is in force, and its unit enabled", exitTable)
 	// ufw's added rules leave out a source of any, so a rule reads `allow in on docker0 to ADDRESS`.
 	e2e.Check(t, "ufw lets Docker's networks ask the resolver", holds(
 		regexp.MustCompile(regexp.QuoteMeta("ufw allow in on docker0 to 172.17.0.1 port 53")), "ufw", "show", "added"))
@@ -59,6 +63,22 @@ func loggedOut(ctx context.Context) error {
 		return errors.Join(fmt.Errorf("tailscale status --json: %w", err), r.Exits(0))
 	}
 	return e2e.Equal(status.BackendState, "NeedsLogin")
+}
+
+// forwardsBoth holds where the kernel forwards both families, as the tailscale role's sysctl file says.
+func forwardsBoth(ctx context.Context) error {
+	return errors.Join(prints(ctx, "1", "cat", "/proc/sys/net/ipv4/ip_forward"),
+		prints(ctx, "1", "cat", "/proc/sys/net/ipv6/conf/all/forwarding"))
+}
+
+// exitTable holds where the tailscale role's unit is enabled, and its table masquerades what comes
+// in by tailscale0. What leaves by the guests' link or the VPN's keeps its source.
+func exitTable(ctx context.Context) error {
+	if err := prints(ctx, "enabled", "systemctl", "is-enabled", "ws-tailscale-exit.service"); err != nil {
+		return err
+	}
+	return holds(regexp.MustCompile(regexp.QuoteMeta(`iifname "tailscale0" oifname != { "ikeward0", "incusbr0" } masquerade`)+`$`),
+		"nft", "list", "table", "inet", "ws_tailscale")(ctx)
 }
 
 // containers checks that Docker runs a container that resolves a name.

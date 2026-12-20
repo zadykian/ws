@@ -77,7 +77,7 @@ func TestTailscaleUpRunsTheClient(t *testing.T) {
 	t.Parallel()
 	m := loggedOutHost()
 	m.Results[tailscaleBin+" up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags="+tailnet.HostTag+" --reset "+
-		"--netfilter-mode=off --accept-dns=false --accept-routes=false --snat-subnet-routes=false --advertise-routes=10.99.0.0/24"] = effecttest.Result{}
+		"--netfilter-mode=off --accept-dns=false --accept-routes=false --snat-subnet-routes=true --advertise-exit-node --advertise-routes=10.99.0.0/24"] = effecttest.Result{}
 	m.Results[tailscaleBin+" set --auto-update=false"] = effecttest.Result{}
 	status, stdout, stderr := runTailscale(m, tailscaleTask(tailscaleKey), "up")
 	if status != 0 {
@@ -105,8 +105,8 @@ func TestTailscaleUpAdvertisesTheHostsSlot(t *testing.T) {
 	m := loggedOutHost()
 	m.Files[hostVars] = []byte("WS_SLOT: 2\n")
 	m.Results[tailscaleBin+" up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags="+tailnet.HostTag+" --reset "+
-		"--netfilter-mode=off --accept-dns=false --accept-routes=false --snat-subnet-routes=false "+
-		"--advertise-routes=10.99.2.0/24"] = effecttest.Result{}
+		"--netfilter-mode=off --accept-dns=false --accept-routes=false --snat-subnet-routes=true "+
+		"--advertise-exit-node --advertise-routes=10.99.2.0/24"] = effecttest.Result{}
 	m.Results[tailscaleBin+" set --auto-update=false"] = effecttest.Result{}
 	if status, _, stderr := runTailscale(m, tailscaleTask(tailscaleKey), "up"); status != 0 {
 		t.Fatalf("status = %d, stderr %q", status, stderr)
@@ -126,8 +126,8 @@ func TestTailscaleAdvertisesTheVPNsFloors(t *testing.T) {
 		m := loggedOutHost()
 		vpnHostFiles(m, yml)
 		m.Results[tailscaleBin+" up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags="+tailnet.HostTag+" --reset "+
-			"--netfilter-mode=off --accept-dns=false --accept-routes=false --snat-subnet-routes=false "+
-			"--advertise-routes="+routes] = effecttest.Result{}
+			"--netfilter-mode=off --accept-dns=false --accept-routes=false --snat-subnet-routes=true "+
+			"--advertise-exit-node --advertise-routes="+routes] = effecttest.Result{}
 		m.Results[tailscaleBin+" set --auto-update=false"] = effecttest.Result{}
 		if status, _, stderr := runTailscale(m, tailscaleTask(tailscaleKey), "up"); status != 0 {
 			t.Errorf("routes %s: status = %d, stderr %q", routes, status, stderr)
@@ -136,7 +136,7 @@ func TestTailscaleAdvertisesTheVPNsFloors(t *testing.T) {
 	m := loggedOutHost()
 	vpnHostFiles(m, vpnOn+floors+vpnResolver)
 	m.Results[tailscaleBin+" status --json"] = effecttest.Result{Out: []byte(
-		`{"BackendState": "Running", "Self": {"PrimaryRoutes": ["10.99.2.0/24", "10.20.0.0/16"]}}`)}
+		`{"BackendState": "Running", "Self": {"PrimaryRoutes": ["10.99.2.0/24", "10.20.0.0/16"], "ExitNodeOption": true}}`)}
 	status, stdout, _ := runTailscale(m, nil, "check")
 	if status != 1 || stdout != "the tailnet serves no route 198.51.100.0/24: approve it in the admin console\n" {
 		t.Errorf("status = %d, stdout %q; want the floor named alone", status, stdout)
@@ -152,8 +152,8 @@ func TestTailscaleCheckSaysWhatFails(t *testing.T) {
 		!strings.Contains(stdout, "the tailnet serves no route 10.99.0.0/24") {
 		t.Errorf("status = %d, stdout %q; want the two problems", status, stdout)
 	}
-	m.Results[tailscaleBin+" status --json"] = effecttest.Result{Out: []byte(`{"BackendState": "Running", "Self": {"PrimaryRoutes": ["10.99.0.0/24"]}}`)}
-	if status, stdout, _ := runTailscale(m, nil, "check"); status != 0 || stdout != "tailscale: the node is Running, and the tailnet serves 10.99.0.0/24\n" {
+	m.Results[tailscaleBin+" status --json"] = effecttest.Result{Out: []byte(`{"BackendState": "Running", "Self": {"PrimaryRoutes": ["10.99.0.0/24"], "ExitNodeOption": true}}`)}
+	if status, stdout, _ := runTailscale(m, nil, "check"); status != 0 || stdout != "tailscale: the node is Running, and the tailnet serves 10.99.0.0/24 and the exit node\n" {
 		t.Errorf("status = %d, stdout %q; want a pass", status, stdout)
 	}
 	delete(m.Files, tailscale.Mark)
