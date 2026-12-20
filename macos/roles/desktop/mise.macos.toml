@@ -1,6 +1,6 @@
-# The Mac's Dock, Finder, windows, sounds and screenshots, as mise's preferences. mise writes a
-# value that is missing or differs, by its type too. It restarts nothing: the Dock and Finder read
-# the values again at the next log out. README.md says why each value stands.
+# The Mac's Dock, Finder, windows, sounds, screenshots and menu bar, as mise's preferences. mise
+# writes a value that is missing or differs, by its type too. It restarts nothing: the Dock, Finder
+# and the menu bar read the values again at the next log out. README.md says why each value stands.
 
 # The wallpaper's command line, as mise's formula, which needs no Homebrew, and the unit that sets
 # Stone. The packages come before the units in a run, so the unit finds wallpaper.
@@ -20,6 +20,9 @@ preferred_view_style = "column"
 "com.apple.finder" = { NewWindowTarget = "PfHm", ShowRecentTags = false }
 "com.apple.assistant.support" = { "Assistant Enabled" = false }
 "com.apple.screencapture" = { target = "clipboard", target-screenshot = "clipboard", target-screenrecording = "file", style = "selection" }
+# The clock shows the day and the date, which ShowDate 1 means.
+"com.apple.menuextra.clock" = { ShowDayOfWeek = true, ShowDate = 1 }
+"com.apple.TextInputMenu" = { visible = true }
 "com.apple.WindowManager" = { EnableStandardClickToShowDesktop = false, EnableTiledWindowMargins = false, EnableTilingByEdgeDrag = false, EnableTopTilingByEdgeDrag = false, EnableTilingOptionAccelerator = false, StandardHideWidgets = true, StageManagerHideWidgets = true }
 
 # Where Appearance is Auto, macOS drops AppleInterfaceStyle by day. mise deletes no key, so the
@@ -35,6 +38,10 @@ NSGlassTintAmount = 1.0
 "com.apple.sound.beep.volume" = 0.0
 "com.apple.sound.beep.sound" = "/System/Library/Sounds/Tink.aiff"
 "com.apple.sound.uiaudio.enabled" = 0
+# Time reads 24-hour in every app. Settings writes both keys where the 24-hour switch differs from
+# the region's format, so the pair holds whatever the region is.
+AppleICUForce24HourTime = true
+AppleICUForce12HourTime = false
 
 # The screen saver's delay is a current-host preference, which only an entry with a host writes.
 [[bootstrap.settings.macos.defaults_entries]]
@@ -42,3 +49,84 @@ domain = "com.apple.screensaver"
 key = "idleTime"
 host = "current"
 value = 7200
+
+# The menu bar's items of Apple's are current-host ints of Control Center's, at the values that
+# Settings writes on macOS 27. Wi-Fi and Battery show, and the rest stay out of the bar.
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.controlcenter"
+key = "WiFi"
+host = "current"
+value = 18
+
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.controlcenter"
+key = "Battery"
+host = "current"
+value = 2
+
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.controlcenter"
+key = "Sound"
+host = "current"
+value = 8
+
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.controlcenter"
+key = "NowPlaying"
+host = "current"
+value = 8
+
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.controlcenter"
+key = "VoiceControl"
+host = "current"
+value = 8
+
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.controlcenter"
+key = "AirDrop"
+host = "current"
+value = 24
+
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.controlcenter"
+key = "KeyboardBrightness"
+host = "current"
+value = 9
+
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.controlcenter"
+key = "Display"
+host = "current"
+value = 8
+
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.controlcenter"
+key = "ScreenMirroring"
+host = "current"
+value = 8
+
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.controlcenter"
+key = "Bluetooth"
+host = "current"
+value = 8
+
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.controlcenter"
+key = "TimeMachine"
+host = "current"
+value = 8
+
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.controlcenter"
+key = "UserSwitcher"
+host = "current"
+value = 8
+
+# Spotlight's item hides by a key of the current host's too.
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.Spotlight"
+key = "MenuItemHidden"
+host = "current"
+value = true
