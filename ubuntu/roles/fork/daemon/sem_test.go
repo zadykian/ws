@@ -183,6 +183,28 @@ func TestSemNotesWhileWaiting(t *testing.T) {
 	}
 }
 
+// A lease that a release granted between its Enter and its Wait still notes its place in the line,
+// and one that Enter granted notes nothing.
+func TestSemNotesTheLineOfAWaitGrantedEarly(t *testing.T) {
+	t.Parallel()
+	s := semsOf(map[string]int{"itest": 1})
+	a, b := enter(t, s, "itest", "ci"), enter(t, s, "itest", "ci-1")
+	waited := func(l *Lease) []string {
+		var notes []string
+		if err := s.Wait(t.Context(), l, func(line string) { notes = append(notes, line) }); err != nil {
+			t.Fatal(err)
+		}
+		return notes
+	}
+	if notes := waited(a); notes != nil {
+		t.Errorf("the first caller's notes = %q, want none", notes)
+	}
+	a.Release()
+	if notes, want := waited(b), []string{"waiting for itest: held by ci"}; !slices.Equal(notes, want) {
+		t.Errorf("the second caller's notes = %q, want %q", notes, want)
+	}
+}
+
 func TestSemListShowsHoldersAndWaiters(t *testing.T) {
 	t.Parallel()
 	s := semsOf(map[string]int{"itest": 1, "build": 4})
