@@ -74,7 +74,7 @@ func (up updater) preRelease(ctx context.Context) error {
 }
 
 func (up updater) older(ctx context.Context) error {
-	if err := up.kept(ctx, "v0.3.0", nil); err != nil {
+	if err := up.kept(ctx, "v2.0.0", nil); err != nil {
 		return err
 	}
 	return up.moved(ctx, []string{"--version", "0.2.0"}, "v0.2.0")
@@ -107,11 +107,11 @@ func (up updater) noMiserc(ctx context.Context) error {
 }
 
 func (up updater) user(ctx context.Context) error {
-	if err := up.install(ctx, "v0.3.0"); err != nil {
+	if err := up.install(ctx, "v2.0.0"); err != nil {
 		return err
 	}
 	_ = e2e.Run(ctx, "env", "WS_RELEASES_URL="+up.url, ws, "update")
-	if err := isWs(ctx, "v0.3.0"); err != nil {
+	if err := isWs(ctx, "v2.0.0"); err != nil {
 		return err
 	}
 	return nothingLeft()

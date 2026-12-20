@@ -4,7 +4,7 @@
 #   .tools/build GOOS GOARCH FILE [PACKAGE]
 #
 # The targets are darwin arm64, linux amd64 and linux arm64. It uses the Go that .tools/run pins,
-# with its caches in .cache, and stamps the commit's version, as a release does. It stamps the
+# with its caches in .cache, and stamps the commit's release tag, as a release does. It stamps the
 # SHA-256 of the tree's install.sh too, which the installer's answers check the release's against.
 # It writes FILE.new and moves it over FILE, so that no one runs a half-written binary. Run it from anywhere. PACKAGE,
 # a path from the tree's root, is ws's command, ./cmd/ws, where none is given. Another builds a
@@ -15,6 +15,15 @@ set -eu
 die() {
     printf '.tools/build: %s\n' "$*" >&2
     exit 1
+}
+
+# release_tag prints HEAD's highest release tag where the tree is clean, as Go would, and else
+# nothing. Go stamps no tag of v2 or later into a module whose path lacks /v2.
+release_tag() {
+    [ -z "$(git status --porcelain 2>/dev/null)" ] || return 0
+    git -c versionsort.suffix=-rc. tag --points-at HEAD --sort=-v:refname 2>/dev/null |
+        grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-rc\.[1-9][0-9]*)?$' |
+        head -n 1
 }
 
 main() {
@@ -34,9 +43,11 @@ main() {
     else
         sum=$(shasum -a 256 <install.sh) || die "cannot sum install.sh"
     fi
+    tag=$(release_tag)
+    cli=github.com/zadykian/ws/engine/cli
     GOOS=$goos GOARCH=$goarch GOPATH=$root/.cache/go GOMODCACHE=$root/.cache/go/pkg/mod \
         GOCACHE=$root/.cache/go-build GOTOOLCHAIN=local GOWORK=off CGO_ENABLED=0 \
-        "$go" build -trimpath -ldflags "-X github.com/zadykian/ws/engine/cli.installSum=${sum%% *}" \
+        "$go" build -trimpath -ldflags "-X $cli.installSum=${sum%% *} -X $cli.releaseTag=$tag" \
         -o "$file.new" "$package" || die "cannot build ${4:-ws}"
     mv -f "$file.new" "$file"
 }

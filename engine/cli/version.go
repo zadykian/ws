@@ -6,7 +6,10 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func versionOf(info *debug.BuildInfo, ok bool) string {
+func versionOf(tag string, info *debug.BuildInfo, ok bool) string {
+	if tag != "" {
+		return tag
+	}
 	if !ok || info.Main.Version == "" || info.Main.Version == "(devel)" {
 		return "devel"
 	}
