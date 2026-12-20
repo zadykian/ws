@@ -39,6 +39,8 @@ Each of these is done once, and its page holds its steps:
   ([The Mac's runbook](macos/runbook.md#the-bootstrap));
 - gh's login on the Mac, by which setup puts the Mac's keys on GitHub, from which root on a host
   and on each guest takes its keys ([GitHub](macos/runbook.md#github));
+- the key of Rex's iPad app on the account too, where the iPad reaches the servers
+  ([The iPad](macos/runbook.md#the-ipad));
 - the secrets' repository, set up by `ws macos secrets init`
   ([The secrets](macos/runbook.md#the-secrets));
 - the tailnet's policy, and its OAuth client's secret as `WS_TAILSCALE_AUTHKEY`
@@ -146,6 +148,7 @@ Secrets are never in this repository. Beside the steps above, these stay by hand
   root's `/root/.ssh/authorized_keys` there ([SSH](ubuntu/roles/security/README.md#ssh));
 - Rex's font, its Option key and its notifications, in the Mac's app
   ([Rex](macos/runbook.md#rex));
+- Rex's iPad app and its servers ([The iPad](macos/runbook.md#the-ipad));
 - ikeward's VPN profile ([The profile](ubuntu/roles/ikeward/README.md#the-profile));
 - with Secure Boot on, DKMS's key, enrolled at the console
   ([Secure Boot](ubuntu/roles/fans/README.md#secure-boot));

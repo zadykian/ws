@@ -43,7 +43,8 @@ func TestStarshipShowsTheHostOutsideSSH(t *testing.T) {
 	}
 }
 
-// Termius on the iPad has no Nerd Font, whose glyphs sit in Unicode's private use areas.
+// Rex's iPad app has the regular JetBrains Mono, not its Nerd Font, whose glyphs sit in Unicode's
+// private use areas.
 func TestStarshipHoldsNoPrivateUseGlyph(t *testing.T) {
 	t.Parallel()
 	text, _ := readStarship(t)

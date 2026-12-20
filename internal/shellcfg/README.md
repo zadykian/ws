@@ -23,8 +23,9 @@ ws in ~/repository/ws on main (REBASING 2/5) took 12s 1
 - A command's time, where it ran two seconds or more.
 - A failed command's exit code, in red.
 
-Its symbols are plain text, with no glyph of a Nerd Font: Termius on the iPad has none, and would
-draw a box. A test fails on a glyph of Unicode's private use areas.
+Its symbols are plain text, with no glyph of a Nerd Font: Rex's iPad app has the regular
+JetBrains Mono, not its Nerd Font, and would draw a box. A test fails on a glyph of Unicode's
+private use areas.
 
 ## The history
 

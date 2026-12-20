@@ -123,6 +123,27 @@ After [Tailscale](#tailscale), with `ssh NAME` working
 4. Open a tab on a guest: it must show a shell there. Press `ctrl+cmd+n` in it: a new session
    starts claude in a fork. After a run that changed ws's module, quit and open the app first.
 
+### The iPad
+
+Rex's iPad app reaches a host and its guests through the tailnet alone, by its own key
+([The iPad's app](roles/rex/README.md#the-ipads-app)). Root takes the account's keys once, at a
+machine's creation, so steps 1 and 2 come before [a new server](../README.md#a-new-server).
+
+1. Install Rex from the App Store, and Tailscale by [its step](#tailscale).
+2. Make the app's ssh key, which it keeps in the iPad's Secure Enclave, and add its public key to
+   the GitHub account as an authentication key.
+3. Add a server in the app for the host: `ssh://root@ADDRESS`, ADDRESS the host's tailnet
+   address, which Tailscale's app lists under the server's name. At its first login, compare its
+   key with the host's console ([A host's key](#a-hosts-key)). The Mac's app adds no host, but the
+   iPad has no other way to the host's shell. A host runs no Rex server, so this session goes
+   untried ([Rex's limits](roles/rex/README.md#limits)).
+4. Add a server for each guest: `ssh://root@10.99.H.G`, its address in the host's slot H
+   ([The host's slot](../ubuntu/roles/incus/README.md#the-hosts-slot)). On the host,
+   `ws ubuntu host guests list` prints each guest's address.
+5. For a session that runs claude in a fork, run `rex do ws_forked_claude` in a guest's shell. With
+   no `-b`, it names no pane, so claude starts in root's home, not in the pane's directory as the
+   Mac app's `ctrl+cmd+n` does.
+
 ### What stays by hand
 
 - With Secure Boot on, where the kernel refuses the fans' driver, DKMS's key, enrolled at the
@@ -141,6 +162,7 @@ After [Tailscale](#tailscale), with `ssh NAME` working
 - `colima start`, as the machine's size and its start at login are the user's
   ([docker](roles/docker/README.md)).
 - Rex's hosts, its font, its Option key and its notifications, by [its steps](#rex).
+- Rex's iPad app, its key on the account and its servers, by [its steps](#the-ipad).
 - The upgrades: setup installs each cask and formula at its latest and never upgrades it.
   `ws macos upgrade` does, as the user, once for the formulae and once for the casks. It runs no
   unit of ws's, and a cask may ask a password or quit its app. A cask that updates itself is left
