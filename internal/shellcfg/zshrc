@@ -36,7 +36,9 @@ export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'
 export FZF_CTRL_T_COMMAND=$FZF_DEFAULT_COMMAND
 export FZF_ALT_C_COMMAND='fd --type d --hidden --exclude .git'
 FZF_CTRL_R_COMMAND=
-(( $+commands[fzf] )) && source <(fzf --zsh)
+# fzf's lines restore the zle option at their end, which a shell with no terminal refuses on stderr,
+# as `zsh -lic` from Zed's proxy is. Such a shell has no keys to bind.
+[[ -t 0 ]] && (( $+commands[fzf] )) && source <(fzf --zsh)
 
 # zoxide's z enters a directory by a part of its name, among those entered before.
 (( $+commands[zoxide] )) && eval "$(zoxide init zsh)"

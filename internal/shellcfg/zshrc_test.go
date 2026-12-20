@@ -99,6 +99,16 @@ func TestZshrcBindsHomeEndDeleteAndCtrlArrows(t *testing.T) {
 	}
 }
 
+// fzf's zsh lines restore zle at their end, which `zsh -lic` with no terminal refuses on stderr, and
+// Zed's proxy needs a login shell that prints nothing.
+func TestZshrcLoadsFzfOnATerminalAlone(t *testing.T) {
+	t.Parallel()
+	_, code := readZshrc(t)
+	if i := at(code, "source <(fzf --zsh)"); i < 0 || !strings.HasPrefix(code[i], "[[ -t 0 ]] && ") {
+		t.Errorf("the zshrc loads fzf's lines where no terminal is: want %q first, got line %d", "[[ -t 0 ]] && ", i)
+	}
+}
+
 // fzf's zsh lines bind Ctrl+R unless FZF_CTRL_R_COMMAND is set and empty before them, and the key is
 // atuin's, whose init follows. zsh's history keeps what atuin's filter drops, so atuin's search is
 // zsh-autosuggestions' one strategy. Each tool reads the config that every side keeps.
