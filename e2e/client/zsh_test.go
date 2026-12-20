@@ -16,28 +16,34 @@ import (
 // ref matches the commit that a line of mise.macos.toml pins a clone at.
 var ref = regexp.MustCompile(`.*ref = "([0-9a-f]{40})".*`)
 
-// zsh checks the zshrc, oh-my-zsh, starship, fzf, zoxide and atuin that an interactive zsh loads,
-// and the resets it prints before each prompt.
+// zsh checks the zshrc, its side, the plugins, starship, fzf, zoxide and atuin that an interactive
+// zsh loads. It checks the shell's completion, keys and history, and the resets before each prompt.
 func (m *mac) zsh(t *testing.T) {
 	ctx := t.Context()
-	e2e.Error(t, same("/etc/ws/zshrc", "macos/roles/zsh/files/zshrc"))
+	e2e.Error(t, same("/etc/ws/zshrc", "internal/shellcfg/zshrc"))
+	e2e.Error(t, same("/etc/ws/zshrc.side", "macos/roles/zsh/files/zshrc.side"))
 	if err := lastLine(m.home+"/.zshrc", "source /etc/ws/zshrc"); err != nil {
-		e2e.Error(t, fmt.Errorf("~/.zshrc does not end with the line that sources the hook: %w", err))
+		e2e.Error(t, fmt.Errorf("~/.zshrc does not end with the line that sources the zshrc: %w", err))
 	}
-	for _, clone := range []string{".oh-my-zsh", ".oh-my-zsh/custom/plugins/zsh-autosuggestions",
-		".oh-my-zsh/custom/plugins/zsh-syntax-highlighting"} {
+	for _, clone := range []string{".local/share/ws/zsh/zsh-autosuggestions", ".local/share/ws/zsh/zsh-syntax-highlighting"} {
 		e2e.Error(t, m.pinned(ctx, clone))
 	}
 
-	// An interactive zsh with only a home loads the git plugin and the two others. It keeps
-	// oh-my-zsh's update off, and has ~/.local/bin first on PATH.
+	// An interactive zsh with only a home loads both plugins and compinit, with Tab's menu and
+	// matches of either case. It binds Home, End, Delete and Ctrl+Left/Right, and has ~/.local/bin
+	// first on PATH.
 	if err := m.interactive(ctx, "-ic", `
-    alias gst >/dev/null && alias genpass >/dev/null &&
+    alias genpass >/dev/null &&
         whence -w _zsh_autosuggest_start >/dev/null && whence -w _zsh_highlight >/dev/null &&
-        zstyle -s ":omz:update" mode mode && [[ $mode == disabled ]] &&
+        whence -w compdef >/dev/null && zstyle -s ':completion:*' menu menu && [[ $menu == select ]] &&
+        zstyle -s ':completion:*' matcher-list match && [[ $match == 'm:{[:lower:][:upper:]}={[:upper:][:lower:]}' ]] &&
+        [[ $(bindkey '^[[H') == *' beginning-of-line' && $(bindkey '^[[F') == *' end-of-line' ]] &&
+        [[ $(bindkey '^[[3~') == *' delete-char' && $(bindkey '^[[1;5D') == *' backward-word' ]] &&
+        [[ $(bindkey '^[[1;5C') == *' forward-word' && $(bindkey '^[[A') == *' up-line-or-history' ]] &&
         [[ ${path[1]} == $HOME/.local/bin ]]`).Exits(0); err != nil {
-		e2e.Error(t, fmt.Errorf("zsh -i lacks a plugin, an alias, the update setting or ~/.local/bin first on PATH: %w", err))
+		e2e.Error(t, fmt.Errorf("zsh -i lacks a plugin, compinit, the menu, a key, the alias or ~/.local/bin first on PATH: %w", err))
 	}
+	e2e.Error(t, m.sessionHistory(ctx))
 	// A login zsh, whose PATH is the system's, edits by the fresh role's wrapper.
 	if err := m.interactive(ctx, "-lic", `
     [[ $EDITOR == fresh && $VISUAL == fresh && $(whence -p fresh) == /usr/local/bin/fresh ]]`).Exits(0); err != nil {
@@ -63,12 +69,12 @@ func (m *mac) zsh(t *testing.T) {
 		e2e.Error(t, fmt.Errorf("the zshrc's atuin config %q is not ws's: %w", config, err))
 	}
 
-	// An interactive zsh has no theme of oh-my-zsh's, and runs starship's hook after ws's, which
-	// stays first, where $? is the command's.
+	// An interactive zsh runs starship's hook after ws's, which stays first, where $? is the
+	// command's.
 	if err := m.interactive(ctx, "-ic", `
-    [[ -z $ZSH_THEME && ${precmd_functions[1]} == ws_precmd ]] &&
+    [[ ${precmd_functions[1]} == ws_precmd ]] &&
         ((${precmd_functions[(I)prompt_starship_precmd]} > 1))`).Exits(0); err != nil {
-		e2e.Error(t, fmt.Errorf("zsh -i keeps oh-my-zsh's theme, or lacks starship's hook after ws_precmd: %w", err))
+		e2e.Error(t, fmt.Errorf("zsh -i lacks starship's hook after ws_precmd: %w", err))
 	}
 
 	m.zshKeys(t)
@@ -87,9 +93,31 @@ func (m *mac) zsh(t *testing.T) {
 	}
 }
 
-// asks matches what oh-my-zsh prints at its pinned commit where it would ask a person: compfix's
-// warning of insecure directories, and the update's prompt.
-var asks = regexp.MustCompile(`(?i)insecure (completion-dependent )?directories|would you like to update|time to update`)
+// asks matches what zsh prints where it would ask a person. That is compinit's question of insecure
+// directories or files, or zsh-newuser-install's screen for a home with no startup files.
+var asks = regexp.MustCompile(`(?i)insecure (directories|files)|zsh-newuser-install|no zsh startup files`)
+
+// sessionHistory holds where zsh -i keeps its commands to the session. Up reaches the last one, and
+// ~/.zsh_history, which macOS's /etc/zshrc names, holds none of them after the shell's exit.
+func (m *mac) sessionHistory(ctx context.Context) error {
+	marker := fmt.Sprintf("ws-history-%d", os.Getpid())
+	input := ": " + marker + "\nprint -r -- \"histfile=${+HISTFILE} last=$(fc -ln -1)\"\nexit 0\n"
+	r := e2e.Cmd{Args: []string{"env", "-i", "HOME=" + m.home, "zsh", "-i"}, Stdin: strings.NewReader(input),
+		Show: io.Discard}.Run(ctx)
+	if err := r.Exits(0); err != nil {
+		return err
+	}
+	// ws's precmd prints the resets before each prompt, with no newline: the line starts after them.
+	if !strings.Contains(r.Stdout, "histfile=0 last=: "+marker+"\n") {
+		return fmt.Errorf("zsh -i sets HISTFILE, or its history lacks its last command: %q", r.Stdout)
+	}
+	if text, err := read(m.home + "/.zsh_history"); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	} else if strings.Contains(text, marker) {
+		return fmt.Errorf("~/.zsh_history holds %q, a command of a shell that ws's zshrc ran", marker)
+	}
+	return nil
+}
 
 // asked gives the first line of the output that asks, or nothing.
 func asked(out string) string {
@@ -240,14 +268,15 @@ func (m *mac) power(t *testing.T) {
 	}
 }
 
-func TestAskedFindsOhMyZshsQuestions(t *testing.T) {
+func TestAskedFindsZshsQuestions(t *testing.T) {
 	t.Parallel()
 	if got := asked("a new shell\n"); got != "" {
 		t.Errorf("a shell that asks nothing: got %q", got)
 	}
-	for _, ask := range []string{"[oh-my-zsh] Insecure completion-dependent directories detected:",
-		"[oh-my-zsh] Would you like to update? [Y/n] ",
-		"[oh-my-zsh] It's time to update! You can do that by running `omz update`"} {
+	for _, ask := range []string{"zsh compinit: insecure directories, run compaudit for list.",
+		"zsh compinit: insecure files, run compaudit for list.",
+		"zsh-newuser-install.",
+		"You are seeing this message because you have no zsh startup files"} {
 		if got := asked("a new shell\n" + ask + "\n"); got != ask {
 			t.Errorf("got %q, want %q", got, ask)
 		}
