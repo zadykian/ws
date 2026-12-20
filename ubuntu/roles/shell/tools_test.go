@@ -2,6 +2,7 @@ package shell_test
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -50,7 +51,7 @@ const (
 )
 
 // Each link names the program that mise installed at the role's pin, as mise names its directory,
-// and the guest's env file lists both units and their configs.
+// and each side's env file lists both units and their configs.
 func TestShellLinksNameThePinnedPrograms(t *testing.T) {
 	t.Parallel()
 	m, e := machine(t)
@@ -65,11 +66,13 @@ func TestShellLinksNameThePinnedPrograms(t *testing.T) {
 			t.Errorf("%s links to %q, want %q", path, got, want)
 		}
 	}
-	var c miseConfig
-	readTOML(t, "mise.guest.toml", &c)
-	for _, unit := range []string{"shell-starship", "shell-starship-config", "shell-atuin", "shell-atuin-config"} {
-		if c.Bootstrap.Packages["ws:file/"+unit] != "in-sync" {
-			t.Errorf("mise.guest.toml lacks ws:file/%s", unit)
+	for _, file := range []string{"mise.guest.toml", "mise.host.toml"} {
+		var c miseConfig
+		readTOML(t, file, &c)
+		for _, unit := range []string{"shell-starship", "shell-starship-config", "shell-atuin", "shell-atuin-config"} {
+			if c.Bootstrap.Packages["ws:file/"+unit] != "in-sync" {
+				t.Errorf("%s lacks ws:file/%s", file, unit)
+			}
 		}
 	}
 }
@@ -91,7 +94,7 @@ func TestTheRolesPinsNameBothTools(t *testing.T) {
 
 // Each unit writes its config where the zshrc's variable names it, the Mac's path too, and the
 // zshrc runs each program where its link puts it. The guest alone keeps atuin's database on the
-// volume that the guest and its forks share, which its side names.
+// volume that the guest and its forks share, which its side names: the host's side exports none.
 func TestShellConfigsAreShellcfgs(t *testing.T) {
 	t.Parallel()
 	var u unitsFile
@@ -126,18 +129,23 @@ func TestShellConfigsAreShellcfgs(t *testing.T) {
 			t.Errorf("%s writes %q, want %q", unit, got, path)
 		}
 	}
-	side, err := os.ReadFile("files/zshrc.side")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var exports []string
-	for line := range strings.Lines(string(side)) {
-		if strings.HasPrefix(line, "export ") {
-			exports = append(exports, line)
+	for name, want := range map[string][]string{
+		"files/guest.zshrc.side": {"export ATUIN_DB_PATH=" + handles.HistoryDir + "/history.db\n"},
+		"files/host.zshrc.side":  nil,
+	} {
+		side, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
+		if err != nil {
+			t.Fatal(err)
 		}
-	}
-	if want := "export ATUIN_DB_PATH=" + handles.HistoryDir + "/history.db\n"; len(exports) != 1 || exports[0] != want {
-		t.Errorf("files/zshrc.side exports %q, want %q alone", exports, want)
+		var exports []string
+		for line := range strings.Lines(string(side)) {
+			if strings.HasPrefix(line, "export ") {
+				exports = append(exports, line)
+			}
+		}
+		if !slices.Equal(exports, want) {
+			t.Errorf("%s exports %q, want %q", name, exports, want)
+		}
 	}
 }
 
@@ -169,28 +177,31 @@ func TestShellLockHoldsTheTools(t *testing.T) {
 	}
 }
 
-// The guest installs zsh, and fzf and zoxide, whose lines the zshrc runs where they are installed.
-// mise clones the zshrc's plugins where it looks for them, at the Mac's commits.
+// The host and each guest install zsh, and fzf and zoxide, whose lines the zshrc runs where they
+// are installed. mise clones the zshrc's plugins where it looks for them, at the Mac's commits.
 func TestShellInstallsZshAndThePlugins(t *testing.T) {
 	t.Parallel()
-	var guest, mac miseConfig
-	readTOML(t, "mise.guest.toml", &guest)
+	var mac miseConfig
 	readTOML(t, "../../../macos/roles/zsh/mise.macos.toml", &mac)
-	for _, pkg := range []string{"apt:zsh", "apt:fzf", "apt:zoxide"} {
-		if guest.Bootstrap.Packages[pkg] != "latest" {
-			t.Errorf("mise.guest.toml lacks %s", pkg)
+	for _, file := range []string{"mise.guest.toml", "mise.host.toml"} {
+		var side miseConfig
+		readTOML(t, file, &side)
+		for _, pkg := range []string{"apt:zsh", "apt:fzf", "apt:zoxide"} {
+			if side.Bootstrap.Packages[pkg] != "latest" {
+				t.Errorf("%s lacks %s", file, pkg)
+			}
 		}
-	}
-	if _, ok := guest.Bootstrap.Packages["apt:ble.sh"]; ok {
-		t.Error("mise.guest.toml installs ble.sh, which state/shell-blesh purges")
-	}
-	if len(guest.Bootstrap.Repos) != 2 || len(guest.Bootstrap.Repos) != len(mac.Bootstrap.Repos) {
-		t.Errorf("mise.guest.toml clones %d repositories, the Mac's %d; want the zshrc's two plugins",
-			len(guest.Bootstrap.Repos), len(mac.Bootstrap.Repos))
-	}
-	for dir, repo := range mac.Bootstrap.Repos {
-		if got := guest.Bootstrap.Repos[dir]; got["url"] != repo["url"] || got["ref"] != repo["ref"] {
-			t.Errorf("mise.guest.toml clones %s as %v, want the Mac's %v", dir, got, repo)
+		if _, ok := side.Bootstrap.Packages["apt:ble.sh"]; ok {
+			t.Errorf("%s installs ble.sh, which state/shell-blesh purges", file)
+		}
+		if len(side.Bootstrap.Repos) != 2 || len(side.Bootstrap.Repos) != len(mac.Bootstrap.Repos) {
+			t.Errorf("%s clones %d repositories, the Mac's %d; want the zshrc's two plugins",
+				file, len(side.Bootstrap.Repos), len(mac.Bootstrap.Repos))
+		}
+		for dir, repo := range mac.Bootstrap.Repos {
+			if got := side.Bootstrap.Repos[dir]; got["url"] != repo["url"] || got["ref"] != repo["ref"] {
+				t.Errorf("%s clones %s as %v, want the Mac's %v", file, dir, got, repo)
+			}
 		}
 	}
 }

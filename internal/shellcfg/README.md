@@ -1,17 +1,17 @@
 # The shells' config
 
-`internal/shellcfg` holds what the shells of the Mac and the guests share: ws's zshrc, `zshrc`,
-ws's starship config, `starship.toml`, ws's atuin config, `atuin.toml`, and both tools' pins,
-`tools.toml`. Each side's role links the pins as its `mise.toml`, and the configs from its `files/`
-and writes them to `/etc/ws/starship.toml` and `/etc/ws/atuin/config.toml`, which the shell's
-`STARSHIP_CONFIG` and `ATUIN_CONFIG_DIR` name
+`internal/shellcfg` holds what the shells of the Mac, the host and the guests share: ws's zshrc,
+`zshrc`, ws's starship config, `starship.toml`, ws's atuin config, `atuin.toml`, and both tools'
+pins, `tools.toml`. Each side's role links the pins as its `mise.toml`, and the configs from its
+`files/` and writes them to `/etc/ws/starship.toml` and `/etc/ws/atuin/config.toml`, which the
+shell's `STARSHIP_CONFIG` and `ATUIN_CONFIG_DIR` name
 ([shell](../../ubuntu/roles/shell/README.md#the-prompt), [zsh](../../macos/roles/zsh/README.md#the-prompt)).
 
 ## The zshrc
 
-The Mac's [zsh](../../macos/roles/zsh/README.md) role and a guest's
-[shell](../../ubuntu/roles/shell/README.md) write `zshrc` to `/etc/ws/zshrc`, which a line at the
-end of `~/.zshrc` sources. It names no command of one side's.
+The Mac's [zsh](../../macos/roles/zsh/README.md) role and the
+[shell](../../ubuntu/roles/shell/README.md) of the host and each guest write `zshrc` to
+`/etc/ws/zshrc`, which a line at the end of `~/.zshrc` sources. It names no command of one side's.
 
 - It sources `/etc/ws/zshrc.side` first, the side's own lines: its PATH and exports, then, in an
   interactive shell, its aliases and hooks. A shell that is not interactive, as an agent's, stops

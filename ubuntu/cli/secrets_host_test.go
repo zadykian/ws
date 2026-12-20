@@ -22,7 +22,7 @@ func taskSpecs(t *testing.T, m *effecttest.Machine, lookup func(string) (string,
 		t.Fatal(err)
 	}
 	e := kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Side: "host", Self: selfPath,
-		Hidden: secretInputs, LookupEnv: lookup}
+		Hidden: secretInputs, LookupEnv: lookup, ToolsFiles: hostSide("").ToolsFiles}
 	units, err := kind.Load(e, enginecli.SideRoles(os.DirFS(rolesDir), "mise.host.toml"))
 	if err != nil {
 		t.Fatalf("the host's specs: %v", err)

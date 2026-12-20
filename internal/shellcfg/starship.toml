@@ -1,5 +1,5 @@
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
-# ws's prompt, for zsh on a guest and on the Mac (README.md). Its symbols are plain text, as
+# ws's prompt, for zsh on the host, a guest and the Mac (README.md). Its symbols are plain text, as
 # Termius on the iPad has no Nerd Font.
 format = "$hostname$directory$git_branch$git_state$cmd_duration$status$line_break$character"
 add_newline = false

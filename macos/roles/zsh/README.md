@@ -10,9 +10,10 @@ end of `~/.zshrc` sources ws's zshrc, so that it comes after yours.
 ## Use
 
 - Keep your own settings in `~/.zshrc`. A line you add below ws's comes after ws's settings.
-- To move a plugin's pin, take a newer head by `git ls-remote URL HEAD`, set it in
-  [`mise.macos.toml`](mise.macos.toml) as a full commit, and in a guest's
-  [`mise.guest.toml`](../../../ubuntu/roles/shell/mise.guest.toml), which a test keeps equal. Then
+- To move a plugin's pin, take a newer head by `git ls-remote URL HEAD`, and set it in
+  [`mise.macos.toml`](mise.macos.toml) as a full commit. Set it in the host's
+  [`mise.host.toml`](../../../ubuntu/roles/shell/mise.host.toml) and a guest's
+  [`mise.guest.toml`](../../../ubuntu/roles/shell/mise.guest.toml) too, which a test keeps equal. Then
   run `mise bootstrap` again. A clone is
   checked by its commit, not by a SHA-256 of a download. mise clones the plugins into
   `~/.local/share/ws/zsh`, where the zshrc sources them.
@@ -27,18 +28,19 @@ off. It leaves the alternate screen only after `ssh` exits 255, as a drop makes 
 
 ### The prompt
 
-starship draws the prompt from `/etc/ws/starship.toml`, a guest's config too: what it shows is
-[the shells' config](../../../internal/shellcfg/README.md#the-prompt). mise installs starship's
-release for the tree alone, by the role's `mise.toml`, which links a guest's pins. A unit copies it
-into `/usr/local/bin`, root's and 0755, as the secrets' role does fnox. Homebrew's formula is its
-latest, which the one config would meet beside a guest's.
+starship draws the prompt from `/etc/ws/starship.toml`, the host's and a guest's config too: what
+it shows is [the shells' config](../../../internal/shellcfg/README.md#the-prompt). mise installs
+starship's release for the tree alone, by the role's `mise.toml`, which links the host's and a
+guest's pins. A unit copies it into `/usr/local/bin`, root's and 0755, as the secrets' role does
+fnox. Homebrew's formula is its latest, which the one config would meet beside the host's and a
+guest's.
 
 A shell open before a run shows the new prompt at its next start.
 
 ### The keys
 
-The keys are a guest's too ([shell](../../../ubuntu/roles/shell/README.md#the-keys)), and so are
-[the zshrc's own](../../../internal/shellcfg/README.md#the-zshrc), Tab's menu among them:
+The keys are the host's and a guest's too
+([shell](../../../ubuntu/roles/shell/README.md#the-keys)), and so are [the zshrc's own](../../../internal/shellcfg/README.md#the-zshrc), Tab's menu among them:
 
 - **Ctrl+R** searches the history in atuin. Up stays zsh's walk of its own history.
 - **Ctrl+T** pastes the path of a file that you pick in fzf.
