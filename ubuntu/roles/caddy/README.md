@@ -86,6 +86,11 @@ host's zone is `HOST.WS_DOMAIN`. The value is a zone of its own at Cloudflare, n
 one. Give the domain no other use, such as a public site with a login, as a guest's page can set
 cookies for each name of it ([Limits](#limits)).
 
+The domain is a zone of its own, as Cloudflare makes a subdomain a zone on Enterprise alone, and a
+zone's token cannot be scoped to a subdomain. Caddy issues the wildcard by DNS-01, as Tailscale's
+wildcard needs the policy's `dns-subdomain-resolve`. That attribute is gated (tailscale#18356),
+and the console refused it to this tailnet.
+
 `WS_ACME_DIRECTORY` names the ACME directory of the CA that signs a host's certificate, Let's
 Encrypt's by default, `https://acme-v02.api.letsencrypt.org/directory`. Let's Encrypt's staging
 serves a trial, as CI's: no device trusts what it signs.
