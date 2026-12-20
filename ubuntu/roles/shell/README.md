@@ -61,11 +61,11 @@ lines leave Ctrl+R to atuin.
 atuin keeps the history of a guest and of each fork of its tree in one database,
 `/var/lib/ws/history/history.db`, on the volume that they share
 ([shared volumes](../incus/README.md#the-shared-volumes)). So a command typed in a fork stays
-once the fork goes. atuin's key and its other files stay in each instance's
-`~/.local/share/atuin`, and it syncs nothing
-([the config](../../../internal/shellcfg/README.md#the-history)). The host keeps its own, in
-`~/.local/share/atuin/history.db`, atuin's own path, which no guest reads, as the Mac keeps its
-own. zsh's own history is the session's, with no file, on every side.
+once the fork goes. atuin's key and its other files stay in each instance's own folder, and it
+syncs nothing ([the config](../../../internal/shellcfg/README.md#the-history)). The host keeps its
+own history in that folder, which no guest reads, as the Mac keeps its own. atuin 18.28 makes the
+folder `~/.atuin/data` in a new home, and keeps to `~/.local/share/atuin` where that exists. zsh's
+own history is the session's, with no file, on every side.
 
 A line that holds a token's shape stays out of atuin's database, the host's too. The shapes are
 the collector's ([otelcol](../otelcol/README.md#the-tokens-shapes)): atuin's `history_filter` holds
