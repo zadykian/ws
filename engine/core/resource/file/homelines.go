@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"strings"
 	"time"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -30,8 +29,7 @@ func (e linesError) Error() string { return e.text }
 func (e linesError) Unwrap() error { return e.kind }
 
 // HomeLines is ws's lines in a file of the account's home that holds other text too. A run adds
-// them once, at the top or the end, or takes them out where Gone, and keeps the old file, read and
-// written as root as File is.
+// them once, at the top or the end, and keeps the old file, read and written as root as File is.
 // The user owns the home, so root refuses a link at the file or on the way, even where the file
 // holds the lines, unless Follow is set.
 type HomeLines struct {
@@ -44,9 +42,6 @@ type HomeLines struct {
 	// Top puts Lines, a blank line and the text. Else the text, a newline if it lacks one, and
 	// Lines.
 	Top bool
-	// Gone takes out each line of the file equal to Lines, spaces aside, where Lines is one line. A
-	// blank line after it at the top goes too, as Top put one there. A missing file is in sync.
-	Gone bool
 	// Mode is the mode of a new file.
 	Mode fs.FileMode
 	// Has says whether text holds the lines. Its error fails the plan.
@@ -69,9 +64,6 @@ type HomeLines struct {
 
 // remedy tells what to do in a file that a run leaves alone.
 func (l HomeLines) remedy() string {
-	if l.Gone {
-		return "take '" + l.Shown + "' out of that file"
-	}
 	if l.Top {
 		return "put '" + l.Shown + "' at the top of that file"
 	}
@@ -88,26 +80,6 @@ func (l HomeLines) after(found Found) []byte {
 		text = append(text, '\n')
 	}
 	return append(text, l.Lines...)
-}
-
-// without is the text less each line equal to Lines, and a blank line after one at the top.
-func (l HomeLines) without(text []byte) []byte {
-	want := strings.TrimSpace(l.Lines)
-	var out []byte
-	top, dropped := true, false
-	for line := range strings.Lines(string(text)) {
-		switch trimmed := strings.TrimSpace(line); {
-		case trimmed == want:
-			dropped = top
-			continue
-		case dropped && trimmed == "":
-			dropped = false
-			continue
-		}
-		top, dropped = false, false
-		out = append(out, line...)
-	}
-	return out
 }
 
 // keptName is where the old file is copied: PATH.TIME~.
@@ -164,15 +136,12 @@ func (l HomeLines) readLink(ctx context.Context, found Found, link string) (Foun
 	return found, effect.Attrs{}, link, holds, err
 }
 
-// Plan writes the lines where missing, or takes them out where Gone: none, a new file, or the old
-// file kept and rewritten.
+// Plan writes the lines where missing: none, a new file, or the old file kept and rewritten.
 func (l HomeLines) Plan(ctx context.Context) ([]resource.Change, error) {
 	found, got, link, holds, err := l.read(ctx)
 	switch {
 	case err != nil:
 		return nil, err
-	case l.Gone:
-		return l.planGone(found, got, link, holds)
 	case holds:
 		return nil, nil
 	case !found.Exists:
@@ -194,23 +163,7 @@ func (l HomeLines) Plan(ctx context.Context) ([]resource.Change, error) {
 	}
 	return []resource.Change{
 		keep,
-		homeWrite{writeFile{f: f, before: found.Text, why: "write"}, nil},
-	}, nil
-}
-
-// planGone takes the lines out of the file that holds them, and keeps the old file first. A link at
-// the file is refused where it may hold them: root reads through none, and writes through none.
-func (l HomeLines) planGone(found Found, got effect.Attrs, link string, holds bool) ([]resource.Change, error) {
-	switch {
-	case link != "" && (holds || !l.Follow):
-		return nil, linesError{ErrLinked, fmt.Sprintf("%s is a link to %s: %s", l.Path, link, l.remedy())}
-	case !holds:
-		return nil, nil
-	}
-	f := File{M: l.M, Path: l.Path, Content: l.without(found.Text), Mode: got.Mode, UID: got.UID, GID: got.GID, Home: l.Home}
-	return []resource.Change{
-		homeKeep{M: l.M, Path: l.Path, Home: l.Home, To: l.keptName()},
-		homeWrite{writeFile{f: f, before: found.Text, why: "write"}, []byte(l.Lines)},
+		homeWrite{writeFile{f: f, before: found.Text, why: "write"}},
 	}, nil
 }
 
@@ -246,12 +199,9 @@ func (k homeKeep) Apply(ctx context.Context) error {
 	return k.M.WriteAtomic(k.To, text, a)
 }
 
-// homeWrite is File's write of the file with ws's lines, or without the lines gone. A log shows
-// ws's lines alone, as the rest of the file is the user's and may hold a secret.
-type homeWrite struct {
-	writeFile
-	gone []byte
-}
+// homeWrite is File's write of the file with ws's lines. A log shows ws's lines alone, as the
+// rest of the file is the user's and may hold a secret.
+type homeWrite struct{ writeFile }
 
 // String is the write's title and what ws adds, as the dry run shows no other line of the file.
 func (w homeWrite) String() string { return fmt.Sprintf("%s %s\n%s", w.why, w.f.Path, w.Excerpt()) }
@@ -262,8 +212,5 @@ func (w homeWrite) Title() string { return fmt.Sprintf("%s %s", w.why, w.f.Path)
 // Excerpt is the diff of what ws adds to a file it keeps the text of. Such a file is the user's,
 // and the lines beside ws's may hold a secret.
 func (w homeWrite) Excerpt() string {
-	if w.gone != nil {
-		return effect.DiffAs(w.f.Path, w.f.Path, w.gone, nil)
-	}
 	return effect.DiffAs(w.f.Path, w.f.Path, nil, bytes.Replace(w.f.Content, w.before, nil, 1))
 }

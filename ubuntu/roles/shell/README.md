@@ -73,12 +73,6 @@ them as regexes, which a test keeps in step, and its `secrets_filter` drops the 
 knows.
 A line that the database held before stays there until `atuin search --delete TEXT` removes it.
 
-### bash's stock
-
-On a guest, a run takes out what ws set up for bash: the line of `~/.bashrc` with `/etc/ws/bashrc`,
-then ble.sh by a purge, with `/etc/ws/blesh-cache.bash` and `~/.cache/blesh`. `~/.bash_history`
-stays, and no shell of ws's writes it.
-
 ## Limits
 
 - A link at one of your files, or at a directory on the way to it, fails its unit alone

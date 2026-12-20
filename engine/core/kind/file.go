@@ -44,13 +44,11 @@ type filePart struct {
 	// Secret keeps the content out of the diff, and a refused check's output out of its error, as
 	// either may quote the content.
 	Secret bool `toml:"secret"`
-	// Absent removes the file. It takes a path, an owner and require_mark alone. With line, it takes
-	// ws's line out of the owner's file, and keeps the file.
+	// Absent removes the file. It takes a path, an owner and require_mark alone.
 	Absent bool `toml:"absent"`
 	// Line keeps one line of ws's in the owner's file below a home, root's too, and the file keeps
 	// its other text. The old file is kept as PATH.TIME~ first, and a missing one is made with the
-	// line alone. It takes owner, mode, line_at, check, has, absent, after and when alone, and no
-	// service.
+	// line alone. It takes owner, mode, line_at, check, has, after and when alone, and no service.
 	Line string `toml:"line"`
 	// Has is a command that says by its exit, 0 or 1, whether the file's text on its standard
 	// input holds Line. Without it, a line of the file equal to Line, spaces aside, holds it, and a
@@ -157,7 +155,7 @@ func (f filePart) resources(ctx context.Context, e Env, dir fs.FS) (built, error
 	if owner.Home != "" && !below {
 		return built{}, fmt.Errorf("%s is not below %s, the home of its owner %s", f.Path, owner.Home, owner.Name)
 	}
-	content, gone := []byte(nil), f.Absent && f.Line == ""
+	content, gone := []byte(nil), f.Absent
 	if f.Line == "" && !f.Absent {
 		content, err = f.content(ctx, e, dir)
 		if err != nil {

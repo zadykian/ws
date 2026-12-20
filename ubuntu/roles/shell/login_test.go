@@ -12,15 +12,13 @@ import (
 const asRoot = "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS " +
 	"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "
 
-// The role's units, in their order: the zsh files before the lines that name them, and bash's
-// line before its file.
+// The role's units, in their order: the zsh files before the lines that name them.
 func TestShellUnitsComeInOrder(t *testing.T) {
 	t.Parallel()
 	_, e := machine(t)
-	want := []string{"file/shell-atuin", "file/shell-atuin-config", "file/shell-bashrc-line", "file/shell-bashrc",
-		"file/shell-blesh-cache-rc", "file/shell-env", "file/shell-profile-line", "file/shell-starship",
-		"file/shell-starship-config", "file/shell-zprofile-line", "file/shell-zsh-side", "file/shell-zshenv-line",
-		"file/shell-zshrc", "file/shell-zshrc-line", "state/shell-blesh", "file/shell-blesh-cache", "state/shell-login"}
+	want := []string{"file/shell-atuin", "file/shell-atuin-config", "file/shell-env", "file/shell-profile-line",
+		"file/shell-starship", "file/shell-starship-config", "file/shell-zprofile-line", "file/shell-zsh-side",
+		"file/shell-zshenv-line", "file/shell-zshrc", "file/shell-zshrc-line", "state/shell-login"}
 	if got := kind.Names(units(t, e)); !slices.Equal(got, want) {
 		t.Errorf("units = %q, want %q", got, want)
 	}
