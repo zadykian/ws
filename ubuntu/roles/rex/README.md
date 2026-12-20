@@ -1,22 +1,24 @@
 # rex
 
 The `rex` role installs Rex, by Superlogical, on a guest, and runs root's own Rex server from boot.
-The Mac's app reaches a guest's sessions over ssh. It gives Rex an action that starts claude
-in a fork of the guest, and sets claude up to know its pane. A host runs no Rex.
+The Mac's app and the iPad's reach a guest's sessions over ssh. It gives Rex an action that starts
+claude in a fork of the guest, and sets claude up to know its pane. A host runs no Rex.
 
 ## Use
 
-Connect to the guest from the Mac's app ([The hosts](../../../macos/roles/rex/README.md#the-hosts)).
+Connect to the guest from the Mac's app ([The hosts](../../../macos/roles/rex/README.md#the-hosts)),
+or the iPad's ([The iPad's app](../../../macos/roles/rex/README.md#the-ipads-app)).
 The guest's root is the one account: a guest runs neither Rex's shared server nor its login server.
 
 ### Forked sessions
 
 ws's Lua module gives a guest's Rex two actions:
 
-- `ws_forked_claude`, "New forked Claude session", on `ctrl+cmd+n` or by
-  `rex do ws_forked_claude`. It opens a session whose pane runs claude in a new fork of the guest,
-  from the pane's directory, and removes the fork as claude ends. The fork's name is the session's,
-  `s` and UTC's time, and the pane's label is `fork:` and that name.
+- `ws_forked_claude`, "New forked Claude session", on the Mac's `ctrl+cmd+n`, or by
+  `rex do ws_forked_claude`, as from the iPad. It opens a session whose pane runs claude in a new
+  fork of the guest, and removes the fork as claude ends. claude starts in the directory of the
+  pane that pressed the key or that `-b BLOCK` names, else in root's home. The fork's name is the
+  session's, `s` and UTC's time, and the pane's label is `fork:` and that name.
 - `ws_reenter_forks`, "Re-enter the forked sessions", by `rex do ws_reenter_forks` in a guest's
   pane. In each pane labelled `fork:LABEL` that shows its shell, it takes the fork again, or makes
   one, and resumes its conversation ([Sessions in a fork](../claude/README.md#sessions-in-a-fork)).
@@ -66,7 +68,8 @@ shell starts one that stops about 10 seconds after its last client.
 - Where the fork fails to start, as at a cap, the pane says why and stays a shell.
 - The re-entry leaves a pane that runs a program, so a second press starts no second claude.
 - The Mac's app presses its own config's keys: `ctrl+cmd+n` makes a session on a guest there, but
-  the re-entry has no key ([The keys](../../../macos/roles/rex/README.md#the-keys)).
+  the re-entry has no key ([The keys](../../../macos/roles/rex/README.md#the-keys)). ws binds no
+  key in the iPad's app.
 - A pane whose shell ran `exec ssh HOST` holds no shell, so the re-entry leaves it.
 
 ### The package's own
