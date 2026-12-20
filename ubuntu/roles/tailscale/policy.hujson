@@ -6,23 +6,26 @@
 		"tag:ws-host": ["autogroup:admin"],
 	},
 
-	// A host advertises its slot, a /24 of 10.99.0.0/20, and the policy approves it, as no
-	// other route or exit node: a VPN's floors wait for the console.
+	// A host advertises its slot, a /24 of 10.99.0.0/20, and offers itself as an exit node. The
+	// policy approves both, as no other route: a VPN's floors wait for the console.
 	"autoApprovers": {
 		"routes": {
 			"10.99.0.0/20": ["tag:ws-host"],
 		},
+		"exitNode": ["tag:ws-host"],
 	},
 
 	// A member's device reaches each port of any node and of any route the console approved: the
-	// hosts, their slots and the VPN's floors that a host relays. Members reach one another too. No
-	// rule has a host as its source, so a host reaches nothing. The empty list keeps the older
-	// allow-all default from applying.
+	// hosts, their slots and the VPN's floors that a host relays. Members reach one another too. It
+	// reaches the internet through a host's exit node, which Tailscale's docs grant by
+	// autogroup:internet alone, though they say too that * holds it. No rule has a host as its
+	// source, so a host reaches nothing. The empty list keeps the older allow-all default from
+	// applying.
 	"acls": [],
 	"grants": [
 		{
 			"src": ["autogroup:member"],
-			"dst": ["*"],
+			"dst": ["*", "autogroup:internet"],
 			"ip":  ["*"],
 		},
 	],

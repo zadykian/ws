@@ -1,14 +1,11 @@
 package cli
 
 import (
-	"crypto/ed25519"
-	"crypto/rand"
 	"slices"
 	"strings"
 	"testing"
 
 	"go.yaml.in/yaml/v3"
-	"golang.org/x/crypto/ssh"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/cli/clitest"
@@ -51,28 +48,19 @@ func plist(fsType, name string) []byte {
 `)
 }
 
-// serverAddFixture is a Mac with ws at slot 0, seward's login key, a CIDATA stick and a release's ws, at
-// whose console the password is typed twice. It returns the key's fingerprint too.
-func serverAddFixture(t *testing.T) (enginecli.Env, *effecttest.Machine, string) {
+// serverAddFixture is a Mac with ws at slot 0, a CIDATA stick and a release's ws, at whose console
+// the password is typed twice. It holds no key of seward's, as servers add reads none.
+func serverAddFixture(t *testing.T) (enginecli.Env, *effecttest.Machine) {
 	t.Helper()
 	m := effecttest.NewMachine()
 	oneServer(m)
-	pub, _, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	key, err := ssh.NewPublicKey(pub)
-	if err != nil {
-		t.Fatal(err)
-	}
-	m.Files["/h/.ssh/ws-auth.pub"] = ssh.MarshalAuthorizedKey(key)
 	m.Results["diskutil info -plist /Volumes/CIDATA"] = effecttest.Result{Out: plist("msdos", "CIDATA")}
 	m.Results[strings.TrimPrefix(macBootstrapCall, "run ")] = effecttest.Result{}
 	p := withEnv(fakeProcess(), map[string]string{"HOME": "/h"})
 	p.Machine = m
 	p.Version, p.InstallSum = "v0.13.0", addSum
 	p.Console = &clitest.Console{Terminal: true, Passwords: [][]byte{[]byte(addPassword), []byte(addPassword)}}
-	return p, m, ssh.FingerprintSHA256(key)
+	return p, m
 }
 
 // hostValuesOf returns the values that the answers write to the host's /etc/ws/values.yml.
@@ -104,12 +92,12 @@ func hostValuesOf(t *testing.T, answers []byte, cloud bool) string {
 
 func TestServersAddWritesTheAnswersToTheVolume(t *testing.T) {
 	t.Parallel()
-	p, m, fingerprint := serverAddFixture(t)
+	p, m := serverAddFixture(t)
 	status, stdout, stderr := runWs(p, "macos", "servers", "add", "lab", "--target", "metal", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
 	if status != 0 {
 		t.Fatalf("status %d, stderr %q", status, stderr)
 	}
-	want := values.Text("WS_SECURITY_MAC_KEY_FINGERPRINT", fingerprint, "WS_SLOT", "1")
+	want := values.Text("WS_SLOT", "1")
 	if got := hostValuesOf(t, m.Files["/Volumes/CIDATA/user-data"], false); got != want {
 		t.Errorf("the host's values = %q, want %q", got, want)
 	}
@@ -134,7 +122,7 @@ func TestServersAddWritesTheAnswersToTheVolume(t *testing.T) {
 
 func TestServersAddTakesTheSmallestFreeSlot(t *testing.T) {
 	t.Parallel()
-	p, m, _ := serverAddFixture(t)
+	p, m := serverAddFixture(t)
 	for name, s := range map[string]string{"box": "1", "db": "3"} {
 		m.Files["/etc/ws/servers/"+name+"/values.yml"] = []byte(slotted(s))
 		m.Dirs["/etc/ws/servers/"+name] = 0o755
@@ -150,7 +138,7 @@ func TestServersAddTakesTheSmallestFreeSlot(t *testing.T) {
 
 func TestServersAddRewriteKeepsTheSlot(t *testing.T) {
 	t.Parallel()
-	p, m, fingerprint := serverAddFixture(t)
+	p, m := serverAddFixture(t)
 	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(slotted("5"))
 	m.Dirs["/etc/ws/servers/lab"] = 0o755
 	status, _, stderr := runWs(p, "macos", "servers", "add", "lab", "--rewrite", "--target", "metal", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
@@ -161,15 +149,14 @@ func TestServersAddRewriteKeepsTheSlot(t *testing.T) {
 	if got := string(m.Files["/etc/ws/servers/lab/values.yml"]); got != want {
 		t.Errorf("the Mac's file = %q, want %q", got, want)
 	}
-	if got := hostValuesOf(t, m.Files["/Volumes/CIDATA/user-data"], false); !strings.Contains(got, "WS_SLOT: 5\n") ||
-		!strings.Contains(got, fingerprint) {
-		t.Errorf("the host's values = %q; want slot 5 and the key", got)
+	if got := hostValuesOf(t, m.Files["/Volumes/CIDATA/user-data"], false); got != values.Text("WS_SLOT", "5") {
+		t.Errorf("the host's values = %q; want slot 5", got)
 	}
 }
 
 func TestServersAddCloudPrintsTheConfigAlone(t *testing.T) {
 	t.Parallel()
-	p, m, fingerprint := serverAddFixture(t)
+	p, m := serverAddFixture(t)
 	status, stdout, stderr := runWs(p, "macos", "servers", "add", "lab", "--target", "cloud",
 		"--address", "vm.example", "--port", "22", "--pool-source", "/dev/sdb")
 	if status != 0 {
@@ -178,7 +165,7 @@ func TestServersAddCloudPrintsTheConfigAlone(t *testing.T) {
 	if !strings.HasPrefix(stdout, "#cloud-config\n") {
 		t.Fatalf("stdout %q is not the cloud-config alone", stdout)
 	}
-	want := values.Text("WS_SECURITY_MAC_KEY_FINGERPRINT", fingerprint, "WS_SLOT", "1", "WS_INCUS_POOL_SOURCE", "/dev/sdb")
+	want := values.Text("WS_SLOT", "1", "WS_INCUS_POOL_SOURCE", "/dev/sdb")
 	if got := hostValuesOf(t, []byte(stdout), true); got != want {
 		t.Errorf("the host's values = %q, want %q", got, want)
 	}
@@ -198,7 +185,7 @@ func TestServersAddCloudPrintsTheConfigAlone(t *testing.T) {
 
 func TestServersAddKeepsThePasswordOutOfEveryWrite(t *testing.T) {
 	t.Parallel()
-	p, m, _ := serverAddFixture(t)
+	p, m := serverAddFixture(t)
 	_, stdout, stderr := runWs(p, "macos", "servers", "add", "lab", "--target", "metal", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
 	seen := append([]string{stdout, stderr}, m.Calls...)
 	seen = append(seen, m.Inputs...)

@@ -16,11 +16,11 @@ var (
 	ufwAllow = regexp.MustCompile(`^ufw (allow|route allow)`)
 	// rolesAllow match the rules that the roles open: SSH, Tailscale's port, DHCP on the bridge,
 	// Docker's networks to the resolver and OTLP, and the tailnet to Caddy. They route the tailnet
-	// to the guests and the VPN.
+	// to the guests and the VPN, and out by any link for the exit node.
 	rolesAllow = []*regexp.Regexp{
 		regexp.MustCompile(`ufw allow (22/tcp|in on incusbr0 .*port 67|in on (docker0|br-\+) to [0-9.]+ port (53|4317)|` +
 			`in on tailscale0 to any port 444 proto tcp( |$)|41641/udp)`),
-		regexp.MustCompile(`ufw route allow (in on incusbr0|in on tailscale0 out on (incusbr0|ikeward0)( comment '[^']*')?$)`),
+		regexp.MustCompile(`ufw route allow (in on incusbr0|in on tailscale0( out on (incusbr0|ikeward0))?( comment '[^']*')?$)`),
 	}
 )
 

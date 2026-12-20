@@ -21,9 +21,6 @@ const tag = "v0.13.0-rc.1"
 // served is the made-up install.sh of the release.
 const served = ": the install.sh of a release\n"
 
-// fingerprint is a made-up key's, of the form ssh-keygen -l prints.
-const fingerprint = "SHA256:" + "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ"
-
 func main() {
 	if len(os.Args) != 2 {
 		_, _ = fmt.Fprintln(os.Stderr, "usage: answers DIR")
@@ -42,7 +39,7 @@ func write(dir string) error {
 	answers := autoinstall.Answers{ //nolint:gosec // a made-up hash
 		Hostname:     "lab",
 		PasswordHash: "$6$saltstring$made-up",
-		Values:       "WS_SECURITY_MAC_KEY_FINGERPRINT: \"" + fingerprint + "\"\nWS_SLOT: 2\n",
+		Values:       "WS_SLOT: 2\n",
 	}
 	user, err := autoinstall.UserData(release, answers)
 	if err != nil {

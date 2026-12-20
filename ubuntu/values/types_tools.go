@@ -36,13 +36,6 @@ type IkewardGuest struct {
 	Domains []string `yaml:"WS_VPN_DOMAINS"`
 }
 
-// Security is roles/security's keys of a host's own.
-type Security struct {
-	// MacKeyFingerprint is the Mac key's SHA-256 fingerprint, as ssh-keygen -l prints it: the one key
-	// that logs in as root. Empty, the lockout guard fails.
-	MacKeyFingerprint string `yaml:"WS_SECURITY_MAC_KEY_FINGERPRINT"`
-}
-
 // Review is a guest's WS_REVIEW: the bounds of the reviewer's rounds. The guest that takes it
 // hosts the reviewer, one guest of a host at most.
 type Review struct {

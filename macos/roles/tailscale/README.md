@@ -22,7 +22,8 @@ second gives the Mac MagicDNS's names. The console's global nameservers stay emp
 other lookups stay its own. A host's sites have their names in public DNS
 ([The record](../../../ubuntu/roles/caddy/README.md#the-record)). Where a host relays its VPN, the
 VPN's networks and names come through it too
-([The relay](../../../ubuntu/roles/ikeward/README.md#the-relay)).
+([The relay](../../../ubuntu/roles/ikeward/README.md#the-relay)). ws picks no exit node: the Mac picks a host
+in the app's menu when it needs one ([The exit node](../../../ubuntu/roles/tailscale/README.md#the-exit-node)).
 
 ### The app
 

@@ -1,12 +1,8 @@
 package cli
 
 import (
-	"bytes"
-	"crypto/ed25519"
 	"strings"
 	"testing"
-
-	"golang.org/x/crypto/ssh"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
@@ -25,35 +21,20 @@ func TestHostHoldsSecuritysUnits(t *testing.T) {
 	}
 }
 
-// madeUpKey returns a made-up ed25519 key of seed as authorized_keys takes it, and its fingerprint.
-func madeUpKey(t *testing.T, seed byte) (line, fingerprint string) {
-	pub, err := ssh.NewPublicKey(ed25519.NewKeyFromSeed(bytes.Repeat([]byte{seed}, ed25519.SeedSize)).Public())
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(ssh.MarshalAuthorizedKey(pub)), ssh.FingerprintSHA256(pub)
-}
-
-// A host keeps its guests' secrets, so the Mac's key alone logs in as its root: the guard fails a
-// second key, and an unset WS_SECURITY_MAC_KEY_FINGERPRINT.
-func TestHostGuardLetsTheMacsKeyAlone(t *testing.T) {
+// A host's root takes the GitHub account's keys, the Mac's and the iPad's alike. So the guard
+// lets every key in, and fails a file that holds none.
+func TestHostGuardLetsTheAccountsKeysIn(t *testing.T) {
 	t.Parallel()
-	mac, macPrint := madeUpKey(t, 1)
-	ipad, _ := madeUpKey(t, 2)
-	for name, c := range map[string]struct{ value, keys, want string }{
-		"the Mac's key":  {value: macPrint, keys: mac},
-		"a second key":   {value: macPrint, keys: mac + ipad, want: "line 2 of " + keysOfRoot},
-		"no value":       {keys: mac, want: "Set WS_SECURITY_MAC_KEY_FINGERPRINT in /etc/ws/values.yml"},
-		"another device": {value: macPrint, keys: ipad, want: "another fingerprint than " + macPrint},
+	for name, c := range map[string]struct{ keys, want string }{
+		"the Mac's key":    {keys: "ssh-ed25519 AAAA mac\n"},
+		"the account's":    {keys: "ssh-ed25519 AAAA mac\necdsa-sha2-nistp256 AAAA ipad\n"},
+		"another device's": {keys: "ecdsa-sha2-nistp256 AAAA ipad\n"},
+		"none":             {keys: "# no key\n", want: keysOfRoot + " holds no key"},
 	} {
-		h, err := values.ParseHost([]byte("WS_SECURITY_MAC_KEY_FINGERPRINT: '" + c.value + "'\n"))
-		if err != nil {
-			t.Fatal(err)
-		}
 		m := securityMachine()
 		m.Files[keysOfRoot] = []byte(c.keys)
-		units := loadSpecs(t, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: h, Side: "host", Self: selfPath})
-		_, err = guardOf(t, units).Plan(t.Context())
+		units := loadSpecs(t, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: values.DefaultHost(), Side: "host", Self: selfPath})
+		_, err := guardOf(t, units).Plan(t.Context())
 		if c.want == "" && err != nil || c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)) {
 			t.Errorf("%s: plan = %v, want %q", name, err, c.want)
 		}

@@ -37,8 +37,10 @@ Each of these is done once, and its page holds its steps:
 
 - the Mac, set up by `install.sh` and `ws macos setup`, with Tailscale logged in
   ([The Mac's runbook](macos/runbook.md#the-bootstrap));
-- gh's login on the Mac, by which setup puts the Mac's keys on GitHub, from which root on a server
-  takes its keys ([GitHub](macos/runbook.md#github));
+- gh's login on the Mac, by which setup puts the Mac's keys on GitHub, from which root on a host
+  and on each guest takes its keys ([GitHub](macos/runbook.md#github));
+- the key of Rex's iPad app on the account too, where the iPad reaches the servers
+  ([The iPad](macos/runbook.md#the-ipad));
 - the secrets' repository, set up by `ws macos secrets init`
   ([The secrets](macos/runbook.md#the-secrets));
 - the tailnet's policy, and its OAuth client's secret as `WS_TAILSCALE_AUTHKEY`
@@ -142,12 +144,11 @@ A new Mac with Apple silicon follows [the Mac's runbook](macos/runbook.md): `ins
 
 Secrets are never in this repository. Beside the steps above, these stay by hand:
 
-- another device's SSH key in a guest: run `ssh-import-id gh:LOGIN` as root there
-  ([SSH](ubuntu/roles/security/README.md#ssh));
-- a new Mac key at a host: its line in `/root/.ssh/authorized_keys` and
-  `WS_SECURITY_MAC_KEY_FINGERPRINT`, together;
+- a key added to the GitHub account, or dropped from it, on a machine that exists: its line in
+  root's `/root/.ssh/authorized_keys` there ([SSH](ubuntu/roles/security/README.md#ssh));
 - Rex's font, its Option key and its notifications, in the Mac's app
   ([Rex](macos/runbook.md#rex));
+- Rex's iPad app and its servers ([The iPad](macos/runbook.md#the-ipad));
 - ikeward's VPN profile ([The profile](ubuntu/roles/ikeward/README.md#the-profile));
 - with Secure Boot on, DKMS's key, enrolled at the console
   ([Secure Boot](ubuntu/roles/fans/README.md#secure-boot));

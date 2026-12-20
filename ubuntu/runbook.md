@@ -18,8 +18,8 @@ in as root by the password that `ws macos servers add NAME` asked for:
 1. Read `/var/log/cloud-init-output.log`, and `cloud-init status --long` for the stage that failed.
 2. Where `/root/.ssh/authorized_keys` holds no key or `ws` is missing, as where GitHub did not
    answer, run `sh /var/lib/cloud/instance/scripts/runcmd`, which cloud-init wrote. It runs the
-   first boot's steps again: the import of root's keys, the fetch of ws, the keep of the Mac's key
-   alone ([SSH](roles/security/README.md#ssh)), `ws update` and the setup.
+   first boot's steps again: the import of root's keys ([SSH](roles/security/README.md#ssh)), the
+   fetch of ws, `ws update` and the setup.
 3. Mend what the log names, such as a value in `/etc/ws/values.yml`, and run `ws ubuntu host setup`,
    which must exit 0. Then run `reboot`: cloud-init keeps the failed boot's status until the next
    boot, and enroll waits on it.
@@ -104,10 +104,11 @@ The maintainer takes these steps once for the tailnet, and 5 and 7 for each host
 ([tailscale](roles/tailscale/README.md)). Every host shares the client's secret.
 
 1. Paste [policy.hujson](roles/tailscale/policy.hujson) into the console's access controls, before a
-   host first advertises its slot: the policy approves a route only then
-   ([Limits](roles/tailscale/README.md#limits)). Check in the editor, by Preview rules, that
-   no host reaches anything. Keep a `tests` section out of the file: its test refuses one. A host
-   that advertised its slot first waits: approve its route by hand on the console's Machines page.
+   host first advertises its slot and its exit node: the policy approves them only then
+   ([Limits](roles/tailscale/README.md#limits)). Paste it again after each change of the file.
+   Check in the editor, by Preview rules, that no host reaches anything. Keep a `tests` section
+   out of the file: its test refuses one. A host that advertised its slot first waits: approve its
+   route by hand on the console's Machines page.
 2. Make an OAuth client that may create auth keys, tagged `tag:ws-host`. Its secret shows once.
 3. On the Mac, run `ws macos secrets init` again: `fnox.toml` then declares `WS_TAILSCALE_AUTHKEY`.
 4. In a clone of the secrets' repository, run `fnox set WS_TAILSCALE_AUTHKEY --provider age` with
@@ -120,7 +121,8 @@ The maintainer takes these steps once for the tailnet, and 5 and 7 for each host
    device's other lookups stay its own. The one host that runs the VPN, whose values set
    `WS_VPN: true` ([The fleet's VPN](roles/ikeward/README.md#the-fleets-vpn)), takes two steps more
    ([The relay](roles/ikeward/README.md#the-relay)): approve its `WS_VPN_FLOORS`, and send its
-   `WS_VPN_DOMAINS` to its `WS_VPN_DNS`.
+   `WS_VPN_DOMAINS` to its `WS_VPN_DNS`. Mark that nameserver Use with exit node, so that a device
+   on an exit node resolves them too.
 7. Behind a home router, forward UDP 41641 to the host ([The router](#the-router)).
 
 ### The DNS token
@@ -291,8 +293,6 @@ Take each step as root, on the host.
   ([The task](roles/secrets/README.md#the-task)).
 - Oracle's Ubuntu image holds rules of its own in `/etc/iptables`, which reject ahead of ufw's
   chains. Remove them before the setup, or take another image.
-- The first boot's run keeps root's line of the Mac key's fingerprint alone. Where no line has it,
-  the setup's guard fails and names the keys.
 - The installer makes the ws drive the firmware's first to boot. Its menu reaches another system.
 
 ## See also

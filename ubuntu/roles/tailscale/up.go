@@ -27,6 +27,11 @@ const runDir = "/run/ws-tailscale"
 // keyFile is the key's file, which `tailscale up --auth-key=file:` reads.
 const keyFile = runDir + "/authkey"
 
+// exitRoutes are the routes that `--advertise-exit-node` adds to the node's advertised ones. A
+// device picks the host as its exit node in Tailscale's app: no value turns it off, as a host does
+// not know its kind.
+var exitRoutes = []string{"0.0.0.0/0", "::/0"}
+
 // Mark is the file that says a run of up held an auth key, so the tailnet's check knows that the
 // node should be up. The key reaches the secrets task's run alone, which the check is not.
 const Mark = "/var/lib/ws/tailscale-up"
@@ -133,8 +138,10 @@ func (c upNow) withKey(ctx context.Context, f func() error) error {
 
 // settings are the flags of `tailscale up` and of `tailscale set` alike, which hold the node's
 // settings. They give no netfilter rule of tailscaled's, no DNS and no route of the tailnet's. They
-// offer the host's routes with no masquerade. An empty `--advertise-routes=` takes them away.
+// offer the host's routes, and the host as an exit node, whose masquerade is the role's table.
+// tailscaled's SNAT stays on, as the client warns of an exit node without it, and writes no rule
+// while netfilter is off. An empty `--advertise-routes=` takes the routes away.
 func (c upNow) settings() []string {
-	return []string{"--netfilter-mode=off", "--accept-dns=false", "--accept-routes=false", "--snat-subnet-routes=false",
-		"--advertise-routes=" + strings.Join(c.u.Routes, ",")}
+	return []string{"--netfilter-mode=off", "--accept-dns=false", "--accept-routes=false", "--snat-subnet-routes=true",
+		"--advertise-exit-node", "--advertise-routes=" + strings.Join(c.u.Routes, ",")}
 }
