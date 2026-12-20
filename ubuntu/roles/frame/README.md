@@ -74,6 +74,19 @@ them by sockets.
 - A value never takes a unit out of a spec. A unit that a value turns off stays, off by its `when`,
   so its line still names a unit that `ws unit read` knows.
 
+### mise's plan and notify
+
+These held on mise 2026.11.9. Check them against the pinned mise before you rely on one.
+
+- `bootstrap plan` leaves out `[dotfiles]`, `[tools]`, the hooks, the tasks and `[doctor.checks]`.
+- A static unit, such as `systemd-sysctl`, takes a notify only with `enabled = false`: unset means
+  true, and the plan exits 1.
+- A `[dotfiles]` merge cannot remove a key.
+- `[vars]`'s `_.file` reads flat scalars alone, while `read_yaml` in a template reads nested
+  values.
+- A failed restart heals at the next run. A failed reload, or a run killed before the notify, is
+  never made up.
+
 ### The machine's env
 
 The machine's miserc, `/etc/mise/miserc.toml`, names the side's one env: `guest` or `host`. The
@@ -119,6 +132,10 @@ systemd nor a person can name. `/usr/local/bin/ws` is the machine's one ws, whic
 A trial installs the tree's build there by [`.tools/install-build`](../../../.tools/install-build),
 runs `ws ubuntu guest setup --in-place`, and ends by `ws update`. That takes a build that is no
 release as older than any release.
+
+ws embeds no binary. mise comes as its pinned `.tar.zst`, which ws unpacks by klauspost/compress,
+as Go's standard library has no zstd. A host pushes its own mise into its guests after ws. fnox
+stays a tool of mise's, with mise's lock and attestations, as a host and the Mac alone need it.
 
 ### The values file
 

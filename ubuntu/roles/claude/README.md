@@ -49,6 +49,7 @@ claude already lists from another source fails the run: remove it first, by
   value changes it ([claude's settings](../../../internal/claudecfg/README.md)).
 - The role adds what the file lacks, and keeps every other key and value but the held keys.
 - Bypass mode stays off: claude refuses it as root, and ws lifts no refusal.
+- ws sets up no MCP server for claude, on a guest or on the Mac.
 
 ### Attribution
 

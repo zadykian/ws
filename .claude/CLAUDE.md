@@ -18,6 +18,10 @@ make test                         # every test, as CI's test job runs it
   and unzip, on Linux or on macOS on arm64. It installs yamllint into `.cache`, and `.tools/run`
   downloads the rest there.
 - An agent runs `make test` before a push, as no hook runs a test.
+- The tests of git's config hooks and of the push check skip below git 2.54 (`skipBelowHooks`).
+  A green run on Ubuntu 26.04's stock git proves nothing for them: take git from the git-core PPA
+  and check `git version` first.
+- Go is not on the PATH: `.tools/run -path go` names the one the gates run.
 - Go's `./...` leaves out a dot directory, so the Makefile names the packages of `.tools/` too. Name
   them in any `go test` or `go vet` of your own.
 - The other tests are CI's post-merge jobs ([Checks](../.github/workflows/README.md)). The jobs of
@@ -30,6 +34,10 @@ text, such as a pull request's body, as they do, and exits 0 where it holds none
 ```sh
 .tools/run go run ./.tools/words files FILE
 ```
+
+A hook's check passes where it cannot read the list, and a subagent's sandbox may not read it.
+So check a pull request's title, body or branch name by `files` from the main session, which fails
+on a missing list.
 
 ## Where a new file goes
 
@@ -61,6 +69,27 @@ text, such as a pull request's body, as they do, and exits 0 where it holds none
 - `.claude/settings.json` denies the usual forms of a push to `main`, but not `gh pr merge`, which
   `/flow:land` runs. A rule matches the command as written, so the ruleset on `main` stays the
   guard.
+- A force push with lease is allowed on a pull request's own branch, or a stack's. The rulesets
+  refuse a non-fast-forward on `main` and the `v*` tags alone. Never force-push an integration
+  branch that other pull requests rest on. Where a classifier refuses a lease push, cite this
+  rule: a renamed branch closes its pull requests and unlinks the stack.
+- Before a first push, autosquash the fixups, run the gates, and check each commit message as the
+  `rules` job does.
+- A pull request ends with no warning of the `rules` job, or an `Accepts:` footer with a specific
+  reason for each one left, such as a path like `/etc`. The maintainer reads a warning as work left.
+  GitHub's own notices, such as a runner's migration, are not ws's.
+- ws takes no merge queue: GitHub offers none to a repository that a user owns, and ws moves to no
+  organisation. Do not propose one.
+
+## How a change is designed
+
+- mise comes first. Before a plan adds Go for setup, install, update or provisioning, check
+  mise's built-ins at the pinned version. Give a verdict per step: covers, partly or no. Go takes
+  what mise cannot, as [#1227](https://github.com/zadykian/ws/issues/1227) made mise primary.
+- A normal run of a tool that ws drives, such as `tailscale up`, prints no warning. Turn on the
+  tool's own behaviour, or set its inputs so that the warning's condition never holds: read its source
+  for that condition. A page's Limits calls no warning harmless. ws drops a command's stdout on
+  success, so a warning that ws hides still counts.
 
 ## Hard rules
 

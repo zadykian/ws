@@ -36,4 +36,7 @@ Fresh spells its keys as follows ([Fresh](../../ubuntu/roles/fresh/README.md#the
 - ctrl+h and ctrl+backspace take no binding: the default map binds both, and a map's binding of
   either warns at each start.
 
+Fresh is the one terminal editor on every machine. A failed trial is fixed in Fresh, and no file,
+issue or pull request names another editor as a fallback or a rejected option.
+
 This rule reaches Claude alone. Nothing fails on a hand edit that leaves the two files apart.

@@ -57,6 +57,12 @@ tries again.
 - A commit's author is the App's bot, `ws-author[bot]`, and its committer the maintainer. The
   reviewer guest's author is the reviewer App's bot, `ws-review[bot]`, as its git proxy acts as
   that App ([The reviewer's token](../gitproxy/README.md#the-reviewers-token)).
+- The committer is the maintainer, as a GitHub App holds no signing key. GitHub signs a bot's
+  commit only where its REST API makes one with no custom author or committer, which would
+  replace `git push` and change the SHAs. A commit signed here verifies only by a key on a user
+  account whose verified email is the committer's.
+- GitHub's own Claude app cannot serve as the author: its token leaves only by an Actions OIDC
+  exchange inside a workflow run.
 - `git verify-commit` trusts the host's key alone. It fails on a commit that another key signed,
   an older machine's say, though GitHub verifies it by the account's keys.
 - A guest holds no ssh key for GitHub

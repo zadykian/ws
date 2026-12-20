@@ -34,6 +34,9 @@ the guest can open git's port, so git's socket takes git's routes alone.
 - The git proxy passes a call to GitHub's own hosts and to the servers of `WS_GIT_TOKENS` alone,
   and answers any other with 403. A redirect goes back to the guest as GitHub sent it.
 - It replaces a guest's own `Authorization`.
+- It holds no policy of its own: no list of repositories, routes or GraphQL calls, no rule for
+  `main` and no log-only mode. A call may do what the token's permissions and GitHub's rulesets
+  allow. Its guards keep the mechanism alone: where the token goes, and what it dials.
 - It dials no loopback, private, link-local or multicast address, so a name that resolves to one
   gets 502. On a host whose VPN is on, it dials the ranges of `WS_VPN_FLOORS` all the same.
 - Behind NAT64, a network's own prefix is unknown, so its forms of the refused ranges pass.

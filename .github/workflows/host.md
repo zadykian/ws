@@ -58,6 +58,8 @@ another SHA-256, which `80-idle` installs as the host's ws before a setup, as an
   guest.
 - Add a group to `forkGroups` after the group whose state it needs, named by the number after that
   group's, and name it in the `-cases` of a job of `e2e.yml`.
+- A file that a case leaves in the guest `main` reaches each later case, as each fork clones the
+  guest. So a case's cleanup removes what it wrote there.
 
 ## The registry cases
 

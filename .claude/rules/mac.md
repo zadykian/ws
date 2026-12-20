@@ -43,3 +43,6 @@ The rules a change to the ws CLI keeps, each with its check or its reason
   `clitest`.
 - `macosCmd` is built everywhere and tested on Linux. `groups` lists it in a `//go:build darwin`
   file alone ([groups_macos.go](../../cmd/groups_macos.go)).
+- A git hook's logic is a ws command with its tests on the fake machine, never a shell line in
+  `/etc/ws/gitconfig`.
+- No golden test holds the whole command tree's help: each change of the CLI would rewrite it.

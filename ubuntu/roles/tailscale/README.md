@@ -105,6 +105,13 @@ home router sends the port on to the host, such a device reaches it directly too
 `ws macos servers list` on the Mac shows the link as `direct`. mise keeps a rule that leaves its
 config, so removing this one takes `state = "absent"` first.
 
+### An outage
+
+Tailscale alone does not survive an outage. After a restart of tailscaled, a node stays cut off
+until DERP returns, even with the policy's `cache-network-maps`, as v1.104.1 showed. It never finds
+a path that came up after the outage began. So ssh falls back to the public address that the
+router forwards ([ssh on the Mac](../../../macos/roles/ssh/README.md)).
+
 ## See also
 
 - [incus](../incus/README.md#the-hosts-slot), for the slots and the guests' addresses.

@@ -52,6 +52,8 @@ These traps hold where you edit [`keymap.json`](files/keymap.json):
   directory a plain one.
 - The extensions update unpinned, from Zed's registry, outside the SHA-256 rule.
 - `terminal.shell` stays unset, as Zed would run it on ws too (zed#65548).
+- Zed's AI stays at its default, on: the settings carry no `disable_ai`, by the maintainer's
+  choice.
 - A resize of a terminal docked at a side duplicates its lines (zed#65316). Nerd glyphs may look
   misaligned (zed#4746).
 

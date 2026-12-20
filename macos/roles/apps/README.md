@@ -42,6 +42,8 @@ failed cask. Homebrew disabled qBittorrent's cask, as it fails Gatekeeper.
 - Stats's own Start at login stays off, as it registers by `SMAppService`: its login item here opens
   it.
 - The `sensor_` keys name the sensors of the maintainer's Mac. Another Mac reads none of them.
+- ws installs Rectangle Pro and sets none of its preferences, as the app's own iCloud sync holds
+  them. ws takes no role of its config.
 - CI drops the role, so that no Mac job downloads the casks.
 
 ## See also

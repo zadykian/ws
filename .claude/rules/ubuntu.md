@@ -45,6 +45,16 @@ The invariants a change to a role keeps, each with its check or its reason. The 
   watched change itself did not apply, such as a file that its check refused
   ([unit.go](../../engine/core/resource/systemd/unit.go)).
 
+## The machines
+
+- A change to a role holds on each machine ws runs on: the bare-metal host that runs Incus, a
+  guest (an Incus system container) and a cloud VM. No mode targets a VM on the Mac.
+- Assume no fixed router or LAN address, no cable, and no GPU or TPM but where `when` says so. A
+  cloud VM's resolver and metadata sit at link-local or private addresses.
+- arm64 is supported, so a pinned download pins both architectures.
+- The fans role stands on its own curves: no text of ws names the tool they were first exported
+  from.
+
 ## Runs
 
 - A kind names no role's word: a role's fact comes in by its spec and its templates
@@ -74,6 +84,31 @@ The invariants a change to a role keeps, each with its check or its reason. The 
 - A unit that reads a secret input follows it whole: a run removes what it lacks. A run without
   the `secrets` env keeps what a run with it made
   ([Secret inputs](../../ubuntu/roles/frame/README.md#secret-inputs)).
+
+## Trials
+
+- A change to an nftables table's rules or hooks is tried on the dev machine's kernel before its
+  pull request, in a throwaway namespace. `unshare -r -n` gives bridges, veths and `nft -f`. The
+  script refuses to run unless `ip -o link` shows `lo` alone.
+- The trial covers a bystander too, another bridge or interface, as a bridge-family hook sees
+  every bridge of the host: one cut Docker off. A test that reads the rendered text proves no
+  verdict. Compare `lsmod` before and after, as a trial loads no module.
+- A sequence of systemd's or zram's steps is tried on CI's runners before it goes in a pull
+  request, as the dev machine is no runner.
+
+## systemd
+
+- On systemd 259 a unit's `ExecReload` gets no `$CREDENTIALS_DIRECTORY`, though `ExecStart` does.
+  Where the reload command reads the config, as Caddy's expands `{$VAR}`, name
+  `/run/credentials/UNIT/...` whole.
+- Try it by `systemd-run --unit ws-trial-X -p SetCredential=k:v -p ExecReload=PROBE START`, each
+  a script in a file, as systemd expands `$VAR` in an Exec line itself.
+- A `systemctl stop` job ends done, with exit 0, though `ExecStop` failed. The unit is left failed
+  but startable.
+- A unit started more than 5 times in 10 s hits its start limit: pace a trial 2.5 s apart.
+- `journalctl -u X -k` prints nothing, as `-k` is ANDed with the unit's match.
+- `zramctl --reset` removes the device, and the setup unit then waits 90 s for `dev-zram0.device`.
+  Reset by the zram generator's `--reset-device`, or by `/sys/block/zram0/reset`.
 
 ## Downloads and keys
 

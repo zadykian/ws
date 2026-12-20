@@ -145,6 +145,10 @@ each side's lock ([The pins](../../../.tools/README.md#the-pins)). To bump it by
   that opens no value of the profile.
 - journald drops a line of a token's shape from the timer's runs, but a key's later lines would
   stay. The run prints no value: a plan leaves a secret file's content out.
+- git keeps every encrypted version of `fnox.toml` and the profiles, and a new recipient list
+  changes the current files alone. So a leaked identity, the fleet key, the YubiKey's or the
+  backup's, opens each value ever sealed to it. Rotate each value that it sealed, and revoke the
+  old ones at their source: a new key alone is not enough.
 
 ### The secrets key
 

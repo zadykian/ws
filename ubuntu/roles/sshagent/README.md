@@ -37,6 +37,10 @@ and every key in it, and each run says so.
 - A guest taken off the list keeps its key, so a guest launched anew under its name keeps the key
   that GitHub knows.
 - Only a real host with a TPM shows `ssh-tpm-agent`, its keygen and the lockout's check at work.
+- A TPM stops a key's copy and its offline read. It stops neither root's use of a key nor root's
+  read of a bearer token, such as gh's. Only another kernel uid bounds root, so a secret that a
+  guest's root can read stays readable. A token stays out of a guest by the
+  [git proxy](../gitproxy/README.md) alone.
 
 ### What a guest can make it hold
 

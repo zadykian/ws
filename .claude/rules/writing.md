@@ -27,3 +27,7 @@ its fix aside.
   bootstrap goes in the root README and the runbooks.
 - A command's help is checked as ws builds it: `TestEveryHelpKeepsItsCaps` in `cmd` holds its
   caps, and `make vale` runs Vale on it.
+- A comment runs 2 or 3 lines at most: the maintainer reads more as too wordy.
+- An e2e or CI case may match a message's words. Before a change that rewords an error or a
+  message reaches the long jobs, search the quoted strings of `.github` and `e2e` for its old and
+  new texts.

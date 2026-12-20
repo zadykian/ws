@@ -97,5 +97,14 @@ After each edit, `make lint-file FILES=PATH` runs the gates of the file's kind o
 - `zizmor` runs its online audits only where `GH_TOKEN` is set.
 - The first `make lint` or `make test` downloads each tool that it runs into `.cache`, checked
   against its SHA-256.
+- Go's build cache, `.cache/go-build`, grows without bound. Each checkout keeps its own, so a new
+  worktree rebuilds it from nothing, and several at once can fill the disk. Run the gates in a warm
+  checkout, link the large directories of `.cache` rather than copy them, and run `go clean -cache`
+  where the disk runs short.
+- A worktree whose `.cache` links to the main checkout's shares its venv. Where `make` rebuilds the
+  venv from the worktree, its scripts name the worktree's Python, and once the worktree is gone
+  `make yamllint` fails with Error 126. After you remove one, run
+  `head -1 .cache/venv/bin/yamllint` in the main checkout. Where it names the worktree, run
+  `rm .cache/venv/.installed && make yamllint`.
 
 [writing]: https://github.com/zadykian/toolkit/blob/main/skills/writing/SKILL.md#the-caps-and-vale
