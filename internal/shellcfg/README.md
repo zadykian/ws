@@ -9,9 +9,9 @@ and writes them to `/etc/ws/starship.toml` and `/etc/ws/atuin/config.toml`, whic
 
 ## The zshrc
 
-The Mac's [zsh](../../macos/roles/zsh/README.md) role writes `zshrc` to `/etc/ws/zshrc`, which a
-line at the end of `~/.zshrc` sources. The host and the guests can source it unchanged, as it names
-no command of one side's.
+The Mac's [zsh](../../macos/roles/zsh/README.md) role and a guest's
+[shell](../../ubuntu/roles/shell/README.md) write `zshrc` to `/etc/ws/zshrc`, which a line at the
+end of `~/.zshrc` sources. It names no command of one side's.
 
 - It sources `/etc/ws/zshrc.side` first, the side's own lines: its PATH and exports, then, in an
   interactive shell, its aliases and hooks. A shell that is not interactive, as an agent's, stops
@@ -51,9 +51,9 @@ the machine: no sync, no account, and no check for a new version. So no key of a
 guest, which takes no secret.
 
 - Up stays the shell's walk of its own history: `bind_up_arrow` is off.
-- `history_filter` drops a command that holds one of the guest's `HISTIGNORE` shapes, written as
-  regexes, which match anywhere in it, a heredoc's body too. `secrets_filter` drops the shapes
-  that atuin knows.
+- `history_filter` drops a command that holds one of the token shapes that the collector redacts,
+  written as regexes, which match anywhere in it, a heredoc's body too. `secrets_filter` drops the
+  shapes that atuin knows.
 - A command that the database held before a change of the filters stays there until you remove it
   by `atuin search --delete`.
 

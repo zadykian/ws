@@ -204,7 +204,7 @@ func TestModuleReadsPanesByRexsCLI(t *testing.T) {
 	}
 	// A session that ends during the walk is passed over, so the sessions after it are still read. A
 	// shell that ran exec keeps its pid, so the name in front tells a prompt from a program.
-	for _, want := range []string{`pcall(ws.rexjson, { "block", "ls"`, `foreground.name == "bash"`} {
+	for _, want := range []string{`pcall(ws.rexjson, { "block", "ls"`, `foreground.name == "zsh"`} {
 		if !strings.Contains(text, want) {
 			t.Errorf("module lacks %s", want)
 		}

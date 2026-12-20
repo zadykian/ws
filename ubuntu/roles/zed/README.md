@@ -167,14 +167,15 @@ stays JSON. A project that installs its own Prettier ignores the option.
 
 ### Secrets in ssh's arguments
 
-Zed captures each project's environment by the login shell, so export no secret from `~/.bashrc`
-or `~/.profile` ([No secrets](../shell/README.md#no-secrets)). A terminal or task goes out as
-`ssh -t SERVER "cd DIR && exec env 'NAME=VALUE' ... PROGRAM"`, SERVER the project's server. Its
-values are arguments of the Mac's `ssh`, which `ps` shows there while it lives, and a failed
-command may reach `Zed.log`. ws filters nothing.
+Zed captures each project's environment by the login shell, so export no secret from `~/.zshrc`,
+`~/.zprofile` or `~/.zshenv` ([No secrets](../shell/README.md#no-secrets)). A terminal or task
+goes out as `ssh -t SERVER "cd DIR && exec env 'NAME=VALUE' ... PROGRAM"`, SERVER the project's
+server. Its values are arguments of the Mac's `ssh`, which `ps` shows there while it lives, and a
+failed command may reach `Zed.log`. ws filters nothing.
 
-Nothing above the interactive guard of `/etc/ws/bashrc` may print, as Zed's proxy speaks over an
-ssh whose bash reads `~/.bashrc`. `bash -lic 'echo ok'` must print `ok` alone.
+Nothing that root's zsh reads may print outside an interactive shell, `/etc/ws/zshrc.side`
+included, as Zed's proxy speaks over an ssh whose zsh reads `~/.zshenv`. `zsh -lic 'echo ok'` must
+print `ok` alone.
 
 ### The open-file limit
 

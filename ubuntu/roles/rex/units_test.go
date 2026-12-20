@@ -22,13 +22,19 @@ const (
 	enabled = asRoot + "systemctl --user -M root@ is-enabled rex.socket"
 )
 
-// claudesLast stands for claude's unit that the skill waits on, as claude's spec waits on others.
-const claudesLast = "[state.claude-plugins]\nrun = { user = \"root\", command = [\"true\"], check = [\"true\"] }\n"
+// claudesLast stands for claude's unit that the skill waits on, as claude's spec waits on others,
+// and loginShell for the shell's unit that the linger waits on.
+const (
+	claudesLast = "[state.claude-plugins]\nrun = { user = \"root\", command = [\"true\"], check = [\"true\"] }\n"
+	loginShell  = "[state.shell-login]\nrun = { user = \"root\", command = [\"true\"], check = [\"true\"] }\n"
+)
 
-// units loads the role's spec, with claude's stood in, on a machine with root's account and home.
+// units loads the role's spec, with claude's and the shell's stood in, on a machine with root's
+// account and home.
 func units(t *testing.T) (*effecttest.Machine, []kind.Unit) {
 	specs := rolestest.Specs(t, "rex/units.toml.tmpl", "rex/files/fork.conf", "rex/files/ws.lua")
 	specs["claude/units.toml.tmpl"] = &fstest.MapFile{Data: []byte(claudesLast)}
+	specs["shell/units.toml.tmpl"] = &fstest.MapFile{Data: []byte(loginShell)}
 	m, us := rolestest.Units(t, specs)
 	m.Dirs["/root"] = 0o750
 	return m, us
@@ -41,12 +47,13 @@ func apply(t *testing.T, us []kind.Unit, name string) {
 	}
 }
 
-// rex server install reaches root's systemd, which lingering starts, so lingering comes first. The
-// drop-ins follow the server, the skill claude's last write of its settings, and the config the server.
+// rex server install reaches root's systemd, which lingering starts, so lingering comes first, after
+// root's login shell, which that systemd takes as SHELL. The drop-ins follow the server, the skill claude's
+// last write of its settings, and the config the server.
 func TestRootLingersBeforeItsServerInstalls(t *testing.T) {
 	t.Parallel()
 	_, us := units(t)
-	want := []string{"state/claude-plugins", "state/rex-skill", "state/rex-linger", "state/rex-server", "file/rex-fork-service", "file/rex-fork-socket", "file/rex-module", "file/rex-init", "state/rex-config"}
+	want := []string{"state/claude-plugins", "state/rex-skill", "state/shell-login", "state/rex-linger", "state/rex-server", "file/rex-fork-service", "file/rex-fork-socket", "file/rex-module", "file/rex-init", "state/rex-config"}
 	if got := kind.Names(us); !slices.Equal(got, want) {
 		t.Errorf("order = %q, want %q", got, want)
 	}

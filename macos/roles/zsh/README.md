@@ -11,7 +11,9 @@ end of `~/.zshrc` sources ws's zshrc, so that it comes after yours.
 
 - Keep your own settings in `~/.zshrc`. A line you add below ws's comes after ws's settings.
 - To move a plugin's pin, take a newer head by `git ls-remote URL HEAD`, set it in
-  [`mise.macos.toml`](mise.macos.toml) as a full commit, and run `mise bootstrap` again. A clone is
+  [`mise.macos.toml`](mise.macos.toml) as a full commit, and in a guest's
+  [`mise.guest.toml`](../../../ubuntu/roles/shell/mise.guest.toml), which a test keeps equal. Then
+  run `mise bootstrap` again. A clone is
   checked by its commit, not by a SHA-256 of a download. mise clones the plugins into
   `~/.local/share/ws/zsh`, where the zshrc sources them.
 - Run `genpass` for a password of 24 characters.

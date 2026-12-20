@@ -8,7 +8,10 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
+	"github.com/zadykian/ws/engine/core/resource/file"
 	"github.com/zadykian/ws/engine/core/step"
+	"github.com/zadykian/ws/internal/shellcfg"
+	"github.com/zadykian/ws/ubuntu/roles/rolestest"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -19,7 +22,7 @@ const fakePins = "[tools]\n\"" + atuin + "\" = \"VERSION\"\n\"" + starship + "\"
 // fakePins as its mise.toml.
 func role(t *testing.T) fstest.MapFS {
 	fsys := fstest.MapFS{"shell/mise.toml": &fstest.MapFile{Data: []byte(fakePins)}}
-	for _, name := range []string{"units.toml.tmpl", "files/starship.toml", "files/atuin.toml"} {
+	for _, name := range []string{"units.toml.tmpl", "files/starship.toml", "files/atuin.toml", "files/zshrc", "files/zshrc.side"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
 		if err != nil {
 			t.Fatal(err)
@@ -68,38 +71,92 @@ func changes(t *testing.T, u kind.Unit) []string {
 	return got
 }
 
-func TestShellUnitsPutTheLinesAtTheTopOfRootsFiles(t *testing.T) {
+// The zsh files are ws's whole, and ws's lines go in root's own files: the zshrc's at the end, the
+// others at the top. A second plan finds nothing to do.
+func TestShellUnitsWriteTheZshFilesAndRootsLines(t *testing.T) {
 	t.Parallel()
 	m, e := machine(t)
-	m.Files["/root/.bashrc"] = []byte("# stock\n")
-	files := []string{"file/shell-atuin", "file/shell-atuin-config", "file/shell-bashrc-line", "file/shell-env",
-		"file/shell-profile-line", "file/shell-starship", "file/shell-starship-config"}
-	if got, want := kind.Names(units(t, e)), append(slices.Clone(files), "state/shell-blesh-cache"); !slices.Equal(got, want) {
-		t.Fatalf("units = %q, want %q", got, want)
-	}
-	// The cache's build runs a shell under a pty, which TestBleshCacheIsBuiltForEachTERMAndVersion
-	// runs over fakes.
+	m.Files["/root/.zshrc"] = []byte("# mine\n")
+	m.Files["/root/.zprofile"] = []byte("# mine\n")
+	files := []string{"file/shell-atuin", "file/shell-atuin-config", "file/shell-env", "file/shell-profile-line",
+		"file/shell-starship", "file/shell-starship-config", "file/shell-zprofile-line", "file/shell-zsh-side",
+		"file/shell-zshenv-line", "file/shell-zshrc", "file/shell-zshrc-line"}
 	us := units(t, e, files...)
 	if err := write(t, e, us); err != nil {
 		t.Fatal(err)
 	}
-	if got := string(m.Files["/root/.bashrc"]); got != ". /etc/ws/bashrc\n\n# stock\n" {
-		t.Errorf(".bashrc = %q, want the line at the top", got)
+	for path, want := range map[string]string{
+		"/root/.zshrc":    "# mine\nsource " + shellcfg.Zshrc + "\n",
+		"/root/.zprofile": "emulate sh -c '. /etc/profile; . /etc/ws/profile'\n\n# mine\n",
+		"/root/.zshenv":   "skip_global_compinit=1\n",
+		"/root/.profile":  ". /etc/ws/profile\n",
+	} {
+		if got := string(m.Files[path]); got != want {
+			t.Errorf("%s = %q, want %q", path, got, want)
+		}
 	}
-	if got := string(m.Files["/root/.profile"]); got != ". /etc/ws/profile\n" {
-		t.Errorf(".profile = %q, want the line", got)
-	}
-	for path, source := range map[string]string{"/etc/ws/starship.toml": "files/starship.toml", "/etc/ws/atuin/config.toml": "files/atuin.toml"} {
-		config, err := os.ReadFile(source) //nolint:gosec // a file of the role, named above
+	for path, source := range map[string]string{
+		shellcfg.Zshrc:                     "../../../internal/shellcfg/zshrc",
+		shellcfg.Side:                      "files/zshrc.side",
+		shellcfg.Starship:                  "files/starship.toml",
+		shellcfg.AtuinDir + "/config.toml": "files/atuin.toml",
+	} {
+		want, err := os.ReadFile(source) //nolint:gosec // a file of the tree, named above
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := m.Files[path]; string(got) != string(config) {
+		if got := m.Files[path]; string(got) != string(want) {
 			t.Errorf("%s = %q, want %s", path, got, source)
 		}
 	}
 	if mode, made := m.Dirs["/etc/ws/atuin"]; !made || mode != 0o755 {
 		t.Errorf("/etc/ws/atuin: made %v, mode %o; want root's at 0755", made, mode)
+	}
+	for _, u := range us {
+		if got := changes(t, u); got != nil {
+			t.Errorf("second plan of %s = %q, want none", u.Name, got)
+		}
+	}
+}
+
+// bash goes back to Ubuntu's stock: ws's line leaves ~/.bashrc before its file goes, and ble.sh
+// goes with its settings, then its cache. A second plan finds nothing to do.
+func TestShellReturnsBashToStock(t *testing.T) {
+	t.Parallel()
+	m, e := machine(t)
+	m.Files["/root/.bashrc"] = []byte(". /etc/ws/bashrc\n\n# stock\n")
+	for _, path := range []string{"/etc/ws/bashrc", "/etc/ws/blesh-cache.bash"} {
+		m.Files[path] = []byte(file.Header("#") + "\n")
+	}
+	m.Dirs["/root/.cache"], m.Dirs["/root/.cache/blesh"] = 0o755, 0o755
+	m.Files["/root/.cache/blesh/ws-built"] = []byte("0.4 xterm-rex\n")
+	want := []string{"file/shell-bashrc-line", "file/shell-bashrc", "file/shell-blesh-cache-rc", "state/shell-blesh",
+		"file/shell-blesh-cache"}
+	us := units(t, e, want...)
+	if got := kind.Names(us); !slices.Equal(got, want) {
+		t.Errorf("order = %q, want %q: the line before its file, and the package before its cache", got, want)
+	}
+	// dpkg's table is the fake's, which apt-get's purge leaves as it stands: the purge's plan alone
+	// is read.
+	m.Packages = effecttest.Packages{"ble.sh": {Version: "0.4", Status: "ii"}}
+	purge := rolestest.Unit(t, us, "state/shell-blesh")
+	if got := changes(t, purge); !slices.Equal(got, []string{"purge ble.sh"}) {
+		t.Errorf("plan of state/shell-blesh = %q, want ble.sh purged", got)
+	}
+	m.Packages = effecttest.Packages{}
+	if err := write(t, e, us); err != nil {
+		t.Fatal(err)
+	}
+	if got := string(m.Files["/root/.bashrc"]); got != "# stock\n" {
+		t.Errorf(".bashrc = %q, want stock's text alone", got)
+	}
+	for _, path := range []string{"/etc/ws/bashrc", "/etc/ws/blesh-cache.bash", "/root/.cache/blesh/ws-built"} {
+		if _, ok := m.Files[path]; ok {
+			t.Errorf("%s stayed", path)
+		}
+	}
+	if _, ok := m.Dirs["/root/.cache/blesh"]; ok {
+		t.Error("/root/.cache/blesh stayed")
 	}
 	for _, u := range us {
 		if got := changes(t, u); got != nil {

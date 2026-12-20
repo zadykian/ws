@@ -103,7 +103,7 @@ function ws.forked_panes()
     return panes
 end
 
--- at_prompt reports whether the pane shows its shell: bash, root's shell, is its first process and
+-- at_prompt reports whether the pane shows its shell: zsh, root's shell, is its first process and
 -- the one in front. A shell that ran exec keeps its pid, but takes the program's name.
 function ws.at_prompt(id)
     local process = ws.rexjson({ "block", "call", "-b", id, "process" })
@@ -111,7 +111,7 @@ function ws.at_prompt(id)
         and process.foreground ~= nil
         and process.child.pid ~= nil
         and process.foreground.pid == process.child.pid
-        and process.foreground.name == "bash"
+        and process.foreground.name == "zsh"
 end
 
 -- held reports whether a session holds label: the latest press made it, or a pane of the server is

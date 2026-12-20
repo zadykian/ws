@@ -54,6 +54,13 @@ func TestRexSkillRunsAfterClaudesSettings(t *testing.T) {
 	}
 }
 
+// root's systemd sets SHELL from passwd at its start, which a Rex pane may take. So root's login
+// shell turns to zsh before the linger starts that systemd.
+func TestLoginShellIsSetBeforeRootLingers(t *testing.T) {
+	t.Parallel()
+	beforeOn(t, "guest", "state/shell-login", "state/rex-linger", "state/rex-server")
+}
+
 // The links into the tree's volume stand in ~/.claude, which the telemetry's write makes.
 func TestClaudeShareRunsAfterTelemetry(t *testing.T) {
 	t.Parallel()

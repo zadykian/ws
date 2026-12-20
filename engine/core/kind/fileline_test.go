@@ -210,14 +210,13 @@ func TestLineRefusesTheFieldsItCannotTake(t *testing.T) {
 	t.Parallel()
 	e, _, _, _ := testEnv()
 	for extra, want := range map[string]string{
-		"template = \"f\"\n":        "a line takes owner, mode, line_at, check, has, after and when alone",
-		"source = \"f\"\n":          "a line takes owner, mode, line_at, check, has, after and when alone",
-		"absent = true\n":           "a line takes owner, mode, line_at, check, has, after and when alone",
-		"secret = true\n":           "a line takes owner, mode, line_at, check, has, after and when alone",
+		"template = \"f\"\n":        "a line takes owner, mode, line_at, check, has, absent, after and when alone",
+		"source = \"f\"\n":          "a line takes owner, mode, line_at, check, has, absent, after and when alone",
+		"secret = true\n":           "a line takes owner, mode, line_at, check, has, absent, after and when alone",
 		"service = \"a.service\"\n": "a line takes no service",
 		"enabled = true\n":          "go with service",
 		"reload = true\n":           "go with service",
-		"require_mark = true\n":     "a line takes owner, mode, line_at, check, has, after and when alone",
+		"require_mark = true\n":     "a line takes owner, mode, line_at, check, has, absent, after and when alone",
 	} {
 		_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": lineSpec(extra), "r/f": ""}))
 		if err == nil || !strings.Contains(err.Error(), want) {

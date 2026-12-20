@@ -86,7 +86,7 @@ func TestExecArgv(t *testing.T) {
 		{wire.ExecRequest{Name: "a-1", Argv: []string{"make", "test"}, Dir: "/src", Term: "xterm-256color", TTY: true},
 			"exec a-1 --cwd /src --env TERM=xterm-256color -t " + scope + " make test"},
 		{wire.ExecRequest{Name: "a-1", Argv: []string{"cat"}}, "exec a-1 --cwd /root -T " + scope + " cat"},
-		{wire.ExecRequest{Name: "a-1"}, "exec a-1 --cwd /root -T " + scope + " bash -l"},
+		{wire.ExecRequest{Name: "a-1"}, "exec a-1 --cwd /root -T " + scope + " zsh -l"},
 	} {
 		if got := strings.Join(execArgv(c.args, "ws-run-0"), " "); got != c.want {
 			t.Errorf("argv = %q\nwant   %q", got, c.want)

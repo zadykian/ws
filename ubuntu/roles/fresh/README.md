@@ -45,7 +45,7 @@ edit by Fresh there.
 
 - A command that reads no profile keeps Ubuntu's fallback editor, as it lacks ws's `PATH`:
   `incus exec`, `ssh HOST CMD` and `fork -- CMD`.
-- claude runs its commands under `GIT_EDITOR=true`, which leads both, in a bash that reads no
+- claude runs its commands under `GIT_EDITOR=true`, which leads both, in a shell that reads no
   profile.
 - git's `core.editor` stays unset: it leads `EDITOR`, so a session could pick no other editor by
   its environment.
