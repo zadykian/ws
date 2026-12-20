@@ -65,8 +65,8 @@ open before a run takes it at its next start. Under sudo, root runs Fresh with y
 
 ### The history
 
-atuin keeps the Mac's history in a database of its own, at atuin's own path in
-`~/.local/share/atuin`, from the config that a guest reads too
+atuin keeps the Mac's history in a database of its own, in atuin's own folder: `~/.atuin/data`
+in a new home, or `~/.local/share/atuin` where that exists. It reads a guest's config too
 ([the shells' config](../../../internal/shellcfg/README.md#the-history)). Nothing of it reaches a
 guest, where an agent could read it. Its search is zsh-autosuggestions' one strategy, as zsh's own
 history keeps what atuin's filter drops. mise installs atuin's release by the same file, and a

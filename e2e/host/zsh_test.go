@@ -18,8 +18,9 @@ const (
 	zshrc      = "/etc/ws/zshrc"
 	zshSide    = "/etc/ws/zshrc.side"
 	zshProfile = "/etc/ws/profile"
-	// atuinDB is atuin's own path, as the host's side names none.
-	atuinDB = "/root/.local/share/atuin/history.db"
+	// atuinDB is atuin's own path in root's new home, as the host's side names none. atuin 18.28
+	// keeps to ~/.local/share/atuin where it exists, and the runner's root has none.
+	atuinDB = "/root/.atuin/data/history.db"
 )
 
 // asRoot is the start of a command that runs as a person's root would, with only a home and the
