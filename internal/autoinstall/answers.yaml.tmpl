@@ -70,8 +70,8 @@ sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
 grep -qx ENABLED=yes /etc/ufw/ufw.conf
 {{- end }}
 
-{{- /* Root's keys are the GitHub account's alone, and a run that got none fails here, as root
-could not log in. */ -}}
+{{- /* Root's keys are each of the GitHub account's, the Mac's and the iPad's alike, as a guest's
+are. A run that got none fails here, as root could not log in. */ -}}
 {{- define "import" -}}
 HOME=/root ssh-import-id gh:zadykian
 test -s /root/.ssh/authorized_keys
@@ -88,31 +88,13 @@ WS_VERSION={{ .Tag }} sh "$dir/install.sh"
 rm -rf "$dir"
 {{- end }}
 
-{{- /* Root has each of the account's keys, and a host takes the Mac's alone. So this keeps the
-line of the fingerprint that WS_SECURITY_MAC_KEY_FINGERPRINT holds, by a file beside it and a
-rename. Where none matches, nothing changes, and the setup's guard names the keys. write_files ran
-before. */ -}}
-{{- define "keep" -}}
-values=/etc/ws/values.yml keys=/root/.ssh/authorized_keys
-print=$(sed -n 's/^WS_SECURITY_MAC_KEY_FINGERPRINT:[[:space:]]*//p' "$values" |
-    sed 's/[[:space:]#].*//' | tr -d "\"'")
-[ -n "$print" ] || exit 0
-umask 077
-: >"$keys.ws"
-while IFS= read -r line || [ -n "$line" ]; do
-    got=$(printf '%s\n' "$line" | ssh-keygen -lf - 2>/dev/null | cut -d ' ' -f 2)
-    if [ "$got" = "$print" ]; then
-        printf '%s\n' "$line" >"$keys.ws"
-        break
-    fi
-done <"$keys"
-if [ -s "$keys.ws" ]; then mv "$keys.ws" "$keys"; else rm -f "$keys.ws"; fi
-{{- end }}
-
 {{- define "machine" -}}
 # No user but root: cloud-init makes none, and sshd keeps root's login by key.
 users: []
 disable_root: false
+# A cloud's metadata may serve a key that its form made, which cloud-init would give root with no
+# forced command. Root keeps the GitHub account's keys alone.
+allow_public_ssh_keys: false
 hostname: {{ quote .Hostname }}
 {{- if .Cloud }}
 ssh_pwauth: false
@@ -153,10 +135,6 @@ runcmd:
     - |
 {{ include "fetch" . | indent 6 }}
 {{- end }}
-  - - sh
-    - -ec
-    - |
-{{ include "keep" . | indent 6 }}
   - [env, HOME=/root, ws, update, --version, {{ .Tag }}]
   - [env, HOME=/root, ws, ubuntu, host, setup]
 {{- end }}

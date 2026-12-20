@@ -91,6 +91,8 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
     missing, as the tool updates itself after
     ([claude](../ubuntu/roles/claude/units.toml.tmpl),
     [devtools](../ubuntu/roles/devtools/units.toml.tmpl)).
+  - the GitHub account's keys, which root takes at a machine's creation, as the account holds
+    hardware-bound keys alone ([security](../ubuntu/roles/security/README.md#limits)).
 - The secrets' fetch trusts github.com by the one ed25519 key that ws pins. A test checks it
   against the fingerprint that GitHub publishes ([pins_test.go](../ubuntu/roles/secrets/pins_test.go),
   [The fetch](../ubuntu/roles/secrets/README.md#the-fetch)).
