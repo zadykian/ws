@@ -99,6 +99,40 @@ is down, and a new server until its enroll.
   `host`, as `host.NAME` is the host's.
 - A session ends after 120 s without word from the server.
 
+### Apple's own keys
+
+On macOS 27, `sc_auth create-ctk-identity -k p-256-ne` with `/usr/lib/ssh-keychain.dylib` makes
+an sk-ecdsa key in the Secure Enclave. Its signature sets the user-presence flag, sshd and GitHub
+accept it, and it signs with the screen locked. ws takes seward's plain P-256 keys instead, on
+CryptoKit's documented API, which Secretive uses too, rather than undocumented attributes.
+Apple's route also brings:
+
+- a presence notice from ssh at each login from a terminal, which Zed's forced askpass answers;
+- a certificate of one year, though an ended one still signs;
+- a silent agent only where ssh's config names `SecurityKeyProvider`, as Apple's ssh skips a
+  security key's `IdentityFile` otherwise.
+
+### A YubiKey
+
+The ssh keys stay off a YubiKey: PIV adds setup, gives no safety beyond the Secure Enclave's, and
+the first connection still needs a key by hand. The YubiKey holds the secrets' age identity alone.
+Against a second try:
+
+- ykman has no command that signs, and git signs only through an agent. So ssh and git would
+  need libykcs11 behind an agent of ws's own, as the stock agent's `-P` list refuses Homebrew's.
+- `ykman piv ... generate` always asks the PIN. A PIN that any process can read would weaken the
+  age slot that shares it.
+- A FIDO2 key fails: GitHub's verifier requires the user-presence flag, and Apple's ssh has no
+  FIDO2.
+
+### No notice of a key's use
+
+ws posts no notification when a key signs, as no way delivers one for sure without much more
+code. Stock tools give `ssh-add -c` alone, with an `SSH_ASKPASS` script that exits 0: it names no
+app and fails closed. Only a proxy agent that reads `LOCAL_PEERTOKEN` names the calling app.
+`launchctl setenv` does not reach Apple's launchd agent, and SIP refuses its `kickstart -k`. So an
+askpass needs an agent of ws's own, with `EnvironmentVariables` in its plist.
+
 ## See also
 
 - [git on the Mac](../git/README.md): the signing key.
