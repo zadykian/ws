@@ -1,7 +1,8 @@
 /.claude/settings.local.json
 /.claude/plans/
 /.claude/worktrees/
-/.cache/
+# No slash, as a worktree's .cache may be a link to the main checkout's.
+/.cache
 __pycache__/
 /mise.local.toml
 vendor/
