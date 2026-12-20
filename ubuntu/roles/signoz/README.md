@@ -89,6 +89,8 @@ stops ClickHouse's inserts and never fills the root.
   run `e2fsck -f` by hand, with the mount stopped.
 - A full volume stops the inserts. The telemetry sent meanwhile is lost; the root, Docker and the
   guests go on.
+- The image, its mount and its trim are ws's units, in Go. mise has no mount, image or
+  filesystem resource, so they would be shell under a hook, with no plan and no tests.
 
 ### The trim
 
