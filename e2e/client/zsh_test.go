@@ -188,7 +188,8 @@ func exported(name string) string {
 // zshKeys checks fzf's keys and completion, zoxide's z and atuin's Ctrl+R, in a login zsh: it finds
 // Homebrew's formulae by /etc/paths.d. The fzf lines leave Ctrl+R to atuin, which leaves Up to zsh
 // and is zsh-autosuggestions' one strategy. Ctrl+T and Alt+C list by fd, which skips .git and what
-// git ignores.
+// git ignores. macOS's script gives the zsh a pty, as a terminal does, since the zshrc loads fzf's
+// keys on a terminal alone. The lines go to a file, apart from the pty's own output.
 func (m *mac) zshKeys(t *testing.T) {
 	ctx := t.Context()
 	dir := t.TempDir()
@@ -206,11 +207,15 @@ func (m *mac) zshKeys(t *testing.T) {
     bindkey | grep -q atuin-up-search && print -r up=atuin
     print -r "files=$(eval "$FZF_CTRL_T_COMMAND" | sort | paste -sd , -)"
     print -r "dirs=$(eval "$FZF_ALT_C_COMMAND" | sort | paste -sd , -)"`
-	r := e2e.Cmd{Args: []string{"env", "-i", "HOME=" + m.home, "zsh", "-lic", script}, Dir: dir, Show: io.Discard}.Run(ctx)
+	lines := t.TempDir() + "/keys"
+	r := e2e.Cmd{Args: []string{"env", "-i", "HOME=" + m.home, "TERM=xterm-256color", "script", "-q", "/dev/null",
+		"zsh", "-lic", "{" + script + "\n} >'" + lines + "'"}, Dir: dir, Show: io.Discard}.Run(ctx)
 	e2e.Error(t, ended(r))
 	out := ""
 	if r.Code == 0 {
-		out = r.Text()
+		var err error
+		out, err = read(lines)
+		e2e.Error(t, err)
 	}
 	if !lineIn(out, `"^T" fzf-file-widget`) || !lineIn(out, `"^[c" fzf-cd-widget`) || !lineIn(out, `"^I" fzf-completion`) ||
 		strings.Contains(out, "fzf-history-widget") || !lineIn(out, "z: function") {
