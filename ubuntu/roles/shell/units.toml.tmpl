@@ -1,9 +1,9 @@
-# The zshrc of every side, and the guest's own lines, which it sources first
-# (internal/shellcfg/README.md). Each starts with ws's mark, so that require_mark refuses a file
-# there that ws did not write.
+# The zshrc of every side, and the side's own lines, the host's or a guest's, which it sources
+# first (internal/shellcfg/README.md). Each starts with ws's mark, so that require_mark refuses a
+# file there that ws did not write.
 [file.shell-zsh-side]
 path = "/etc/ws/zshrc.side"
-source = "files/zshrc.side"
+source = "files/{{ side }}.zshrc.side"
 require_mark = true
 
 [file.shell-zshrc]
@@ -32,7 +32,8 @@ owner = "root"
 line = "source /etc/ws/zshrc"
 line_at = "end"
 
-# ~/.profile's line goes at the top: it uses `.`, not `source`, as sh reads ~/.profile too.
+# ~/.profile's line goes at the top: it uses `.`, not `source`, as sh reads ~/.profile too. So a
+# login bash takes ws's PATH on every side, as a login zsh does by ~/.zprofile.
 [file.shell-profile-line]
 path = "/root/.profile"
 owner = "root"
@@ -43,33 +44,39 @@ line = ". /etc/ws/profile"
 [state.shell-login]
 run = { user = "root", command = ["chsh", "-s", "/usr/bin/zsh", "root"], check = ["sh", "-c", "getent passwd root | cut -d: -f7"], prints = "/usr/bin/zsh" }
 
-# bash goes back to Ubuntu's stock: ws's line in ~/.bashrc goes before the file it names.
+# A guest's bash goes back to Ubuntu's stock: ws's line in ~/.bashrc goes before the file it names.
+# The host never had them.
 [file.shell-bashrc-line]
 path = "/root/.bashrc"
 owner = "root"
 line = ". /etc/ws/bashrc"
 absent = true
+when = { side = "guest" }
 
 [file.shell-bashrc]
 path = "/etc/ws/bashrc"
 absent = true
 require_mark = true
 after = "file/shell-bashrc-line"
+when = { side = "guest" }
 
 [file.shell-blesh-cache-rc]
 path = "/etc/ws/blesh-cache.bash"
 absent = true
 require_mark = true
+when = { side = "guest" }
 
 # ble.sh goes with its settings, and its cache and the stamp in it after it.
 [state.shell-blesh]
 purged = "ble.sh"
+when = { side = "guest" }
 
 [file.shell-blesh-cache]
 path = "/root/.cache/blesh"
 owner = "root"
 absent = true
 after = "state/shell-blesh"
+when = { side = "guest" }
 
 # No input fills /etc/ws/env. require_mark stops the run at a file there by hand, so that its
 # value moves into the secrets first.
@@ -77,6 +84,7 @@ after = "state/shell-blesh"
 path = "/etc/ws/env"
 absent = true
 require_mark = true
+when = { side = "guest" }
 
 # starship where the zshrc runs it, by a link that names the version mise installed: a link to
 # `latest` would keep a newer version that a downgrade leaves installed.

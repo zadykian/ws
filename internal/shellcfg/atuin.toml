@@ -1,5 +1,5 @@
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
-# ws's atuin config, for zsh on a guest and on the Mac (README.md). Each side keeps its history
+# ws's atuin config, for zsh on the host, a guest and the Mac (README.md). Each side keeps its history
 # local: no sync, no account and no key that leaves the machine.
 auto_sync = false
 update_check = false

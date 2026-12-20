@@ -16,7 +16,7 @@ dumps off, keeps the journal out of rsyslog, and announces the host's name on th
 The packages are mise's lines: another list is a change to `mise.guest.toml` and `mise.host.toml`.
 
 `fd`, `jq`, `rg`, `tokei` and `tree` run by the same names on a guest as on the Mac. Ubuntu names
-fd's program `fdfind`, so on a guest `/usr/local/bin/fd` links to it. A host keeps `fdfind` alone.
+fd's program `fdfind`, so on the host and each guest `/usr/local/bin/fd` links to it.
 
 ## Limits
 

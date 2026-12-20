@@ -1,0 +1,4 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+# The host's own lines, which /etc/ws/zshrc sources first (ubuntu/roles/shell/README.md).
+
+# None: atuin keeps the host's history at its own path in ~/.local/share/atuin, which no guest reads.

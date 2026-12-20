@@ -44,7 +44,7 @@ func shell(t *testing.T) {
 func zshFiles(t *testing.T) {
 	t.Helper()
 	e2e.Check(t, "/etc/ws/zshrc is the tree's", sameFile(zshrc, tree+"/internal/shellcfg/zshrc"))
-	e2e.Check(t, "/etc/ws/zshrc.side is the tree's", sameFile(side, tree+"/ubuntu/roles/shell/files/zshrc.side"))
+	e2e.Check(t, "/etc/ws/zshrc.side is the tree's", sameFile(side, tree+"/ubuntu/roles/shell/files/guest.zshrc.side"))
 	e2e.Check(t, "~/.zshrc ends with the zshrc's line", printing("source /etc/ws/zshrc", "tail", "-n", "1", "/root/.zshrc"))
 	e2e.Check(t, "~/.zshenv starts by skipping Ubuntu's compinit",
 		printing("skip_global_compinit=1", "head", "-n", "1", "/root/.zshenv"))

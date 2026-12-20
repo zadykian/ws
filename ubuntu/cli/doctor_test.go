@@ -71,7 +71,7 @@ func TestDoctorTimerRunsTheDoctorHourly(t *testing.T) {
 	}
 	m, u := effecttest.NewMachine(), &effecttest.Units{}
 	m.Dirs["/etc/systemd/system"] = 0o755
-	e := kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "host", Self: selfPath}
+	e := kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "host", Self: selfPath, ToolsFiles: hostSide("").ToolsFiles}
 	units, err := kind.Load(e, enginecli.SideRoles(os.DirFS(rolesDir), "mise.host.toml"))
 	if err != nil {
 		t.Fatal(err)

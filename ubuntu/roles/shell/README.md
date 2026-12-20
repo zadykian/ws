@@ -1,10 +1,11 @@
 # shell
 
-The `shell` role makes zsh root's login shell on each guest, from
+The `shell` role makes zsh root's login shell on the host and each guest, from
 [the zshrc](../../../internal/shellcfg/README.md#the-zshrc) of every side. That zshrc loads
 zsh-autosuggestions and zsh-syntax-highlighting, compinit's menu, starship's prompt, fzf, zoxide and
-atuin's history. Its side, `/etc/ws/zshrc.side`, holds the guest's own line: where atuin keeps the
-history. bash stays Ubuntu's stock, with bash-completion.
+atuin's history. Its side, `/etc/ws/zshrc.side`, holds the side's own lines: a guest's names where
+atuin keeps the history, and the host's holds none. bash stays Ubuntu's stock, and a guest keeps
+bash-completion.
 
 ws's lines sit in root's own files, which stay yours:
 
@@ -13,18 +14,19 @@ ws's lines sit in root's own files, which stay yours:
   `PATH`, which a login zsh reads nowhere else.
 - `~/.zshenv` sets `skip_global_compinit=1` at its top, so that Ubuntu's `/etc/zsh/zshrc` runs no
   compinit before the zshrc's own.
-- `~/.profile` sources `/etc/ws/profile` at its top, for sh and bash.
+- `~/.profile` sources `/etc/ws/profile` at its top, for sh and bash, on the host and a guest.
 
 ## Use
 
 Put your own settings in those files, below ws's line, or above it in `~/.zshrc`. A run adds the
 line to a file that lacks it, and keeps the old file beside the new one. It leaves a file that
 holds the line untouched. To move a plugin's pin, set it in the Mac's
-[`mise.macos.toml`](../../../macos/roles/zsh/mise.macos.toml) and in
-[`mise.guest.toml`](mise.guest.toml), which a test keeps equal.
+[`mise.macos.toml`](../../../macos/roles/zsh/mise.macos.toml), in
+[`mise.guest.toml`](mise.guest.toml) and in [`mise.host.toml`](mise.host.toml), which a test keeps
+equal.
 
-A shell open before a run keeps bash. Rex's panes, ssh, `incus exec ... -- zsh -l` and `fork`
-start zsh once the run sets it.
+A shell open before a run keeps bash. ssh, and on a guest Rex's panes, `incus exec ... -- zsh -l`
+and `fork`, start zsh once the run sets it.
 
 ### The prompt
 
@@ -51,7 +53,8 @@ are [the zshrc's own](../../../internal/shellcfg/README.md#the-zshrc), Tab's men
   NAME, a part of its own name. Words before it match its parents, as in `z repo ws`.
 
 Ctrl+T and Alt+C list by fd, which skips what git ignores, and shows hidden files but `.git`. fzf
-and zoxide come from Ubuntu's archive. fzf's lines leave Ctrl+R to atuin.
+and zoxide come from Ubuntu's archive, and fd's name from [base](../base/README.md#use). fzf's
+lines leave Ctrl+R to atuin.
 
 ### The history
 
@@ -60,26 +63,26 @@ atuin keeps the history of a guest and of each fork of its tree in one database,
 ([shared volumes](../incus/README.md#the-shared-volumes)). So a command typed in a fork stays
 once the fork goes. atuin's key and its other files stay in each instance's
 `~/.local/share/atuin`, and it syncs nothing
-([the config](../../../internal/shellcfg/README.md#the-history)). zsh's own history is the
-session's, with no file.
+([the config](../../../internal/shellcfg/README.md#the-history)). The host keeps its own, in
+`~/.local/share/atuin/history.db`, atuin's own path, which no guest reads, as the Mac keeps its
+own. zsh's own history is the session's, with no file, on every side.
 
-A line that holds a token's shape stays out of atuin's database. The shapes are the collector's
-([otelcol](../otelcol/README.md#the-tokens-shapes)): atuin's `history_filter` holds them as
-regexes, which a test keeps in step, and its `secrets_filter` drops the secrets that atuin knows.
+A line that holds a token's shape stays out of atuin's database, the host's too. The shapes are
+the collector's ([otelcol](../otelcol/README.md#the-tokens-shapes)): atuin's `history_filter` holds
+them as regexes, which a test keeps in step, and its `secrets_filter` drops the secrets that atuin
+knows.
 A line that the database held before stays there until `atuin search --delete TEXT` removes it.
 
 ### bash's stock
 
-A run takes out what ws set up for bash: the line of `~/.bashrc` with `/etc/ws/bashrc`, then ble.sh
-by a purge, with `/etc/ws/blesh-cache.bash` and `~/.cache/blesh`. `~/.bash_history` stays, and no
-shell of ws's writes it.
+On a guest, a run takes out what ws set up for bash: the line of `~/.bashrc` with `/etc/ws/bashrc`,
+then ble.sh by a purge, with `/etc/ws/blesh-cache.bash` and `~/.cache/blesh`. `~/.bash_history`
+stays, and no shell of ws's writes it.
 
 ## Limits
 
 - A link at one of your files, or at a directory on the way to it, fails its unit alone
   ([Links under the home](../security/README.md#links-under-the-home)).
-- The host installs starship and atuin too, as every env loads the role's `mise.toml`. It runs
-  none of the role's units, so its shells keep their own prompt and history.
 - A fork cut before atuin came runs none until you remove it and cut it again, and a cut from it
   fails with that fix.
 
