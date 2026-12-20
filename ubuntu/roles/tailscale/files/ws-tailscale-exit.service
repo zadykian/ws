@@ -1,0 +1,22 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+#
+# Loads the masquerade of the exit node before tailscaled starts. A reload swaps the table, where a
+# restart would leave none between its stop and its start. A stop removes this table alone.
+[Unit]
+Description=Masquerade what the tailnet sends through the host's exit node
+Documentation=https://github.com/zadykian/ws/blob/main/ubuntu/roles/tailscale/README.md#the-exit-node
+DefaultDependencies=no
+Wants=network-pre.target
+Before=network-pre.target tailscaled.service shutdown.target
+After=local-fs.target nftables.service
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /usr/local/lib/ws/tailscale/exit.nft
+ExecReload=/usr/sbin/nft -f /usr/local/lib/ws/tailscale/exit.nft
+ExecStop=/usr/sbin/nft destroy table inet ws_tailscale
+
+[Install]
+WantedBy=sysinit.target

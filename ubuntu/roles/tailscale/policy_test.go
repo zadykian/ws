@@ -63,8 +63,8 @@ type policy struct {
 	ACLs          []json.RawMessage   `json:"acls"`
 	Grants        []grant             `json:"grants"`
 	AutoApprovers struct {
-		Routes map[string][]string `json:"routes"`
-		Other  json.RawMessage     `json:"exitNode"`
+		Routes   map[string][]string `json:"routes"`
+		ExitNode []string            `json:"exitNode"`
 	} `json:"autoApprovers"`
 	NodeAttrs []struct {
 		Target []string `json:"target"`
@@ -111,11 +111,12 @@ func TestPolicyAdminOwnsTheTag(t *testing.T) {
 }
 
 // The one grant reaches every node and every route that the console approved. Those are the hosts,
-// their slots and the VPN's floors that a host relays, whose ranges never enter the file.
+// their slots and the VPN's floors that a host relays, whose ranges never enter the file. It
+// reaches the internet through an exit node too.
 func TestPolicyOneGrantMembersToEveryRoute(t *testing.T) {
 	t.Parallel()
 	p, _ := loadPolicy(t)
-	want := grant{Src: []string{"autogroup:member"}, Dst: []string{"*"}, IP: []string{"*"}}
+	want := grant{Src: []string{"autogroup:member"}, Dst: []string{"*", "autogroup:internet"}, IP: []string{"*"}}
 	if len(p.Grants) != 1 || !slices.Equal(p.Grants[0].Src, want.Src) ||
 		!slices.Equal(p.Grants[0].Dst, want.Dst) || !slices.Equal(p.Grants[0].IP, want.IP) {
 		t.Errorf("grants = %+v, want the one grant %+v", p.Grants, want)
@@ -159,15 +160,15 @@ func TestPolicyNamesNoAccount(t *testing.T) {
 	}
 }
 
-// A host advertises its slot, and the policy approves it with no click, for that range alone. No
-// host may advertise an exit node or another range.
-func TestPolicyApprovesTheSlotRangeForHostsAlone(t *testing.T) {
+// A host advertises its slot and its exit node, and the policy approves both with no click, for
+// that range alone. No host may advertise another range.
+func TestPolicyApprovesTheSlotRangeAndTheExitNodeForHostsAlone(t *testing.T) {
 	t.Parallel()
 	p, _ := loadPolicy(t)
 	if len(p.AutoApprovers.Routes) != 1 || !slices.Equal(p.AutoApprovers.Routes[slot.Range.String()], []string{tailnet.HostTag}) {
 		t.Errorf("autoApprovers.routes = %v, want %s approved for %s alone", p.AutoApprovers.Routes, slot.Range.String(), tailnet.HostTag)
 	}
-	if p.AutoApprovers.Other != nil {
-		t.Error("the policy approves an exit node")
+	if !slices.Equal(p.AutoApprovers.ExitNode, []string{tailnet.HostTag}) {
+		t.Errorf("autoApprovers.exitNode = %v, want %s alone", p.AutoApprovers.ExitNode, tailnet.HostTag)
 	}
 }

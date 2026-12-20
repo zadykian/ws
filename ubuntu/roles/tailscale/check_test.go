@@ -47,7 +47,7 @@ func TestCheckPassesWithoutTheMark(t *testing.T) {
 
 func TestCheckPassesARunningNodeThatServesTheRoute(t *testing.T) {
 	t.Parallel()
-	problems, checked, err := checkOf(t, `{"BackendState":"Running","Self":{"PrimaryRoutes":["`+route+`"]}}`)
+	problems, checked, err := checkOf(t, `{"BackendState":"Running","Self":{"PrimaryRoutes":["`+route+`"],"ExitNodeOption":true}}`)
 	if err != nil || !checked || len(problems) != 0 {
 		t.Errorf("Check = %q, %v, %v; want a pass", problems, checked, err)
 	}
@@ -56,8 +56,19 @@ func TestCheckPassesARunningNodeThatServesTheRoute(t *testing.T) {
 // An advertised route that the admin has not approved is missing from PrimaryRoutes.
 func TestCheckFailsARouteThatTheTailnetDoesNotServe(t *testing.T) {
 	t.Parallel()
-	problems, _, err := checkOf(t, `{"BackendState":"Running","Self":{"PrimaryRoutes":["10.99.3.0/24"]}}`)
+	problems, _, err := checkOf(t, `{"BackendState":"Running","Self":{"PrimaryRoutes":["10.99.3.0/24"],"ExitNodeOption":true}}`)
 	want := []string{"the tailnet serves no route " + route + ": approve it in the admin console"}
+	if err != nil || !slices.Equal(problems, want) {
+		t.Errorf("Check = %q, %v; want %q", problems, err, want)
+	}
+}
+
+// An exit node that the admin has not approved is no option of the node's, and the check names it
+// alone.
+func TestCheckFailsAnExitNodeThatTheTailnetDoesNotServe(t *testing.T) {
+	t.Parallel()
+	problems, _, err := checkOf(t, `{"BackendState":"Running","Self":{"PrimaryRoutes":["`+route+`"],"ExitNodeOption":false}}`)
+	want := []string{"the tailnet serves the host as no exit node: approve it in the admin console"}
 	if err != nil || !slices.Equal(problems, want) {
 		t.Errorf("Check = %q, %v; want %q", problems, err, want)
 	}
@@ -66,12 +77,12 @@ func TestCheckFailsARouteThatTheTailnetDoesNotServe(t *testing.T) {
 // A floor of the VPN's waits for the console as a slot does, and the check names it alone.
 func TestCheckFailsAFloorThatTheTailnetDoesNotServe(t *testing.T) {
 	t.Parallel()
-	problems, _, err := checkRoutes(t, `{"BackendState":"Running","Self":{"PrimaryRoutes":["`+route+`"]}}`, route, floor)
+	problems, _, err := checkRoutes(t, `{"BackendState":"Running","Self":{"PrimaryRoutes":["`+route+`"],"ExitNodeOption":true}}`, route, floor)
 	want := []string{"the tailnet serves no route " + floor + ": approve it in the admin console"}
 	if err != nil || !slices.Equal(problems, want) {
 		t.Errorf("Check = %q, %v; want %q", problems, err, want)
 	}
-	problems, _, err = checkRoutes(t, `{"BackendState":"Running","Self":{"PrimaryRoutes":["`+floor+`","`+route+`"]}}`, route, floor)
+	problems, _, err = checkRoutes(t, `{"BackendState":"Running","Self":{"PrimaryRoutes":["`+floor+`","`+route+`"],"ExitNodeOption":true}}`, route, floor)
 	if err != nil || len(problems) != 0 {
 		t.Errorf("Check = %q, %v; want a pass with both served", problems, err)
 	}

@@ -25,6 +25,9 @@ func statusJSON(state string, tags ...string) []byte {
 	return []byte(`{"Version": "1.106.4", "BackendState": "` + state + `", "Self": {"HostName": "h"` + t + `}}`)
 }
 
+// exitJSON are the routes that --advertise-exit-node adds, as the prefs list them.
+const exitJSON = `"0.0.0.0/0", "::/0"`
+
 // prefsJSON is the client's prefs, which hold a made-up key's block too, as the real output does.
 func prefsJSON(netfilter int, dns, routes bool, apply string) []byte {
 	b := func(v bool) string {
@@ -34,13 +37,14 @@ func prefsJSON(netfilter int, dns, routes bool, apply string) []byte {
 		return "false"
 	}
 	return []byte(`{"ControlURL": "https://login.tailscale.com", "RouteAll": ` + b(routes) + `, "CorpDNS": ` + b(dns) +
-		`, "NetfilterMode": ` + strconv.Itoa(netfilter) + `, "NoSNAT": true, "AdvertiseRoutes": null, "AdvertiseTags": ["tag:ws-host"], "AutoUpdate": {"Check": true, "Apply": ` +
+		`, "NetfilterMode": ` + strconv.Itoa(netfilter) + `, "NoSNAT": false, "AdvertiseRoutes": ["0.0.0.0/0", "::/0"], "AdvertiseTags": ["tag:ws-host"], "AutoUpdate": {"Check": true, "Apply": ` +
 		apply + `}, "Config": {"PrivateNodeKey": "privkey:made-up-node-key"}}`)
 }
 
-// prefsWith is the settled prefs with the two route settings said by the text, as `"NoSNAT": true`.
+// prefsWith is the settled prefs with the two route settings said by the text, as `"NoSNAT": false`.
+// The settled prefs advertise the exit node alone.
 func prefsWith(routes string) []byte {
-	return []byte(strings.Replace(string(prefsJSON(0, false, false, "false")), `"NoSNAT": true, "AdvertiseRoutes": null`, routes, 1))
+	return []byte(strings.Replace(string(prefsJSON(0, false, false, "false")), `"NoSNAT": false, "AdvertiseRoutes": [`+exitJSON+`]`, routes, 1))
 }
 
 // nodeMachine is a machine with the client, in a state, with the prefs.
@@ -119,8 +123,9 @@ func TestDifferencesAreOneForEachSetting(t *testing.T) {
 		"routes":         {prefsJSON(0, false, true, "false"), "the tailnet's routes are on"},
 		"auto-update":    {prefsJSON(0, false, false, `"unset"`), "auto-update is not off"},
 		"auto-update on": {prefsJSON(0, false, false, "true"), "auto-update is not off"},
-		"masquerade":     {prefsWith(`"NoSNAT": false, "AdvertiseRoutes": null`), "the node masquerades the subnet routes it serves"},
-		"other routes":   {prefsWith(`"NoSNAT": true, "AdvertiseRoutes": ["10.99.3.0/24"]`), "the advertised routes are others"},
+		"snat off":       {prefsWith(`"NoSNAT": true, "AdvertiseRoutes": [` + exitJSON + `]`), "snat-subnet-routes is off"},
+		"other routes":   {prefsWith(`"NoSNAT": false, "AdvertiseRoutes": ["10.99.3.0/24", ` + exitJSON + `]`), "the advertised routes are others"},
+		"no exit node":   {prefsWith(`"NoSNAT": false, "AdvertiseRoutes": null`), "the advertised routes are others"},
 	} {
 		n, err := read(t.Context(), nodeMachine(statusJSON("Running", tailnet.HostTag), c.prefs))
 		if err != nil {
