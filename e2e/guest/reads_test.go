@@ -91,7 +91,7 @@ func TestInstalledFromReadsTheInstalledVersionsSources(t *testing.T) {
 
 func TestExportedTakesTheValueOfEachLineThatMatches(t *testing.T) {
 	t.Parallel()
-	bashrc := "# ws's bashrc\nexport STARSHIP_CONFIG=/etc/ws/starship.toml\n" +
+	rc := "# ws's zshrc\nexport STARSHIP_CONFIG=/etc/ws/starship.toml\n" +
 		"export ATUIN_CONFIG_DIR=/etc/ws/atuin ATUIN_DB_PATH=/var/lib/ws/history/history.db\nexport ATUIN_CONFIG_DIR=/a\n"
 	for _, c := range []struct {
 		re, want string
@@ -100,7 +100,7 @@ func TestExportedTakesTheValueOfEachLineThatMatches(t *testing.T) {
 		{`^export ATUIN_CONFIG_DIR=([^ ]*) `, "/etc/ws/atuin"},
 		{`^export EDITOR=(.*)$`, ""},
 	} {
-		if got := exported(bashrc, regexp.MustCompile(c.re)); got != c.want {
+		if got := exported(rc, regexp.MustCompile(c.re)); got != c.want {
 			t.Errorf("%s: got %q, want %q", c.re, got, c.want)
 		}
 	}

@@ -12,7 +12,7 @@ and it signs and pushes by the same key. A fork walls off collisions and is no s
 
 `fork` runs a command in a fork of this machine, started in the current directory. Its output and
 exit code come back as `fork`'s own. The command runs as root with the system's `PATH`, so wrap a
-tool of the login shell, as `claude` is, in `bash -lc '...'`.
+tool of the login shell, as `claude` is, in `zsh -lc '...'`.
 
 ## A command that may break the machine
 
@@ -29,7 +29,7 @@ Write the brief to a file: the goal, the files, the branch to push and the repor
 child sees nothing of this session. Then run it, with the brief as its input:
 
 ```sh
-fork --label N -- bash -lc 'claude -p --permission-mode auto' < BRIEF
+fork --label N -- zsh -lc 'claude -p --permission-mode auto' < BRIEF
 ```
 
 Run it in the background, as a call that waits is bounded and `fork` ends its command where its

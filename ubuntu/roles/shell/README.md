@@ -1,25 +1,30 @@
 # shell
 
-The `shell` role sets up bash with bash-completion, ble.sh, starship's prompt, fzf, zoxide and
-atuin's history.
-ws's lines for bash sit in `/etc/ws/bashrc` and `/etc/ws/profile`, which a line at the top of
-`~/.bashrc` and `~/.profile` sources. Those two files stay yours, as `~/.zshrc` does on the Mac.
+The `shell` role makes zsh root's login shell on each guest, from
+[the zshrc](../../../internal/shellcfg/README.md#the-zshrc) of every side. That zshrc loads
+zsh-autosuggestions and zsh-syntax-highlighting, compinit's menu, starship's prompt, fzf, zoxide and
+atuin's history. Its side, `/etc/ws/zshrc.side`, holds the guest's own line: where atuin keeps the
+history. bash stays Ubuntu's stock, with bash-completion.
+
+ws's lines sit in root's own files, which stay yours:
+
+- `~/.zshrc` sources `/etc/ws/zshrc` at its end, so that it comes after yours.
+- `~/.zprofile` reads `/etc/profile` and `/etc/ws/profile` as sh, at its top: `EDITOR` and ws's
+  `PATH`, which a login zsh reads nowhere else.
+- `~/.zshenv` sets `skip_global_compinit=1` at its top, so that Ubuntu's `/etc/zsh/zshrc` runs no
+  compinit before the zshrc's own.
+- `~/.profile` sources `/etc/ws/profile` at its top, for sh and bash.
 
 ## Use
 
-Put your own settings in `~/.bashrc` and `~/.profile`, below ws's line. A run adds the line to a
-file that lacks it, and keeps the old file beside the new one. It leaves a file that holds the line
-untouched.
+Put your own settings in those files, below ws's line, or above it in `~/.zshrc`. A run adds the
+line to a file that lacks it, and keeps the old file beside the new one. It leaves a file that
+holds the line untouched. To move a plugin's pin, set it in the Mac's
+[`mise.macos.toml`](../../../macos/roles/zsh/mise.macos.toml) and in
+[`mise.guest.toml`](mise.guest.toml), which a test keeps equal.
 
-A `~/.profile` that the run makes holds the line alone, so it does not run `~/.bashrc`, as stock's
-file does. On an account made without `/etc/skel`, a login shell then reads no ble.sh. To have it,
-add stock's lines to that `~/.profile`:
-
-```sh
-if [ -n "$BASH_VERSION" ] && [ -f "$HOME/.bashrc" ]; then
-  . "$HOME/.bashrc"
-fi
-```
+A shell open before a run keeps bash. Rex's panes, ssh, `incus exec ... -- zsh -l` and `fork`
+start zsh once the run sets it.
 
 ### The prompt
 
@@ -29,15 +34,15 @@ release, and a link puts it at `/usr/local/bin/starship`. The role's `mise.toml`
 [`tools.toml`](../../../internal/shellcfg/tools.toml), which the Mac's zsh links too. Ubuntu's
 archive holds an older starship, which the one config would meet beside the Mac's.
 
-A shell open before a run shows the new prompt at its next start. A fork keeps its guest's files
-as of its cut, so one cut before starship came keeps the stock prompt until you remove it and cut it
-again.
+A fork keeps its guest's files as of its cut, so one cut before a change keeps the old shell until
+you remove it and cut it again.
 
 ### The keys
 
-The keys are the Mac's too ([The Mac's zsh](../../../macos/roles/zsh/README.md#the-keys)):
+The keys are the Mac's too ([The Mac's zsh](../../../macos/roles/zsh/README.md#the-keys)), and so
+are [the zshrc's own](../../../internal/shellcfg/README.md#the-zshrc), Tab's menu among them:
 
-- **Ctrl+R** searches the history in atuin. Up stays ble.sh's walk of bash's own history.
+- **Ctrl+R** searches the history in atuin. Up stays zsh's walk of its own history.
 - **Ctrl+T** pastes the path of a file that you pick in fzf.
 - **Alt+C** enters a directory that you pick in fzf.
 - **`**` then Tab** completes a path that you pick in fzf, as in `vim **`, from fzf's own walk of
@@ -45,33 +50,8 @@ The keys are the Mac's too ([The Mac's zsh](../../../macos/roles/zsh/README.md#t
 - **`z NAME`** enters the directory, among those you entered before, that zoxide ranks first for
   NAME, a part of its own name. Words before it match its parents, as in `z repo ws`.
 
-Ctrl+T and Alt+C list by fd, which skips what git ignores, and shows hidden files but `.git`. Both
-come from Ubuntu's archive. ble.sh binds fzf's keys and completion through its own imports, as
-fzf's stock bindings are readline's. Its keys' import binds Ctrl+R to fzf too, so atuin's init
-follows it and takes the key.
-
-A shell open before a run takes the keys at its next start. A fork cut before them keeps its
-guest's files as of the cut, and takes neither tool until you remove it and cut it again.
-
-## Limits
-
-- A link at one of your files, or at a directory on the way to it, fails its unit alone
-  ([Links under the home](../security/README.md#links-under-the-home)).
-- The host installs starship and atuin too, as every env loads the role's `mise.toml`. It runs
-  none of the role's units, so its shells keep their own prompt and history.
-
-### ble.sh's cache
-
-ble.sh builds its cache at a shell's first start, in place, and two shells that build it at once
-break each other's. One then drops a line typed before it attached, as a forked pane's line that
-Rex types. So a run builds the cache in `~/.cache/blesh`, for Rex's `TERM` and ssh's, and again
-after an upgrade of the package. Its stamp `~/.cache/blesh/ws-built` names the version and the
-`TERM`s.
-
-- A shell of another `TERM` builds that part at its first start.
-- An upgrade by hand, outside a run, leaves the cache to the next shells until the next run.
-- To clear the cache, remove `~/.cache/blesh` whole, the stamp with it, so that the next run builds
-  it again.
+Ctrl+T and Alt+C list by fd, which skips what git ignores, and shows hidden files but `.git`. fzf
+and zoxide come from Ubuntu's archive. fzf's lines leave Ctrl+R to atuin.
 
 ### The history
 
@@ -80,21 +60,28 @@ atuin keeps the history of a guest and of each fork of its tree in one database,
 ([shared volumes](../incus/README.md#the-shared-volumes)). So a command typed in a fork stays
 once the fork goes. atuin's key and its other files stay in each instance's
 `~/.local/share/atuin`, and it syncs nothing
-([the config](../../../internal/shellcfg/README.md#the-history)).
-ble.sh suggests from atuin's search first, then from bash's own history.
+([the config](../../../internal/shellcfg/README.md#the-history)). zsh's own history is the
+session's, with no file.
 
-A line that holds a token's shape stays out of both. The shapes are the collector's
-([otelcol](../otelcol/README.md#the-tokens-shapes)):
+A line that holds a token's shape stays out of atuin's database. The shapes are the collector's
+([otelcol](../otelcol/README.md#the-tokens-shapes)): atuin's `history_filter` holds them as
+regexes, which a test keeps in step, and its `secrets_filter` drops the secrets that atuin knows.
+A line that the database held before stays there until `atuin search --delete TEXT` removes it.
 
-- bash's `HISTIGNORE` keeps them out of `~/.bash_history`, and a hook at each prompt drops what a
-  heredoc's body added.
-- atuin's `history_filter` holds the same shapes as regexes, which a test keeps in step, and its
-  `secrets_filter` drops the secrets that atuin knows.
+### bash's stock
 
-A line that either history held before stays there until you remove it by hand:
-`atuin search --delete TEXT` in atuin. A fork cut before atuin came runs none until you remove it
-and cut it again, and a cut from it fails with that fix. `atuin import bash` brings bash's file in
-by hand, with no filter.
+A run takes out what ws set up for bash: the line of `~/.bashrc` with `/etc/ws/bashrc`, then ble.sh
+by a purge, with `/etc/ws/blesh-cache.bash` and `~/.cache/blesh`. `~/.bash_history` stays, and no
+shell of ws's writes it.
+
+## Limits
+
+- A link at one of your files, or at a directory on the way to it, fails its unit alone
+  ([Links under the home](../security/README.md#links-under-the-home)).
+- The host installs starship and atuin too, as every env loads the role's `mise.toml`. It runs
+  none of the role's units, so its shells keep their own prompt and history.
+- A fork cut before atuin came runs none until you remove it and cut it again, and a cut from it
+  fails with that fix.
 
 ### No secrets
 

@@ -27,9 +27,9 @@ func fresh(t *testing.T) {
 			}
 			return probe.FreshConfig("/root/.config/fresh/config.json", r.Stdout)
 		})
-		// A login shell reads /etc/profile.d/ws-editor.sh, which names ws's Fresh the editor.
+		// A login zsh reads /etc/profile.d/ws-editor.sh by ~/.zprofile, which names ws's Fresh the editor.
 		e2e.Check(t, "a login shell's editor is ws's Fresh", printing("fresh fresh /usr/local/bin/fresh",
-			"env", "-u", "EDITOR", "-u", "VISUAL", "bash", "-lc", `echo "$EDITOR $VISUAL $(command -v fresh)"`))
+			"env", "-u", "EDITOR", "-u", "VISUAL", "zsh", "-lc", `echo "$EDITOR $VISUAL $(command -v fresh)"`))
 	})
 }
 

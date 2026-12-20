@@ -1,14 +1,75 @@
-# The line goes at the top: stock's guard of a shell that is not interactive returns first, and
-# ~/.profile runs ~/.bashrc before its end. It uses `.`, not `source`, as sh reads ~/.profile too.
-[file.shell-bashrc-line]
-path = "/root/.bashrc"
-owner = "root"
-line = ". /etc/ws/bashrc"
+# The zshrc of every side, and the guest's own lines, which it sources first
+# (internal/shellcfg/README.md). Each starts with ws's mark, so that require_mark refuses a file
+# there that ws did not write.
+[file.shell-zsh-side]
+path = "/etc/ws/zshrc.side"
+source = "files/zshrc.side"
+require_mark = true
 
+[file.shell-zshrc]
+path = "/etc/ws/zshrc"
+source = "files/zshrc"
+require_mark = true
+
+# ws's lines in root's zsh files, which stay root's. Ubuntu's /etc/zsh/zshrc runs a compinit of its
+# own before ~/.zshrc, unless ~/.zshenv sets skip_global_compinit: so one compinit runs, the zshrc's.
+[file.shell-zshenv-line]
+path = "/root/.zshenv"
+owner = "root"
+line = "skip_global_compinit=1"
+
+# A login zsh reads no /etc/profile, as Ubuntu's /etc/zsh/zprofile is empty. So ~/.zprofile reads
+# it, for EDITOR in /etc/profile.d, and ws's PATH, both as sh.
+[file.shell-zprofile-line]
+path = "/root/.zprofile"
+owner = "root"
+line = "emulate sh -c '. /etc/profile; . /etc/ws/profile'"
+
+# The zshrc's line goes at the end, as on the Mac, after root's own lines.
+[file.shell-zshrc-line]
+path = "/root/.zshrc"
+owner = "root"
+line = "source /etc/ws/zshrc"
+line_at = "end"
+
+# ~/.profile's line goes at the top: it uses `.`, not `source`, as sh reads ~/.profile too.
 [file.shell-profile-line]
 path = "/root/.profile"
 owner = "root"
 line = ". /etc/ws/profile"
+
+# zsh is root's login shell, which Rex's panes, ssh and a fork's exec start. root's systemd sets
+# SHELL from passwd at its start, so Rex's linger waits on this unit.
+[state.shell-login]
+run = { user = "root", command = ["chsh", "-s", "/usr/bin/zsh", "root"], check = ["sh", "-c", "getent passwd root | cut -d: -f7"], prints = "/usr/bin/zsh" }
+
+# bash goes back to Ubuntu's stock: ws's line in ~/.bashrc goes before the file it names.
+[file.shell-bashrc-line]
+path = "/root/.bashrc"
+owner = "root"
+line = ". /etc/ws/bashrc"
+absent = true
+
+[file.shell-bashrc]
+path = "/etc/ws/bashrc"
+absent = true
+require_mark = true
+after = "file/shell-bashrc-line"
+
+[file.shell-blesh-cache-rc]
+path = "/etc/ws/blesh-cache.bash"
+absent = true
+require_mark = true
+
+# ble.sh goes with its settings, and its cache and the stamp in it after it.
+[state.shell-blesh]
+purged = "ble.sh"
+
+[file.shell-blesh-cache]
+path = "/root/.cache/blesh"
+owner = "root"
+absent = true
+after = "state/shell-blesh"
 
 # No input fills /etc/ws/env. require_mark stops the run at a file there by hand, so that its
 # value moves into the secrets first.
@@ -17,7 +78,7 @@ path = "/etc/ws/env"
 absent = true
 require_mark = true
 
-# starship where the bashrc runs it, by a link that names the version mise installed: a link to
+# starship where the zshrc runs it, by a link that names the version mise installed: a link to
 # `latest` would keep a newer version that a downgrade leaves installed.
 [file.shell-starship]
 path = "/usr/local/bin/starship"
@@ -29,46 +90,14 @@ path = "/etc/ws/starship.toml"
 source = "files/starship.toml"
 require_mark = true
 
-# atuin where the bashrc runs it, by a link that names the version mise installed, as starship's.
+# atuin where the zshrc runs it, by a link that names the version mise installed, as starship's.
 [file.shell-atuin]
 path = "/usr/local/bin/atuin"
 link = '/root/.local/share/mise/installs/github-atuinsh-atuin/{{ tool "github:atuinsh/atuin" }}/atuin'
 
-# The history's config, the Mac's too (internal/shellcfg/README.md), where the bashrc's
+# The history's config, the Mac's too (internal/shellcfg/README.md), where the zshrc's
 # ATUIN_CONFIG_DIR names it. The unit makes /etc/ws/atuin.
 [file.shell-atuin-config]
 path = "/etc/ws/atuin/config.toml"
 source = "files/atuin.toml"
 require_mark = true
-
-# ble.sh builds its cache at a shell's first start, in place and under fixed names. Two shells that
-# start at once on an empty cache break each other's. One sources the key bindings that the other is
-# still writing, and drops a line typed before it attached, as Rex types a forked pane's line.
-# So the setup builds the cache, for Rex's TERM and ssh's, again at each version of the package.
-# The stamp names the version and the TERMs, and goes where the cache goes. Its directory comes
-# first, as ble.sh keeps its cache in /usr/share/blesh where ~/.cache is missing.
-[state.shell-blesh-cache.run]
-user = "root"
-command = [
-    "sh",
-    "-c",
-    '''stamp=$1 && shift && v=$(dpkg-query -W -f '${Version}' ble.sh) && mkdir -p "${stamp%/*}" || exit
-for term; do
-    out=$(TERM=$term script -qec "bash --noprofile --rcfile /etc/ws/blesh-cache.bash -i" /dev/null </dev/null) ||
-        { printf '%s\n' "$out" >&2; exit 1; }
-done
-echo "$v $*" >"$stamp"''',
-    "sh",
-    "/root/.cache/blesh/ws-built",
-    "xterm-rex",
-    "xterm-256color",
-]
-check = [
-    "sh",
-    "-c",
-    '''stamp=$1 && shift && [ "$(cat "$stamp" 2>/dev/null)" = "$(dpkg-query -W -f '${Version}' ble.sh) $*" ]''',
-    "sh",
-    "/root/.cache/blesh/ws-built",
-    "xterm-rex",
-    "xterm-256color",
-]

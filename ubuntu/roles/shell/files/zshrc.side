@@ -1,0 +1,5 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+# A guest's own lines, which /etc/ws/zshrc sources first (ubuntu/roles/shell/README.md).
+
+# atuin keeps the history of the guest and its forks in one database, on the volume that they share.
+export ATUIN_DB_PATH=/var/lib/ws/history/history.db

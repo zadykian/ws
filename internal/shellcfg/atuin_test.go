@@ -57,8 +57,8 @@ func TestAtuinSyncsNothing(t *testing.T) {
 	}
 }
 
-// Ctrl+R is atuin's on both sides, which atuin binds by default; Up stays ble.sh's and zsh's.
-func TestAtuinLeavesUpToBleAndZsh(t *testing.T) {
+// Ctrl+R is atuin's on both sides, which atuin binds by default; Up stays zsh's.
+func TestAtuinLeavesUpToZsh(t *testing.T) {
 	t.Parallel()
 	text, c := readAtuin(t)
 	if c.BindUpArrow == nil || *c.BindUpArrow {

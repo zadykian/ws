@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"slices"
 	"strings"
@@ -25,7 +26,7 @@ print(*(db.execute(held, (text,)).fetchone()[0] for text in sys.argv[2:]))`
 func kept(t *testing.T) {
 	t.Helper()
 	e2e.Script(t, "the history, claude's files and the journal keep no token's shape", func(t *testing.T) {
-		e2e.Check(t, "bash's history keeps no line with a token's shape", historyClean)
+		e2e.Check(t, "zsh's history is the session's, with no file", historyClean)
 		e2e.Check(t, "atuin's history keeps no line with a token's shape", atuinClean)
 		// claude keeps a session's transcript for the days that its settings name. A daily timer runs
 		// the history command, which exits 0 where no history file is there yet
@@ -45,53 +46,48 @@ func madeUp() string {
 	return hex.EncodeToString(b)
 }
 
-// interactive runs the lines in an interactive bash on a pipe, with HISTFILE set, as a user types
-// them. Its end is not read, as the shell's || true did not read it.
-func interactive(ctx context.Context, histfile string, lines ...string) {
-	_ = e2e.Cmd{Args: []string{"env", "HISTFILE=" + histfile, "bash", "-i"},
-		Stdin: strings.NewReader(strings.Join(lines, "\n") + "\n")}.Run(ctx)
+// interactive runs the lines in an interactive zsh on a pipe, as a user types them, with only a
+// home and the system's PATH. zsh runs its hooks on a pipe too, atuin's among them.
+func interactive(ctx context.Context, lines ...string) e2e.Result {
+	return e2e.Cmd{Args: append(slices.Clone(asRoot), "zsh", "-i"), Stdin: strings.NewReader(strings.Join(lines, "\n") + "\n"),
+		Show: io.Discard}.Run(ctx)
 }
 
-// historyClean holds where root's ~/.bashrc keeps a line with a token's shape out of bash's
-// history, and the line after it in. It does so through /etc/ws/bashrc
-// (ubuntu/roles/shell/README.md#the-history).
-func historyClean(ctx context.Context) (err error) {
-	dir, err := os.MkdirTemp("", "ws-history.")
-	if err != nil {
-		return err
-	}
-	defer func() { err = errors.Join(err, os.RemoveAll(dir)) }()
+// historyClean holds where zsh's own history is the session's. Up reaches the last command, and no
+// history file holds it after the shell's exit (ubuntu/roles/shell/README.md#the-history).
+func historyClean(ctx context.Context) error {
 	token := "ghp_" + madeUp() + "abcd"
-	interactive(ctx, dir+"/history", "echo "+token+" >/dev/null", "cat <<EOF >/dev/null", token+"b", "EOF",
-		"echo kept >/dev/null", "exit")
-	history, err := os.ReadFile(dir + "/history") //nolint:gosec // the history of the case's own bash
-	if err != nil {
+	r := interactive(ctx, "echo "+token+" >/dev/null", `print -r -- "histfile=${+HISTFILE} last=$(fc -ln -1)"`, "exit 0")
+	if err := r.Exits(0); err != nil {
 		return err
 	}
-	if strings.Contains(string(history), token) {
-		return errors.New("bash's history holds the made-up token")
+	if !strings.Contains(r.Stdout, "histfile=0 last=echo "+token+" >/dev/null\n") {
+		return fmt.Errorf("zsh -i sets HISTFILE, or its history lacks its last command: %q", r.Stdout)
 	}
-	if !slices.Contains(strings.Split(string(history), "\n"), "echo kept >/dev/null") {
-		return fmt.Errorf("bash's history lacks the line after the token's:\n%s", history)
+	for _, file := range []string{"/root/.zsh_history", "/root/.histfile", "/root/.bash_history"} {
+		body, err := os.ReadFile(file) //nolint:gosec // a history file of root's, named above
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		if strings.Contains(string(body), token) {
+			return fmt.Errorf("%s holds the made-up token", file)
+		}
 	}
 	return nil
 }
 
-// atuinClean holds where atuin's database, on the history volume, drops the same lines by its
-// history_filter. The filter matches a heredoc's body too, and the line after them stays
-// (internal/shellcfg/README.md#the-history). bash runs atuin's hooks with no ble.sh on a pipe.
+// atuinClean holds where atuin's database, on the history volume, drops a line with a token's shape
+// by its history_filter. The filter matches a heredoc's body too, and the line after them stays
+// (internal/shellcfg/README.md#the-history).
 func atuinClean(ctx context.Context) error {
 	const db = "/var/lib/ws/history/history.db"
 	// 32 characters, which atuin's own secrets_filter lets pass, so history_filter alone drops it.
 	token := "ghp_" + madeUp()
 	keptLine := "echo kept-" + madeUp() + " >/dev/null"
-	// A one-line token reaches atuin by ble.sh's hook in a terminal. On a pipe, HISTIGNORE keeps it
-	// from atuin's hook, so the case hands it over as ble.sh's hook does.
-	if err := e2e.Run(ctx, "env", "ATUIN_SESSION=ws-ci", "ATUIN_CONFIG_DIR=/etc/ws/atuin", "ATUIN_DB_PATH="+db,
-		"/usr/local/bin/atuin", "history", "start", "--", "echo "+token+" >/dev/null").Exits(0); err != nil {
+	if err := interactive(ctx, "echo "+token+" >/dev/null", "cat <<EOF >/dev/null", token+"b", "EOF", keptLine,
+		"exit 0").Exits(0); err != nil {
 		return err
 	}
-	interactive(ctx, "/dev/null", "cat <<EOF >/dev/null", token+"b", "EOF", keptLine, "exit")
 	rows, err := text(ctx, "python3", "-I", "-c", held, db, token, keptLine)
 	if err != nil {
 		return err

@@ -26,7 +26,7 @@ var telemetryRemoved = []string{
 }
 
 // Telemetry sends claude's telemetry to the host's collector. The keys are in claude's user
-// settings, not in .bashrc, so that a session that no interactive shell started gets them too. The
+// settings, not in a shell's rc file, so that a session that no interactive shell started gets them too. The
 // file is written only where env changes: claude reorders the keys as it writes the file, so its
 // bytes would differ at every run.
 type Telemetry struct {

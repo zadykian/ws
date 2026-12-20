@@ -1,9 +1,11 @@
 # README.md says what a reboot keeps.
 
 # Rex's socket is a unit of root's systemd, which without lingering would end the server and its
-# sessions at the last logout.
+# sessions at the last logout. That systemd sets SHELL from passwd at its start, which a pane may
+# take, so the linger waits on root's login shell.
 [state.rex-linger]
 linger = "root"
+after = "state/shell-login"
 
 # rex server install reaches root's systemd by XDG_RUNTIME_DIR alone, which a run drops. The check
 # holds where it prints enabled, as is-enabled exits 0 on linked too.

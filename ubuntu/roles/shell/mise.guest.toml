@@ -1,29 +1,33 @@
 # The files come before the units, so that a line never names a missing file.
 [bootstrap.packages]
 "apt:bash-completion" = "latest"
-"apt:ble.sh" = "latest"
 "apt:fzf" = "latest"
 "apt:zoxide" = "latest"
-"ws:file/shell-bashrc-line" = "in-sync"
+"apt:zsh" = "latest"
+"ws:file/shell-zsh-side" = "in-sync"
+"ws:file/shell-zshrc" = "in-sync"
+"ws:file/shell-zshenv-line" = "in-sync"
+"ws:file/shell-zprofile-line" = "in-sync"
+"ws:file/shell-zshrc-line" = "in-sync"
 "ws:file/shell-profile-line" = "in-sync"
+"ws:state/shell-login" = "in-sync"
+"ws:file/shell-bashrc-line" = "in-sync"
+"ws:file/shell-bashrc" = "in-sync"
+"ws:file/shell-blesh-cache-rc" = "in-sync"
+"ws:state/shell-blesh" = "in-sync"
+"ws:file/shell-blesh-cache" = "in-sync"
 "ws:file/shell-env" = "in-sync"
 "ws:file/shell-starship" = "in-sync"
 "ws:file/shell-starship-config" = "in-sync"
 "ws:file/shell-atuin" = "in-sync"
 "ws:file/shell-atuin-config" = "in-sync"
-"ws:state/shell-blesh-cache" = "in-sync"
 
-[bootstrap.files."/etc/ws/bashrc"]
-source = "files/bashrc"
-owner = "root"
-group = "root"
-mode = "0644"
-
-[bootstrap.files."/etc/ws/blesh-cache.bash"]
-source = "files/blesh-cache.bash"
-owner = "root"
-group = "root"
-mode = "0644"
+# The zshrc's two plugins, where the zshrc of every side sources them, at the Mac's commits
+# (macos/roles/zsh/mise.macos.toml), which a test keeps equal. mise refuses a directory with files
+# in it.
+[bootstrap.repos]
+"~/.local/share/ws/zsh/zsh-autosuggestions" = { url = "https://github.com/zsh-users/zsh-autosuggestions.git", ref = "85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5" }
+"~/.local/share/ws/zsh/zsh-syntax-highlighting" = { url = "https://github.com/zsh-users/zsh-syntax-highlighting.git", ref = "e6683f20e5c38d3e5447f45845d04ddda75d0f23" }
 
 [bootstrap.files."/etc/ws/profile"]
 source = "files/profile"
