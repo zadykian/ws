@@ -44,40 +44,6 @@ line = ". /etc/ws/profile"
 [state.shell-login]
 run = { user = "root", command = ["chsh", "-s", "/usr/bin/zsh", "root"], check = ["sh", "-c", "getent passwd root | cut -d: -f7"], prints = "/usr/bin/zsh" }
 
-# A guest's bash goes back to Ubuntu's stock: ws's line in ~/.bashrc goes before the file it names.
-# The host never had them.
-[file.shell-bashrc-line]
-path = "/root/.bashrc"
-owner = "root"
-line = ". /etc/ws/bashrc"
-absent = true
-when = { side = "guest" }
-
-[file.shell-bashrc]
-path = "/etc/ws/bashrc"
-absent = true
-require_mark = true
-after = "file/shell-bashrc-line"
-when = { side = "guest" }
-
-[file.shell-blesh-cache-rc]
-path = "/etc/ws/blesh-cache.bash"
-absent = true
-require_mark = true
-when = { side = "guest" }
-
-# ble.sh goes with its settings, and its cache and the stamp in it after it.
-[state.shell-blesh]
-purged = "ble.sh"
-when = { side = "guest" }
-
-[file.shell-blesh-cache]
-path = "/root/.cache/blesh"
-owner = "root"
-absent = true
-after = "state/shell-blesh"
-when = { side = "guest" }
-
 # No input fills /etc/ws/env. require_mark stops the run at a file there by hand, so that its
 # value moves into the secrets first.
 [file.shell-env]

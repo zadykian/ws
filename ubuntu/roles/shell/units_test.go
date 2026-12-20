@@ -8,10 +8,8 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/engine/core/resource/file"
 	"github.com/zadykian/ws/engine/core/step"
 	"github.com/zadykian/ws/internal/shellcfg"
-	"github.com/zadykian/ws/ubuntu/roles/rolestest"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -132,8 +130,7 @@ func TestShellUnitsWriteTheZshFilesAndRootsLines(t *testing.T) {
 	}
 }
 
-// The host takes the guest's zsh units, with its own side, and none that takes bash's files or
-// ble.sh away, as the host never had them. A second plan finds nothing to do.
+// The host takes the guest's zsh units, with its own side. A second plan finds nothing to do.
 func TestTheHostTakesTheZshUnitsAlone(t *testing.T) {
 	t.Parallel()
 	m, e := machineOn(t, "host")
@@ -154,52 +151,6 @@ func TestTheHostTakesTheZshUnitsAlone(t *testing.T) {
 	}
 	if got := m.Files[shellcfg.Side]; string(got) != string(side) {
 		t.Errorf("%s = %q, want files/host.zshrc.side", shellcfg.Side, got)
-	}
-	for _, u := range us {
-		if got := changes(t, u); got != nil {
-			t.Errorf("second plan of %s = %q, want none", u.Name, got)
-		}
-	}
-}
-
-// bash goes back to Ubuntu's stock: ws's line leaves ~/.bashrc before its file goes, and ble.sh
-// goes with its settings, then its cache. A second plan finds nothing to do.
-func TestShellReturnsBashToStock(t *testing.T) {
-	t.Parallel()
-	m, e := machine(t)
-	m.Files["/root/.bashrc"] = []byte(". /etc/ws/bashrc\n\n# stock\n")
-	for _, path := range []string{"/etc/ws/bashrc", "/etc/ws/blesh-cache.bash"} {
-		m.Files[path] = []byte(file.Header("#") + "\n")
-	}
-	m.Dirs["/root/.cache"], m.Dirs["/root/.cache/blesh"] = 0o755, 0o755
-	m.Files["/root/.cache/blesh/ws-built"] = []byte("0.4 xterm-rex\n")
-	want := []string{"file/shell-bashrc-line", "file/shell-bashrc", "file/shell-blesh-cache-rc", "state/shell-blesh",
-		"file/shell-blesh-cache"}
-	us := units(t, e, want...)
-	if got := kind.Names(us); !slices.Equal(got, want) {
-		t.Errorf("order = %q, want %q: the line before its file, and the package before its cache", got, want)
-	}
-	// dpkg's table is the fake's, which apt-get's purge leaves as it stands: the purge's plan alone
-	// is read.
-	m.Packages = effecttest.Packages{"ble.sh": {Version: "0.4", Status: "ii"}}
-	purge := rolestest.Unit(t, us, "state/shell-blesh")
-	if got := changes(t, purge); !slices.Equal(got, []string{"purge ble.sh"}) {
-		t.Errorf("plan of state/shell-blesh = %q, want ble.sh purged", got)
-	}
-	m.Packages = effecttest.Packages{}
-	if err := write(t, e, us); err != nil {
-		t.Fatal(err)
-	}
-	if got := string(m.Files["/root/.bashrc"]); got != "# stock\n" {
-		t.Errorf(".bashrc = %q, want stock's text alone", got)
-	}
-	for _, path := range []string{"/etc/ws/bashrc", "/etc/ws/blesh-cache.bash", "/root/.cache/blesh/ws-built"} {
-		if _, ok := m.Files[path]; ok {
-			t.Errorf("%s stayed", path)
-		}
-	}
-	if _, ok := m.Dirs["/root/.cache/blesh"]; ok {
-		t.Error("/root/.cache/blesh stayed")
 	}
 	for _, u := range us {
 		if got := changes(t, u); got != nil {

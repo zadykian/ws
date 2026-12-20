@@ -191,9 +191,6 @@ func TestShellInstallsZshAndThePlugins(t *testing.T) {
 				t.Errorf("%s lacks %s", file, pkg)
 			}
 		}
-		if _, ok := side.Bootstrap.Packages["apt:ble.sh"]; ok {
-			t.Errorf("%s installs ble.sh, which state/shell-blesh purges", file)
-		}
 		if len(side.Bootstrap.Repos) != 2 || len(side.Bootstrap.Repos) != len(mac.Bootstrap.Repos) {
 			t.Errorf("%s clones %d repositories, the Mac's %d; want the zshrc's two plugins",
 				file, len(side.Bootstrap.Repos), len(mac.Bootstrap.Repos))

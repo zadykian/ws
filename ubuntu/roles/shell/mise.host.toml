@@ -1,5 +1,5 @@
-# The guest's zsh, with no bash of ws's to take away, as the host never ran the guest's bashrc.
-# fd comes from base. The files come before the units, so that a line never names a missing file.
+# The guest's zsh. fd comes from base. The files come before the units, so that a line never names
+# a missing file.
 [bootstrap.packages]
 "apt:fzf" = "latest"
 "apt:zoxide" = "latest"
