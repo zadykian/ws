@@ -13,6 +13,41 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
+// A call listens to its round from the round's start, though it reads no note until the round
+// ends. So does a call that joins the round that waits.
+func TestReviewCallListensFromItsRoundsStart(t *testing.T) {
+	t.Parallel()
+	release, ended := make(chan struct{}), make(chan bool, 2)
+	h, r := reviewHost(t, Review{Guest: "b", Parallel: 2}, waiting(release, ended))
+	join := func() (*flight, chan string) {
+		f, notes, err := h.svc.joinFlight(pr7, "b")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f, notes
+	}
+	running, heardRunning := join()
+	<-r.execs
+	next, heardNext := join()
+	release <- struct{}{}
+	<-r.execs
+	release <- struct{}{}
+	for _, c := range []struct {
+		name  string
+		f     *flight
+		notes chan string
+	}{{"running", running, heardRunning}, {"waiting", next, heardNext}} {
+		<-c.f.done
+		var got []string
+		for len(c.notes) > 0 {
+			got = append(got, <-c.notes)
+		}
+		if !slices.Contains(got, "round of acme/ws#7: in b-1") {
+			t.Errorf("the %s round's notes %q lack its fork's", c.name, got)
+		}
+	}
+}
+
 // A round counts as an exec while it waits on its fork's lock, so that an idle sweep whose guard
 // ran meanwhile keeps the fork.
 func TestReviewDuringTheIdleGuardKeepsTheFork(t *testing.T) {

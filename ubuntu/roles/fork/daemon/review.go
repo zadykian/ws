@@ -58,11 +58,10 @@ type flight struct {
 
 // review joins the pull request's flight, and returns its reply, or a fail once the client leaves.
 func (s *Service) review(c *Call, pr wire.PR, guest string) (any, error) {
-	f, err := s.joinFlight(pr, guest)
+	f, notes, err := s.joinFlight(pr, guest)
 	if err != nil {
 		return nil, err
 	}
-	notes := f.listen()
 	defer f.leave(notes)
 	for {
 		select {
@@ -83,8 +82,9 @@ func (s *Service) review(c *Call, pr wire.PR, guest string) (any, error) {
 	}
 }
 
-// joinFlight returns the flight that a call of pr joins, and starts it where none runs.
-func (s *Service) joinFlight(pr wire.PR, guest string) (*flight, error) {
+// joinFlight returns the flight that a call of pr joins, with the call's notes, and starts it where
+// none runs. The call listens before the round can start, so that it hears the round's first note.
+func (s *Service) joinFlight(pr wire.PR, guest string) (*flight, chan string, error) {
 	s.flights.mu.Lock()
 	defer s.flights.mu.Unlock()
 	if s.flights.byKey == nil {
@@ -94,15 +94,16 @@ func (s *Service) joinFlight(pr wire.PR, guest string) (*flight, error) {
 	switch {
 	case p == nil:
 		f := newFlight(pr, guest)
+		notes := f.listen()
 		if err := s.startFlight(f); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		s.flights.byKey[pr.Key()] = &pair{running: f}
-		return f, nil
+		return f, notes, nil
 	case p.waiting == nil:
 		p.waiting = newFlight(pr, guest)
 	}
-	return p.waiting, nil
+	return p.waiting, p.waiting.listen(), nil
 }
 
 func newFlight(pr wire.PR, guest string) *flight {
