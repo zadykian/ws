@@ -78,9 +78,9 @@ login ([Login](#login)). To trust a host's key by hand:
 ### Login
 
 1. Run `ssh host.NAME` for the host, which reaches its public address and port until the tailnet
-   answers ([ssh's hosts](roles/ssh/README.md#sshs-hosts)). It logs in as root by the Mac's key.
-   Where neither answers, a host on the LAN takes `ssh -o HostName=NAME.local -p 22 host.NAME`,
-   as `host.NAME`'s port is the router's
+   answers ([ssh's hosts](roles/ssh/README.md#sshs-hosts)). It logs in as root by the Mac's key,
+   one of the account's. Where neither answers, a host on the LAN takes
+   `ssh -o HostName=NAME.local -p 22 host.NAME`, as `host.NAME`'s port is the router's
    ([The host's name](../ubuntu/roles/base/README.md#the-hosts-name)).
 2. Run `ssh NAME` for the guest `main`, and `ssh GUEST.NAME` for another guest, through the host.
    A guest's first login asks to trust its key, which ssh files under `main.NAME` or `GUEST.NAME`.

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -28,12 +27,6 @@ type guardSpec struct {
 	// on every machine where the system gives the user another home, as the file kind writes below
 	// that one.
 	Home string `toml:"home"`
-	// Fingerprint is the one key that may let a login in, by its SHA-256 as ssh-keygen -l prints
-	// it. Set and empty, it fails the plan, as a value left unset keeps no key. So does a line that
-	// it cannot read. It goes with login_key.
-	Fingerprint *string `toml:"fingerprint"`
-	// Hint ends the refusals of Fingerprint. It goes with fingerprint.
-	Hint string `toml:"hint"`
 	// Command is a role's own check, run as root on every machine, containers too: an argv whose
 	// program is an absolute path. Exit 0 passes and says each line of its output once a run; any
 	// other fails the plan with its error and output. One of self gets the variables that the side
@@ -42,15 +35,6 @@ type guardSpec struct {
 }
 
 func (s guardSpec) parts(e Env, _ fs.FS) (func(context.Context) ([]resource.Resource, error), error) {
-	if s.Fingerprint == nil && s.Hint != "" {
-		return nil, errors.New("hint goes with fingerprint")
-	}
-	if s.Fingerprint != nil && s.LoginKey == "" {
-		return nil, errors.New("fingerprint goes with login_key")
-	}
-	if s.Fingerprint != nil && *s.Fingerprint != "" && !fingerprintForm.MatchString(*s.Fingerprint) {
-		return nil, fmt.Errorf("fingerprint %q is not SHA256: and 43 characters of base64, as ssh-keygen -l prints it", *s.Fingerprint)
-	}
 	var r resource.Resource
 	switch {
 	case len(s.Command) > 0 && s.LoginKey == "" && s.Home == "":
@@ -65,7 +49,7 @@ func (s guardSpec) parts(e Env, _ fs.FS) (func(context.Context) ([]resource.Reso
 		if !path.IsAbs(s.Home) || path.Clean(s.Home) != s.Home || s.Home == "/" {
 			return nil, fmt.Errorf("home %q is not a clean absolute path below /", s.Home)
 		}
-		r = keyCheck{m: e.M, sys: e.System, user: account.User{Name: s.LoginKey, Home: s.Home}, print: s.Fingerprint, hint: s.Hint}
+		r = keyCheck{m: e.M, sys: e.System, user: account.User{Name: s.LoginKey, Home: s.Home}}
 	default:
 		return nil, errors.New("a guard takes one of login_key with home and command")
 	}
@@ -92,18 +76,12 @@ func HasTPM(m effect.Machine) bool {
 	return err == nil
 }
 
-// fingerprintForm is a key's SHA-256 as ssh-keygen -l prints it: unpadded base64 of 32 bytes.
-var fingerprintForm = regexp.MustCompile(`^SHA256:[A-Za-z0-9+/]{43}$`)
-
-// keyCheck fails where SSH by key alone would let the user in by no key, or, with print, by a key
-// of another fingerprint. With passwords off, sshd takes only the keys in the user's
-// authorized_keys.
+// keyCheck fails where SSH by key alone would let the user in by no key. With passwords off, sshd
+// takes only the keys in the user's authorized_keys, and lets each of them in.
 type keyCheck struct {
-	m     effect.Machine
-	sys   System
-	user  account.User
-	print *string
-	hint  string
+	m    effect.Machine
+	sys  System
+	user account.User
 }
 
 // Plan fails, on every machine, where the home is not the user's in the system's accounts. sshd
@@ -133,34 +111,7 @@ func (k keyCheck) Plan(ctx context.Context) ([]resource.Change, error) {
 	if !ok {
 		return nil, fmt.Errorf("%s holds no key, so SSH by key alone would let no one in: put the account's keys there first", file)
 	}
-	if err := k.alone(file, lines); err != nil {
-		return nil, err
-	}
 	return nil, k.usable(file)
-}
-
-// alone fails where print is set and a line lets a login in by a key of another fingerprint, or
-// print is empty. It fails closed on a line that holds no key it can read, as sshd may take a key
-// type that the guard does not know.
-func (k keyCheck) alone(file string, lines []keyLine) error {
-	switch {
-	case k.print == nil:
-		return nil
-	case *k.print == "":
-		return joinHint(fmt.Errorf("the guard of %s names no fingerprint, so it knows no key to keep", file), k.hint)
-	}
-	for _, l := range lines {
-		switch {
-		case l.key == "":
-			return joinHint(fmt.Errorf("line %d of %s holds no key that the guard can read: delete that line",
-				l.line, file), k.hint)
-		case l.forced:
-		case fingerprintOf(l.key) != *k.print:
-			return joinHint(fmt.Errorf("line %d of %s lets a login in by a key of another fingerprint than %s: "+
-				"delete that line", l.line, file, *k.print), k.hint)
-		}
-	}
-	return nil
 }
 
 // usable fails where sshd would pass the file over, which root's cp leaves behind. sshd reads it as

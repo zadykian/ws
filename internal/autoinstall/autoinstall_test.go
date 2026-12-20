@@ -17,19 +17,17 @@ var stubSum = func() string { s := sha256.Sum256([]byte(served)); return hex.Enc
 
 const tag = "v0.13.0-rc.1"
 
-// fingerprint is a made-up key's, of the form ssh-keygen -l prints.
-const fingerprint = "SHA256:" + "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ"
-
 func answersOf(values string) Answers {
 	return Answers{Hostname: "lab", PasswordHash: "$6$saltstring$made-up", Values: values} //nolint:gosec // a made-up hash
 }
 
-var hostValues = "WS_SECURITY_MAC_KEY_FINGERPRINT: \"" + fingerprint + "\"\nWS_SLOT: 2\n"
+const hostValues = "WS_SLOT: 2\n"
 
 // machine is the keys that the installer's user-data and a cloud-config share.
 type machine struct {
 	Users       []any  `yaml:"users"`
 	DisableRoot *bool  `yaml:"disable_root"`
+	PublicKeys  *bool  `yaml:"allow_public_ssh_keys"`
 	Hostname    string `yaml:"hostname"`
 	SSHPwauth   *bool  `yaml:"ssh_pwauth"`
 	Chpasswd    struct {
@@ -60,6 +58,9 @@ func checkMachine(t *testing.T, m machine, values string) {
 	if m.Hostname != "lab" || len(m.Users) != 0 || m.DisableRoot == nil || *m.DisableRoot {
 		t.Errorf("hostname %q, users %v, disable_root %v; want lab, none, false", m.Hostname, m.Users, m.DisableRoot)
 	}
+	if m.PublicKeys == nil || *m.PublicKeys {
+		t.Errorf("allow_public_ssh_keys %v; want false, so root takes no key of a cloud's metadata", m.PublicKeys)
+	}
 	if len(m.Chpasswd.Users) != 1 || m.Chpasswd.Users[0].Name != "root" ||
 		m.Chpasswd.Users[0].Password != "$6$saltstring$made-up" || m.Chpasswd.Expire == nil || *m.Chpasswd.Expire {
 		t.Errorf("chpasswd %+v; want root's hash, unexpired", m.Chpasswd)
@@ -69,12 +70,9 @@ func checkMachine(t *testing.T, m machine, values string) {
 		t.Errorf("write_files %+v; want the values at 0600", m.WriteFiles)
 	}
 	n := len(m.Runcmd)
-	if n < 3 || !slices.Equal(m.Runcmd[n-2], []string{"env", "HOME=/root", "ws", "update", "--version", tag}) ||
+	if n < 2 || !slices.Equal(m.Runcmd[n-2], []string{"env", "HOME=/root", "ws", "update", "--version", tag}) ||
 		!slices.Equal(m.Runcmd[n-1], []string{"env", "HOME=/root", "ws", "ubuntu", "host", "setup"}) {
 		t.Errorf("runcmd %q; want ws update --version %s, then the host's setup, last", m.Runcmd, tag)
-	}
-	if !strings.Contains(m.Runcmd[n-3][2], "WS_SECURITY_MAC_KEY_FINGERPRINT") {
-		t.Errorf("runcmd %q keeps no Mac key before the update", m.Runcmd)
 	}
 }
 
@@ -133,8 +131,8 @@ func TestUserDataFillsTheAnswers(t *testing.T) {
 	}
 	checkFirewall(t, a.LateCommands[0][6], false)
 	checkFetch(t, a.LateCommands[2][6])
-	if len(a.UserData.Runcmd) != 3 {
-		t.Errorf("runcmd %q; want the keep line, the update and the setup alone", a.UserData.Runcmd)
+	if len(a.UserData.Runcmd) != 2 {
+		t.Errorf("runcmd %q; want the update and the setup alone, which leave root's keys as imported", a.UserData.Runcmd)
 	}
 	// The first boot's own commands leave ufw to the late commands and the security role.
 	for _, argv := range a.UserData.Runcmd {
@@ -177,8 +175,8 @@ func TestCloudConfigTakesTheAnswersAtTheTop(t *testing.T) {
 	if m.SSHPwauth == nil || *m.SSHPwauth {
 		t.Errorf("ssh_pwauth %v; want false", m.SSHPwauth)
 	}
-	if len(m.Runcmd) != 6 || !strings.Contains(m.Runcmd[1][2], "ssh-import-id gh:zadykian") {
-		t.Fatalf("runcmd %q; want the firewall, the import and the fetch before the keep line", m.Runcmd)
+	if len(m.Runcmd) != 5 || !strings.Contains(m.Runcmd[1][2], "ssh-import-id gh:zadykian") {
+		t.Fatalf("runcmd %q; want the firewall, the import and the fetch before the update", m.Runcmd)
 	}
 	checkFirewall(t, m.Runcmd[0][2], true)
 	checkFetch(t, m.Runcmd[2][2])
