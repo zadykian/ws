@@ -26,7 +26,7 @@ const (
 // macUnits loads the role's units on a Mac of the user v, with mise's starship and atuin.
 func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 	fsys := fstest.MapFS{}
-	for _, name := range []string{"units.toml.tmpl", "files/zshrc", "files/starship.toml", "files/atuin.toml"} {
+	for _, name := range []string{"units.toml.tmpl", "files/zshrc", "files/zshrc.side", "files/starship.toml", "files/atuin.toml"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
 		if err != nil {
 			t.Fatal(err)
@@ -47,7 +47,7 @@ func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 	return units
 }
 
-func TestZshUnitsWriteTheHookThatZshrcSources(t *testing.T) {
+func TestZshUnitsWriteTheZshrcAndItsSide(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	check, _ := starshipCopy()
@@ -58,19 +58,17 @@ func TestZshUnitsWriteTheHookThatZshrcSources(t *testing.T) {
 	if _, err := step.Run(t.Context(), kind.Steps(units), &effecttest.Out{}, false); err != nil {
 		t.Fatal(err)
 	}
-	hook, err := os.ReadFile("files/zshrc")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := m.Files["/etc/ws/zshrc"]; string(got) != string(hook) {
-		t.Errorf("/etc/ws/zshrc = %q, want files/zshrc", got)
-	}
-	for path, source := range map[string]string{shellcfg.Starship: "files/starship.toml", shellcfg.AtuinDir + "/config.toml": "files/atuin.toml"} {
-		config, err := os.ReadFile(source) //nolint:gosec // a file of the role, named above
+	for path, source := range map[string]string{
+		shellcfg.Zshrc:                     "../../../internal/shellcfg/zshrc",
+		shellcfg.Side:                      "files/zshrc.side",
+		shellcfg.Starship:                  "files/starship.toml",
+		shellcfg.AtuinDir + "/config.toml": "files/atuin.toml",
+	} {
+		want, err := os.ReadFile(source) //nolint:gosec // a file of the tree, named above
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := m.Files[path]; string(got) != string(config) {
+		if got := m.Files[path]; string(got) != string(want) {
 			t.Errorf("%s = %q, want %s", path, got, source)
 		}
 	}
@@ -79,55 +77,63 @@ func TestZshUnitsWriteTheHookThatZshrcSources(t *testing.T) {
 			t.Errorf("%s: second plan = %v, %v; want none", u.Name, p.Changes, err)
 		}
 	}
-	spec, err := os.ReadFile("mise.macos.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var c struct {
-		Dotfiles map[string]map[string]any `toml:"dotfiles"`
-	}
-	if err := toml.Unmarshal(spec, &c); err != nil {
-		t.Fatal(err)
-	}
 	// The line that mise adds to ~/.zshrc sources the file that the unit writes.
-	if got := c.Dotfiles["~/.zshrc/ws"]["line"]; got != "source /etc/ws/zshrc" {
-		t.Errorf("mise.macos.toml's line of ~/.zshrc = %q, want the one that sources /etc/ws/zshrc", got)
+	if got := readSpec(t).Dotfiles["~/.zshrc/ws"]["line"]; got != "source "+shellcfg.Zshrc {
+		t.Errorf("mise.macos.toml's line of ~/.zshrc = %q, want the one that sources %s", got, shellcfg.Zshrc)
 	}
 }
 
-// pluginsLine is the line of files/zshrc that names oh-my-zsh's plugins.
-var pluginsLine = regexp.MustCompile(`(?m)^\s*plugins=\((.*)\)$`)
+// spec is what the tests read of mise.macos.toml.
+type spec struct {
+	Bootstrap struct {
+		Packages map[string]string            `toml:"packages"`
+		Repos    map[string]map[string]string `toml:"repos"`
+	} `toml:"bootstrap"`
+	Dotfiles map[string]map[string]any `toml:"dotfiles"`
+}
 
-func TestZshrcLoadsThePluginsThatMiseClones(t *testing.T) {
+func readSpec(t *testing.T) spec {
+	t.Helper()
+	text, err := os.ReadFile("mise.macos.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var c spec
+	if err := toml.Unmarshal(text, &c); err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+// plugin matches a line of the zshrc that sources a plugin from where mise clones it.
+var plugin = regexp.MustCompile(`(?m)^\s*source \$ws_plugins/([a-z-]+)/[a-z-]+\.zsh$`)
+
+// commit is a clone's pin, a full commit.
+var commit = regexp.MustCompile(`^[0-9a-f]{40}$`)
+
+// mise clones each plugin that the zshrc sources at a full commit, where the zshrc looks for it,
+// and no oh-my-zsh, whose git aliases went with it.
+func TestMiseClonesThePluginsThatTheZshrcSources(t *testing.T) {
 	t.Parallel()
 	rc, err := os.ReadFile("files/zshrc")
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := pluginsLine.FindSubmatch(rc)
-	if m == nil {
-		t.Fatal("files/zshrc has no plugins line")
+	if !strings.Contains(string(rc), "\nws_plugins=$HOME/.local/share/ws/zsh\n") {
+		t.Fatal("files/zshrc's plugins are not those of ~/.local/share/ws/zsh")
 	}
-	plugins := strings.Fields(string(m[1]))
-	if got := plugins[len(plugins)-1]; got != "zsh-syntax-highlighting" {
-		t.Errorf("plugins = %q, want zsh-syntax-highlighting last", plugins)
+	want := map[string]bool{}
+	for _, m := range plugin.FindAllStringSubmatch(string(rc), -1) {
+		want["~/.local/share/ws/zsh/"+m[1]] = true
 	}
-	if !strings.Contains(string(rc), "zstyle ':omz:update' mode disabled") {
-		t.Error("files/zshrc leaves oh-my-zsh's update on, which would move the checkout off its pin")
+	repos := readSpec(t).Bootstrap.Repos
+	if len(want) != 2 || len(repos) != len(want) {
+		t.Errorf("mise.macos.toml clones %d repositories, the zshrc sources %d plugins; want the two alone",
+			len(repos), len(want))
 	}
-	spec, err := os.ReadFile("mise.macos.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	// mise clones in the file's order, and refuses a directory with files in it.
-	omz := strings.Index(string(spec), `"~/.oh-my-zsh" =`)
-	for _, name := range plugins {
-		if name == "git" {
-			continue // oh-my-zsh's own
-		}
-		at := strings.Index(string(spec), `"~/.oh-my-zsh/custom/plugins/`+name+`" =`)
-		if at < 0 || omz < 0 || at < omz {
-			t.Errorf("mise.macos.toml does not clone %s after oh-my-zsh", name)
+	for dir, repo := range repos {
+		if !want[dir] || !commit.MatchString(repo["ref"]) {
+			t.Errorf("mise.macos.toml clones %s at %q, want a plugin of the zshrc at a full commit", dir, repo["ref"])
 		}
 	}
 }
@@ -148,52 +154,18 @@ func toolCopy(name, from string) (check, cp string) {
 // atuinCopy is the lines of atuin's copy.
 func atuinCopy() (check, cp string) { return toolCopy("atuin", misesAtuin) }
 
-// fzf's zsh lines bind Ctrl+R unless FZF_CTRL_R_COMMAND is set and empty before them, and the key is
-// atuin's. fzf lists by fd, as on a guest.
-func TestZshrcClearsFzfsCtrlRBeforeItsLines(t *testing.T) {
+// fzf and zoxide, whose lines the zshrc runs where they are installed, are Homebrew's.
+func TestZshInstallsFzfAndZoxide(t *testing.T) {
 	t.Parallel()
-	text, err := os.ReadFile("files/zshrc")
-	if err != nil {
-		t.Fatal(err)
-	}
-	rc := string(text)
-	for _, line := range []string{
-		"export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'\n",
-		"export FZF_CTRL_T_COMMAND=$FZF_DEFAULT_COMMAND\n",
-		"export FZF_ALT_C_COMMAND='fd --type d --hidden --exclude .git'\n",
-		`eval "$(zoxide init zsh)"`,
-	} {
-		if !strings.Contains(rc, line) {
-			t.Errorf("files/zshrc lacks %q", line)
-		}
-	}
-	unbind := strings.Index(rc, "\nFZF_CTRL_R_COMMAND=\n")
-	fzf := strings.Index(rc, "source <(fzf --zsh)")
-	starship := strings.Index(rc, "starship init zsh")
-	if unbind < 0 || fzf < 0 || unbind > fzf || fzf > starship {
-		t.Errorf("files/zshrc: Ctrl+R's clear at %d, fzf's lines at %d, starship's init at %d; want that order",
-			unbind, fzf, starship)
-	}
-	spec, err := os.ReadFile("mise.macos.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var c struct {
-		Bootstrap struct {
-			Packages map[string]string `toml:"packages"`
-		} `toml:"bootstrap"`
-	}
-	if err := toml.Unmarshal(spec, &c); err != nil {
-		t.Fatal(err)
-	}
+	packages := readSpec(t).Bootstrap.Packages
 	for _, formula := range []string{"brew:fzf", "brew:zoxide"} {
-		if c.Bootstrap.Packages[formula] != "latest" {
+		if packages[formula] != "latest" {
 			t.Errorf("mise.macos.toml lacks %s", formula)
 		}
 	}
 }
 
-// exports returns each NAME=VALUE that the zshrc's export lines give, the last one of a name.
+// exports returns each NAME=VALUE that the side's export lines give, the last one of a name.
 func exports(rc string) map[string]string {
 	vars := map[string]string{}
 	for line := range strings.Lines(rc) {
@@ -212,9 +184,9 @@ func exports(rc string) map[string]string {
 
 // git, crontab -e and sudo find the editor by name on the PATH. So the name is that of the wrapper
 // that the fresh role writes in /usr/local/bin, which every shell's PATH holds.
-func TestZshrcNamesWsFreshTheEditor(t *testing.T) {
+func TestZshSideNamesWsFreshTheEditor(t *testing.T) {
 	t.Parallel()
-	rc, err := os.ReadFile("files/zshrc")
+	rc, err := os.ReadFile("files/zshrc.side")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -235,7 +207,7 @@ func TestZshrcNamesWsFreshTheEditor(t *testing.T) {
 	vars := exports(string(rc))
 	for _, name := range []string{"EDITOR", "VISUAL"} {
 		if vars[name] != path.Base(wrapper) {
-			t.Errorf("files/zshrc exports %s=%q, want %s", name, vars[name], path.Base(wrapper))
+			t.Errorf("files/zshrc.side exports %s=%q, want %s", name, vars[name], path.Base(wrapper))
 		}
 	}
 }
