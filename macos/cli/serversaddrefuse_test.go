@@ -14,7 +14,7 @@ import (
 // exits 1 with want in stderr, and writes no file.
 func refusedAdd(t *testing.T, want string, change func(*effecttest.Machine), args ...string) {
 	t.Helper()
-	p, m, _ := serverAddFixture(t)
+	p, m := serverAddFixture(t)
 	if change != nil {
 		change(m)
 	}
@@ -65,7 +65,7 @@ func TestServersAddRefusesFlagsOfTheOtherTarget(t *testing.T) {
 
 func TestServersAddRefusesTheRootUser(t *testing.T) {
 	t.Parallel()
-	p, _, _ := serverAddFixture(t)
+	p, _ := serverAddFixture(t)
 	p.Euid = 0
 	if status, _, stderr := runWs(p, "macos", "servers", "add", "lab", "--target", "metal", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022"); status != 1 ||
 		!strings.Contains(stderr, "run it as yourself, not root") {
@@ -122,9 +122,6 @@ func TestServersAddRefusesWhatTheFleetRefuses(t *testing.T) {
 	refusedAdd(t, "WS_PUBLIC_SSH_PORT=22 is server ws's too", func(m *effecttest.Machine) {
 		m.Files["/etc/ws/servers/ws/values.yml"] = []byte(cloud)
 	}, "lab", "--target", "cloud", "--address", "vm.example", "--port", "22")
-	refusedAdd(t, "~/.ssh/ws-auth.pub is missing: run ws macos setup", func(m *effecttest.Machine) {
-		delete(m.Files, "/h/.ssh/ws-auth.pub")
-	}, "lab", "--target", "metal", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
 }
 
 func TestServersAddRefusesPasswordsThatDiffer(t *testing.T) {
@@ -134,7 +131,7 @@ func TestServersAddRefusesPasswordsThatDiffer(t *testing.T) {
 		"root's password is empty":                     {"", ""},
 		"clitest: no password left":                    {},
 	} {
-		p, m, _ := serverAddFixture(t)
+		p, m := serverAddFixture(t)
 		var pws [][]byte
 		for _, pw := range typed {
 			pws = append(pws, []byte(pw))

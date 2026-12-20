@@ -28,7 +28,21 @@ server, so add none.
 
 - ssh is the one way in, not Rex's Tailscale listener.
 - Terminal.app is the fallback: `ssh NAME` there reaches the same guest, outside Rex's sessions.
-- The iPad's app is outside ws.
+
+### The iPad's app
+
+Rex's iPad app logs in as root by its own key, from the iPad's Secure Enclave, which the GitHub
+account holds. Root on a host and on each guest takes the account's keys at the machine's creation
+([SSH](../../../ubuntu/roles/security/README.md#ssh)), so the key goes on the account first. The app
+reaches the host at its tailnet address, and each guest at `ssh://root@10.99.H.G`
+([The routes](../../../ubuntu/roles/tailscale/README.md#the-routes)).
+[The runbook](../../runbook.md#the-ipad) gives the steps.
+
+- The tailnet is its one way. The public path stays the Mac's backup.
+- Not Rex's own Tailscale device: its node and its key would sit in a guest, which a fork copies.
+- Not Rex's port 7297, which takes no login.
+- A forked session is `rex do ws_forked_claude` in a guest's shell, as `ctrl+cmd+n` is the Mac's.
+  It names no pane, so claude starts in root's home, not in the pane's directory.
 
 ## Limits
 
@@ -37,6 +51,8 @@ server, so add none.
 - `rex hosts`, the command line's list, is one that the app does not read.
 - A press of `ctrl+cmd+n` reads the label of its own latest press alone. A session that another
   client made on the guest in that second goes unseen, and the two would share one fork.
+- ws sets and checks nothing on the iPad. The app's Cmd and Alt keys, and its session on a host,
+  which runs no Rex server, go untried.
 
 ## See also
 

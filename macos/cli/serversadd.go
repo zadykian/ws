@@ -3,19 +3,16 @@ package cli
 import (
 	"errors"
 	"fmt"
-	"io/fs"
 	"path"
 	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
-	"golang.org/x/crypto/ssh"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/check"
 	"github.com/zadykian/ws/internal/autoinstall"
 	"github.com/zadykian/ws/internal/slot"
-	"github.com/zadykian/ws/macos/internal/seward"
 	"github.com/zadykian/ws/macos/values"
 )
 
@@ -76,15 +73,11 @@ func runAdd(c *cobra.Command, p enginecli.Env, server, name string, f serverFlag
 	if err := fleet.Admits(dir, name, mac); err != nil {
 		return err
 	}
-	fingerprint, err := macKey(p)
-	if err != nil {
-		return err
-	}
 	hash, err := askPassword(c, p)
 	if err != nil {
 		return err
 	}
-	a := autoinstall.Answers{Hostname: name, PasswordHash: hash, Values: hostValues(fingerprint, s, f.poolSource)}
+	a := autoinstall.Answers{Hostname: name, PasswordHash: hash, Values: hostValues(s, f.poolSource)}
 	if f.cloud() {
 		return addCloud(c, p, dir, name, mac, release, a)
 	}
@@ -166,32 +159,14 @@ func addRefusal(p enginecli.Env, server, name string, f serverFlags) error {
 	return nil
 }
 
-// hostValues is the text of the host's /etc/ws/values.yml. It holds the Mac key's fingerprint,
-// which the first boot keeps root's one key by, the slot, and a cloud VM's pool device if given.
-func hostValues(fingerprint string, s slot.Slot, poolSource string) string {
-	pairs := []string{"WS_SECURITY_MAC_KEY_FINGERPRINT", fingerprint, "WS_SLOT", strconv.Itoa(int(s))}
+// hostValues is the text of the host's /etc/ws/values.yml: the slot, and a cloud VM's pool device
+// if given. It names no key, as root takes the GitHub account's at the first boot.
+func hostValues(s slot.Slot, poolSource string) string {
+	pairs := []string{"WS_SLOT", strconv.Itoa(int(s))}
 	if poolSource != "" {
 		pairs = append(pairs, "WS_INCUS_POOL_SOURCE", poolSource)
 	}
 	return values.Text(pairs...)
-}
-
-// macKey returns the SHA-256 fingerprint of the key that ssh offers the servers, as ssh-keygen -l
-// prints it.
-func macKey(p enginecli.Env) (string, error) {
-	file := p.Getenv("HOME") + strings.TrimPrefix(seward.AuthPub, "~")
-	text, err := p.Machine.ReadFile(file)
-	switch {
-	case errors.Is(err, fs.ErrNotExist):
-		return "", fmt.Errorf("%s is missing: run ws macos setup, whose seward writes it", seward.AuthPub)
-	case err != nil:
-		return "", err
-	}
-	key, _, _, _, err := ssh.ParseAuthorizedKey(text)
-	if err != nil {
-		return "", fmt.Errorf("%s holds no public key, %w: run ws macos setup, whose seward writes it", seward.AuthPub, err)
-	}
-	return ssh.FingerprintSHA256(key), nil
 }
 
 // askPassword asks root's console password twice on stderr, and returns its hash alone.

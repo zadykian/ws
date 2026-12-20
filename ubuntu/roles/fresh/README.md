@@ -74,7 +74,7 @@ skips this guard.
 ### The keys
 
 The config's map holds the Alt and F keys that Zed has too. Every Ctrl key is Fresh's default,
-and no binding is a Cmd key's, as Termius keeps Cmd for itself. A comment beside a
+and no binding is a Cmd key's, as Rex's iPad app may keep Cmd for itself. A comment beside a
 binding gives the reason for its quirk, and the block at the file's end the reason for each key
 left out.
 
@@ -84,6 +84,7 @@ left out.
 - The shell keys are `noop` in Fresh's terminal, so the shell gets them. Leave the terminal by
   ctrl+space, ctrl+], F9 or alt+o.
 - Fresh asks the terminal for kitty's keys, so that a Shift+Ctrl key keeps its Shift.
+- ws checks nothing on the iPad, so the Cmd and Alt keys of Rex's iPad app go untried.
 
 ### The theme
 
@@ -104,7 +105,7 @@ A change to the theme file keeps to Fresh's format, which fails with no error:
 
 The maintainer's trial from the Mac has yet to prove these:
 
-- the keys through Rex's app and server, and Termius's Alt keys;
+- the keys through Rex's app and server;
 - the terminal's keys, and the theme's italics;
 - the arm64 binary, and gopls with Fresh;
 - a worktree's trust;

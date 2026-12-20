@@ -41,7 +41,7 @@ func (m *mac) server(t *testing.T) {
 // cidata runs ws macos servers add on volumes that diskutil reads: a FAT volume labelled CIDATA
 // passes. One of another label, a folder inside the volume and the volume's device node are
 // refused. The add then stops before any write: this build is no release's, and a release's build
-// finds no ~/.ssh/ws-auth.pub before seward's case. So it proves diskutil's keys on macOS.
+// reads root's password from no terminal. So it proves diskutil's keys on macOS.
 func (m *mac) cidata(t *testing.T) {
 	ctx := t.Context()
 	made, err := os.MkdirTemp("", "cidata")
@@ -62,7 +62,7 @@ func (m *mac) cidata(t *testing.T) {
 		e2e.Fatal(t, volume(ctx, tmp, label))
 	}
 	e2e.Fatal(t, e2e.Run(ctx, "mkdir", tmp+"/mnt-CIDATA/sub").Exits(0))
-	e2e.Fatal(t, refused(ctx, tmp+"/mnt-CIDATA", "no release's build", "ws-auth.pub is missing"))
+	e2e.Fatal(t, refused(ctx, tmp+"/mnt-CIDATA", "no release's build", "stdin is no terminal"))
 	e2e.Fatal(t, refused(ctx, tmp+"/mnt-OTHER", "is not a FAT volume labelled CIDATA"))
 	e2e.Fatal(t, refused(ctx, tmp+"/mnt-CIDATA/sub", "is inside volume CIDATA", "is not a FAT volume labelled CIDATA"))
 	// diskutil answers for a device node with the volume's mount point, so the node is refused as

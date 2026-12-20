@@ -8,26 +8,26 @@ filter, as its host filters for it.
 
 ### SSH
 
-1. Before the first run, root's keys are in `/root/.ssh/authorized_keys`: the installer's answers,
-   or a cloud VM's cloud-config, import them from the GitHub account
-   ([A new server](../../../README.md#a-new-server)). ws writes no key, and copies none from
-   another account.
-2. On a host, set `WS_SECURITY_MAC_KEY_FINGERPRINT` to the Mac key's SHA-256 fingerprint, as
-   `ssh-keygen -l` prints it, and keep that key's line alone in root's file. A host keeps its
-   guests' secrets, so the Mac's key alone logs in as its root. The iPad and any other device log
-   into a guest. The value has no default: the installer's answers from `ws macos servers add`
-   hold it.
-3. Over SSH, keep the session that ran ws open until a new one logs in.
+1. Before the first run, root's keys are in `/root/.ssh/authorized_keys`: each key of the GitHub
+   account, on every side. On a host the installer's answers, or a cloud VM's cloud-config,
+   import them ([A new server](../../../README.md#a-new-server)). A guest's first boot fetches
+   them ([A guest's instance](../incus/README.md#a-guests-instance)). So the Mac's key and the
+   iPad's log in alike. ws writes no key, and copies none from another account.
+2. Over SSH, keep the session that ran ws open until a new one logs in.
 
-Where the Mac's key changes, change its line and the value together, by hand.
+A key added to the account, or dropped from it, reaches no machine that exists: add or delete its
+line in root's file there, by hand.
 
 ## Limits
 
 - The guard stops the run before passwords go off, on every machine, where root holds no key that
   sshd takes. A key behind a forced command is none, as cloud-init writes for root.
-- On a host it stops the run too where the fingerprint is empty, or where a line of root's file
-  holds another key or one that it cannot read. The installer's user, which holds sudo, drops each
-  other key by hand.
+- The account's keys are a host's guard, as a host keeps its guests' secrets. The account holds
+  hardware-bound keys alone: seward's from the Mac's Secure Enclave, and Rex's from the iPad's.
+  Keep it so by hand, as no check of ws's reads them. The account publishes the ws that runs as
+  root already.
+- Root takes the keys once, at the machine's creation, and no run syncs them. A sync would wipe
+  CI's key on its runner, and need a stand-in for GitHub.
 - `.ssh/authorized_keys` is sshd's one source of keys: no `authorized_keys2`, and no command or CA
   of keys that a cloud image may set. A value of sshd's `-o`, or a later `Match` block, still wins,
   and the guard reads neither.

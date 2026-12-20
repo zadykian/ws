@@ -58,8 +58,8 @@ func (n node) joined() bool {
 }
 
 // differences lists each setting of the node that is not the role's, said as a reason. The routes
-// are the prefixes that the node should advertise, in any order. A node that is not installed or
-// not joined has no setting to compare, and says why alone.
+// are the prefixes that the node should advertise beside exitRoutes, in any order. A node that is
+// not installed or not joined has no setting to compare, and says why alone.
 func (n node) differences(routes []string) []string {
 	switch {
 	case !n.installed:
@@ -79,10 +79,10 @@ func (n node) differences(routes []string) []string {
 	if n.prefs.RouteAll {
 		diff = append(diff, "the tailnet's routes are on")
 	}
-	if n.prefs.NoSNAT == nil || !*n.prefs.NoSNAT {
-		diff = append(diff, "the node masquerades the subnet routes it serves")
+	if n.prefs.NoSNAT != nil && *n.prefs.NoSNAT {
+		diff = append(diff, "snat-subnet-routes is off")
 	}
-	if !slices.Equal(sorted(n.prefs.AdvertiseRoutes), sorted(routes)) {
+	if !slices.Equal(sorted(n.prefs.AdvertiseRoutes), sorted(slices.Concat(routes, exitRoutes))) {
 		diff = append(diff, "the advertised routes are others")
 	}
 	if string(n.prefs.AutoUpdate.Apply) != "false" {

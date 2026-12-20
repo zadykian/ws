@@ -1,6 +1,8 @@
 # tailscale up reads the secret in the secrets task's run alone. So a run without the task, as CI's,
-# plans nothing and says so, as does a host with no client.
+# plans nothing and says so, as does a host with no client. It runs once the host forwards and
+# masquerades, so that an exit node that it offers serves at once.
 [state.tailscale-up]
+after = "state/tailscale-ufw"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "tailscale", "up"], check = ["{{ self }}", "ubuntu", "host", "tailscale", "up", "--check"] }
 
 # tailscaled under the guests' score, as the package's unit holds none. The one restart drops the
@@ -9,3 +11,53 @@ run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "tailscale", "
 path = "/etc/systemd/system/tailscaled.service.d/ws.conf"
 source = "files/oom.conf"
 service = "tailscaled.service"
+
+# The host forwards both families for the exit node, as Docker and Incus turn on IPv4's alone.
+# systemd-sysctl's restart applies every file of sysctl.d, as boot does. networkd takes the router's
+# adverts itself, so the uplink keeps its IPv6 route while the kernel forwards.
+[file.tailscale-forward]
+path = "/etc/sysctl.d/99-tailscale.conf"
+source = "files/99-tailscale.conf"
+when = { side = "host" }
+
+[service.tailscale-forward]
+unit = "systemd-sysctl.service"
+run = "running"
+live = ["cat", "/proc/sys/net/ipv4/ip_forward", "/proc/sys/net/ipv6/conf/all/forwarding"]
+configured = ["awk", "-F", " *= *", '$1 == "net.ipv4.ip_forward" || $1 == "net.ipv6.conf.all.forwarding" { print $2 }', "/etc/sysctl.d/99-tailscale.conf"]
+when = { side = "host" }
+after = "file/tailscale-forward"
+
+# The exit node's masquerade, in a table of the role's own. The table in force is compared with the
+# one that the file loads in a network namespace of its own, so a table changed by hand reloads.
+[service.tailscale-exit]
+after = "service/tailscale-forward"
+unit = "ws-tailscale-exit.service"
+enabled = true
+run = "running"
+reload = true
+live = ["nft", "list", "table", "inet", "ws_tailscale"]
+configured = ["unshare", "--net", "sh", "-c", 'nft -f "$1" && nft list table inet ws_tailscale', "sh", "/usr/local/lib/ws/tailscale/exit.nft"]
+when = { side = "host" }
+
+[[service.tailscale-exit.file]]
+path = "/usr/local/lib/ws/tailscale/exit.nft"
+source = "files/exit.nft"
+check = ["/usr/sbin/nft", "-c", "-f", "{}"]
+
+[[service.tailscale-exit.file]]
+path = "/etc/systemd/system/ws-tailscale-exit.service"
+source = "files/ws-tailscale-exit.service"
+
+# ufw routes what comes in by tailscale0 out by any link. The host's uplink is the link that the
+# exit node needs, and ws names none. tailscaled's filter lets a packet reach the guests and the
+# VPN's relay alone of the private ranges, and Docker's chains decide what reaches its bridges.
+[state.tailscale-ufw]
+after = "service/tailscale-exit"
+when = { side = "host" }
+
+[state.tailscale-ufw.ufw]
+comment = "tailscale: routes through the exit node"
+rules = [
+  { action = "allow", interface = "tailscale0", out = "any" },
+]

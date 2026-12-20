@@ -18,6 +18,9 @@ type Status struct {
 		// PrimaryRoutes are the routes that the tailnet serves by this node: those the admin
 		// approved. A route that the node advertises and the admin has not approved is missing.
 		PrimaryRoutes []string
+		// ExitNodeOption is whether the tailnet serves the node as an exit node: it offers one, and
+		// the admin approved it.
+		ExitNodeOption bool
 	}
 	// Peer holds the other nodes of the tailnet by node key.
 	Peer map[string]Peer

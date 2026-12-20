@@ -21,14 +21,14 @@ func TestHostKeysAreTheGuestsByName(t *testing.T) {
 }
 
 // The host's own keys are those of the roles that run on the host alone.
-func TestHostKeysHoldFansAndTheMacKeysFingerprint(t *testing.T) {
+func TestHostKeysHoldFansAndThePoolsSource(t *testing.T) {
 	t.Parallel()
 	kinds := map[string]Kind{}
 	for _, k := range HostKeys() {
 		kinds[k.Name] = k.Kind
 	}
-	if kinds["WS_FANS_INTERVAL"] != Decimal || kinds["WS_SECURITY_MAC_KEY_FINGERPRINT"] != Text {
-		t.Errorf("the host's fans interval is %v, the Mac key's fingerprint %v; want a number and text", kinds["WS_FANS_INTERVAL"], kinds["WS_SECURITY_MAC_KEY_FINGERPRINT"])
+	if kinds["WS_FANS_INTERVAL"] != Decimal || kinds["WS_INCUS_POOL_SOURCE"] != Text {
+		t.Errorf("the host's fans interval is %v, the pool's source %v; want a number and text", kinds["WS_FANS_INTERVAL"], kinds["WS_INCUS_POOL_SOURCE"])
 	}
 	for _, table := range []string{"WS_FANS_CURVES", "WS_FANS_STEP"} {
 		if _, ok := kinds[table]; ok {

@@ -24,7 +24,7 @@ where a check that it `depends` on did not pass.
 | `units` | doctor | a systemd unit that a service of ws's keeps `running` is not active, a timer included |
 | `failed` | doctor | systemd lists a failed unit |
 | `reboot` | base | `/run/reboot-required` stands, and logind holds no reboot, as the 04:00 one is |
-| `tailnet` | tailscale | the node is not `Running`, or the tailnet serves not each of the host's routes |
+| `tailnet` | tailscale | the node is not `Running`, or the tailnet serves not each of the host's routes and its exit node |
 | `guests` | incus | a guest is down, lists a failed unit, or holds a key, a token, the VPN or the host's files |
 | `ikeward` | ikeward | the host runs a VPN, and `ikeward status` fails |
 | `disks-smart` | disks | SMART reports a drive failing |

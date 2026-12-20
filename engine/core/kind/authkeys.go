@@ -1,17 +1,13 @@
 package kind
 
 import (
-	"crypto/sha256"
-	"encoding/base64"
 	"slices"
 	"strings"
 )
 
-// keyLine is a line of authorized_keys that is neither blank nor a comment: its number, and its key
-// where the guard reads one, the type, the base64 and any comment. forced is a key behind a forced
-// command.
+// keyLine is a line of authorized_keys that is neither blank nor a comment: its key where the guard
+// reads one, the type, the base64 and any comment. forced is a key behind a forced command.
 type keyLine struct {
-	line   int
 	key    string
 	forced bool
 }
@@ -22,31 +18,17 @@ func (l keyLine) login() bool { return l.key != "" && !l.forced }
 // readKeys returns each line of the file that is neither blank nor a comment.
 func readKeys(keys []byte) []keyLine {
 	var lines []keyLine
-	n := 0
 	for line := range strings.Lines(string(keys)) {
-		n++
 		if line = strings.TrimSpace(line); line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
-		l := keyLine{line: n}
+		var l keyLine
 		if opts, key, valid := keyOptions(line); valid {
 			l.key, l.forced = key, slices.ContainsFunc(opts, isCommand)
 		}
 		lines = append(lines, l)
 	}
 	return lines
-}
-
-// fingerprintOf is the SHA-256 of a key's data, as ssh-keygen -l prints it, or "" where its base64
-// does not decode.
-func fingerprintOf(key string) string {
-	_, blob := keyFields(key)
-	data, err := base64.StdEncoding.DecodeString(blob)
-	if err != nil {
-		return ""
-	}
-	sum := sha256.Sum256(data)
-	return "SHA256:" + base64.RawStdEncoding.EncodeToString(sum[:])
 }
 
 // isCommand reports whether the option is command="...": the name is not case sensitive.

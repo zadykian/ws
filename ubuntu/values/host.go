@@ -16,13 +16,11 @@ type Host struct {
 	Docker  Docker  `yaml:",inline"`
 	Fans    Fans    `yaml:",inline"`
 	Ikeward Ikeward `yaml:",inline"`
-	// Security is the security role's keys that a host alone holds.
-	Security Security `yaml:",inline"`
-	Signoz   Signoz   `yaml:",inline"`
-	Incus    Incus    `yaml:",inline"`
-	Notify   Notify   `yaml:",inline"`
-	Disks    Disks    `yaml:",inline"`
-	Domain   Domain   `yaml:",inline"`
+	Signoz  Signoz  `yaml:",inline"`
+	Incus   Incus   `yaml:",inline"`
+	Notify  Notify  `yaml:",inline"`
+	Disks   Disks   `yaml:",inline"`
+	Domain  Domain  `yaml:",inline"`
 	// Forks is the fork service's bounds.
 	Forks Forks `yaml:"WS_FORKS"`
 	// Registry is the pull-through mirrors of the registries.
@@ -52,7 +50,7 @@ func (h Host) WithPlacer(place func() (Host, error)) Host {
 func DefaultHost() Host {
 	d := Default()
 	return Host{
-		Base: d.Base, Docker: d.Docker, Fans: defaultFans(), Security: Security{}, Signoz: defaultSignoz(), Incus: defaultIncus(), Notify: defaultNotify(), Disks: defaultDisks(), Domain: defaultDomain(), Forks: defaultForks(), Registry: defaultRegistry(), Semaphores: Semaphores{},
+		Base: d.Base, Docker: d.Docker, Fans: defaultFans(), Signoz: defaultSignoz(), Incus: defaultIncus(), Notify: defaultNotify(), Disks: defaultDisks(), Domain: defaultDomain(), Forks: defaultForks(), Registry: defaultRegistry(), Semaphores: Semaphores{},
 	}
 }
 
@@ -73,7 +71,7 @@ func ParseHost(data []byte) (Host, error) {
 	for i, g := range h.Incus.Guests {
 		h.Incus.Guests[i] = g.withDefaults()
 	}
-	for _, check := range []func() error{h.Base.check, h.Docker.check, h.Security.check, h.Signoz.check, h.Incus.check, h.Notify.check, h.Disks.check, h.Domain.check, h.Forks.check, h.Registry.check, h.Semaphores.check, h.sharesCheck} {
+	for _, check := range []func() error{h.Base.check, h.Docker.check, h.Signoz.check, h.Incus.check, h.Notify.check, h.Disks.check, h.Domain.check, h.Forks.check, h.Registry.check, h.Semaphores.check, h.sharesCheck} {
 		if err := check(); err != nil {
 			return Host{}, err
 		}

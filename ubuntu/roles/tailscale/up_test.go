@@ -19,10 +19,10 @@ const madeUpKey = "tskey-client-notARealIdXX-notARealSecretXXXXXXXXXXXXXXXXXXXXX
 // The client's calls as the fake machine names them, for the node's two states.
 const (
 	upCall = "run " + binary + " up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags=" + tailnet.HostTag + " --reset " +
-		"--netfilter-mode=off --accept-dns=false --accept-routes=false --snat-subnet-routes=false --advertise-routes="
+		"--netfilter-mode=off --accept-dns=false --accept-routes=false --snat-subnet-routes=true --advertise-exit-node --advertise-routes="
 	setAuto = "run " + binary + " set --auto-update=false"
 	setAll  = "run " + binary + " set --auto-update=false --netfilter-mode=off --accept-dns=false --accept-routes=false " +
-		"--snat-subnet-routes=false --advertise-routes="
+		"--snat-subnet-routes=true --advertise-exit-node --advertise-routes="
 	rmDir = "root rm -rf -- /run/ws-tailscale"
 )
 
@@ -251,12 +251,12 @@ func TestTheKeyReachesNoCallNorOutput(t *testing.T) {
 	}
 }
 
-func TestUpSetsNoSNATWhereTheNodeMasquerades(t *testing.T) {
+func TestUpTurnsSNATOnWhereTheNodeHoldsItOff(t *testing.T) {
 	t.Parallel()
-	m := nodeMachine(statusJSON("Running", tailnet.HostTag), prefsWith(`"AdvertiseRoutes": null, "NoSNAT": false`))
+	m := nodeMachine(statusJSON("Running", tailnet.HostTag), prefsWith(`"AdvertiseRoutes": [`+exitJSON+`], "NoSNAT": true`))
 	u, _ := upOf(m, madeUpKey)
 	changes, err := u.Plan(t.Context())
-	if err != nil || len(changes) != 1 || !strings.Contains(changes[0].String(), "masquerades") {
-		t.Errorf("plan = %v, %v; want one change for the masquerade", changes, err)
+	if err != nil || len(changes) != 1 || !strings.Contains(changes[0].String(), "snat-subnet-routes is off") {
+		t.Errorf("plan = %v, %v; want one change for SNAT", changes, err)
 	}
 }

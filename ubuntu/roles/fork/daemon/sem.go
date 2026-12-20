@@ -43,6 +43,9 @@ type Lease struct {
 	// held is a slot taken, refused a name dropped while the lease waited, and done a lease that
 	// left. Each is under the semaphores' mu.
 	held, refused, done bool
+	// queued is the lease's place in the line at its Enter, empty where Enter granted it a slot.
+	// Enter sets it before it returns the lease, and nothing changes it after.
+	queued string
 }
 
 // newSemaphores returns semaphores with no name, which SetCounts gives them.
@@ -99,14 +102,22 @@ func (s *Semaphores) Enter(name, caller string) (*Lease, error) {
 	l := &Lease{sems: s, name: name, caller: caller, since: s.Now()}
 	sem.waiters = append(sem.waiters, l)
 	s.grant(sem)
+	if !l.held {
+		l.queued = s.place(l)
+	}
 	sem.wake()
 	return l, nil
 }
 
-// Wait returns once the lease holds a slot, or ctx ends. Each time its place in the line changes,
-// note gets a line that names the holders and the waiters ahead.
+// Wait returns once the lease holds a slot, or ctx ends. A lease that Enter put in the line notes
+// its place there first, though a release before Wait may have granted it the slot: its caller
+// learns that it waited. Each time its place changes after, note gets a line that names the
+// holders and the waiters ahead.
 func (s *Semaphores) Wait(ctx context.Context, l *Lease, note func(line string)) error {
-	var last string
+	last := l.queued
+	if last != "" {
+		note(last)
+	}
 	for {
 		s.mu.Lock()
 		held, refused := l.held, l.refused
