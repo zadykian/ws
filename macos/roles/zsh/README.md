@@ -1,16 +1,22 @@
 # zsh on the Mac
 
-The `zsh` role sets up the Mac's shell: oh-my-zsh with zsh-autosuggestions and
-zsh-syntax-highlighting, starship's prompt, fzf, zoxide, atuin's history, and ws's settings. A hook
-among them resets the terminal after a dropped ssh. A line at the end of `~/.zshrc` sources ws's
-settings, so that they come after yours.
+The `zsh` role sets up the Mac's shell from
+[the zshrc](../../../internal/shellcfg/README.md#the-zshrc) of every side. That zshrc loads
+zsh-autosuggestions and zsh-syntax-highlighting, compinit's menu, starship's prompt, fzf, zoxide and
+atuin's history. Its side, `/etc/ws/zshrc.side`, holds the Mac's own lines: the PATH, the editor,
+seward's agent, `genpass` and a hook that resets the terminal after a dropped ssh. A line at the
+end of `~/.zshrc` sources ws's zshrc, so that it comes after yours.
 
 ## Use
 
 - Keep your own settings in `~/.zshrc`. A line you add below ws's comes after ws's settings.
-- To move a clone's pin, take a newer head by `git ls-remote URL HEAD`, set it in
-  [`mise.macos.toml`](mise.macos.toml) as a full commit, and run `mise bootstrap` again. A clone is
-  checked by its commit, not by a SHA-256 of a download.
+- To move a plugin's pin, take a newer head by `git ls-remote URL HEAD`, and set it in
+  [`mise.macos.toml`](mise.macos.toml) as a full commit. Set it in the host's
+  [`mise.host.toml`](../../../ubuntu/roles/shell/mise.host.toml) and a guest's
+  [`mise.guest.toml`](../../../ubuntu/roles/shell/mise.guest.toml) too, which a test keeps equal. Then
+  run `mise bootstrap` again. A clone is
+  checked by its commit, not by a SHA-256 of a download. mise clones the plugins into
+  `~/.local/share/ws/zsh`, where the zshrc sources them.
 - Run `genpass` for a password of 24 characters.
 
 ### The hook
@@ -22,18 +28,19 @@ off. It leaves the alternate screen only after `ssh` exits 255, as a drop makes 
 
 ### The prompt
 
-starship draws the prompt from `/etc/ws/starship.toml`, a guest's config too: what it shows is
-[the shells' config](../../../internal/shellcfg/README.md#the-prompt). oh-my-zsh's theme is empty,
-and starship starts after oh-my-zsh, whose plugins stay. mise installs starship's release for the
-tree alone, by the role's `mise.toml`, which links a guest's pins. A unit copies it into
-`/usr/local/bin`, root's and 0755, as the secrets' role does fnox. Homebrew's formula is its
-latest, which the one config would meet beside a guest's.
+starship draws the prompt from `/etc/ws/starship.toml`, the host's and a guest's config too: what
+it shows is [the shells' config](../../../internal/shellcfg/README.md#the-prompt). mise installs
+starship's release for the tree alone, by the role's `mise.toml`, which links the host's and a
+guest's pins. A unit copies it into `/usr/local/bin`, root's and 0755, as the secrets' role does
+fnox. Homebrew's formula is its latest, which the one config would meet beside the host's and a
+guest's.
 
 A shell open before a run shows the new prompt at its next start.
 
 ### The keys
 
-The keys are a guest's too ([shell](../../../ubuntu/roles/shell/README.md#the-keys)):
+The keys are the host's and a guest's too
+([shell](../../../ubuntu/roles/shell/README.md#the-keys)), and so are [the zshrc's own](../../../internal/shellcfg/README.md#the-zshrc), Tab's menu among them:
 
 - **Ctrl+R** searches the history in atuin. Up stays zsh's walk of its own history.
 - **Ctrl+T** pastes the path of a file that you pick in fzf.
@@ -58,19 +65,25 @@ open before a run takes it at its next start. Under sudo, root runs Fresh with y
 
 ### The history
 
-atuin keeps the Mac's history in a database of its own, at atuin's own path in
-`~/.local/share/atuin`, from the config that a guest reads too
+atuin keeps the Mac's history in a database of its own, in atuin's own folder: `~/.atuin/data`
+in a new home, or `~/.local/share/atuin` where that exists. It reads a guest's config too
 ([the shells' config](../../../internal/shellcfg/README.md#the-history)). Nothing of it reaches a
 guest, where an agent could read it. Its search is zsh-autosuggestions' one strategy, as zsh's own
 history keeps what atuin's filter drops. mise installs atuin's release by the same file, and a
 unit copies it into `/usr/local/bin`, as starship's.
 
-`~/.zsh_history` stays, for Up. `atuin import zsh` brings it in by hand, and skips the filters: a
-line it held stays until `atuin search --delete TEXT` removes it.
+zsh's own history is the session's, as the zshrc sets no `HISTFILE`: Up walks the shell's own
+commands. `~/.zsh_history` stays, and no shell reads it.
+
+### Without oh-my-zsh
+
+`~/.oh-my-zsh` stays, and no shell loads it. Its `git` plugin's aliases, such as `gst`, went with
+it. So did the rest of its lib: Up's search by the line's start, Shift+Tab and Ctrl+X Ctrl+E,
+`interactivecomments`, `hist_ignore_space`, `auto_cd`, the directory stack, and `ls`'s aliases and
+colours.
 
 ## Limits
 
-- oh-my-zsh's own update is off, as it would move the checkout off its pin.
 - mise matches ws's line in `~/.zshrc` exactly: the same line with a space more or less is another,
   and mise adds its own below it.
 - mise refuses to edit a `~/.zshrc` that is a link, and the run fails there.

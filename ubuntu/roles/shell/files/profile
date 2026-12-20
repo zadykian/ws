@@ -1,5 +1,6 @@
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
-# ws's lines for ~/.profile, which sources them at its top.
+# ws's lines for a login shell: ~/.zprofile and ~/.profile read them at their top, on the host
+# and a guest.
 
 # The directories where ws's roles install tools. Each is added once, as a login shell started from
 # another one inherits a PATH that has it already.

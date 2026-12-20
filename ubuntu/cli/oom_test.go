@@ -62,7 +62,8 @@ func hostFiles(t *testing.T) map[string][]string {
 			case m[1] == "path":
 				at = m[2]
 			case m[1] != "":
-				from = m[2]
+				// A source that the side names, as the shell's side file, is the host's here.
+				from = strings.ReplaceAll(m[2], "{{ side }}", "host")
 			default:
 				guest = true
 			}

@@ -2,6 +2,7 @@ package shell_test
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -16,7 +17,8 @@ import (
 type miseConfig struct {
 	Tools     map[string]string `toml:"tools"`
 	Bootstrap struct {
-		Packages map[string]string `toml:"packages"`
+		Packages map[string]string            `toml:"packages"`
+		Repos    map[string]map[string]string `toml:"repos"`
 	} `toml:"bootstrap"`
 }
 
@@ -49,7 +51,7 @@ const (
 )
 
 // Each link names the program that mise installed at the role's pin, as mise names its directory,
-// and the guest's env file lists both units and their configs.
+// and each side's env file lists both units and their configs.
 func TestShellLinksNameThePinnedPrograms(t *testing.T) {
 	t.Parallel()
 	m, e := machine(t)
@@ -64,11 +66,13 @@ func TestShellLinksNameThePinnedPrograms(t *testing.T) {
 			t.Errorf("%s links to %q, want %q", path, got, want)
 		}
 	}
-	var c miseConfig
-	readTOML(t, "mise.guest.toml", &c)
-	for _, unit := range []string{"shell-starship", "shell-starship-config", "shell-atuin", "shell-atuin-config"} {
-		if c.Bootstrap.Packages["ws:file/"+unit] != "in-sync" {
-			t.Errorf("mise.guest.toml lacks ws:file/%s", unit)
+	for _, file := range []string{"mise.guest.toml", "mise.host.toml"} {
+		var c miseConfig
+		readTOML(t, file, &c)
+		for _, unit := range []string{"shell-starship", "shell-starship-config", "shell-atuin", "shell-atuin-config"} {
+			if c.Bootstrap.Packages["ws:file/"+unit] != "in-sync" {
+				t.Errorf("%s lacks ws:file/%s", file, unit)
+			}
 		}
 	}
 }
@@ -88,29 +92,28 @@ func TestTheRolesPinsNameBothTools(t *testing.T) {
 	}
 }
 
-// Each unit writes its config where the bashrc's variable names it, the Mac's path too, and the
-// bashrc runs each program where its link puts it. The guest alone keeps atuin's database on the
-// volume that the guest and its forks share.
+// Each unit writes its config where the zshrc's variable names it, the Mac's path too, and the
+// zshrc runs each program where its link puts it. The guest alone keeps atuin's database on the
+// volume that the guest and its forks share, which its side names: the host's side exports none.
 func TestShellConfigsAreShellcfgs(t *testing.T) {
 	t.Parallel()
 	var u unitsFile
 	readTOML(t, "units.toml.tmpl", &u)
-	rc, err := os.ReadFile("files/bashrc")
+	rc, err := os.ReadFile("files/zshrc")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range []struct{ unit, path, shared, line string }{
 		{"shell-starship", shellcfg.Starship, "starship.toml", "export STARSHIP_CONFIG=" + shellcfg.Starship},
-		{"shell-atuin", shellcfg.AtuinDir + "/config.toml", "atuin.toml",
-			"export ATUIN_CONFIG_DIR=" + shellcfg.AtuinDir + " ATUIN_DB_PATH=" + handles.HistoryDir + "/history.db"},
+		{"shell-atuin", shellcfg.AtuinDir + "/config.toml", "atuin.toml", "export ATUIN_CONFIG_DIR=" + shellcfg.AtuinDir},
 	} {
 		config := u.File[c.unit+"-config"]
 		if config.Path != c.path {
 			t.Errorf("%s-config writes %q, want %q", c.unit, config.Path, c.path)
 		}
-		for _, line := range []string{c.line, `eval "$(` + u.File[c.unit].Path + ` init bash)"`} {
+		for _, line := range []string{c.line, `eval "$(` + u.File[c.unit].Path + ` init zsh)"`} {
 			if !strings.Contains(string(rc), line) {
-				t.Errorf("files/bashrc lacks %q", line)
+				t.Errorf("files/zshrc lacks %q", line)
 			}
 		}
 		shared, err := os.ReadFile("../../../internal/shellcfg/" + c.shared)
@@ -121,23 +124,28 @@ func TestShellConfigsAreShellcfgs(t *testing.T) {
 			t.Errorf("%s is not internal/shellcfg's %s: %v", config.Source, c.shared, err)
 		}
 	}
-}
-
-// starship's init follows ble.sh's, so that it hooks ble.sh, and ws's history drop is in
-// PROMPT_COMMAND before it.
-func TestBashrcKeepsTheHistoryDropFirst(t *testing.T) {
-	t.Parallel()
-	text, err := os.ReadFile("files/bashrc")
-	if err != nil {
-		t.Fatal(err)
+	for unit, path := range map[string]string{"shell-zshrc": shellcfg.Zshrc, "shell-zsh-side": shellcfg.Side} {
+		if got := u.File[unit].Path; got != path {
+			t.Errorf("%s writes %q, want %q", unit, got, path)
+		}
 	}
-	rc := string(text)
-	drop := strings.Index(rc, `PROMPT_COMMAND="_ws_history_drop`)
-	ble := strings.Index(rc, "source -- /usr/share/blesh/ble.sh")
-	init := strings.Index(rc, "starship init bash")
-	if drop < 0 || ble < 0 || init < 0 || drop > init || ble > init {
-		t.Errorf("files/bashrc: the drop at %d, ble.sh at %d, starship's init at %d; want both before the init",
-			drop, ble, init)
+	for name, want := range map[string][]string{
+		"files/guest.zshrc.side": {"export ATUIN_DB_PATH=" + handles.HistoryDir + "/history.db\n"},
+		"files/host.zshrc.side":  nil,
+	} {
+		side, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
+		if err != nil {
+			t.Fatal(err)
+		}
+		var exports []string
+		for line := range strings.Lines(string(side)) {
+			if strings.HasPrefix(line, "export ") {
+				exports = append(exports, line)
+			}
+		}
+		if !slices.Equal(exports, want) {
+			t.Errorf("%s exports %q, want %q", name, exports, want)
+		}
 	}
 }
 
@@ -169,40 +177,28 @@ func TestShellLockHoldsTheTools(t *testing.T) {
 	}
 }
 
-// fzf lists files and directories by fd, which skips what git ignores. ble.sh's imports run at
-// once: with -d the keys' would load after atuin's init and take Ctrl+R from it.
-func TestBashrcListsByFd(t *testing.T) {
+// The host and each guest install zsh, and fzf and zoxide, whose lines the zshrc runs where they
+// are installed. mise clones the zshrc's plugins where it looks for them, at the Mac's commits.
+func TestShellInstallsZshAndThePlugins(t *testing.T) {
 	t.Parallel()
-	var c miseConfig
-	readTOML(t, "mise.guest.toml", &c)
-	for _, pkg := range []string{"apt:fzf", "apt:zoxide"} {
-		if c.Bootstrap.Packages[pkg] != "latest" {
-			t.Errorf("mise.guest.toml lacks %s", pkg)
+	var mac miseConfig
+	readTOML(t, "../../../macos/roles/zsh/mise.macos.toml", &mac)
+	for _, file := range []string{"mise.guest.toml", "mise.host.toml"} {
+		var side miseConfig
+		readTOML(t, file, &side)
+		for _, pkg := range []string{"apt:zsh", "apt:fzf", "apt:zoxide"} {
+			if side.Bootstrap.Packages[pkg] != "latest" {
+				t.Errorf("%s lacks %s", file, pkg)
+			}
 		}
-	}
-	text, err := os.ReadFile("files/bashrc")
-	if err != nil {
-		t.Fatal(err)
-	}
-	rc := string(text)
-	for _, line := range []string{
-		"export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'",
-		"export FZF_CTRL_T_COMMAND=$FZF_DEFAULT_COMMAND",
-		"export FZF_ALT_C_COMMAND='fd --type d --hidden --exclude .git'",
-		"\n    ble-import integration/fzf-key-bindings\n",
-		"\n    ble-import integration/fzf-completion\n",
-		`eval "$(zoxide init bash)"`,
-	} {
-		if !strings.Contains(rc, line) {
-			t.Errorf("files/bashrc lacks %q", line)
+		if len(side.Bootstrap.Repos) != 2 || len(side.Bootstrap.Repos) != len(mac.Bootstrap.Repos) {
+			t.Errorf("%s clones %d repositories, the Mac's %d; want the zshrc's two plugins",
+				file, len(side.Bootstrap.Repos), len(mac.Bootstrap.Repos))
 		}
-	}
-	ble := strings.Index(rc, "source -- /usr/share/blesh/ble.sh")
-	fzf := strings.Index(rc, "ble-import integration/fzf-key-bindings")
-	atuin := strings.Index(rc, "atuin init bash")
-	starship := strings.Index(rc, "starship init bash")
-	if ble > fzf || fzf > atuin || atuin > starship {
-		t.Errorf("files/bashrc: ble.sh at %d, fzf's import at %d, atuin's init at %d, starship's init at %d; "+
-			"want them in that order, so that atuin binds Ctrl+R after fzf", ble, fzf, atuin, starship)
+		for dir, repo := range mac.Bootstrap.Repos {
+			if got := side.Bootstrap.Repos[dir]; got["url"] != repo["url"] || got["ref"] != repo["ref"] {
+				t.Errorf("%s clones %s as %v, want the Mac's %v", file, dir, got, repo)
+			}
+		}
 	}
 }

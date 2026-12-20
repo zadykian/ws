@@ -9,7 +9,7 @@ from the repository.
 ## What it sets up
 
 **A host** ([ubuntu/roles](ubuntu/roles)) holds the base system, SSH by key, its firewall, the
-tailnet, the Fresh editor and the guests. Caddy serves a guest's port to the tailnet as
+tailnet, the shell, the Fresh editor and the guests. Caddy serves a guest's port to the tailnet as
 `https://GUEST.HOST.DOMAIN:PORT`, and SigNoz's UI, by public DNS and Let's Encrypt. The host keeps
 the secrets, and serves its guests what needs them, by handles. These are an ssh agent, a git proxy
 with the GitHub App's tokens, the image mirrors, an apt cache, the forks and SigNoz, which keeps the

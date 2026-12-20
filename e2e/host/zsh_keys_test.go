@@ -1,0 +1,102 @@
+package host
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zadykian/ws/internal/e2e"
+)
+
+// zshKeysScript is what the keys' interactive zsh runs, in the case's repository, and prints to the
+// file %[1]s. Ctrl+T and Alt+C list by fd, which skips .git and what git ignores.
+const zshKeysScript = `{
+    bindkey '^T'; bindkey '\ec'; bindkey '^R'; bindkey '^I'; whence -w z
+    print -r "strategy=${(j:,:)ZSH_AUTOSUGGEST_STRATEGY}"
+    bindkey | grep -q atuin-up-search && print -r up=atuin
+    print -r "files=$(eval "$FZF_CTRL_T_COMMAND" | sort | paste -sd , -)"
+    print -r "dirs=$(eval "$FZF_ALT_C_COMMAND" | sort | paste -sd , -)"
+    bindkey '^[[H'; bindkey "$terminfo[khome]"; bindkey '^[[3~'; bindkey '^[[1;5C'
+    bindkey '^[[A'; bindkey "$terminfo[kcuu1]"
+    whence -w _zsh_autosuggest_start _zsh_highlight compdef
+    print -r "starship=$+functions[prompt_starship_precmd] atuin=$(( ${preexec_functions[(I)_atuin_preexec]} > 0 ))"
+} >%[1]q 2>&1
+`
+
+// zshKeys checks fzf's keys and completion, zoxide's z, atuin's Ctrl+R and the zshrc's own keys.
+// It runs an interactive zsh under a pty, as a terminal's. fzf lists by base's fd, which the host
+// links as a guest does.
+func zshKeys(t *testing.T) {
+	t.Helper()
+	ctx := t.Context()
+	dir, err := os.MkdirTemp("", "ws-keys.")
+	halt(t, err)
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	repo := filepath.Join(dir, "repo")
+	for _, sub := range []string{"", "sub", "gone"} {
+		halt(t, os.Mkdir(filepath.Join(repo, sub), 0o750))
+	}
+	halt(t, e2e.Run(ctx, "git", "-C", repo, "init", "-q").Exits(0))
+	for name, body := range map[string]string{".gitignore": "ignored\ngone/\n", "kept": "", "ignored": ""} {
+		halt(t, os.WriteFile(filepath.Join(repo, name), []byte(body), 0o644)) //nolint:gosec // a file of the case's own repository
+	}
+	out := filepath.Join(dir, "out")
+	script := filepath.Join(dir, "keys.zsh")
+	halt(t, os.WriteFile(script, []byte(fmt.Sprintf(zshKeysScript, out)), 0o644)) //nolint:gosec // the case's own script
+	// script prints the session, which the case drops.
+	e2e.Must(t, "an interactive zsh runs the keys' script under a pty", func(ctx context.Context) error {
+		return e2e.Cmd{Args: append(slices.Clone(asRoot), "TERM=xterm-256color", "script", "-qec", "zsh -i "+script, "/dev/null"),
+			Dir: repo, Show: io.Discard}.Run(ctx).Exits(0)
+	})
+	for _, c := range []struct{ name, line string }{
+		{"Ctrl+T pastes a path that fzf picks", `"^T" fzf-file-widget`},
+		{"Alt+C enters a directory that fzf picks", `"^[c" fzf-cd-widget`},
+		{"** then Tab completes a path that fzf picks", `"^I" fzf-completion`},
+		{"z is zoxide's", `z: function`},
+		{"Ctrl+R searches atuin's history", `"^R" atuin-search`},
+		{"zsh-autosuggestions suggests from atuin alone", `strategy=atuin`},
+		{"Home goes to the line's start, as the terminal sends it", `"^[[H" beginning-of-line`},
+		{"Home goes to the line's start, as terminfo names it", `"^[OH" beginning-of-line`},
+		{"Delete deletes the character under the cursor", `"^[[3~" delete-char`},
+		{"Ctrl+Right moves a word", `"^[[1;5C" forward-word`},
+		{"Up walks the session's history, as the terminal sends it", `"^[[A" up-line-or-history`},
+		{"Up walks the session's history, as terminfo names it", `"^[OA" up-line-or-history`},
+		{"zsh-autosuggestions is loaded", `_zsh_autosuggest_start: function`},
+		{"zsh-syntax-highlighting is loaded", `_zsh_highlight: function`},
+		{"compinit ran", `compdef: function`},
+		{"starship draws the prompt, and atuin keeps the history", `starship=1 atuin=1`},
+		{"fzf's files are fd's, less what git ignores", `files=.gitignore,kept`},
+		{"fzf's directories are fd's, less what git ignores", `dirs=sub/`},
+	} {
+		e2e.Check(t, c.name, lineIn(out, regexp.MustCompile("^"+regexp.QuoteMeta(c.line)+"$")))
+	}
+	e2e.Check(t, "Up stays zsh's", func(ctx context.Context) error {
+		if err := lineIn(out, regexp.MustCompile(`^up=atuin$`))(ctx); err == nil {
+			return errors.New("atuin binds Up")
+		}
+		return nil
+	})
+}
+
+// lineIn is a case whose file holds a line that re matches whole, as grep -x does.
+func lineIn(file string, re *regexp.Regexp) func(context.Context) error {
+	return func(context.Context) error {
+		body, err := os.ReadFile(file) //nolint:gosec // the file of the case's own shell
+		if err != nil {
+			return err
+		}
+		for line := range strings.Lines(string(body)) {
+			if re.MatchString(strings.TrimSuffix(line, "\n")) {
+				return nil
+			}
+		}
+		return fmt.Errorf("%s holds no line that matches %s:\n%s", file, re, body)
+	}
+}

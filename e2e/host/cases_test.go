@@ -75,12 +75,14 @@ func TestCases(t *testing.T) {
 	ciServices(t, p)
 }
 
-// osCases checks the host's own services, its network and its disks, after the second setup.
+// osCases checks the host's own services, its shell, its network and its disks, after the second
+// setup.
 func (r *runner) osCases(t *testing.T) {
 	t.Helper()
 	priorities(t)
 	hardware(t, r.log)
 	base(t)
+	zsh(t)
 	firewall(t)
 	containers(t)
 	containersOTLP(t)

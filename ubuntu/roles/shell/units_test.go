@@ -9,6 +9,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
+	"github.com/zadykian/ws/internal/shellcfg"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -19,7 +20,8 @@ const fakePins = "[tools]\n\"" + atuin + "\" = \"VERSION\"\n\"" + starship + "\"
 // fakePins as its mise.toml.
 func role(t *testing.T) fstest.MapFS {
 	fsys := fstest.MapFS{"shell/mise.toml": &fstest.MapFile{Data: []byte(fakePins)}}
-	for _, name := range []string{"units.toml.tmpl", "files/starship.toml", "files/atuin.toml"} {
+	for _, name := range []string{"units.toml.tmpl", "files/starship.toml", "files/atuin.toml", "files/zshrc", "files/guest.zshrc.side",
+		"files/host.zshrc.side"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
 		if err != nil {
 			t.Fatal(err)
@@ -29,16 +31,28 @@ func role(t *testing.T) fstest.MapFS {
 	return fsys
 }
 
-// machine is a machine with root's home and /etc/ws, and its env for the default values.
+// machine is a guest with root's home and /etc/ws, and its env for the default values.
 func machine(t *testing.T) (*effecttest.Machine, kind.Env) {
-	v, err := values.Parse(nil)
+	return machineOn(t, "guest")
+}
+
+// machineOn is machine on the side, host or guest, with that side's values and mise files.
+func machineOn(t *testing.T, side string) (*effecttest.Machine, kind.Env) {
+	var v any
+	var err error
+	if side == "host" {
+		v, err = values.ParseHost(nil)
+	} else {
+		v, err = values.Parse(nil)
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
 	m := effecttest.NewMachine()
 	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0:root:/root:/bin/bash\n")}
 	m.Dirs["/root"], m.Dirs["/etc"], m.Dirs["/etc/ws"] = 0o700, 0o755, 0o755
-	return m, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, ToolsFiles: []string{"mise.toml", "mise.guest.toml"}}
+	return m, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Side: side,
+		ToolsFiles: []string{"mise.toml", "mise." + side + ".toml"}}
 }
 
 // units loads the shell's units on e, and keeps those named.
@@ -68,38 +82,75 @@ func changes(t *testing.T, u kind.Unit) []string {
 	return got
 }
 
-func TestShellUnitsPutTheLinesAtTheTopOfRootsFiles(t *testing.T) {
+// The zsh files are ws's whole, and ws's lines go in root's own files: the zshrc's at the end, the
+// others at the top. A second plan finds nothing to do.
+func TestShellUnitsWriteTheZshFilesAndRootsLines(t *testing.T) {
 	t.Parallel()
 	m, e := machine(t)
-	m.Files["/root/.bashrc"] = []byte("# stock\n")
-	files := []string{"file/shell-atuin", "file/shell-atuin-config", "file/shell-bashrc-line", "file/shell-env",
-		"file/shell-profile-line", "file/shell-starship", "file/shell-starship-config"}
-	if got, want := kind.Names(units(t, e)), append(slices.Clone(files), "state/shell-blesh-cache"); !slices.Equal(got, want) {
-		t.Fatalf("units = %q, want %q", got, want)
-	}
-	// The cache's build runs a shell under a pty, which TestBleshCacheIsBuiltForEachTERMAndVersion
-	// runs over fakes.
+	m.Files["/root/.zshrc"] = []byte("# mine\n")
+	m.Files["/root/.zprofile"] = []byte("# mine\n")
+	files := []string{"file/shell-atuin", "file/shell-atuin-config", "file/shell-env", "file/shell-profile-line",
+		"file/shell-starship", "file/shell-starship-config", "file/shell-zprofile-line", "file/shell-zsh-side",
+		"file/shell-zshenv-line", "file/shell-zshrc", "file/shell-zshrc-line"}
 	us := units(t, e, files...)
 	if err := write(t, e, us); err != nil {
 		t.Fatal(err)
 	}
-	if got := string(m.Files["/root/.bashrc"]); got != ". /etc/ws/bashrc\n\n# stock\n" {
-		t.Errorf(".bashrc = %q, want the line at the top", got)
+	for path, want := range map[string]string{
+		"/root/.zshrc":    "# mine\nsource " + shellcfg.Zshrc + "\n",
+		"/root/.zprofile": "emulate sh -c '. /etc/profile; . /etc/ws/profile'\n\n# mine\n",
+		"/root/.zshenv":   "skip_global_compinit=1\n",
+		"/root/.profile":  ". /etc/ws/profile\n",
+	} {
+		if got := string(m.Files[path]); got != want {
+			t.Errorf("%s = %q, want %q", path, got, want)
+		}
 	}
-	if got := string(m.Files["/root/.profile"]); got != ". /etc/ws/profile\n" {
-		t.Errorf(".profile = %q, want the line", got)
-	}
-	for path, source := range map[string]string{"/etc/ws/starship.toml": "files/starship.toml", "/etc/ws/atuin/config.toml": "files/atuin.toml"} {
-		config, err := os.ReadFile(source) //nolint:gosec // a file of the role, named above
+	for path, source := range map[string]string{
+		shellcfg.Zshrc:                     "../../../internal/shellcfg/zshrc",
+		shellcfg.Side:                      "files/guest.zshrc.side",
+		shellcfg.Starship:                  "files/starship.toml",
+		shellcfg.AtuinDir + "/config.toml": "files/atuin.toml",
+	} {
+		want, err := os.ReadFile(source) //nolint:gosec // a file of the tree, named above
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := m.Files[path]; string(got) != string(config) {
+		if got := m.Files[path]; string(got) != string(want) {
 			t.Errorf("%s = %q, want %s", path, got, source)
 		}
 	}
 	if mode, made := m.Dirs["/etc/ws/atuin"]; !made || mode != 0o755 {
 		t.Errorf("/etc/ws/atuin: made %v, mode %o; want root's at 0755", made, mode)
+	}
+	for _, u := range us {
+		if got := changes(t, u); got != nil {
+			t.Errorf("second plan of %s = %q, want none", u.Name, got)
+		}
+	}
+}
+
+// The host takes the guest's zsh units, with its own side. A second plan finds nothing to do.
+func TestTheHostTakesTheZshUnitsAlone(t *testing.T) {
+	t.Parallel()
+	m, e := machineOn(t, "host")
+	us := units(t, e)
+	want := []string{"file/shell-atuin", "file/shell-atuin-config", "file/shell-profile-line", "file/shell-starship",
+		"file/shell-starship-config", "file/shell-zprofile-line", "file/shell-zsh-side", "file/shell-zshenv-line",
+		"file/shell-zshrc", "file/shell-zshrc-line", "state/shell-login"}
+	if got := kind.Names(us); !slices.Equal(got, want) {
+		t.Fatalf("the host's units = %q, want %q", got, want)
+	}
+	m.Results[asRoot+"sh -c getent passwd root | cut -d: -f7"] = effecttest.Result{Out: []byte("/usr/bin/zsh\n")}
+	if err := write(t, e, us); err != nil {
+		t.Fatal(err)
+	}
+	side, err := os.ReadFile("files/host.zshrc.side")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := m.Files[shellcfg.Side]; string(got) != string(side) {
+		t.Errorf("%s = %q, want files/host.zshrc.side", shellcfg.Side, got)
 	}
 	for _, u := range us {
 		if got := changes(t, u); got != nil {

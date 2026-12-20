@@ -55,6 +55,7 @@ notify = ["avahi-daemon"]
 "apt:zip" = "latest"
 "ws:file/base-core-limit" = "in-sync"
 "ws:file/base-cores" = "in-sync"
+"ws:file/base-fd" = "in-sync"
 "ws:file/base-reboot" = "in-sync"
 "ws:file/base-swappiness" = "in-sync"
 "ws:file/base-upgrades" = "in-sync"

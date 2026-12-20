@@ -20,8 +20,9 @@ const removeBound = 10 * time.Minute
 // termForm is a terminal's name as terminfo spells it, which the exec passes as TERM alone.
 var termForm = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$`)
 
-// loginShell is the command of an exec that names none.
-var loginShell = []string{"bash", "-l"}
+// loginShell is the command of an exec that names none: root's login shell, which the shell role
+// sets, in a fork of the guest.
+var loginShell = []string{"zsh", "-l"}
 
 // maxWord is the longest word of a command that Linux execs: its MAX_ARG_STRLEN counts the NUL. A
 // request may carry a longer one, which would fail only after Started.

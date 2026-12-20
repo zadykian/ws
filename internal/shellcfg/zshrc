@@ -1,0 +1,65 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+# ws's zsh on the Mac, the host and the guests, which ~/.zshrc sources at its end. The side's own
+# lines come first (internal/shellcfg/README.md).
+
+# The side's PATH and exports, which a shell that is not interactive takes too, as an agent's
+# does. Such a shell stops there, and the rest is a person's.
+source /etc/ws/zshrc.side
+[[ -o interactive ]] || return
+
+# The history is the session's: Up walks this shell's commands, and atuin keeps the rest. With no
+# HISTFILE, zsh reads and writes no file of its own, whatever the system's zshrc named.
+unset HISTFILE
+HISTSIZE=2000
+
+# Tab's menu, which the arrows move in, with matches of either case. compinit -i skips a directory
+# of fpath that another user may write, rather than ask. compdump renames its new dump into place.
+autoload -Uz compinit && compinit -i
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{[:lower:][:upper:]}={[:upper:][:lower:]}'
+
+# Emacs's keys, with Home, End, Delete and Ctrl+Left/Right. Each key is bound as a terminal sends it
+# in its normal mode and in its keypad mode, and as terminfo names it.
+bindkey -e
+() {
+    local key
+    for key in '^[[H' '^[OH' '^[[1~' $terminfo[khome]; do bindkey $key beginning-of-line; done
+    for key in '^[[F' '^[OF' '^[[4~' $terminfo[kend]; do bindkey $key end-of-line; done
+    for key in '^[[3~' $terminfo[kdch1]; do bindkey $key delete-char; done
+}
+bindkey '^[[1;5D' backward-word
+bindkey '^[[1;5C' forward-word
+
+# Ctrl+T pastes a file's path and Alt+C enters a directory, each listed by fd, which skips what git
+# ignores; ** then Tab completes a path. An empty FZF_CTRL_R_COMMAND leaves Ctrl+R to atuin.
+export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'
+export FZF_CTRL_T_COMMAND=$FZF_DEFAULT_COMMAND
+export FZF_ALT_C_COMMAND='fd --type d --hidden --exclude .git'
+FZF_CTRL_R_COMMAND=
+# fzf's lines restore the zle option at their end, which a shell with no terminal refuses on stderr,
+# as `zsh -lic` from Zed's proxy is. Such a shell has no keys to bind.
+[[ -t 0 ]] && (( $+commands[fzf] )) && source <(fzf --zsh)
+
+# zoxide's z enters a directory by a part of its name, among those entered before.
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
+
+# atuin keeps the history in a local database, and Ctrl+R searches it. Its search is
+# zsh-autosuggestions' one strategy: zsh's own history keeps what atuin's filter drops.
+export ATUIN_CONFIG_DIR=/etc/ws/atuin
+if [[ -x /usr/local/bin/atuin ]]; then
+    eval "$(/usr/local/bin/atuin init zsh)"
+    ZSH_AUTOSUGGEST_STRATEGY=(atuin)
+fi
+
+# starship's prompt, from the config that every side reads.
+export STARSHIP_CONFIG=/etc/ws/starship.toml
+[[ -x /usr/local/bin/starship ]] && eval "$(/usr/local/bin/starship init zsh)"
+
+# The plugins, where mise clones them at their pins. zsh-autosuggestions greys in a suggestion that
+# Right takes. zsh-syntax-highlighting colours the line, and comes last, after every widget.
+ws_plugins=$HOME/.local/share/ws/zsh
+[[ -r $ws_plugins/zsh-autosuggestions/zsh-autosuggestions.zsh ]] &&
+    source $ws_plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
+[[ -r $ws_plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] &&
+    source $ws_plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+unset ws_plugins
