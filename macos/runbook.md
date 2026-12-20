@@ -150,11 +150,14 @@ machine's creation, so steps 1 and 2 come before [a new server](../README.md#a-n
   host's console ([Secure Boot](../ubuntu/roles/fans/README.md#secure-boot)).
 - macOS's grant of the local network to an app.
 - gh's login in the browser, at the first run of setup ([GitHub](#github)).
-- A log out after the first run, before any app opens, and a reboot. The Dock, Finder, sounds and
-  keyboard read their preferences at the next log out, and Logi's installer asks a reboot.
+- A log out after the first run, before any app opens, and a reboot. The Dock, Finder, menu bar,
+  sounds and keyboard read their preferences at the next log out, and Logi's installer asks a
+  reboot.
 - Apple's sign-in, the language and region, FileVault, the apps' licences and the privacy
   permissions that an app asks for.
-- The menu bar, Translate for Safari, and Logi's and Safari's settings.
+- The menu bar's order and the apps' switches in it
+  ([The menu bar](roles/desktop/README.md#the-menu-bar)), Translate for Safari, and Logi's and
+  Safari's settings.
 - GPG's and the YubiKey's keys ([devtools](roles/devtools/README.md)).
 - The screen saver, Macintosh, in System Settings › Screen Saver. macOS keeps the choice in a
   file that Apple documents nowhere, so no unit sets it.

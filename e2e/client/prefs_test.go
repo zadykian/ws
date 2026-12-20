@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -157,7 +158,6 @@ func defaults(verb string, args ...string) []string {
 // desktop reads each of desktop's preferences back with its type. The Dock and Finder run on:
 // mise restarts neither.
 func (m *mac) desktop(t *testing.T) {
-	ctx := t.Context()
 	preferences(t, []preferred{
 		{"com.apple.dock", "tilesize", "integer", "74"},
 		{"com.apple.dock", "show-recents", "boolean", "0"},
@@ -174,13 +174,23 @@ func (m *mac) desktop(t *testing.T) {
 		{"NSGlobalDomain", "com.apple.trackpad.scaling", "float", "0.5"},
 		{"NSGlobalDomain", "com.apple.sound.uiaudio.enabled", "integer", "0"},
 	})
-	// The screen saver's delay is the current host's.
-	kind, idle, err := preference(ctx, "-currentHost", "com.apple.screensaver", "idleTime")
-	if err != nil {
-		e2e.Error(t, err)
-	} else if kind != "integer" || idle != "7200" {
-		e2e.Error(t, fmt.Errorf("the current host's screen saver idleTime is %q (%s), not 7200 (integer)", idle, kind))
-	}
+	// The screen saver's delay and the menu bar's items are the current host's.
+	preferences(t, []preferred{
+		{"com.apple.screensaver", "idleTime", "integer", "7200"},
+		{"com.apple.controlcenter", "WiFi", "integer", "18"},
+		{"com.apple.controlcenter", "Battery", "integer", "2"},
+		{"com.apple.controlcenter", "Sound", "integer", "8"},
+		{"com.apple.controlcenter", "NowPlaying", "integer", "8"},
+		{"com.apple.controlcenter", "VoiceControl", "integer", "8"},
+		{"com.apple.controlcenter", "AirDrop", "integer", "24"},
+		{"com.apple.controlcenter", "KeyboardBrightness", "integer", "9"},
+		{"com.apple.controlcenter", "Display", "integer", "8"},
+		{"com.apple.controlcenter", "ScreenMirroring", "integer", "8"},
+		{"com.apple.controlcenter", "Bluetooth", "integer", "8"},
+		{"com.apple.controlcenter", "TimeMachine", "integer", "8"},
+		{"com.apple.controlcenter", "UserSwitcher", "integer", "8"},
+		{"com.apple.Spotlight", "MenuItemHidden", "boolean", "1"},
+	}, "-currentHost")
 	// The rest of what desktop writes, which no check above reads.
 	preferences(t, []preferred{
 		{"com.apple.dock", "wvous-br-corner", "integer", "1"},
@@ -189,6 +199,9 @@ func (m *mac) desktop(t *testing.T) {
 		{"com.apple.screencapture", "target-screenshot", "string", "clipboard"},
 		{"com.apple.screencapture", "target-screenrecording", "string", "file"},
 		{"com.apple.screencapture", "style", "string", "selection"},
+		{"com.apple.menuextra.clock", "ShowDayOfWeek", "boolean", "1"},
+		{"com.apple.menuextra.clock", "ShowDate", "integer", "1"},
+		{"com.apple.TextInputMenu", "visible", "boolean", "1"},
 		{"com.apple.WindowManager", "EnableStandardClickToShowDesktop", "boolean", "0"},
 		{"com.apple.WindowManager", "EnableTiledWindowMargins", "boolean", "0"},
 		{"com.apple.WindowManager", "EnableTopTilingByEdgeDrag", "boolean", "0"},
@@ -198,6 +211,8 @@ func (m *mac) desktop(t *testing.T) {
 		{"NSGlobalDomain", "AppleShowScrollBars", "string", "Always"},
 		{"NSGlobalDomain", "AppleEnableSwipeNavigateWithScrolls", "boolean", "0"},
 		{"NSGlobalDomain", "com.apple.sound.beep.sound", "string", "/System/Library/Sounds/Tink.aiff"},
+		{"NSGlobalDomain", "AppleICUForce24HourTime", "boolean", "1"},
+		{"NSGlobalDomain", "AppleICUForce12HourTime", "boolean", "0"},
 	})
 }
 
@@ -206,11 +221,12 @@ func (m *mac) desktop(t *testing.T) {
 type preferred struct{ domain, key, kind, want string }
 
 // preferences reads each preference back, and fails t where its type or its value differs. A
-// number compares as a number.
-func preferences(t *testing.T, prefs []preferred) {
+// number compares as a number. scope is -currentHost for the current host's preferences.
+func preferences(t *testing.T, prefs []preferred, scope ...string) {
 	t.Helper()
 	for _, c := range prefs {
-		kind, value, err := preference(t.Context(), c.domain, c.key)
+		args := append(slices.Clip(scope), c.domain, c.key)
+		kind, value, err := preference(t.Context(), args...)
 		if err != nil {
 			e2e.Error(t, err)
 			continue
@@ -220,7 +236,7 @@ func preferences(t *testing.T, prefs []preferred) {
 			equal = number(value) == number(c.want)
 		}
 		if kind != c.kind || !equal {
-			e2e.Error(t, fmt.Errorf("%s %s is %s (%s), want %s (%s)", c.domain, c.key, value, kind, c.want, c.kind))
+			e2e.Error(t, fmt.Errorf("%s is %s (%s), want %s (%s)", strings.Join(args, " "), value, kind, c.want, c.kind))
 		}
 	}
 }

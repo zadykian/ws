@@ -96,6 +96,8 @@ func TestDefaultsKeepTheirTypes(t *testing.T) {
 			"target": "string", "target-screenshot": "string",
 			"target-screenrecording": "string", "style": "string",
 		},
+		"com.apple.menuextra.clock": {"ShowDayOfWeek": "bool", "ShowDate": "int"},
+		"com.apple.TextInputMenu":   {"visible": "bool"},
 		"com.apple.WindowManager": {
 			"EnableStandardClickToShowDesktop": "bool", "EnableTiledWindowMargins": "bool",
 			"EnableTilingByEdgeDrag": "bool", "EnableTopTilingByEdgeDrag": "bool",
@@ -113,6 +115,8 @@ func TestDefaultsKeepTheirTypes(t *testing.T) {
 			"com.apple.sound.beep.volume":              "real",
 			"com.apple.sound.beep.sound":               "string",
 			"com.apple.sound.uiaudio.enabled":          "int",
+			"AppleICUForce24HourTime":                  "bool",
+			"AppleICUForce12HourTime":                  "bool",
 		},
 	}
 	got := load(t).Bootstrap.Settings.Macos.Defaults
@@ -133,17 +137,38 @@ func TestDefaultsKeepTheirTypes(t *testing.T) {
 	}
 }
 
-// TestScreenSaverIdleTimeIsThisHosts holds the screen saver's delay in the current host's domain,
-// where macOS keeps it, as an integer. mise writes that scope by an entry with host = "current"
-// alone.
-func TestScreenSaverIdleTimeIsThisHosts(t *testing.T) {
+// TestEntriesAreTheCurrentHosts holds each entry in the current host's domain, where macOS keeps
+// the screen saver's delay and the menu bar's items, and pins its type. mise writes that scope by
+// an entry with host = "current" alone.
+func TestEntriesAreTheCurrentHosts(t *testing.T) {
 	t.Parallel()
-	entries := load(t).Bootstrap.Settings.Macos.DefaultsEntries
-	if len(entries) != 1 {
-		t.Fatalf("defaults_entries holds %d entries, want the screen saver's alone", len(entries))
+	want := map[string]map[string]string{
+		"com.apple.screensaver": {"idleTime": "int"},
+		"com.apple.controlcenter": {
+			"WiFi": "int", "Battery": "int", "Sound": "int", "NowPlaying": "int",
+			"VoiceControl": "int", "AirDrop": "int", "KeyboardBrightness": "int", "Display": "int",
+			"ScreenMirroring": "int", "Bluetooth": "int", "TimeMachine": "int", "UserSwitcher": "int",
+		},
+		"com.apple.Spotlight": {"MenuItemHidden": "bool"},
 	}
-	e := entries[0]
-	if e.Domain != "com.apple.screensaver" || e.Key != "idleTime" || e.Host != "current" || shape(e.Value) != "int" {
-		t.Errorf("the entry is %+v, want idleTime of com.apple.screensaver, host current, an integer", e)
+	seen := map[[2]string]bool{}
+	for _, e := range load(t).Bootstrap.Settings.Macos.DefaultsEntries {
+		kind, ok := want[e.Domain][e.Key]
+		switch {
+		case !ok:
+			t.Errorf("%s %q is set, and this test does not pin its type", e.Domain, e.Key)
+		case seen[[2]string{e.Domain, e.Key}]:
+			t.Errorf("%s %q has two entries", e.Domain, e.Key)
+		case e.Host != "current" || shape(e.Value) != kind:
+			t.Errorf("%s %q is %s of host %q, want %s of the current host", e.Domain, e.Key, shape(e.Value), e.Host, kind)
+		}
+		seen[[2]string{e.Domain, e.Key}] = true
+	}
+	for domain, keys := range want {
+		for key := range keys {
+			if !seen[[2]string{domain, key}] {
+				t.Errorf("%s %q has no entry", domain, key)
+			}
+		}
 	}
 }
