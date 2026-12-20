@@ -49,6 +49,11 @@ reaches the host at its tailnet address, and each guest at `ssh://root@10.99.H.G
 - The app and the font are casks, which take the latest version, outside the SHA-256 rule. The app
   then updates itself.
 - `rex hosts`, the command line's list, is one that the app does not read.
+- On GitHub's macOS runners, the font server at times registers none of the font cask's files
+  in `~/Library/Fonts`: Ghostty and AppKit list no such family. A wait of 30 s does not cure it,
+  and a touch of the directory does, though the cause is unproved. On a real Mac the font would
+  wait for the directory's next change or a login. A CI check of the font touches the directory
+  first.
 - A press of `ctrl+cmd+n` reads the label of its own latest press alone. A session that another
   client made on the guest in that second goes unseen, and the two would share one fork.
 - ws sets and checks nothing on the iPad. The app's Cmd and Alt keys, and its session on a host,
