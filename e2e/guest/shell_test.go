@@ -17,14 +17,46 @@ import (
 // bashrc is ws's bashrc, which root's ~/.bashrc reads.
 const bashrc = "/etc/ws/bashrc"
 
-// shell checks the shell role: its line in ~/.bashrc, starship's prompt, atuin's history, and the
-// keys.
+// shell checks the shell role: ble.sh's cache, its line in ~/.bashrc, starship's prompt, atuin's
+// history, and the keys.
 func shell(t *testing.T) {
 	t.Helper()
 	e2e.Script(t, "the shell's line, prompt and keys hold", func(t *testing.T) {
+		bleCache(t)
 		bashrcLink(t)
 		prompt(t)
 		keys(t)
+	})
+}
+
+// attachRC is the rcfile of an interactive bash that reads ws's bashrc, attaches ble.sh at once and
+// exits.
+const attachRC = `. /etc/ws/bashrc
+ble-attach
+exit
+`
+
+// built matches a line that ble.sh prints as it builds a part of its cache.
+var built = regexp.MustCompile(`ble[^ ]*: (updating|generating) [^\r\n]*`)
+
+// bleCache checks that a shell on Rex's TERM finds ble.sh's cache built by the setup, as two shells
+// that build it at once break each other's. It runs before the keys' shell, which would build what
+// the setup left out.
+func bleCache(t *testing.T) {
+	t.Helper()
+	dir := t.TempDir()
+	rc := filepath.Join(dir, "rc")
+	halt(t, os.WriteFile(rc, []byte(attachRC), 0o644)) //nolint:gosec // the case's own rcfile
+	e2e.Check(t, "a shell on Rex's TERM finds ble.sh's cache built", func(ctx context.Context) error {
+		r := e2e.Run(ctx, "env", "-i", "HOME=/root", "USER=root", "LANG=C.UTF-8", "TERM=xterm-rex",
+			"PATH=/usr/local/bin:/usr/bin:/bin", "script", "-qec", "bash --rcfile "+rc+" -i", "/dev/null")
+		if err := r.Exits(0); err != nil {
+			return err
+		}
+		if lines := built.FindAllString(r.Stdout, -1); lines != nil {
+			return fmt.Errorf("the shell built ble.sh's cache: %q", lines)
+		}
+		return nil
 	})
 }
 

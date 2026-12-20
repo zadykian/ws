@@ -49,7 +49,7 @@ func forkReenter(t *testing.T) {
 	e2e.Must(t, "main holds a stand-in claude", standIn("p94", true))
 	e2e.Must(t, "rex do starts a forked session", s.launched())
 	e2e.Check(t, "the action prints a label of s and twelve digits", s.labelShaped)
-	e2e.Check(t, "a fork of main takes the label", rexPoll(boot, s.forked))
+	e2e.Check(t, "a fork of main takes the label", rexPoll(forkMade, s.forked))
 	e2e.Check(t, "the stand-in runs in the fork", rexPoll(boot, s.logged))
 	e2e.Check(t, "it runs plain, in root's home, with REX_AUTOSTART=0", s.runs(`pwd=/root auto=0 args= id=[0-9a-f-]+`))
 	id := lastID(s.log)
@@ -98,7 +98,7 @@ func forkReenter(t *testing.T) {
 		return guestFork(ctx, "remove", "--force", old).Exits(0)
 	})
 	e2e.Must(t, "the press enters the pane", rexPoll(240*time.Second, pressed))
-	e2e.Check(t, "a new fork takes the label", rexPoll(boot, s.forked))
+	e2e.Check(t, "a new fork takes the label", rexPoll(forkMade, s.forked))
 	e2e.Check(t, "it is not the old one", func(context.Context) error {
 		if s.fork == old {
 			return fmt.Errorf("got the fork %s again, want a new one", old)

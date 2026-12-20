@@ -11,9 +11,16 @@
 "ws:file/shell-starship-config" = "in-sync"
 "ws:file/shell-atuin" = "in-sync"
 "ws:file/shell-atuin-config" = "in-sync"
+"ws:state/shell-blesh-cache" = "in-sync"
 
 [bootstrap.files."/etc/ws/bashrc"]
 source = "files/bashrc"
+owner = "root"
+group = "root"
+mode = "0644"
+
+[bootstrap.files."/etc/ws/blesh-cache.bash"]
+source = "files/blesh-cache.bash"
 owner = "root"
 group = "root"
 mode = "0644"

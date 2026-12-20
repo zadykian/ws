@@ -40,3 +40,35 @@ link = '/root/.local/share/mise/installs/github-atuinsh-atuin/{{ tool "github:at
 path = "/etc/ws/atuin/config.toml"
 source = "files/atuin.toml"
 require_mark = true
+
+# ble.sh builds its cache at a shell's first start, in place and under fixed names. Two shells that
+# start at once on an empty cache break each other's. One sources the key bindings that the other is
+# still writing, and drops a line typed before it attached, as Rex types a forked pane's line.
+# So the setup builds the cache, for Rex's TERM and ssh's, again at each version of the package.
+# The stamp names the version and the TERMs, and goes where the cache goes. Its directory comes
+# first, as ble.sh keeps its cache in /usr/share/blesh where ~/.cache is missing.
+[state.shell-blesh-cache.run]
+user = "root"
+command = [
+    "sh",
+    "-c",
+    '''stamp=$1 && shift && v=$(dpkg-query -W -f '${Version}' ble.sh) && mkdir -p "${stamp%/*}" || exit
+for term; do
+    out=$(TERM=$term script -qec "bash --noprofile --rcfile /etc/ws/blesh-cache.bash -i" /dev/null </dev/null) ||
+        { printf '%s\n' "$out" >&2; exit 1; }
+done
+echo "$v $*" >"$stamp"''',
+    "sh",
+    "/root/.cache/blesh/ws-built",
+    "xterm-rex",
+    "xterm-256color",
+]
+check = [
+    "sh",
+    "-c",
+    '''stamp=$1 && shift && [ "$(cat "$stamp" 2>/dev/null)" = "$(dpkg-query -W -f '${Version}' ble.sh) $*" ]''',
+    "sh",
+    "/root/.cache/blesh/ws-built",
+    "xterm-rex",
+    "xterm-256color",
+]
