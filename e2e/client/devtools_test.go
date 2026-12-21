@@ -27,7 +27,7 @@ func (m *mac) login(ctx context.Context, dir, script string, env ...string) e2e.
 // fails. Its error is that of a shell that did not run to its end.
 func (m *mac) loginText(ctx context.Context, dir, script string, env ...string) (string, error) {
 	r := m.login(ctx, dir, script, env...)
-	if err := ended(r); err != nil || r.Code != 0 {
+	if err := r.Ended(); err != nil || r.Code != 0 {
 		return "", err
 	}
 	return r.Text(), nil
@@ -57,8 +57,8 @@ func (m *mac) devtools(t *testing.T) {
 		e2e.Error(t, fmt.Errorf("a login shell's go: %w", err))
 	}
 	for _, tool := range []string{"gpg", "pinentry-mac", "ykman", "fd", "rg", "tokei", "tree", "pwgen"} {
-		if r := m.login(ctx, "", "command -v "+tool); ended(r) != nil {
-			e2e.Error(t, ended(r))
+		if r := m.login(ctx, "", "command -v "+tool); r.Ended() != nil {
+			e2e.Error(t, r.Ended())
 		} else if !lineIn(r.Stdout, "/opt/homebrew/bin/"+tool) {
 			e2e.Error(t, fmt.Errorf("a login shell's %s is not Homebrew's in /opt/homebrew/bin: %q", tool, r.Text()))
 		}
@@ -111,7 +111,7 @@ func (m *mac) devtools(t *testing.T) {
 	if r.Code == 0 {
 		node = strings.ReplaceAll(r.Stdout, "\n", " ")
 	}
-	if err := ended(r); err != nil {
+	if err := r.Ended(); err != nil {
 		e2e.Error(t, err)
 	} else if err := e2e.Equal(node, "/usr/local/bin/node v"+nodePin+" "); err != nil {
 		e2e.Error(t, fmt.Errorf("a login shell's node is not mise's v%s by /usr/local/bin/node: %w", nodePin, err))
@@ -131,7 +131,7 @@ func (m *mac) devtools(t *testing.T) {
 // startsWithStdio holds where the language server's output names --stdio, as it does where it
 // starts with no stream named.
 func startsWithStdio(r e2e.Result, server string) error {
-	if err := ended(r); err != nil {
+	if err := r.Ended(); err != nil {
 		return err
 	}
 	if !strings.Contains(r.Stdout+r.Stderr, "--stdio") {
@@ -148,7 +148,7 @@ func executable(ctx context.Context, path string) (bool, error) {
 		return false, nil
 	}
 	r := e2e.Run(ctx, "test", "-x", path)
-	return r.Code == 0, ended(r)
+	return r.Code == 0, r.Ended()
 }
 
 // docker checks docker's formulae and config. colima start stays by hand, so the runner starts no
@@ -156,8 +156,8 @@ func executable(ctx context.Context, path string) (bool, error) {
 func (m *mac) docker(t *testing.T) {
 	ctx := t.Context()
 	for _, tool := range []string{"docker", "colima", "docker-credential-osxkeychain"} {
-		if r := m.login(ctx, "", "command -v "+tool); ended(r) != nil {
-			e2e.Error(t, ended(r))
+		if r := m.login(ctx, "", "command -v "+tool); r.Ended() != nil {
+			e2e.Error(t, r.Ended())
 		} else if !lineIn(r.Stdout, "/opt/homebrew/bin/"+tool) {
 			e2e.Error(t, fmt.Errorf("a login shell's %s is not Homebrew's in /opt/homebrew/bin: %q", tool, r.Text()))
 		}

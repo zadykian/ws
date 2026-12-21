@@ -48,7 +48,7 @@ func (m *mac) keyboard(t *testing.T) {
 
 	// Caps Lock is Control, in the current host's domain, by value.
 	mapping := e2e.Run(ctx, "defaults", "-currentHost", "read", "NSGlobalDomain", "com.apple.keyboard.modifiermapping.0-0-0")
-	e2e.Error(t, ended(mapping))
+	e2e.Error(t, mapping.Ended())
 	for _, want := range []string{"ModifierMappingSrc = 30064771129;", "ModifierMappingDst = 30064771300;"} {
 		if !strings.Contains(mapping.Stdout, want) {
 			e2e.Error(t, fmt.Errorf("the Caps Lock mapping lacks %q: %s", want, mapping.Text()))
@@ -109,14 +109,14 @@ func plistValue(ctx context.Context, plist, path string) (value, kind string, er
 	if typed.Code == 0 {
 		kind = typed.Text()
 	}
-	return value, kind, errors.Join(ended(extract), ended(typed))
+	return value, kind, errors.Join(extract.Ended(), typed.Ended())
 }
 
 // inputSource holds where the value at the key path of the domain's preferences is want, of the
 // type kind.
 func inputSource(ctx context.Context, domain, path, want, kind string) error {
 	export := e2e.Run(ctx, "defaults", "export", domain, "-")
-	if err := ended(export); err != nil {
+	if err := export.Ended(); err != nil {
 		return err
 	}
 	got, gotKind, err := plistValue(ctx, export.Text(), path)
@@ -141,7 +141,7 @@ func preference(ctx context.Context, args ...string) (kind, value string, err er
 	if printed.Code == 0 {
 		value = printed.Text()
 	}
-	return kind, value, errors.Join(ended(typed), ended(printed))
+	return kind, value, errors.Join(typed.Ended(), printed.Ended())
 }
 
 // defaults gives the command line of defaults' verb on args, the domain and the key after

@@ -163,7 +163,7 @@ func (m *mac) git(t *testing.T, tmp string) {
 	// with seward's key and verify it.
 	for _, host := range []string{"github.com", "gist.github.com"} {
 		r := e2e.Run(ctx, "git", "config", "--global", "--includes", "--get-all", "credential.https://"+host+".helper")
-		if err := ended(r); err != nil {
+		if err := r.Ended(); err != nil {
 			e2e.Error(t, err)
 		} else if err := e2e.Equal(r.Text(), "\n!/usr/local/bin/gh auth git-credential"); err != nil {
 			e2e.Error(t, fmt.Errorf("git's credential command for %s is not /usr/local/bin/gh's: %w", host, err))
@@ -216,7 +216,7 @@ func signed(t *testing.T, tmp string, env ...string) {
 		e2e.Error(t, fmt.Errorf("git verify-commit refuses the signed commit%s: %w", with, err))
 	}
 	r := git("log", "-1", "--format=%an <%ae> %G? %GS")
-	if err := ended(r); err != nil {
+	if err := r.Ended(); err != nil {
 		e2e.Error(t, err)
 	} else if err := e2e.Equal(r.Text(), "zadykian <me@zadykian.dev> G me@zadykian.dev"); err != nil {
 		e2e.Error(t, fmt.Errorf("git log shows the commit%s: %w", with, err))

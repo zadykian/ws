@@ -86,7 +86,7 @@ func (m *mac) zsh(t *testing.T) {
 	}
 	// A new shell asks a person nothing.
 	r := joined(ctx, "env", "-i", "HOME="+m.home, "zsh", "-ic", ":")
-	if err := ended(r); err != nil {
+	if err := r.Ended(); err != nil {
 		e2e.Error(t, err)
 	} else if line := asked(r.Stdout); line != "" {
 		e2e.Error(t, fmt.Errorf("a new zsh -i asks %q, want no question", line))
@@ -142,7 +142,7 @@ func (m *mac) pinned(ctx context.Context, clone string) error {
 		}
 	}
 	head := e2e.Run(ctx, "git", "-C", m.home+"/"+clone, "rev-parse", "HEAD")
-	if err := ended(head); err != nil {
+	if err := head.Ended(); err != nil {
 		return err
 	}
 	if len(want) == 0 || head.Text() != strings.Join(want, "\n") {
@@ -210,7 +210,7 @@ func (m *mac) zshKeys(t *testing.T) {
 	lines := t.TempDir() + "/keys"
 	r := e2e.Cmd{Args: []string{"env", "-i", "HOME=" + m.home, "TERM=xterm-256color", "script", "-q", "/dev/null",
 		"zsh", "-lic", "{" + script + "\n} >'" + lines + "'"}, Dir: dir, Show: io.Discard}.Run(ctx)
-	e2e.Error(t, ended(r))
+	e2e.Error(t, r.Ended())
 	out := ""
 	if r.Code == 0 {
 		var err error

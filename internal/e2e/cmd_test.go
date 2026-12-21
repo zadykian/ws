@@ -143,16 +143,17 @@ func TestHowACommandEnded(t *testing.T) {
 		bound   time.Duration
 		code    int
 		refused bool
+		ended   bool
 		// how is what an error says of the command's end.
 		how string
 	}{
-		{"it dies of SIGTERM at its bound", []string{"sleep", "30"}, cut, -1, false, " hit its bound of 500ms, "},
-		{"it traps SIGTERM at its bound and exits 3", trapped, cut, -1, false, " hit its bound of 500ms, "},
-		{"it exits 2 by itself", []string{"sh", "-c", "exit 2"}, 0, 2, true, " exited 2, "},
-		{"it exits 0 by itself", []string{"true"}, 0, 0, false, " exited 0, "},
-		{"it kills itself by SIGSEGV", []string{"sh", "-c", "ulimit -c 0; kill -SEGV $$"}, 0, -1, false,
+		{"it dies of SIGTERM at its bound", []string{"sleep", "30"}, cut, -1, false, false, " hit its bound of 500ms, "},
+		{"it traps SIGTERM at its bound and exits 3", trapped, cut, -1, false, false, " hit its bound of 500ms, "},
+		{"it exits 2 by itself", []string{"sh", "-c", "exit 2"}, 0, 2, true, true, " exited 2, "},
+		{"it exits 0 by itself", []string{"true"}, 0, 0, false, true, " exited 0, "},
+		{"it kills itself by SIGSEGV", []string{"sh", "-c", "ulimit -c 0; kill -SEGV $$"}, 0, -1, false, false,
 			" died of a signal: segmentation fault"},
-		{"it never starts", []string{"/nonexistent/program"}, 0, -1, false, "no such file or directory, "},
+		{"it never starts", []string{"/nonexistent/program"}, 0, -1, false, false, "no such file or directory, "},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -179,6 +180,7 @@ func TestHowACommandEnded(t *testing.T) {
 			}
 			holds("Exits(9)", r.Exits(9), false, ", want exit 9")
 			holds("Refused", r.Refused(), c.refused, ", want a refusal")
+			holds("Ended", r.Ended(), c.ended, ", want it to exit by itself")
 		})
 	}
 }

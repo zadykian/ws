@@ -114,7 +114,7 @@ func (m *mac) valuesCheck(t *testing.T) {
 	})
 	e2e.Fatal(t, confSet(ctx, "/etc/ws", "ws", "WS_PUBLIC_SSH_PORT"))
 	plan := m.mise("bootstrap", "plan").Run(ctx)
-	e2e.Error(t, ended(plan))
+	e2e.Error(t, plan.Ended())
 	if refusal := "servers/ws/values.yml: every server needs WS_PUBLIC_ADDRESS and WS_PUBLIC_SSH_PORT: " +
 		"add WS_PUBLIC_SSH_PORT"; plan.Code == 0 || !strings.Contains(plan.Stdout, refusal) {
 		e2e.Error(t, fmt.Errorf("mise bootstrap's plan exited %d, where a failure and the pair's refusal, %q, were due",
@@ -164,7 +164,7 @@ func (m *mac) second(t *testing.T) {
 // each where it prints more. Its error is that of an ssh that did not run to its end.
 func endOf(ctx context.Context, host string) (string, error) {
 	r := e2e.Run(ctx, "ssh", "-T", "-G", host)
-	if err := ended(r); err != nil {
+	if err := r.Ended(); err != nil {
 		return "", err
 	}
 	var name, port string
@@ -222,14 +222,14 @@ func (m *mac) remove(t *testing.T) {
 		kept bool
 	}{{"host.lab", false}, {"main.lab", false}, {"host.ws", true}, {"main.ws", true}} {
 		r := e2e.Run(ctx, "ssh-keygen", "-F", c.host)
-		if err := ended(r); err != nil {
+		if err := r.Ended(); err != nil {
 			e2e.Error(t, err)
 		} else if found := r.Code == 0; found != c.kept {
 			e2e.Error(t, fmt.Errorf("known_hosts holds %s: got %t, want %t", c.host, found, c.kept))
 		}
 	}
 	list := e2e.Run(ctx, ws, "macos", "servers", "list")
-	e2e.Error(t, ended(list))
+	e2e.Error(t, list.Ended())
 	var names []string
 	for i, line := range strings.Split(list.Text(), "\n") {
 		if f := strings.Fields(line); i > 0 {

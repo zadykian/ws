@@ -124,6 +124,16 @@ func (r Result) Refused() error {
 	return r.fail("want a refusal, an exit above 0")
 }
 
+// Ended returns nil where the command exited by itself, with any code. A probe that reads the output
+// whatever the exit asks it first, as the output of a command that was cut, or that a signal ended,
+// proves nothing. Its error is as Exits gives it.
+func (r Result) Ended() error {
+	if r.Code >= 0 {
+		return nil
+	}
+	return r.fail("want it to exit by itself")
+}
+
 // Empty returns nil where the command exited 0 and printed nothing but newlines to stdout, as the
 // shell's [ -z "$(...)" ] holds. incus config get prints a lone newline for a key that is unset.
 func (r Result) Empty() error {

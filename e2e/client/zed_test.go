@@ -45,7 +45,7 @@ func (m *mac) zed(t *testing.T) {
 	}
 	// A login shell with none of the job's PATH, as a new terminal's.
 	v := shown(ctx, "env", "-i", "HOME="+m.home, "zsh", "-lc", "zed --version")
-	if err := ended(v); err != nil {
+	if err := v.Ended(); err != nil {
 		e2e.Error(t, err)
 	} else if !version.MatchString(v.Stdout) {
 		e2e.Error(t, fmt.Errorf("zed --version in a login shell is not Zed N – /Applications/Zed.app: %s", v.Text()))
@@ -80,7 +80,7 @@ func (m *mac) zedKeymap(t *testing.T) {
 		e2e.Error(t, fmt.Errorf("mise bootstrap changed a keymap.json that is not ws's: %w", err))
 	}
 	r := e2e.Cmd{Args: []string{ws, "unit", "read", "file/zed-keymap"}, Dir: "/opt/ws", Show: io.Discard}.Run(ctx)
-	if err := ended(r); err != nil {
+	if err := r.Ended(); err != nil {
 		e2e.Error(t, err)
 	} else if !strings.Contains(r.Stdout, "keymap.json lacks the line") {
 		e2e.Error(t, fmt.Errorf("ws unit read did not warn of the foreign keymap.json:\n%s", r.Stdout))

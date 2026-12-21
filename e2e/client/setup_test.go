@@ -218,7 +218,7 @@ func (m *mac) tailscale(t *testing.T) {
 // off holds where ws unit read says that the unit is off on this machine, whatever its exit.
 func off(ctx context.Context, unit string) error {
 	r := e2e.Cmd{Args: []string{ws, "unit", "read", unit}, Dir: "/opt/ws", Show: io.Discard}.Run(ctx)
-	if err := ended(r); err != nil {
+	if err := r.Ended(); err != nil {
 		return err
 	}
 	if !strings.Contains(r.Stdout, "off on this machine") {
@@ -233,7 +233,7 @@ func failsWithin(ctx context.Context, deadline time.Duration, args ...string) er
 	start := time.Now()
 	r := shown(ctx, args...)
 	took := time.Since(start)
-	if err := ended(r); err != nil {
+	if err := r.Ended(); err != nil {
 		return err
 	}
 	var errs []error
@@ -244,13 +244,6 @@ func failsWithin(ctx context.Context, deadline time.Duration, args ...string) er
 		errs = append(errs, fmt.Errorf("%s took %s, past its deadline of %s", strings.Join(args, " "), took, deadline))
 	}
 	return errors.Join(errs...)
-}
-
-// ended returns the error of a command that did not run to its end: it never started, hit its
-// bound or outlived its test. A probe that reads the output whatever the exit returns it first,
-// so that e2e.Error stops at the bound.
-func ended(r e2e.Result) error {
-	return r.Exits(r.Code)
 }
 
 // isDir holds where the path is a directory, as test -d does.
