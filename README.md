@@ -104,8 +104,9 @@ its host's hostname. A step that stops says why, and what to run, in its own err
 
 A reinstall, or a lost stick, takes the same steps, with `ws macos servers add NAME --rewrite` in
 step 1, and the same `--target`, `--address` and `--port`, and `--volume` or `--pool-source`. It
-keeps the server's slot. Before step 4, drop the old host keys by `ssh-keygen -R host.NAME`, and
-`ssh-keygen -R GUEST.NAME` for each guest. After it, delete each old `GUEST@NAME` at
+keeps the server's slot. It refuses where the Mac's file of the server does not read, or its
+`WS_SLOT` is bad or set twice. Before step 4, drop the old host keys by `ssh-keygen -R host.NAME`,
+and `ssh-keygen -R GUEST.NAME` for each guest. After it, delete each old `GUEST@NAME` at
 <https://github.com/settings/keys>. Where `ws macos servers remove NAME` comes before the add, it
 drops both, or names a key to delete by hand. It leaves a hashed line of a guest
 other than `main` and `review`: drop it by `ssh-keygen -R GUEST.NAME`.

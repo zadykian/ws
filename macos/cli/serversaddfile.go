@@ -14,7 +14,8 @@ import (
 )
 
 // addSlot returns the slot of the server called name: its own with --rewrite, else the smallest
-// free.
+// free. The host was set up by its own, so a file that does not read, or whose WS_SLOT is bad or set
+// twice, takes no other in its place.
 func addSlot(fleet values.Fleet, name string, f serverFlags, dir string) (slot.Slot, error) {
 	if fleet.NamesErr != nil {
 		return 0, fleet.NamesErr
@@ -33,8 +34,12 @@ func addSlot(fleet values.Fleet, name string, f serverFlags, dir string) (slot.S
 		}
 	}
 	if held {
-		lines, _ := own.Lines()
-		return lines.HostSlot(), nil
+		s, err := own.Slot()
+		if err != nil {
+			return 0, fmt.Errorf("server %s: %w: fix the file by hand, and set WS_SLOT there to the slot of "+
+				"the host's /etc/ws/values.yml", name, err)
+		}
+		return s, nil
 	}
 	s, ok := fleet.FreeSlot()
 	if !ok {

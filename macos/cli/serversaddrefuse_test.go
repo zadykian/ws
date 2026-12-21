@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/cli/clitest"
+	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/macos/values"
 )
@@ -102,6 +103,28 @@ func TestServersAddRefusesANameTheMacHolds(t *testing.T) {
 		"ws", "--target", "metal", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
 	refusedAdd(t, "no server named lab in /etc/ws/servers to write again: drop --rewrite", nil,
 		"lab", "--rewrite", "--target", "metal", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
+}
+
+// Slot 0 is free in each case, so a rewrite that took it would pass every other check.
+func TestServersAddRefusesToRewriteASlotThatDoesNotRead(t *testing.T) {
+	t.Parallel()
+	const file = "/etc/ws/servers/lab/values.yml"
+	const mend = ": fix the file by hand, and set WS_SLOT there to the slot of the host's /etc/ws/values.yml"
+	refused := func(want string, change func(*effecttest.Machine)) {
+		refusedAdd(t, want+mend, change, "lab", "--rewrite", "--target", "metal", "--volume", "/Volumes/CIDATA",
+			"--address", "203.0.113.7", "--port", "22022")
+	}
+	for text, want := range map[string]string{
+		slotted("16"):               "line 1: WS_SLOT=16 is not a number from 0 to 15",
+		slotted("5") + slotted("6"): "line 4: WS_SLOT is set already, on line 1",
+		"WS_SLOT: [5\n":             "line 1: not YAML: did not find expected ',' or ']'",
+	} {
+		refused("server lab: "+file+", "+want, labAlone(text))
+	}
+	refused("server lab: open "+file+": permission denied", func(m *effecttest.Machine) {
+		labAlone(slotted("5"))(m)
+		m.Root[file] = effect.Attrs{Mode: 0o600}
+	})
 }
 
 func TestServersAddRefusesWhatTheFleetRefuses(t *testing.T) {
