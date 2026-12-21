@@ -113,3 +113,22 @@ func TestFansJSONRefusesWhatTheLoaderRefuses(t *testing.T) {
 		}
 	}
 }
+
+// Each refusal names the key that holds the part, then says the daemon's words. The defaults hold the
+// parts that a row leaves out.
+func TestParseHostNamesTheFansKeyThatTheDaemonRefuses(t *testing.T) {
+	t.Parallel()
+	for in, want := range map[string]string{
+		"WS_FANS_INTERVAL: 0\n":                                           "WS_FANS_INTERVAL: interval 0: not above 0",
+		"WS_FANS_INTERVAL: -1\n":                                          "WS_FANS_INTERVAL: interval -1: not above 0",
+		"WS_FANS_INTERVAL: .inf\n":                                        "WS_FANS_INTERVAL: json: unsupported value: +Inf",
+		"WS_FANS_STEP: {up: 0, down: 10}\n":                               "WS_FANS_STEP: step: up and down must be above 0",
+		"WS_FANS_SENSORS: [{name: s}]\n":                                  "WS_FANS_SENSORS: sensor s: one of hwmon, nvidia, average or max, and no more",
+		"WS_FANS_CURVES: [{name: c, sensor: nope, points: [[50, 30]]}]\n": "WS_FANS_CURVES: curve c: no sensor nope",
+		"WS_FANS_CONTROLS: [{name: f, hwmon: nct6687, label: Pump Fan, curve: nope}]\n": "WS_FANS_CONTROLS: fan f: no curve nope",
+	} {
+		if _, err := ParseHost([]byte(in)); err == nil || err.Error() != want {
+			t.Errorf("ParseHost(%q) = %v, want %q", in, err, want)
+		}
+	}
+}

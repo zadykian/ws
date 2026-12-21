@@ -30,7 +30,7 @@ func TestValuesCheckNamesTheKeyItsRuleAndTheFile(t *testing.T) {
 	if status != 1 || stdout != "" {
 		t.Fatalf("status = %d, stdout %q, stderr %q", status, stdout, stderr)
 	}
-	for _, want := range []string{"WS_BASE_SWAPPINESS is 400: it takes", "edit " + guestVars + " by hand"} {
+	for _, want := range []string{"WS_BASE_SWAPPINESS is 400: it takes", ": edit " + guestVars + " by hand\n"} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("stderr %q lacks %q", stderr, want)
 		}
