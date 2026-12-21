@@ -45,7 +45,7 @@ func signing(t *testing.T) {
 		e2e.Check(t, "git leads "+url+" to the git proxy",
 			printing("http://127.0.0.1:14380/github.com/zadykian/ws", "git", "ls-remote", "--get-url", url))
 	}
-	e2e.Check(t, "root's git holds a credential program", refused("git", "config", "--get-regexp", "^credential[.]"))
+	e2e.Check(t, "root's git holds no credential program", refused("git", "config", "--get-regexp", "^credential[.]"))
 }
 
 // guestRules holds where ws.md is mise's link into the tree, and ws-guest.md is ws's file, with the

@@ -112,7 +112,7 @@ func guestSecrets(t *testing.T) {
 	}
 	e2e.Check(t, "the files of old make the plan due", plan(2))
 	e2e.Must(t, "the setup runs over the files of old", applies)
-	e2e.Check(t, "root's git holds no credential program", refused("git", "config", "--get-regexp", "^credential[.]"))
+	e2e.Check(t, "the run over the files of old leaves root's git no credential program", refused("git", "config", "--get-regexp", "^credential[.]"))
 	e2e.Check(t, "the plan finds nothing due after the run", plan(0))
 	// A tokens' file by hand stops the run, and nothing is due once it goes.
 	e2e.Fatal(t, os.WriteFile(gitFile, []byte("# by hand\n"), 0o600))

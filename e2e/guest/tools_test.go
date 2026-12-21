@@ -20,8 +20,8 @@ import (
 // node and dotnet as ws installs them. Then the plans that must fail, and the values file.
 func tools(t *testing.T) {
 	t.Helper()
-	e2e.Check(t, "the guest holds /opt/signoz", absent("/opt/signoz"))
-	e2e.Check(t, "the guest holds tailscale0", refused("ip", "link", "show", "tailscale0"))
+	e2e.Check(t, "the guest holds no /opt/signoz", absent("/opt/signoz"))
+	e2e.Check(t, "the guest holds no tailscale0", refused("ip", "link", "show", "tailscale0"))
 	e2e.Check(t, "git is 2.54 or above, from the git-core PPA", gitFromPPA)
 	e2e.Check(t, "fd is Ubuntu's fdfind by base's link, and fd, jq, tokei and tree run", cliTools)
 	// devtools links node, npm and npx to mise's Node (ubuntu/roles/devtools/README.md#the-npm-servers).
