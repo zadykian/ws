@@ -10,13 +10,18 @@ import (
 )
 
 // guestIDs returns the id of each guest of the list, in its order. A guest keeps the id that its
-// instance holds, and one with none takes the lowest that no instance holds. It fails where a
-// guest of ws's holds an id out of the range, or one that another guest of ws's holds.
+// instance holds, and one with none takes the lowest that no instance holds. It fails where a guest
+// of ws's holds an id out of the range or another's. It fails too where a guest needs a new id
+// while Incus cannot read an instance, which may hold any.
 func guestIDs(held []Instance, guests []values.Guest) ([]int, error) {
 	taken := map[int]bool{}
 	owner := map[int]string{}
 	have := map[string]int{}
+	unread := ""
 	for _, inst := range held {
+		if inst.Stopping && len(inst.Config) == 0 {
+			unread = inst.Name
+		}
 		text, ok := inst.Config[handles.IDKey]
 		if !ok {
 			continue
@@ -45,6 +50,9 @@ func guestIDs(held []Instance, guests []values.Guest) ([]int, error) {
 		if id, ok := have[g.Name]; ok {
 			ids[i] = id
 			continue
+		}
+		if unread != "" {
+			return nil, fmt.Errorf("incus cannot read %s now, so no id is sure to be free for the guest %s: run again", unread, g.Name)
 		}
 		for taken[next] {
 			next++

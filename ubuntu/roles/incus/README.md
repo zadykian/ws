@@ -214,7 +214,7 @@ VPN too. Incus waits for the table, so a failed load keeps every guest down.
 - cloud-init fetches root's ssh keys from `https://github.com/zadykian.keys`. A failed fetch leaves
   the guest not set up, and its log says why.
 - An edit keeps the keys that Incus adds, as `volatile.*`. An instance of another profile fails the
-  run: ws never turns it into a guest.
+  run: ws never turns it into a guest. A guest that is stopping fails the run too: run it again.
 - A guest of ws's that the list lacks gets a warning, and no deletion.
 - A guest with `WS_NVIDIA_GPU` shares the card with any other, with no memory isolation
   ([nvidia](../nvidia/README.md#a-guests-card)).
@@ -225,7 +225,7 @@ Each guest has an id on the host, `900000 + n`, as its uid and its gid, which th
 `user.ws.uid`. ws never changes it, so a guest's removal moves no other guest's id. It sits below
 root's range ([The ID range](#the-id-range)), so no id that a guest maps meets it. A run fails
 before any instance changes where a guest holds an id out of `900001` to `999999`, or two guests
-hold one: set it back by hand.
+hold one: set it back by hand. A new id fails too while Incus cannot read an instance: run again.
 
 ### A guest's directory
 
