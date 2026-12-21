@@ -129,6 +129,28 @@ func TestCredentialWithoutTheInputPlansNothing(t *testing.T) {
 	}
 }
 
+// A link fails before a decrypt or a removal, whatever the input holds. A run without the input
+// still plans nothing.
+func TestCredentialRefusesALink(t *testing.T) {
+	t.Parallel()
+	for value, set := range map[string]bool{"made-up-value": true, "": true, "unset": false} {
+		e, m := credentialEnv(value, set)
+		m.Files["/srv/target"], m.Links[sealedPath] = []byte("sealed"), "/srv/target"
+		m.Results[openLine] = effecttest.Result{Out: []byte(value)}
+		units := loadOne(t, e, sealSpec, nil)
+		err := applyOnce(t, units[0].Step)
+		if set && (err == nil || !strings.Contains(err.Error(), sealedPath+" is a link to /srv/target")) {
+			t.Errorf("input %q: apply = %v, want the link refused by name", value, err)
+		}
+		if !set && err != nil {
+			t.Errorf("no input: apply = %v, want nothing planned", err)
+		}
+		if calls := slices.DeleteFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, "stat ") }); len(calls) != 0 {
+			t.Errorf("input %q, set %t: calls %q, want none but a look at the path", value, set, calls)
+		}
+	}
+}
+
 func TestCredentialSetsItsModeBack(t *testing.T) {
 	t.Parallel()
 	e, m := credentialEnv("made-up-value", true)

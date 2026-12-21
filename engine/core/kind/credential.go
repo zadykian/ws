@@ -11,6 +11,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/engine/core/resource/file"
 )
 
 // SealedDir is systemd's directory of sealed credentials, where LoadCredentialEncrypted= finds
@@ -74,7 +75,8 @@ func (r credential) Plan(ctx context.Context) ([]resource.Change, error) {
 	if !set {
 		return nil, nil
 	}
-	a, err := r.e.M.RootAttrs(r.path())
+	// A link fails before a decrypt that would read through it, and before a removal.
+	attrs, err := file.Owned{M: r.e.M, Path: r.path(), Mode: credentialMode}.Plan(ctx)
 	if errors.Is(err, fs.ErrNotExist) {
 		if value == "" {
 			return nil, nil
@@ -96,10 +98,7 @@ func (r credential) Plan(ctx context.Context) ([]resource.Change, error) {
 	if !bytes.Equal(plain, []byte(value)) {
 		return []resource.Change{sealCredential{r: r, value: value, key: SealKey(r.e.M)}}, nil
 	}
-	if want := (effect.Attrs{Mode: credentialMode}); a != want {
-		return []resource.Change{credentialAttrs{r}}, nil
-	}
-	return nil, nil
+	return attrs, nil
 }
 
 func (r credential) hintText() string {
@@ -152,18 +151,4 @@ func (c removeCredential) String() string {
 func (c removeCredential) Apply(ctx context.Context) error {
 	_, err := c.r.e.M.RunRoot(ctx, "rm", "-f", "--", c.r.path())
 	return err
-}
-
-// credentialAttrs sets a credential root's and 0600 again.
-type credentialAttrs struct{ r credential }
-
-func (c credentialAttrs) String() string {
-	return fmt.Sprintf("set owner 0:0 and mode %o of %s", credentialMode, c.r.path())
-}
-
-func (c credentialAttrs) Apply(context.Context) error {
-	if err := c.r.e.M.Chown(c.r.path(), 0, 0); err != nil {
-		return err
-	}
-	return c.r.e.M.Chmod(c.r.path(), credentialMode)
 }
