@@ -13,6 +13,8 @@ type GuestVolume struct {
 	Name func(guest string) string
 	// Device is the instance's device that mounts the volume, and Path where.
 	Device, Path string
+	// Words is what a line to a person calls the volume.
+	Words string
 	// Shared says that each fork of the guest mounts the volume too. The volume is then shifted, as
 	// instances of different id ranges attach it.
 	Shared bool
@@ -26,10 +28,12 @@ type GuestVolume struct {
 // GuestVolumes returns every volume of a listed guest, in the order of their creation and removal.
 func GuestVolumes() []GuestVolume {
 	return []GuestVolume{
-		{Name: handles.DockerVolume, Device: handles.DockerDevice, Path: "/var/lib/docker",
+		{Name: handles.DockerVolume, Device: handles.DockerDevice, Path: "/var/lib/docker", Words: "Docker volume",
 			data: "Docker data", size: func(g values.Guest) values.Size { return g.Docker }},
-		{Name: handles.ClaudeVolume, Device: handles.ClaudeDevice, Path: handles.ClaudeDir, Shared: true, data: "claude files"},
-		{Name: handles.HistoryVolume, Device: handles.HistoryDevice, Path: handles.HistoryDir, Shared: true, data: "shell history"},
+		{Name: handles.ClaudeVolume, Device: handles.ClaudeDevice, Path: handles.ClaudeDir, Words: "claude volume", Shared: true,
+			data: "claude files"},
+		{Name: handles.HistoryVolume, Device: handles.HistoryDevice, Path: handles.HistoryDir, Words: "history volume", Shared: true,
+			data: "shell history"},
 	}
 }
 
