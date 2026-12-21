@@ -33,8 +33,8 @@ func (m *mac) zed(t *testing.T) {
 	if err := firstLine(settings, "// Zed's own settings, which its UI writes. ws wrote this once, where none was; ws's"); err != nil {
 		e2e.Error(t, fmt.Errorf("settings.json has no seed comment: %w", err))
 	}
-	if err := hasLine(settings, `{ "ssh_connections": [{ "host": "ws" }] }`); err != nil {
-		e2e.Error(t, fmt.Errorf("settings.json has no seed for the host ws: %w", err))
+	if err := hasLine(settings, `{ "ssh_connections": [{ "host": "srv" }] }`); err != nil {
+		e2e.Error(t, fmt.Errorf("settings.json has no seed for the host srv: %w", err))
 	}
 	e2e.Error(t, hasLine("/etc/paths.d/ws", "/opt/homebrew/bin"))
 	r := e2e.Run(ctx, "zsh", "-lc", "command -v zed")

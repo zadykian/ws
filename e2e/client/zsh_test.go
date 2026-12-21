@@ -81,7 +81,7 @@ func (m *mac) zsh(t *testing.T) {
 	for _, c := range []struct {
 		command string
 		screens int
-	}{{"ssh ws", 1}, {"(exit 255)", 0}, {"true", 0}} {
+	}{{"ssh srv", 1}, {"(exit 255)", 0}, {"true", 0}} {
 		e2e.Error(t, prompts(ctx, c.command, c.screens))
 	}
 	// A new shell asks a person nothing.
