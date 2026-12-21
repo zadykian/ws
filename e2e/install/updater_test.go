@@ -130,7 +130,7 @@ func (up updater) builds(ctx context.Context, root string) error {
 	if err := exclude.Close(); err != nil {
 		return err
 	}
-	for _, tag := range []string{"v0.1.0", "v0.3.0", "v0.4.0-rc.1", ""} {
+	for _, tag := range []string{"v0.1.0", "v2.0.0", "v0.4.0-rc.1", ""} {
 		if err := up.build(ctx, src, tag); err != nil {
 			return err
 		}

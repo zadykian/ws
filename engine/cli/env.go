@@ -16,6 +16,10 @@ import (
 // go test or go run holds none.
 var installSum string
 
+// releaseTag is the release tag at HEAD that .tools/build stamps, as Go stamps no tag of v2 or
+// later into a module whose path lacks /v2. A build with none prints Go's version.
+var releaseTag string
+
 // Env is what the commands take from the process they run in, but the streams and the context,
 // which come from cobra.
 type Env struct {
@@ -58,7 +62,7 @@ func NewEnv() Env {
 		GOOS:       runtime.GOOS,
 		GOARCH:     runtime.GOARCH,
 		Pwd:        pwd,
-		Version:    versionOf(info, ok),
+		Version:    versionOf(releaseTag, info, ok),
 		InstallSum: installSum,
 		Releases:   releasesURL(os.Getenv),
 		Self:       runningFile,

@@ -58,7 +58,7 @@ jobs:
     secrets:
       WS_CI_DNS_TOKEN: ${{ secrets.WS_CI_DNS_TOKEN }}
 
-  # Go stamps the tag into ws version from the clean tree at the tag: the files go outside it.
+  # .tools/build stamps the tag into ws version from the tag's clean tree: the files go outside it.
   build:
     needs: check
     runs-on: ubuntu-latest
