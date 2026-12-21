@@ -20,6 +20,8 @@ the check for the local list's words that the hooks and CI run
    mechanism and a reason, such as `//nolint:NAME // reason`. Fix a Vale alert by a rewrite of the
    sentence, as [the writing skill][writing] allows no exception to its rules. Delete a function
    that `deadcode` names, with its tests, as that gate takes no exception either.
+   Never lower a severity or keep a baseline. An exclusion may scope a rule to the paths that the
+   rule is for, and silences no finding in them.
 1. Format a TOML file with `(cd .tools/lint && ../run tombi format --offline ../../PATH)`, and a
    Lua file with `.tools/run stylua --config-path .tools/lint/stylua.toml PATH`.
 
@@ -91,6 +93,9 @@ After each edit, `make lint-file FILES=PATH` runs the gates of the file's kind o
   test that changes the process or a package variable stays serial. A program that a test writes and
   runs goes through [WriteProgram](../engine/core/effect/effecttest/program.go), which a parallel
   test needs.
+- `golangci-lint`'s `forbidigo` is scoped to the tests of `e2e/host`, `e2e/guest`, `e2e/client` and
+  `e2e/install`, their unit tests too. There `t.Fatal`, `t.Fatalf` and `t.FailNow` fail it, as they
+  print no error annotation where `e2e.Fatal` does.
 - `deadcode` judges the whole program, on Linux and on the Mac, so `lint-file` leaves it out. It
   sees no unused field, type or constant, and no method that an interface or reflection may reach.
   A function of a package that serves tests, such as `effecttest`, passes where any test calls it.

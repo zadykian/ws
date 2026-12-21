@@ -42,10 +42,10 @@ func poolFull(t *testing.T) {
 	e2e.Cleanup(t, poolForks*(boot+5*time.Minute), func(ctx context.Context) { sweep(ctx, "ws-check-26-") })
 	e2e.Cleanup(t, e2e.Bound, func(ctx context.Context) { e2e.Run(ctx, "zfs", "destroy", poolHold) })
 	free, err := poolFree(t.Context())
-	halt(t, err)
+	e2e.Fatal(t, err)
 	starts := poolRun(t.Context(), boot, nil, "true")
-	halt(t, reserve(t.Context()))
-	halt(t, backed(t.Context()))
+	e2e.Fatal(t, reserve(t.Context()))
+	e2e.Fatal(t, backed(t.Context()))
 	t.Logf("the pool has %d bytes free, and %s reserves all but %d of them: %d forks write 1 GiB files into it", free, poolHold, poolLeft, poolForks)
 	fills := poolRun(t.Context(), poolFillBound, starts, "sh", "-c", fillScript)
 	for k, fill := range fills {

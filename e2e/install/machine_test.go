@@ -79,20 +79,14 @@ func serve(t *testing.T, tmp string) string {
 	t.Helper()
 	ctx := t.Context()
 	gotool := e2e.Run(ctx, "./.tools/run", "-path", "go")
-	if err := gotool.Exits(0); err != nil {
-		t.Fatal(err)
-	}
+	e2e.Fatal(t, gotool.Exits(0))
 	server := filepath.Join(tmp, "serve-releases")
 	build := e2e.Cmd{Args: []string{gotool.Text(), "build", "-o", server, "./.tools/serve-releases"}, Bound: buildBound}
-	if err := build.Run(ctx).Exits(0); err != nil {
-		t.Fatal(err)
-	}
+	e2e.Fatal(t, build.Run(ctx).Exits(0))
 	port := filepath.Join(tmp, "port")
 	cmd := exec.Command(server, filepath.Join(tmp, "serve"), "0", port) //nolint:gosec // the server this test built
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	if err := cmd.Start(); err != nil {
-		t.Fatal(err)
-	}
+	e2e.Fatal(t, cmd.Start())
 	t.Cleanup(func() {
 		_ = cmd.Process.Kill()
 		_ = cmd.Wait()
@@ -106,8 +100,6 @@ func serve(t *testing.T, tmp string) string {
 		}
 		return err
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	e2e.Fatal(t, err)
 	return "http://127.0.0.1:" + strings.TrimSpace(string(text))
 }

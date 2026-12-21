@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/zadykian/ws/internal/e2e"
 )
 
 func TestHolds(t *testing.T) {
@@ -23,9 +25,7 @@ func TestHolds(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			got, err := holds(strings.NewReader(c.text), patterns, 5)
-			if err != nil {
-				t.Fatal(err)
-			}
+			e2e.Fatal(t, err)
 			if !slices.Equal(got, c.want) {
 				t.Errorf("got %v, want %v", got, c.want)
 			}

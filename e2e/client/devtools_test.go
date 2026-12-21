@@ -279,13 +279,9 @@ func TestPinnedSDKsListsEachSDKFromTheOldest(t *testing.T) {
 	path := t.TempDir() + "/sdks.toml"
 	text := "# SDKs\n\n[[sdk]]\nversion = \"10.0.404\"\n\n[sdk.sha256]\nversion = \"1.0.0\"\n\n" +
 		"[[sdk]]\nversion = \"9.0.1\"\n\n[[sdk]]\nversion = \"10.0.100\"\n"
-	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
-		t.Fatal(err)
-	}
+	e2e.Fatal(t, os.WriteFile(path, []byte(text), 0o600))
 	got, err := pinnedSDKs(path)
-	if err != nil {
-		t.Fatal(err)
-	}
+	e2e.Fatal(t, err)
 	if want := []string{"9.0.1", "10.0.100", "10.0.404"}; !slices.Equal(got, want) {
 		t.Errorf("got %q, want %q", got, want)
 	}

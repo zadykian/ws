@@ -29,9 +29,9 @@ func dockerRestart(t *testing.T) {
 	t.Helper()
 	ctx := t.Context()
 	back, err := restarting(ctx)
-	halt(t, err)
-	halt(t, loud(ctx, dockerStop, "systemctl", "restart", "docker.service"))
-	halt(t, e2e.Poll(ctx, dockerBack, 5*time.Second, func(ctx context.Context) error {
+	e2e.Fatal(t, err)
+	e2e.Fatal(t, loud(ctx, dockerStop, "systemctl", "restart", "docker.service"))
+	e2e.Fatal(t, e2e.Poll(ctx, dockerBack, 5*time.Second, func(ctx context.Context) error {
 		return runAgain(ctx, back)
 	}))
 	e2e.Check(t, "7 no br_netfilter is loaded", func(ctx context.Context) error {

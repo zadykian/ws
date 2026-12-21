@@ -69,9 +69,7 @@ func traceSudo(t *testing.T) string {
 	dir := t.TempDir()
 	sudo := "#!/bin/sh\nprintf \"sudo %s\\n\" \"$*\" | cut -c1-160 >>\"" + dir + "/calls\"\n" +
 		"exec /usr/bin/sudo \"$@\"\n"
-	if err := os.WriteFile(dir+"/sudo", []byte(sudo), 0o700); err != nil { //nolint:gosec // the user runs it
-		t.Fatal(err)
-	}
+	e2e.Fatal(t, os.WriteFile(dir+"/sudo", []byte(sudo), 0o700)) //nolint:gosec // the user runs it
 	return dir
 }
 
@@ -226,9 +224,7 @@ func TestManagersNamesEachObjectThatHoldsTheCask(t *testing.T) {
 		{"name": "tailscale-app", "managed_by": "brew"}, {"name": "zed-preview", "managed_by": "brew"}]}`
 	for cask, want := range map[string]string{"zed": "[mise]", "tailscale-app": "[brew]", "rex-app": "[]"} {
 		by, err := managers(status, cask)
-		if err != nil {
-			t.Fatal(err)
-		}
+		e2e.Fatal(t, err)
 		if err := e2e.Equal(fmt.Sprint(by), want); err != nil {
 			t.Errorf("%s: %v", cask, err)
 		}

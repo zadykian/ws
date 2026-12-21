@@ -144,9 +144,7 @@ func files(dir string) ([]string, error) {
 func TestHotkeysReadsEachOfKeyboardsHotkeys(t *testing.T) {
 	t.Parallel()
 	text, err := read("../../macos/roles/keyboard/mise.macos.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
+	e2e.Fatal(t, err)
 	on, off := 0, 0
 	for _, h := range hotkeys(text) {
 		if !h.on {
@@ -173,28 +171,20 @@ func TestLayoutAloneHoldsWhereTheBundleHoldsTheRolesFilesAlone(t *testing.T) {
 	t.Parallel()
 	role, bundle := t.TempDir(), t.TempDir()
 	for _, dir := range []string{role, bundle} {
-		if err := os.MkdirAll(dir+"/Contents/Resources", 0o700); err != nil {
-			t.Fatal(err)
-		}
+		e2e.Fatal(t, os.MkdirAll(dir+"/Contents/Resources", 0o700))
 		for _, file := range []string{"Contents/Info.plist", "Contents/Resources/ENG.keylayout"} {
-			if err := os.WriteFile(dir+"/"+file, nil, 0o600); err != nil {
-				t.Fatal(err)
-			}
+			e2e.Fatal(t, os.WriteFile(dir+"/"+file, nil, 0o600))
 		}
 	}
 	if err := layoutAlone(bundle, role); err != nil {
 		t.Errorf("a bundle of the role's files alone: %v", err)
 	}
-	if err := os.WriteFile(bundle+"/Contents/extra", nil, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	e2e.Fatal(t, os.WriteFile(bundle+"/Contents/extra", nil, 0o600))
 	if layoutAlone(bundle, role) == nil {
 		t.Error("a bundle with a file more holds")
 	}
 	for _, file := range []string{"Contents/extra", "Contents/Info.plist"} {
-		if err := os.Remove(bundle + "/" + file); err != nil {
-			t.Fatal(err)
-		}
+		e2e.Fatal(t, os.Remove(bundle+"/"+file))
 	}
 	if layoutAlone(bundle, role) == nil {
 		t.Error("a bundle with a file less holds")

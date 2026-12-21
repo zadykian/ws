@@ -58,7 +58,7 @@ func containersOTLP(t *testing.T) {
 	t.Helper()
 	e2e.Script(t, "a container's OTLP reaches the collector on the bridge address", func(t *testing.T) {
 		bridge, err := probe.Bridge(t.Context())
-		halt(t, err)
+		e2e.Fatal(t, err)
 		e2e.Check(t, "a container's OTLP/gRPC export reaches the collector", func(ctx context.Context) error {
 			return probe.OTLPTaken(ctx, alpine, bridge)
 		})

@@ -19,13 +19,13 @@ func forkMark(t *testing.T) {
 	user := []string{"systemctl", "--user", "-M", "root@"}
 	e2e.Must(t, "main makes its fork m1", booting(inMain("/usr/local/bin/fork", "--label", "m1", "--", "true")...))
 	m1, err := labelled(ctx, "m1")
-	halt(t, err)
+	e2e.Fatal(t, err)
 	e2e.Must(t, "main lists m1", named(m1, "main lists no fork of the label m1"))
 	e2e.Must(t, "m1 runs", booting(inMain(ws, "ubuntu", "guest", "fork", "start", m1)...))
 	e2e.Must(t, "m1 makes a fork m2", booting(inMain(ws, "ubuntu", "guest", "fork", "exec", m1, "--",
 		"/usr/local/bin/fork", "--label", "m2", "--", "true")...))
 	m2, err := childOf(ctx, m1)
-	halt(t, err)
+	e2e.Fatal(t, err)
 	e2e.Must(t, "main lists m2 below m1", named(m2, "main lists no fork below "+m1))
 	e2e.Must(t, "m2 runs", booting(inMain(ws, "ubuntu", "guest", "fork", "start", m2)...))
 

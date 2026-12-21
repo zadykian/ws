@@ -31,9 +31,9 @@ func restore(t *testing.T) {
 		_ = e2e.Run(ctx, "incus", "snapshot", "delete", "review", "first")
 		_ = e2e.Run(ctx, "incus", "snapshot", "delete", "review", "second")
 	})
-	halt(t, long("incus", "snapshot", "create", "review", "first"))
-	halt(t, e2e.Run(ctx, in("touch", "/root/after-first")...).Exits(0))
-	halt(t, long("incus", "snapshot", "create", "review", "second"))
+	e2e.Fatal(t, long("incus", "snapshot", "create", "review", "first"))
+	e2e.Fatal(t, e2e.Run(ctx, in("touch", "/root/after-first")...).Exits(0))
+	e2e.Fatal(t, long("incus", "snapshot", "create", "review", "second"))
 	e2e.Check(t, "6 the guest review holds two snapshots at least", func(ctx context.Context) error {
 		listed, err := text(ctx, "incus", "snapshot", "list", "review", "--format", "csv")
 		if err != nil {

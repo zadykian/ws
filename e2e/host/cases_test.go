@@ -1,6 +1,7 @@
 package host
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"slices"
@@ -57,11 +58,9 @@ const alpine = "alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf519
 func TestCases(t *testing.T) {
 	e2e.Gate(t)
 	p, err := pick(*only)
-	if err != nil {
-		t.Fatal(err)
-	}
+	e2e.Fatal(t, err)
 	if p.runs("second") && *sealed == "" {
-		t.Fatal("-sealed names no file of the DNS token, which the part second installs")
+		e2e.Fatal(t, errors.New("-sealed names no file of the DNS token, which the part second installs"))
 	}
 	r := prepare(t)
 	r.firstSetup(t)

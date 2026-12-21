@@ -277,9 +277,7 @@ func TestACDisplaySleepReadsTheACSection(t *testing.T) {
 func TestGlobalStateReadsTheNumber(t *testing.T) {
 	t.Parallel()
 	got, err := globalState("Firewall is enabled. (State = 1)\n")
-	if err != nil {
-		t.Fatal(err)
-	}
+	e2e.Fatal(t, err)
 	if err := e2e.Equal(got, 1); err != nil {
 		t.Error(err)
 	}

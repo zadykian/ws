@@ -30,13 +30,13 @@ func (w *secretsWork) refusals(t *testing.T) {
 	t.Helper()
 	ctx := t.Context()
 	e2e.Check(t, "the clone is root's 700", printing("root 700", "stat", "-c", "%U %a", "/var/lib/ws/secrets"))
-	halt(t, w.gitValue(ctx))
-	halt(t, w.publish(ctx, "ci: change git's tokens"))
+	e2e.Fatal(t, w.gitValue(ctx))
+	e2e.Fatal(t, w.publish(ctx, "ci: change git's tokens"))
 	// A plan through the task exits 2 where a run would change the credential, as the bootstrap's
 	// does. mise ends it with its line of a task that exits other than 0, which the warnings check
 	// would count, so this plan runs outside the check.
 	sum, err := secretsSum(secretsGitCred)
-	halt(t, err)
+	e2e.Fatal(t, err)
 	plan := e2e.Cmd{Args: slices.Concat([]string{"env", "NO_COLOR=1"}, secretsSetup("--plan")), Bound: secretsBound}.Run(ctx)
 	w.out.WriteString(plan.Stdout + plan.Stderr)
 	e2e.Check(t, "a plan through the task exits 2 on the new value", func(context.Context) error {
@@ -59,23 +59,23 @@ func (w *secretsWork) refusals(t *testing.T) {
 	// task then refuses before it touches the clone.
 	e2e.Must(t, "a run with locked off is refused", w.refusal("unset MISE_LOCKED", "MISE_LOCKED=0"))
 	other := filepath.Join(w.dir, "other")
-	halt(t, e2e.Run(ctx, "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "other", "-f", other).Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "other", "-f", other).Exits(0))
 	pub, err := os.ReadFile(other + ".pub") //nolint:gosec // the test's own file
-	halt(t, err)
+	e2e.Fatal(t, err)
 	recipient := strings.Join(strings.Fields(string(pub))[:2], " ")
-	halt(t, w.write("fnox."+w.host+".toml", fmt.Sprintf("[providers.host]\ntype = \"age\"\n\n[providers.host.recipients]\n%s = %q\n",
+	e2e.Fatal(t, w.write("fnox."+w.host+".toml", fmt.Sprintf("[providers.host]\ntype = \"age\"\n\n[providers.host.recipients]\n%s = %q\n",
 		w.host, recipient)))
-	halt(t, w.gitValue(ctx))
-	halt(t, w.publish(ctx, "ci: encrypt the profile to another key"))
+	e2e.Fatal(t, w.gitValue(ctx))
+	e2e.Fatal(t, w.publish(ctx, "ci: encrypt the profile to another key"))
 	e2e.Must(t, "a profile that the secrets key can't open names the add", w.refusal(secretsHint))
-	halt(t, w.revert(ctx))
+	e2e.Fatal(t, w.revert(ctx))
 	// With no profile the task runs on the shared values alone, so the profile's own credentials
 	// go.
-	halt(t, w.git(ctx, "mv", "fnox."+w.host+".toml", "fnox.other.toml"))
-	halt(t, w.publish(ctx, "ci: rename the profile"))
+	e2e.Fatal(t, w.git(ctx, "mv", "fnox."+w.host+".toml", "fnox.other.toml"))
+	e2e.Fatal(t, w.publish(ctx, "ci: rename the profile"))
 	e2e.Must(t, "a repository with no profile runs the shared values", w.task())
 	e2e.Check(t, "a run with no profile removes the host's own credentials", secretsGone(secretsGitCred))
-	halt(t, w.revert(ctx))
+	e2e.Fatal(t, w.revert(ctx))
 	e2e.Must(t, "a run after the refusals runs", w.task())
 	e2e.Check(t, "a plan after the refusals leaves nothing to do", w.task("--plan"))
 }
@@ -87,7 +87,7 @@ func (w *secretsWork) vpn(t *testing.T) {
 	t.Helper()
 	ctx := t.Context()
 	kept := filepath.Join(w.dir, "host-values.yml")
-	halt(t, e2e.Run(ctx, "cp", "-p", secretsValues, kept).Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "cp", "-p", secretsValues, kept).Exits(0))
 	// A case that stops the test leaves no WS_VPN: true for the tests after it.
 	e2e.Cleanup(t, e2e.Bound, func(ctx context.Context) {
 		if err := e2e.Run(ctx, "cp", "-p", kept, secretsValues).Exits(0); err != nil {
@@ -95,10 +95,10 @@ func (w *secretsWork) vpn(t *testing.T) {
 		}
 	})
 	values, err := os.OpenFile(secretsValues, os.O_APPEND|os.O_WRONLY, 0)
-	halt(t, err)
+	e2e.Fatal(t, err)
 	_, err = values.WriteString("WS_VPN: true\n")
-	halt(t, errors.Join(err, values.Close()))
-	halt(t, w.vpnValues(ctx, "198.51.100.53", "example.internal", "198.51.100.0/24", ""))
+	e2e.Fatal(t, errors.Join(err, values.Close()))
+	e2e.Fatal(t, w.vpnValues(ctx, "198.51.100.53", "example.internal", "198.51.100.0/24", ""))
 	e2e.Must(t, "a run with the values and no .sswan runs", w.task())
 	e2e.Check(t, "no .sswan writes no file of the VPN's values", secretsGone(secretsVPN))
 	e2e.Check(t, "a plan of the write exits 2", w.vpnWrite(2, "--plan"))
@@ -107,11 +107,11 @@ func (w *secretsWork) vpn(t *testing.T) {
 	e2e.Check(t, "the VPN's file is root's 600", printing("root 600", "stat", "-c", "%U %a", secretsVPN))
 	e2e.Check(t, "a plan of the write after it leaves nothing to do", w.vpnWrite(0, "--plan"))
 	// No WS_VPN turns the VPN off: the task removes the file, with a .sswan in the secrets.
-	halt(t, e2e.Run(ctx, "cp", "-p", kept, secretsValues).Exits(0))
-	halt(t, w.vpnValues(ctx, "198.51.100.53", "example.internal", "198.51.100.0/24", "sswan"))
+	e2e.Fatal(t, e2e.Run(ctx, "cp", "-p", kept, secretsValues).Exits(0))
+	e2e.Fatal(t, w.vpnValues(ctx, "198.51.100.53", "example.internal", "198.51.100.0/24", "sswan"))
 	e2e.Must(t, "a run with no WS_VPN runs", w.task())
 	e2e.Check(t, "no WS_VPN removes the VPN's file", secretsGone(secretsVPN))
-	halt(t, w.vpnValues(ctx, "", "", "", ""))
+	e2e.Fatal(t, w.vpnValues(ctx, "", "", "", ""))
 	e2e.Must(t, "a run with empty values runs", w.task())
 	e2e.Check(t, "empty values leave no VPN's file", secretsGone(secretsVPN))
 	// Each run's checks read the file it leaves, so one plan at the end holds the second-run rule.

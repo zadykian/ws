@@ -38,17 +38,17 @@ func forkSSH(t *testing.T, fork string) {
 	ctx := t.Context()
 	dir := t.TempDir()
 	key, known := filepath.Join(dir, "key"), filepath.Join(dir, "known_hosts")
-	halt(t, e2e.Run(ctx, "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "ws-check-22", "-f", key).Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "ws-check-22", "-f", key).Exits(0))
 	pub, err := os.ReadFile(key + ".pub") //nolint:gosec // the key that the case made
-	halt(t, err)
+	e2e.Fatal(t, err)
 	held, err := text(ctx, inMain("cat", "/root/.ssh/authorized_keys")...)
-	halt(t, err)
+	e2e.Fatal(t, err)
 	e2e.Cleanup(t, e2e.Bound, func(ctx context.Context) {
 		_ = e2e.Cmd{Args: inMain("sh", "-c", "cat >/root/.ssh/authorized_keys"), Stdin: strings.NewReader(held + "\n")}.Run(ctx)
 	})
 	plant := []string{"sh", "-c", "cat >>/root/.ssh/authorized_keys"}
-	halt(t, e2e.Cmd{Args: inMain(plant...), Stdin: strings.NewReader(string(pub))}.Run(ctx).Exits(0))
-	halt(t, e2e.Cmd{Args: forkExecArgs(fork, plant...), Bound: boot, Stdin: strings.NewReader(string(pub))}.Run(ctx).Exits(0))
+	e2e.Fatal(t, e2e.Cmd{Args: inMain(plant...), Stdin: strings.NewReader(string(pub))}.Run(ctx).Exits(0))
+	e2e.Fatal(t, e2e.Cmd{Args: forkExecArgs(fork, plant...), Bound: boot, Stdin: strings.NewReader(string(pub))}.Run(ctx).Exits(0))
 	login := []string{"-i", key, "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15",
 		"-o", "StrictHostKeyChecking=accept-new", "-o", "UserKnownHostsFile=" + known}
 	through := append(append([]string{"ssh"}, login...), "-o",

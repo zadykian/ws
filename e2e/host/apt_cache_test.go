@@ -28,7 +28,7 @@ var aptCacheHit = regexp.MustCompile(`\|O\|[0-9]+\|127\.0\.0\.1\|uburep/pool/mai
 // (ubuntu/roles/incus/README.md#the-links-to-the-git-proxy). Only gh's socket takes an owner.
 func aptCache(t *testing.T) {
 	first, err := firstBackend("/etc/apt-cacher-ng/backends_ubuntu")
-	halt(t, err)
+	e2e.Fatal(t, err)
 	e2e.Check(t, "acng listens on the loopback alone", listening(3142, "127.0.0.1:3142"))
 	e2e.Check(t, "the host's probe names the cache for its first backend",
 		detects(strings.TrimSuffix(first, "/")+"/dists/", "http://127.0.0.1:3142"))

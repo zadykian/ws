@@ -96,15 +96,6 @@ func printed(r e2e.Result, want string) error {
 	return nil
 }
 
-// halt stops the scripted case where a value that it reads outside its cases failed, as the shell's
-// assignment of a failed command did under set -e.
-func halt(t *testing.T, err error) {
-	t.Helper()
-	if err != nil {
-		t.Fatal(err)
-	}
-}
-
 // text gives the command's output where it exits 0.
 func text(ctx context.Context, args ...string) (string, error) {
 	r := e2e.Run(ctx, args...)

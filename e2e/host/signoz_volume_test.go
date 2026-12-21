@@ -51,7 +51,7 @@ func signozVolume(t *testing.T) {
 	e2e.Script(t, "ClickHouse's volume holds the data, grows, and caps a full disk", func(t *testing.T) {
 		ctx := t.Context()
 		// The runner's root is a disk of its own size, which the log of a run does not show otherwise.
-		halt(t, loud(ctx, e2e.Bound, "df", "-h", "/"))
+		e2e.Fatal(t, loud(ctx, e2e.Bound, "df", "-h", "/"))
 		e2e.Check(t, "the volume is an ext4 on a loop device at its mount point", onLoop)
 		e2e.Check(t, "ClickHouse's data is a bind of the volume's data directory", printing("bind "+clickhouseMount+"/data",
 			"docker", "inspect", "-f", `{{range .Mounts}}{{if eq .Destination "/var/lib/clickhouse"}}{{.Type}} {{.Source}}{{end}}{{end}}`,
@@ -60,7 +60,7 @@ func signozVolume(t *testing.T) {
 		e2e.Check(t, "the image holds every block of its size", imageHeld)
 		e2e.Check(t, "ClickHouse's disk keeps 256 MiB free", floorTook)
 
-		halt(t, e2e.Run(ctx, "sed", "-i", "s/^WS_SIGNOZ_STORAGE_CAP_GIB: .*/WS_SIGNOZ_STORAGE_CAP_GIB: 3/", valuesFile).Exits(0))
+		e2e.Fatal(t, e2e.Run(ctx, "sed", "-i", "s/^WS_SIGNOZ_STORAGE_CAP_GIB: .*/WS_SIGNOZ_STORAGE_CAP_GIB: 3/", valuesFile).Exits(0))
 		e2e.Must(t, "the volume takes the larger size", func(ctx context.Context) error {
 			return loud(ctx, volumeBound, volume()...)
 		})
@@ -76,18 +76,18 @@ func signozVolume(t *testing.T) {
 
 		// The timer's trim would meet the filler, fail its unit and may drop the probe, so the timer
 		// stops for the case and starts after it.
-		halt(t, e2e.Run(ctx, "systemctl", "stop", "ws-signoz-trim.timer", "ws-signoz-trim.service").Exits(0))
+		e2e.Fatal(t, e2e.Run(ctx, "systemctl", "stop", "ws-signoz-trim.timer", "ws-signoz-trim.service").Exits(0))
 		e2e.Cleanup(t, e2e.Bound, func(ctx context.Context) {
 			_ = os.Remove(filler)
 			_ = loud(ctx, e2e.Bound, "systemctl", "start", "ws-signoz-trim.timer")
 		})
 		e2e.Must(t, "an insert succeeds on a volume with room", ran(volumeInsert...))
 		rootBefore, err := availBytes(ctx, "/")
-		halt(t, err)
+		e2e.Fatal(t, err)
 		room, err := availBytes(ctx, clickhouseMount)
-		halt(t, err)
+		e2e.Fatal(t, err)
 		// The filler leaves 128 MiB, under the floor.
-		halt(t, e2e.Run(ctx, "fallocate", "-l", strconv.FormatInt(room-128*mib, 10), filler).Exits(0))
+		e2e.Fatal(t, e2e.Run(ctx, "fallocate", "-l", strconv.FormatInt(room-128*mib, 10), filler).Exits(0))
 		e2e.Check(t, "an insert fails on a full volume with no space", func(ctx context.Context) error {
 			return failsSaying(ctx, e2e.Cmd{Args: volumeInsert}, "NOT_ENOUGH_SPACE")
 		})
@@ -103,7 +103,7 @@ func signozVolume(t *testing.T) {
 		})
 		e2e.Must(t, "a drop of the probe's partition succeeds on a full volume", dropProbe)
 		if err := os.Remove(filler); !errors.Is(err, fs.ErrNotExist) {
-			halt(t, err)
+			e2e.Fatal(t, err)
 		}
 		e2e.Must(t, "an insert succeeds again once the filler goes", ran(volumeInsert...))
 		e2e.Must(t, "the probe's partition drops again", dropProbe)

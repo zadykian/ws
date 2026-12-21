@@ -119,11 +119,11 @@ func stopped(names ...string) func(context.Context) error {
 func trialValues(t *testing.T, script string) {
 	t.Helper()
 	saved := t.TempDir() + "/values.yml"
-	halt(t, e2e.Run(t.Context(), "cp", valuesFile, saved).Exits(0))
+	e2e.Fatal(t, e2e.Run(t.Context(), "cp", valuesFile, saved).Exits(0))
 	e2e.Cleanup(t, 2*e2e.Bound, func(ctx context.Context) {
 		if e2e.Run(ctx, "cp", saved, valuesFile).Exits(0) == nil {
 			hostForks(ctx, "reload")
 		}
 	})
-	halt(t, e2e.Run(t.Context(), "sed", "-i", script, valuesFile).Exits(0))
+	e2e.Fatal(t, e2e.Run(t.Context(), "sed", "-i", script, valuesFile).Exits(0))
 }

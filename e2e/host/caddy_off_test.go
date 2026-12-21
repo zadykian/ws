@@ -28,8 +28,8 @@ func (r *runner) caddyOff(t *testing.T) {
 	})
 	e2e.Check(t, "Caddy is stopped, off the boot and on no port", caddyStopped)
 	ctx := t.Context()
-	halt(t, e2e.Run(ctx, "install", "-d", "-m", "700", sealedDir).Exits(0))
-	halt(t, e2e.Run(ctx, "install", "-m", "600", *sealed, sealedDir+"/ws-dns-token").Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "install", "-d", "-m", "700", sealedDir).Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "install", "-m", "600", *sealed, sealedDir+"/ws-dns-token").Exits(0))
 }
 
 // caddyStopped holds where caddy.service is inactive and disabled, and no socket is Caddy's.

@@ -23,9 +23,9 @@ func reviewFork(t *testing.T) {
 	e2e.Must(t, "20 a fork of review is made",
 		booting(inAt("review", "/usr/local/bin/fork", "--label", reviewLabel, "--", "true")...))
 	name, err := hostFork(ctx, "review", reviewLabel)
-	halt(t, err)
+	e2e.Fatal(t, err)
 	e2e.Check(t, "20 the NIC of "+name+" holds ws-egress", egressACL(name))
-	halt(t, e2e.Cmd{Args: []string{"incus", "exec", "review", "--", ws, "ubuntu", "guest", "fork", "remove", "--force",
+	e2e.Fatal(t, e2e.Cmd{Args: []string{"incus", "exec", "review", "--", ws, "ubuntu", "guest", "fork", "remove", "--force",
 		"--tree", reviewLabel}, Bound: boot}.Run(ctx).Exits(0))
 	reviewRefusals(t)
 }
