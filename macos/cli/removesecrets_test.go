@@ -14,11 +14,13 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
 )
 
-// The bootstrap that remove runs last, and the question that it asks a host: ssh may not prompt.
+// The bootstrap that remove runs last, and the question that it asks a host: ssh may not prompt, nor
+// take a key that known_hosts lacks.
 const (
 	bootstrapLine      = "mise -C /opt/ws/macos bootstrap --yes"
-	removeHostnameLine = "ssh -o BatchMode=yes -o ConnectTimeout=10 host.lab hostname"
-	wsSealLine         = "ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 host.ws " +
+	removeHostnameLine = "ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 " +
+		"host.lab hostname"
+	wsSealLine = "ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 host.ws " +
 		"/usr/local/bin/ws ubuntu host secrets-key fleet"
 )
 
