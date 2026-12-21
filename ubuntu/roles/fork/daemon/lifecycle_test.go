@@ -15,7 +15,7 @@ func copyArgs(t *testing.T) []string {
 	t.Helper()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
-	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err != nil {
+	if err := svc.Copy(t.Context(), nodeOf(guestA()), nodeOf(guestA()), forkOf); err != nil {
 		t.Fatal(err)
 	}
 	if len(m.copies) != 1 {
@@ -65,7 +65,7 @@ func TestForkDevicesLeadToTheRootAncestor(t *testing.T) {
 	svc, _, _ := lifecycleHost(t)
 	a := nodeOf(guestA())
 	a1 := Node{Name: "a-1", State: State{ID: 900003, Parent: "a"}, Devices: map[string]map[string]string{}}
-	plan1 := &CopyPlan{Parent: a, Config: map[string]string{}, Devices: map[string]map[string]string{}}
+	plan1 := &CopyPlan{Guest: a, Parent: a, Config: map[string]string{}, Devices: map[string]map[string]string{}}
 	if err := identityPart(svc).Copy(t.Context(), plan1, Fork{Name: "a-1", ID: 900003, Parent: "a"}); err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestForkDevicesLeadToTheRootAncestor(t *testing.T) {
 		{a, Fork{Name: "a-2", ID: 900007, Parent: "a"}},
 		{a1, Fork{Name: "a-1-1", ID: 900008, Parent: "a-1"}},
 	} {
-		plan := &CopyPlan{Parent: tc.parent, Config: map[string]string{}, Devices: map[string]map[string]string{}}
+		plan := &CopyPlan{Guest: a, Parent: tc.parent, Config: map[string]string{}, Devices: map[string]map[string]string{}}
 		if err := identityPart(svc).Copy(t.Context(), plan, tc.fork); err != nil {
 			t.Fatal(err)
 		}
@@ -116,7 +116,7 @@ func TestCreateMakesAnUnreservedDockerVolumeFirst(t *testing.T) {
 	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
-	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err != nil {
+	if err := svc.Copy(t.Context(), nodeOf(guestA()), nodeOf(guestA()), forkOf); err != nil {
 		t.Fatal(err)
 	}
 	made := called(m.Calls, "run incus storage volume create ws a-2-docker size=8GiB zfs.reserve_space=false")
@@ -134,7 +134,7 @@ func TestCreateUnreservesTheRootBeforeItsQuota(t *testing.T) {
 	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
-	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err != nil {
+	if err := svc.Copy(t.Context(), nodeOf(guestA()), nodeOf(guestA()), forkOf); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Contains(m.copies[0], "root,size=") {
@@ -157,7 +157,7 @@ func TestCreateLeavesARootWithNoSizeAlone(t *testing.T) {
 	parent := nodeOf(guestA())
 	parent.Devices = maps.Clone(parent.Devices)
 	parent.Devices["root"] = map[string]string{"type": "disk", "path": "/", "pool": "ws"}
-	if err := svc.Copy(t.Context(), parent, forkOf); err != nil {
+	if err := svc.Copy(t.Context(), nodeOf(guestA()), parent, forkOf); err != nil {
 		t.Fatal(err)
 	}
 	if slices.ContainsFunc(m.copies[0], func(a string) bool { return strings.HasPrefix(a, "root,") }) {
@@ -173,7 +173,7 @@ func TestCreateWritesANewMachineID(t *testing.T) {
 	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
-	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err != nil {
+	if err := svc.Copy(t.Context(), nodeOf(guestA()), nodeOf(guestA()), forkOf); err != nil {
 		t.Fatal(err)
 	}
 	if len(m.Inputs) < 1 || !regexp.MustCompile(`^[0-9a-f]{32}\n$`).MatchString(m.Inputs[0]) {
@@ -187,7 +187,7 @@ func TestCreateListensForTheFork(t *testing.T) {
 	t.Parallel()
 	svc, m, f := lifecycleHost(t)
 	copyResults(t, m)
-	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err != nil {
+	if err := svc.Copy(t.Context(), nodeOf(guestA()), nodeOf(guestA()), forkOf); err != nil {
 		t.Fatal(err)
 	}
 	if m.Dirs[forkDir(svc)] != 0o710 || m.Owners[forkDir(svc)] != [2]int{0, 900007} {

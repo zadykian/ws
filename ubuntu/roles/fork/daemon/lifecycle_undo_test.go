@@ -30,7 +30,7 @@ func TestFailedCreateLeavesNoInstanceVolumeOrDirectory(t *testing.T) {
 		if tc.fail != "" {
 			m.Results[tc.fail] = effecttest.Result{Err: errors.New("refused")}
 		}
-		if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err == nil {
+		if err := svc.Copy(t.Context(), nodeOf(guestA()), nodeOf(guestA()), forkOf); err == nil {
 			t.Errorf("%s fails: the create gave no error", name)
 		}
 		if deleted := called(m.Calls, "run incus delete --force a-2") >= 0; deleted != tc.instance {
@@ -59,7 +59,7 @@ func TestIDTakenDuringTheCopyFails(t *testing.T) {
 	b := Instance{Name: "b", Status: "Running", Profiles: []string{"ws"}, Config: map[string]string{KeyID: "900007"}}
 	fork := Instance{Name: "a-2", Status: "Stopped", Profiles: []string{handles.ForkProfile}, Config: map[string]string{KeyID: "900007", KeyParent: "a"}}
 	m.after = instanceList(t, guestA(), b, fork)
-	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err == nil {
+	if err := svc.Copy(t.Context(), nodeOf(guestA()), nodeOf(guestA()), forkOf); err == nil {
 		t.Fatal("the create of an id that b holds went well")
 	}
 	if called(m.Calls, "run incus delete --force a-2") < 0 || slices.Contains(m.Calls, "run incus delete --force b") {
@@ -74,7 +74,7 @@ func TestAParentWithNoDockerVolumeGivesNone(t *testing.T) {
 	copyResults(t, m)
 	a := nodeOf(guestA())
 	delete(a.Devices, handles.DockerDevice)
-	if err := svc.Copy(t.Context(), a, forkOf); err != nil {
+	if err := svc.Copy(t.Context(), a, a, forkOf); err != nil {
 		t.Fatal(err)
 	}
 	if called(m.Calls, "run incus storage volume create") >= 0 || slices.ContainsFunc(m.copies[0], func(a string) bool { return a == "docker,source=a-2-docker" }) {

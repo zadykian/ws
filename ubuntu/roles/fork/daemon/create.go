@@ -49,6 +49,14 @@ func (s *Service) Create(ctx context.Context, caller, label, dir string) (wire.C
 		}
 		return wire.CreateReply{Fork: entryOf(tree, child)}, nil
 	}
+	// Both come before the create makes room, so that one they refuse removes no fork.
+	guest, err := guestAbove(tree, caller)
+	if err != nil {
+		return wire.CreateReply{}, err
+	}
+	if err := holdVolumes(guest, parent); err != nil {
+		return wire.CreateReply{}, err
+	}
 	tree, sl, err := s.take(ctx, caller)
 	if err != nil {
 		return wire.CreateReply{}, err
@@ -63,11 +71,21 @@ func (s *Service) Create(ctx context.Context, caller, label, dir string) (wire.C
 	}
 	s.inFlight.named(sl.id, name)
 	f := Fork{Name: name, ID: sl.id, Parent: caller, Label: label, Born: s.Now().UTC(), Dir: dir}
-	if err := s.Copy(ctx, parent, f); err != nil {
+	if err := s.Copy(ctx, guest, parent, f); err != nil {
 		return wire.CreateReply{}, err
 	}
 	return wire.CreateReply{Fork: wire.Entry{Name: name, Parent: caller, Label: label, State: "stopped", Dir: dir,
 		Depth: tree.Depth(caller) + 1}, New: true}, nil
+}
+
+// guestAbove returns the listed guest above parent, or parent itself where parent is that guest.
+func guestAbove(tree *Tree, parent string) (Node, error) {
+	root, ok := tree.Root(parent)
+	if !ok {
+		return Node{}, fail("no-guest", wire.ExitSoftware, "the fork %s has no listed guest above it: remove it from the host", parent)
+	}
+	guest, _ := tree.Node(root)
+	return guest, nil
 }
 
 // nextName returns PARENT-N, N past each one the parent gave, and writes N to the parent before the

@@ -9,25 +9,14 @@ import (
 )
 
 // volumesPart gives a fork each shared volume of its listed guest, which every fork of the tree
-// mounts. A fork's removal leaves the volumes.
-func volumesPart(s *Service) Part {
+// mounts. The create has checked by holdVolumes that the guest and the parent hold each. A fork's
+// removal leaves the volumes.
+func volumesPart() Part {
 	return Part{
 		Name: "volumes",
-		Copy: func(ctx context.Context, plan *CopyPlan, _ Fork) error {
-			tree, err := s.reader.Tree(ctx)
-			if err != nil {
-				return err
-			}
-			root, ok := tree.Root(plan.Parent.Name)
-			if !ok {
-				return fail("no-guest", wire.ExitSoftware, "the fork %s has no listed guest above it: remove it from the host", plan.Parent.Name)
-			}
-			guest, _ := tree.Node(root)
-			if err := holdVolumes(guest, plan.Parent); err != nil {
-				return err
-			}
+		Copy: func(_ context.Context, plan *CopyPlan, _ Fork) error {
 			for _, v := range sharedVolumes() {
-				plan.Set(v.Device, "source", v.Name(guest.Name))
+				plan.Set(v.Device, "source", v.Name(plan.Guest.Name))
 			}
 			return nil
 		},

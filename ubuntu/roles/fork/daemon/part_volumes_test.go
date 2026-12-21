@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"context"
 	"slices"
 	"strings"
 	"testing"
@@ -29,7 +30,7 @@ func TestForkTakesItsRootsSharedVolumes(t *testing.T) {
 	t.Parallel()
 	for _, parent := range []string{"a", "a-1", "a-3"} {
 		svc, m := createHost(t, roomy, guestA(), forkOfA("a-1", "a", "900003"), forkOfA("a-3", "a-1", "900005"))
-		svc.Parts = []Part{volumesPart(svc)}
+		svc.Parts = []Part{volumesPart()}
 		if _, err := svc.Create(t.Context(), parent, "", ""); err != nil {
 			t.Fatalf("a create from %s: %v", parent, err)
 		}
@@ -44,43 +45,37 @@ func TestForkTakesItsRootsSharedVolumes(t *testing.T) {
 	}
 }
 
-// A guest that lacks a shared volume's device fails the create before it makes any volume or copy.
-func TestCreateFailsWhereTheRootLacksASharedVolume(t *testing.T) {
+// A create that cannot share its guest's volumes fails with the fix before it makes room, though the
+// service holds its total. It has then read the tree once and run nothing else.
+func TestCreateThatCannotShareAVolumeMakesNoRoom(t *testing.T) {
 	t.Parallel()
-	for _, v := range shared {
-		svc, m, _ := lifecycleHost(t)
-		copyResults(t, m)
-		a := guestA()
-		delete(a.Devices, v.device)
-		m.Results[listCommand] = effecttest.Result{Out: instanceList(t, a)}
-		err := svc.Copy(t.Context(), nodeOf(a), forkOf)
-		want := "the guest a holds no device " + v.device + ": run ws ubuntu host setup on the host"
-		if got := failIn(err).Message; got != want {
-			t.Errorf("the caller reads %q of %v, want %q", got, err, want)
-		}
-		if len(m.copies) != 0 || called(m.Calls, "run incus storage volume create") >= 0 {
-			t.Errorf("no %s: copies %q, calls %q: the create made something", v.words, m.copies, m.Calls)
-		}
+	type refusal struct {
+		parent, want string
+		all          []Instance
 	}
-}
-
-// A fork that predates a shared volume holds no device of it, so a cut from it names the fix: Incus
-// would refuse a device that the copied parent lacks.
-func TestCutFailsFromAForkThatLacksASharedVolume(t *testing.T) {
-	t.Parallel()
+	cases := []refusal{{"a-1", "the fork a-1 has no listed guest above it: remove it from the host",
+		[]Instance{forkNode("a-1", "a", "Stopped", 900002, 2, "")}}}
 	for _, v := range shared {
-		svc, m, _ := lifecycleHost(t)
-		copyResults(t, m)
-		old := forkOfA("a-1", "a", "900003")
+		bare, old := guestA(), forkNode("a-1", "a", "Stopped", 900002, 2, "")
+		delete(bare.Devices, v.device)
 		delete(old.Devices, v.device)
-		m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), old)}
-		err := svc.Copy(t.Context(), nodeOf(old), forkOf)
-		want := "the fork a-1 predates the " + v.words + ": cut from a, or remove the fork and cut it again"
-		if got := failIn(err).Message; got != want {
-			t.Errorf("the caller reads %q of %v, want %q", got, err, want)
+		cases = append(cases,
+			refusal{"a", "the guest a holds no device " + v.device + ": run ws ubuntu host setup on the host",
+				[]Instance{bare, forkNode("a-1", "a", "Stopped", 900002, 2, "")}},
+			refusal{"a-1", "the fork a-1 predates the " + v.words + ": cut from a, or remove the fork and cut it again",
+				[]Instance{guestA(), old}})
+	}
+	for _, c := range cases {
+		all := slices.Concat(c.all, []Instance{guestB(), forkNode("b-1", "b", "Stopped", 900003, 1, "")})
+		svc, m := createHost(t, Limits{Running: 8, Total: 2, Depth: 3}, all...)
+		svc.Clean = func(context.Context, Node) (bool, error) { return true, nil }
+		removable(m, "b-1")
+		_, err := svc.Create(t.Context(), c.parent, "", "")
+		if got := failIn(err).Message; got != c.want {
+			t.Errorf("the caller reads %q of %v, want %q", got, err, c.want)
 		}
-		if len(m.copies) != 0 || called(m.Calls, "run incus storage volume create") >= 0 {
-			t.Errorf("no %s: copies %q, calls %q: the cut made something", v.words, m.copies, m.Calls)
+		if want := []string{"run " + listCommand}; !slices.Equal(m.Calls, want) {
+			t.Errorf("%s: the create ran %q, want %q alone", c.want, m.Calls, want)
 		}
 	}
 }

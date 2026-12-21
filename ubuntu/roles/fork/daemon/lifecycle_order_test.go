@@ -19,7 +19,7 @@ func TestFailedCreateLeavesAnInstanceThatItDidNotMake(t *testing.T) {
 	m.copyErr = errors.New("the instance a-2 already exists")
 	guest := Instance{Name: "a-2", Status: "Running", Profiles: []string{"ws"}, Config: map[string]string{KeyID: "900002"}}
 	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), guest)}
-	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err == nil {
+	if err := svc.Copy(t.Context(), nodeOf(guestA()), nodeOf(guestA()), forkOf); err == nil {
 		t.Fatal("a failed copy gave no error")
 	}
 	for _, gone := range []string{"run incus delete", "run rm -rf", "run incus storage volume delete"} {
