@@ -13,7 +13,8 @@
 //
 // A scripted case may check in its body, its checks of no name, as the Mac's shell printed none.
 // [Fatal] stops it where a call that changes state fails, as Must does. [Error] reports a probe's
-// failure, as Check does. [Warn] prints a warning there.
+// failure, as Check does. [Warn] prints a warning there. Between the cases too, Fatal stops a test,
+// as t.Fatal prints no annotation.
 //
 // A case is a function of the subtest's context that returns nil where it holds. It runs commands
 // by [Run] or [Cmd], each with a bound, and compares their [Result] with what it wants by Exits,

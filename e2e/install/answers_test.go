@@ -45,7 +45,7 @@ type answers struct {
 func TestAnswers(t *testing.T) {
 	e2e.Gate(t)
 	if *answersDir == "" {
-		t.Fatal("-answers names no directory")
+		e2e.Fatal(t, errors.New("-answers names no directory"))
 	}
 	a := answers{dir: *answersDir, tmp: t.TempDir()}
 	e2e.Check(t, "the installer's answers pass", a.check)

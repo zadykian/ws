@@ -73,9 +73,9 @@ func Script(t *testing.T, name string, cases func(t *testing.T)) {
 	}
 }
 
-// Fatal stops t where err is set, as a call that changes state failed. It suits a scripted case
-// whose checks take no name, as a shell's file stopped by set -e. Inside a Script, the test that
-// holds it stops too, as at a failed Must.
+// Fatal stops t where err is set, as a call that changes state or a read between the cases failed.
+// It suits a scripted case whose checks take no name, as a shell's file stopped by set -e. Inside a
+// Script, the test that holds it stops too, as at a failed Must.
 func Fatal(t *testing.T, err error) {
 	t.Helper()
 	if err != nil {

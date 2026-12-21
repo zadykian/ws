@@ -40,7 +40,7 @@ const (
 func TestSecretsKey(t *testing.T) {
 	e2e.Gate(t)
 	if *secretsKeygen == "" || *secretsGuest == "" {
-		t.Fatal("-age-keygen and -guest name the binaries that the cases run")
+		e2e.Fatal(t, errors.New("-age-keygen and -guest name the binaries that the cases run"))
 	}
 	t.Setenv("HOME", "/root")
 	w := secretsSeed(t)

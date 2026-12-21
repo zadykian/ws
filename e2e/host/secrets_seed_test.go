@@ -21,7 +21,7 @@ func secretsSeed(t *testing.T) *secretsWork {
 	t.Helper()
 	ctx := t.Context()
 	if _, err := os.Stat(secretsLocal); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("%s stands before the cases", secretsLocal)
+		e2e.Fatal(t, fmt.Errorf("%s stands before the cases", secretsLocal))
 	}
 	w := &secretsWork{dir: t.TempDir()}
 	w.seed = filepath.Join(w.dir, "seed")
@@ -52,7 +52,7 @@ func secretsSeed(t *testing.T) *secretsWork {
 		}
 	}
 	if fleet == "" {
-		t.Fatal("age-keygen wrote no identity")
+		e2e.Fatal(t, errors.New("age-keygen wrote no identity"))
 	}
 	e2e.Mask(fleet)
 	fleetRecipient, err := text(ctx, *secretsKeygen, "-y", identity)

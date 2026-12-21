@@ -19,24 +19,14 @@ import (
 func TestUpdate(t *testing.T) {
 	e2e.Gate(t)
 	root, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := (machine{bin: bin, miserc: miserc}).guard(t, os.Getenv, root); err != nil {
-		t.Fatal(err)
-	}
+	e2e.Fatal(t, err)
+	e2e.Fatal(t, (machine{bin: bin, miserc: miserc}).guard(t, os.Getenv, root))
 	tmp := t.TempDir()
 	up := updater{tmp: tmp, log: filepath.Join(tmp, "setup.log")}
-	if err := up.builds(t.Context(), root); err != nil {
-		t.Fatal(err)
-	}
-	if err := up.releases(); err != nil {
-		t.Fatal(err)
-	}
+	e2e.Fatal(t, up.builds(t.Context(), root))
+	e2e.Fatal(t, up.releases())
 	up.url = serve(t, tmp)
-	if err := writeMiserc(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	e2e.Fatal(t, writeMiserc(t.Context()))
 	e2e.Must(t, "1. A release's ws moves to the latest and runs its setup", up.latest)
 	e2e.Must(t, "2. A trial's build is replaced, which ends the trial", up.trial)
 	e2e.Must(t, "3. --version takes a pre-release, which the latest release is never", up.preRelease)

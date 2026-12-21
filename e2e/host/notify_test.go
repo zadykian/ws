@@ -34,18 +34,17 @@ const (
 func (w *secretsWork) notify(t *testing.T) {
 	t.Helper()
 	if _, err := os.Stat(notifyLocal); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("%s stands before the cases", notifyLocal)
+		e2e.Fatal(t, fmt.Errorf("%s stands before the cases", notifyLocal))
 	}
 	var b *notifyBot
 	ended := false
 	defer func() {
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(t.Context()), 5*e2e.Bound)
 		defer cancel()
-		if err := notifyEnd(ctx, b); err != nil {
+		if err := notifyEnd(ctx, b); ended {
+			e2e.Fatal(t, err)
+		} else if err != nil {
 			t.Error(err)
-			if ended {
-				t.FailNow()
-			}
 		}
 	}()
 	ctx := t.Context()

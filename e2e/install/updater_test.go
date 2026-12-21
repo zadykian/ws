@@ -65,9 +65,7 @@ func TestARefusedUpdateDeletesNothing(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	for _, name := range []string{"ws", ".ws.1"} {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte("stand-in\n"), 0o600); err != nil {
-			t.Fatal(err)
-		}
+		e2e.Fatal(t, os.WriteFile(filepath.Join(dir, name), []byte("stand-in\n"), 0o600))
 	}
 	m := machine{bin: dir, miserc: filepath.Join(dir, "mise", "miserc.toml")}
 	t.Run("refused", func(t *testing.T) {

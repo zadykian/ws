@@ -17,20 +17,14 @@ import (
 //nolint:paralleltest // the cases share one machine
 func TestInstall(t *testing.T) {
 	e2e.Gate(t)
-	if err := refuse(os.Getenv); err != nil {
-		t.Fatal(err)
-	}
+	e2e.Fatal(t, refuse(os.Getenv))
 	if got := e2e.Run(t.Context(), "uname", "-m").Text(); got != "x86_64" {
-		t.Fatalf("the cases take x86_64 as the machine's own target, and this is %s", got)
+		e2e.Fatal(t, fmt.Errorf("the cases take x86_64 as the machine's own target, and this is %s", got))
 	}
 	root, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
+	e2e.Fatal(t, err)
 	in := installer{root: root, tmp: t.TempDir()}
-	if err := in.releases(); err != nil {
-		t.Fatal(err)
-	}
+	e2e.Fatal(t, in.releases())
 	e2e.Cleanup(t, cleanupBound, func(ctx context.Context) {
 		if err := in.reset(ctx); err != nil {
 			t.Error(err)
@@ -39,12 +33,8 @@ func TestInstall(t *testing.T) {
 	in.url = serve(t, in.tmp)
 	// The image of a runner lets others write /usr/local and its bin, as GitHub's ubuntu image
 	// does, and a server's are root's alone.
-	if err := run(t.Context(), asRoot("chmod", "go-w", "/usr/local", bin)...); err != nil {
-		t.Fatal(err)
-	}
-	if err := in.reset(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	e2e.Fatal(t, run(t.Context(), asRoot("chmod", "go-w", "/usr/local", bin)...))
+	e2e.Fatal(t, in.reset(t.Context()))
 	e2e.Must(t, "A user is refused, and nothing is installed", in.user)
 	e2e.Must(t, "The latest release installs ws for each target", in.targets)
 	e2e.Must(t, "A system that has no build is refused, and nothing is installed", in.noBuild)

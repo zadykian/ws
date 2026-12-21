@@ -49,7 +49,7 @@ var doctorChecks = []string{"services", "units", "failed", "reboot", "tailnet", 
 func doctor(t *testing.T) {
 	t.Helper()
 	if _, err := os.Stat(doctorLocal); err == nil {
-		t.Fatal(doctorLocal + " stands before the cases")
+		e2e.Fatal(t, errors.New(doctorLocal+" stands before the cases"))
 	}
 	defer func() {
 		if err := os.Remove(doctorLocal); err != nil && !errors.Is(err, fs.ErrNotExist) {
