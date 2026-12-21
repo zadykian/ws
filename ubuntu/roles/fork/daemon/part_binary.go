@@ -1,7 +1,6 @@
 package daemon
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -10,11 +9,10 @@ import (
 	"time"
 
 	"github.com/zadykian/ws/engine/core/update"
-	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
-// pushLimit bounds the read of a sum of ws's binary, the host's or a fork's.
-const pushLimit = 2 * time.Minute
+// sumLimit bounds the read of the sum of the host's ws.
+const sumLimit = 2 * time.Minute
 
 // binaryPart keeps the host's ws in each fork that runs, as a fork copies its guest's at its create
 // and a host run brings a new one. It pushes the binary alone: no value and no setup.
@@ -57,7 +55,7 @@ func binaryPart(s *Service) Part {
 
 // hostSum returns the SHA-256 of the host's ws.
 func (s *Service) hostSum(ctx context.Context) (string, error) {
-	bounded, cancel := context.WithTimeout(ctx, pushLimit)
+	bounded, cancel := context.WithTimeout(ctx, sumLimit)
 	defer cancel()
 	out, err := s.M.Run(bounded, "sha256sum", "--", update.File)
 	if err != nil {
@@ -73,18 +71,11 @@ func (s *Service) hostSum(ctx context.Context) (string, error) {
 func (s *Service) pushBinary(ctx context.Context, name, host string) error {
 	unlock := s.pushLocks.Lock(name)
 	defer unlock()
-	out := &capped{max: outputCap}
-	exit, errs, err := inFork(ctx, s.M, pushLimit, out, name, "sh", "-c", incusrole.SumScript, "sh", update.File)
-	switch {
-	case err != nil:
+	fork := s.in(name)
+	if held, err := fork.HoldsFile(ctx, update.File, host); err != nil || held {
 		return err
-	case exit != 0 && exit != incusrole.Missing:
-		return fmt.Errorf("the sum of ws in %s: exit %d: %q", name, exit, bytes.TrimSpace(errs))
 	}
-	if sum, _, _ := strings.Cut(string(out.buf), " "); exit == 0 && sum == host {
-		return nil
-	}
-	if err := (incusrole.Exec{M: s.M, Name: name}).PushFile(ctx, update.File, update.File, "0755"); err != nil {
+	if err := fork.PushFile(ctx, update.File, update.File, "0755"); err != nil {
 		return err
 	}
 	s.Log(fmt.Sprintf("fork: the host's ws is in %s", name))

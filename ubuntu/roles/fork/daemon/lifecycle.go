@@ -196,7 +196,7 @@ func (s *Service) Start(ctx context.Context, f Fork) (err error) {
 	if _, err := incus(ctx, s.M, startLimit, "start", f.Name); err != nil {
 		return err
 	}
-	if err := waitReady(ctx, s.M, f.Name); err != nil {
+	if err := s.in(f.Name).WaitReady(ctx); err != nil {
 		return err
 	}
 	return runHooks(ctx, s.Parts, func(p Part) func(context.Context, Fork) error { return p.Started }, false, f)

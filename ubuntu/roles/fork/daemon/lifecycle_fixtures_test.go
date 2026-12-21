@@ -144,6 +144,11 @@ func nodeOf(i Instance) Node {
 	return Node{Name: i.Name, Status: i.Status, State: ParseState(i.Config), Devices: i.Devices}
 }
 
+// readyLine is the start of the command line that waits for the boot of the fork name.
+func readyLine(name string) string {
+	return "incus exec " + name + " -- sh -c systemctl is-system-running --wait"
+}
+
 // called reports the index of the first call that starts with prefix, or -1.
 func called(calls []string, prefix string) int {
 	return slices.IndexFunc(calls, func(c string) bool { return strings.HasPrefix(c, prefix) })

@@ -9,7 +9,6 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
-	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
 // listsAfter makes incus list print list once the command line has run.
@@ -87,7 +86,7 @@ func startHost(t *testing.T) (*Service, *copying) {
 	svc, m := createHost(t, roomy, guestA(), a1, a11)
 	for _, name := range []string{"a-1", "a-1-1"} {
 		m.Results["incus start "+name] = effecttest.Result{}
-		m.Results["incus exec "+name+" -- sh -c "+incusrole.ReadyScript] = effecttest.Result{}
+		m.Starts[readyLine(name)] = effecttest.Result{}
 	}
 	listsAfter(m, "incus start a-1", instanceList(t, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""), a11))
 	listsAfter(m, "incus start a-1-1", instanceList(t, guestA(), a1, forkNode("a-1-1", "a-1", "Running", 900003, 2, "")))
@@ -250,7 +249,7 @@ func TestStartCountsABootingForkOnce(t *testing.T) {
 	a1, a2 := forkNode("a-1", "a", "Running", 900002, 1, ""), forkNode("a-2", "a", "Stopped", 900003, 2, "")
 	svc, m := createHost(t, Limits{Running: 2, Total: 8, Depth: 3}, guestA(), a1, a2)
 	m.Results["incus start a-2"] = effecttest.Result{}
-	m.Results["incus exec a-2 -- sh -c "+incusrole.ReadyScript] = effecttest.Result{}
+	m.Starts[readyLine("a-2")] = effecttest.Result{}
 	listsAfter(m, "incus start a-2", instanceList(t, guestA(), a1, forkNode("a-2", "a", "Running", 900003, 2, "")))
 	svc.inFlight.starting = map[string]bool{"a-1": true}
 	if _, err := svc.StartFork(t.Context(), func(string) {}, "a-2"); err != nil {

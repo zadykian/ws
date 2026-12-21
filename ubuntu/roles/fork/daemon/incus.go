@@ -1,12 +1,10 @@
 package daemon
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -15,7 +13,7 @@ import (
 	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
-// The bounds of Incus's commands: a list of 256 forks, a copy and a first boot may take a while.
+// The bounds of Incus's commands: a list of 256 forks and a copy may take a while.
 const (
 	listLimit   = 60 * time.Second
 	copyLimit   = 10 * time.Minute
@@ -23,7 +21,6 @@ const (
 	stopLimit   = 5 * time.Minute // the whole stop, its force included
 	deleteLimit = 5 * time.Minute
 	editLimit   = time.Minute
-	readyLimit  = 15 * time.Minute
 )
 
 // stopGrace is how long a stop gives a fork's processes to end before it forces the fork. A process
@@ -39,7 +36,7 @@ func (s *Service) halt(ctx context.Context, name string) error {
 	if err == nil {
 		return nil
 	}
-	if runs, listErr := running(bounded, s.M, name); listErr != nil || !runs {
+	if runs, listErr := s.in(name).Runs(bounded); listErr != nil || !runs {
 		return errors.Join(err, listErr)
 	}
 	s.Log(fmt.Sprintf("fork: %s still runs after its stop failed, so the stop is forced: %v", name, err))
@@ -48,21 +45,15 @@ func (s *Service) halt(ctx context.Context, name string) error {
 		return nil
 	}
 	// A fork that ended between the list and the force is stopped, though Incus refuses the force.
-	if runs, listErr := running(bounded, s.M, name); listErr != nil || runs {
+	if runs, listErr := s.in(name).Runs(bounded); listErr != nil || runs {
 		return errors.Join(err, forceErr, listErr)
 	}
 	s.Log(fmt.Sprintf("fork: %s stopped, though its forced stop failed: %v", name, forceErr))
 	return nil
 }
 
-// running reports whether Incus lists the instance as running. One not listed counts as stopped.
-func running(ctx context.Context, m effect.Machine, name string) (bool, error) {
-	all, err := Instances(ctx, m)
-	if err != nil {
-		return false, err
-	}
-	return slices.ContainsFunc(all, func(i Instance) bool { return i.Name == name && i.Status == "Running" }), nil
-}
+// in is the incus role's module on the instance, which bounds each command there and its answer.
+func (s *Service) in(name string) incusrole.Exec { return incusrole.Exec{M: s.M, Name: name} }
 
 // pushText writes text as root's read-only file at path, a fork's file by the stopped instance's
 // name.
@@ -85,19 +76,6 @@ func incus(ctx context.Context, m effect.Machine, limit time.Duration, args ...s
 		return out, fmt.Errorf("incus %s: %w", strings.Join(args[:min(len(args), 4)], " "), err)
 	}
 	return out, nil
-}
-
-// waitReady returns once the instance's boot and cloud-init are over. cloud-init's first run in a
-// fork gives it its hostname and host keys.
-func waitReady(ctx context.Context, m effect.Machine, name string) error {
-	exit, errs, err := inFork(ctx, m, readyLimit, nil, name, "sh", "-c", incusrole.ReadyScript)
-	switch {
-	case err != nil:
-		return fmt.Errorf("the fork %s is not ready: %w", name, err)
-	case !incusrole.Ready(exit):
-		return fmt.Errorf("the boot or cloud-init of the fork %s failed: exit %d: %q", name, exit, bytes.TrimSpace(errs))
-	}
-	return nil
 }
 
 // outputCap bounds what the service keeps of a command in a fork, whose programs are the guest's.
