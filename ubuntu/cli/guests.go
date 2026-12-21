@@ -11,7 +11,6 @@ import (
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
-	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/roles/aptcache"
 	"github.com/zadykian/ws/ubuntu/roles/gitproxy"
 	"github.com/zadykian/ws/ubuntu/roles/incus"
@@ -151,7 +150,7 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 			if err != nil {
 				return err
 			}
-			if err := askYes(c, bufio.NewReader(c.InOrStdin()), fmt.Sprintf("Delete the guest %s, with its disk, its Docker volume, its claude volume, its history volume and its snapshots%s", name, sub.question(", and its forks ")), name+" stays"); err != nil {
+			if err := askYes(c, bufio.NewReader(c.InOrStdin()), fmt.Sprintf("Delete the guest %s, with its disk%s and its snapshots%s", name, volumeWords(), sub.question(", and its forks ")), name+" stays"); err != nil {
 				return err
 			}
 			say := func(line string) { _, _ = fmt.Fprintln(c.OutOrStdout(), line) }
@@ -178,9 +177,14 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 			}
 			// A volume that stays is the last error, as the directory goes on. Forks of the guest may
 			// still name its shared volumes.
-			volErr := dropVolume(handles.DockerVolume(name), "Docker volume", "")
-			claudeErr := dropVolume(handles.ClaudeVolume(name), "claude volume", " once its forks are gone")
-			historyErr := dropVolume(handles.HistoryVolume(name), "history volume", " once its forks are gone")
+			var volErrs []error
+			for _, v := range incus.GuestVolumes() {
+				until := ""
+				if v.Shared {
+					until = " once its forks are gone"
+				}
+				volErrs = append(volErrs, dropVolume(v.Name(name), v.Words, until))
+			}
 			// The agent, the git proxy and the apt cache listen in the directory, so they stop first. Its
 			// key stays, as GitHub knows it.
 			dirErr := sshagent.StopGuest(c.Context(), u, name)
@@ -206,12 +210,18 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 			if dirErr != nil {
 				dirErr = fmt.Errorf("the guest %s is deleted, but not its directory %s: %w", name, incus.GuestDir{Name: name}.Path(), dirErr)
 			}
-			if err := errors.Join(forkErr, dirErr, volErr, claudeErr, historyErr); err != nil {
-				return err
-			}
-			return nil
+			return errors.Join(forkErr, dirErr, errors.Join(volErrs...))
 		},
 	}
+}
+
+// volumeWords names each volume of a guest in the question that remove asks, after its disk.
+func volumeWords() string {
+	var words strings.Builder
+	for _, v := range incus.GuestVolumes() {
+		words.WriteString(", its " + v.Words)
+	}
+	return words.String()
 }
 
 // askYes asks the question and goes on at a yes alone, so that any other answer keeps what is

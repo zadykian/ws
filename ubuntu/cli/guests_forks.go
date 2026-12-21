@@ -147,11 +147,9 @@ func removeLeft(c *cobra.Command, m effect.Machine, forks guestForks, held []inc
 		return err
 	}
 	var left, named []string
-	for _, v := range []struct{ vol, what string }{
-		{handles.ClaudeVolume(name), "claude volume"}, {handles.HistoryVolume(name), "history volume"},
-	} {
-		if slices.Contains(vols, v.vol) {
-			left, named = append(left, v.vol), append(named, "its "+v.what+" "+v.vol)
+	for _, v := range incus.GuestVolumes() {
+		if vol := v.Name(name); v.Shared && slices.Contains(vols, vol) {
+			left, named = append(left, vol), append(named, "its "+v.Words+" "+vol)
 		}
 	}
 	if len(sub.all) == 0 && len(left) == 0 {
