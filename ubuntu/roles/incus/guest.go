@@ -33,10 +33,10 @@ func guestKind(alias string) object.Kind {
 // device is whole, as a device of an instance replaces the profile's. The seed is a key of the
 // create alone. An instance with no profile ws is no guest of ws's.
 func Guest(m effect.Machine, g values.Guest, id int, gpu bool, alias string, extra ...handles.Handle) object.Object {
-	devices := map[string]any{"eth0": nicDevice(nicKeys(g)), "root": rootDevice(string(g.Disk)), "gpu": gpuDevice(gpu),
-		handles.DockerDevice:  dockerDevice(handles.DockerVolume(g.Name)),
-		handles.ClaudeDevice:  sharedDevice(handles.ClaudeVolume(g.Name), handles.ClaudeDir),
-		handles.HistoryDevice: sharedDevice(handles.HistoryVolume(g.Name), handles.HistoryDir)}
+	devices := map[string]any{"eth0": nicDevice(nicKeys(g)), "root": rootDevice(string(g.Disk)), "gpu": gpuDevice(gpu)}
+	for _, v := range GuestVolumes() {
+		devices[v.Device] = v.mount(g.Name)
+	}
 	for _, h := range append(handles.All(), extra...) {
 		devices[h.Device] = h.Proxy(GuestDir{Name: g.Name}.Path(), id)
 	}
@@ -156,8 +156,11 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, versio
 	chains := make(resource.AtOnce, len(guests))
 	for i, g := range guests {
 		named := outs.Named(g.Name)
-		parts := []resource.Resource{DockerVolume(m, g), ClaudeVolume(m, g), HistoryVolume(m, g), Guest(m, g, ids[i], gpus[i], alias, extra...),
-			Running{M: m, Name: g.Name}}
+		var parts []resource.Resource
+		for _, v := range GuestVolumes() {
+			parts = append(parts, v.Object(m, g))
+		}
+		parts = append(parts, Guest(m, g, ids[i], gpus[i], alias, extra...), Running{M: m, Name: g.Name})
 		chains[i] = resource.Chain{Name: g.Name, Out: named, Parts: append(parts, SetUp(m, g, version, false, named)...)}
 	}
 	return []resource.Resource{dirsFile(m, dirs), Dirs{M: m, Guests: dirs}, chains, BridgeACLsOff(m)}, nil

@@ -16,7 +16,7 @@ func TestDockerVolumeListsCustomVolumesAlone(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[volumeList] = effecttest.Result{Out: []byte(heldVolume)}
-	if changes, err := DockerVolume(m, lab).Plan(t.Context()); err != nil || len(changes) != 0 {
+	if changes, err := labVolume(t, m, lab, 0).Plan(t.Context()); err != nil || len(changes) != 0 {
 		t.Errorf("changes = %v, err = %v, want none for a held volume", changes, err)
 	}
 	if !slices.Contains(m.Calls, "run "+volumeList) {
@@ -31,7 +31,7 @@ func TestDockerVolumeGrowsByAnEdit(t *testing.T) {
 	m.Results["incus storage volume edit ws lab-docker"] = effecttest.Result{}
 	more := lab
 	more.Docker = "200GiB"
-	changes, err := DockerVolume(m, more).Plan(t.Context())
+	changes, err := labVolume(t, m, more, 0).Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}
@@ -54,7 +54,7 @@ func TestDockerVolumeDropsASnapshotSchedule(t *testing.T) {
 	held := strings.Replace(heldVolume, `"volatile.uuid"`, `"snapshots.schedule":"@daily","volatile.uuid"`, 1)
 	m.Results[volumeList] = effecttest.Result{Out: []byte(held)}
 	m.Results["incus storage volume edit ws lab-docker"] = effecttest.Result{}
-	changes, err := DockerVolume(m, lab).Plan(t.Context())
+	changes, err := labVolume(t, m, lab, 0).Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}
