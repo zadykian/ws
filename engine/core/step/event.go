@@ -20,12 +20,11 @@ const (
 )
 
 // Event is what a run reports of one step. A step's events end with one of Kind Done, Failed or
-// Skipped, so that a screen can tell a step left hanging from one still at work.
+// Skipped, so that an observer can tell a step left hanging from one still at work.
 type Event struct {
 	Kind Kind
-	// Step is the step's name. Index is its place in the run, as a name can come twice.
-	Step  string
-	Index int
+	// Step is the step's name.
+	Step string
 	// Check is set in a run that applies nothing.
 	Check bool
 	// Changes is the step's plan from Planned on. It stays on Done, which says what the step made,

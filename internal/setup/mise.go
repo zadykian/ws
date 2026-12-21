@@ -12,7 +12,6 @@ import (
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/fetch"
 	"github.com/zadykian/ws/engine/core/resource/file"
-	"github.com/zadykian/ws/engine/core/step"
 )
 
 // MisePath is where ws puts mise's binary.
@@ -90,8 +89,6 @@ type installMise struct{ m effect.Machine }
 func (installMise) String() string {
 	return fmt.Sprintf("install mise from %s as %s", miseArchive, MisePath)
 }
-
-func (installMise) Kind() step.ChangeKind { return step.Install }
 
 func (c installMise) Apply(ctx context.Context) error {
 	if _, err := c.m.RunRoot(ctx, "rm", "-rf", "--", miseStaging); err != nil {

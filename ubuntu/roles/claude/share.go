@@ -11,7 +11,6 @@ import (
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/account"
 	"github.com/zadykian/ws/engine/core/resource/file"
-	"github.com/zadykian/ws/engine/core/step"
 	"github.com/zadykian/ws/ubuntu/handles"
 )
 
@@ -144,8 +143,6 @@ func (c replaceDir) String() string {
 	return fmt.Sprintf("link %s to %s, in place of its empty directory", c.link.Path, c.link.Target)
 }
 
-func (replaceDir) Kind() step.ChangeKind { return step.Write }
-
 func (c replaceDir) Apply(ctx context.Context) error {
 	if _, err := c.link.M.Run(ctx, "rmdir", "--", c.link.Path); err != nil {
 		return err
@@ -161,8 +158,6 @@ type moveLogin struct{ link file.Link }
 func (c moveLogin) String() string {
 	return fmt.Sprintf("move %s to %s, and link it there", c.link.Path, c.link.Target)
 }
-
-func (moveLogin) Kind() step.ChangeKind { return step.Write }
 
 func (c moveLogin) Apply(ctx context.Context) error {
 	if _, err := c.link.M.Run(ctx, "mv", "--no-clobber", "--no-target-directory", "--", c.link.Path, c.link.Target); err != nil {

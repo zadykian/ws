@@ -8,7 +8,6 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/internal/paths"
-	"github.com/zadykian/ws/engine/core/step"
 )
 
 // Absent is a path that does not exist: a file, a link, or a directory with all it holds. Name only
@@ -23,8 +22,6 @@ type Absent struct {
 type removePath struct{ a Absent }
 
 func (c removePath) String() string { return "remove " + c.a.Path }
-
-func (removePath) Kind() step.ChangeKind { return step.Removal }
 
 // Apply looks for a link on the way again, as a home file's does: root's rm resolves each directory
 // on the way.

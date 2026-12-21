@@ -49,7 +49,8 @@ func TestGitConfigOfRootIsGitcfgsSettings(t *testing.T) {
 	if err := write(t, e, units(t, e, "file/git-config")); err != nil {
 		t.Fatal(err)
 	}
-	settings := gitcfg.Settings(gitcfg.Guest(), gitcfg.Inputs{Key: "/root/.ssh/ws-sign.pub", Program: "/etc/ws/agent-ssh-keygen"})
+	guest := gitcfg.Commits{Author: gitcfg.Bot(), Committer: gitcfg.Maintainer()}
+	settings := gitcfg.Settings(guest, gitcfg.Inputs{Key: "/root/.ssh/ws-sign.pub", Program: "/etc/ws/agent-ssh-keygen"})
 	got := string(m.Files["/etc/ws/gitconfig"])
 	if _, rest, ok := strings.Cut(got, "at its top.\n"); !ok || !strings.HasPrefix(rest, settings) {
 		t.Errorf("gitconfig = %q, want gitcfg's settings below the header", got)
@@ -87,7 +88,8 @@ func TestGitConfigOfTheReviewerGuestNamesItsBot(t *testing.T) {
 		t.Fatal(err)
 	}
 	in := gitcfg.Inputs{Key: "/root/.ssh/ws-sign.pub", Program: "/etc/ws/agent-ssh-keygen"}
-	author, reviewer := gitcfg.Settings(gitcfg.Guest(), in), gitcfg.Settings(gitcfg.Reviewer(), in)
+	author := gitcfg.Settings(gitcfg.Commits{Author: gitcfg.Bot(), Committer: gitcfg.Maintainer()}, in)
+	reviewer := gitcfg.Settings(gitcfg.Commits{Author: gitcfg.ReviewBot(), Committer: gitcfg.Maintainer()}, in)
 	if !strings.Contains(string(guest), author) {
 		t.Fatalf("testdata/gitconfig lacks gitcfg's settings of a guest")
 	}

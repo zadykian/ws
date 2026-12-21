@@ -4,6 +4,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/zadykian/ws/engine/cli"
+	"github.com/zadykian/ws/engine/core/effect/local"
 	macoscli "github.com/zadykian/ws/macos/cli"
 	ubuntucli "github.com/zadykian/ws/ubuntu/cli"
 )
@@ -11,6 +12,11 @@ import (
 // macosCmd returns ws macos. It builds everywhere, so that the tests run on Linux: only its entry
 // in the groups is built for darwin alone.
 func macosCmd(p cli.Env) *cobra.Command { return macoscli.Command(p) }
+
+// macosMachine reads root's paths as the user, so that mise's plan, a unit's check and a run that
+// changes nothing ask no password. ws keeps its files in /etc/ws readable by all. It builds
+// everywhere, as macosCmd does.
+func macosMachine() local.OSMachine { return local.OSMachine{ReadAdvice: "make it readable by all"} }
 
 // ubuntuCmd returns ws ubuntu. It builds everywhere, so that the tests run anywhere: only its
 // entry in the groups is built for Linux alone.

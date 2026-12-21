@@ -15,7 +15,6 @@ import (
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/file"
 	"github.com/zadykian/ws/engine/core/resource/systemd"
-	"github.com/zadykian/ws/engine/core/step"
 )
 
 // The credentials that the drop-ins load from /etc/credstore.encrypted by name, as the secrets
@@ -219,7 +218,5 @@ type restart struct {
 func (r restart) String() string {
 	return fmt.Sprintf("restart %s, as %s since it started", r.service, r.why)
 }
-
-func (restart) Kind() step.ChangeKind { return step.Restart }
 
 func (r restart) Apply(ctx context.Context) error { return r.u.Restart(ctx, r.service) }

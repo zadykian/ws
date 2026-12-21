@@ -11,7 +11,6 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/internal/paths"
-	"github.com/zadykian/ws/engine/core/step"
 )
 
 // ErrLinked is a plan's error for a link that lacks ws's lines: a run would replace the link with a
@@ -177,8 +176,6 @@ type homeKeep struct {
 }
 
 func (k homeKeep) String() string { return fmt.Sprintf("would keep %s as %s", k.Path, k.To) }
-
-func (homeKeep) Kind() step.ChangeKind { return step.Write }
 
 // Apply looks for a link on the way again, as the user may make one after Plan. It reads the file
 // through one open below the home, so that a link fails, and copies the bytes with the owner and

@@ -3,13 +3,13 @@ package apt
 import (
 	"context"
 	"fmt"
-	"github.com/zadykian/ws/engine/core/resource"
-	"github.com/zadykian/ws/engine/core/resource/fetch"
-	"github.com/zadykian/ws/engine/core/resource/file"
+	"slices"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
-	"github.com/zadykian/ws/engine/core/step"
+	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/engine/core/resource/fetch"
+	"github.com/zadykian/ws/engine/core/resource/file"
 )
 
 // Package is a .deb package that the role pins, a name and a version, with the file of that
@@ -27,8 +27,6 @@ type installPackage struct {
 }
 
 func (c installPackage) String() string { return "install " + c.p.Name + " " + c.p.Source.Version }
-
-func (installPackage) Kind() step.ChangeKind { return step.Install }
 
 func (c installPackage) Apply(ctx context.Context) error {
 	if err := c.check(ctx); err != nil {
@@ -87,4 +85,10 @@ func (p Package) Plan(ctx context.Context) ([]resource.Change, error) {
 		changes = append(changes, more...)
 	}
 	return append(changes, installPackage{p, archive.Path}), nil
+}
+
+// Installs reports whether changes, a plan of Package's, install it. A plan with the pinned version
+// installed may still remove the file that a cut run left.
+func Installs(changes []resource.Change) bool {
+	return slices.ContainsFunc(changes, func(c resource.Change) bool { _, ok := c.(installPackage); return ok })
 }

@@ -1,27 +1,11 @@
-// Package check holds the pure checks of the forms that values.yml takes: an address,
-// a network, a name and a port.
+// Package check holds the pure checks of the forms that ws takes: a name, a port, a public key
+// and a release.
 package check
 
 import (
-	"net/netip"
 	"strconv"
 	"strings"
 )
-
-// IPv4 reports whether s is an IPv4 address in four decimal parts, none with a leading zero.
-func IPv4(s string) bool {
-	a, err := netip.ParseAddr(s)
-	return err == nil && a.Is4()
-}
-
-// CIDR takes an IPv4 network with no bits set past its length, as a route needs.
-func CIDR(s string) (netip.Prefix, bool) {
-	p, err := netip.ParsePrefix(s)
-	if err != nil || !p.Addr().Is4() || p != p.Masked() {
-		return netip.Prefix{}, false
-	}
-	return p, true
-}
 
 // Name reports whether s is DNS labels joined by dots, of 63 characters at most each, and 253 in
 // all.

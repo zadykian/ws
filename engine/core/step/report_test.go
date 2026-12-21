@@ -12,7 +12,7 @@ import (
 func TestReadShowsAPlan(t *testing.T) {
 	t.Parallel()
 	log := []string{}
-	s := &fake{name: "a", todo: []step.Change{removal{"remove /a"}, change("b")}, log: &log}
+	s := &fake{name: "a", todo: []step.Change{change("remove /a"), change("b")}, log: &log}
 	got, err := step.Read(t.Context(), []step.Step{s})
 	if err != nil {
 		t.Fatal(err)

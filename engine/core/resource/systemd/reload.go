@@ -5,7 +5,6 @@ import (
 	"github.com/zadykian/ws/engine/core/resource"
 
 	"github.com/zadykian/ws/engine/core/effect"
-	"github.com/zadykian/ws/engine/core/step"
 )
 
 // DaemonReload makes systemd read its unit files again where any of the watched resources has a
@@ -18,8 +17,6 @@ type DaemonReload struct {
 type reload struct{ u effect.Units }
 
 func (reload) String() string { return "reload systemd's unit files" }
-
-func (reload) Kind() step.ChangeKind { return step.Restart }
 
 // Forced makes a run that failed still reload.
 func (reload) Forced() bool { return true }

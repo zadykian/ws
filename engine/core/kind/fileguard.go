@@ -11,11 +11,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/account"
-	"github.com/zadykian/ws/engine/core/resource/file"
 )
-
-// defaultMark starts a file that ws wrote, in a format whose comments start with #, the default.
-const defaultMark = "# " + file.Mark
 
 // checkGuards refuses group on a file that is not root's, as an account's own file has its group
 // already. It refuses the fields of a file edited by hand that no plan could take too.

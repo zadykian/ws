@@ -40,9 +40,8 @@ func TestOSMachineDropsTheVariablesThatNameARepository(t *testing.T) { //nolint:
 	}
 	ctx := t.Context()
 	for how, run := range map[string]func() ([]byte, error){
-		"Run":            func() ([]byte, error) { return local.OSMachine{}.Run(ctx, "env") },
-		"RunRoot":        func() ([]byte, error) { return local.OSMachine{Sudo: []string{}}.RunRoot(ctx, "env") },
-		"Run with Stdin": func() ([]byte, error) { return local.OSMachine{Stdin: local.NoStdin}.Run(ctx, "env") },
+		"Run":     func() ([]byte, error) { return local.OSMachine{}.Run(ctx, "env") },
+		"RunRoot": func() ([]byte, error) { return local.OSMachine{Sudo: []string{}}.RunRoot(ctx, "env") },
 	} {
 		out, err := run()
 		if err != nil {

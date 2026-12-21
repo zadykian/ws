@@ -30,14 +30,6 @@ func ReviewBot() Identity {
 // Mac is who the Mac's commits name: the maintainer, as author and committer.
 func Mac() Commits { return Commits{Author: Maintainer(), Committer: Maintainer()} }
 
-// Guest is who a guest's commits name: the App's bot as author, and the maintainer as committer.
-// The maintainer's account holds the signing key that GitHub verifies a commit by.
-func Guest() Commits { return Commits{Author: Bot(), Committer: Maintainer()} }
-
-// Reviewer is who the reviewer guest's commits name: the reviewer App's bot as author, and the
-// maintainer as committer, as Guest's.
-func Reviewer() Commits { return Commits{Author: ReviewBot(), Committer: Maintainer()} }
-
 // Signers is the allowed signers file, root's, the same path on both sides.
 const Signers = etcws.Dir + "/allowed_signers"
 

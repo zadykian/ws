@@ -87,9 +87,6 @@ func TestKnownHostsRefuseAnyNameButTheHosts(t *testing.T) {
 		if err := secrets.RecordHostKey(m, "/h", name, hostKey); err == nil {
 			t.Errorf("RecordHostKey of %s passes, want a refusal", name)
 		}
-		if err := secrets.ReplaceHostKey(context.Background(), m, "/h", name, hostKey); err == nil || len(m.Calls) > 0 {
-			t.Errorf("ReplaceHostKey of %s gives %v after %q, want a refusal before any call", name, err, m.Calls)
-		}
 	}
 }
 
@@ -157,50 +154,6 @@ func TestRecordHostKeyRefusesAKeyOfAnotherForm(t *testing.T) {
 	}
 }
 
-// dropLine is ssh-keygen's removal of host.lab's lines from the home /h's known_hosts.
-const dropLine = "ssh-keygen -R host.lab -f " + knownHosts
-
-func TestReplaceHostKeyDropsTheOldLinesFirst(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Files[knownHosts] = []byte("box " + otherHost + "\nhost.lab " + hostKey + "\n")
-	m.Results[dropLine] = effecttest.Result{}
-	if err := secrets.ReplaceHostKey(context.Background(), m, "/h", "host.lab", newerKey); err != nil {
-		t.Fatal(err)
-	}
-	drop, write := slices.Index(m.Calls, "run "+dropLine), slices.Index(m.Calls, "write "+knownHosts+" 600")
-	if drop < 0 || write < drop || !strings.HasSuffix(string(m.Files[knownHosts]), "\nhost.lab "+newerKey+"\n") {
-		t.Errorf("calls %q, known_hosts %q: want lab's lines dropped, then its new line appended", m.Calls,
-			m.Files[knownHosts])
-	}
-}
-
-func TestReplaceHostKeyWritesNothingWhereItCannotDrop(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Files[knownHosts] = []byte("host.lab " + hostKey + "\n")
-	m.Results[dropLine] = effecttest.Result{Err: errors.New("exit 255")}
-	err := secrets.ReplaceHostKey(context.Background(), m, "/h", "host.lab", newerKey)
-	if err == nil || slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, "write") }) {
-		t.Errorf("ReplaceHostKey gives %v, calls %q; want the failed drop and no write", err, m.Calls)
-	}
-}
-
-func TestReplaceHostKeyRefusesALink(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Files["/h/dotfiles/known_hosts"] = []byte("host.lab " + hostKey + "\n")
-	m.Links[knownHosts] = "/h/dotfiles/known_hosts"
-	err := secrets.ReplaceHostKey(context.Background(), m, "/h", "host.lab", newerKey)
-	if err == nil || !strings.Contains(err.Error(), "by hand") {
-		t.Errorf("ReplaceHostKey gives %v, want the link left by hand", err)
-	}
-	acts := func(c string) bool { return strings.HasPrefix(c, "run") || strings.HasPrefix(c, "write") }
-	if slices.ContainsFunc(m.Calls, acts) {
-		t.Errorf("ReplaceHostKey ran or wrote through a link: %q", m.Calls)
-	}
-}
-
 func TestScanHostKeyTakesTheEd25519Line(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
@@ -252,19 +205,5 @@ func TestFingerprintGivesTheKeyOnStdin(t *testing.T) {
 	if !slices.Equal(m.Inputs, []string{hostKey + "\n"}) || slices.ContainsFunc(m.Calls,
 		func(c string) bool { return strings.Contains(c, "AAAA") }) {
 		t.Errorf("Fingerprint's input is %q and its calls %q, want the key on stdin alone", m.Inputs, m.Calls)
-	}
-}
-
-func TestPubKeyTakesTheEd25519KeyOfAPubFile(t *testing.T) {
-	t.Parallel()
-	for text, want := range map[string]string{
-		"ssh-ed25519 AAAAC3Nza root@lab\n": "ssh-ed25519 AAAAC3Nza",
-		"ssh-ed25519 AAAAC3Nza\n":          "ssh-ed25519 AAAAC3Nza",
-		"ssh-rsa AAAAB3Nza root@lab\n":     "",
-		"":                                 "",
-	} {
-		if got, err := secrets.PubKey([]byte(text)); err != nil || got != want {
-			t.Errorf("secrets.PubKey(%q) = %q, %v; want %q", text, got, err, want)
-		}
 	}
 }
