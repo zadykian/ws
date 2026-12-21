@@ -57,6 +57,9 @@ type Object struct {
 	// Check refuses an object that already exists, by what it reads: a key that an edit could not
 	// change. Nil refuses none.
 	Check func(have map[string]any) error
+	// Reread reads an object again that the list gives in part. It returns the object's JSON, or nil
+	// where the listed entry is whole. Its error fails the plan. A nil hook reads none again.
+	Reread func(ctx context.Context, listed map[string]any) ([]byte, error)
 	// OnCreate refuses a create that lacks what it needs, as a value that ws has none for. Nil
 	// refuses none. An object that exists never asks it.
 	OnCreate func() error
@@ -114,26 +117,53 @@ func (o Object) valid() error {
 	return nil
 }
 
-// Read finds the object in incus's list, and reports whether the list holds it. A name that the
-// list lacks is no object, so that a daemon that fails to answer is never taken for a missing one.
+// Read finds the object in incus's list, by Reread where the list gives it in part, and reports
+// whether the list holds it. A name that the list lacks is no object, so that a daemon that fails to
+// answer is never taken for a missing one.
 func (o Object) Read(ctx context.Context) (map[string]any, bool, error) {
 	args := append(slices.Clone(o.Kind.List), "--format", "json")
 	out, err := o.M.Run(ctx, "incus", args...)
 	if err != nil {
 		return nil, false, err
 	}
-	dec := json.NewDecoder(bytes.NewReader(out))
-	dec.UseNumber()
 	var all []map[string]any
-	if err := dec.Decode(&all); err != nil {
+	if err := decodeJSON(out, &all); err != nil {
 		return nil, false, fmt.Errorf("incus %s: its list is no JSON array of objects: %w", strings.Join(o.Kind.List, " "), err)
 	}
 	for _, one := range all {
-		if one["name"] == o.Name {
-			return plain(one).(map[string]any), true, nil
+		if one["name"] != o.Name {
+			continue
 		}
+		whole, err := o.whole(ctx, one)
+		if err != nil {
+			return nil, false, fmt.Errorf("the %s %s: %w", o.Kind.Noun, o.Name, err)
+		}
+		return plain(whole).(map[string]any), true, nil
 	}
 	return nil, false, nil
+}
+
+// whole is the listed object, or what Reread reads where the list gives it in part.
+func (o Object) whole(ctx context.Context, listed map[string]any) (map[string]any, error) {
+	if o.Reread == nil {
+		return listed, nil
+	}
+	out, err := o.Reread(ctx, listed)
+	if err != nil || out == nil {
+		return listed, err
+	}
+	var again map[string]any
+	if err := decodeJSON(out, &again); err != nil {
+		return nil, fmt.Errorf("its second read is no JSON object: %w", err)
+	}
+	return again, nil
+}
+
+// decodeJSON reads incus's JSON, and keeps each number as written.
+func decodeJSON(out []byte, into any) error {
+	dec := json.NewDecoder(bytes.NewReader(out))
+	dec.UseNumber()
+	return dec.Decode(into)
 }
 
 // argv returns the arguments of incus for words, with the object's name where NameArg stands.

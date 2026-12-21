@@ -61,6 +61,15 @@ func Guest(m effect.Machine, g values.Guest, id int, gpu bool, alias string, ext
 			}
 			return nil
 		},
+		Reread: func(ctx context.Context, listed map[string]any) ([]byte, error) {
+			status, _ := listed["status"].(string)
+			config, _ := listed["config"].(map[string]any)
+			out, err := reread(ctx, m, g.Name, status, len(config))
+			if err != nil {
+				return nil, fmt.Errorf("incus cannot read it now: run again: %w", err)
+			}
+			return out, nil
+		},
 	}
 }
 

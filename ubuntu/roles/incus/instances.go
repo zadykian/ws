@@ -51,9 +51,9 @@ type Snapshot struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
-// Instances lists every instance that Incus holds. incusd lists one whose state it cannot render,
-// as while it stops, by its name and the status Error alone, so a reader would miss its id and
-// label. Each such entry is read again by its query, which renders no state.
+// Instances lists every instance that Incus holds. An entry that the list gives in part is as reread
+// reads it, so that a reader misses neither its id nor its label. It stays as listed where that
+// fails, and the fork service's check after a copy still catches an id that two instances hold.
 func Instances(ctx context.Context, m effect.Machine) ([]Instance, error) {
 	out, err := m.Run(ctx, "incus", "list", "--format", "json")
 	if err != nil {
@@ -63,23 +63,34 @@ func Instances(ctx context.Context, m effect.Machine) ([]Instance, error) {
 	if err := json.NewDecoder(bytes.NewReader(out)).Decode(&all); err != nil {
 		return nil, fmt.Errorf("incus list: its output is no JSON array of instances: %w", err)
 	}
-	for i, inst := range all {
-		if inst.Status == "Error" && len(inst.Config) == 0 {
-			all[i] = queried(ctx, m, inst)
+	for i, listed := range all {
+		out, err := reread(ctx, m, listed.Name, listed.Status, len(listed.Config))
+		var again Instance
+		if err == nil && out != nil && json.Unmarshal(out, &again) == nil {
+			all[i] = again
 		}
 	}
 	return all, nil
 }
 
-// queried is the instance as incus query reads it, or the entry as listed where the query fails.
-// The fork service's check after a copy then still catches an id that two instances hold.
-func queried(ctx context.Context, m effect.Machine, listed Instance) Instance {
-	out, err := m.Run(ctx, "incus", "query", "/1.0/instances/"+listed.Name)
-	var one Instance
-	if err != nil || json.Unmarshal(out, &one) != nil || one.Name != listed.Name {
-		return listed
+// reread reads an instance again by its query, which renders no state, where the list gives it in
+// part. incusd lists one whose state it cannot render, as while it stops, by its name and the status
+// Error alone, with no key of its config. It returns the query's JSON, or nil for a whole entry.
+func reread(ctx context.Context, m effect.Machine, name, status string, keys int) ([]byte, error) {
+	if status != "Error" || keys > 0 {
+		return nil, nil
 	}
-	return one
+	out, err := m.Run(ctx, "incus", "query", "/1.0/instances/"+name)
+	if err != nil {
+		return nil, err
+	}
+	var one struct {
+		Name string `json:"name"`
+	}
+	if err := json.Unmarshal(out, &one); err != nil || one.Name != name {
+		return nil, fmt.Errorf("incus query: its output is not the instance %s", name)
+	}
+	return out, nil
 }
 
 // Strays are the guests of ws that Incus holds and the list lacks: instances that take the
