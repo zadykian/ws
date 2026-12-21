@@ -44,7 +44,7 @@ func forkVolume(t *testing.T) {
 	})
 	e2e.Must(t, "the service removes the fork", booting(inMain("/usr/local/bin/fork", "--label", "v1", "--rm", "--", "true")...))
 	e2e.Check(t, "the fork is gone", func(ctx context.Context) error {
-		if err := refused(e2e.Run(ctx, "incus", "info", name)); err != nil {
+		if err := e2e.Run(ctx, "incus", "info", name).Refused(); err != nil {
 			return fmt.Errorf("want no instance %s: %w", name, err)
 		}
 		return nil

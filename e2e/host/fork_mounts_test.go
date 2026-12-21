@@ -124,7 +124,7 @@ func unmounted(ctx context.Context, fork string) error {
 
 // notMounted holds where findmnt finds no mount at the fork's directory.
 func notMounted(ctx context.Context, fork string) error {
-	if err := refused(e2e.Run(ctx, "findmnt", "/var/lib/ws/forks/"+fork)); err != nil {
+	if err := e2e.Run(ctx, "findmnt", "/var/lib/ws/forks/"+fork).Refused(); err != nil {
 		return fmt.Errorf("want no mount at the fork's directory: %w", err)
 	}
 	return nil

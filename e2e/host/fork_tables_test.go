@@ -40,7 +40,7 @@ func forkTables(t *testing.T) {
 		ran("incus", "exec", name, "--", "nc", "-z", "-w", "5", resolver, "53"))
 	e2e.Must(t, "the fork takes a second address", ran("incus", "exec", name, "--", "ip", "address", "add", second+"/24", "dev", "eth0"))
 	e2e.Check(t, "a connection from the second address gets no answer", func(ctx context.Context) error {
-		if err := refused(e2e.Run(ctx, "incus", "exec", name, "--", "nc", "-z", "-w", "3", "-s", second, resolver, "53")); err != nil {
+		if err := e2e.Run(ctx, "incus", "exec", name, "--", "nc", "-z", "-w", "3", "-s", second, resolver, "53").Refused(); err != nil {
 			return fmt.Errorf("want no answer from %s to %s: %w", second, resolver, err)
 		}
 		return nil

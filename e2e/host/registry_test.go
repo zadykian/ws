@@ -78,7 +78,7 @@ func mirrors(t *testing.T) {
 	halt(t, e2e.Run(t.Context(), inMain("docker", "tag", registryMirrors[0].image, "127.0.0.1:14401/ci/pushed:1")...).Exits(0))
 	e2e.Check(t, "a push to a mirror fails", func(ctx context.Context) error {
 		push := e2e.Cmd{Args: inMain("docker", "push", "127.0.0.1:14401/ci/pushed:1"), Bound: 2 * time.Minute}
-		if err := refused(push.Run(ctx)); err != nil {
+		if err := push.Run(ctx).Refused(); err != nil {
 			return fmt.Errorf("a push to a mirror passed: %w", err)
 		}
 		return nil

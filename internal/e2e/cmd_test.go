@@ -138,19 +138,21 @@ func TestHowACommandEnded(t *testing.T) {
 	t.Parallel()
 	const cut = 500 * time.Millisecond
 	for _, c := range []struct {
-		name  string
-		args  []string
-		bound time.Duration
-		code  int
-		// ended is how the error says that the command ended.
-		ended string
+		name    string
+		args    []string
+		bound   time.Duration
+		code    int
+		refused bool
+		// how is what an error says of the command's end.
+		how string
 	}{
-		{"it dies of SIGTERM at its bound", []string{"sleep", "30"}, cut, -1, " hit its bound of 500ms, "},
-		{"it traps SIGTERM at its bound and exits 3", trapped, cut, -1, " hit its bound of 500ms, "},
-		{"it exits 2 by itself", []string{"sh", "-c", "exit 2"}, 0, 2, " exited 2, "},
-		{"it kills itself by SIGSEGV", []string{"sh", "-c", "ulimit -c 0; kill -SEGV $$"}, 0, -1,
+		{"it dies of SIGTERM at its bound", []string{"sleep", "30"}, cut, -1, false, " hit its bound of 500ms, "},
+		{"it traps SIGTERM at its bound and exits 3", trapped, cut, -1, false, " hit its bound of 500ms, "},
+		{"it exits 2 by itself", []string{"sh", "-c", "exit 2"}, 0, 2, true, " exited 2, "},
+		{"it exits 0 by itself", []string{"true"}, 0, 0, false, " exited 0, "},
+		{"it kills itself by SIGSEGV", []string{"sh", "-c", "ulimit -c 0; kill -SEGV $$"}, 0, -1, false,
 			" died of a signal: segmentation fault"},
-		{"it never starts", []string{"/nonexistent/program"}, 0, -1, "no such file or directory, "},
+		{"it never starts", []string{"/nonexistent/program"}, 0, -1, false, "no such file or directory, "},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -158,9 +160,25 @@ func TestHowACommandEnded(t *testing.T) {
 			if r.Code != c.code {
 				t.Errorf("got code %d, want %d", r.Code, c.code)
 			}
-			if err := r.Exits(0); err == nil || !strings.Contains(err.Error(), c.ended) {
-				t.Errorf("Exits(0): got %v, want an error that holds %q", err, c.ended)
+			// holds checks an answer: nil where ok, and else an error that says how the command ended
+			// and what was wanted, and wraps ErrBound for a cut alone.
+			holds := func(answer string, err error, ok bool, want string) {
+				t.Helper()
+				if ok {
+					if err != nil {
+						t.Errorf("%s: got %v, want nil", answer, err)
+					}
+					return
+				}
+				if err == nil || !strings.Contains(err.Error(), c.how) || !strings.Contains(err.Error(), want) {
+					t.Errorf("%s: got %v, want an error that holds %q and %q", answer, err, c.how, want)
+				}
+				if errors.Is(err, ErrBound) != (c.bound == cut) {
+					t.Errorf("%s: got %v, want ErrBound: %t", answer, err, c.bound == cut)
+				}
 			}
+			holds("Exits(9)", r.Exits(9), false, ", want exit 9")
+			holds("Refused", r.Refused(), c.refused, ", want a refusal")
 		})
 	}
 }

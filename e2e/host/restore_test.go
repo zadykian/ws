@@ -58,7 +58,7 @@ func restore(t *testing.T) {
 		if err := e2e.Poll(ctx, restoreBound, e2e.Step, sshAnswers); err != nil {
 			return err
 		}
-		if err := refused(e2e.Run(ctx, in("test", "-e", "/root/after-first")...)); err != nil {
+		if err := e2e.Run(ctx, in("test", "-e", "/root/after-first")...).Refused(); err != nil {
 			return fmt.Errorf("the restored review holds /root/after-first: %w", err)
 		}
 		return plan(0)(ctx)

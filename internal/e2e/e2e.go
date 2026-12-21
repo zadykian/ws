@@ -17,10 +17,10 @@
 //
 // A case is a function of the subtest's context that returns nil where it holds. It runs commands
 // by [Run] or [Cmd], each with a bound, and compares their [Result] with what it wants by Exits,
-// Empty or [Equal]. [Poll] runs a probe until it holds. A long step, as a setup, runs by a Cmd with
-// Show. Its output shows as it runs, so that a killed job shows where it stood. The Result keeps it
-// for a check that reads it, as [Result.Clean], the warnings check, which fails a run that printed
-// a warning. A cleanup that runs commands registers by [Cleanup].
+// Refused, Empty or [Equal]. [Poll] runs a probe until it holds. A long step, as a setup, runs by a
+// Cmd with Show. Its output shows as it runs, so that a killed job shows where it stood. The Result
+// keeps it for a check that reads it, as [Result.Clean], the warnings check, which fails a run that
+// printed a warning. A cleanup that runs commands registers by [Cleanup].
 //
 // In GitHub Actions, each case of a top-level test prints in a group of its name. A failure prints
 // as an error annotation, and a Try's failure as a warning. [Group] prints a text of no case, as a

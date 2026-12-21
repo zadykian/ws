@@ -115,6 +115,15 @@ func (r Result) Exits(code int) error {
 	return r.fail(fmt.Sprintf("want exit %d", code))
 }
 
+// Refused returns nil where the command was refused: it exited by itself with a code above 0. A
+// command that was cut, or that a signal ended, is no refusal. Its error is as Exits gives it.
+func (r Result) Refused() error {
+	if r.Code > 0 {
+		return nil
+	}
+	return r.fail("want a refusal, an exit above 0")
+}
+
 // Empty returns nil where the command exited 0 and printed nothing but newlines to stdout, as the
 // shell's [ -z "$(...)" ] holds. incus config get prints a lone newline for a key that is unset.
 func (r Result) Empty() error {
