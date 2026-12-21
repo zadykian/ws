@@ -12,6 +12,7 @@ import (
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/step"
 	"github.com/zadykian/ws/ubuntu/roles/aptcache"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 func newAptCacheCmd(p enginecli.Env, u effect.Units) *cobra.Command {
@@ -36,14 +37,14 @@ func newAptCacheCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 			return []step.Step{aptcache.Password(m, u)}, nil
 		})
 	guests := procedure("guests", "start each guest's apt cache socket",
-		"It enables and starts "+aptcache.GuestSocket("GUEST")+" for each guest of WS_INCUS_GUESTS, in the guest's directory "+
+		"It enables and starts "+aptcache.Sockets.Socket("GUEST")+" for each guest of WS_INCUS_GUESTS, in the guest's directory "+
 			"of sockets. It stops and disables the socket and the proxy of a guest that the list lacks.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
-			_, names, err := hostGuests(p)
+			v, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {
 				return nil, err
 			}
-			return aptcache.Guests(p.Machine, u, names)
+			return aptcache.Sockets.Units(p.Machine, u, v.Incus.GuestNames())
 		})
 	return enginecli.Group("apt-cache", "the aptcache role's commands: apt-cacher-ng on the host", mirrors, auth, guests)
 }

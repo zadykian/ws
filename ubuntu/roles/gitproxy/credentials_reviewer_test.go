@@ -69,7 +69,7 @@ func TestCredentialsRestartTheReviewerOnItsKey(t *testing.T) {
 	if got := restarts(); len(got) != 0 {
 		t.Errorf("restarts %q of a reviewer that holds no key, want none", got)
 	}
-	m.Files[runCredentials+"/"+Service("lab")+"/"+ReviewAppKey] = []byte("x")
+	m.Files[runCredentials+"/"+Sockets.Service("lab")+"/"+ReviewAppKey] = []byte("x")
 	if got, want := restarts(), []string{"restart ws-git-proxy@lab.service, as " + credstore + "/ws-github-review-app-private-key went since it started"}; !slices.Equal(got, want) {
 		t.Errorf("restarts %q, want %q", got, want)
 	}

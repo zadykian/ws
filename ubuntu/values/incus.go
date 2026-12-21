@@ -52,6 +52,15 @@ func inPrivateRanges(subnet netip.Prefix) bool {
 // IsPrivate reports whether addr lies in one of PrivateRanges.
 func IsPrivate(addr netip.Addr) bool { return inPrivateRanges(netip.PrefixFrom(addr, 32)) }
 
+// GuestNames are the names of the guests that the host runs, in the list's order.
+func (i Incus) GuestNames() []string {
+	names := make([]string, 0, len(i.Guests))
+	for _, g := range i.Guests {
+		names = append(names, g.Name)
+	}
+	return names
+}
+
 // BridgeSubnet is the guests' subnet, as text for a template: 10.99.H.0/24, the whole of the host's
 // slot.
 func (i Incus) BridgeSubnet() string { return i.HostSlot().Net().String() }

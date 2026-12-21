@@ -40,7 +40,7 @@ type Key struct {
 // GuestKey is the key that the host serves to the guest name, for its commits and its pushes.
 func GuestKey(name string) Key {
 	return Key{Dir: path.Join(values.SSHAgentKeyDir, "guests", name), Name: "sign", Comment: name,
-		Service: "ws-ssh-agent@" + name + ".service"}
+		Service: Sockets.Service(name)}
 }
 
 // HostKey is the host's own key, the deploy key that fetches the secrets.

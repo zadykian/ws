@@ -27,29 +27,30 @@ func TestKeysStartsTheAgentsSockets(t *testing.T) {
 func TestKeysServesTheValuesGuestsAlone(t *testing.T) {
 	t.Parallel()
 	m := keysMachine(false)
-	for _, d := range []string{"/var/lib/ws/keys", "/var/lib/ws/keys/guests", "/var/lib/ws/keys/guests/old"} {
+	for _, d := range []string{"/var/lib/ws/keys", "/var/lib/ws/keys/guests", "/var/lib/ws/keys/guests/gone"} {
 		m.Dirs[d] = 0o750
 	}
-	m.Dirs[socketsWants] = 0o755
-	m.Links[socketsWants+"/ws-ssh-agent@gone.socket"] = "/etc/systemd/system/ws-ssh-agent@.socket"
+	const wants = "/etc/systemd/system/sockets.target.wants"
+	m.Dirs[wants] = 0o755
+	m.Links[wants+"/ws-ssh-agent@gone.socket"] = "/etc/systemd/system/ws-ssh-agent@.socket"
 	u := &effecttest.Units{States: map[string]effect.UnitState{
-		"ws-ssh-agent@gone.socket": {Enabled: true, Active: true}, "ws-ssh-agent@old.socket": {Active: true},
+		"ws-ssh-agent@gone.socket": {Enabled: true, Active: true}, "ws-ssh-agent@gone.service": {Active: true},
 	}}
 	got, err := settle(m, u, "ci")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"disable ws-ssh-agent@gone.socket", "stop ws-ssh-agent@gone.socket", "stop ws-ssh-agent@old.socket", "start ws-ssh-agent@ci.socket"} {
+	for _, want := range []string{"stop ws-ssh-agent@gone.socket", "stop ws-ssh-agent@gone.service", "disable ws-ssh-agent@gone.socket", "start ws-ssh-agent@ci.socket"} {
 		if !slices.Contains(got, want) {
 			t.Errorf("plan %q lacks %q", got, want)
 		}
 	}
 	for _, line := range got {
-		if strings.Contains(line, "guests/old/") || strings.Contains(line, "gone.service") {
+		if strings.Contains(line, "guests/gone") {
 			t.Errorf("plan %q touches a gone guest's key: %q", got, line)
 		}
 	}
-	if _, ok := m.Dirs["/var/lib/ws/keys/guests/old"]; !ok {
+	if _, ok := m.Dirs["/var/lib/ws/keys/guests/gone"]; !ok {
 		t.Error("the gone guest's key directory went, want it kept")
 	}
 }
