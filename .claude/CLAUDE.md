@@ -146,8 +146,9 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
   ([The gates](../.tools/README.md); #47).
 - Fix a finding, or justify it in place with its linter's own mechanism and a reason:
   `//nolint:NAME // reason`, `# yamllint disable-line rule:NAME` or
-  `# shellcheck disable=SCNNNN`, each with the reason beside it. Never lower a severity, add an
-  exclusion or keep a baseline. Never weaken a linter's config in `.tools/lint/`.
+  `# shellcheck disable=SCNNNN`, each with the reason beside it. Never lower a severity or keep a
+  baseline. An exclusion may scope a rule to the paths that the rule is for, and silences no finding
+  in them ([The gates](../.tools/README.md#use)). Never weaken a linter's config in `.tools/lint/`.
 - ws's layers import downward: cobra lives in `cmd`, the `cli` packages and `.tools/`;
   `engine/core` imports itself alone; a role imports `engine/core`, `internal` and its own
   side, but not that side's `cli`. The Mac imports nothing of Ubuntu's side. The e2e harness,
