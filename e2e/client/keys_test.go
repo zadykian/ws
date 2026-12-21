@@ -27,7 +27,7 @@ func (m *mac) sshConfig(t *testing.T) {
 }
 
 // sshG checks what ssh -G gives. host.ws gets its public address and port, user, alias and key with
-// no jump, as the runner has no tailnet.
+// no jump, as the runner has no tailnet. ssh prints StrictHostKeyChecking yes as true.
 // ws gets its guest main through host.ws, and a guest of ws gets its jump.
 func (m *mac) sshG(t *testing.T) {
 	ctx := t.Context()
@@ -36,6 +36,7 @@ func (m *mac) sshG(t *testing.T) {
 		{"host.ws", "port", "22022"},
 		{"host.ws", "user", "root"},
 		{"host.ws", "hostkeyalias", "host.ws"},
+		{"host.ws", "stricthostkeychecking", "true"},
 		{"host.ws", "proxyjump", ""},
 		{"host.ws", "serveraliveinterval", "30"},
 		{"host.ws", "identitiesonly", "yes"},

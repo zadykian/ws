@@ -88,11 +88,11 @@ func sendFleet(m effect.Machine, fleet values.Fleet) secrets.Send {
 }
 
 // hostnameOfHost is the hostname that name's host gives by ssh: empty where ssh cannot reach it
-// without a prompt, or where the answer names no profile. BatchMode leaves a host that known_hosts
-// does not hold unasked, as the answer picks the label to drop.
+// without a prompt, or where the answer names no profile. BatchMode asks nothing, and strict checking
+// refuses a host whose key known_hosts lacks, as the answer picks the label to drop.
 func hostnameOfHost(c *cobra.Command, p enginecli.Env, name string) string {
-	out, err := p.Machine.Run(c.Context(), "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
-		sshcfg.HostOf(name), "hostname")
+	out, err := p.Machine.Run(c.Context(), "ssh", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
+		"-o", "ConnectTimeout=10", sshcfg.HostOf(name), "hostname")
 	hostname := strings.TrimSpace(string(out))
 	if err != nil || secrets.CheckHostname(hostname) != nil {
 		return ""

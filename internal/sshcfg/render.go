@@ -73,15 +73,17 @@ IgnoreUnknown %s
 			b.WriteString("\n")
 		}
 		host := HostOf(h.Name)
-		fmt.Fprintf(&b, "# %[1]s at its tailnet address where that answers, else at its public one. One known_hosts\n"+
-			"# entry, %[1]s's. No jump, as %[1]s matches *.%[2]s too. 30 s between checks, 3 of them\n"+
-			"# unanswered before ssh gives up.\n", host, h.Name)
+		fmt.Fprintf(&b, "# %[1]s at its tailnet address where that answers, else at its public one. Its key is\n"+
+			"# known_hosts' alone, under %[1]s: ssh takes no unknown one. No jump, as %[1]s\n"+
+			"# matches *.%[2]s too. 30 s between checks, 3 of them unanswered before ssh gives up.\n", host, h.Name)
 		if h.Tailnet.IsValid() {
 			fmt.Fprintf(&b, "Match originalhost %s exec \"nc -z -G 1 %s 22\"\n    HostName %s\n    Port 22\n",
 				host, h.Tailnet, h.Tailnet)
 		}
 		fmt.Fprintf(&b, "Host %[1]s\n    HostName %[2]s\n    Port %[3]d\n    User %[4]s\n    HostKeyAlias %[1]s\n"+
-			"    ProxyJump none\n%[5]s    ServerAliveInterval 30\n", host, h.Fallback, h.Port, User, identityLines(in))
+			"    StrictHostKeyChecking yes\n    UserKnownHostsFile ~/.ssh/known_hosts\n    ProxyJump none\n"+
+			"%[5]s    ServerAliveInterval 30\n",
+			host, h.Fallback, h.Port, User, identityLines(in))
 		fmt.Fprintf(&b, "\n# %[1]s is its guest %[2]s, through %[3]s.\n"+
 			"Host %[1]s\n    HostName %[2]s.%[1]s\n    ProxyJump %[3]s\n    Port 22\n    User %[4]s\n%[5]s    ServerAliveInterval 30\n",
 			h.Name, MainGuest, host, User, identityLines(in))

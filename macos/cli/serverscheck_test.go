@@ -40,8 +40,18 @@ var (
 	labMain    = mainLine("lab")
 )
 
-// serversCheck runs ws macos servers check on serversFixture's two servers, ws and lab, each with a
-// node, whose logins each pass unless edit says otherwise.
+// findWs is ssh-keygen's search of known_hosts for ws's host, as findLab is lab's.
+const findWs = "ssh-keygen -F host.ws -f " + knownHosts
+
+// proveHosts puts the keys of ws's and lab's hosts in m's known_hosts.
+func proveHosts(m *effecttest.Machine) {
+	m.Files[knownHosts] = []byte("host.ws " + olderKey + "\nhost.lab " + labKey + "\n")
+	m.Results[findWs] = effecttest.Result{Out: []byte("host.ws " + olderKey + "\n")}
+	m.Results[findLab] = effecttest.Result{Out: []byte("host.lab " + labKey + "\n")}
+}
+
+// serversCheck runs ws macos servers check on serversFixture's two servers, ws and lab. Each has a node
+// and its host's key in known_hosts, and its logins pass, unless edit says otherwise.
 func serversCheck(t *testing.T, edit func(m *effecttest.Machine), args ...string) (status int, stdout, stderr string) {
 	t.Helper()
 	m, _ := serversFixture()
@@ -50,10 +60,11 @@ func serversCheck(t *testing.T, edit func(m *effecttest.Machine), args ...string
 	for _, line := range []string{wsTailnet, wsPublic, wsMain, labTailnet, labPublic, labMain} {
 		m.Results[line] = effecttest.Result{}
 	}
+	proveHosts(m)
 	if edit != nil {
 		edit(m)
 	}
-	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": "/e/servers"})
+	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": "/e/servers", "HOME": "/h"})
 	p.Machine = m
 	return runWs(p, append([]string{"macos", "servers", "check"}, args...)...)
 }
@@ -103,6 +114,44 @@ func TestServersCheckFailsTheTailnetPathOfAHostWithNoNode(t *testing.T) {
 	}
 	if !slices.Contains(m.Calls, "run "+labPublic) || !slices.Contains(m.Calls, "run "+labMain) {
 		t.Errorf("lab's public path or main went unchecked, in %q", m.Calls)
+	}
+}
+
+// A host that nobody proved, or whose key is in doubt, gets one line that says what to do, and no
+// login of its server's runs. The other server's logins still do.
+func TestServersCheckSkipsTheLoginsOfAHostWithNoProvedKey(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name string
+		find effecttest.Result
+		want string
+	}{
+		{"no key", effecttest.Result{Err: exec.Command("sh", "-c", "exit 1").Run()}, "/h/.ssh/known_hosts holds no ed25519 key of it: " +
+			"run ws macos servers enroll --server lab"},
+		{"two keys", effecttest.Result{Out: []byte("host.lab " + labKey + "\nhost.lab " + olderKey + "\n")},
+			"/h/.ssh/known_hosts holds host.lab: two ed25519 keys: keep the server's one"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			var m *effecttest.Machine
+			status, stdout, stderr := serversCheck(t, func(fake *effecttest.Machine) {
+				m = fake
+				m.Results[findLab] = c.find
+			})
+			if want := "fail host.lab: " + c.want + "\n"; status != 1 || stdout != want {
+				t.Errorf("status = %d, stdout = %q, stderr = %q; want 1, %q", status, stdout, stderr, want)
+			}
+			for _, line := range []string{labTailnet, labPublic, labMain} {
+				if slices.Contains(m.Calls, "run "+line) {
+					t.Errorf("a login of lab's ran: %q", line)
+				}
+			}
+			for _, line := range []string{wsTailnet, wsPublic, wsMain} {
+				if !slices.Contains(m.Calls, "run "+line) {
+					t.Errorf("no call ran %q, in %q", line, m.Calls)
+				}
+			}
+		})
 	}
 }
 
@@ -182,7 +231,7 @@ func TestServersCheckStopsALoginAtItsDeadline(t *testing.T) {
 	}
 }
 
-// barrierMachine holds each command until as many as left held at first have started, or until its
+// barrierMachine holds each ssh until as many as left held at first have started, or until its
 // context ends, so logins run one by one never pass.
 type barrierMachine struct {
 	*effecttest.Machine
@@ -190,7 +239,10 @@ type barrierMachine struct {
 	all  chan struct{}
 }
 
-func (b barrierMachine) Run(ctx context.Context, _ string, _ ...string) ([]byte, error) {
+func (b barrierMachine) Run(ctx context.Context, name string, args ...string) ([]byte, error) {
+	if name != "ssh" {
+		return b.Machine.Run(ctx, name, args...)
+	}
 	if b.left.Add(-1) == 0 {
 		close(b.all)
 	}
@@ -205,13 +257,15 @@ func (b barrierMachine) Run(ctx context.Context, _ string, _ ...string) ([]byte,
 // Every login starts at once, so a host that hangs delays the others by its own deadline at most.
 func TestServersCheckLogsInAtOnce(t *testing.T) {
 	t.Parallel()
-	m := barrierMachine{effecttest.NewMachine(), new(atomic.Int32), make(chan struct{})}
+	proved := effecttest.NewMachine()
+	proveHosts(proved)
+	m := barrierMachine{proved, new(atomic.Int32), make(chan struct{})}
 	m.left.Store(6)
 	nodes := effecttest.NewMachine()
 	nodes.Results[tailnetLine] = effecttest.Result{Out: nodesOf(tailnet.Peer{HostName: "lab"}, tailnet.Peer{HostName: "ws"})}
 	conf := values.Conf{PublicAddress: "203.0.113.7", PublicSSHPort: "22000"}
 	servers := []values.Server{{Name: "lab", Conf: conf}, {Name: "ws", Conf: conf}}
-	if got := loginProblems(t.Context(), m, servers, tailscale.Read(t.Context(), nodes), 10*time.Second); len(got) != 0 {
+	if got := loginProblems(t.Context(), m, "/h", servers, tailscale.Read(t.Context(), nodes), 10*time.Second); len(got) != 0 {
 		t.Errorf("loginProblems = %q, want none", got)
 	}
 }

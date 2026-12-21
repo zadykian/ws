@@ -65,8 +65,9 @@ account's keys from GitHub, and nothing copies a key to the server.
 ### A host's key
 
 `ws macos servers enroll` and `ws macos secrets add NAME` trust the host's key themselves, once you
-compare the fingerprint they print with the host's console. A guest's is trusted at its first
-login ([Login](#login)). To trust a host's key by hand:
+compare the fingerprint they print with the host's console. ssh refuses a host whose key it lacks,
+and never asks. A guest's key is trusted at its first login ([Login](#login)). To trust a host's
+key by hand:
 
 1. Read its key with `ssh-keyscan -t ed25519 -p PORT ADDRESS`, at the server's `WS_PUBLIC_ADDRESS`
    and `WS_PUBLIC_SSH_PORT`.
@@ -85,7 +86,8 @@ login ([Login](#login)). To trust a host's key by hand:
 2. Run `ssh NAME` for the guest `main`, and `ssh GUEST.NAME` for another guest, through the host.
    A guest's first login asks to trust its key, which ssh files under `main.NAME` or `GUEST.NAME`.
 3. Where ssh names another host key, as a new machine that reuses the name gives, drop the old one
-   with `ssh-keygen -R host.NAME` or `ssh-keygen -R GUEST.NAME`.
+   with `ssh-keygen -R host.NAME` or `ssh-keygen -R GUEST.NAME`. Then trust the host's new one
+   ([A host's key](#a-hosts-key)).
 
 ### Tailscale
 

@@ -73,10 +73,10 @@ A second run changes nothing but the run.
 `ws macos servers remove NAME` takes the host's key out of the secrets and deletes its deploy key,
 and its guests' signing keys, titled `GUEST@NAME`, before it touches the Mac's files. Without gh's
 scope `admin:ssh_signing_key`, it names each signing key to delete by hand. A failure stops it with
-the Mac's files of the server whole: run it again. Where it cannot reach the host, its label and its
-deploy key stay, and it prints what to drop by hand. `--skip-secrets` leaves the secrets where the
-network, gh's login or the Nano cannot serve. enroll lists such a key at its next run. Each removal
-ends by naming the host's public record, which no command deletes.
+the Mac's files of the server whole: run it again. Where it cannot reach the host, or known_hosts
+lacks the host's key, its label and its deploy key stay, and it prints what to drop by hand. `--skip-secrets`
+leaves the secrets where the network, gh's login or the Nano cannot serve. enroll lists such a key
+at its next run. Each removal ends by naming the host's public record, which no command deletes.
 
 The removed host keeps the fleet key, so remove gives the fleet a new one, reached or not. One pull
 request takes the host's label out and brings the new key:

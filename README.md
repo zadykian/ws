@@ -95,7 +95,8 @@ its host's hostname. A step that stops says why, and what to run, in its own err
      ([ws macos secrets add](macos/roles/secrets/README.md#ws-macos-secrets-add)).
    - The one host that runs the VPN: add `WS_VPN: true` to its `/etc/ws/values.yml` by
      `ssh host.NAME` before enroll, as one client serves the fleet
-     ([The fleet's VPN](ubuntu/roles/ikeward/README.md#the-fleets-vpn)).
+     ([The fleet's VPN](ubuntu/roles/ikeward/README.md#the-fleets-vpn)). ssh refuses the host until
+     you trust its key by hand ([A host's key](macos/runbook.md#a-hosts-key)).
 5. On the Mac, run `ssh NAME`, which must give a shell in the guest `main`, where `hostname`
    prints `main`. `ssh host.NAME` reaches the host ([Login](macos/runbook.md#login)).
 6. On the Mac, log claude in on `main` by `ssh -t NAME claude auth login`, and on another guest
