@@ -71,7 +71,7 @@ func subtreeOf(ctx context.Context, forks guestForks, held []incus.Instance, nam
 			continue
 		}
 		check, err := forks.Remove(ctx, wire.RemoveRequest{Name: e.Name, Tree: true, Check: true})
-		if goneFork(err) {
+		if client.Gone(err) {
 			continue
 		}
 		if err != nil {
@@ -117,17 +117,11 @@ func (sub guestSubtree) remove(ctx context.Context, forks guestForks, name strin
 		for _, f := range reply.Forks {
 			say("removed the fork " + f)
 		}
-		if err != nil && !goneFork(err) {
+		if err != nil && !client.Gone(err) {
 			errs = append(errs, fmt.Errorf("remove the fork %s with its forks: %w", e.Name, err))
 		}
 	}
 	return errors.Join(errs...)
-}
-
-// goneFork tells a fork that went since the list, as the guest runs on: no fault of the removal.
-func goneFork(err error) bool {
-	var fail *client.Error
-	return errors.As(err, &fail) && fail.Fail.Code == wire.CodeNotFound
 }
 
 // removeLeft removes the forks of a guest that is gone, which a sweep after it failed to remove, so
