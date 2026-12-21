@@ -80,7 +80,7 @@ func (w *secretsWork) key(t *testing.T) {
 	e2e.Must(t, "an empty DNS token fails the run, which names it and its page", func(ctx context.Context) error {
 		r := e2e.Cmd{Args: secretsSetup(), Bound: secretsBound}.Run(ctx)
 		w.out.WriteString(r.Stdout + r.Stderr)
-		if err := refused(r); err != nil {
+		if err := r.Refused(); err != nil {
 			return fmt.Errorf("an empty DNS token: the run ran: %w", err)
 		}
 		if !regexp.MustCompile(`the input WS_DNS_TOKEN is empty: .*ubuntu/runbook.md#the-dns-token`).MatchString(r.Stdout + r.Stderr) {

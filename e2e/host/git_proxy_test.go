@@ -148,7 +148,7 @@ func gitProxyShows(args []string, sep, item string) func(context.Context) error 
 func gitProxySays(want string, args ...string) func(context.Context) error {
 	return func(ctx context.Context) error {
 		r := e2e.Run(ctx, args...)
-		if err := r.Exits(r.Code); err != nil {
+		if err := r.Ended(); err != nil {
 			return err
 		}
 		if !strings.Contains(r.Stdout+r.Stderr, want) {

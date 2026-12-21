@@ -2,7 +2,6 @@ package host
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -95,15 +94,6 @@ func printed(r e2e.Result, want string) error {
 		return fmt.Errorf("%s: %w", strings.Join(r.Args, " "), err)
 	}
 	return nil
-}
-
-// refused holds where the command of r exited by itself with a code other than 0, as the shell's !
-// wanted. Else its error says how it ended, and wraps ErrBound where it ran out of its bound.
-func refused(r e2e.Result) error {
-	if r.Code > 0 {
-		return nil
-	}
-	return r.Exits(1)
 }
 
 // halt stops the scripted case where a value that it reads outside its cases failed, as the shell's
@@ -218,20 +208,4 @@ func purge(ctx context.Context, name string, rows [][]string) {
 		}
 	}
 	e2e.Run(ctx, "incus", "delete", "--force", name)
-}
-
-// refused fails a command that exits 0, and one that runs out of its bound with ErrBound, which
-// stops a fork case's test.
-func TestRefused(t *testing.T) {
-	t.Parallel()
-	if err := refused(e2e.Run(t.Context(), "sh", "-c", "exit 3")); err != nil {
-		t.Errorf("exit 3: got %v, want nil", err)
-	}
-	if err := refused(e2e.Run(t.Context(), "true")); err == nil || errors.Is(err, e2e.ErrBound) {
-		t.Errorf("exit 0: got %v, want a failure that is not the bound's", err)
-	}
-	r := e2e.Cmd{Args: []string{"sleep", "30"}, Bound: 200 * time.Millisecond}.Run(t.Context())
-	if err := refused(r); !errors.Is(err, e2e.ErrBound) {
-		t.Errorf("a command past its bound: got %v, want ErrBound", err)
-	}
 }

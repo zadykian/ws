@@ -55,7 +55,7 @@ func adminKept(ctx context.Context) error {
 	if err := e2e.Run(ctx, adminAsk...).Exits(0); err != nil {
 		return err
 	}
-	return refused(e2e.Run(ctx, append([]string{"runuser", "-u", "nobody", "--"}, adminAsk...)...))
+	return e2e.Run(ctx, append([]string{"runuser", "-u", "nobody", "--"}, adminAsk...)...).Refused()
 }
 
 // httpsRule holds where one rule of ufw names Caddy's port, and lets it in on tailscale0 alone.
@@ -83,7 +83,7 @@ func mainRefused(ctx context.Context) error {
 	if err := e2e.Run(ctx, inMain("true")...).Exits(0); err != nil {
 		return err
 	}
-	return refused(e2e.Run(ctx, inMain("timeout", "5", "bash", "-c", open)...))
+	return e2e.Run(ctx, inMain("timeout", "5", "bash", "-c", open)...).Refused()
 }
 
 // mainNoUI holds where main's request for SigNoz's UI by its name, with no check of the certificate,
@@ -93,8 +93,8 @@ func (c caddy) mainNoUI(ctx context.Context) error {
 		return err
 	}
 	name := "signoz." + c.zone
-	return refused(e2e.Run(ctx, inMain("curl", "--silent", "--insecure", "--output", "/dev/null", "--max-time", "5",
-		"--connect-to", "::"+bridgeAt+":"+caddyPort, "https://"+name+"/"+readyz)...))
+	return e2e.Run(ctx, inMain("curl", "--silent", "--insecure", "--output", "/dev/null", "--max-time", "5",
+		"--connect-to", "::"+bridgeAt+":"+caddyPort, "https://"+name+"/"+readyz)...).Refused()
 }
 
 // tableLoaded holds where the role's table is in force for the tailnet's link, and its unit enabled.

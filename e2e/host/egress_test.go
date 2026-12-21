@@ -116,7 +116,7 @@ func opens(ctx context.Context, where, addr, port string) error {
 
 // shut holds where the connection from where does not open.
 func shut(ctx context.Context, where, addr, port string) error {
-	return refused(e2e.Run(ctx, opening(where, addr, port)...))
+	return e2e.Run(ctx, opening(where, addr, port)...).Refused()
 }
 
 // outside checks that main cannot open Azure's service at addr's port 80, which the host opens. Where

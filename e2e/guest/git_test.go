@@ -25,7 +25,10 @@ func signing(t *testing.T) {
 	// The guest holds no private key, under any name, a hand-made key for GitHub included. git's
 	// program names the host's agent, so a commit signs from an environment with no agent too
 	// (ubuntu/roles/git/README.md#signing).
-	e2e.Check(t, "the guest holds no private key in /root/.ssh", refused("grep", "-rqF", "PRIVATE KEY", "/root/.ssh"))
+	// grep exits 1 where it finds none, and 2 where the search itself failed.
+	e2e.Check(t, "the guest holds no private key in /root/.ssh", func(ctx context.Context) error {
+		return e2e.Run(ctx, "grep", "-rqF", "PRIVATE KEY", "/root/.ssh").Exits(1)
+	})
 	e2e.Check(t, "the guest's old signing key is gone", absent("/root/.ssh/ws-sign"))
 	e2e.Check(t, "git's gpg.ssh.program is the agent's script",
 		printing("/etc/ws/agent-ssh-keygen", "git", "config", "--get", "gpg.ssh.program"))

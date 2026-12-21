@@ -116,7 +116,7 @@ func (w *secretsWork) failures(t *testing.T, b *notifyBot) {
 		return nil
 	}
 	failsOnce := func(ctx context.Context) error {
-		if err := refused(e2e.Run(ctx, "systemctl", "start", notifyUnit)); err != nil {
+		if err := e2e.Run(ctx, "systemctl", "start", notifyUnit).Refused(); err != nil {
 			return err
 		}
 		return e2e.Poll(ctx, 30*time.Second, e2e.Step, settled)

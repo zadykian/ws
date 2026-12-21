@@ -100,13 +100,13 @@ func firstAuth(text string) string {
 func (m *mac) updates(t *testing.T) {
 	ctx := t.Context()
 	auto := e2e.Run(ctx, "defaults", "read", "/Library/Preferences/com.apple.commerce", "AutoUpdate")
-	if err := ended(auto); err != nil {
+	if err := auto.Ended(); err != nil {
 		e2e.Error(t, err)
 	} else if err := e2e.Equal(auto.Text(), "0"); err != nil {
 		e2e.Error(t, fmt.Errorf("the App Store's AutoUpdate: %w", err))
 	}
-	if r := joined(ctx, "softwareupdate", "--schedule"); ended(r) != nil {
-		e2e.Error(t, ended(r))
+	if r := joined(ctx, "softwareupdate", "--schedule"); r.Ended() != nil {
+		e2e.Error(t, r.Ended())
 	} else if !strings.HasSuffix(r.Text(), " on") {
 		e2e.Error(t, fmt.Errorf("softwareupdate --schedule reads %q, not on", r.Text()))
 	}
@@ -115,7 +115,7 @@ func (m *mac) updates(t *testing.T) {
 		{"AutomaticallyInstallMacOSUpdates", "0"},
 	} {
 		r := joined(ctx, "defaults", "read", "/Library/Preferences/com.apple.SoftwareUpdate", c.key)
-		if err := ended(r); err != nil {
+		if err := r.Ended(); err != nil {
 			e2e.Error(t, err)
 		} else if err := e2e.Equal(r.Text(), c.want); err != nil {
 			e2e.Error(t, fmt.Errorf("com.apple.SoftwareUpdate %s: %w", c.key, err))
@@ -167,15 +167,15 @@ func (m *mac) lazygit(t *testing.T) {
 		e2e.Error(t, err)
 	} else {
 		wrapped, own := e2e.Run(ctx, "/usr/local/bin/lazygit", "--version"), e2e.Run(ctx, lazygit, "--version")
-		if err := errors.Join(ended(wrapped), ended(own)); err != nil {
+		if err := errors.Join(wrapped.Ended(), own.Ended()); err != nil {
 			e2e.Error(t, err)
 		} else if err := e2e.Equal(wrapped.Text(), own.Text()); err != nil {
 			e2e.Error(t, fmt.Errorf("the wrapper runs no lazygit of mise's, %s: %w", lazygit, err))
 		}
 	}
 	config := m.home + "/Library/Application Support/lazygit"
-	if r := e2e.Run(ctx, "/usr/local/bin/lazygit", "--print-config-dir"); ended(r) != nil {
-		e2e.Error(t, ended(r))
+	if r := e2e.Run(ctx, "/usr/local/bin/lazygit", "--print-config-dir"); r.Ended() != nil {
+		e2e.Error(t, r.Ended())
 	} else if err := e2e.Equal(r.Text(), config); err != nil {
 		e2e.Error(t, fmt.Errorf("lazygit reads its config elsewhere than ws writes it: %w", err))
 	}

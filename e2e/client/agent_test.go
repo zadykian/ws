@@ -32,7 +32,7 @@ func (m *mac) sewardAgent(t *testing.T) {
 	pin, err := locked(locks, "github:zadykian/seward")
 	e2e.Error(t, err)
 	v := e2e.Run(ctx, seward, "--version")
-	if err := ended(v); err != nil {
+	if err := v.Ended(); err != nil {
 		e2e.Error(t, err)
 	} else if err := e2e.Equal(v.Text(), "seward "+pin); err != nil {
 		e2e.Error(t, fmt.Errorf("seward --version: %w", err))
@@ -108,7 +108,7 @@ func runsCopy(ctx context.Context, pid string) error {
 		return err
 	}
 	r := e2e.Run(ctx, "lsof", "-a", "-p", pid, "-d", "txt", "-F", "i")
-	if err := ended(r); err != nil {
+	if err := r.Ended(); err != nil {
 		return err
 	}
 	if !lineIn(r.Stdout, "i"+inode.Text()) {
@@ -196,7 +196,7 @@ func (m *mac) secrets(t *testing.T) {
 		pin, err := locked(locks, tool)
 		e2e.Error(t, err)
 		v := e2e.Run(ctx, "/usr/local/bin/"+name, "--version")
-		if err := ended(v); err != nil {
+		if err := v.Ended(); err != nil {
 			e2e.Error(t, err)
 		} else if err := e2e.Equal(v.Text(), name+" "+pin); err != nil {
 			e2e.Error(t, fmt.Errorf("%s --version: %w", name, err))
@@ -224,7 +224,7 @@ func (m *mac) secrets(t *testing.T) {
 		return
 	}
 	get := e2e.Cmd{Args: append(slices.Clone(env), "FNOX_AGE_KEY_FILE="+dir+"/host", "fnox", "get", "A"), Dir: dir}.Run(ctx)
-	if err := ended(get); err != nil {
+	if err := get.Ended(); err != nil {
 		e2e.Error(t, err)
 	} else if err := e2e.Equal(get.Text(), "v"); err != nil {
 		e2e.Error(t, fmt.Errorf("fnox cannot read the value back by the SSH key: %w", err))

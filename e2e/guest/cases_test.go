@@ -99,13 +99,7 @@ func text(ctx context.Context, args ...string) (string, error) {
 	return r.Text(), r.Exits(0)
 }
 
-// refused is a case whose command exits by itself with a code other than 0, as the shell's !
-// wanted. A command that hit its bound fails it, and stops the test.
+// refused is a case whose command is refused.
 func refused(args ...string) func(context.Context) error {
-	return func(ctx context.Context) error {
-		if r := e2e.Run(ctx, args...); r.Code <= 0 {
-			return r.Exits(1)
-		}
-		return nil
-	}
+	return func(ctx context.Context) error { return e2e.Run(ctx, args...).Refused() }
 }
