@@ -44,14 +44,11 @@ func (v Ikeward) FloorPrefixes() []netip.Prefix {
 	return floors
 }
 
-// vpnCheck refuses the VPN's keys that a guest's own file holds and the host writes. A guest whose
-// file did not read holds its reason, which Own gives.
+// vpnCheck refuses the VPN's keys that a guest's own file names and the host writes, whatever their
+// values. A guest whose file did not read holds its reason, which Own gives.
 func (h Host) vpnCheck() error {
 	for _, g := range h.Incus.Guests {
-		if g.own == nil {
-			continue
-		}
-		if own := g.own.Ikeward; own.DNS != "" || len(own.Domains) > 0 {
+		if g.namesVPN {
 			return fmt.Errorf("%s holds WS_VPN_DNS or WS_VPN_DOMAINS, which the host writes: take them out", g.File())
 		}
 	}

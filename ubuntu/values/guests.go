@@ -7,7 +7,10 @@ import (
 	"net/netip"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
+
+	"go.yaml.in/yaml/v3"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/ubuntu/handles"
@@ -55,6 +58,8 @@ type Guest struct {
 	// whether they take reviewKey.
 	pushed       string
 	pushesReview bool
+	// namesVPN is whether the guest's own file names a key of the VPN's that the host pushes.
+	namesVPN bool
 	// picked is set where Place gave the guest a new address, which Incus holds for no NIC yet.
 	picked bool
 }
@@ -91,6 +96,7 @@ func (g Guest) Load(m effect.Machine) Guest {
 		return g
 	}
 	g.pushesReview = takesReviewKey(own, data)
+	g.namesVPN = namesKey(data, "WS_VPN_DNS", "WS_VPN_DOMAINS")
 	return g.WithOwn(own)
 }
 
@@ -134,6 +140,17 @@ func (g Guest) Read(m effect.Machine) ([]byte, Values, error) {
 		return nil, Values{}, fmt.Errorf("%s: %w", g.File(), err)
 	}
 	return data, v, nil
+}
+
+// namesKey reports whether data, a guest's file that reads, names one of keys, by a merge too. An
+// empty value counts, as the copy that repeats the key fails the guest's load.
+func namesKey(data []byte, keys ...string) bool {
+	var set map[string]yaml.Node
+	_ = yaml.Unmarshal(data, &set)
+	return slices.ContainsFunc(keys, func(key string) bool {
+		_, ok := set[key]
+		return ok
+	})
 }
 
 // guestsCheck refuses a list that no guest could run by: a guest's bad field, or a name, an address
