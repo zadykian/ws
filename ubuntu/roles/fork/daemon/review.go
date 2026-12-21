@@ -251,46 +251,10 @@ func (s *Service) runRound(ctx context.Context, pr wire.PR, fork string, token [
 	if err != nil {
 		return wire.ReviewReply{}, fmt.Errorf("run the round in %s: %w", fork, err)
 	}
-	text := string(out.buf)
+	// The text quotes a pull request's comments, and the caller's terminal shows it.
+	text := wire.PrintableText(string(out.buf))
 	if out.over {
 		text = strings.TrimSuffix(text, "\n") + fmt.Sprintf("\n[cut at %d KiB]\n", roundOut>>10)
 	}
 	return wire.ReviewReply{Exit: exit, Out: text}, nil
-}
-
-// lines turns a stream into its lines, each a note. A line past the cap of a command's output is
-// cut there, and the rest of it dropped.
-type lines struct {
-	note func(string)
-	buf  []byte
-	skip bool
-}
-
-func (l *lines) Write(p []byte) (int, error) {
-	n := len(p)
-	for len(p) > 0 {
-		line, rest, ended := bytes.Cut(p, []byte{'\n'})
-		if !l.skip {
-			l.buf = append(l.buf, line[:min(len(line), outputCap-len(l.buf))]...)
-			if !ended && len(l.buf) == outputCap {
-				l.note(string(l.buf))
-				l.buf, l.skip = l.buf[:0], true
-			}
-		}
-		if ended {
-			if !l.skip {
-				l.note(string(l.buf))
-			}
-			l.buf, l.skip = l.buf[:0], false
-		}
-		p = rest
-	}
-	return n, nil
-}
-
-func (l *lines) flush() {
-	if len(l.buf) > 0 {
-		l.note(string(l.buf))
-		l.buf = nil
-	}
 }

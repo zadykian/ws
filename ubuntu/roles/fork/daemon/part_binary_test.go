@@ -12,13 +12,12 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
-	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
 // The lines of the binary's sums, its push and its move, for the fork a-1.
 const (
 	hostSumLine = "sha256sum -- /usr/local/bin/ws"
-	forkSumLine = "incus exec a-1 -- sh -c " + incusrole.SumScript + " sh /usr/local/bin/ws"
+	forkSumLine = `incus exec a-1 -- sh -c test -e "$1" || exit 3; sha256sum -- "$1" sh /usr/local/bin/ws`
 	pushLine    = "incus file push --create-dirs --uid 0 --gid 0 --mode 0755 /usr/local/bin/ws a-1/usr/local/bin/ws.ws-new"
 	moveLine    = "incus exec a-1 -- mv -f -- /usr/local/bin/ws.ws-new /usr/local/bin/ws"
 )
@@ -145,23 +144,16 @@ func TestStartAndReloadReconcileTheParts(t *testing.T) {
 	}
 }
 
-// A fork whose sum writes without end costs the service no more than the cap, as its programs are
-// the guest's.
-func TestBinarySumKeepsTheCap(t *testing.T) {
+// A fork whose sum writes without end gets no push, as a cut sum says nothing of its ws.
+func TestBinarySumPastTheCapPushesNothing(t *testing.T) {
 	t.Parallel()
-	svc, m, _ := binaryHost(t, effecttest.Result{})
-	kept := false
-	m.Streamers = map[string]effecttest.Streamer{forkSumLine: func(_ context.Context, spec effect.StreamSpec) (int, error) {
-		for range 4 {
-			_, _ = spec.Stdout.Write(bytes.Repeat([]byte("b"), outputCap))
-		}
-		c, ok := spec.Stdout.(*capped)
-		kept = ok && len(c.buf) <= outputCap
-		return 0, nil
-	}}
+	svc, m, logs := binaryHost(t, effecttest.Result{Out: bytes.Repeat([]byte("b"), 64<<10+1)})
 	started(t, svc)
-	if !kept {
-		t.Error("the fork's sum is kept whole, want its first outputCap bytes")
+	if called(m.Calls, "run incus file push") >= 0 {
+		t.Errorf("calls = %q, want no push", m.Calls)
+	}
+	if len(*logs) != 1 || !strings.Contains((*logs)[0], "a-1") || !strings.Contains((*logs)[0], "printed past 65536 bytes") {
+		t.Errorf("logs = %q, want a-1 and the cap named", *logs)
 	}
 }
 

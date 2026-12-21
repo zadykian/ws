@@ -7,15 +7,13 @@ import (
 	"fmt"
 	"strings"
 	"sync"
-	"time"
+
+	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
 // scopePrefix names the scope of each exec in a fork, ws-run-TOKEN.scope, which holds what the
 // command leaves running, a detached process too.
 const scopePrefix = "ws-run-"
-
-// scopeLimit bounds a count of a fork's scopes, which a check of the service waits on.
-const scopeLimit = 30 * time.Second
 
 // execs counts the execs that clients hold open, by fork.
 type execs struct {
@@ -50,17 +48,13 @@ func (s *Service) OpenExecs(fork string) int {
 // ActiveScopes counts the live scopes of execs in the running fork. A scope lives while a process
 // of it does, and goes once none is left.
 func (s *Service) ActiveScopes(ctx context.Context, fork string) (int, error) {
-	out := &capped{max: outputCap}
-	exit, errs, err := inFork(ctx, s.M, scopeLimit, out, fork, "systemctl", "list-units", "--type=scope",
+	out, err := s.in(fork).Run(ctx, incusrole.Probe, "systemctl", "list-units", "--type=scope",
 		"--state=active", "--plain", "--no-legend", "--no-pager", scopePrefix+"*")
 	if err != nil {
-		return 0, err
-	}
-	if exit != 0 {
-		return 0, fmt.Errorf("systemctl list-units in %s: exit %d: %q", fork, exit, strings.TrimSpace(string(errs)))
+		return 0, fmt.Errorf("systemctl list-units: %w", err)
 	}
 	n := 0
-	for line := range strings.Lines(string(out.buf)) {
+	for line := range strings.Lines(string(out)) {
 		if strings.HasPrefix(strings.TrimSpace(line), scopePrefix) {
 			n++
 		}

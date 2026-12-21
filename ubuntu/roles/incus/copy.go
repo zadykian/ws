@@ -7,8 +7,8 @@ import (
 	"strings"
 )
 
-// SumScript prints the SHA-256 of the file $1, and exits with Missing where the instance lacks it.
-const SumScript = `test -e "$1" || exit 3; sha256sum -- "$1"`
+// sumScript prints the SHA-256 of the file $1, and exits with missing where the instance lacks it.
+const sumScript = `test -e "$1" || exit 3; sha256sum -- "$1"`
 
 // holds reports whether the instance holds its copy of path as the host's. The script reads the copy
 // with args, and same compares what it printed. A copy that is missing is not held, so its push is
@@ -29,7 +29,7 @@ func (e Exec) HoldsFile(ctx context.Context, path, sum string) (bool, error) {
 	return e.holds(ctx, Probe, path, func(out []byte) (bool, error) {
 		have, _, _ := strings.Cut(string(out), " ")
 		return have == sum, nil
-	}, SumScript, path)
+	}, sumScript, path)
 }
 
 // PushFile pushes the host's file from to the path to in the instance, as root's with mode. It

@@ -59,7 +59,7 @@ func TestAFileThatTheGuestHoldsAlikeIsNotPushed(t *testing.T) {
 	m.Files["/usr/local/bin/ws"] = []byte("binary")
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
 	sum := fmt.Sprintf("%x  /usr/local/bin/ws\n", sha256.Sum256([]byte("binary")))
-	m.Results[key(inLab(SumScript, "/usr/local/bin/ws"))] = effecttest.Result{Out: []byte(sum)}
+	m.Results[key(inLab(sumScript, "/usr/local/bin/ws"))] = effecttest.Result{Out: []byte(sum)}
 	p := Pushed{M: m, Guest: "lab", From: "/usr/local/bin/ws", To: "/usr/local/bin/ws", Mode: "0755"}
 	if changes, err := p.Plan(t.Context()); err != nil || len(changes) != 0 {
 		t.Errorf("changes = %v, err = %v, want none", changes, err)
@@ -70,12 +70,12 @@ func TestAFileThatDiffersOrIsMissingInTheGuestIsPushedAsRoots(t *testing.T) {
 	t.Parallel()
 	for name, res := range map[string]effecttest.Result{
 		"differs": {Out: []byte("0000  /etc/ws/values.yml\n")},
-		"missing": {Err: exit(Missing)},
+		"missing": {Err: exit(missing)},
 	} {
 		m := effecttest.NewMachine()
 		m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_X: 1\n")
 		m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
-		m.Results[key(inLab(SumScript, "/etc/ws/values.yml"))] = res
+		m.Results[key(inLab(sumScript, "/etc/ws/values.yml"))] = res
 		m.Results["incus file push --create-dirs --uid 0 --gid 0 --mode 0600 /etc/ws/guests/lab/values.yml lab/etc/ws/values.yml.ws-new"] = effecttest.Result{}
 		m.Results["incus exec lab -- mv -f -- /etc/ws/values.yml.ws-new /etc/ws/values.yml"] = effecttest.Result{}
 		p := Pushed{M: m, Guest: "lab", From: "/etc/ws/guests/lab/values.yml", To: "/etc/ws/values.yml", Mode: "0600"}
@@ -101,7 +101,7 @@ func TestAPushGoesBesideThenMovesOver(t *testing.T) {
 		m := effecttest.NewMachine()
 		m.Files["/usr/local/bin/ws"] = []byte("binary")
 		m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
-		m.Results[key(inLab(SumScript, "/usr/local/bin/ws"))] = effecttest.Result{Err: exit(Missing)}
+		m.Results[key(inLab(sumScript, "/usr/local/bin/ws"))] = effecttest.Result{Err: exit(missing)}
 		m.Results[push], m.Results[move] = effecttest.Result{}, moved
 		changes, err := Pushed{M: m, Guest: "lab", From: "/usr/local/bin/ws", To: "/usr/local/bin/ws", Mode: "0755"}.Plan(t.Context())
 		if err != nil || len(changes) != 1 {
@@ -141,7 +141,7 @@ func TestAnOptionalFileThatTheHostLacksIsLeftAlone(t *testing.T) {
 	}
 }
 
-func readyKey() string { return key(inLab(ReadyScript)) }
+func readyKey() string { return key(inLab(readyScript)) }
 
 func TestAGuestInSyncPlansNoSetup(t *testing.T) {
 	t.Parallel()
@@ -156,7 +156,7 @@ func TestAGuestInSyncPlansNoSetup(t *testing.T) {
 
 func TestAGuestWhoseOwnPlanIsDueOrWhoseWsIsMissingGetsASetup(t *testing.T) {
 	t.Parallel()
-	for _, code := range []int{2, Missing} {
+	for _, code := range []int{2, missing} {
 		m := effecttest.NewMachine()
 		m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
 		m.Results[readyKey()] = effecttest.Result{}

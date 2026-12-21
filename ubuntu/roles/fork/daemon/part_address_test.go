@@ -8,7 +8,6 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
-	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
 // addressed is a stopped fork of a whose NIC holds addr, or none.
@@ -25,7 +24,7 @@ func startResults(t *testing.T, m *copying, addr string) {
 	b := Instance{Name: "b", Status: "Running", ExpandedDevices: map[string]map[string]string{"eth0": {"type": "nic", "ipv4.address": "10.99.0.11"}}}
 	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), b, addressed("a-1", "10.99.0.2"), addressed("a-2", addr))}
 	m.Results["incus start a-2"] = effecttest.Result{}
-	m.Results["incus exec a-2 -- sh -c "+incusrole.ReadyScript] = effecttest.Result{}
+	m.Starts[readyLine("a-2")] = effecttest.Result{}
 	m.Results["incus stop --timeout 30 a-2"] = effecttest.Result{}
 }
 
@@ -78,9 +77,10 @@ func TestAStoppedForkKeepsItsAddress(t *testing.T) {
 		t.Errorf("calls = %q, want the address kept", m.Calls)
 	}
 	second := "incus config device set a-3 eth0 ipv4.address=10.99.0.253"
-	for _, c := range []string{second, "incus start a-3", "incus exec a-3 -- sh -c " + incusrole.ReadyScript} {
+	for _, c := range []string{second, "incus start a-3"} {
 		m.Results[c] = effecttest.Result{}
 	}
+	m.Starts[readyLine("a-3")] = effecttest.Result{}
 	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), addressed("a-2", "10.99.0.254"), addressed("a-3", ""))}
 	if err := svc.Start(t.Context(), Fork{Name: "a-3", ID: 900006, Parent: "a"}); err != nil || called(m.Calls, "run "+second) < 0 {
 		t.Errorf("Start = %v, calls = %q, want %s", err, m.Calls, second)

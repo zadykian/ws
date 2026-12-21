@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
 // counting is a part that records each Started hook that runs, and each Reconcile.
@@ -110,7 +109,7 @@ func TestEventOfAnOwnStartRunsNoSecondStarted(t *testing.T) {
 	t.Parallel()
 	svc, m, c := eventHost(t)
 	m.Results["incus start a-1"] = effecttest.Result{}
-	m.Results["incus exec a-1 -- sh -c "+incusrole.ReadyScript] = effecttest.Result{}
+	m.Starts[readyLine("a-1")] = effecttest.Result{}
 	m.Results["incus stop --timeout 30 a-1"] = effecttest.Result{}
 	f := Fork{Name: "a-1", ID: 900003, Parent: "a"}
 	if err := svc.Start(t.Context(), f); err != nil {
@@ -137,7 +136,7 @@ func TestAStaleEventRunsNoHook(t *testing.T) {
 	t.Parallel()
 	svc, m, c := eventHost(t)
 	m.Results["incus start a-1"] = effecttest.Result{}
-	m.Results["incus exec a-1 -- sh -c "+incusrole.ReadyScript] = effecttest.Result{}
+	m.Starts[readyLine("a-1")] = effecttest.Result{}
 	m.Results["incus stop --timeout 30 a-1"] = effecttest.Result{}
 	f := Fork{Name: "a-1", ID: 900003, Parent: "a"}
 	if err := svc.Start(t.Context(), f); err != nil {
@@ -177,7 +176,7 @@ func TestAnEventDuringTheServicesStartRunsNoHook(t *testing.T) {
 	svc, m, c := eventHost(t)
 	m.Results[listCommand] = familyAt(t, "Stopped")
 	m.Results["incus start a-1"] = effecttest.Result{}
-	m.Results["incus exec a-1 -- sh -c "+incusrole.ReadyScript] = effecttest.Result{}
+	m.Starts[readyLine("a-1")] = effecttest.Result{}
 	svc.Parts[0].Starting = func(ctx context.Context, _ Fork) error {
 		svc.event(ctx, eventLine("instance-stopped", "a-1"))
 		return nil
@@ -195,7 +194,7 @@ func TestEventAfterAFailedStartRunsStarted(t *testing.T) {
 	t.Parallel()
 	svc, m, c := eventHost(t)
 	m.Results["incus start a-1"] = effecttest.Result{}
-	m.Results["incus exec a-1 -- sh -c "+incusrole.ReadyScript] = effecttest.Result{Err: fmt.Errorf("exit status 1")}
+	m.Starts[readyLine("a-1")] = effecttest.Result{Err: fmt.Errorf("exit status 1")}
 	if err := svc.Start(t.Context(), Fork{Name: "a-1", ID: 900003, Parent: "a"}); err == nil {
 		t.Fatal("the start passed with no boot")
 	}

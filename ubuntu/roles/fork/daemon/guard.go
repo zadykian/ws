@@ -1,7 +1,6 @@
 package daemon
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -12,16 +11,16 @@ import (
 	"time"
 
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
+	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
-// The bounds of a guard's check: git's calls in a fork, and the whole check, which a removal and a
-// stop wait on.
+// The bounds of a guard's check. A removal and a stop wait on the whole check, for guardLimit at
+// most.
 const (
-	gitLimit   = 60 * time.Second
 	guardLimit = 5 * time.Minute
-	// gitOutput bounds what the check reads of one call: a status or a reflog past it leaves the
-	// fork unchecked.
-	gitOutput = 4 << 20
+	// guardOutput bounds what the check reads of one call of git or stat: an answer past it leaves
+	// the fork unchecked.
+	guardOutput = 4 << 20
 	// keptPaths is how many changed paths a repository's answer names, and statBatch how many
 	// paths one stat reads.
 	keptPaths = 8
@@ -69,23 +68,17 @@ func (s *Service) check(ctx context.Context, n Node) Guard {
 // that tell no repository from a fault in one language.
 func (s *Service) git(ctx context.Context, name, dir string, args ...string) (int, []byte, error) {
 	argv := append([]string{"env", "LC_ALL=C", "git", "-c", "safe.directory=*", "-c", "core.fsmonitor=false", "--no-optional-locks", "-C", dir}, args...)
-	out := &capped{max: gitOutput}
-	exit, errs, err := inFork(ctx, s.M, gitLimit, out, name, argv...)
-	if err != nil {
-		return exit, nil, err
-	}
-	if out.over {
-		return exit, nil, fmt.Errorf("git %s printed past %d bytes", args[0], gitOutput)
-	}
+	out, err := s.in(name).Run(ctx, incusrole.Probe.UpTo(guardOutput), argv...)
+	var exit *incusrole.Exit
 	switch {
-	case exit == gitNoRepo && bytes.Contains(errs, []byte("fatal: not a git repository (or any")):
-		return exit, out.buf, nil
-	case exit == gitNoRepo && bytes.Contains(errs, []byte("fatal: cannot change to")):
-		return exit, nil, fmt.Errorf("%w: %s", errGone, dir)
-	case exit != 0:
-		return exit, nil, fmt.Errorf("git %s: exit %d: %q", args[0], exit, bytes.TrimSpace(errs))
+	case err == nil:
+		return 0, out, nil
+	case errors.As(err, &exit) && exit.Code == gitNoRepo && strings.Contains(exit.Stderr, "fatal: not a git repository (or any"):
+		return exit.Code, out, nil
+	case errors.As(err, &exit) && exit.Code == gitNoRepo && strings.Contains(exit.Stderr, "fatal: cannot change to"):
+		return exit.Code, nil, fmt.Errorf("%w: %s", errGone, dir)
 	}
-	return exit, out.buf, nil
+	return -1, nil, fmt.Errorf("git %s: %w", args[0], err)
 }
 
 // gitNoRepo is git's exit code where a directory holds no repository. A directory that is gone and
@@ -238,22 +231,22 @@ func (s *Service) changedSince(ctx context.Context, name, top string, paths []st
 	return changed, nil
 }
 
-// ctimes reads the ctime of each path in the fork. A path that stat cannot read is left out.
+// ctimes reads the ctime of each path in the fork. A path that stat cannot read is left out. stat
+// exits 1 for one, and so does incus itself in a fork that stopped. So / comes last, which always
+// stands: an exit of 1 without it fails.
 func (s *Service) ctimes(ctx context.Context, name string, paths []string) (map[string]time.Time, error) {
-	out := &capped{max: gitOutput}
-	exit, errs, err := inFork(ctx, s.M, gitLimit, out, name, append([]string{"stat", "--printf=%Z\\t%n\\0", "--"}, paths...)...)
-	switch {
-	case err != nil:
-		return nil, err
-	case exit != 0 && exit != 1:
-		return nil, fmt.Errorf("stat: exit %d: %q", exit, bytes.TrimSpace(errs))
-	}
+	argv := slices.Concat([]string{"stat", "--printf=%Z\\t%n\\0", "--"}, paths, []string{"/"})
+	out, err := s.in(name).Run(ctx, incusrole.Probe.UpTo(guardOutput), argv...)
 	times := map[string]time.Time{}
-	for _, rec := range strings.Split(string(out.buf), "\x00") {
+	for _, rec := range strings.Split(string(out), "\x00") {
 		secs, p, ok := strings.Cut(rec, "\t")
 		if unix, err := strconv.ParseInt(secs, 10, 64); ok && err == nil {
 			times[p] = time.Unix(unix, 0)
 		}
+	}
+	var exit *incusrole.Exit
+	if _, whole := times["/"]; err != nil && (!errors.As(err, &exit) || exit.Code != 1 || !whole) {
+		return nil, fmt.Errorf("stat: %w", err)
 	}
 	return times, nil
 }
