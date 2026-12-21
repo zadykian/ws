@@ -208,7 +208,7 @@ func (s *Service) recheck(ctx context.Context, n Node) Guard {
 		return unchecked(s.Now().UTC(), err.Error())
 	}
 	n, _ = tree.Node(n.Name)
-	return kept(n.State)
+	return kept(n)
 }
 
 // DescribeWork names each fork's work on one line, or why the guard could not check it. guests
