@@ -40,9 +40,6 @@ func (h HostKeys) Rotate(ctx context.Context, a Age, removed string, send Send, 
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", SharedFile, err)
 	}
-	if shared[FleetLabel] == "" {
-		return nil, fmt.Errorf("%s has no recipient %s: run ws macos secrets init first", SharedFile, FleetLabel)
-	}
 	old, err := OpenFleet(clone, a, h.KeyFile)
 	if err != nil {
 		return nil, err

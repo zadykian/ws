@@ -51,6 +51,9 @@ fleet = "age1qfleet"
 S1 = { provider = "age", value = "` + sealed + `" }
 `
 
+// noFleetText is sharedText once the recipient fleet is dropped by hand, before init makes a new one.
+var noFleetText = strings.Replace(sharedText, "fleet = \"age1qfleet\"\n", "", 1)
+
 // addFixture is lab on a Mac that ran init, with its fnox key file and lab's key in known_hosts, and
 // lab's secrets key and deploy key on lab. add and enroll run at a terminal. The secrets repository holds files, or
 // fnox.toml alone where files is nil.

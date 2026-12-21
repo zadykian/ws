@@ -21,10 +21,10 @@ const (
 		"/usr/local/bin/ws ubuntu host secrets-key fleet"
 )
 
-// removeSecretsFixture is removeFixture on a Mac that ran init, whose secrets repository holds
-// files and fleet.age, and whose server ws takes the new fleet key. rm only records its calls, so
-// the clone's files stay for the test to read.
-func removeSecretsFixture(t *testing.T, files map[string]string) (enginecli.Env, *secretstest.Mac) {
+// removeSecretsFixture is removeFixture on a Mac that ran init. Its secrets repository holds files
+// and fleet.age, which opens to the returned identity, and its server ws takes the new fleet key. rm
+// only records its calls, so the clone's files stay for the test to read.
+func removeSecretsFixture(t *testing.T, files map[string]string) (enginecli.Env, *secretstest.Mac, *age.X25519Identity) {
 	t.Helper()
 	p, fake := removeFixture()
 	fake.Files[fnoxKeyFile] = []byte("AGE-PLUGIN-YUBIKEY-1QQQ\n")
@@ -32,16 +32,15 @@ func removeSecretsFixture(t *testing.T, files map[string]string) (enginecli.Env,
 	fake.Results[pullsLine] = effecttest.Result{}
 	fake.Results[wsSealLine] = effecttest.Result{}
 	fake.Results[signingList] = effecttest.Result{}
-	files[secrets.FleetFile] = sealedText
+	fleet, _ := fleetSeam(t, files)
 	mac := secretstest.New(fake, files)
 	p.Machine = mac
-	fleetSeam(t)
-	return p, mac
+	return p, mac, fleet
 }
 
 // A host's secrets key leaves the tables, and its agent's deploy key goes by the secrets key's label.
 func TestRemoveDropsTheSecretsKeyFromTheSecretsBeforeTheHost(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac := removeSecretsFixture(t, heldBy(labRecipient))
+	p, mac, _ := removeSecretsFixture(t, heldBy(labRecipient))
 	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	if status != 0 {
@@ -65,7 +64,7 @@ func TestRemoveDropsTheSecretsKeyFromTheSecretsBeforeTheHost(t *testing.T) { //n
 }
 
 func TestRemoveKeepsTheServerWhereTheSecretsFail(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac := removeSecretsFixture(t, heldBy(labRecipient))
+	p, mac, _ := removeSecretsFixture(t, heldBy(labRecipient))
 	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
 	mac.Results[secrets.GH+" pr checks "+secretstest.Pull+" --json name,bucket"] = effecttest.Result{
 		Out: []byte(`[{"name":"values","bucket":"fail"},{"name":"gitleaks","bucket":"pass"}]`)}
@@ -103,7 +102,7 @@ func TestRemoveWithoutTheMacsFnoxKeyLeavesItByHand(t *testing.T) {
 }
 
 func TestRemoveOutOfReachOfTheSecretsSaysHowToGoOn(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac := removeSecretsFixture(t, heldBy(labRecipient))
+	p, mac, _ := removeSecretsFixture(t, heldBy(labRecipient))
 	mac.Results[secrets.GH+" api repos/o/n --jq .private"] = effecttest.Result{Err: errors.New("exit status 1")}
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	for _, part := range []string{"mend it, or run remove --skip-secrets and do by hand what it prints, a new fleet " +
@@ -118,7 +117,7 @@ func TestRemoveOutOfReachOfTheSecretsSaysHowToGoOn(t *testing.T) { //nolint:para
 }
 
 func TestRemoveBySkipSecretsLeavesTheKeyByHand(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac := removeSecretsFixture(t, heldBy(labRecipient))
+	p, mac, _ := removeSecretsFixture(t, heldBy(labRecipient))
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab", "--skip-secrets")
 	want := "removed lab\nBy hand: remove skipped the secrets: drop the secrets key and deploy key of lab's " +
 		"hostname from the secrets' recipients and deploy keys, and each signing key titled GUEST@lab at " +
@@ -138,8 +137,7 @@ func TestRemoveBySkipSecretsLeavesTheKeyByHand(t *testing.T) { //nolint:parallel
 // ws, the server left, takes the new key and the old before the new one lands. So it opens main on
 // either side of the landing.
 func TestRemoveSendsTheHostsLeftTheNewKeyBesideTheOldBeforeItLands(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac := removeSecretsFixture(t, heldBy(labRecipient))
-	old, _ := fleetSeam(t)
+	p, mac, old := removeSecretsFixture(t, heldBy(labRecipient))
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	if status != 0 || !recordAlone(stdout) {
 		t.Fatalf("remove lab: status = %d, stdout = %q, stderr = %q", status, stdout, stderr)
@@ -194,7 +192,7 @@ func fleetRecipientOf(t *testing.T, identity string) string {
 
 // A server out of reach gets the key by enroll later: remove goes on, and says so.
 func TestRemoveNamesEnrollForAHostOutOfReach(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac := removeSecretsFixture(t, heldBy(labRecipient))
+	p, mac, _ := removeSecretsFixture(t, heldBy(labRecipient))
 	mac.Results[wsSealLine] = effecttest.Result{Err: effecttest.ExitError(255)}
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	want := "By hand: ws took no new fleet key, and opens no shared value once it lands: run ws macos servers enroll --server ws\n" + recordLine
@@ -204,7 +202,7 @@ func TestRemoveNamesEnrollForAHostOutOfReach(t *testing.T) { //nolint:parallelte
 }
 
 func TestRemoveRefusesWhileAnEarlierFleetKeyWaits(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac := removeSecretsFixture(t, heldBy(labRecipient))
+	p, mac, _ := removeSecretsFixture(t, heldBy(labRecipient))
 	mac.Results[pullsLine] = effecttest.Result{Out: []byte("ws/fleet-20261212-101010\thttps://github.com/o/n/pull/9\n")}
 	status, _, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	if status != 1 || !strings.Contains(stderr, "a new fleet key waits in https://github.com/o/n/pull/9: merge or close it "+
@@ -217,7 +215,7 @@ func TestRemoveRefusesWhileAnEarlierFleetKeyWaits(t *testing.T) { //nolint:paral
 }
 
 func TestRemoveBySkipSecretsRotatesNothing(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac := removeSecretsFixture(t, heldBy(labRecipient))
+	p, mac, _ := removeSecretsFixture(t, heldBy(labRecipient))
 	status, _, stderr := runWs(p, "macos", "servers", "remove", "lab", "--skip-secrets")
 	if status != 0 || callAt(mac.Calls, wsSealLine) >= 0 || len(mac.Landed()) != 0 || cloned(mac.Calls) {
 		t.Errorf("status = %d, stderr = %q, calls %q; want no key sent and nothing landed", status, stderr, mac.Calls)
@@ -231,8 +229,8 @@ const newFleetLine = "Then give the fleet a new key, which lab keeps: see " +
 // A rotation that fails keeps lab, and its way out names the fleet's new key.
 func TestRemoveRefusesSecretsWithNoFleet(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	files := heldBy(labRecipient)
-	files[secrets.SharedFile] = strings.Replace(sharedText, "fleet = \"age1qfleet\"\n", "", 1)
-	p, mac := removeSecretsFixture(t, files)
+	files[secrets.SharedFile] = noFleetText
+	p, mac, _ := removeSecretsFixture(t, files)
 	status, _, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	if status != 1 || !strings.Contains(stderr, "fnox.toml has no recipient fleet: run ws macos secrets init first") ||
 		!strings.Contains(stderr, "or run remove --skip-secrets and do by hand what it prints, a new fleet key included") ||
@@ -251,7 +249,7 @@ func scopes(list string) effecttest.Result {
 // The keys titled GUEST@lab go, and those of another server stay, as do those whose title before
 // @lab is no guest's name.
 func TestRemoveDeletesTheSigningKeysOfTheServer(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac := removeSecretsFixture(t, heldBy(labRecipient))
+	p, mac, _ := removeSecretsFixture(t, heldBy(labRecipient))
 	mac.Results[signingList] = effecttest.Result{Out: []byte("3\tmain@lab\t" + mainSign + "\n4\tmain@ws\t" + devSign +
 		"\n5\tlab\t" + devSign + "\n6\tMy Mac@lab\t" + devSign + "\n7\tme.work@lab\t" + devSign + "\n")}
 	mac.Results[scopesLine] = scopes("repo, admin:ssh_signing_key")
@@ -270,7 +268,7 @@ func TestRemoveDeletesTheSigningKeysOfTheServer(t *testing.T) { //nolint:paralle
 // Without the scope that deletes a key, each goes by hand, and the removal goes on.
 func TestDropSigningKeysWithoutTheScopeNamesEachByHand(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	for _, held := range []effecttest.Result{scopes("repo, write:ssh_signing_key"), {Out: []byte("HTTP/2.0 200 OK\n\n{}")}} {
-		p, mac := removeSecretsFixture(t, heldBy(labRecipient))
+		p, mac, _ := removeSecretsFixture(t, heldBy(labRecipient))
 		mac.Results[signingList] = effecttest.Result{Out: []byte("3\tmain@lab\t" + mainSign + "\n")}
 		mac.Results[scopesLine] = held
 		status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
@@ -284,7 +282,7 @@ func TestDropSigningKeysWithoutTheScopeNamesEachByHand(t *testing.T) { //nolint:
 
 // A list that gh refuses names the keys by their title's form.
 func TestDropSigningKeysOfAListThatFailsGoByHand(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac := removeSecretsFixture(t, heldBy(labRecipient))
+	p, mac, _ := removeSecretsFixture(t, heldBy(labRecipient))
 	mac.Results[signingList] = effecttest.Result{Err: effecttest.ExitError(1)}
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	want := "By hand: delete each signing key titled GUEST@lab at https://github.com/settings/keys\n"

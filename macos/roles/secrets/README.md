@@ -54,7 +54,8 @@ the Nano at hand:
 
 1. It trusts the host's key as add does, and waits for the first boot's cloud-init to end.
 2. It opens `fleet.age` by the Nano's touch. It refuses while a new fleet key waits in a pull
-   request.
+   request, and a fleet key that is not `fnox.toml`'s recipient `fleet`
+   ([A new fleet key by hand](#a-new-fleet-key-by-hand)).
 3. It registers the host's deploy key, read-only, by gh's admin rights. It asks first where the
    hostname's title holds another key, and lists each key tied to no host, to drop by hand.
 4. It sends the fleet's identity on the standard input of `ws ubuntu host secrets-key fleet`
@@ -98,6 +99,9 @@ key:
 - Drop the recipient `fleet` from `fnox.toml` by a pull request to the secrets' repository. Then
   `ws macos secrets init` makes a new fleet key, encrypts the shared values again, and lands them.
   Then run `ws macos servers enroll --server NAME` for each server.
+
+Where `fleet.age` holds another key than the recipient `fleet`, enroll and remove refuse it, and the
+second way alone mends it.
 
 ### After remove
 

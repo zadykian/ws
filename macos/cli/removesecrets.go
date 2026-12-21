@@ -17,10 +17,6 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// newFleetPage says how to give the fleet a new key by hand, which a removal that left the secrets
-// owes it: the removed host keeps the fleet key.
-const newFleetPage = "macos/roles/secrets/README.md#a-new-fleet-key-by-hand"
-
 // skipByHand is the way out of a removal that the secrets stop.
 const skipByHand = "run remove --skip-secrets and do by hand what it prints, a new fleet key included"
 
@@ -36,7 +32,7 @@ func dropSecrets(c *cobra.Command, p enginecli.Env, name string, skip bool, stay
 	}
 	what := "the secrets key and deploy key of " + name + "'s hostname"
 	signing := fmt.Sprintf("and each signing key titled GUEST@%s at https://github.com/settings/keys. Then give "+
-		"the fleet a new key, which %s keeps: see %s", name, name, newFleetPage)
+		"the fleet a new key, which %s keeps: see %s", name, name, secrets.NewFleetPage)
 	if skip {
 		return []string{fmt.Sprintf("By hand: remove skipped the secrets: drop %s from the secrets' recipients and "+
 			"deploy keys, %s", what, signing)}, nil

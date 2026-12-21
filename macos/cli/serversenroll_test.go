@@ -49,8 +49,8 @@ func (fleetAge) Encrypt(_ []byte, to []string) ([]byte, error) {
 }
 
 // fleetSeam puts fleetAge in place of the Mac's age for the test, and returns the fleet's identity
-// that it opens sealedText to.
-func fleetSeam(t *testing.T) (*age.X25519Identity, *int) {
+// that it opens sealedText to. It adds fleet.age to files, and names its key in their fnox.toml.
+func fleetSeam(t *testing.T, files map[string]string) (*age.X25519Identity, *int) {
 	t.Helper()
 	fleet, err := age.GenerateX25519Identity()
 	if err != nil {
@@ -60,6 +60,8 @@ func fleetSeam(t *testing.T) (*age.X25519Identity, *int) {
 	kept := macAge
 	macAge = func(io.Writer) secrets.Age { return fleetAge{fleet: fleet, touches: touches} }
 	t.Cleanup(func() { macAge = kept })
+	files[secrets.FleetFile] = sealedText
+	files[secrets.SharedFile] = strings.Replace(files[secrets.SharedFile], "age1qfleet", fleet.Recipient().String(), 1)
 	return fleet, touches
 }
 
@@ -71,9 +73,8 @@ func enrollFixture(t *testing.T, files map[string]string) (enginecli.Env, *secre
 	if files == nil {
 		files = map[string]string{secrets.SharedFile: sharedText}
 	}
-	files[secrets.FleetFile] = sealedText
+	fleet, touches := fleetSeam(t, files)
 	p, mac := addFixture(files)
-	fleet, touches := fleetSeam(t)
 	for _, line := range []string{bootLine, sealLine, followRun, pullsLine, guestsLine} {
 		mac.Results[line] = effecttest.Result{}
 	}
@@ -190,8 +191,16 @@ func TestEnrollRefuses(t *testing.T) { //nolint:paralleltest // it sets macAge, 
 			"then enroll again", nil, func(_ *enginecli.Env, m *secretstest.Mac) {
 			m.Results[pullsLine] = effecttest.Result{Out: []byte("ws/fleet-20261212-101010\thttps://github.com/o/n/pull/9\n")}
 		}},
-		{"no fleet.age", "the secrets have no fleet.age: run ws macos secrets init first", nil,
+		{"no fleet.age", "fleet.age is gone: restore it from the repository's history", nil,
 			func(_ *enginecli.Env, m *secretstest.Mac) { delete(m.Machine.Files, m.Dir+"/"+secrets.FleetFile) }},
+		{"no recipient fleet", "fnox.toml has no recipient fleet: run ws macos secrets init first", nil,
+			func(_ *enginecli.Env, m *secretstest.Mac) {
+				m.Machine.Files[m.Dir+"/"+secrets.SharedFile] = []byte(noFleetText)
+			}},
+		{"a fleet key of another recipient", "fleet.age holds another key than the recipient fleet of fnox.toml", nil,
+			func(_ *enginecli.Env, m *secretstest.Mac) {
+				m.Machine.Files[m.Dir+"/"+secrets.SharedFile] = []byte(sharedText)
+			}},
 		{"an ed25519 deploy key", "deploy.pub holds no key of the form ecdsa-sha2-nistp256", nil,
 			func(_ *enginecli.Env, m *secretstest.Mac) {
 				m.Results[deployLine] = effecttest.Result{Out: []byte(labKey + " root@lab\n")}

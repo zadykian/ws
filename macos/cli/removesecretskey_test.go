@@ -17,7 +17,7 @@ func TestRemoveOfAHostThatGivesNoHostnameLeavesTheSecretsByHand(t *testing.T) { 
 		{Out: []byte("backup\n")},
 		{Out: []byte("a.b\n")},
 	} {
-		p, mac := removeSecretsFixture(t, heldBy(labRecipient))
+		p, mac, _ := removeSecretsFixture(t, heldBy(labRecipient))
 		mac.Results[removeHostnameLine] = res
 		status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
 		want := "removed lab\nBy hand: ssh gave no hostname of lab: where add ran for it, drop the secrets key and deploy key of its hostname from the secrets' " +
@@ -34,7 +34,7 @@ func TestRemoveOfAHostThatGivesNoHostnameLeavesTheSecretsByHand(t *testing.T) { 
 // A host that rebuilt its secrets key since add still has its label and deploy key dropped, by
 // hostname.
 func TestRemoveOfAHostDropsItsLabelWhateverSecretsKeyItHolds(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac := removeSecretsFixture(t, heldBy(olderRecipient))
+	p, mac, _ := removeSecretsFixture(t, heldBy(olderRecipient))
 	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	if status != 0 || !recordAlone(stdout) || callAt(mac.Calls, " api -X DELETE repos/o/n/keys/5") < 0 {

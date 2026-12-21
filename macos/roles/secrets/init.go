@@ -208,8 +208,7 @@ func (i Init) fleetHeld(c *Clone, conf Config, found bool) (bool, error) {
 		return false, nil
 	}
 	if _, err := i.M.Stat(path.Join(c.Dir, FleetFile)); errors.Is(err, fs.ErrNotExist) {
-		return false, fmt.Errorf("%s has the recipient %s, but %s is gone: restore it from the repository's history",
-			SharedFile, FleetLabel, FleetFile)
+		return false, errFleetGone
 	} else if err != nil {
 		return false, err
 	}
