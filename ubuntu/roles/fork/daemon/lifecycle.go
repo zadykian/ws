@@ -27,7 +27,9 @@ type Fork struct {
 // empty value drops the key that the copy took. A device's keys are laid over the copied device.
 type CopyPlan struct {
 	// Parent is the instance that the fork is made from, as the tree read it.
-	Parent  Node
+	Parent Node
+	// Guest is the listed guest above Parent, or Parent itself where no fork is copied.
+	Guest   Node
 	Config  map[string]string
 	Devices map[string]map[string]string
 }
@@ -95,11 +97,12 @@ func runHooks(ctx context.Context, parts []Part, h hook, reverse bool, f Fork) e
 // undoLimit bounds the undo of a failed create, which runs where the call's context ended too.
 const undoLimit = 5 * time.Minute
 
-// Copy makes the fork f of parent: the parts' Copy hooks, incus copy, its directory and listener,
-// then the parts' Created hooks, and its birth last. It leaves the fork stopped. A failure undoes
-// what ran, so a failed fork leaves no instance, volume, directory or listener.
-func (s *Service) Copy(ctx context.Context, parent Node, f Fork) error {
-	plan := &CopyPlan{Parent: parent, Config: map[string]string{}, Devices: map[string]map[string]string{}}
+// Copy makes the fork f of parent, whose listed guest is guest. The parts' Copy hooks and incus copy
+// run first. Its directory, its listener, the parts' Created hooks and its birth follow, in that
+// order. It leaves the fork stopped. A failure undoes what ran, so a failed fork leaves no instance,
+// volume, directory or listener.
+func (s *Service) Copy(ctx context.Context, guest, parent Node, f Fork) error {
+	plan := &CopyPlan{Guest: guest, Parent: parent, Config: map[string]string{}, Devices: map[string]map[string]string{}}
 	var ran []Part
 	err := func() error {
 		for _, p := range s.Parts {

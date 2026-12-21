@@ -20,7 +20,7 @@ func TestCreateLeavesTheMarkBeforeTheBirth(t *testing.T) {
 	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
-	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err != nil {
+	if err := svc.Copy(t.Context(), nodeOf(guestA()), nodeOf(guestA()), forkOf); err != nil {
 		t.Fatal(err)
 	}
 	id, mark, born := called(m.Calls, idPush), called(m.Calls, markPush), called(m.Calls, bornSet)
@@ -37,7 +37,7 @@ func TestCreateLeavesTheForksRulesAfterTheMark(t *testing.T) {
 	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
-	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err != nil {
+	if err := svc.Copy(t.Context(), nodeOf(guestA()), nodeOf(guestA()), forkOf); err != nil {
 		t.Fatal(err)
 	}
 	mark, rules := called(m.Calls, markPush), called(m.Calls, rulesPush)
