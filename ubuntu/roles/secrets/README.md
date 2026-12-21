@@ -157,7 +157,8 @@ A host's secrets key is an age identity that `systemd-creds` seals, by the TPM w
 one. A run makes it once. Its recipient is `/var/lib/ws/secrets-key/secrets-key.pub`, for the Mac
 to read over ssh. A key whose seal fails to open fails the run and stays, as a new one would open
 nothing that the Mac sealed to the old. A TPM turned on, off or cleared, or a new board, needs
-[the keys' reset](../../runbook.md#the-keys-reset).
+[the keys' reset](../../runbook.md#the-keys-reset). A link at the key's path, or at its `.pub`,
+fails the run, which reads nothing through it: put the file itself there.
 
 ### The fleet key
 
