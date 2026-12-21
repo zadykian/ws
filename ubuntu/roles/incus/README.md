@@ -230,10 +230,10 @@ hold one: set it back by hand.
 ### A guest's directory
 
 Each guest's sockets on the host sit in `/run/ws/guests/NAME`, root's and `0710`, with the guest's
-id as its group. So a guest passes its own directory alone. The host has no passwd entry for the
-id, so systemd takes it by number, and a socket unit cannot take it as `SocketUser=`. The sockets
-are root's and `0666` inside it. `ws ubuntu host guests remove NAME` stops each socket, then takes
-the directory away, which stays for a rerun where a socket does not stop.
+id as its group. So a guest passes its own directory alone. A link or a file at its path fails the
+run. The id has no passwd entry, so systemd takes it by number, and a socket unit cannot take it as
+`SocketUser=`. The sockets inside are root's and `0666`. `ws ubuntu host guests remove NAME` stops
+each socket, then takes the directory away, which stays for a rerun where one does not stop.
 
 ### The link to SigNoz
 
