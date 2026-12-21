@@ -231,20 +231,22 @@ func (s *Service) changedSince(ctx context.Context, name, top string, paths []st
 	return changed, nil
 }
 
-// ctimes reads the ctime of each path in the fork. A path that stat cannot read is left out.
+// ctimes reads the ctime of each path in the fork. A path that stat cannot read is left out. stat
+// exits 1 for one, and so does incus itself in a fork that stopped. So / comes last, which always
+// stands: an exit of 1 without it fails.
 func (s *Service) ctimes(ctx context.Context, name string, paths []string) (map[string]time.Time, error) {
-	out, err := s.in(name).Run(ctx, incusrole.Probe.UpTo(guardOutput), append([]string{"stat", "--printf=%Z\\t%n\\0", "--"}, paths...)...)
-	// stat exits 1 where it cannot read a path, and prints the others.
-	var exit *incusrole.Exit
-	if err != nil && (!errors.As(err, &exit) || exit.Code != 1) {
-		return nil, fmt.Errorf("stat: %w", err)
-	}
+	argv := slices.Concat([]string{"stat", "--printf=%Z\\t%n\\0", "--"}, paths, []string{"/"})
+	out, err := s.in(name).Run(ctx, incusrole.Probe.UpTo(guardOutput), argv...)
 	times := map[string]time.Time{}
 	for _, rec := range strings.Split(string(out), "\x00") {
 		secs, p, ok := strings.Cut(rec, "\t")
 		if unix, err := strconv.ParseInt(secs, 10, 64); ok && err == nil {
 			times[p] = time.Unix(unix, 0)
 		}
+	}
+	var exit *incusrole.Exit
+	if _, whole := times["/"]; err != nil && (!errors.As(err, &exit) || exit.Code != 1 || !whole) {
+		return nil, fmt.Errorf("stat: %w", err)
 	}
 	return times, nil
 }

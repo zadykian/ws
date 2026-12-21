@@ -26,9 +26,9 @@ func gitIn(name, dir string, args ...string) string {
 	return "incus exec " + name + " -- env LC_ALL=C git -c safe.directory=* -c core.fsmonitor=false --no-optional-locks -C " + dir + " " + strings.Join(args, " ")
 }
 
-// statLine is the command line of stat in a-2 over the paths.
+// statLine is the command line of stat in a-2 over the paths, and / after them.
 func statLine(paths ...string) string {
-	return `incus exec a-2 -- stat --printf=%Z\t%n\0 -- ` + strings.Join(paths, " ")
+	return `incus exec a-2 -- stat --printf=%Z\t%n\0 -- ` + strings.Join(paths, " ") + " /"
 }
 
 // repoAt answers a-2's git as a repository at /src, for each directory given. Its reflog held c1
@@ -94,8 +94,9 @@ func TestGuardDeletedPathByItsDirectory(t *testing.T) {
 	t.Parallel()
 	svc, m, n := guardHost(t, "/src")
 	repoAt(m, []string{"/src"}, "0", " D d/e/x\x00")
-	m.Results[statLine("/src/d/e/x")] = effecttest.Result{Err: effecttest.ExitError(1)}
-	m.Results[statLine("/src/d/e")] = effecttest.Result{Err: effecttest.ExitError(1)}
+	for _, gone := range []string{"/src/d/e/x", "/src/d/e"} {
+		m.Results[statLine(gone)] = effecttest.Result{Out: []byte("1796390000\t/\x00"), Err: effecttest.ExitError(1)}
+	}
 	m.Results[statLine("/src/d")] = effecttest.Result{Out: []byte("1796400100\t/src/d\x00")}
 	if g := svc.check(t.Context(), n); g.Clean || len(g.Repos) != 1 || !slices.Equal(g.Repos[0].Changed, []string{"d/e/x"}) {
 		t.Errorf("check = %+v, want d/e/x changed", g)
@@ -167,6 +168,31 @@ func TestGuardAnswerPastTheCapIsUnchecked(t *testing.T) {
 		m.Results[statLine("/src")] = effecttest.Result{Out: []byte("1796399000\t/src\x00")}
 		if g := svc.check(t.Context(), n); g.Clean || !g.Unchecked || !strings.Contains(g.Fault, "printed past 4194304 bytes") {
 			t.Errorf("%s: check = %+v, want unchecked by the cap", name, g)
+		}
+	}
+}
+
+// A stat that Incus fails leaves the fork unchecked, though it exits 1 as stat does for a path that
+// is gone. One such stat is enough, as its directory's old time would hide a file edited in place.
+func TestGuardStatThatIncusFailsIsUnchecked(t *testing.T) {
+	t.Parallel()
+	stopped := func(_ context.Context, spec effect.StreamSpec) (int, error) {
+		_, err := io.WriteString(spec.Stderr, "Error: Instance is not running\n")
+		return 1, err
+	}
+	for name, failed := range map[string][]string{
+		"each stat":      {statLine("/src/a", "/src/new.go"), statLine("/src")},
+		"the first stat": {statLine("/src/a", "/src/new.go")},
+	} {
+		svc, m, n := guardHost(t, "/src")
+		repoAt(m, []string{"/src"}, "0", " M a\x00?? new.go\x00")
+		m.Results[statLine("/src")] = effecttest.Result{Out: []byte("1796399000\t/src\x00")}
+		m.Streamers = map[string]effecttest.Streamer{}
+		for _, line := range failed {
+			m.Streamers[line] = stopped
+		}
+		if g := svc.check(t.Context(), n); g.Clean || !g.Unchecked || !strings.Contains(g.Fault, "Instance is not running") {
+			t.Errorf("%s: check = %+v, want unchecked by the stat", name, g)
 		}
 	}
 }
