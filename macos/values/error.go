@@ -5,7 +5,10 @@ import "fmt"
 // Error is a refusal of values.yml: of the line Line, or of the file as a whole where Line is 0.
 type Error struct {
 	Line int
-	Msg  string
+	// Key is the refused line's key. A line that is no pair has none, and leaves its whole file
+	// unread. Keys that do not go together have none either.
+	Key string
+	Msg string
 }
 
 // In returns the error as a message on the file named file.

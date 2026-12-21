@@ -23,15 +23,15 @@ func Lines(text string) (Conf, []Error) {
 	for _, e := range pairs {
 		k, ok := lookup(e.key)
 		if !ok {
-			errs = append(errs, Error{e.line, "unknown key " + e.key})
+			errs = append(errs, Error{e.line, e.key, "unknown key " + e.key})
 			continue
 		}
 		if e.err != "" {
-			errs = append(errs, Error{e.line, e.err})
+			errs = append(errs, Error{e.line, e.key, e.err})
 			continue
 		}
 		if e.value != "" && !k.ok(e.value) {
-			errs = append(errs, Error{e.line, fmt.Sprintf("%s=%s is not %s", e.key, e.value, k.form)})
+			errs = append(errs, Error{e.line, e.key, fmt.Sprintf("%s=%s is not %s", e.key, e.value, k.form)})
 			continue
 		}
 		*k.field(&c) = e.value

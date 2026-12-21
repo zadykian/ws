@@ -19,19 +19,25 @@ func ServerPath(dir, name string) string {
 
 // LoadLines reads the server's file at file. It checks each line alone, as Lines does, so a pair of
 // keys may stand apart.
-func LoadLines(m effect.Machine, file string) (Conf, error) { return load(m, file, Lines) }
-
-// load reads the file at file, which parse checks.
-func load(m effect.Machine, file string, parse func(string) (Conf, []Error)) (Conf, error) {
-	text, err := m.ReadFile(file)
-	if errors.Is(err, fs.ErrNotExist) {
-		return Conf{}, fmt.Errorf("%s is missing: macos/values/README.md says what goes in it", file)
-	}
+func LoadLines(m effect.Machine, file string) (Conf, error) {
+	c, errs, err := readLines(m, file)
 	if err != nil {
 		return Conf{}, err
 	}
-	c, errs := parse(string(text))
 	return c, inFile(file, errs)
+}
+
+// readLines reads the file at file, with the refusals of its lines apart from the read's error.
+func readLines(m effect.Machine, file string) (Conf, []Error, error) {
+	text, err := m.ReadFile(file)
+	if errors.Is(err, fs.ErrNotExist) {
+		return Conf{}, nil, fmt.Errorf("%s is missing: macos/values/README.md says what goes in it", file)
+	}
+	if err != nil {
+		return Conf{}, nil, err
+	}
+	c, errs := Lines(string(text))
+	return c, errs, nil
 }
 
 // inFile joins errs, each in the words of the file named file.

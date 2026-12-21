@@ -50,21 +50,21 @@ func entries(text string) ([]entry, []Error) {
 		}
 		key, ok := lineKey(line)
 		if !ok {
-			return nil, []Error{{n, oneLine}}
+			return nil, []Error{{Line: n, Msg: oneLine}}
 		}
 		var doc yaml.Node
 		if err := yaml.Unmarshal([]byte(line), &doc); err != nil {
-			return nil, []Error{{n, "not YAML: " + syntaxLine.ReplaceAllString(err.Error(), "$1")}}
+			return nil, []Error{{Line: n, Msg: "not YAML: " + syntaxLine.ReplaceAllString(err.Error(), "$1")}}
 		}
 		root := doc.Content[0]
 		if root.Kind != yaml.MappingNode || len(root.Content) != 2 {
-			return nil, []Error{{n, oneLine}}
+			return nil, []Error{{Line: n, Msg: oneLine}}
 		}
 		v := root.Content[1]
 		e := entry{key: key, line: n}
 		switch {
 		case v.Style&(yaml.LiteralStyle|yaml.FoldedStyle) != 0:
-			return nil, []Error{{n, oneLine}}
+			return nil, []Error{{Line: n, Msg: oneLine}}
 		case seen[key] != 0:
 			e.err = fmt.Sprintf("%s is set already, on line %d", key, seen[key])
 		case v.Kind != yaml.ScalarNode:

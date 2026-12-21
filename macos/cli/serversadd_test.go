@@ -63,6 +63,16 @@ func serverAddFixture(t *testing.T) (enginecli.Env, *effecttest.Machine) {
 	return p, m
 }
 
+// labAlone makes lab the Mac's one server, with text as its file.
+func labAlone(text string) func(*effecttest.Machine) {
+	return func(m *effecttest.Machine) {
+		delete(m.Files, "/etc/ws/servers/ws/values.yml")
+		delete(m.Dirs, "/etc/ws/servers/ws")
+		m.Files["/etc/ws/servers/lab/values.yml"] = []byte(text)
+		m.Dirs["/etc/ws/servers/lab"] = 0o755
+	}
+}
+
 // hostValuesOf returns the values that the answers write to the host's /etc/ws/values.yml.
 func hostValuesOf(t *testing.T, answers []byte, cloud bool) string {
 	t.Helper()
@@ -151,6 +161,32 @@ func TestServersAddRewriteKeepsTheSlot(t *testing.T) {
 	}
 	if got := hostValuesOf(t, m.Files["/Volumes/CIDATA/user-data"], false); got != values.Text("WS_SLOT", "5") {
 		t.Errorf("the host's values = %q; want slot 5", got)
+	}
+}
+
+// lab stands alone, so that slot 0 is free for a file that sets none.
+func TestServersAddRewriteMendsAFileWhoseSlotReads(t *testing.T) {
+	t.Parallel()
+	for text, slot := range map[string]string{
+		"WS_PUBLIC_ADDRESS: 203.0.113.9\nWS_PUBLIC_SSH_PORT: 22\n": "0",
+		"WS_SLOT:\n":                           "0",
+		"WS_SLOT: 5\nWS_PUBLIC_ADDRESS: a_b\n": "5",
+		"WS_SLOT: 5\nWS_PUBLIC_SSH_PORT: x\n":  "5",
+	} {
+		p, m := serverAddFixture(t)
+		labAlone(text)(m)
+		status, _, stderr := runWs(p, "macos", "servers", "add", "lab", "--rewrite", "--target", "metal", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
+		if status != 0 {
+			t.Errorf("%q: status %d, stderr %q", text, status, stderr)
+			continue
+		}
+		want := values.Text("WS_SLOT", slot, "WS_PUBLIC_ADDRESS", "203.0.113.7", "WS_PUBLIC_SSH_PORT", "22022")
+		if got := string(m.Files["/etc/ws/servers/lab/values.yml"]); got != want {
+			t.Errorf("%q: the Mac's file = %q, want %q", text, got, want)
+		}
+		if got := hostValuesOf(t, m.Files["/Volumes/CIDATA/user-data"], false); got != values.Text("WS_SLOT", slot) {
+			t.Errorf("%q: the host's values = %q; want slot %s", text, got, slot)
+		}
 	}
 }
 
