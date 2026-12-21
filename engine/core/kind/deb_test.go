@@ -88,6 +88,10 @@ func TestDebStopKeepsTheServiceStopped(t *testing.T) {
 	if got := headlines(t, units[0].Step); got != nil {
 		t.Errorf("plan with a installed = %q, want none: the stop goes with the install alone", got)
 	}
+	m.Files[debFile] = []byte("deb")
+	if got, want := headlines(t, units[0].Step), []string{"remove " + debFile}; !slices.Equal(got, want) {
+		t.Errorf("plan with a installed and a cut run's file = %q, want %q, and no stop", got, want)
+	}
 }
 
 func TestDebRefusesFieldsNoPlanTakes(t *testing.T) {

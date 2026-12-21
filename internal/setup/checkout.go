@@ -11,7 +11,6 @@ import (
 	"github.com/zadykian/ws/engine/core/check"
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
-	"github.com/zadykian/ws/engine/core/step"
 )
 
 // Repo is where ws's releases are tagged.
@@ -49,8 +48,6 @@ type checkOut struct {
 func (c checkOut) String() string {
 	return fmt.Sprintf("check out %s of %s in %s", c.c.Tag, c.c.Repo, c.c.Dir)
 }
-
-func (checkOut) Kind() step.ChangeKind { return step.Install }
 
 // Apply brings the tree to the tag. A step that fails leaves the tree for the next run, which
 // fetches again.

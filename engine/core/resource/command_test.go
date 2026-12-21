@@ -8,7 +8,6 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/resource"
-	"github.com/zadykian/ws/engine/core/step"
 )
 
 func TestCommandShowsItsLine(t *testing.T) {
@@ -16,15 +15,14 @@ func TestCommandShowsItsLine(t *testing.T) {
 	tests := []struct {
 		c    resource.Command
 		want string
-		kind step.ChangeKind
 	}{
-		{resource.Command{Name: "brew", Args: []string{"install", "gh"}, Of: step.Install},
-			"would run brew install gh", step.Install},
-		{resource.Command{Name: "/usr/bin/open", Label: "open it"}, "would run open it", step.OtherChange},
+		{resource.Command{Name: "brew", Args: []string{"install", "gh"}},
+			"would run brew install gh"},
+		{resource.Command{Name: "/usr/bin/open", Label: "open it"}, "would run open it"},
 	}
 	for _, tt := range tests {
-		if got := tt.c.String(); got != tt.want || tt.c.Kind() != tt.kind {
-			t.Errorf("%+v: %q, %s; want %q, %s", tt.c, got, tt.c.Kind(), tt.want, tt.kind)
+		if got := tt.c.String(); got != tt.want {
+			t.Errorf("%+v: %q, want %q", tt.c, got, tt.want)
 		}
 	}
 }

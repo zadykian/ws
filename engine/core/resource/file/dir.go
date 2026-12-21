@@ -9,7 +9,6 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/internal/paths"
-	"github.com/zadykian/ws/engine/core/step"
 )
 
 // Dir is a directory with its mode and owner. Its parent must exist: list the parents first.
@@ -36,8 +35,6 @@ func (c setDir) String() string {
 	}
 	return fmt.Sprintf("set owner %d:%d and mode %o of %s", c.d.UID, c.d.GID, c.d.Mode.Perm(), c.d.Path)
 }
-
-func (setDir) Kind() step.ChangeKind { return step.Write }
 
 // Apply looks for a link on the way again, as writeFile's does.
 func (c setDir) Apply(context.Context) error {

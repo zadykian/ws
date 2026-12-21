@@ -8,7 +8,6 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
-	"github.com/zadykian/ws/engine/core/step"
 )
 
 // commandLineTools are Apple's command line tools, which git comes from. It plans nothing where
@@ -24,8 +23,6 @@ type commandLineTools struct {
 type installTools struct{ t commandLineTools }
 
 func (installTools) String() string { return "install the command line tools" }
-
-func (installTools) Kind() step.ChangeKind { return step.Install }
 
 func (t commandLineTools) Plan(ctx context.Context) ([]resource.Change, error) {
 	if _, err := t.M.Run(ctx, "xcode-select", "-p"); err == nil {

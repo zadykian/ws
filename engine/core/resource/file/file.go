@@ -12,7 +12,6 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/internal/paths"
-	"github.com/zadykian/ws/engine/core/step"
 )
 
 // File is a file with its content, mode and owner.
@@ -51,8 +50,6 @@ func (c writeFile) String() string {
 	}
 	return fmt.Sprintf("%s %s\n%s", c.why, c.f.Path, effect.Diff(c.f.Path, c.before, c.f.Content))
 }
-
-func (writeFile) Kind() step.ChangeKind { return step.Write }
 
 // Apply looks for a link on the way again, as the user may make one after Plan. A backup or an edit
 // reads as root, a home file through one open below the home, as the writes keep their bound.

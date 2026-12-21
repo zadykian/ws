@@ -11,7 +11,6 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/file"
-	"github.com/zadykian/ws/engine/core/step"
 )
 
 // treeMarker is the file in a tree that holds the URLs the tree came from, a line each, and so its
@@ -51,8 +50,6 @@ type installTree struct {
 func (c installTree) String() string {
 	return fmt.Sprintf("install %s in %s", strings.Join(c.urls, ", "), c.t.Path)
 }
-
-func (installTree) Kind() step.ChangeKind { return step.Install }
 
 // Apply unpacks the archives into a fresh staging directory, marks it, and moves it over Path. mv
 // takes no -T, which macOS's lacks: Path is gone by then, so the staging directory takes its name.

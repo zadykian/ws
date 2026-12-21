@@ -12,7 +12,6 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
-	"github.com/zadykian/ws/engine/core/step"
 )
 
 // Download is a file fetched from a URL. Its SHA-256, in hex, is pinned: the file is renamed into
@@ -34,8 +33,6 @@ func (d Download) attrs() effect.Attrs {
 type fetch struct{ d Download }
 
 func (c fetch) String() string { return fmt.Sprintf("download %s to %s", c.d.URL, c.d.Path) }
-
-func (fetch) Kind() step.ChangeKind { return step.Write }
 
 // downloadTries and retryWait space the fetch's tries, as a server can fail for a moment. A test
 // shortens the wait.
@@ -73,8 +70,6 @@ type setAttrs struct{ d Download }
 func (c setAttrs) String() string {
 	return fmt.Sprintf("set owner %d:%d and mode %o of %s", c.d.UID, c.d.GID, c.d.Mode.Perm(), c.d.Path)
 }
-
-func (setAttrs) Kind() step.ChangeKind { return step.Write }
 
 func (c setAttrs) Apply(context.Context) error {
 	if err := c.d.M.Chown(c.d.Path, c.d.UID, c.d.GID); err != nil {
