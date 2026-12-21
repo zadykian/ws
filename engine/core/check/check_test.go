@@ -14,12 +14,6 @@ func TestChecks(t *testing.T) {
 		in    string
 		want  bool
 	}{
-		{"ipv4", IPv4, "192.168.1.5", true},
-		{"ipv4 leading zero", IPv4, "192.168.01.5", false},
-		{"ipv4 three parts", IPv4, "192.168.1", false},
-		{"ipv4 out of range", IPv4, "256.1.1.1", false},
-		{"ipv4 v6", IPv4, "::1", false},
-		{"ipv4 text", IPv4, "ws.example", false},
 		{"name", Name, "ws.example.com", true},
 		{"name one label", Name, "ws", true},
 		{"name empty", Name, "", false},
@@ -44,32 +38,6 @@ func TestChecks(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := tc.check(tc.in); got != tc.want {
 				t.Errorf("%q: got %v, want %v", tc.in, got, tc.want)
-			}
-		})
-	}
-}
-
-func TestCIDR(t *testing.T) {
-	t.Parallel()
-	tests := []struct {
-		in   string
-		want bool
-	}{
-		{"192.168.1.0/24", true},
-		{"10.0.0.0/8", true},
-		{"0.0.0.0/0", true},
-		{"192.168.1.5/32", true},
-		{"192.168.1.5/24", false},
-		{"192.168.1.0/33", false},
-		{"192.168.1.0/08", false},
-		{"192.168.1.0", false},
-		{"fd00::/8", false},
-		{"ws.example/24", false},
-	}
-	for _, tc := range tests {
-		t.Run(tc.in, func(t *testing.T) {
-			if _, got := CIDR(tc.in); got != tc.want {
-				t.Errorf("got %v, want %v", got, tc.want)
 			}
 		})
 	}

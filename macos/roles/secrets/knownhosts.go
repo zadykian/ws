@@ -108,16 +108,6 @@ func ed25519Key(text []byte) (string, error) {
 	return key, nil
 }
 
-// PubKey takes the ed25519 key of a host key's .pub text, as "ssh-ed25519 BASE64", or "" where the
-// text holds none.
-func PubKey(text []byte) (string, error) {
-	var b strings.Builder
-	for line := range strings.Lines(string(text)) {
-		b.WriteString("host " + line)
-	}
-	return ed25519Key([]byte(b.String()))
-}
-
 // RecordHostKey appends the line of host, a server's host.NAME, with key to home's known_hosts, made 0600 where missing, in an
 // .ssh made 0700. The file's lines stay as they are, and it ends 0600. A link is left to the
 // maintainer, who chose where it points.
@@ -153,31 +143,6 @@ func RecordHostKey(m effect.Machine, home, host, key string) error {
 		return fmt.Errorf("cannot write %s: %w", file, err)
 	}
 	return nil
-}
-
-// ReplaceHostKey puts the line of host, a server's host.NAME, with key in place of the lines that
-// home's known_hosts holds of host. ssh-keygen -R drops them, a hashed one too, before the line is appended. A link is left
-// to the maintainer, as ssh-keygen would put a file in its place.
-func ReplaceHostKey(ctx context.Context, m effect.Machine, home, host, key string) error {
-	if err := checkAlias(host); err != nil {
-		return err
-	}
-	if !hostKeyForm.MatchString(key) {
-		return fmt.Errorf("the host key of %s is not ssh-ed25519 BASE64", host)
-	}
-	file := KnownHosts(home)
-	info, err := m.Stat(file)
-	if err != nil {
-		return fmt.Errorf("cannot stat %s: %w", file, err)
-	}
-	if info.Link != "" {
-		return fmt.Errorf("%s is a link to %s: put the line %s %s there in place of %s's by hand", file, info.Link,
-			host, key, host)
-	}
-	if _, err := m.Run(ctx, "ssh-keygen", "-R", host, "-f", file); err != nil {
-		return fmt.Errorf("ssh-keygen cannot drop %s from %s: %w", host, file, err)
-	}
-	return RecordHostKey(m, home, host, key)
 }
 
 // ScanHostKey reads the ed25519 host key that the server at host and port offers, as

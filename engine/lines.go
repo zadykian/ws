@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"errors"
 	"fmt"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -52,13 +51,4 @@ func (o Lines) Warn(format string, a ...any) {
 		o.Seen[line] = true
 		o.Out.Say("%s: warning: %s", o.Prog, line)
 	}
-}
-
-// Cause returns the error of a step, without the step and stage that the runner names before it:
-// the command names itself.
-func Cause(err error) error {
-	if inner := errors.Unwrap(err); inner != nil {
-		return inner
-	}
-	return err
 }

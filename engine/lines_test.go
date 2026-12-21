@@ -49,20 +49,3 @@ func TestLinesObserveAPlanAndWhatAStepIsBehind(t *testing.T) {
 		t.Errorf("lines = %q, want %q", got, want)
 	}
 }
-
-func TestCauseDropsTheStepThatNamesIt(t *testing.T) {
-	t.Parallel()
-	inner := errors.New("boom")
-	if got := Cause(&stepError{inner}); got != inner { //nolint:errorlint // Cause returns the inner error itself, not one that wraps it
-		t.Errorf("Cause = %v, want %v", got, inner)
-	}
-	if got := Cause(inner); got != inner { //nolint:errorlint // Cause returns the inner error itself, not one that wraps it
-		t.Errorf("Cause of a plain error = %v", got)
-	}
-}
-
-type stepError struct{ err error }
-
-func (e *stepError) Error() string { return "step: " + e.err.Error() }
-
-func (e *stepError) Unwrap() error { return e.err }
