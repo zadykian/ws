@@ -4,21 +4,18 @@ import (
 	"context"
 	"errors"
 	"io/fs"
-	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/systemd"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 const socketsWants = "/etc/systemd/system/sockets.target.wants"
 
 const socketPrefix = "ws-apt-cache@"
-
-// guestName is the form of a guest's name, as values checks it.
-var guestName = regexp.MustCompile(`^[a-z]([a-z0-9-]*[a-z0-9])?$`)
 
 // GuestSocket is the unit of the guest name's socket.
 func GuestSocket(name string) string { return socketPrefix + name + ".socket" }
@@ -68,7 +65,7 @@ func goneGuests(m effect.Machine, guests []string) ([]string, error) {
 		if !ok {
 			continue
 		}
-		if name, ok = strings.CutSuffix(name, ".socket"); ok && guestName.MatchString(name) && !slices.Contains(guests, name) {
+		if name, ok = strings.CutSuffix(name, ".socket"); ok && values.IsGuestName(name) && !slices.Contains(guests, name) {
 			gone = append(gone, name)
 		}
 	}

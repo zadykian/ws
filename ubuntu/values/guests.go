@@ -22,11 +22,12 @@ const (
 	ReviewName = "review"
 )
 
-var (
-	// guestName fits a NIC's 15 bytes behind the port prefix. No guest's name takes the form of a
-	// fork's port or of a fork's name, PARENT-N, which handles matches.
-	guestName = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,10}[a-z0-9])?$`)
-)
+// guestName fits a NIC's 15 bytes behind the port prefix. No guest's name takes the form of a
+// fork's port or of a fork's name, PARENT-N, which handles matches.
+var guestName = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,10}[a-z0-9])?$`)
+
+// GuestNameForm says the form that IsGuestName checks, for an error.
+const GuestNameForm = "1 to 12 lowercase letters, digits and dashes, starting with a letter and not ending in a dash"
 
 // Guest is a guest that the host runs, with the limits that Incus holds it to. Its other values
 // are the guest's own, in its file.
@@ -57,6 +58,9 @@ type Guest struct {
 	// picked is set where Place gave the guest a new address, which Incus holds for no NIC yet.
 	picked bool
 }
+
+// IsGuestName reports whether name is of the form of a name of WS_INCUS_GUESTS.
+func IsGuestName(name string) bool { return guestName.MatchString(name) }
 
 // Picked reports whether Place picked the guest's address, as one that no NIC holds yet.
 func (g Guest) Picked() bool { return g.picked }
@@ -160,8 +164,8 @@ func guestsCheck(guests []Guest, bridge netip.Prefix) error {
 // check refuses a guest that Incus could not run. It names the field.
 func (g Guest) check(bridge netip.Prefix) error {
 	var problems []string
-	if !guestName.MatchString(g.Name) {
-		problems = append(problems, fmt.Sprintf("name %q is not 1 to 12 lowercase letters, digits and dashes, starting with a letter and not ending in a dash.", g.Name))
+	if !IsGuestName(g.Name) {
+		problems = append(problems, fmt.Sprintf("name %q is not %s.", g.Name, GuestNameForm))
 	}
 	if handles.IsForkPort(handles.PortPrefix + g.Name) {
 		problems = append(problems, fmt.Sprintf("name %q is f and digits, the form of a fork's port name on the host.", g.Name))

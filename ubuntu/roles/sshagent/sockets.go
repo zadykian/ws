@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -29,10 +28,6 @@ const (
 	runDir       = "/run/ws"
 	guestsRunDir = runDir + "/guests"
 )
-
-// guestName is the form of a guest's name, as values checks it, which a directory or a socket
-// must have to stand for a guest.
-var guestName = regexp.MustCompile(`^[a-z]([a-z0-9-]*[a-z0-9])?$`)
 
 // binary is what the agent of the form runs.
 func (f form) binary() string {
@@ -84,7 +79,7 @@ func StopGuest(ctx context.Context, u effect.Units, name string) error {
 func goneGuests(m effect.Machine, guests []string) ([]string, error) {
 	var gone []string
 	add := func(name string) {
-		if guestName.MatchString(name) && !slices.Contains(guests, name) && !slices.Contains(gone, name) {
+		if values.IsGuestName(name) && !slices.Contains(guests, name) && !slices.Contains(gone, name) {
 			gone = append(gone, name)
 		}
 	}

@@ -43,19 +43,6 @@ func newGitProxyCmd(p enginecli.Env, u effect.Units, listeners func() ([]net.Lis
 		gitProxyGuests(p, u), gitProxyCredentials(p, u), gitProxyServers(p), gitProxyServe(p, listeners))
 }
 
-// hostGuests loads the host's values and gives its guests' names.
-func hostGuests(p enginecli.Env) (values.Host, []string, error) {
-	v, err := values.LoadHost(p.Machine, hostVars)
-	if err != nil {
-		return v, nil, err
-	}
-	var guests []string
-	for _, g := range v.Incus.Guests {
-		guests = append(guests, g.Name)
-	}
-	return v, guests, nil
-}
-
 func gitProxyCredentials(p enginecli.Env, u effect.Units) *cobra.Command {
 	return procedure("credentials", "load the credentials in each guest's git proxy",
 		"Each guest's git proxy loads "+gitproxy.GitHubAppKey+" and "+gitproxy.GitTokens+
@@ -63,7 +50,7 @@ func gitProxyCredentials(p enginecli.Env, u effect.Units) *cobra.Command {
 			" and mints by it alone; a guest whose own values do not read fails the command. It restarts a "+
 			"running git proxy that started before its credential, its unit or ws's binary last changed.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
-			v, guests, err := hostGuests(p)
+			v, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {
 				return nil, err
 			}
@@ -74,7 +61,7 @@ func gitProxyCredentials(p enginecli.Env, u effect.Units) *cobra.Command {
 				}
 			}
 			review, _ := v.Incus.ReviewGuest()
-			return gitproxy.Credentials(p.Machine, u, guests, review.Name, v.Ikeward.FloorPrefixes())
+			return gitproxy.Credentials(p.Machine, u, v.Incus.GuestNames(), review.Name, v.Ikeward.FloorPrefixes())
 		})
 }
 
@@ -93,11 +80,11 @@ func gitProxyGuests(p enginecli.Env, u effect.Units) *cobra.Command {
 		"It enables and starts "+gitproxy.Socket("GUEST")+" for each guest of WS_INCUS_GUESTS, in the guest's directory "+
 			"of sockets. It stops and disables the socket and the git proxy of a guest that the list lacks.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
-			_, guests, err := hostGuests(p)
+			v, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {
 				return nil, err
 			}
-			return gitproxy.Guests(p.Machine, u, guests)
+			return gitproxy.Guests(p.Machine, u, v.Incus.GuestNames())
 		})
 }
 
@@ -138,8 +125,8 @@ func gitProxyServe(p enginecli.Env, listeners func() ([]net.Listener, error)) *c
 // The reviewer's git proxy opens the reviewer App's key alone, so that it never acts as the author.
 func gitProxyConfig(p enginecli.Env, guest string) (gitproxydaemon.Config, []netip.Prefix, error) {
 	cfg := gitproxydaemon.Config{Guest: guest}
-	if !gitproxy.GuestName.MatchString(guest) {
-		return cfg, nil, fmt.Errorf("the guest %q is not of the form %s", guest, gitproxy.GuestName)
+	if !values.IsGuestName(guest) {
+		return cfg, nil, fmt.Errorf("the guest %q is not of the form of a name of WS_INCUS_GUESTS", guest)
 	}
 	read := func(name string) ([]byte, error) {
 		dir := p.Getenv("CREDENTIALS_DIRECTORY")

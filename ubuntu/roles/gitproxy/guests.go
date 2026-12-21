@@ -6,13 +6,13 @@ import (
 	"context"
 	"errors"
 	"io/fs"
-	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/systemd"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // unitsDir holds the units' files, their drop-ins, and socketsWants, a link to each socket that
@@ -21,10 +21,6 @@ const (
 	unitsDir     = "/etc/systemd/system"
 	socketsWants = unitsDir + "/sockets.target.wants"
 )
-
-// GuestName is the form of a guest's name, as values checks it, which an instance must have to
-// stand for a guest.
-var GuestName = regexp.MustCompile(`^[a-z]([a-z0-9-]*[a-z0-9])?$`)
 
 // Socket is the unit of the guest name's socket.
 func Socket(name string) string { return "ws-git-proxy@" + name + ".socket" }
@@ -74,7 +70,7 @@ func goneGuests(m effect.Machine, guests []string) ([]string, error) {
 		if !ok {
 			continue
 		}
-		if name, ok = strings.CutSuffix(name, ".socket"); ok && GuestName.MatchString(name) && !slices.Contains(guests, name) {
+		if name, ok = strings.CutSuffix(name, ".socket"); ok && values.IsGuestName(name) && !slices.Contains(guests, name) {
 			gone = append(gone, name)
 		}
 	}
