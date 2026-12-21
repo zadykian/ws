@@ -16,9 +16,10 @@ NCT6687D, and leaves any other board alone.
    - `WS_FANS_CONTROLS`: each a board's header by its `nct6687` label, on a curve or at a fixed
      speed.
    - `WS_FANS_STEP` and `WS_FANS_INTERVAL`: how far a fan moves in a tick, and the tick.
-2. Run `ws ubuntu host setup`. A config that the daemon refuses fails the plan and replaces
-   nothing.
-3. Read `journalctl -u ws-fans`, which says when a sensor or a fan goes missing or comes back.
+2. Run `ws ubuntu host values check`, which names the key of a value that the daemon would refuse,
+   on any board. `values set` refuses such a value too.
+3. Run `ws ubuntu host setup`. A bad value stops it before any write.
+4. Read `journalctl -u ws-fans`, which says when a sensor or a fan goes missing or comes back.
 
 `WS_FANS_BOARD_VENDOR` names the board's maker as DMI gives it, MSI's by default. On another
 board, or with the value empty, each unit reports itself off. `/sys/class/dmi/id/board_vendor`

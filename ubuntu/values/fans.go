@@ -2,6 +2,7 @@ package values
 
 import (
 	"encoding/json"
+	"fmt"
 
 	daemon "github.com/zadykian/ws/ubuntu/roles/fans/daemon"
 )
@@ -31,4 +32,26 @@ func (f Fans) JSON() (string, error) {
 		return "", err
 	}
 	return string(text), nil
+}
+
+// check refuses what JSON refuses, and names the key. It sets the parts over a config that passes, in
+// the order that the daemon's Check reads them. So a refusal is of the part just set.
+func (f Fans) check() error {
+	c := Fans{Interval: 1, Step: daemon.Pair{Up: 1, Down: 1}}
+	for _, part := range []struct {
+		key string
+		set func()
+	}{
+		{"WS_FANS_INTERVAL", func() { c.Interval = f.Interval }},
+		{"WS_FANS_STEP", func() { c.Step = f.Step }},
+		{"WS_FANS_SENSORS", func() { c.Sensors = f.Sensors }},
+		{"WS_FANS_CURVES", func() { c.Curves = f.Curves }},
+		{"WS_FANS_CONTROLS", func() { c.Controls = f.Controls }},
+	} {
+		part.set()
+		if _, err := c.JSON(); err != nil {
+			return fmt.Errorf("%s: %w", part.key, err)
+		}
+	}
+	return nil
 }

@@ -71,7 +71,7 @@ func ParseHost(data []byte) (Host, error) {
 	for i, g := range h.Incus.Guests {
 		h.Incus.Guests[i] = g.withDefaults()
 	}
-	for _, check := range []func() error{h.Base.check, h.Docker.check, h.Signoz.check, h.Incus.check, h.Notify.check, h.Disks.check, h.Domain.check, h.Forks.check, h.Registry.check, h.Semaphores.check, h.sharesCheck} {
+	for _, check := range []func() error{h.Base.check, h.Docker.check, h.Fans.check, h.Signoz.check, h.Incus.check, h.Notify.check, h.Disks.check, h.Domain.check, h.Forks.check, h.Registry.check, h.Semaphores.check, h.sharesCheck} {
 		if err := check(); err != nil {
 			return Host{}, err
 		}
