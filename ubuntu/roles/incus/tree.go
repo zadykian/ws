@@ -96,24 +96,22 @@ func (t Tree) Plan(ctx context.Context) ([]resource.Change, error) {
 	}
 	guest := Exec{M: t.M, Name: t.Guest}
 	up, err := guest.Runs(ctx)
+	n := len(want)
 	if err != nil || !up {
-		return []resource.Change{pushTree{t, want, len(want)}}, err
+		return []resource.Change{pushTree{t, want, n}}, err
 	}
-	out, err := guest.Script(ctx, Probe.UpTo(listCap), listScript, listProgram, t.Dir)
-	if errors.Is(err, errMissing) {
-		return []resource.Change{pushTree{t, want, len(want)}}, nil
-	}
-	if err != nil {
+	held, err := guest.holds(ctx, Probe.UpTo(listCap), t.Dir, func(out []byte) (bool, error) {
+		var have map[string]string
+		if err := json.Unmarshal(out, &have); err != nil {
+			return false, fmt.Errorf("the guest %s listed %s in a form ws does not read: %w", t.Guest, t.Dir, err)
+		}
+		n = differing(want, have)
+		return n == 0, nil
+	}, listScript, listProgram, t.Dir)
+	if err != nil || held {
 		return nil, err
 	}
-	var have map[string]string
-	if err := json.Unmarshal(out, &have); err != nil {
-		return nil, fmt.Errorf("the guest %s listed %s in a form ws does not read: %w", t.Guest, t.Dir, err)
-	}
-	if n := differing(want, have); n > 0 {
-		return []resource.Change{pushTree{t, want, n}}, nil
-	}
-	return nil, nil
+	return []resource.Change{pushTree{t, want, n}}, nil
 }
 
 // host lists the host's tree by git, with each directory above a path.

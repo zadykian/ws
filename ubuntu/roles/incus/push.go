@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
@@ -34,9 +33,6 @@ type Pushed struct {
 	// guest's values. A push with none copies From unchanged.
 	After string
 }
-
-// SumScript prints the SHA-256 of the file $1, and exits with Missing where the instance lacks it.
-const SumScript = `test -e "$1" || exit 3; sha256sum -- "$1"`
 
 // writeScript writes its input to $1 with the mode $2, as root's, through a file beside it, so that
 // the guest never reads half of it.
@@ -67,17 +63,11 @@ func (p Pushed) Plan(ctx context.Context) ([]resource.Change, error) {
 	if err != nil || !up {
 		return []resource.Change{push{p}}, err
 	}
-	out, err := guest.Script(ctx, Probe, SumScript, p.To)
-	if errors.Is(err, errMissing) {
-		return []resource.Change{push{p}}, nil
-	}
-	if err != nil {
+	held, err := guest.HoldsFile(ctx, p.To, fmt.Sprintf("%x", sha256.Sum256(want)))
+	if err != nil || held {
 		return nil, err
 	}
-	if have, _, _ := strings.Cut(string(out), " "); have != fmt.Sprintf("%x", sha256.Sum256(want)) {
-		return []resource.Change{push{p}}, nil
-	}
-	return nil, nil
+	return []resource.Change{push{p}}, nil
 }
 
 // read reads From, or gives no bytes for a missing From where the push is Empty.
@@ -114,21 +104,4 @@ func (c push) Apply(ctx context.Context) error {
 		return pushed(c.p.To, err)
 	}
 	return guest.PushFile(ctx, c.p.From, c.p.To, c.p.Mode)
-}
-
-// PushFile pushes the host's file from to the path to in the instance, as root's with mode. It
-// writes beside to, as writeScript does, then moves over it, so a command there finds one file
-// whole.
-func (e Exec) PushFile(ctx context.Context, from, to, mode string) error {
-	return e.within(ctx, Push, func(ctx context.Context) error {
-		beside := to + ".ws-new"
-		if _, err := e.M.Run(ctx, "incus", "file", "push", "--create-dirs", "--uid", "0", "--gid", "0", "--mode", mode,
-			from, e.Name+beside); err != nil {
-			return err
-		}
-		if _, err := e.stream(ctx, Push, "mv", "-f", "--", beside, to); err != nil {
-			return fmt.Errorf("the move of %s over %s: %w", beside, to, err)
-		}
-		return nil
-	})
 }
