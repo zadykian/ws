@@ -50,8 +50,10 @@ exit status are seward's. Each refuses root, as the keys and the agent are the u
    `ws macos servers remove NAME` drops the lines of `host.NAME` and of its guests, `GUEST.NAME`.
    It leaves a hashed line of a guest other than `main` and `review`.
 5. Run `ws macos servers check`, which logs in by ssh with `BatchMode` to each `host.NAME` by
-   each path, and to `NAME`. It names each path and login that fails with ssh's last line. A login
-   to a key that ssh does not know yet fails: log in once by `ssh NAME`, which asks to trust it.
+   each path, and to `NAME`. It names each path and login that fails with ssh's last line. Where
+   known_hosts lacks a host's key, it prints one line and tries no login of that server's: run
+   enroll as the line says. A login to a `main` whose key ssh does not know yet fails: log in once
+   by `ssh NAME`, which asks to trust it.
 
 ssh tries a host's tailnet address, then its `WS_PUBLIC_ADDRESS` at `WS_PUBLIC_SSH_PORT`. These
 are a home router's, which forwards the port to the host with NAT loopback, or a cloud VM's
@@ -84,8 +86,8 @@ name.
 keys of `ws-auth.pub` and `ws-sign.pub`. It lists them alone, as a sign may ask for a touch.
 `servers` runs `ws macos servers check`, within 40 s for all the logins, each of which has 15 s.
 The check logs in by each path, as ssh takes the first that answers and would hide a router's lost
-forward. A host's tailnet path fails where the app lists no node of it: every host while Tailscale
-is down, and a new server until its enroll.
+forward. A host's tailnet path fails where the app lists no node of it, as every host's does while
+Tailscale is down. A new server gets the one line of its host's key until its enroll.
 
 ## Limits
 
