@@ -1,45 +1,36 @@
 package resource_test
 
 import (
-	"context"
 	"errors"
-	"strings"
+	"slices"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/resource"
 )
 
-func TestCommandShowsItsLine(t *testing.T) {
+// A plan's lines and a run's both print it, so it holds no tense.
+func TestCommandNamesTheCommandAlone(t *testing.T) {
 	t.Parallel()
-	tests := []struct {
-		c    resource.Command
-		want string
-	}{
-		{resource.Command{Name: "brew", Args: []string{"install", "gh"}},
-			"would run brew install gh"},
-		{resource.Command{Name: "/usr/bin/open", Label: "open it"}, "would run open it"},
-	}
-	for _, tt := range tests {
-		if got := tt.c.String(); got != tt.want {
-			t.Errorf("%+v: %q, want %q", tt.c, got, tt.want)
-		}
+	c := resource.Command{Name: "zfs", Args: []string{"create", "ws/a"}}
+	if got, want := c.String(), "zfs create ws/a"; got != want {
+		t.Errorf("String = %q, want %q", got, want)
 	}
 }
 
-func TestCommandRunsAsRootOrNot(t *testing.T) {
+func TestCommandRunsWithoutSudo(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	m.Results["brew list"] = effecttest.Result{}
-	m.Results["launchctl list"] = effecttest.Result{Err: errors.New("boom")}
-	if err := (resource.Command{M: m, Name: "brew", Args: []string{"list"}}).Apply(context.Background()); err != nil {
+	m.Results["zfs list"] = effecttest.Result{}
+	m.Results["zfs get all"] = effecttest.Result{Err: errors.New("boom")}
+	if err := (resource.Command{M: m, Name: "zfs", Args: []string{"list"}}).Apply(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	err := resource.Command{M: m, Root: true, Name: "launchctl", Args: []string{"list"}}.Apply(context.Background())
+	err := resource.Command{M: m, Name: "zfs", Args: []string{"get", "all"}}.Apply(t.Context())
 	if err == nil || err.Error() != "boom" {
 		t.Errorf("Apply = %v; want the bare cause, boom", err)
 	}
-	if got := strings.Join(m.Calls, ";"); got != "run brew list;root launchctl list" {
-		t.Errorf("ran %q; want brew as the user and launchctl as root", got)
+	if want := []string{"run zfs list", "run zfs get all"}; !slices.Equal(m.Calls, want) {
+		t.Errorf("calls = %q, want %q, neither through sudo", m.Calls, want)
 	}
 }
