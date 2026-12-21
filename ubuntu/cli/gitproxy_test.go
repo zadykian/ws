@@ -189,7 +189,7 @@ func TestGitProxyServeRefusesWhatItCannotServe(t *testing.T) {
 		want  string
 	}{
 		{"a path for a guest", nil, "../ci", "is not of the form"},
-		{"a name longer than a guest's", nil, "thirteen-long", "is not of the form"},
+		{"a name longer than a guest's", nil, "thirteen-long", "is not of the form of a guest's name: 1 to 12 lowercase letters"},
 		{"a bad table", creds, "ci", "ws-git-tokens: the table 1 of 1"},
 		{"a bad range", map[string]string{"WS_GIT_PROXY_ALLOW": "10.0.0.0/33"}, "ci", "which is no range"},
 		{"no socket", nil, "ci", "systemd passed 0 sockets, want two"},

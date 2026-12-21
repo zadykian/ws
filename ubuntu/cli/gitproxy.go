@@ -77,14 +77,14 @@ func gitProxyServers(p enginecli.Env) *cobra.Command {
 
 func gitProxyGuests(p enginecli.Env, u effect.Units) *cobra.Command {
 	return procedure("guests", "start each guest's git proxy's socket",
-		"It enables and starts "+gitproxy.Socket("GUEST")+" for each guest of WS_INCUS_GUESTS, in the guest's directory "+
+		"It enables and starts "+gitproxy.Sockets.Socket("GUEST")+" for each guest of WS_INCUS_GUESTS, in the guest's directory "+
 			"of sockets. It stops and disables the socket and the git proxy of a guest that the list lacks.",
 		func(context.Context, effect.Out) ([]resource.Resource, error) {
 			v, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {
 				return nil, err
 			}
-			return gitproxy.Guests(p.Machine, u, v.Incus.GuestNames())
+			return gitproxy.Sockets.Units(p.Machine, u, v.Incus.GuestNames())
 		})
 }
 
@@ -126,7 +126,7 @@ func gitProxyServe(p enginecli.Env, listeners func() ([]net.Listener, error)) *c
 func gitProxyConfig(p enginecli.Env, guest string) (gitproxydaemon.Config, []netip.Prefix, error) {
 	cfg := gitproxydaemon.Config{Guest: guest}
 	if !values.IsGuestName(guest) {
-		return cfg, nil, fmt.Errorf("the guest %q is not of the form of a name of WS_INCUS_GUESTS", guest)
+		return cfg, nil, fmt.Errorf("the guest %q is not of the form of a guest's name: %s", guest, values.GuestNameForm)
 	}
 	read := func(name string) ([]byte, error) {
 		dir := p.Getenv("CREDENTIALS_DIRECTORY")

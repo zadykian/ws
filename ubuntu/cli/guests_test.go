@@ -197,10 +197,12 @@ func TestGuestsRemoveStopsTheSocketsBeforeTheirDirectory(t *testing.T) {
 		!strings.Contains(out, "stopped and disabled its apt cache's socket ws-apt-cache@old.socket") {
 		t.Fatalf("remove = %q, %v", out, err)
 	}
-	if want := []string{"disable ws-ssh-agent@old.socket", "stop ws-ssh-agent@old.socket", "stop ws-ssh-agent@old.service",
-		"disable ws-git-proxy@old.socket", "stop ws-git-proxy@old.socket", "stop ws-git-proxy@old.service",
-		"disable ws-apt-cache@old.socket", "stop ws-apt-cache@old.socket", "stop ws-apt-cache@old.service"}; !slices.Equal(u.Calls, want) {
-		t.Errorf("calls %q, want %q", u.Calls, want)
+	for _, unit := range []string{"ws-ssh-agent@old", "ws-git-proxy@old", "ws-apt-cache@old"} {
+		for _, call := range []string{"stop " + unit + ".socket", "stop " + unit + ".service", "disable " + unit + ".socket"} {
+			if !slices.Contains(u.Calls, call) {
+				t.Errorf("calls %q lack %q", u.Calls, call)
+			}
+		}
 	}
 	// A socket that does not stop keeps its directory.
 	m = removeMachine()

@@ -190,14 +190,14 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 			dirErr := sshagent.StopGuest(c.Context(), u, name)
 			if dirErr == nil {
 				_, _ = fmt.Fprintf(c.OutOrStdout(), "stopped and disabled its agent's socket ws-ssh-agent@%s.socket\n", name)
-				dirErr = gitproxy.StopGuest(c.Context(), u, name)
+				dirErr = gitproxy.Sockets.Stop(c.Context(), u, name)
 			}
 			if dirErr == nil {
-				_, _ = fmt.Fprintf(c.OutOrStdout(), "stopped and disabled its git proxy's socket %s\n", gitproxy.Socket(name))
-				dirErr = aptcache.StopGuest(c.Context(), u, name)
+				_, _ = fmt.Fprintf(c.OutOrStdout(), "stopped and disabled its git proxy's socket %s\n", gitproxy.Sockets.Socket(name))
+				dirErr = aptcache.Sockets.Stop(c.Context(), u, name)
 			}
 			if dirErr == nil {
-				_, _ = fmt.Fprintf(c.OutOrStdout(), "stopped and disabled its apt cache's socket %s\n", aptcache.GuestSocket(name))
+				_, _ = fmt.Fprintf(c.OutOrStdout(), "stopped and disabled its apt cache's socket %s\n", aptcache.Sockets.Socket(name))
 				dirErr = incus.RemoveDir(c.Context(), p.Machine, name)
 			}
 			if dirErr == nil {
