@@ -169,7 +169,7 @@ func TestKeysRefusesAKeyOfTheOtherForm(t *testing.T) {
 func TestKeysRefusesALinkAtAKeysPath(t *testing.T) {
 	t.Parallel()
 	// A link's own mode, 0777, never matches, and a change of its mode would reach its target.
-	for _, p := range []string{ciDir + "/sign.cred", ciDir + "/sign.pub"} {
+	for _, p := range []string{ciDir + "/sign.cred", ciDir + "/sign.pub", ciDir + "/sign.tpm"} {
 		m, u := keysMachine(false), &effecttest.Units{}
 		if _, err := settle(m, u, "ci"); err != nil {
 			t.Fatal(err)
@@ -198,8 +198,13 @@ func TestKeysSetsTheModesBack(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = m.Chmod(ciDir+"/sign.cred", 0o644)
+	_ = m.Chmod(ciDir+"/sign.pub", 0o600)
 	got, err := settle(m, u, "ci")
-	if want := []string{"set owner 0:107 and mode 600 of " + ciDir + "/sign.cred"}; err != nil || !slices.Equal(got, want) {
+	want := []string{
+		"set owner 0:107 and mode 600 of " + ciDir + "/sign.cred",
+		"set owner 0:107 and mode 644 of " + ciDir + "/sign.pub",
+	}
+	if err != nil || !slices.Equal(got, want) {
 		t.Errorf("plan %q, %v; want %q", got, err, want)
 	}
 }

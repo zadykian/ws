@@ -15,6 +15,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/engine/core/resource/file"
 )
 
 // pubMode lets anyone read a .pub, as the maintainer puts it on GitHub.
@@ -33,24 +34,19 @@ type keyFile struct {
 	gid      int
 }
 
-func (r keyFile) Plan(context.Context) ([]resource.Change, error) {
-	// A link's own mode never matches, and a change of its owner or mode would reach its target.
-	for _, p := range []string{r.k.path(r.other), r.k.path(r.f), r.k.pub()} {
-		info, err := r.m.Stat(p)
-		if err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return nil, err
-		}
-		if info.Link != "" {
-			return nil, fmt.Errorf("%s is a link to %s: replace it with the file itself", p, info.Link)
-		}
-	}
-	if _, err := r.attrs(r.k.path(r.other)); err == nil {
-		return nil, fmt.Errorf("%s is a key of the other form, as %s: %s", r.k.path(r.other), r.where(), reset)
-	} else if !errors.Is(err, fs.ErrNotExist) {
+func (r keyFile) Plan(ctx context.Context) ([]resource.Change, error) {
+	other := r.k.path(r.other)
+	info, err := r.m.Stat(other)
+	switch {
+	case err == nil && info.Link != "":
+		return nil, fmt.Errorf("%s is a link to %s: replace it with the file itself", other, info.Link)
+	case err == nil:
+		return nil, fmt.Errorf("%s is a key of the other form, as %s: %s", other, r.where(), reset)
+	case !errors.Is(err, fs.ErrNotExist):
 		return nil, err
 	}
-	key, keyErr := r.attrs(r.k.path(r.f))
-	pub, pubErr := r.attrs(r.k.pub())
+	key, keyErr := r.owned(r.k.path(r.f), r.f.mode).Plan(ctx)
+	pub, pubErr := r.owned(r.k.pub(), pubMode).Plan(ctx)
 	for _, err := range []error{keyErr, pubErr} {
 		if err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return nil, err
@@ -59,20 +55,15 @@ func (r keyFile) Plan(context.Context) ([]resource.Change, error) {
 	if keyErr != nil {
 		return []resource.Change{makeKey{r: r, lonePub: pubErr == nil}}, nil
 	}
-	var cs []resource.Change
-	if want := (effect.Attrs{GID: r.gid, Mode: r.f.mode}); key != want {
-		cs = append(cs, setAttrs{m: r.m, path: r.k.path(r.f), a: want})
-	}
 	if pubErr != nil {
-		return append(cs, writePub{r: r}), nil
+		return append(key, writePub{r: r}), nil
 	}
-	if want := (effect.Attrs{GID: r.gid, Mode: pubMode}); pub != want {
-		cs = append(cs, setAttrs{m: r.m, path: r.k.pub(), a: want})
-	}
-	return cs, nil
+	return append(key, pub...), nil
 }
 
-func (r keyFile) attrs(p string) (effect.Attrs, error) { return r.m.RootAttrs(p) }
+func (r keyFile) owned(p string, mode fs.FileMode) file.Owned {
+	return file.Owned{M: r.m, Path: p, GID: r.gid, Mode: mode}
+}
 
 // where says what the host holds, which picked the form.
 func (r keyFile) where() string {
@@ -131,7 +122,10 @@ func (c makeKey) inTPM(ctx context.Context) error {
 		return err
 	}
 	for p, mode := range map[string]fs.FileMode{r.k.path(r.f): r.f.mode, r.k.pub(): pubMode} {
-		if err := (setAttrs{m: r.m, path: p, a: effect.Attrs{GID: r.gid, Mode: mode}}).Apply(ctx); err != nil {
+		if err := r.m.Chown(p, 0, r.gid); err != nil {
+			return err
+		}
+		if err := r.m.Chmod(p, mode); err != nil {
 			return err
 		}
 	}
@@ -204,21 +198,4 @@ func (c writePub) Apply(ctx context.Context) error {
 		return fmt.Errorf("read the key %s: %w", r.k.path(r.f), err)
 	}
 	return r.writePub(pub)
-}
-
-type setAttrs struct {
-	m    effect.Machine
-	path string
-	a    effect.Attrs
-}
-
-func (c setAttrs) String() string {
-	return fmt.Sprintf("set owner %d:%d and mode %o of %s", c.a.UID, c.a.GID, c.a.Mode, c.path)
-}
-
-func (c setAttrs) Apply(context.Context) error {
-	if err := c.m.Chown(c.path, c.a.UID, c.a.GID); err != nil {
-		return err
-	}
-	return c.m.Chmod(c.path, c.a.Mode)
 }
