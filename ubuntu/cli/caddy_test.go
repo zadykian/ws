@@ -47,6 +47,16 @@ func runCaddyCheck(m *effecttest.Machine) (int, string, string) {
 	return runWs(p, "", "ubuntu", "host", "caddy", "check")
 }
 
+// A user may read neither the values nor the token, so the check refuses one before it reads.
+func TestCaddyCheckRefusesAnyoneButRoot(t *testing.T) {
+	t.Parallel()
+	p := fakeProcess()
+	p.Machine, p.Euid = effecttest.NewMachine(), 1000
+	if status, stdout, stderr := runWs(p, "", "ubuntu", "host", "caddy", "check"); status != 1 || stdout != "" || stderr != "ws ubuntu host caddy check: run it as root\n" {
+		t.Errorf("status = %d, stdout %q, stderr %q; want a user refused", status, stdout, stderr)
+	}
+}
+
 // The doctor stays green on a host that no run under the secrets has reached yet.
 func TestCaddyCheckPassesWithNoTokenSealed(t *testing.T) {
 	t.Parallel()

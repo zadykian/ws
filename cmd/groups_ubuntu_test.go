@@ -3,7 +3,6 @@
 package cmd
 
 import (
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -43,9 +42,13 @@ func TestTheServersMachineHidesTheSecretInputs(t *testing.T) {
 	}
 }
 
-func TestTheServersMachineReadsInProcessAsRootAlone(t *testing.T) {
+// A denied read of a root path tells each side's user what mends it.
+func TestEachSidesMachineAdvisesOnADeniedRead(t *testing.T) {
 	t.Parallel()
-	if got, want := serverMachine().UserReads, os.Geteuid() == 0; got != want {
-		t.Errorf("UserReads = %v at euid %d, want %v", got, os.Geteuid(), want)
+	if got, want := serverMachine().ReadAdvice, "run it as root"; got != want {
+		t.Errorf("the server's advice = %q, want %q", got, want)
+	}
+	if got, want := macosMachine().ReadAdvice, "make it readable by all"; got != want {
+		t.Errorf("the Mac's advice = %q, want %q", got, want)
 	}
 }

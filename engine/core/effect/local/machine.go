@@ -31,11 +31,9 @@ type OSMachine struct {
 	Owner string
 	// Stderr takes what RunShown, PassInput and Pass pass on. Nil means os.Stderr.
 	Stderr io.Writer
-	// UserReads reads root's files and their owner and mode as ws's own user, never through sudo,
-	// so that a read asks no password. A file the user may not read fails the read. The Mac's
-	// units set it, as they keep root's paths readable by all, and the server's where ws is root,
-	// which reads every file. Writes still go through sudo.
-	UserReads bool
+	// ReadAdvice is what a side's user does about a root path that ws's user may not read, and ends
+	// the error of that read. A read never goes through sudo, so that it asks no password.
+	ReadAdvice string
 	// Hidden names the variables of ws's env that no command gets in its own env, as they may hold
 	// a secret's value. A command, or code it fetched, may log its env or pass it on. As root, it
 	// may still read ws's env in /proc. Hand gives them to a command of ws's own.

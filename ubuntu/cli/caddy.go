@@ -59,6 +59,9 @@ func caddyCheck(p enginecli.Env, check caddyChecker, record recordChecker) *cobr
 			"where it holds one. It prints a line for each fault and exits 1, or 0 with no DNS token sealed, as Caddy is off then.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
+			if p.Euid != 0 {
+				return errors.New("run it as root")
+			}
 			h, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {
 				return err
