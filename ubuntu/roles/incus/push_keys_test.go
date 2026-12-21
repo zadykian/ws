@@ -19,7 +19,7 @@ func keysPush(sum string) (Pushed, *effecttest.Machine) {
 	m := effecttest.NewMachine()
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_NVIDIA_GPU: true")
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
-	m.Results[key(inLab(SumScript, "/etc/ws/values.yml"))] = effecttest.Result{Out: []byte(sum + "  /etc/ws/values.yml\n")}
+	m.Results[key(inLab(sumScript, "/etc/ws/values.yml"))] = effecttest.Result{Out: []byte(sum + "  /etc/ws/values.yml\n")}
 	return Pushed{M: m, Guest: "lab", From: "/etc/ws/guests/lab/values.yml", To: "/etc/ws/values.yml", Mode: "0600",
 		Empty: true, After: "WS_VPN_DNS: 10.20.0.53\n"}, m
 }
@@ -99,7 +99,7 @@ func TestAGuestWithNoFileLosesTheResolverWithTheVPN(t *testing.T) {
 	m.Files["/etc/ws/values.yml"] = []byte(slotGuests)
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
 	was := "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n"
-	m.Results[key(inLab(SumScript, guestValuesPath))] = effecttest.Result{
+	m.Results[key(inLab(sumScript, guestValuesPath))] = effecttest.Result{
 		Out: fmt.Appendf(nil, "%x  %s\n", sha256.Sum256([]byte(was)), guestValuesPath)}
 	got := pushedTo(m, inLab(writeScript, guestValuesPath, "0600"))
 	h, err := values.LoadHost(m, "/etc/ws/values.yml")

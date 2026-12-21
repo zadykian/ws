@@ -183,13 +183,13 @@ func (e *Exit) Error() string {
 }
 
 // Is reports a script's answer that its path is missing.
-func (e *Exit) Is(target error) bool { return target == errMissing && e.Code == Missing }
+func (e *Exit) Is(target error) bool { return target == errMissing && e.Code == missing }
 
 // errMissing is what a script's error is where its path is missing in the instance.
 var errMissing = errors.New("missing in the instance")
 
-// Missing is the exit status of a script whose path is missing.
-const Missing = 3
+// missing is the exit status of a script whose path is missing.
+const missing = 3
 
 // shown is an error that a terminal may print. The root of an instance controls what the error
 // quotes of its standard error, so the text keeps no control character.

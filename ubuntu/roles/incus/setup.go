@@ -13,7 +13,7 @@ import (
 const wsInGuest = "/usr/local/bin/ws"
 
 // planScript plans the guest's own setup, with the flags after the path of ws, $1. It exits with
-// Missing where the guest holds no ws.
+// missing where the guest holds no ws.
 const planScript = `test -x "$1" || exit 3; ws=$1; shift; exec "$ws" ubuntu guest setup --plan "$@"`
 
 // Setup runs ws ubuntu guest setup in a guest, with the ws that the host pushed. Its plan is the
