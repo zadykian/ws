@@ -245,3 +245,18 @@ func TestGuestsRemoveRefusesAListedGuestAndAnInstanceOfAnotherProfile(t *testing
 		t.Errorf("another profile's instance: %v", err)
 	}
 }
+
+// A name ends a path that root removes whole, so a name of no guest's form is refused before
+// anything is read.
+func TestGuestsRemoveRefusesANameOfNoGuestsForm(t *testing.T) {
+	t.Parallel()
+	for _, name := range []string{"..", "", "a/b", "../../../etc"} {
+		m := removeMachine()
+		if _, err := runGuests(m, "yes\n", "remove", name); err == nil || !strings.Contains(err.Error(), "is no guest's name") {
+			t.Errorf("remove %q = %v, want the name refused", name, err)
+		}
+		if len(m.Calls) > 0 {
+			t.Errorf("remove %q made the calls %q, want none", name, m.Calls)
+		}
+	}
+}

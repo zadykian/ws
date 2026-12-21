@@ -132,6 +132,10 @@ func guestsRemove(p enginecli.Env, u effect.Units, forks guestForks) *cobra.Comm
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			name := args[0]
+			// The name ends a path that root removes whole, so one as .. stops here.
+			if !values.IsGuestName(name) {
+				return fmt.Errorf("%q is no guest's name: one is %s", name, values.GuestNameForm)
+			}
 			v, err := values.LoadHost(p.Machine, hostVars)
 			if err != nil {
 				return err
