@@ -251,7 +251,8 @@ func (s *Service) runRound(ctx context.Context, pr wire.PR, fork string, token [
 	if err != nil {
 		return wire.ReviewReply{}, fmt.Errorf("run the round in %s: %w", fork, err)
 	}
-	text := string(out.buf)
+	// The text quotes a pull request's comments, and the caller's terminal shows it.
+	text := wire.PrintableText(string(out.buf))
 	if out.over {
 		text = strings.TrimSuffix(text, "\n") + fmt.Sprintf("\n[cut at %d KiB]\n", roundOut>>10)
 	}
