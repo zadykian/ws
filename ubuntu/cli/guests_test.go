@@ -159,7 +159,7 @@ func TestGuestsRemoveAsksThenDeletes(t *testing.T) {
 	}
 }
 
-// removeMachine holds the guest old, which the list lacks.
+// removeMachine holds the guest old, which the list lacks, with its volumes, sockets and directory.
 func removeMachine() *effecttest.Machine {
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
@@ -169,8 +169,18 @@ func removeMachine() *effecttest.Machine {
 	m.Results["incus storage volume delete ws old-docker"] = effecttest.Result{}
 	m.Results["incus storage volume delete ws old-claude"] = effecttest.Result{}
 	m.Results["incus storage volume delete ws old-history"] = effecttest.Result{}
+	m.Dirs["/run/ws/guests/old"] = 0o710
+	m.Dirs[wantsDir] = 0o755
+	for _, socket := range oldSockets {
+		m.Links[wantsDir+"/"+socket] = "/etc/systemd/system/" + socket
+	}
 	return m
 }
+
+// wantsDir holds the links of the sockets that are enabled, and oldSockets are old's.
+const wantsDir = "/etc/systemd/system/sockets.target.wants"
+
+var oldSockets = []string{"ws-ssh-agent@old.socket", "ws-git-proxy@old.socket", "ws-apt-cache@old.socket"}
 
 // removeOld runs ws ubuntu host guests remove old with the answer, and returns its standard
 // output, its standard error and its error.
@@ -217,7 +227,8 @@ func TestGuestsRemoveFailsWhereTheDirectoryStays(t *testing.T) {
 	m := removeMachine()
 	m.Results["rm -rf -- /run/ws/guests/old"] = effecttest.Result{Err: errors.New("busy")}
 	out, _, err := removeOld(m, "yes\n")
-	if err == nil || !strings.Contains(err.Error(), "not its directory") || !strings.Contains(out, "deleted the guest old") {
+	if err == nil || !strings.Contains(err.Error(), "its directory /run/ws/guests/old: busy") ||
+		!strings.Contains(err.Error(), "Run ws ubuntu host guests remove old again") || !strings.Contains(out, "deleted the guest old") {
 		t.Fatalf("remove = %q, %v, want the guest deleted and the directory's failure", out, err)
 	}
 }
