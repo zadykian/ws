@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io/fs"
 	"strings"
-	"time"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/macos/internal/ghcli"
@@ -31,9 +30,6 @@ type Clone struct {
 	M   effect.Machine
 	// FnoxEnv holds the assignments fnox runs with, its PATH and its key file.
 	FnoxEnv []string
-	// Sleep and Now are the clock of Land's wait for the checks: nil takes the real ones.
-	Sleep func(context.Context, time.Duration) error
-	Now   func() time.Time
 
 	// base is the temporary directory that holds the clone, which Close removes.
 	base string
@@ -79,21 +75,6 @@ func Open(ctx context.Context, m effect.Machine, r Repo) (*Clone, error) {
 		}
 		return nil, fmt.Errorf("cannot stat %s's %s: %w", r.Slug(), checkWorkflow, err)
 	}
-	return c, nil
-}
-
-// OpenTree opens a clone of the repository that the tree names, whose fnox runs with keyFile and
-// getenv's PATH.
-func OpenTree(ctx context.Context, m effect.Machine, getenv func(string) string, keyFile string) (*Clone, error) {
-	repo, err := RepoOf(m, Tree)
-	if err != nil {
-		return nil, err
-	}
-	c, err := Open(ctx, m, repo)
-	if err != nil {
-		return nil, err
-	}
-	c.FnoxEnv = fnoxEnv(getenv, keyFile)
 	return c, nil
 }
 

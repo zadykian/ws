@@ -3,7 +3,6 @@ package secrets
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -11,14 +10,12 @@ import (
 	"time"
 )
 
-// Change is a change of a clone's files, which Land lands on main.
-type Change struct {
+// Landing is what a change lands under.
+type Landing struct {
 	// Topic names the branch, ws/TOPIC-YYYYMMDD-HHMMSS, as init or add-HOSTNAME.
 	Topic string
 	// Title and Body are the commit's and the pull request's. They hold no value.
 	Title, Body string
-	// Files are the paths in the clone that the change stages, and no other.
-	Files []string
 }
 
 const (
@@ -31,31 +28,33 @@ const (
 // checks are the secrets repository's jobs that its ruleset requires before a merge.
 var checks = []string{"values", "gitleaks"}
 
-// Land commits the change's files on a branch of their own, opens a pull request of it, waits for
-// its checks, and merges it by a merge commit. The ruleset on main refuses a push to it, and
-// requires the checks. It returns the pull request's URL, or "" where the files hold no change: no
-// branch and no pull request then. A failed check stops it with the URL, and leaves the pull
-// request open.
-func (c *Clone) Land(ctx context.Context, out io.Writer, ch Change) (string, error) {
-	if ch.Topic == "" || ch.Title == "" || len(ch.Files) == 0 {
-		return "", errors.New("a change of the secrets repository needs a topic, a title and its files")
+// Land encrypts the values whose recipients changed, and commits the edited files on a branch of
+// their own. It merges the branch's pull request by a merge commit once its checks pass, as the
+// ruleset on main refuses a push. It returns the pull request's URL, or "" where no file changed. A
+// failed check stops it with the URL, and leaves the pull request open.
+func (c *Change) Land(ctx context.Context, out io.Writer, l Landing) (string, error) {
+	if len(c.edited) == 0 {
+		return "", nil
+	}
+	if err := c.encrypt(ctx); err != nil {
+		return "", err
 	}
 	git := func(args ...string) ([]byte, error) {
-		return c.M.Run(ctx, "git", append([]string{"-C", c.Dir}, args...)...)
+		return c.clone.M.Run(ctx, "git", append([]string{"-C", c.clone.Dir}, args...)...)
 	}
-	status, err := git(append([]string{"status", "--porcelain=v1", "--"}, ch.Files...)...)
+	status, err := git(append([]string{"status", "--porcelain=v1", "--"}, c.edited...)...)
 	if err != nil {
 		return "", fmt.Errorf("cannot read the clone's status: %w", err)
 	}
 	if strings.TrimSpace(string(status)) == "" {
 		return "", nil
 	}
-	branch := "ws/" + ch.Topic + "-" + c.now().UTC().Format("20060102-150405")
-	commit := []string{"commit", "-q", "-S", "-m", ch.Title}
-	if ch.Body != "" {
-		commit = append(commit, "-m", ch.Body)
+	branch := branches + l.Topic + "-" + c.now().UTC().Format("20060102-150405")
+	commit := []string{"commit", "-q", "-S", "-m", l.Title}
+	if l.Body != "" {
+		commit = append(commit, "-m", l.Body)
 	}
-	for _, args := range [][]string{{"switch", "-q", "-c", branch}, append([]string{"add", "--"}, ch.Files...), commit} {
+	for _, args := range [][]string{{"switch", "-q", "-c", branch}, append([]string{"add", "--"}, c.edited...), commit} {
 		if _, err := git(args...); err != nil {
 			return "", fmt.Errorf("cannot commit the change on %s: %w", branch, err)
 		}
@@ -64,11 +63,11 @@ func (c *Clone) Land(ctx context.Context, out io.Writer, ch Change) (string, err
 	if err != nil {
 		return "", fmt.Errorf("cannot read the commit of %s: %w", branch, err)
 	}
-	if _, err := c.M.Run(ctx, "env", "GIT_TERMINAL_PROMPT=0", "git", "-C", c.Dir, "push", "-q", "-u", "origin",
+	if _, err := c.clone.M.Run(ctx, "env", "GIT_TERMINAL_PROMPT=0", "git", "-C", c.clone.Dir, "push", "-q", "-u", "origin",
 		branch); err != nil {
-		return "", fmt.Errorf("cannot push %s to %s: %w", branch, c.Repo.Slug(), err)
+		return "", fmt.Errorf("cannot push %s to %s: %w", branch, c.clone.Repo.Slug(), err)
 	}
-	url, err := c.openPull(ctx, ch, branch)
+	url, err := c.openPull(ctx, l, branch)
 	if err != nil {
 		return "", err
 	}
@@ -77,7 +76,7 @@ func (c *Clone) Land(ctx context.Context, out io.Writer, ch Change) (string, err
 		return url, err
 	}
 	// The head's SHA keeps a merge from taking a commit pushed to the branch after the checks.
-	if _, err := c.M.Run(ctx, GH, "pr", "merge", url, "--merge", "--delete-branch", "--match-head-commit",
+	if _, err := c.clone.M.Run(ctx, GH, "pr", "merge", url, "--merge", "--delete-branch", "--match-head-commit",
 		strings.TrimSpace(string(head))); err != nil {
 		return url, fmt.Errorf("cannot merge %s: %w", url, err)
 	}
@@ -85,18 +84,21 @@ func (c *Clone) Land(ctx context.Context, out io.Writer, ch Change) (string, err
 	return url, nil
 }
 
-// OpenPulls returns the URLs of the open pull requests of the topic's branches, ws/TOPIC-*. A run
-// whose checks failed, or whose wait ran out, leaves its pull request open.
-func (c *Clone) OpenPulls(ctx context.Context, topic string) ([]string, error) {
-	out, err := c.M.Run(ctx, GH, "pr", "list", "--repo", c.Repo.Slug(), "--state", "open", "--limit", "100",
+// branches start the name of each branch that ws lands a change on.
+const branches = "ws/"
+
+// waiting are the URLs of the open pull requests of ws's branches. A run whose checks failed, or
+// whose wait ran out, leaves its own open.
+func (c *Change) waiting(ctx context.Context) ([]string, error) {
+	out, err := c.clone.M.Run(ctx, GH, "pr", "list", "--repo", c.clone.Repo.Slug(), "--state", "open", "--limit", "100",
 		"--json", "headRefName,url", "--jq", ".[] | [.headRefName, .url] | @tsv")
 	if err != nil {
-		return nil, fmt.Errorf("cannot list the open pull requests of %s: %w", c.Repo.Slug(), err)
+		return nil, fmt.Errorf("cannot list the open pull requests of %s: %w", c.clone.Repo.Slug(), err)
 	}
 	var urls []string
 	for line := range strings.Lines(string(out)) {
 		head, url, _ := strings.Cut(strings.TrimSpace(line), "\t")
-		if strings.HasPrefix(head, "ws/"+topic+"-") {
+		if strings.HasPrefix(head, branches) {
 			urls = append(urls, url)
 		}
 	}
@@ -105,9 +107,9 @@ func (c *Clone) OpenPulls(ctx context.Context, topic string) ([]string, error) {
 
 // openPull opens the pull request of the pushed branch, and returns its URL, the last line of
 // gh's output that is one.
-func (c *Clone) openPull(ctx context.Context, ch Change, branch string) (string, error) {
-	out, err := c.M.Run(ctx, GH, "pr", "create", "--repo", c.Repo.Slug(), "--base", "main", "--head", branch,
-		"--title", ch.Title, "--body", ch.Body)
+func (c *Change) openPull(ctx context.Context, l Landing, branch string) (string, error) {
+	out, err := c.clone.M.Run(ctx, GH, "pr", "create", "--repo", c.clone.Repo.Slug(), "--base", "main", "--head", branch,
+		"--title", l.Title, "--body", l.Body)
 	if err != nil {
 		return "", fmt.Errorf("cannot open a pull request of %s: %w", branch, err)
 	}
@@ -125,7 +127,7 @@ func (c *Clone) openPull(ctx context.Context, ch Change, branch string) (string,
 
 // waitChecks reads the pull request's checks every checksEvery until each one passes, one fails or
 // ChecksWait ends.
-func (c *Clone) waitChecks(ctx context.Context, out io.Writer, url string) error {
+func (c *Change) waitChecks(ctx context.Context, out io.Writer, url string) error {
 	_, _ = fmt.Fprintf(out, "waiting for the checks %s of %s\n", strings.Join(checks, " and "), url)
 	start := c.now()
 	for {
@@ -145,8 +147,8 @@ func (c *Clone) waitChecks(ctx context.Context, out io.Writer, url string) error
 // checksPassed reads the checks once. Right after the pull request opens, gh reports none, and
 // fails so: that is a check still to come. Each check's every run must pass, and a re-run's failure
 // stops it as the first run's does.
-func (c *Clone) checksPassed(ctx context.Context, url string) (bool, error) {
-	out, err := c.M.Run(ctx, GH, "pr", "checks", url, "--json", "name,bucket")
+func (c *Change) checksPassed(ctx context.Context, url string) (bool, error) {
+	out, err := c.clone.M.Run(ctx, GH, "pr", "checks", url, "--json", "name,bucket")
 	if err != nil {
 		if strings.Contains(err.Error(), "no checks reported") {
 			return false, nil
@@ -184,14 +186,14 @@ func (c *Clone) checksPassed(ctx context.Context, url string) (bool, error) {
 	return true, nil
 }
 
-func (c *Clone) now() time.Time {
+func (c *Change) now() time.Time {
 	if c.Now != nil {
 		return c.Now()
 	}
 	return time.Now()
 }
 
-func (c *Clone) sleep(ctx context.Context, d time.Duration) error {
+func (c *Change) sleep(ctx context.Context, d time.Duration) error {
 	if c.Sleep != nil {
 		return c.Sleep(ctx, d)
 	}

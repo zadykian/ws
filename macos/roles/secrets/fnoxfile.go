@@ -3,13 +3,10 @@ package secrets
 import (
 	"errors"
 	"fmt"
-	"io/fs"
 	"regexp"
 	"slices"
 
 	"github.com/pelletier/go-toml/v2"
-
-	"github.com/zadykian/ws/engine/core/effect"
 )
 
 const (
@@ -32,24 +29,8 @@ type Config struct {
 	Secrets    []string
 }
 
-// ReadConfig reads a fnox file of the clone, whose recipients are provider's. It reports false
-// where the file is missing. A provider that is not age's, or whose recipients are a list, stops
-// it: ws edits a recipient by its label.
-func ReadConfig(m effect.Machine, file, provider string) (Config, bool, error) {
-	data, err := m.ReadFile(file)
-	if errors.Is(err, fs.ErrNotExist) {
-		return Config{}, false, nil
-	}
-	if err != nil {
-		return Config{}, false, fmt.Errorf("cannot read %s: %w", file, err)
-	}
-	conf, err := parseConfig(data, provider)
-	if err != nil {
-		return Config{}, false, fmt.Errorf("%s: %w", file, err)
-	}
-	return conf, true, nil
-}
-
+// parseConfig reads a fnox file's text, whose recipients are provider's. A provider that is not
+// age's, or whose recipients are a list, stops it: ws edits a recipient by its label.
 func parseConfig(data []byte, provider string) (Config, error) {
 	var conf struct {
 		Providers map[string]struct {

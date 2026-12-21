@@ -117,7 +117,7 @@ func TestSecretsInitTakesNoArgument(t *testing.T) {
 
 func TestSecretsInitReadsTheTree(t *testing.T) { //nolint:paralleltest // init runs macAge, which sets PATH of the process
 	status, _, stderr := runWs(fakeProcess(), "macos", "secrets", "init")
-	if status != 1 || !strings.Contains(stderr, "/opt/ws/mise.toml") {
+	if status != 1 || !strings.Contains(stderr, "/opt/ws/ubuntu/roles") {
 		t.Errorf("init without a tree: status = %d, stderr = %q", status, stderr)
 	}
 }

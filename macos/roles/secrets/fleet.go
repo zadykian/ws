@@ -5,13 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
-	"path"
 	"strings"
 
 	"filippo.io/age"
 	"filippo.io/age/armor"
 	"filippo.io/age/plugin"
+
+	"github.com/zadykian/ws/engine/core/effect"
 )
 
 const (
@@ -21,17 +21,9 @@ const (
 	// FleetLabel is the fleet key's recipient in fnox.toml, which every host opens the shared values
 	// by, and a name that no host takes.
 	FleetLabel = "fleet"
-	// FleetTopic names the branches of the fleet key's rotations, ws/fleet-*. While one is open, a
-	// host may be sent a key that main does not open.
-	FleetTopic = "fleet"
 	// NewFleetPage says how a person gives the fleet a new key.
 	NewFleetPage = "macos/roles/secrets/README.md#a-new-fleet-key-by-hand"
 )
-
-// errFleetGone stops a command that needs the fleet key, whose file alone holds it: no host could be
-// sent it.
-var errFleetGone = fmt.Errorf("%s has the recipient %s, but %s is gone: restore it from the repository's history",
-	SharedFile, FleetLabel, FleetFile)
 
 // Age seals a file to age's recipients, and opens one by age's identities, armored so that a diff
 // shows it as text.
@@ -131,28 +123,9 @@ func newFleet(a Age, nano, backup string) (*age.X25519Identity, []byte, error) {
 	return id, file, nil
 }
 
-// OpenFleet opens the clone's fleet.age by the identities of fnox's key file, the Nano's stub among
-// them, which asks for its PIN and a touch. It refuses a key that is not fnox.toml's recipient fleet,
-// as it opens no shared value. The identity stays in memory, and no error quotes it.
-func OpenFleet(c *Clone, a Age, keyFile string) (*age.X25519Identity, error) {
-	conf, found, err := ReadConfig(c.M, path.Join(c.Dir, SharedFile), SharedProvider)
-	if err != nil {
-		return nil, err
-	}
-	if !found {
-		return nil, errNotSetUp
-	}
-	if conf.Recipients[FleetLabel] == "" {
-		return nil, fmt.Errorf("%s has no recipient %s: run ws macos secrets init first", SharedFile, FleetLabel)
-	}
-	sealed, err := c.M.ReadFile(path.Join(c.Dir, FleetFile))
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, errFleetGone
-	}
-	if err != nil {
-		return nil, fmt.Errorf("cannot read %s: %w", FleetFile, err)
-	}
-	text, err := c.M.ReadFile(keyFile)
+// openFleet opens sealed, fleet.age's text, by the identities of fnox's key file.
+func openFleet(m effect.Machine, a Age, sealed []byte, keyFile string) (*age.X25519Identity, error) {
+	text, err := m.ReadFile(keyFile)
 	if err != nil {
 		return nil, fmt.Errorf("cannot read fnox's key file %s: %w", keyFile, err)
 	}
@@ -175,10 +148,6 @@ func OpenFleet(c *Clone, a Age, keyFile string) (*age.X25519Identity, error) {
 	if err != nil {
 		// The parser's error may quote the text, which is the secret.
 		return nil, fmt.Errorf("%s holds no X25519 identity", FleetFile)
-	}
-	if id.Recipient().String() != conf.Recipients[FleetLabel] {
-		return nil, fmt.Errorf("%s holds another key than the recipient %s of %s: drop that recipient by a pull request, "+
-			"then run ws macos secrets init, as %s says", FleetFile, FleetLabel, SharedFile, NewFleetPage)
 	}
 	return id, nil
 }

@@ -53,9 +53,9 @@ rights of gh's.
 the Nano at hand:
 
 1. It trusts the host's key as add does, and waits for the first boot's cloud-init to end.
-2. It opens `fleet.age` by the Nano's touch. It refuses while a new fleet key waits in a pull
-   request, and a fleet key that is not `fnox.toml`'s recipient `fleet`
-   ([A new fleet key by hand](#a-new-fleet-key-by-hand)).
+2. It opens `fleet.age` by the Nano's touch. It refuses while any change of the secrets waits
+   ([How a change lands](#how-a-change-lands)), and a fleet key that is not `fnox.toml`'s recipient
+   `fleet` ([A new fleet key by hand](#a-new-fleet-key-by-hand)).
 3. It registers the host's deploy key, read-only, by gh's admin rights. It asks first where the
    hostname's title holds another key, and lists each key tied to no host, to drop by hand.
 4. It sends the fleet's identity on the standard input of `ws ubuntu host secrets-key fleet`
@@ -80,7 +80,7 @@ host's public record, which no command deletes.
 
 The removed host keeps the fleet key, so remove gives the fleet a new one, reached or not:
 
-1. It refuses while an earlier new key waits in a pull request.
+1. It refuses while any change of the secrets waits ([How a change lands](#how-a-change-lands)).
 2. It opens `fleet.age` by the Nano's touch, makes a new key, and sends it beside the old to each
    server left, as enroll does. It asks nothing: ssh reaches a `host.NAME` that known_hosts holds alone.
 3. It seals the new key in `fleet.age`, makes it `fnox.toml`'s recipient `fleet`, encrypts the
@@ -150,6 +150,8 @@ never gets the Nano.
   DNS label. `nano`, `backup`, `fleet`, `local` and `default` are refused, as fnox or ws takes each.
 - gh's login adds the deploy keys, and needs admin on the repository. Where that login is revoked,
   GitHub deletes every deploy key it added, and each host's fetch fails until add runs again.
+- Each command looks for an open pull request once, as it starts, so two that start together both go
+  on. Run one command of the secrets at a time.
 - A removed host keeps the fleet key, which opens the shared values that are set after it too, until
   a new fleet key replaces it.
 
@@ -157,9 +159,15 @@ never gets the Nano.
 
 ws changes the secrets' repository by a pull request from a temporary clone, as its ruleset on
 `main` refuses a push and requires its checks. It merges the pull request once the checks pass.
-A failed check or a wait of 15 minutes stops it, and leaves the pull request open. Merge it once
-its checks pass, or close it and run the command again. An open pull request of init's stops the
-next run of init, as a second one would make another backup.
+A failed check or a wait of 15 minutes stops it, and leaves the pull request open.
+
+While any pull request of a branch `ws/*` is open there, add, remove, init and enroll refuse, and
+name it. So a change that is stuck for one host holds up work on another. Merge it once its checks
+pass, or close it, then go on:
+
+- add, init and enroll: run the command again. Where init's first pull request was closed, the next
+  run makes a new backup, so throw the old line away.
+- remove: run it again, or give it `--skip-secrets` and do by hand what it prints.
 
 No value, age identity's secret or backup's line enters an argument, a file or an error. The fleet
 key's identity enters `fleet.age` alone, sealed.

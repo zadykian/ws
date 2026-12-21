@@ -46,7 +46,7 @@ func newSecretsInitCmd(p enginecli.Env, server *string) *cobra.Command {
 			ctx, stop := signal.NotifyContext(c.Context(), syscall.SIGINT, syscall.SIGTERM)
 			defer stop()
 			return secrets.Init{M: p.Machine, Getenv: p.Getenv, Age: macAge(c.ErrOrStderr()),
-				Out: c.OutOrStdout(), In: c.InOrStdin(), Tree: secrets.Tree}.Run(ctx)
+				Out: c.OutOrStdout(), In: c.InOrStdin()}.Run(ctx)
 		},
 	}
 }

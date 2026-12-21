@@ -25,7 +25,7 @@ func TestRemoveOfAHostThatGivesNoHostnameLeavesTheSecretsByHand(t *testing.T) { 
 		if status != 0 || !strings.HasSuffix(stdout, want) {
 			t.Errorf("%+v: status = %d, stdout = %q, stderr = %q; want 0 and %q", res, status, stdout, stderr, want)
 		}
-		if landed := mac.Landed(); len(landed) != 1 || landed[0].Topic != secrets.FleetTopic {
+		if landed := mac.Landed(); len(landed) != 1 || landed[0].Topic != "fleet" {
 			t.Errorf("%+v: remove of a host that gave no hostname landed %+v, want the new fleet key alone", res, landed)
 		}
 	}

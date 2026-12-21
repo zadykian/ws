@@ -1,7 +1,6 @@
 package secrets
 
 import (
-	"context"
 	"fmt"
 	"path"
 	"regexp"
@@ -35,6 +34,41 @@ func isProfileFile(name string) bool {
 	return m != nil && m[1] != "local"
 }
 
+// providerOf is the age provider of the fnox file name.
+func providerOf(name string) string {
+	if name == SharedFile {
+		return SharedProvider
+	}
+	return ProfileProvider
+}
+
+// Config reads f's file name, whose recipients are its own provider's. It reports false where f
+// holds no such file.
+func (f Files) Config(name string) (Config, bool, error) {
+	text, found := f[name]
+	if !found {
+		return Config{}, false, nil
+	}
+	conf, err := parseConfig(text, providerOf(name))
+	if err != nil {
+		return Config{}, false, fmt.Errorf("%s: %w", name, err)
+	}
+	return conf, true, nil
+}
+
+// shared are fnox.toml's recipients, the Nano's and the backup's among them. Without the two, init
+// has not set the repository up.
+func (f Files) shared() (map[string]string, error) {
+	conf, _, err := f.Config(SharedFile)
+	if err != nil {
+		return nil, err
+	}
+	if conf.Recipients[NanoLabel] == "" || conf.Recipients[BackupLabel] == "" {
+		return nil, errNotSetUp
+	}
+	return conf.Recipients, nil
+}
+
 // readFiles reads the fnox files at the top of the clone's directory dir.
 func readFiles(m effect.Machine, dir string) (Files, error) {
 	names, err := m.ReadDir(dir)
@@ -55,27 +89,6 @@ func readFiles(m effect.Machine, dir string) (Files, error) {
 	return f, nil
 }
 
-// writeFiles writes the files of f that names lists into the clone's directory dir. A profile's
-// file that f lacks is one that a drop took, as a guest's, and goes: git add stages the removal.
-func writeFiles(ctx context.Context, m effect.Machine, dir string, f Files, names []string) error {
-	for _, name := range names {
-		data, ok := f[name]
-		if !ok {
-			if !isProfileFile(name) {
-				return fmt.Errorf("no file %s to write", name)
-			}
-			if _, err := m.Run(ctx, "rm", "-f", "--", path.Join(dir, name)); err != nil {
-				return fmt.Errorf("cannot remove %s: %w", name, err)
-			}
-			continue
-		}
-		if err := m.WriteFile(path.Join(dir, name), data, 0o644); err != nil {
-			return fmt.Errorf("cannot write %s: %w", name, err)
-		}
-	}
-	return nil
-}
-
 // hostnameForm is one DNS label, which serves unchanged as a profile, a file's name, a label and a
 // deploy key's title. The host's secrets task checks the same.
 var hostnameForm = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
@@ -87,32 +100,6 @@ func CheckHostname(h string) error {
 	if !hostnameForm.MatchString(h) || slices.Contains([]string{NanoLabel, BackupLabel, FleetLabel, "local", "default"}, h) {
 		return fmt.Errorf("the hostname %q names no profile: set a hostname of one label at ws, "+
 			"lowercase letters, digits and -, other than %s, %s, %s, local and default", h, NanoLabel, BackupLabel, FleetLabel)
-	}
-	return nil
-}
-
-// reencrypt encrypts the values of each changed file of f again, to the recipients its table holds
-// now. fnox.toml takes the shared provider, and a profile's file its own. A file of no value has
-// nothing to encrypt, so fnox runs on none. fnox asks for the Nano's PIN and touch on the terminal.
-func reencrypt(ctx context.Context, c *Clone, f Files, changed []string) error {
-	for _, name := range changed {
-		if _, ok := f[name]; !ok {
-			continue
-		}
-		held, err := hasSecrets(f[name])
-		if err != nil {
-			return fmt.Errorf("cannot read %s: %w", name, err)
-		}
-		if !held {
-			continue
-		}
-		args := []string{"reencrypt", "-p", SharedProvider, "-f"}
-		if m := profileFileName.FindStringSubmatch(name); m != nil {
-			args = []string{"-P", m[1], "reencrypt", "-p", ProfileProvider, "-f"}
-		}
-		if err := c.FnoxPass(ctx, args...); err != nil {
-			return fmt.Errorf("cannot encrypt the values of %s again: %w", name, err)
-		}
 	}
 	return nil
 }

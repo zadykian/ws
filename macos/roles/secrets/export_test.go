@@ -10,11 +10,8 @@ var (
 	KnownKeys       = knownKeys
 	NewFleet        = newFleet
 	PlanDeployKeys  = planDeployKeys
-	ReadFiles       = readFiles
-	Reencrypt       = reencrypt
 	SetHostKey      = setHostKey
 	Strays          = strays
-	WriteFiles      = writeFiles
 )
 
 // Stray is stray, for the same tests.

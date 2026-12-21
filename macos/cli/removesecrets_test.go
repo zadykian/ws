@@ -29,7 +29,6 @@ func removeSecretsFixture(t *testing.T, files map[string]string) (enginecli.Env,
 	p, fake := removeFixture()
 	fake.Files[fnoxKeyFile] = []byte("AGE-PLUGIN-YUBIKEY-1QQQ\n")
 	fake.Results[bootstrapLine] = effecttest.Result{}
-	fake.Results[pullsLine] = effecttest.Result{}
 	fake.Results[wsSealLine] = effecttest.Result{}
 	fake.Results[signingList] = effecttest.Result{}
 	fleet, _ := fleetSeam(t, files)
@@ -143,7 +142,7 @@ func TestRemoveSendsTheHostsLeftTheNewKeyBesideTheOldBeforeItLands(t *testing.T)
 		t.Fatalf("remove lab: status = %d, stdout = %q, stderr = %q", status, stdout, stderr)
 	}
 	landed := mac.Landed()
-	if len(landed) != 2 || landed[1].Topic != secrets.FleetTopic || landed[1].Body != "After the removal of lab." {
+	if len(landed) != 2 || landed[1].Topic != "fleet" || landed[1].Body != "After the removal of lab." {
 		t.Fatalf("remove landed %+v, want the secrets key out, then the fleet's new key", landed)
 	}
 	seal := callAt(mac.Calls, wsSealLine)
@@ -203,10 +202,10 @@ func TestRemoveNamesEnrollForAHostOutOfReach(t *testing.T) { //nolint:parallelte
 
 func TestRemoveRefusesWhileAnEarlierFleetKeyWaits(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	p, mac, _ := removeSecretsFixture(t, heldBy(labRecipient))
-	mac.Results[pullsLine] = effecttest.Result{Out: []byte("ws/fleet-20261212-101010\thttps://github.com/o/n/pull/9\n")}
+	mac.Results[secretstest.PullsLine] = effecttest.Result{Out: []byte("ws/fleet-20261212-101010\thttps://github.com/o/n/pull/9\n")}
 	status, _, stderr := runWs(p, "macos", "servers", "remove", "lab")
-	if status != 1 || !strings.Contains(stderr, "a new fleet key waits in https://github.com/o/n/pull/9: merge or close it "+
-		"before another") || !strings.Contains(stderr, "lab stays on the Mac") {
+	if status != 1 || !strings.Contains(stderr, "a change of the secrets waits in https://github.com/o/n/pull/9: merge it "+
+		"once its checks pass, or close it: mend it, or run remove --skip-secrets") || !strings.Contains(stderr, "lab stays on the Mac") {
 		t.Errorf("status = %d, stderr = %q; want the waiting key named and lab kept", status, stderr)
 	}
 	if callAt(mac.Calls, wsSealLine) >= 0 || callAt(mac.Calls, "rm -rf /etc/ws/servers/lab") >= 0 {

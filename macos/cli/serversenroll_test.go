@@ -17,12 +17,11 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
 )
 
-// The lines that ws macos servers enroll --server lab runs on lab, and the pull requests it reads.
+// The lines that ws macos servers enroll --server lab runs on lab.
 const (
 	bootLine   = "ssh host.lab cloud-init status --wait"
 	sealLine   = "ssh host.lab /usr/local/bin/ws ubuntu host secrets-key fleet"
 	followRun  = "ssh host.lab " + followLine
-	pullsLine  = secrets.GH + " pr list --repo o/n --state open --limit 100 --json headRefName,url --jq .[] | [.headRefName, .url] | @tsv"
 	guestsLine = "ssh host.lab test ! -d /var/lib/ws/keys/guests || ls -1 /var/lib/ws/keys/guests"
 	sealedText = "-----BEGIN AGE ENCRYPTED FILE-----\nthe fleet key\n-----END AGE ENCRYPTED FILE-----\n"
 	// olderDeploy is the deploy key of the host that ws-a named before.
@@ -75,7 +74,7 @@ func enrollFixture(t *testing.T, files map[string]string) (enginecli.Env, *secre
 	}
 	fleet, touches := fleetSeam(t, files)
 	p, mac := addFixture(files)
-	for _, line := range []string{bootLine, sealLine, followRun, pullsLine, guestsLine} {
+	for _, line := range []string{bootLine, sealLine, followRun, guestsLine} {
 		mac.Results[line] = effecttest.Result{}
 	}
 	return p, mac, fleet, touches
@@ -110,7 +109,7 @@ func TestEnrollRunsItsStepsInOrder(t *testing.T) { //nolint:paralleltest // it s
 		t.Fatalf("enroll: status = %d, stderr = %q", status, stderr)
 	}
 	at := -1
-	for _, part := range []string{findLab, bootLine, hostnameLine, deployLine, " git clone ", pullsLine, keysLine,
+	for _, part := range []string{findLab, bootLine, hostnameLine, deployLine, " git clone ", secretstest.PullsLine, keysLine,
 		postLine, sealLine, followRun} {
 		i := callAt(mac.Calls, part)
 		if i <= at {
@@ -187,9 +186,9 @@ func TestEnrollRefuses(t *testing.T) { //nolint:paralleltest // it sets macAge, 
 		{"an argument", "unknown command", []string{"box"}, nil},
 		{"no fnox key file", "secrets init first", nil,
 			func(_ *enginecli.Env, m *secretstest.Mac) { delete(m.Machine.Files, fnoxKeyFile) }},
-		{"a new fleet key that waits", "a new fleet key waits in https://github.com/o/n/pull/9: merge or close it, " +
+		{"a change that waits", "waits in https://github.com/o/n/pull/9: merge it once its checks pass, or close it, " +
 			"then enroll again", nil, func(_ *enginecli.Env, m *secretstest.Mac) {
-			m.Results[pullsLine] = effecttest.Result{Out: []byte("ws/fleet-20261212-101010\thttps://github.com/o/n/pull/9\n")}
+			m.Results[secretstest.PullsLine] = effecttest.Result{Out: []byte("ws/fleet-20261212-101010\thttps://github.com/o/n/pull/9\n")}
 		}},
 		{"no fleet.age", "fleet.age is gone: restore it from the repository's history", nil,
 			func(_ *enginecli.Env, m *secretstest.Mac) { delete(m.Machine.Files, m.Dir+"/"+secrets.FleetFile) }},
