@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
@@ -12,7 +13,7 @@ import (
 
 // checked is the fork with the answer that its last stop kept: clean, or work in /src.
 func checked(i Instance, clean bool) Instance {
-	i.Config[KeyStarted], i.Config[KeyStopped] = "2026-12-04T10:00:00Z", "2026-12-04T11:00:00Z"
+	i.LastUsed, i.Config[KeyStopped] = time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC), "2026-12-04T11:00:00Z"
 	i.Config[KeyGuard] = `{"at":"2026-12-04T11:00:00Z","clean":true}`
 	if !clean {
 		i.Config[KeyGuard] = `{"at":"2026-12-04T11:00:00Z","repos":[{"path":"/src","commits":2,"changed":["main.go"]}]}`
@@ -161,7 +162,7 @@ func TestRemoveMarksNoneWhileItChecks(t *testing.T) {
 	t.Parallel()
 	svc, m := removeHost(t, forkNode("a-1", "a", "Stopped", 900002, 1, ""))
 	for _, c := range []string{"incus start a-1", "incus exec a-1 -- sh -c " + incusrole.ReadyScript, "incus stop --timeout 30 a-1",
-		"incus config set a-1 " + KeyStopped + "=2026-12-01T10:00:00Z"} {
+		stopWrite("a-1", forkOf.Born)} {
 		m.Results[c] = effecttest.Result{}
 	}
 	marked := true
@@ -183,7 +184,7 @@ func TestRemoveStopsAForkWhoseCheckStartFailed(t *testing.T) {
 	m.Results["incus start a-1"] = effecttest.Result{}
 	m.Results["incus exec a-1 -- sh -c "+incusrole.ReadyScript] = effecttest.Result{Err: effecttest.ExitError(1)}
 	m.Results["incus stop --timeout 30 a-1"] = effecttest.Result{}
-	m.Results["incus config set a-1 "+KeyStopped+"=2026-12-01T10:00:00Z"] = effecttest.Result{}
+	m.Results[stopWrite("a-1", forkOf.Born)] = effecttest.Result{}
 	_, err := svc.RemoveForks(t.Context(), wire.RemoveRequest{Name: "a-1"})
 	if called(m.Calls, "run incus stop --timeout 30 a-1") < 0 || failIn(err).Code != "guarded" {
 		t.Errorf("RemoveForks = %v, calls %q, want a-1 stopped and a refusal", err, m.Calls)
@@ -242,7 +243,7 @@ func TestRemoveChecksAForkStoppedOutside(t *testing.T) {
 	outside := forkNode("a-1", "a", "Stopped", 900002, 1, "")
 	svc, m := removeHost(t, outside)
 	for _, c := range []string{"incus start a-1", "incus exec a-1 -- sh -c " + incusrole.ReadyScript, "incus stop --timeout 30 a-1",
-		"incus config set a-1 " + KeyStopped + "=2026-12-01T10:00:00Z"} {
+		stopWrite("a-1", forkOf.Born)} {
 		m.Results[c] = effecttest.Result{}
 	}
 	_, err := svc.RemoveForks(t.Context(), wire.RemoveRequest{Name: "a-1"})
@@ -270,7 +271,7 @@ func TestRemoveStopsTheCheckedForkPastTheClient(t *testing.T) {
 	t.Parallel()
 	svc, m := removeHost(t, forkNode("a-1", "a", "Stopped", 900002, 1, ""))
 	for _, c := range []string{"incus start a-1", "incus exec a-1 -- sh -c " + incusrole.ReadyScript, "incus stop --timeout 30 a-1",
-		"incus config set a-1 " + KeyStopped + "=2026-12-01T10:00:00Z"} {
+		stopWrite("a-1", forkOf.Born)} {
 		m.Results[c] = effecttest.Result{}
 	}
 	ctx, leave := context.WithCancel(t.Context())

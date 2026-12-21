@@ -5,32 +5,71 @@ import (
 	"testing"
 	"time"
 
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
-// A stopped fork's answer holds where it postdates the last start, by the service's stamp and by
-// Incus's own time, and the service stopped the fork since. A fork that ran or stopped outside, or
-// that no stop checked, is unchecked.
+// A stopped fork's answer holds where it and the service's stop both postdate Incus's last start.
+// A fork that ran or stopped outside, or that no stop checked, is unchecked. So is a copy
+// that root made of a fork, whose last start Incus sets to 1970.
 func TestStoppedOutsideIsUnchecked(t *testing.T) {
 	t.Parallel()
 	at := func(h int) time.Time { return born.Add(time.Duration(h) * time.Hour) }
-	clean := &Guard{At: at(2), Clean: true}
+	clean := func(h int) *Guard { return &Guard{At: at(h), Clean: true} }
 	for _, c := range []struct {
 		name string
-		st   State
 		used time.Time
+		st   State
 		want bool
 	}{
-		{"stopped by the service", State{Started: at(1), Stopped: at(2), Guard: clean}, at(1), true},
-		{"started since", State{Started: at(3), Stopped: at(2), Guard: clean}, at(3), false},
-		{"started since with no stamp", State{Started: at(1), Stopped: at(2), Guard: clean}, at(3), false},
-		{"stopped outside", State{Started: at(1), Guard: clean}, at(1), false},
-		{"stopped outside after a stop", State{Started: at(3), Stopped: at(2), Guard: &Guard{At: at(4), Clean: true}}, at(3), false},
-		{"never checked", State{}, time.Time{}, false},
+		{"stopped by the service", at(1), State{Guard: clean(2), Stopped: at(3)}, true},
+		{"started and stopped outside since", at(4), State{Guard: clean(2), Stopped: at(3)}, false},
+		{"started outside during its stop's check", at(3), State{Guard: clean(2), Stopped: at(4)}, false},
+		{"stopped outside after its check", at(3), State{Guard: clean(4), Stopped: at(2)}, false},
+		{"checked, and never stopped by the service", at(1), State{Guard: clean(2)}, false},
+		{"checked as it started", at(1), State{Guard: clean(1), Stopped: at(2)}, false},
+		{"copied by root with its keys", time.Unix(0, 0), State{Guard: clean(2), Stopped: at(3)}, false},
+		{"never checked", at(1), State{Stopped: at(2)}, false},
 	} {
 		g := kept(Node{State: c.st, LastUsed: c.used})
 		if g.Clean != c.want || g.Unchecked == c.want {
 			t.Errorf("%s: %+v, want clean %v", c.name, g, c.want)
+		}
+	}
+}
+
+// A start that Incus refuses before the container starts leaves the kept answer, as nothing ran.
+// One that fails after it moved Incus's last start, so the answer is unchecked. The service writes
+// nothing of either.
+func TestAFailedStartSpoilsTheAnswerWhereTheForkRan(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name string
+		ran  bool
+	}{{"refused before the container starts", false}, {"failed after it started", true}} {
+		now := born.Add(time.Hour)
+		svc, w := writingHost(t, &now)
+		svc.Parts = parts(svc)
+		w.fork.ExpandedDevices = addressed("a-2", "10.99.0.50").ExpandedDevices
+		w.show()
+		w.Results["incus stop --timeout 30 a-2"] = effecttest.Result{}
+		if err := svc.Stop(t.Context(), forkOf); err != nil || !keptNow(t, svc).Clean {
+			t.Fatalf("%s: Stop = %v, kept %+v, want a clean answer", c.name, err, keptNow(t, svc))
+		}
+		writes := len(callsWith(w.Calls, "run incus config set "))
+		if c.ran {
+			w.fork.LastUsed = born.Add(2 * time.Hour)
+		}
+		w.Results["incus start a-2"] = effecttest.Result{Err: effecttest.ExitError(1)}
+		w.After = map[string]map[string]effecttest.Result{"incus start a-2": {listCommand: {Out: instanceList(t, guestA(), w.fork)}}}
+		if err := svc.Start(t.Context(), forkOf); err == nil || called(w.Calls, "run incus start a-2") < 0 {
+			t.Fatalf("%s: Start = %v, calls %q, want incus start failed", c.name, err, w.Calls)
+		}
+		if g := keptNow(t, svc); g.Clean == c.ran || g.Unchecked != c.ran {
+			t.Errorf("%s: kept = %+v, want unchecked %v", c.name, g, c.ran)
+		}
+		if n := len(callsWith(w.Calls, "run incus config set ")); n != writes {
+			t.Errorf("%s: calls = %q, want no write to the fork", c.name, w.Calls)
 		}
 	}
 }
@@ -40,8 +79,8 @@ func TestCleanOfAStoppedFork(t *testing.T) {
 	t.Parallel()
 	svc, m, n := guardHost(t, "/src")
 	n.Status = "Stopped"
-	n.State.Started, n.State.Stopped = born, born.Add(time.Hour)
-	for _, g := range []*Guard{{At: born, Clean: true}, {At: born}} {
+	n.LastUsed, n.State.Stopped = born, born.Add(2*time.Hour)
+	for _, g := range []*Guard{{At: born.Add(time.Hour), Clean: true}, {At: born.Add(time.Hour)}} {
 		n.State.Guard = g
 		if ok, err := svc.Clean(t.Context(), n); ok != g.Clean || err != nil {
 			t.Errorf("Clean of %+v = %v, %v", g, ok, err)

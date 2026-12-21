@@ -35,7 +35,7 @@ func TestCopyFlagsDropTheParentsAddressAndVendorData(t *testing.T) {
 		"-c\x00cloud-init.vendor-data=#cloud-config\x00",
 		"-c\x00user.ws.uid=900007\x00", "-c\x00user.ws.parent=a\x00", "-c\x00user.ws.label=fix\x00",
 		"-c\x00user.ws.seq=0\x00", "-c\x00user.ws.born=\x00", `-c` + "\x00" + `user.ws.dirs=["/src"]` + "\x00",
-		"-c\x00user.ws.guard=\x00", "-c\x00user.ws.started=\x00", "-c\x00user.ws.stopped=\x00",
+		"-c\x00user.ws.guard=\x00", "-c\x00user.ws.stopped=\x00",
 	} {
 		if !strings.Contains(args+"\x00", want) {
 			t.Errorf("incus copy lacks %q:\n%q", want, strings.Split(args, "\x00"))

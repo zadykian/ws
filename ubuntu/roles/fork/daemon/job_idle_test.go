@@ -189,8 +189,8 @@ func TestIdleCountsFromTheLastLiveCommand(t *testing.T) {
 	}
 }
 
-// A sweep cut by the service's end during incus stop still stamps the stop, so that the prune
-// finds the fork checked.
+// A sweep cut by the service's end during incus stop still keeps the stop's answer, so that the
+// prune finds the fork checked.
 func TestIdleStopOutlivesTheService(t *testing.T) {
 	t.Parallel()
 	h := newIdleHost(t)
@@ -199,8 +199,8 @@ func TestIdleStopOutlivesTheService(t *testing.T) {
 	h.svc.M = &cutting{copying: h.m, cancel: cancel}
 	h.now = idleT0.Add(time.Hour)
 	h.svc.sweep(ctx)
-	if called(h.m.Calls, "run incus config set a-3 "+KeyStopped) < 0 {
-		t.Errorf("calls = %q, want a-3's stop stamped", h.m.Calls)
+	if called(h.m.Calls, "run "+stopWrite("a-3", h.now)) < 0 {
+		t.Errorf("calls = %q, want a-3's stop written", h.m.Calls)
 	}
 }
 

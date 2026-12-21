@@ -50,17 +50,21 @@ func TestPruneRemovesTheCleanPastKeep(t *testing.T) {
 }
 
 // A fork that root started and stopped since its stop's check stays, by Incus's last start, which
-// postdates the answer and which no stamp of the service marks. The service's own start does not.
+// postdates the answer. The service's own start does not. A copy that root made of a fork stays
+// too: it holds the fork's answer, and no start.
 func TestPruneKeepsAForkStartedOutside(t *testing.T) {
 	t.Parallel()
 	outside := checked(forkNode("a-1", "a", "Stopped", 900002, 1, ""), true)
 	outside.LastUsed = time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC)
 	inside := checked(forkNode("a-2", "a", "Stopped", 900003, 2, ""), true)
 	inside.LastUsed = time.Date(2026, 12, 4, 10, 0, 30, 0, time.UTC)
-	svc, m := pruneHost(t, outside, inside)
+	copied := checked(forkNode("a-3", "a", "Stopped", 900004, 3, ""), true)
+	copied.LastUsed = time.Unix(0, 0).UTC()
+	svc, m := pruneHost(t, outside, inside, copied)
 	reply, err := svc.Prune(t.Context())
-	if err != nil || strings.Join(deletes(m.Calls), " ") != "a-2" || len(reply.Kept) != 1 || !reply.Kept[0].Unchecked {
-		t.Errorf("Prune = %+v, %v, deleted %q, want a-2 removed and a-1 kept unchecked", reply, err, deletes(m.Calls))
+	if err != nil || strings.Join(deletes(m.Calls), " ") != "a-2" || len(reply.Kept) != 2 ||
+		!reply.Kept[0].Unchecked || !reply.Kept[1].Unchecked {
+		t.Errorf("Prune = %+v, %v, deleted %q, want a-2 removed, a-1 and a-3 kept unchecked", reply, err, deletes(m.Calls))
 	}
 }
 

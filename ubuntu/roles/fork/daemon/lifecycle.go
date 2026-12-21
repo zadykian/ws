@@ -58,10 +58,10 @@ func (p *CopyPlan) args(name string) []string {
 // Part is one concern's share of a fork's lifecycle. Copy may act before the copy, and lays its
 // keys on the plan. Each hook is optional.
 type Part struct {
-	Name                         string
-	Copy                         func(context.Context, *CopyPlan, Fork) error
-	Created, Started, Removed    func(context.Context, Fork) error
-	Starting, Stopping, Removing func(context.Context, Fork) error
+	Name                      string
+	Copy                      func(context.Context, *CopyPlan, Fork) error
+	Created, Started, Removed func(context.Context, Fork) error
+	Starting, Removing        func(context.Context, Fork) error
 	// Reconcile brings what the part keeps of the forks in line with the tree. It runs at the start,
 	// at a reload, and as Incus's events stream again, which mends what the stream missed.
 	Reconcile func(context.Context, *Tree) error
@@ -197,42 +197,6 @@ func (s *Service) Start(ctx context.Context, f Fork) (err error) {
 		return err
 	}
 	return runHooks(ctx, s.Parts, func(p Part) func(context.Context, Fork) error { return p.Started }, false, f)
-}
-
-// Stop stops the fork: the parts' Stopping hooks, incus stop, forced past stopGrace, then its stamp.
-func (s *Service) Stop(ctx context.Context, f Fork) (err error) {
-	s.events.begin(f.Name, false)
-	defer s.events.end(f.Name, &err)
-	if err := runHooks(ctx, s.Parts, func(p Part) func(context.Context, Fork) error { return p.Stopping }, true, f); err != nil {
-		return err
-	}
-	if err := s.halt(ctx, f.Name); err != nil {
-		return err
-	}
-	// The stamp is the service's alone: a stop outside leaves the kept answer older than the start.
-	if err := s.stamp(ctx, f.Name, KeyStopped); err != nil {
-		s.Log(fmt.Sprintf("fork: the stop of %s is not stamped: %v", f.Name, err))
-	}
-	return nil
-}
-
-// Remove removes the fork: it stops it where it runs, then drops it with each part's share. Its
-// stop keeps no guard's answer, as the fork goes. A stop that failed leaves the drop to it. On a
-// full pool incus stop stops the fork, then fails as it clears the ownership. The drop's incus
-// delete --force stops one that still runs, and only a failed drop fails the removal (#2546).
-func (s *Service) Remove(ctx context.Context, f Fork, running bool) error {
-	ctx = inRemoval(ctx)
-	var stopErr error
-	if running {
-		stopErr = s.Stop(ctx, f)
-	}
-	if err := s.drop(ctx, s.Parts, f); err != nil {
-		return errors.Join(stopErr, err)
-	}
-	if stopErr != nil {
-		s.Log(fmt.Sprintf("fork: %s is removed, though its stop failed: %v", f.Name, stopErr))
-	}
-	return nil
 }
 
 // drop runs the Removing hooks of parts, deletes the instance where Incus holds it, closes the

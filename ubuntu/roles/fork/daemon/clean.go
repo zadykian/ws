@@ -20,16 +20,18 @@ func (s *Service) clean(ctx context.Context, n Node) (bool, error) {
 	return s.guardOf(ctx, n).Clean, nil
 }
 
-// kept returns the answer that a stopped fork's last stop kept, where it holds: written since the
-// fork's last start, and the fork stopped by the service since. Else the fork ran, or was stopped,
-// outside the service, and its answer is unchecked. Incus's own time of the start counts beside the
-// service's stamp, as a start that the service missed has no stamp.
+// kept returns the answer that a stopped fork's last stop kept. It holds where both it and the
+// service's stop are later than Incus's last start, whoever made that start. Else the fork ran, or
+// was stopped, outside the service, and its answer is unchecked. So is that of an instance with no
+// start: root's incus copy keeps the fork's keys, but its last start is 1970.
 func kept(n Node) Guard {
-	st, g := n.State, n.State.Guard
+	g := n.State.Guard
 	switch {
 	case g == nil:
 		return unchecked(time.Time{}, "no stop of the service checked it")
-	case st.Stopped.IsZero() || st.Stopped.Before(st.Started) || g.At.Before(st.Started) || n.LastUsed.After(g.At):
+	case n.LastUsed.Unix() <= 0:
+		return unchecked(g.At, "Incus holds no start of it, so its answer may be another fork's")
+	case !g.At.After(n.LastUsed) || !n.State.Stopped.After(n.LastUsed):
 		return unchecked(g.At, "it ran or stopped outside the service since its last check")
 	}
 	return *g
