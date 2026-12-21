@@ -146,8 +146,27 @@ func TestGuardOutsideGitGuardsNothing(t *testing.T) {
 	}
 	for exit, msg := range map[int]string{127: "env: 'git': No such file or directory\n", gitNoRepo: "fatal: bad config line 6 in file .git/config\n"} {
 		gitExits(m, "/tmp", exit, msg)
-		if g := svc.check(t.Context(), n); g.Clean || !g.Unchecked || !strings.Contains(g.Fault, fmt.Sprintf("exit %d", exit)) {
+		if g := svc.check(t.Context(), n); g.Clean || !g.Unchecked || !strings.Contains(g.Fault, fmt.Sprintf("exit status %d", exit)) {
 			t.Errorf("check = %+v, want unchecked by %q", g, msg)
+		}
+	}
+}
+
+// An answer past the cap leaves the fork unchecked, as a cut one hides a change. A cut stat would
+// read a changed path by its directory, and a cut status would leave the path out.
+func TestGuardAnswerPastTheCapIsUnchecked(t *testing.T) {
+	t.Parallel()
+	const filler, changed = 4 << 20, "1796400001\t/src/a\x00"
+	for name, c := range map[string]struct{ status, stat string }{
+		"a status": {strings.Repeat("x", filler) + "\x00 M a\x00", changed},
+		"a stat":   {" M a\x00", strings.Repeat("x", filler) + "\x00" + changed},
+	} {
+		svc, m, n := guardHost(t, "/src")
+		repoAt(m, []string{"/src"}, "0", c.status)
+		m.Results[statLine("/src/a")] = effecttest.Result{Out: []byte(c.stat)}
+		m.Results[statLine("/src")] = effecttest.Result{Out: []byte("1796399000\t/src\x00")}
+		if g := svc.check(t.Context(), n); g.Clean || !g.Unchecked || !strings.Contains(g.Fault, "printed past 4194304 bytes") {
+			t.Errorf("%s: check = %+v, want unchecked by the cap", name, g)
 		}
 	}
 }

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"strconv"
 	"strings"
 	"time"
@@ -76,40 +75,6 @@ func incus(ctx context.Context, m effect.Machine, limit time.Duration, args ...s
 		return out, fmt.Errorf("incus %s: %w", strings.Join(args[:min(len(args), 4)], " "), err)
 	}
 	return out, nil
-}
-
-// outputCap bounds what the service keeps of a command in a fork, whose programs are the guest's.
-const outputCap = 64 << 10
-
-// inFork runs argv in the fork by incus exec, bounded by limit, and returns its exit code and the
-// first outputCap bytes of its standard error. Its standard output goes to stdout, nil for none.
-func inFork(ctx context.Context, m effect.Machine, limit time.Duration, stdout io.Writer, name string, argv ...string) (int, []byte, error) {
-	streams, ok := m.(effect.Streams)
-	if !ok {
-		return -1, nil, errors.New("the service's machine streams no command")
-	}
-	bounded, cancel := context.WithTimeout(ctx, limit)
-	defer cancel()
-	errs := &capped{max: outputCap}
-	exit, err := streams.Stream(bounded, effect.StreamSpec{Stdout: stdout, Stderr: errs}, "incus", append([]string{"exec", name, "--"}, argv...)...)
-	if err != nil {
-		return exit, errs.buf, fmt.Errorf("incus exec %s: %w", name, err)
-	}
-	return exit, errs.buf, nil
-}
-
-// capped keeps the first max bytes written to it, and drops the rest, which over records.
-type capped struct {
-	buf  []byte
-	max  int
-	over bool
-}
-
-func (c *capped) Write(p []byte) (int, error) {
-	room := max(c.max-len(c.buf), 0)
-	c.buf = append(c.buf, p[:min(len(p), room)]...)
-	c.over = c.over || len(p) > room
-	return len(p), nil
 }
 
 // Instances lists every instance that Incus holds, by the incus role's list and its queries within
