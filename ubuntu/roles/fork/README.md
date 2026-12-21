@@ -39,8 +39,8 @@ Host main-3
    `40s`.
 2. Run `ws ubuntu host setup`, or `ws ubuntu host forks reload` to apply the bounds alone.
 
-At its total, a create removes the oldest clean fork that holds no fork, or fails and names the
-stopped forks below the caller.
+At its total, a create removes the oldest clean fork that holds no fork. Where it finds none, it
+fails and names the stopped forks below the caller.
 
 A fork keeps the address of its first start until its removal. The host's subnet holds 253 for
 its guests and forks: with none free, a fork's first start fails and says to remove a fork.

@@ -192,6 +192,38 @@ func (l *listingAt) Run(ctx context.Context, name string, args ...string) ([]byt
 	return out, err
 }
 
+// staleLists has a start end between the read of a tree and its count, in n lists from the given
+// turn on, so that each of those counts is stale.
+func staleLists(svc *Service, m *copying, turn, n int) {
+	l := &listingAt{copying: m, turn: turn}
+	l.during = func() {
+		svc.giveStart("ended")
+		if n--; n > 0 {
+			l.turn = 1
+		}
+	}
+	svc.reader.M = l
+}
+
+// A start whose count goes stale counts again. The third stale count fails it, so that a busy host
+// never holds a start for good.
+func TestTheThirdStaleCountFailsAStart(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		stale int
+		want  string
+	}{{2, ""}, {3, "the forks changed while a start counted them: try again"}} {
+		svc, m := startHost(t)
+		// The start reads the tree once before it counts.
+		staleLists(svc, m, 2, c.stale)
+		_, err := svc.StartFork(t.Context(), func(string) {}, "a-1")
+		started := called(m.Calls, "run incus start a-1") >= 0
+		if got := failIn(err); got.Message != c.want || started != (c.want == "") {
+			t.Errorf("%d stale counts: StartFork = %v, started %t, want %q", c.stale, err, started, c.want)
+		}
+	}
+}
+
 // A start that ends between another start's read of the tree and its count runs a fork that the
 // tree shows stopped, and counts no more as starting. The count reads the tree again.
 func TestStartCountsAStartThatEndedSinceItsRead(t *testing.T) {

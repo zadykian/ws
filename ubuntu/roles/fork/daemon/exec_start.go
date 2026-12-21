@@ -75,7 +75,7 @@ func (s *Service) liveNode(ctx context.Context, name string) (Node, *Tree, error
 // a tree read before one ended is read again, as take does.
 func (s *Service) takeStart(ctx context.Context, name string) error {
 	c := &s.inFlight
-	for range takeTries {
+	for range staleTries {
 		done := c.ended()
 		tree, err := s.reader.Tree(ctx)
 		if err != nil {
