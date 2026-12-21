@@ -9,9 +9,6 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 )
 
-// FirstServer is the name of the Mac's first server.
-const FirstServer = "ws"
-
 // ServerPath returns the path of the server called name's file in dir, the servers' directory.
 func ServerPath(dir, name string) string {
 	return path.Join(dir, name, "values.yml")

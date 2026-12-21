@@ -103,8 +103,19 @@ Tailscale is down. A new server gets the one line of its host's key until its en
   `~/.ssh/config` includes.
 - seward makes no key in a `~/.ssh` that another user may write to, so the unit takes those write
   bits away.
-- A name `local` is no server's, as its pattern would take each `NAME.local`. No guest is named
-  `host`, as `host.NAME` is the host's.
+- A name `local` is no server's, as its pattern would take each `NAME.local`. Nor is a top-level
+  domain, such as `dev` or `app`, as `*.dev` would send `git.example.dev` through the server. ws
+  takes the domains from ICANN's section of the public suffix list, as `golang.org/x/net` holds it.
+- A name outside that list passes, such as `lan`, `home`, `corp` or `internal`, though `*.lan`
+  takes a LAN's `router.lan` too.
+- A later release of ws may bring a list that holds a server's name, which is rare. `ws macos setup`,
+  in which `ws update` ends, then stops on the name, and so does each command for a server,
+  `servers remove` too.
+  - Before such an update, remove the server, then add it under another name. Remove leaves
+    the Mac's last server: add the new one first, with another `--port` where it has the same
+    `--address`.
+  - After it, `ws update --version` with the release before brings back a ws that takes the name.
+- No guest is named `host`, as `host.NAME` is the host's.
 - A session ends after 120 s without word from the server.
 
 ### Apple's own keys

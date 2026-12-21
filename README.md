@@ -57,7 +57,9 @@ Each of these is done once, and its page holds its steps:
 ### A new server
 
 Take each step once the one before it shows its result. NAME is the server's name, which becomes
-its host's hostname. A step that stops says why, and what to run, in its own error.
+its host's hostname, and may be no top-level domain such as `dev`
+([Limits](macos/roles/ssh/README.md#limits)). A step that stops says why, and what to run, in its
+own error.
 
 1. On the Mac, write the server's answers. It asks root's console password twice, names step 4's
    command, then runs the Mac's bootstrap, so that ssh reaches the host as `host.NAME`

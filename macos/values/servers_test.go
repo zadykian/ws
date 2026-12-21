@@ -21,9 +21,11 @@ func machineWith(names ...string) *effecttest.Machine {
 func TestIsName(t *testing.T) {
 	t.Parallel()
 	for s, want := range map[string]bool{
-		"ws": true, "a": true, "box-2": true, "abcdefghijkl": true,
+		"srv": true, "a": true, "hub-2": true, "abcdefghijkl": true,
 		"direct": false, "first": false, "key": false, "local": false, "first2": true, "locale": true,
-		"": false, "Lab": false, "1box": false, "-box": false, "box_2": false, "abcdefghijklm": false,
+		"": false, "Lab": false, "1hub": false, "-hub": false, "hub_2": false, "abcdefghijklm": false,
+		"dev": false, "app": false, "net": false, "ws": false, "ck": false, "xn--p1ai": false,
+		"lab": true, "home": true, "lan": true, "corp": true, "internal": true, "github": true, "dev-2": true,
 	} {
 		if got := IsName(s); got != want {
 			t.Errorf("IsName(%q) = %v, want %v", s, got, want)
@@ -34,8 +36,8 @@ func TestIsName(t *testing.T) {
 func TestIsHostAlias(t *testing.T) {
 	t.Parallel()
 	for s, want := range map[string]bool{
-		"host.ws": true, "host.box-2": true,
-		"ws": false, "host.": false, "host.local": false, "main.ws": false, "host.ws.x": false, "hostws": false,
+		"host.srv": true, "host.hub-2": true,
+		"srv": false, "host.": false, "host.local": false, "host.dev": false, "main.srv": false, "host.srv.x": false, "hostws": false,
 	} {
 		if got := IsHostAlias(s); got != want {
 			t.Errorf("IsHostAlias(%q) = %v, want %v", s, got, want)
@@ -45,14 +47,14 @@ func TestIsHostAlias(t *testing.T) {
 
 func TestServersListsTheDirectoriesThatHoldAServerFile(t *testing.T) {
 	t.Parallel()
-	m := machineWith("ws", "box")
+	m := machineWith("srv", "hub")
 	m.Dirs[dirPath+"/.git"] = 0o755
 	m.Files[ServerPath(dirPath, ".git")] = nil
 	m.Dirs[dirPath+"/empty"] = 0o755
 	m.Files[dirPath+"/notes"] = nil
 	got, err := Servers(m, dirPath)
-	if err != nil || strings.Join(got, ",") != "box,ws" {
-		t.Errorf("Servers = %v, %v; want box, ws", got, err)
+	if err != nil || strings.Join(got, ",") != "hub,srv" {
+		t.Errorf("Servers = %v, %v; want hub, srv", got, err)
 	}
 }
 
@@ -67,11 +69,11 @@ func TestServersFindsNoneWithNoDirectory(t *testing.T) {
 func TestServersRefusesABadNameThatHoldsAServerFile(t *testing.T) {
 	t.Parallel()
 	_, err := Servers(machineWith("Lab"), dirPath)
-	want := dirPath + "/Lab is not a server's name: " + NameForm + ": rename it"
+	want := dirPath + "/Lab is not a server's name: " + NameForm
 	if err == nil || err.Error() != want {
 		t.Errorf("Servers error = %v, want %q", err, want)
 	}
-	m := machineWith("ws")
+	m := machineWith("srv")
 	m.Dirs[dirPath+"/Lab"] = 0o755
 	if got, err := Servers(m, dirPath); err != nil || len(got) != 1 {
 		t.Errorf("Servers = %v, %v; a bad name with no values.yml is not a server", got, err)
@@ -84,9 +86,9 @@ func TestPickTakesTheOneServerOrTheNamedOne(t *testing.T) {
 		flag  string
 		want  string
 	}{
-		{[]string{"box"}, "", "box"},
-		{[]string{"box"}, "box", "box"},
-		{[]string{"box", "ws"}, "ws", "ws"},
+		{[]string{"hub"}, "", "hub"},
+		{[]string{"hub"}, "hub", "hub"},
+		{[]string{"hub", "srv"}, "srv", "srv"},
 	} {
 		got, err := Pick(machineWith(tc.names...), dirPath, tc.flag)
 		if err != nil || got != tc.want {
@@ -103,11 +105,11 @@ func TestPickRefuses(t *testing.T) {
 		want  string
 	}{
 		{nil, "Lab", "--server Lab is not a server's name: " + NameForm},
-		{[]string{"box", "ws"}, "lab", "no server named lab in " + dirPath + ", which holds box and ws"},
+		{[]string{"hub", "srv"}, "lab", "no server named lab in " + dirPath + ", which holds hub and srv"},
 		{nil, "lab", "no server named lab in " + dirPath + ", which holds none"},
 		{nil, "", "no server in " + dirPath + ": add one by ws macos servers add NAME"},
-		{[]string{"box", "lab", "ws"}, "", "several servers in " + dirPath + ", box, lab and ws: name one by --server"},
-		{[]string{"box", "ws"}, "", "several servers in " + dirPath + ", box and ws: name one by --server"},
+		{[]string{"hub", "lab", "srv"}, "", "several servers in " + dirPath + ", hub, lab and srv: name one by --server"},
+		{[]string{"hub", "srv"}, "", "several servers in " + dirPath + ", hub and srv: name one by --server"},
 	} {
 		_, err := Pick(machineWith(tc.names...), dirPath, tc.flag)
 		if err == nil || err.Error() != tc.want {

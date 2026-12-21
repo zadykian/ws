@@ -39,48 +39,48 @@ func statusOf(t *testing.T, peers ...tailnet.Peer) tailscale.Status {
 
 func TestHostGivesTheFirstIPv4OfATaggedNodeOfThatName(t *testing.T) {
 	t.Parallel()
-	s := statusOf(t, peer("ws", tagged, true, hostAddr, direct))
-	n, ok := s.Host("ws")
+	s := statusOf(t, peer("srv", tagged, true, hostAddr, direct))
+	n, ok := s.Host("srv")
 	if !ok || n.Addr != netip.MustParseAddr("100.64.0.7") || n.Link != tailscale.Direct {
-		t.Errorf("Host(ws) = %+v, %v; want 100.64.0.7, direct", n, ok)
+		t.Errorf("Host(srv) = %+v, %v; want 100.64.0.7, direct", n, ok)
 	}
 }
 
 func TestHostFoldsTheCaseOfTheName(t *testing.T) {
 	t.Parallel()
-	s := statusOf(t, peer("WS", tagged, true, hostAddr, direct))
-	if _, ok := s.Host("ws"); !ok {
-		t.Error("Host(ws) finds no node called WS")
+	s := statusOf(t, peer("SRV", tagged, true, hostAddr, direct))
+	if _, ok := s.Host("srv"); !ok {
+		t.Error("Host(srv) finds no node called SRV")
 	}
 }
 
 func TestHostTakesNoUntaggedNodeNorAnotherTag(t *testing.T) {
 	t.Parallel()
 	s := statusOf(t,
-		peer("ws", nil, true, hostAddr, direct),
-		peer("ws", []string{"tag:other"}, true, []string{"100.64.0.8"}, direct))
-	if n, ok := s.Host("ws"); ok {
-		t.Errorf("Host(ws) = %+v; want none, as no node of the name is a ws host", n)
+		peer("srv", nil, true, hostAddr, direct),
+		peer("srv", []string{"tag:other"}, true, []string{"100.64.0.8"}, direct))
+	if n, ok := s.Host("srv"); ok {
+		t.Errorf("Host(srv) = %+v; want none, as no node of the name is a ws host", n)
 	}
 }
 
 func TestHostTakesTheOnlineNodeOfTwoWithOneName(t *testing.T) {
 	t.Parallel()
 	s := statusOf(t,
-		peer("ws", tagged, false, []string{"100.64.0.5"}, ""),
-		peer("ws", tagged, true, []string{"100.64.0.9"}, ""))
-	n, ok := s.Host("ws")
+		peer("srv", tagged, false, []string{"100.64.0.5"}, ""),
+		peer("srv", tagged, true, []string{"100.64.0.9"}, ""))
+	n, ok := s.Host("srv")
 	if !ok || n.Addr != netip.MustParseAddr("100.64.0.9") || n.Link != tailscale.Relayed {
-		t.Errorf("Host(ws) = %+v, %v; want the online node, relayed", n, ok)
+		t.Errorf("Host(srv) = %+v, %v; want the online node, relayed", n, ok)
 	}
 }
 
 func TestHostGivesAnOfflineNodesAddressWithTheLinkOffline(t *testing.T) {
 	t.Parallel()
-	s := statusOf(t, peer("ws", tagged, false, hostAddr, ""))
-	n, ok := s.Host("ws")
+	s := statusOf(t, peer("srv", tagged, false, hostAddr, ""))
+	n, ok := s.Host("srv")
 	if !ok || n.Addr != netip.MustParseAddr("100.64.0.7") || n.Link != tailscale.Offline {
-		t.Errorf("Host(ws) = %+v, %v; want the address, offline", n, ok)
+		t.Errorf("Host(srv) = %+v, %v; want the address, offline", n, ok)
 	}
 }
 
@@ -93,10 +93,10 @@ func seen(p tailnet.Peer, day int) tailnet.Peer {
 func TestHostOfTwoOfflineNodesTakesTheOneSeenLast(t *testing.T) {
 	t.Parallel()
 	s := statusOf(t,
-		seen(peer("ws", tagged, false, []string{"100.64.0.5"}, ""), 1),
-		seen(peer("ws", tagged, false, []string{"100.64.0.9"}, ""), 5))
-	if n, _ := s.Host("ws"); n.Addr != netip.MustParseAddr("100.64.0.9") {
-		t.Errorf("Host(ws) = %+v; want 100.64.0.9, the node seen last, not the lower address", n)
+		seen(peer("srv", tagged, false, []string{"100.64.0.5"}, ""), 1),
+		seen(peer("srv", tagged, false, []string{"100.64.0.9"}, ""), 5))
+	if n, _ := s.Host("srv"); n.Addr != netip.MustParseAddr("100.64.0.9") {
+		t.Errorf("Host(srv) = %+v; want 100.64.0.9, the node seen last, not the lower address", n)
 	}
 }
 
@@ -104,12 +104,12 @@ func TestHostOfTwoOfflineNodesTakesTheLowerAddressWhereNoneOrBothTieOnLastSeen(t
 	t.Parallel()
 	for name, nodes := range map[string][]tailnet.Peer{
 		"no last seen": {
-			peer("ws", tagged, false, []string{"100.64.0.9"}, ""), peer("ws", tagged, false, []string{"100.64.0.5"}, "")},
+			peer("srv", tagged, false, []string{"100.64.0.9"}, ""), peer("srv", tagged, false, []string{"100.64.0.5"}, "")},
 		"the same": {
-			seen(peer("ws", tagged, false, []string{"100.64.0.9"}, ""), 3), seen(peer("ws", tagged, false, []string{"100.64.0.5"}, ""), 3)},
+			seen(peer("srv", tagged, false, []string{"100.64.0.9"}, ""), 3), seen(peer("srv", tagged, false, []string{"100.64.0.5"}, ""), 3)},
 	} {
-		if n, _ := statusOf(t, nodes...).Host("ws"); n.Addr != netip.MustParseAddr("100.64.0.5") {
-			t.Errorf("%s: Host(ws) = %+v; want 100.64.0.5, so that the text of ssh's file stays", name, n)
+		if n, _ := statusOf(t, nodes...).Host("srv"); n.Addr != netip.MustParseAddr("100.64.0.5") {
+			t.Errorf("%s: Host(srv) = %+v; want 100.64.0.5, so that the text of ssh's file stays", name, n)
 		}
 	}
 }
@@ -118,20 +118,20 @@ func TestHostOfTwoOfflineNodesTakesTheLowerAddressWhereNoneOrBothTieOnLastSeen(t
 func TestHostOfTwoOfflineNodesTakesADatedOneOverNone(t *testing.T) {
 	t.Parallel()
 	s := statusOf(t,
-		peer("ws", tagged, false, []string{"100.64.0.5"}, ""),
-		seen(peer("ws", tagged, false, []string{"100.64.0.9"}, ""), 2))
-	if n, _ := s.Host("ws"); n.Addr != netip.MustParseAddr("100.64.0.9") {
-		t.Errorf("Host(ws) = %+v; want 100.64.0.9, the only one that was seen", n)
+		peer("srv", tagged, false, []string{"100.64.0.5"}, ""),
+		seen(peer("srv", tagged, false, []string{"100.64.0.9"}, ""), 2))
+	if n, _ := s.Host("srv"); n.Addr != netip.MustParseAddr("100.64.0.9") {
+		t.Errorf("Host(srv) = %+v; want 100.64.0.9, the only one that was seen", n)
 	}
 }
 
 func TestHostTakesAnOnlineNodeOverOneSeenLater(t *testing.T) {
 	t.Parallel()
 	s := statusOf(t,
-		seen(peer("ws", tagged, false, []string{"100.64.0.5"}, ""), 9),
-		peer("ws", tagged, true, []string{"100.64.0.9"}, direct))
-	if n, _ := s.Host("ws"); n.Addr != netip.MustParseAddr("100.64.0.9") {
-		t.Errorf("Host(ws) = %+v; want the online node", n)
+		seen(peer("srv", tagged, false, []string{"100.64.0.5"}, ""), 9),
+		peer("srv", tagged, true, []string{"100.64.0.9"}, direct))
+	if n, _ := s.Host("srv"); n.Addr != netip.MustParseAddr("100.64.0.9") {
+		t.Errorf("Host(srv) = %+v; want the online node", n)
 	}
 }
 
@@ -139,18 +139,18 @@ func TestHostTakesAnOnlineNodeOverOneSeenLater(t *testing.T) {
 func TestHostOfTwoOnlineNodesTakesTheLowerAddressWhateverTheirLastSeen(t *testing.T) {
 	t.Parallel()
 	s := statusOf(t,
-		seen(peer("ws", tagged, true, []string{"100.64.0.9"}, direct), 9),
-		seen(peer("ws", tagged, true, []string{"100.64.0.5"}, direct), 1))
-	if n, _ := s.Host("ws"); n.Addr != netip.MustParseAddr("100.64.0.5") {
-		t.Errorf("Host(ws) = %+v; want 100.64.0.5, the lower address of two online nodes", n)
+		seen(peer("srv", tagged, true, []string{"100.64.0.9"}, direct), 9),
+		seen(peer("srv", tagged, true, []string{"100.64.0.5"}, direct), 1))
+	if n, _ := s.Host("srv"); n.Addr != netip.MustParseAddr("100.64.0.5") {
+		t.Errorf("Host(srv) = %+v; want 100.64.0.5, the lower address of two online nodes", n)
 	}
 }
 
 func TestHostSkipsANodeWithNoIPv4(t *testing.T) {
 	t.Parallel()
-	s := statusOf(t, peer("ws", tagged, true, []string{"fd7a:115c:a1e0::7"}, direct))
-	if n, ok := s.Host("ws"); ok {
-		t.Errorf("Host(ws) = %+v; want none, as ssh's file takes an IPv4 address", n)
+	s := statusOf(t, peer("srv", tagged, true, []string{"fd7a:115c:a1e0::7"}, direct))
+	if n, ok := s.Host("srv"); ok {
+		t.Errorf("Host(srv) = %+v; want none, as ssh's file takes an IPv4 address", n)
 	}
 }
 
@@ -161,13 +161,13 @@ func TestReadGivesNoHostWhereTheAppFailsOrPrintsNoJSON(t *testing.T) {
 		"not JSON":  {Out: []byte("the extension is not allowed")},
 		"empty":     {},
 		"no peers":  {Out: tsclitest.StatusJSON(tailnet.Status{BackendState: "NeedsLogin"})},
-		"a bad IP":  {Out: tsclitest.StatusJSON(tailnet.Status{Peer: map[string]tailnet.Peer{"k": peer("ws", tagged, true, []string{"not-an-address"}, direct)}})},
-		"a bad tag": {Out: []byte(`{"Peer":{"k":{"HostName":"ws","Tags":"tag:ws-host","TailscaleIPs":["100.64.0.7"]}}}`)},
+		"a bad IP":  {Out: tsclitest.StatusJSON(tailnet.Status{Peer: map[string]tailnet.Peer{"k": peer("srv", tagged, true, []string{"not-an-address"}, direct)}})},
+		"a bad tag": {Out: []byte(`{"Peer":{"k":{"HostName":"srv","Tags":"tag:ws-host","TailscaleIPs":["100.64.0.7"]}}}`)},
 	} {
 		m := effecttest.NewMachine()
 		m.Results[tsclitest.Line("status", "--json")] = r
-		if n, ok := tailscale.Read(t.Context(), m).Host("ws"); ok {
-			t.Errorf("%s: Host(ws) = %+v; want none", name, n)
+		if n, ok := tailscale.Read(t.Context(), m).Host("srv"); ok {
+			t.Errorf("%s: Host(srv) = %+v; want none", name, n)
 		}
 	}
 }
@@ -198,8 +198,8 @@ func TestReadOnAVMRunsNoCommandLineAndGivesNoHost(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results["sysctl -n kern.hv_vmm_present"] = effecttest.Result{Out: []byte("1\n")}
 	m.Results[tsclitest.Line("status", "--json")] = effecttest.Result{Out: tsclitest.StatusJSON(tailnet.Status{
-		Peer: map[string]tailnet.Peer{"k": peer("ws", tagged, true, hostAddr, direct)}})}
-	if n, ok := tailscale.Read(t.Context(), m).Host("ws"); ok || !slices.Equal(m.Calls, []string{"run sysctl -n kern.hv_vmm_present"}) {
-		t.Errorf("Host(ws) = %+v, %v with calls %q; want none and the sysctl alone", n, ok, m.Calls)
+		Peer: map[string]tailnet.Peer{"k": peer("srv", tagged, true, hostAddr, direct)}})}
+	if n, ok := tailscale.Read(t.Context(), m).Host("srv"); ok || !slices.Equal(m.Calls, []string{"run sysctl -n kern.hv_vmm_present"}) {
+		t.Errorf("Host(srv) = %+v, %v with calls %q; want none and the sysctl alone", n, ok, m.Calls)
 	}
 }

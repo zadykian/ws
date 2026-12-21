@@ -81,7 +81,7 @@ func TestUpgradeRefusesRootAndAServer(t *testing.T) {
 		want string
 	}{
 		{true, nil, "ws macos upgrade: run it as yourself, not root"},
-		{false, []string{"--server", "ws"}, "upgrade takes no --server"},
+		{false, []string{"--server", "srv"}, "upgrade takes no --server"},
 	} {
 		p, m := upgradeFixture(nil, nil)
 		if c.root {

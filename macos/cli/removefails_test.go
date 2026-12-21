@@ -10,8 +10,8 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
 )
 
-// ws took no new key, and the change is open or landed, so a later failure that keeps lab names ws's
-// enroll all the same.
+// srv took no new key, and the change is open or landed, so a later failure that keeps lab names
+// srv's enroll all the same.
 func TestRemoveNamesEnrollWhereALaterStepFails(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	for _, c := range []struct {
 		name, line, want string
@@ -28,25 +28,25 @@ func TestRemoveNamesEnrollWhereALaterStepFails(t *testing.T) { //nolint:parallel
 		mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
 		mac.Results[signingList] = effecttest.Result{Out: []byte("3\tmain@lab\t" + mainSign + "\n")}
 		mac.Results[scopesLine] = scopes("repo, admin:ssh_signing_key")
-		mac.Results[wsSealLine] = effecttest.Result{Err: effecttest.ExitError(255)}
+		mac.Results[srvSealLine] = effecttest.Result{Err: effecttest.ExitError(255)}
 		mac.Results[c.line] = c.res
 		status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
 		if status != 1 || !strings.Contains(stderr, c.want) || !strings.Contains(stderr, "lab stays on the Mac") ||
-			!strings.HasSuffix(stdout, "run ws macos servers enroll --server ws\n") {
-			t.Errorf("%s: status = %d, stdout = %q, stderr = %q; want %q, lab kept and ws's enroll named", c.name, status,
+			!strings.HasSuffix(stdout, "run ws macos servers enroll --server srv\n") {
+			t.Errorf("%s: status = %d, stdout = %q, stderr = %q; want %q, lab kept and srv's enroll named", c.name, status,
 				stdout, stderr, c.want)
 		}
 	}
 }
 
-// Where no pull request opens, main keeps the key that ws holds, so an enroll of ws mends nothing.
+// Where no pull request opens, main keeps the key that srv holds, so an enroll of srv mends nothing.
 func TestRemoveNamesNoEnrollWhereNoPullRequestOpens(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	p, mac, _ := removeSecretsFixture(t, heldBy(labRecipient))
-	mac.Results[wsSealLine] = effecttest.Result{Err: effecttest.ExitError(255)}
+	mac.Results[srvSealLine] = effecttest.Result{Err: effecttest.ExitError(255)}
 	mac.Results["git -C "+mac.Dir+" rev-parse HEAD"] = effecttest.Result{Err: effecttest.ExitError(128)}
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	if status != 1 || len(mac.Landed()) != 0 || !strings.Contains(stderr, "cannot read the commit of ") ||
-		!strings.Contains(stdout, "cannot send ws the new fleet key") || strings.Contains(stdout, "servers enroll") {
+		!strings.Contains(stdout, "cannot send srv the new fleet key") || strings.Contains(stdout, "servers enroll") {
 		t.Errorf("status = %d, landed %+v, stdout = %q, stderr = %q; want no landing and no enroll named", status,
 			mac.Landed(), stdout, stderr)
 	}
@@ -79,7 +79,7 @@ func TestRemoveRefusedLeavesNothingDone(t *testing.T) { //nolint:paralleltest //
 		if status != 1 || !strings.Contains(stderr, c.want) || !strings.Contains(stderr, "lab stays on the Mac") {
 			t.Errorf("%s: status = %d, stderr = %q; want %q and lab kept", c.name, status, stderr, c.want)
 		}
-		for _, part := range []string{" pr create ", " -X DELETE ", wsSealLine, "rm -rf /etc/ws/servers/lab"} {
+		for _, part := range []string{" pr create ", " -X DELETE ", srvSealLine, "rm -rf /etc/ws/servers/lab"} {
 			if callAt(mac.Calls, part) >= 0 {
 				t.Errorf("%s: remove ran %q: %q", c.name, part, mac.Calls)
 			}

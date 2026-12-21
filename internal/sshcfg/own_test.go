@@ -8,18 +8,18 @@ import (
 
 func TestOwnHosts(t *testing.T) {
 	t.Parallel()
-	text := "Host a\nhost ws ws-other ws\n  Match originalhost ws\n"
-	got := sshcfg.OwnHosts(text, "ws", "ws-other")
-	if len(got) != 2 || got[0].Line != 2 || got[0].Names != "ws and ws-other" || got[1].Line != 3 || got[1].Names != "ws" {
+	text := "Host a\nhost srv srv-other srv\n  Match originalhost srv\n"
+	got := sshcfg.OwnHosts(text, "srv", "srv-other")
+	if len(got) != 2 || got[0].Line != 2 || got[0].Names != "srv and srv-other" || got[1].Line != 3 || got[1].Names != "srv" {
 		t.Errorf("OwnHosts = %+v", got)
 	}
 }
 
 func TestOwnHostsFindsAHostLineForTheGuestsPattern(t *testing.T) {
 	t.Parallel()
-	got := sshcfg.OwnHosts("Host *.ws\nHost x.ws\n", "ws", "*.ws")
-	if len(got) != 1 || got[0].Line != 1 || got[0].Names != "*.ws" {
-		t.Errorf("OwnHosts = %+v, want the line of *.ws alone", got)
+	got := sshcfg.OwnHosts("Host *.srv\nHost x.srv\n", "srv", "*.srv")
+	if len(got) != 1 || got[0].Line != 1 || got[0].Names != "*.srv" {
+		t.Errorf("OwnHosts = %+v, want the line of *.srv alone", got)
 	}
 }
 

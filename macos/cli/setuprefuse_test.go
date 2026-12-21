@@ -25,7 +25,7 @@ func TestSetupTakesNoServer(t *testing.T) {
 	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
-	status, stderr := runSetup(p, rel, "--server", "ws")
+	status, stderr := runSetup(p, rel, "--server", "srv")
 	if status != 1 || !strings.Contains(stderr, "setup takes no --server") {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}
@@ -54,9 +54,9 @@ func TestSetupRefusesABadValueBeforeAnyWrite(t *testing.T) {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			rel := setupRelease(miseBody)
 			p, m := setupProcess(rel)
-			m.Files["/etc/ws/servers/ws/values.yml"] = []byte(values.Text("WS_SLOT", "999"))
+			m.Files["/etc/ws/servers/srv/values.yml"] = []byte(values.Text("WS_SLOT", "999"))
 			status, stderr := runSetup(p, rel, args...)
-			if status != 1 || !strings.Contains(stderr, "servers/ws/values.yml, line 1: WS_SLOT=999 is not a number") {
+			if status != 1 || !strings.Contains(stderr, "servers/srv/values.yml, line 1: WS_SLOT=999 is not a number") {
 				t.Errorf("status = %d, stderr = %q", status, stderr)
 			}
 			leftNothing(t, m)

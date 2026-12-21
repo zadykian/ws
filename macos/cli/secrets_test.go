@@ -101,17 +101,17 @@ func TestSecretsInitRefusesRoot(t *testing.T) {
 
 func TestSecretsInitTakesNoServer(t *testing.T) {
 	t.Parallel()
-	status, _, stderr := runWs(fakeProcess(), "macos", "secrets", "init", "--server", "ws")
+	status, _, stderr := runWs(fakeProcess(), "macos", "secrets", "init", "--server", "srv")
 	if status != 1 || !strings.Contains(stderr, "init takes no --server") {
-		t.Errorf("init --server ws: status = %d, stderr = %q", status, stderr)
+		t.Errorf("init --server srv: status = %d, stderr = %q", status, stderr)
 	}
 }
 
 func TestSecretsInitTakesNoArgument(t *testing.T) {
 	t.Parallel()
-	status, _, stderr := runWs(fakeProcess(), "macos", "secrets", "init", "ws")
-	if status != 2 || !strings.Contains(stderr, `unknown command "ws"`) {
-		t.Errorf("init ws: status = %d, stderr = %q", status, stderr)
+	status, _, stderr := runWs(fakeProcess(), "macos", "secrets", "init", "srv")
+	if status != 2 || !strings.Contains(stderr, `unknown command "srv"`) {
+		t.Errorf("init srv: status = %d, stderr = %q", status, stderr)
 	}
 }
 
