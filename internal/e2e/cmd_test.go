@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -127,6 +128,53 @@ func TestACommandThatDoesNotStartFails(t *testing.T) {
 	}
 	if err := Run(t.Context()).Exits(0); err == nil {
 		t.Error("a command of no program passed")
+	}
+}
+
+// trapped is a command that catches the signal of its bound, as ws's own long commands do.
+var trapped = []string{"sh", "-c", `trap "exit 3" TERM; sleep 30 & wait`}
+
+func TestHowACommandEnded(t *testing.T) {
+	t.Parallel()
+	const cut = 500 * time.Millisecond
+	for _, c := range []struct {
+		name  string
+		args  []string
+		bound time.Duration
+		code  int
+		// ended is how the error says that the command ended.
+		ended string
+	}{
+		{"it dies of SIGTERM at its bound", []string{"sleep", "30"}, cut, -1, " hit its bound of 500ms, "},
+		{"it traps SIGTERM at its bound and exits 3", trapped, cut, -1, " hit its bound of 500ms, "},
+		{"it exits 2 by itself", []string{"sh", "-c", "exit 2"}, 0, 2, " exited 2, "},
+		{"it kills itself by SIGSEGV", []string{"sh", "-c", "ulimit -c 0; kill -SEGV $$"}, 0, -1,
+			" died of a signal: segmentation fault"},
+		{"it never starts", []string{"/nonexistent/program"}, 0, -1, "no such file or directory, "},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			r := Cmd{Args: c.args, Bound: c.bound}.Run(t.Context())
+			if r.Code != c.code {
+				t.Errorf("got code %d, want %d", r.Code, c.code)
+			}
+			if err := r.Exits(0); err == nil || !strings.Contains(err.Error(), c.ended) {
+				t.Errorf("Exits(0): got %v, want an error that holds %q", err, c.ended)
+			}
+		})
+	}
+}
+
+func TestACommandCutAsItsTestEndsHasNoCode(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(t.Context(), 500*time.Millisecond)
+	defer cancel()
+	r := Cmd{Args: trapped}.Run(ctx)
+	if r.Code != -1 {
+		t.Errorf("got code %d, want -1", r.Code)
+	}
+	if err := r.Exits(3); err == nil || !strings.Contains(err.Error(), "was stopped as its test ended") {
+		t.Errorf("Exits(3): got %v, want an error of the test's end", err)
 	}
 }
 
