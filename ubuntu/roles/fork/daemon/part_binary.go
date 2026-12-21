@@ -20,7 +20,7 @@ const pushLimit = 2 * time.Minute
 // and a host run brings a new one. It pushes the binary alone: no value and no setup.
 func binaryPart(s *Service) Part {
 	// A push past the boot that fails only logs, as the start went well; the next reload pushes it.
-	// Each start holds the fork's lock already.
+	// A start outside the service holds no lock of the fork, so pushBinary takes one of its own.
 	started := func(ctx context.Context, f Fork) error {
 		host, err := s.hostSum(ctx)
 		if err == nil {
@@ -68,8 +68,11 @@ func (s *Service) hostSum(ctx context.Context) (string, error) {
 }
 
 // pushBinary pushes the host's ws into the fork where the fork's differs from host, its SHA-256.
-// The incus role's push writes it whole, as it does a guest's.
+// The incus role's push writes it whole, as it does a guest's, through one name beside it. So a
+// push holds the fork's push lock, and one that waited finds the host's sum and pushes nothing.
 func (s *Service) pushBinary(ctx context.Context, name, host string) error {
+	unlock := s.pushLocks.Lock(name)
+	defer unlock()
 	out := &capped{max: outputCap}
 	exit, errs, err := inFork(ctx, s.M, pushLimit, out, name, "sh", "-c", incusrole.SumScript, "sh", update.File)
 	switch {
