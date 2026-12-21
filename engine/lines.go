@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/zadykian/ws/engine/core/effect"
-	"github.com/zadykian/ws/engine/core/step"
 )
 
 // Lines prefixes a line with the path of the command that prints it, and says each warning once,
@@ -20,28 +19,6 @@ type Lines struct {
 // Say prints the line after the prefix.
 func (o Lines) Say(format string, a ...any) {
 	o.Out.Say("%s: "+format, append([]any{o.Prog}, a...)...)
-}
-
-// Observe prints a run's events as the runner's lines once did, but for the line that a step is
-// applying. The step's own lines follow that line: a plan under --check, what a step is behind,
-// and a left-out step's failed plan.
-func (o Lines) Observe(e step.Event) {
-	switch {
-	case e.Kind == step.Skipped && e.Err != nil:
-		o.Warn("left out: %v", e.Err)
-	case e.LeftOut:
-	case e.Kind == step.Planned && e.Check:
-		for _, c := range e.Changes {
-			o.sayChange(c)
-		}
-	case e.Kind == step.Skipped && e.After != "":
-		o.Say("%s: after %s", e.Step, e.After)
-	}
-}
-
-// sayChange prints a change under --check.
-func (o Lines) sayChange(c step.Change) {
-	o.Out.Say("%s: %v", o.Prog, c)
 }
 
 // Warn says a warning once.

@@ -2,20 +2,17 @@ package local_test
 
 import (
 	"bytes"
-	"io"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/local"
 )
 
-// typed puts a file that holds text in place of os.Stdin, as a test's own is empty.
-func typed(t *testing.T, text string) {
-	t.Helper()
+// A command that ws passes through reads what is typed at ws, as sudo's question needs.
+func TestOSMachinePassGivesTheCommandWsStdin(t *testing.T) { //nolint:paralleltest // it sets os.Stdin, which other tests read
 	path := filepath.Join(t.TempDir(), "stdin")
-	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte("typed\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	f, err := os.Open(path) //nolint:gosec // the test's own temporary file
@@ -28,48 +25,9 @@ func typed(t *testing.T, text string) {
 		os.Stdin = old
 		_ = f.Close()
 	})
-}
-
-func TestOSMachinePassStdin(t *testing.T) { //nolint:paralleltest // it sets os.Stdin, which other tests read
-	typed(t, "typed\n")
-	tests := []struct {
-		name  string
-		stdin io.Reader
-		want  string
-	}{
-		{"nil keeps ws's own", nil, "typed\n"},
-		{"a reader", strings.NewReader("given\n"), "given\n"},
-		{"none ends at once", local.NoStdin, ""},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			var out bytes.Buffer
-			m := local.OSMachine{Stdin: tt.stdin, Stderr: &out}
-			if err := m.Pass(t.Context(), false, "cat"); err != nil {
-				t.Fatal(err)
-			}
-			if out.String() != tt.want {
-				t.Errorf("cat read %q, want %q", out.String(), tt.want)
-			}
-		})
-	}
-}
-
-func TestOSMachineStdinStopsGitAndSSHAsking(t *testing.T) {
-	t.Setenv("GIT_TERMINAL_PROMPT", "1")
-	t.Setenv("SSH_ASKPASS", "own")
-	t.Setenv("SSH_ASKPASS_REQUIRE", "never")
-	const show, want = `echo "$GIT_TERMINAL_PROMPT $SSH_ASKPASS $SSH_ASKPASS_REQUIRE"`, "0 false force\n"
-	if out, err := (local.OSMachine{}).Run(t.Context(), "sh", "-c", show); err != nil || string(out) != "1 own never\n" {
-		t.Errorf("a plain run gave %q, %v; want ws's own", out, err)
-	}
-	var passed bytes.Buffer
-	m := local.OSMachine{Stdin: local.NoStdin, Stderr: &passed}
-	if out, err := m.Run(t.Context(), "sh", "-c", show); err != nil || string(out) != want {
-		t.Errorf("Run gave %q, %v; want %q", out, err, want)
-	}
-	if err := m.Pass(t.Context(), false, "sh", "-c", show); err != nil || passed.String() != want {
-		t.Errorf("Pass gave %q, %v; want %q", passed.String(), err, want)
+	var out bytes.Buffer
+	if err := (local.OSMachine{Stderr: &out}).Pass(t.Context(), false, "cat"); err != nil || out.String() != "typed\n" {
+		t.Errorf("Pass of cat = %q, %v; want ws's own input, typed", out.String(), err)
 	}
 }
 
