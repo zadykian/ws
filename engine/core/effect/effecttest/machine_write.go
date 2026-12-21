@@ -160,7 +160,8 @@ func (m *Machine) mkdirs(args []string) {
 	}
 }
 
-// Stat describes a directory, a link or a file of the maps, a file at 0644 unless Modes has it.
+// Stat describes a directory, a link or a file of the maps, with the mode and owner that RootAttrs
+// reports. A link has its target's, or no Mode where its target is missing.
 func (m *Machine) Stat(path string) (effect.Info, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -170,32 +171,18 @@ func (m *Machine) Stat(path string) (effect.Info, error) {
 	if info.Link != "" {
 		target = info.Link
 	}
-	if mode, ok := m.Dirs[target]; ok {
-		info.Mode = mode | fs.ModeDir
-		info.UID, info.GID = m.ownerOf(target)
-		return info, nil
-	}
-	if _, ok := m.Files[target]; ok {
-		info.Mode = 0o644
-		if mode, ok := m.Modes[target]; ok {
-			info.Mode = mode
+	a, err := m.rootAttrs(target)
+	if err != nil {
+		if info.Link != "" {
+			return info, nil
 		}
-		info.UID, info.GID = m.ownerOf(target)
-		return info, nil
+		return effect.Info{}, err
 	}
-	if info.Link != "" {
-		return info, nil
+	info.Mode, info.UID, info.GID = a.Mode, a.UID, a.GID
+	if _, ok := m.Dirs[target]; ok {
+		info.Mode |= fs.ModeDir
 	}
-	return effect.Info{}, &fs.PathError{Op: "stat", Path: path, Err: fs.ErrNotExist}
-}
-
-// ownerOf is the owner that RootAttrs reports: Owners, else Root's, else root, under the lock.
-func (m *Machine) ownerOf(path string) (uid, gid int) {
-	if o, ok := m.Owners[path]; ok {
-		return o[0], o[1]
-	}
-	a := m.Root[path]
-	return a.UID, a.GID
+	return info, nil
 }
 
 // ReadDir returns the names of the files, links and directories directly under the directory.

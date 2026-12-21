@@ -49,3 +49,16 @@ func TestDownloadSetsAttributesOfAMatchingFile(t *testing.T) {
 		t.Errorf("plan = %q, want an owner and mode change", got)
 	}
 }
+
+func TestDownloadRefusesALinkWhateverItHolds(t *testing.T) {
+	t.Parallel()
+	for name, text := range map[string]string{"the pinned content": "deb", "other content": "other"} {
+		m := effecttest.NewMachine()
+		m.Pages["u"], m.Files["/srv/target"], m.Links["/f"] = []byte("deb"), []byte(text), "/srv/target"
+		d := fetch.Download{M: m, URL: "u", Path: "/f", Mode: 0o600, SHA256: fmt.Sprintf("%x", sha256.Sum256([]byte("deb")))}
+		cs, err := d.Plan(t.Context())
+		if err == nil || !strings.HasPrefix(err.Error(), "/f is a link to /srv/target: ") || cs != nil {
+			t.Errorf("a link to %s: plan = %v, %v; want it refused by name", name, cs, err)
+		}
+	}
+}

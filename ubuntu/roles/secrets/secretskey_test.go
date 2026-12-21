@@ -127,3 +127,47 @@ func TestSecretsKeyThatDoesNotOpenFailsAndMakesNothing(t *testing.T) {
 		}
 	}
 }
+
+// A link fails by name before the decrypt, so its target never reads as a key that needs the reset.
+func TestSecretsKeyRefusesALink(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		path  string
+		noKey bool
+	}{
+		"the key":                {path: secrets.KeyCred},
+		"its .pub":               {path: agekey.SecretsKeyPub},
+		"a .pub without its key": {path: agekey.SecretsKeyPub, noKey: true},
+	} {
+		m, _ := standing(t)
+		m.Files["/srv/target"], m.Links[tc.path] = m.Files[tc.path], "/srv/target"
+		delete(m.Files, tc.path)
+		if tc.noKey {
+			delete(m.Files, secrets.KeyCred)
+		}
+		got, err := settle(m)
+		if err == nil || !strings.Contains(err.Error(), tc.path+" is a link to /srv/target: ") || got != nil {
+			t.Errorf("a link at %s: run = %q, %v; want it refused by name", name, got, err)
+		}
+		if slices.Contains(m.Calls, "run "+secretsKeyOpen) || len(m.Inputs) != 0 {
+			t.Errorf("a link at %s: calls %q, want no decrypt and no new key", name, m.Calls)
+		}
+	}
+}
+
+func TestSecretsKeySetsItsModesBack(t *testing.T) {
+	t.Parallel()
+	m, _ := standing(t)
+	m.Modes[secrets.KeyCred], m.Modes[agekey.SecretsKeyPub] = 0o644, 0o600
+	got, err := settle(m)
+	want := []string{
+		"set owner 0:0 and mode 600 of " + secrets.KeyCred,
+		"set owner 0:0 and mode 644 of " + agekey.SecretsKeyPub,
+	}
+	if err != nil || !slices.Equal(got, want) {
+		t.Errorf("run = %q, %v; want %q", got, err, want)
+	}
+	if m.Modes[secrets.KeyCred] != 0o600 || m.Modes[agekey.SecretsKeyPub] != 0o644 {
+		t.Errorf("modes %o and %o, want 600 and 644", m.Modes[secrets.KeyCred], m.Modes[agekey.SecretsKeyPub])
+	}
+}

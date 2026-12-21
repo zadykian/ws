@@ -60,26 +60,25 @@ func strayDirs(held []Instance, strays []string) []GuestDir {
 	return dirs
 }
 
-// Dirs are the guests' directories, which systemd-tmpfiles makes from DirsConf. Its plan reads each
-// directory's mode and owner, so that a check fails where one differs.
+// Dirs are the guests' directories, which systemd-tmpfiles makes from DirsConf. It leaves a link or
+// a file at a directory's path with a warning and exits 0, so the plan refuses both.
 type Dirs struct {
 	M      effect.Machine
 	Guests []GuestDir
 }
 
 // Plan plans tmpfiles's create where a directory is missing, or holds another mode or owner.
-func (d Dirs) Plan(context.Context) ([]resource.Change, error) {
+func (d Dirs) Plan(ctx context.Context) ([]resource.Change, error) {
 	var off []string
 	for _, g := range d.Guests {
-		got, err := d.M.RootAttrs(g.Path())
-		switch {
-		case errors.Is(err, fs.ErrNotExist):
-		case err != nil:
+		attrs, err := file.Owned{M: d.M, Path: g.Path(), Dir: true, GID: g.ID, Mode: dirMode}.Plan(ctx)
+		missing := errors.Is(err, fs.ErrNotExist)
+		if err != nil && !missing {
 			return nil, err
-		case got == effect.Attrs{UID: 0, GID: g.ID, Mode: dirMode}:
-			continue
 		}
-		off = append(off, g.Path())
+		if missing || len(attrs) > 0 {
+			off = append(off, g.Path())
+		}
 	}
 	if len(off) == 0 {
 		return nil, nil

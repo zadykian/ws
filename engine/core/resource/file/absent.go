@@ -41,14 +41,18 @@ func (a Absent) guard() error {
 	return paths.GuardHome(a.M, a.Home, a.Path)
 }
 
-// Plan plans the removal of a path that exists.
+// Plan plans the removal of a path that exists, a link that leads nowhere among them.
 func (a Absent) Plan(context.Context) ([]resource.Change, error) {
 	if err := a.guard(); err != nil {
 		return nil, err
 	}
 	_, err := a.M.RootAttrs(a.Path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
+		// RootAttrs reads a dangling link as missing, and Stat names it.
+		if info, statErr := a.M.Stat(a.Path); statErr != nil || info.Link == "" {
+			return nil, nil
+		}
+		return []resource.Change{removePath{a}}, nil
 	}
 	if err != nil {
 		return nil, err

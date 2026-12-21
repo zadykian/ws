@@ -48,34 +48,29 @@ func Key(m effect.Machine) []resource.Resource {
 type secretsKey struct{ m effect.Machine }
 
 func (r secretsKey) Plan(ctx context.Context) ([]resource.Change, error) {
-	a, err := r.m.RootAttrs(KeyCred)
-	if errors.Is(err, fs.ErrNotExist) {
-		return []resource.Change{makeSecretsKey{m: r.m, key: kind.SealKey(r.m)}}, nil
+	// Both are asked before the decrypt, so that a link's target never reads as a key to reset.
+	key, keyErr := file.Owned{M: r.m, Path: KeyCred, Mode: credMode}.Plan(ctx)
+	pub, pubErr := file.Owned{M: r.m, Path: agekey.SecretsKeyPub, Mode: pubMode}.Plan(ctx)
+	for _, err := range []error{keyErr, pubErr} {
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return nil, err
+		}
 	}
-	if err != nil {
-		return nil, err
+	if keyErr != nil {
+		return []resource.Change{makeSecretsKey{m: r.m, key: kind.SealKey(r.m)}}, nil
 	}
 	recipient, err := Recipient(ctx, r.m)
 	if err != nil {
 		return nil, err
-	}
-	var cs []resource.Change
-	if want := (effect.Attrs{Mode: credMode}); a != want {
-		cs = append(cs, setMode{m: r.m, path: KeyCred, mode: credMode})
 	}
 	text, err := r.m.ReadFile(agekey.SecretsKeyPub)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
 	if err != nil || !bytes.Equal(text, []byte(recipient+"\n")) {
-		return append(cs, writePub{m: r.m, recipient: recipient}), nil
+		return append(key, writePub{m: r.m, recipient: recipient}), nil
 	}
-	if a, err := r.m.RootAttrs(agekey.SecretsKeyPub); err != nil {
-		return nil, err
-	} else if want := (effect.Attrs{Mode: pubMode}); a != want {
-		cs = append(cs, setMode{m: r.m, path: agekey.SecretsKeyPub, mode: pubMode})
-	}
-	return cs, nil
+	return append(key, pub...), nil
 }
 
 // Recipient opens the secrets key in ws's memory and returns its recipient, the identity discarded.
@@ -129,22 +124,4 @@ func (c writePub) String() string { return "write " + agekey.SecretsKeyPub + " f
 
 func (c writePub) Apply(context.Context) error {
 	return c.m.WriteAtomic(agekey.SecretsKeyPub, []byte(c.recipient+"\n"), effect.Attrs{Mode: pubMode})
-}
-
-// setMode sets a file root's with mode.
-type setMode struct {
-	m    effect.Machine
-	path string
-	mode fs.FileMode
-}
-
-func (c setMode) String() string {
-	return fmt.Sprintf("set owner 0:0 and mode %o of %s", c.mode, c.path)
-}
-
-func (c setMode) Apply(context.Context) error {
-	if err := c.m.Chown(c.path, 0, 0); err != nil {
-		return err
-	}
-	return c.m.Chmod(c.path, c.mode)
 }

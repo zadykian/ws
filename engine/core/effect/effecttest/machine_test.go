@@ -152,3 +152,17 @@ func TestMachineAnswersByALinesStart(t *testing.T) {
 		t.Error("a line of no start passed")
 	}
 }
+
+// A link's own mode, as Root may hold it, is never its target's.
+func TestMachineStatTakesAModeFromRoot(t *testing.T) {
+	t.Parallel()
+	m := effecttest.NewMachine()
+	m.Files["/etc/f"], m.Root["/etc/f"] = nil, effect.Attrs{UID: 1, GID: 2, Mode: 0o600}
+	m.Links["/etc/l"], m.Root["/etc/l"] = "/etc/f", effect.Attrs{Mode: 0o777}
+	for path, link := range map[string]string{"/etc/f": "", "/etc/l": "/etc/f"} {
+		got, err := m.Stat(path)
+		if want := (effect.Info{Link: link, Mode: 0o600, UID: 1, GID: 2}); err != nil || got != want {
+			t.Errorf("Stat(%s) = %+v, %v; want %+v", path, got, err, want)
+		}
+	}
+}
