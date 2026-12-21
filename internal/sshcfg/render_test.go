@@ -22,7 +22,8 @@ func TestConfigTriesTheTailnetFirstAndFallsBackToThePublicAddress(t *testing.T) 
 	got := sshcfg.Config(inputs())
 	// The Match line comes first: ssh keeps the first value of a setting, so it beats Host's.
 	want := "Match originalhost host.ws exec \"nc -z -G 1 100.64.0.7 22\"\n    HostName 100.64.0.7\n    Port 22\n" +
-		"Host host.ws\n    HostName 203.0.113.7\n    Port 22022\n    User root\n    HostKeyAlias host.ws\n    ProxyJump none\n" +
+		"Host host.ws\n    HostName 203.0.113.7\n    Port 22022\n    User root\n    HostKeyAlias host.ws\n" +
+		"    StrictHostKeyChecking yes\n    UserKnownHostsFile ~/.ssh/known_hosts\n    ProxyJump none\n" +
 		identity + "    ServerAliveInterval 30\n"
 	if !strings.Contains(got, want) {
 		t.Errorf("Config lacks the host's two blocks:\n%s", got)
@@ -62,6 +63,10 @@ func TestConfigReachesAGuestThroughItsHostByOnePattern(t *testing.T) {
 	// ssh_config gives HostKeyAlias no tokens, so a guest's key stays under its name as typed.
 	if strings.Count(got, "HostKeyAlias") != 1 {
 		t.Errorf("Config holds a HostKeyAlias beside the host's:\n%s", got)
+	}
+	// A guest's key is trusted at its first login, so the host's block alone refuses an unknown one.
+	if strings.Count(got, "StrictHostKeyChecking") != 1 {
+		t.Errorf("Config holds a StrictHostKeyChecking beside the host's:\n%s", got)
 	}
 	if strings.Index(got, "Host *.ws\n") < strings.Index(got, "Host host.ws\n") {
 		t.Errorf("Config puts the guests before the host:\n%s", got)
