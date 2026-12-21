@@ -72,30 +72,38 @@ A second run changes nothing but the run.
 
 `ws macos servers remove NAME` takes the host's key out of the secrets and deletes its deploy key,
 and its guests' signing keys, titled `GUEST@NAME`, before it touches the Mac's files. Without gh's
-scope `admin:ssh_signing_key`, it names each signing key to delete by hand. A failure stops it
-with the server whole: run it again. Where it cannot reach the host, the secrets stay, and it
-prints what to drop by hand. `--skip-secrets` leaves the secrets where the network, gh's login or
-the Nano cannot serve. enroll lists such a key at its next run. Each removal ends by naming the
-host's public record, which no command deletes.
+scope `admin:ssh_signing_key`, it names each signing key to delete by hand. A failure stops it with
+the Mac's files of the server whole: run it again. Where it cannot reach the host, its label and its
+deploy key stay, and it prints what to drop by hand. `--skip-secrets` leaves the secrets where the
+network, gh's login or the Nano cannot serve. enroll lists such a key at its next run. Each removal
+ends by naming the host's public record, which no command deletes.
 
-The removed host keeps the fleet key, so remove gives the fleet a new one, reached or not:
+The removed host keeps the fleet key, so remove gives the fleet a new one, reached or not. One pull
+request takes the host's label out and brings the new key:
 
 1. It refuses while any change of the secrets waits ([How a change lands](#how-a-change-lands)).
-2. It opens `fleet.age` by the Nano's touch, makes a new key, and sends it beside the old to each
-   server left, as enroll does. It asks nothing: ssh reaches a `host.NAME` that known_hosts holds alone.
-3. It seals the new key in `fleet.age`, makes it `fnox.toml`'s recipient `fleet`, encrypts the
-   shared values again, and lands the change on the topic `fleet`.
+2. It takes the hostname's label out of the recipients, and lists the deploy keys, which takes gh's
+   admin rights.
+3. It opens `fleet.age` by the Nano's touch, seals a new key in its place, makes it `fnox.toml`'s
+   recipient `fleet`, and encrypts the values of the changed files again. A refusal up to here
+   leaves nothing done.
+4. It sends the new key beside the old to each server left, as enroll does. It asks nothing: ssh
+   reaches a `host.NAME` that known_hosts holds alone.
+5. It lands the change, then deletes the deploy key and the signing keys.
+
+Each run makes a new fleet key, a rerun too, as nothing records which key the removed host holds.
 
 A server that took no key opens no shared value once the change lands. remove prints
-`ws macos servers enroll --server NAME` for each.
+`ws macos servers enroll --server NAME` for each, also where a later step fails. It prints none
+where no pull request opened, as the old key stays.
 
 ### A new fleet key by hand
 
-`--skip-secrets` and a Mac with no fnox key leave the removed host with the fleet key, and so does
-a rotation that fails, where remove's way out is `--skip-secrets`. Two ways give the fleet a new
-key:
+`--skip-secrets` and a Mac with no fnox key leave the removed host with the fleet key. So does a
+removal that fails before its change lands. It leaves the host's label too, and a rerun of remove
+finishes both. Without that rerun, two ways give the fleet a new key:
 
-- The next `ws macos servers remove` of another server, which rotates it as above.
+- The next `ws macos servers remove` of another server, which makes a new key as above.
 - Drop the recipient `fleet` from `fnox.toml` by a pull request to the secrets' repository. Then
   `ws macos secrets init` makes a new fleet key, encrypts the shared values again, and lands them.
   Then run `ws macos servers enroll --server NAME` for each server.

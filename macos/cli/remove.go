@@ -76,6 +76,9 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 	// the server whole, and remove runs again.
 	byHand, err := dropSecrets(c, p, name, skip, stays)
 	if err != nil {
+		for _, line := range byHand {
+			_, _ = fmt.Fprintln(c.OutOrStdout(), line)
+		}
 		return fmt.Errorf("%w: %s stays on the Mac: run remove again", err, name)
 	}
 	if err := forgetHost(c, p, name); err != nil {

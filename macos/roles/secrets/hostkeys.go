@@ -52,41 +52,6 @@ func (h HostKeys) Add(ctx context.Context, server, hostname string, k Key) error
 	return err
 }
 
-// DropHost takes the label hostname out of the recipients in the secrets and lands the change. Then
-// it deletes the deploy key titled hostname. It goes by the label, not by the host's secrets key
-// now. So a changed key, or a rerun after the change landed, leaves none behind.
-func (h HostKeys) DropHost(ctx context.Context, server, hostname string) error {
-	c, err := OpenChange(ctx, h.M, h.Getenv, h.KeyFile, "")
-	if err != nil {
-		return err
-	}
-	defer c.Close(ctx)
-	held, err := c.DropLabel(hostname)
-	if err != nil {
-		return err
-	}
-	if !held {
-		_, _ = fmt.Fprintf(h.Out, "the secrets' recipients hold no secrets key of %s\n", server)
-	}
-	repo := c.clone.Repo
-	keys, err := deployKeys(ctx, h.M, GH, repo.Slug())
-	if err != nil {
-		return err
-	}
-	if _, err := c.Land(ctx, h.Out, Landing{Topic: "remove-" + hostname, Title: "chore: remove the secrets key of " + hostname,
-		Body: "Removed by ws macos servers remove " + server + "."}); err != nil {
-		return err
-	}
-	for _, k := range keys {
-		if k.Title == hostname {
-			if err := h.deleteKey(ctx, repo, k); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
 // deleteKey deletes the deploy key k of the repository and says so.
 func (h HostKeys) deleteKey(ctx context.Context, repo Repo, k DeployKey) error {
 	if err := deleteDeployKey(ctx, h.M, GH, repo.Slug(), k.ID); err != nil {

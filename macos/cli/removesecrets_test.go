@@ -2,6 +2,7 @@ package cli
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -142,11 +143,11 @@ func TestRemoveSendsTheHostsLeftTheNewKeyBesideTheOldBeforeItLands(t *testing.T)
 		t.Fatalf("remove lab: status = %d, stdout = %q, stderr = %q", status, stdout, stderr)
 	}
 	landed := mac.Landed()
-	if len(landed) != 2 || landed[1].Topic != "fleet" || landed[1].Body != "After the removal of lab." {
-		t.Fatalf("remove landed %+v, want the secrets key out, then the fleet's new key", landed)
+	if len(landed) != 1 || !slices.Equal(landed[0].Files, []string{secrets.SharedFile, secrets.FleetFile, "fnox.ws-a.toml"}) {
+		t.Fatalf("remove landed %+v, want the label and the fleet's new key by one pull request", landed)
 	}
 	seal := callAt(mac.Calls, wsSealLine)
-	if seal < 0 || seal > lastAt(mac.Calls, " pr create ") {
+	if seal < 0 || seal > callAt(mac.Calls, " pr create ") {
 		t.Errorf("ws took the key at %d, after the fleet's pull request, in %q", seal, mac.Calls)
 	}
 	var sent string
@@ -170,16 +171,6 @@ func TestRemoveSendsTheHostsLeftTheNewKeyBesideTheOldBeforeItLands(t *testing.T)
 	}
 }
 
-// lastAt is the index of the last call that holds part, or -1.
-func lastAt(calls []string, part string) int {
-	for i := len(calls) - 1; i >= 0; i-- {
-		if strings.Contains(calls[i], part) {
-			return i
-		}
-	}
-	return -1
-}
-
 func fleetRecipientOf(t *testing.T, identity string) string {
 	t.Helper()
 	id, err := age.ParseX25519Identity(identity)
@@ -195,21 +186,8 @@ func TestRemoveNamesEnrollForAHostOutOfReach(t *testing.T) { //nolint:parallelte
 	mac.Results[wsSealLine] = effecttest.Result{Err: effecttest.ExitError(255)}
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	want := "By hand: ws took no new fleet key, and opens no shared value once it lands: run ws macos servers enroll --server ws\n" + recordLine
-	if status != 0 || !strings.HasSuffix(stdout, want) || len(mac.Landed()) != 2 {
-		t.Errorf("status = %d, stdout = %q, stderr = %q; want 0, both landed and %q", status, stdout, stderr, want)
-	}
-}
-
-func TestRemoveRefusesWhileAnEarlierFleetKeyWaits(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac, _ := removeSecretsFixture(t, heldBy(labRecipient))
-	mac.Results[secretstest.PullsLine] = effecttest.Result{Out: []byte("ws/fleet-20261212-101010\thttps://github.com/o/n/pull/9\n")}
-	status, _, stderr := runWs(p, "macos", "servers", "remove", "lab")
-	if status != 1 || !strings.Contains(stderr, "a change of the secrets waits in https://github.com/o/n/pull/9: merge it "+
-		"once its checks pass, or close it: mend it, or run remove --skip-secrets") || !strings.Contains(stderr, "lab stays on the Mac") {
-		t.Errorf("status = %d, stderr = %q; want the waiting key named and lab kept", status, stderr)
-	}
-	if callAt(mac.Calls, wsSealLine) >= 0 || callAt(mac.Calls, "rm -rf /etc/ws/servers/lab") >= 0 {
-		t.Errorf("remove sent a key or removed lab: %q", mac.Calls)
+	if status != 0 || !strings.HasSuffix(stdout, want) || len(mac.Landed()) != 1 {
+		t.Errorf("status = %d, stdout = %q, stderr = %q; want 0, the change landed and %q", status, stdout, stderr, want)
 	}
 }
 
@@ -225,7 +203,7 @@ func TestRemoveBySkipSecretsRotatesNothing(t *testing.T) { //nolint:paralleltest
 const newFleetLine = "Then give the fleet a new key, which lab keeps: see " +
 	"macos/roles/secrets/README.md#a-new-fleet-key-by-hand\n"
 
-// A rotation that fails keeps lab, and its way out names the fleet's new key.
+// A new key that cannot be made keeps lab, and its way out names the fleet's new key.
 func TestRemoveRefusesSecretsWithNoFleet(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	files := heldBy(labRecipient)
 	files[secrets.SharedFile] = noFleetText

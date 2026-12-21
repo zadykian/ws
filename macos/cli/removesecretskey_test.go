@@ -2,6 +2,7 @@ package cli
 
 import (
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 
@@ -25,7 +26,8 @@ func TestRemoveOfAHostThatGivesNoHostnameLeavesTheSecretsByHand(t *testing.T) { 
 		if status != 0 || !strings.HasSuffix(stdout, want) {
 			t.Errorf("%+v: status = %d, stdout = %q, stderr = %q; want 0 and %q", res, status, stdout, stderr, want)
 		}
-		if landed := mac.Landed(); len(landed) != 1 || landed[0].Topic != "fleet" {
+		if landed := mac.Landed(); len(landed) != 1 || landed[0].Topic != "remove-lab" ||
+			!slices.Equal(landed[0].Files, []string{secrets.SharedFile, secrets.FleetFile}) {
 			t.Errorf("%+v: remove of a host that gave no hostname landed %+v, want the new fleet key alone", res, landed)
 		}
 	}
@@ -40,7 +42,7 @@ func TestRemoveOfAHostDropsItsLabelWhateverSecretsKeyItHolds(t *testing.T) { //n
 	if status != 0 || !recordAlone(stdout) || callAt(mac.Calls, " api -X DELETE repos/o/n/keys/5") < 0 {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want the deploy key deleted and the record alone by hand", status, stdout, stderr)
 	}
-	if landed := mac.Landed(); len(landed) != 2 || landed[0].Title != "chore: remove the secrets key of ws-a" {
-		t.Errorf("remove landed %+v, want the secrets key of ws-a out", landed)
+	if landed := mac.Landed(); len(landed) != 1 || strings.Contains(mac.Files()["fnox.ws-a.toml"], "ws-a = ") {
+		t.Errorf("remove landed %+v and left %q, want the label ws-a out", landed, mac.Files())
 	}
 }
