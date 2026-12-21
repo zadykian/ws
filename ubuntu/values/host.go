@@ -105,13 +105,26 @@ func ReadHost(m effect.Machine, path string) (Host, error) {
 	return h, nil
 }
 
+// FileError is a refusal of LoadHost over a value that another file than the host's holds, as a
+// guest's. Mend says how to mend it, and names each file that holds it.
+type FileError struct {
+	Err  error
+	Mend string
+}
+
+func (e *FileError) Error() string { return e.Err.Error() }
+
+// Unwrap returns the refusal.
+func (e *FileError) Unwrap() error { return e.Err }
+
 // LoadHost reads the host's values at path on m, with the VPN's of VPNFile where WS_VPN is true,
 // and resolves each guest from its own values. A file that does not exist gives DefaultHost. A
 // VPN's file without a resolver, a domain or a floor fails the load. A guest's file that does not
 // read fails nothing here: the guest holds the reason, and Own gives it. A guest's file that holds
 // the VPN's keys that the host writes fails the load, as does WS_REVIEW in two guests. On a host
 // whose VPN is on, each guest's copy takes the VPN's resolver and domains. The guest named review
-// takes WS_REVIEW where its file sets none, and its copy takes the key after the VPN's.
+// takes WS_REVIEW where its file sets none, and its copy takes the key after the VPN's. A
+// refusal over another file than the host's is a FileError.
 func LoadHost(m effect.Machine, path string) (Host, error) {
 	h, err := ReadHost(m, path)
 	if err != nil {
@@ -120,7 +133,8 @@ func LoadHost(m effect.Machine, path string) (Host, error) {
 	if h.Ikeward.VPN {
 		vpn, err := readVPN(m)
 		if err != nil {
-			return Host{}, err
+			return Host{}, &FileError{Err: err, Mend: "remove " + VPNFile +
+				", and run ws ubuntu host setup --secrets, which writes it again from the secrets"}
 		}
 		h.Ikeward.DNS, h.Ikeward.Domains, h.Ikeward.Floors = vpn.DNS, vpn.Domains, vpn.Floors
 	}

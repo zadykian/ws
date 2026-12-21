@@ -71,13 +71,19 @@ func newValuesCheckCmd(p enginecli.Env, side valuesSide) *cobra.Command {
 	}
 }
 
-// checkValues loads the file as each command does. A bad value fails with its key and its rule, and
-// the file to edit by hand: values set refuses while any value is bad.
+// checkValues loads the values as each command does. A bad value fails with its key, its rule and the
+// mend of the file that holds it. The side's own file is edited by hand, as values set refuses while
+// a value there is bad.
 func checkValues(m effect.Machine, side valuesSide) error {
-	if err := side.load(m); err != nil {
-		return fmt.Errorf("%w: edit %s by hand", err, side.file)
+	err := side.load(m)
+	if err == nil {
+		return nil
 	}
-	return nil
+	mend := "edit " + side.file + " by hand"
+	if other, ok := errors.AsType[*values.FileError](err); ok {
+		mend = other.Mend
+	}
+	return fmt.Errorf("%w: %s", err, mend)
 }
 
 func runValuesSet(c *cobra.Command, p enginecli.Env, side valuesSide, key, value string) error {

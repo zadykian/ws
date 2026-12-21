@@ -3,6 +3,8 @@ package cli
 import (
 	"strings"
 	"testing"
+
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 func TestHostValuesSetWritesOneKey(t *testing.T) {
@@ -57,6 +59,33 @@ func TestHostValuesCheck(t *testing.T) {
 		status, stdout, stderr := runWs(p, "", "ubuntu", "host", "values", "check")
 		if status != tc.status || stdout != tc.stdout || !strings.Contains(stderr, tc.stderr) {
 			t.Errorf("%s: status %d, stdout %q, stderr %q", tc.name, status, stdout, stderr)
+		}
+	}
+}
+
+// The refusal ends with the mend of the file that holds the value. That is an edit of the host's
+// file or of a guest's, and the VPN's goes, as the secrets task writes it again.
+func TestHostValuesCheckNamesTheFileToMend(t *testing.T) {
+	t.Parallel()
+	const guests = "WS_INCUS_GUESTS: [{name: lab, address: 10.99.0.10}, {name: build, address: 10.99.0.11}]\n"
+	const lab, build = "/etc/ws/guests/lab/values.yml", "/etc/ws/guests/build/values.yml"
+	for name, tc := range map[string]struct {
+		files map[string]string
+		want  string
+	}{
+		"the host's file": {map[string]string{hostVars: "WS_BASE_SWAPPINESS: 400\n"}, "edit " + hostVars + " by hand"},
+		"a guest's file":  {map[string]string{hostVars: guests, build: "WS_VPN_DNS: 10.20.0.53\n"}, "edit " + build + " by hand"},
+		"two reviewers":   {map[string]string{hostVars: guests, lab: "WS_REVIEW: {}\n", build: "WS_REVIEW: {}\n"}, "edit " + lab + " or " + build + " by hand"},
+		"the VPN's file": {map[string]string{hostVars: "WS_VPN: true\n", values.VPNFile: "WS_VPN_DNS: 10.20.0.53\n"},
+			"remove " + values.VPNFile + ", and run ws ubuntu host setup --secrets, which writes it again from the secrets"},
+	} {
+		p, m := valuesProcess("")
+		for file, text := range tc.files {
+			m.Files[file] = []byte(text)
+		}
+		status, _, stderr := runWs(p, "", "ubuntu", "host", "values", "check")
+		if status != 1 || !strings.HasSuffix(stderr, ": "+tc.want+"\n") {
+			t.Errorf("%s: status %d, stderr %q, want it to end with %q", name, status, stderr, tc.want)
 		}
 	}
 }

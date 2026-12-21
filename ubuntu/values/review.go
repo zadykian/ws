@@ -83,18 +83,19 @@ func takesReviewKey(own Values, data []byte) bool {
 // reviewCheck refuses WS_REVIEW in two guests' own files: the reviewer App's key reaches one. The
 // guest named review takes it with no file, which its WS_REVIEW: null turns off.
 func (h Host) reviewCheck() error {
-	var names []string
+	var names, files []string
 	byDefault := ""
 	for _, g := range h.Incus.Guests {
 		if g.isReviewer() {
-			names = append(names, g.Name)
+			names, files = append(names, g.Name), append(files, g.File())
 		}
 		if g.isReviewer() && g.pushesReview {
 			byDefault = fmt.Sprintf(", or turn %s's default off by WS_REVIEW: null in %s", g.Name, g.File())
 		}
 	}
 	if len(names) > 1 {
-		return fmt.Errorf("WS_REVIEW is set in %s: keep it in one guest alone%s", strings.Join(names, " and "), byDefault)
+		err := fmt.Errorf("WS_REVIEW is set in %s: keep it in one guest alone%s", strings.Join(names, " and "), byDefault)
+		return &FileError{Err: err, Mend: "edit " + strings.Join(files, " or ") + " by hand"}
 	}
 	return nil
 }

@@ -49,7 +49,8 @@ func (v Ikeward) FloorPrefixes() []netip.Prefix {
 func (h Host) vpnCheck() error {
 	for _, g := range h.Incus.Guests {
 		if g.namesVPN {
-			return fmt.Errorf("%s holds WS_VPN_DNS or WS_VPN_DOMAINS, which the host writes: take them out", g.File())
+			err := fmt.Errorf("%s holds WS_VPN_DNS or WS_VPN_DOMAINS, which the host writes: take them out", g.File())
+			return &FileError{Err: err, Mend: "edit " + g.File() + " by hand"}
 		}
 	}
 	return nil
