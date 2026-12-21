@@ -22,6 +22,11 @@ const (
 	Head = "abc123"
 )
 
+// PullsLine lists the open pull requests of o/n, a line each of its branch and its URL. New answers
+// it with none.
+const PullsLine = secrets.GH + " pr list --repo " + Slug + " --state open --limit 100 --json headRefName,url --jq " +
+	".[] | [.headRefName, .url] | @tsv"
+
 // Plain is what every fnox call in the clone prints: a value in the clear, which a test looks for
 // in what ws prints and runs. ws leaves fnox's output to the terminal, so Plain reaches neither.
 const Plain = "S1=the-plain-value-of-S1"
@@ -43,8 +48,14 @@ type Mac struct {
 	start  map[string][]byte
 	ours   map[string]bool
 	staged []string
-	landed []secrets.Change
+	landed []Landing
 	fnoxed [][]string
+}
+
+// Landing is a change that a pull request opened, and the files that its commit staged.
+type Landing struct {
+	secrets.Landing
+	Files []string
 }
 
 // New gives m the repository o/n, whose clone holds files by name. It keeps the directory of a
@@ -67,6 +78,7 @@ func New(m *effecttest.Machine, files map[string]string) *Mac {
 		"mktemp -d": base + "\n",
 		"env GIT_TERMINAL_PROMPT=0 git clone -q --branch main --single-branch https://github.com/" + Slug + ".git " + f.Dir: "",
 		"rm -rf " + base:                      "",
+		PullsLine:                             "",
 		"git -C " + f.Dir + " rev-parse HEAD": Head + "\n",
 		secrets.GH + " pr checks " + Pull + " --json name,bucket": `[{"name":"values","bucket":"pass"},` +
 			`{"name":"gitleaks","bucket":"pass"}]`,
@@ -98,7 +110,7 @@ func (f *Mac) Pass(ctx context.Context, root bool, name string, args ...string) 
 }
 
 // Landed are the changes that pull requests opened, in their order.
-func (f *Mac) Landed() []secrets.Change { return slices.Clone(f.landed) }
+func (f *Mac) Landed() []Landing { return slices.Clone(f.landed) }
 
 // Fnoxed are the arguments of each fnox run in the clone, in their order.
 func (f *Mac) Fnoxed() [][]string { return slices.Clone(f.fnoxed) }
@@ -142,9 +154,6 @@ func (f *Mac) reply(name string, args []string) (string, bool) {
 	switch {
 	case name == "git" && len(args) > 2 && args[0] == "-C" && args[1] == f.Dir:
 		return f.git(args[2:])
-	case name == "rm" && len(args) == 3 && args[0] == "-f" && args[1] == "--" && strings.HasPrefix(args[2], f.Dir+"/"):
-		delete(f.Machine.Files, args[2])
-		return "", true
 	case name == secrets.GH && len(args) > 1 && args[0] == "pr" && args[1] == "create":
 		f.landed = append(f.landed, landing(args[2:], f.staged))
 		return "Creating pull request\n" + Pull + "\n", true
@@ -192,7 +201,7 @@ func (f *Mac) git(args []string) (string, bool) {
 
 // landing reads the change of gh pr create's flags: the topic from the branch's name,
 // ws/TOPIC-YYYYMMDD-HHMMSS, and the files from the last git add.
-func landing(args, staged []string) secrets.Change {
+func landing(args, staged []string) Landing {
 	flags := map[string]string{}
 	for i := 0; i+1 < len(args); i += 2 {
 		flags[args[i]] = args[i+1]
@@ -201,5 +210,6 @@ func landing(args, staged []string) secrets.Change {
 	if len(topic) > len("-20060102-150405") {
 		topic = topic[:len(topic)-len("-20060102-150405")]
 	}
-	return secrets.Change{Topic: topic, Title: flags["--title"], Body: flags["--body"], Files: slices.Clone(staged)}
+	return Landing{Landing: secrets.Landing{Topic: topic, Title: flags["--title"], Body: flags["--body"]},
+		Files: slices.Clone(staged)}
 }

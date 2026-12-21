@@ -111,7 +111,8 @@ Every change lands on `main` by a pull request, from a clone
 - `ws macos secrets add HOST` makes the host's secrets key the recipient of its profile.
   `ws macos servers enroll` registers its agent's key as the deploy key, which changes nothing in
   the repository.
-- `ws macos servers remove HOST` takes the hostname's label and its deploy key out.
+- `ws macos servers remove HOST` takes the hostname's label and its deploy key out, and gives the
+  fleet a new key.
 - A value or a reference goes in by hand, on a branch: `fnox set NAME --provider age` for a shared
   one, `fnox -P HOSTNAME set NAME --provider host` for one server's, the value on standard input
   ([The secrets](../../../macos/runbook.md#the-secrets)).

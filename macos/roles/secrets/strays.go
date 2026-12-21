@@ -2,7 +2,6 @@ package secrets
 
 import (
 	"cmp"
-	"fmt"
 	"slices"
 	"strings"
 
@@ -40,19 +39,11 @@ func strays(f Files, keys []DeployKey, known map[string]bool) ([]stray, error) {
 		titles[k.Title] = true
 	}
 	for _, file := range append([]string{SharedFile}, profileFiles(f)...) {
-		text, ok := f[file]
-		if !ok {
-			continue
-		}
-		provider := ProfileProvider
-		if file == SharedFile {
-			provider = SharedProvider
-		}
-		r, err := Recipients(text, provider)
+		conf, _, err := f.Config(file)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", file, err)
+			return nil, err
 		}
-		for label, key := range r {
+		for label, key := range conf.Recipients {
 			switch {
 			case hostKeyForm.MatchString(key) && !known[key]:
 				note(key, label, unknownKey)

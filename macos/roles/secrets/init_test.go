@@ -15,16 +15,14 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets"
 )
 
-// The lines of init that the fixture's Mac runs: the list of open pull requests, fnox set of an
-// input, and the first run's change.
+// The lines of init that the fixture's Mac runs: fnox set of an input, and the first run's change.
 const (
-	pullsLine = secrets.GH + " pr list --repo o/n --state open --limit 100 --json headRefName,url --jq " +
-		".[] | [.headRefName, .url] | @tsv"
 	fnoxSet = "env -u FNOX_AGE_KEY -u FNOX_PROFILE PATH=/usr/local/bin:/usr/bin FNOX_AGE_KEY_FILE=" + keyFile +
 		` sh -c cd "$1" && shift && exec "$@" sh ` + cloneDir + " fnox set "
 	startTitle = "chore: set up the recipients and the inputs"
 	startBody  = "The recipients nano, backup and fleet, and the inputs, each empty."
-	// initStatus and initAdd are Land's lines of init's files, fnox.toml and fleet.age.
+	// initStatus and initAdd are Land's lines of a new fleet key's files, fnox.toml and
+	// fleet.age. An input alone lands by statusLine and addLine.
 	initStatus = statusLine + " fleet.age"
 	initAdd    = addLine + " fleet.age"
 	fleetFile  = cloneDir + "/" + secrets.FleetFile
@@ -50,7 +48,6 @@ func (a *sealAge) Decrypt([]byte, []string) ([]byte, error) {
 // recipientB in slot 2, with the stub stubText. A change of title and body lands there.
 func initMac(title, body string, inputs ...string) *effecttest.Machine {
 	m := cloneable()
-	m.Files[secrets.Tree+"/mise.toml"] = []byte("[env]\nWS_SECRETS_REPO = \"git@github.com:o/n.git\"\n")
 	m.Dirs[roles], m.Dirs[roles+"/devtools"] = 0o755, 0o755
 	var declared strings.Builder
 	declared.WriteString("[bootstrap.secrets]\n")
@@ -65,7 +62,7 @@ func initMac(title, body string, inputs ...string) *effecttest.Machine {
 	commit := "git -C " + cloneDir + " commit -q -S -m " + title + " -m " + body
 	create := secrets.GH + " pr create --repo o/n --base main --head " + branch + " --title " + title + " --body " + body
 	for line, out := range map[string]string{
-		pullsLine: "", initStatus: "?? fnox.toml\n?? fleet.age\n", switchLine: "", initAdd: "", commit: "", headLine: "abc123\n", pushLine: "",
+		initStatus: "?? fnox.toml\n?? fleet.age\n", initAdd: "", statusLine: "", addLine: "", switchLine: "", commit: "", headLine: "abc123\n", pushLine: "",
 		create: pullURL + "\n", checksLine: bothGreen, mergeLine: "",
 	} {
 		m.Results[line] = effecttest.Result{Out: []byte(out)}
@@ -80,7 +77,7 @@ func initOn(m *effecttest.Machine, in io.Reader, backup *age.X25519Identity) (se
 	k := &clock{now: time.Date(2026, 11, 19, 18, 0, 0, 0, time.UTC)}
 	env := map[string]string{"HOME": "/h", "PATH": "/usr/bin"}
 	return secrets.Init{
-		M: m, Getenv: func(name string) string { return env[name] }, Age: &sealAge{}, Out: out, In: in, Tree: secrets.Tree,
+		M: m, Getenv: func(name string) string { return env[name] }, Age: &sealAge{}, Out: out, In: in,
 		NewBackup: func() (*age.X25519Identity, error) { return backup, nil }, Sleep: k.Sleep, Now: k.Now,
 	}, out
 }

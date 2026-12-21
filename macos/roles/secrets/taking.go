@@ -2,7 +2,6 @@ package secrets
 
 import (
 	"cmp"
-	"fmt"
 	"slices"
 )
 
@@ -40,32 +39,24 @@ func (t Taking) due() bool { return t.New || len(t.SecretsKeys) > 0 || len(t.Dep
 // table lacks it under the label that f's held it under.
 func taking(f, out Files, hostname string, k Key) (Taking, error) {
 	t := Taking{Label: hostname, Key: k}
-	var own map[string]string
-	if text, ok := f[ProfileFile(hostname)]; ok {
-		r, err := Recipients(text, ProfileProvider)
-		if err != nil {
-			return Taking{}, fmt.Errorf("%s: %w", ProfileFile(hostname), err)
-		}
-		own = r
+	own, _, err := f.Config(ProfileFile(hostname))
+	if err != nil {
+		return Taking{}, err
 	}
-	t.New = own[hostname] != k.Recipient
+	t.New = own.Recipients[hostname] != k.Recipient
 	type held struct{ label, recipient string }
 	left := map[held][]string{}
 	for _, name := range append([]string{SharedFile}, profileFiles(f)...) {
-		provider := ProfileProvider
-		if name == SharedFile {
-			provider = SharedProvider
-		}
-		before, err := Recipients(f[name], provider)
+		before, _, err := f.Config(name)
 		if err != nil {
-			return Taking{}, fmt.Errorf("%s: %w", name, err)
+			return Taking{}, err
 		}
-		after, err := Recipients(out[name], provider)
+		after, _, err := out.Config(name)
 		if err != nil {
-			return Taking{}, fmt.Errorf("%s: %w", name, err)
+			return Taking{}, err
 		}
-		for label, recipient := range before {
-			if after[label] != recipient {
+		for label, recipient := range before.Recipients {
+			if after.Recipients[label] != recipient {
 				h := held{label, recipient}
 				left[h] = append(left[h], name)
 			}
