@@ -135,8 +135,8 @@ returns the fork.
   the sockets of secrets. Its `fork` device alone leads to its own directory.
 - A fork shares its root guest's claude and history volumes
   ([shared volumes](../incus/README.md#the-shared-volumes)). A create fails where that guest
-  lacks one. A cut from a fork made before the history volume fails too: cut from the guest, or
-  remove that fork and cut it again.
+  lacks one. A cut from a fork made before the claude or the history volume fails too: cut from
+  the guest, or remove that fork and cut it again.
 - A fork's Docker volume starts empty.
 
 ### A fork's disk in its ancestors
