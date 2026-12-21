@@ -24,6 +24,8 @@ func TestIsName(t *testing.T) {
 		"srv": true, "a": true, "hub-2": true, "abcdefghijkl": true,
 		"direct": false, "first": false, "key": false, "local": false, "first2": true, "locale": true,
 		"": false, "Lab": false, "1hub": false, "-hub": false, "hub_2": false, "abcdefghijklm": false,
+		"dev": false, "app": false, "net": false, "ws": false, "ck": false, "xn--p1ai": false,
+		"lab": true, "home": true, "lan": true, "corp": true, "internal": true, "github": true, "dev-2": true,
 	} {
 		if got := IsName(s); got != want {
 			t.Errorf("IsName(%q) = %v, want %v", s, got, want)
@@ -35,7 +37,7 @@ func TestIsHostAlias(t *testing.T) {
 	t.Parallel()
 	for s, want := range map[string]bool{
 		"host.srv": true, "host.hub-2": true,
-		"srv": false, "host.": false, "host.local": false, "main.srv": false, "host.srv.x": false, "hostws": false,
+		"srv": false, "host.": false, "host.local": false, "host.dev": false, "main.srv": false, "host.srv.x": false, "hostws": false,
 	} {
 		if got := IsHostAlias(s); got != want {
 			t.Errorf("IsHostAlias(%q) = %v, want %v", s, got, want)
@@ -67,7 +69,7 @@ func TestServersFindsNoneWithNoDirectory(t *testing.T) {
 func TestServersRefusesABadNameThatHoldsAServerFile(t *testing.T) {
 	t.Parallel()
 	_, err := Servers(machineWith("Lab"), dirPath)
-	want := dirPath + "/Lab is not a server's name: " + NameForm + ": rename it"
+	want := dirPath + "/Lab is not a server's name: " + NameForm
 	if err == nil || err.Error() != want {
 		t.Errorf("Servers error = %v, want %q", err, want)
 	}
