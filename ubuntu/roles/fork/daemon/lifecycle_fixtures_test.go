@@ -101,9 +101,7 @@ func lifecycleHost(t *testing.T) (*Service, *copying, *fakeListen) {
 	svc.M = m
 	svc.limits = Limits{Running: 4, Total: 8, Depth: 3, Bridge: netip.MustParsePrefix("10.99.0.1/24"), Reserved: []netip.Addr{netip.MustParseAddr("10.99.0.10")}}
 	svc.Now = func() time.Time { return stampAt }
-	for _, key := range []string{KeyStarted, KeyStopped} {
-		m.Results["incus config set a-2 "+key+"=2026-12-05T11:00:00Z"] = effecttest.Result{}
-	}
+	m.Results["incus config set a-2 "+KeyStopped+"=2026-12-05T11:00:00Z"] = effecttest.Result{}
 	m.Results[stopWrite("a-2", stampAt)] = effecttest.Result{}
 	return svc, m, f
 }

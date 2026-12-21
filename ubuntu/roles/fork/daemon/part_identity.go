@@ -41,7 +41,7 @@ func identityPart(s *Service) Part {
 				}
 				plan.Config[KeyDirs] = string(dirs)
 			}
-			for _, k := range []string{KeyGuard, KeyStarted, KeyStopped, KeyInRepo} {
+			for _, k := range []string{KeyGuard, KeyStopped, KeyInRepo} {
 				plan.Config[k] = ""
 			}
 			plan.Config[vendorKey] = forkVendor

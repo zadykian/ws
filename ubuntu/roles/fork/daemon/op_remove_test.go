@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
@@ -12,7 +13,7 @@ import (
 
 // checked is the fork with the answer that its last stop kept: clean, or work in /src.
 func checked(i Instance, clean bool) Instance {
-	i.Config[KeyStarted], i.Config[KeyStopped] = "2026-12-04T10:00:00Z", "2026-12-04T11:00:00Z"
+	i.LastUsed, i.Config[KeyStopped] = time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC), "2026-12-04T11:00:00Z"
 	i.Config[KeyGuard] = `{"at":"2026-12-04T11:00:00Z","clean":true}`
 	if !clean {
 		i.Config[KeyGuard] = `{"at":"2026-12-04T11:00:00Z","repos":[{"path":"/src","commits":2,"changed":["main.go"]}]}`
