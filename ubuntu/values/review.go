@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-
-	"go.yaml.in/yaml/v3"
 )
 
 // reviewKey is WS_REVIEW's line in a guest's copy, with the knobs' defaults as the host's load
@@ -79,10 +77,7 @@ func (g Guest) ownDefault() Values {
 // takesReviewKey reports whether the guest takes WS_REVIEW from ownDefault alone, as its file data
 // sets none. Its copy then needs reviewKey for the guest to read the same.
 func takesReviewKey(own Values, data []byte) bool {
-	var keys map[string]any
-	_ = yaml.Unmarshal(data, &keys)
-	_, set := keys["WS_REVIEW"]
-	return own.Review != nil && !set
+	return own.Review != nil && !namesKey(data, "WS_REVIEW")
 }
 
 // reviewCheck refuses WS_REVIEW in two guests' own files: the reviewer App's key reaches one. The

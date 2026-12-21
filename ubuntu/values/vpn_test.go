@@ -85,10 +85,28 @@ func TestTheLoadRefusesWhatTheHostCannotGive(t *testing.T) {
 			t.Errorf("%s: LoadHost = %v, which quotes a value", name, err)
 		}
 	}
-	for _, host := range []string{vpnHost, labAndBuild} {
+	for vpn, host := range map[string]string{"on": vpnHost, "off": labAndBuild} {
 		if err := loadErr(host, map[string]string{"lab": gpuLab, "build": plainBuild}); err != nil {
 			t.Errorf("LoadHost = %v, want a relay's floors, or no VPN, taken", err)
 		}
+		const want = "/etc/ws/guests/lab/values.yml holds WS_VPN_DNS or WS_VPN_DOMAINS, which the host writes: take them out"
+		for _, key := range []string{
+			`WS_VPN_DNS: ""`, "WS_VPN_DNS:", "WS_VPN_DOMAINS: []", "<<: {WS_VPN_DNS: 10.20.0.53}",
+		} {
+			err := loadErr(host, map[string]string{"lab": gpuLab + key + "\n", "build": plainBuild})
+			if err == nil || err.Error() != want {
+				t.Errorf("the VPN %s, %s in the own file: LoadHost = %v, want %q", vpn, key, err, want)
+			}
+		}
+	}
+}
+
+// A guest's file that does not read fails no host's load, a key of the VPN's in it or not.
+func TestAnUnreadFileKeepsItsReasonOverTheVPNsKeys(t *testing.T) {
+	t.Parallel()
+	h := loadedHost(t, vpnHost, map[string]string{"lab": "WS_VPN_DNS:\nWS_OTHER: x\n", "build": plainBuild})
+	if _, err := h.Incus.Guests[0].Own(); err == nil || !strings.Contains(err.Error(), "field WS_OTHER not found") {
+		t.Errorf("lab's own values = %v, want the unknown key refused", err)
 	}
 }
 
