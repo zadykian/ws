@@ -44,11 +44,7 @@ func (s *Service) Prune(ctx context.Context) (wire.PruneReply, error) {
 			if !held || len(names) > 1 || !s.pastKeep(n) {
 				return nil
 			}
-			g := kept(n.State)
-			// Incus stamps each start: one past the answer ran outside the service, which stamped none.
-			if g.Clean && n.LastUsed.After(g.At) {
-				g = unchecked(g.At, "it started outside the service since its last check")
-			}
+			g := kept(n)
 			if !g.Clean {
 				reply.Kept = append(reply.Kept, workOf(name, g))
 				return nil

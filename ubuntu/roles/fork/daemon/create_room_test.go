@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // At the total the checks of a pick run under no lock, so that a slow check holds up no create.
@@ -126,6 +127,20 @@ func TestCreateAtTotalRemovesTheOldestClean(t *testing.T) {
 	}
 	if called(m.Calls, "run incus delete --force a-1") >= 0 || called(m.Calls, "run incus delete --force a-2") < 0 {
 		t.Errorf("calls = %q, want a-2 removed and a-1 kept", m.Calls)
+	}
+}
+
+// A clean fork may hold work where it ran since, by a start outside that the service missed. A
+// create at the total keeps it, and is refused.
+func TestCreateAtTotalKeepsAForkStartedOutside(t *testing.T) {
+	t.Parallel()
+	outside := checked(forkNode("a-1", "a", "Stopped", 900002, 1, ""), true)
+	outside.LastUsed = time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC)
+	svc, m := createHost(t, Limits{Running: 8, Total: 1, Depth: 3}, guestA(), outside)
+	svc.Clean = svc.clean
+	removable(m, "a-1")
+	if _, err := svc.Create(t.Context(), "a", "", ""); failIn(err).Code != "total" || len(deletes(m.Calls)) > 0 {
+		t.Errorf("Create = %v, deleted %q, want a refusal and a-1 kept", err, deletes(m.Calls))
 	}
 }
 
