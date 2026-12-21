@@ -4,7 +4,7 @@
 run both before a push. The lint plugin runs `make lint` as Claude ends its turn, and no hook runs
 a test ([Claude's hooks](../.github/workflows/README.md#claudes-hooks)). Any finding fails
 `make lint`, warnings included. `.tools/` holds what the gates need beyond their linters: the pins,
-the lists of files, the size cap and Vale's readers of comments and help. It holds `words` too,
+the lists of files, the size cap, Vale's readers and the run of `deadcode`. It holds `words` too,
 the check for the local list's words that the hooks and CI run
 ([The hooks](../.github/workflows/README.md#the-hooks)).
 
@@ -18,13 +18,14 @@ the check for the local list's words that the hooks and CI run
    `make vale FILES=README.md`.
 1. Fix each finding. Where a finding must stay, justify it in place with its linter's own inline
    mechanism and a reason, such as `//nolint:NAME // reason`. Fix a Vale alert by a rewrite of the
-   sentence, as [the writing skill][writing] allows no exception to its rules.
+   sentence, as [the writing skill][writing] allows no exception to its rules. Delete a function
+   that `deadcode` names, with its tests, as that gate takes no exception either.
 1. Format a TOML file with `(cd .tools/lint && ../run tombi format --offline ../../PATH)`, and a
    Lua file with `.tools/run stylua --config-path .tools/lint/stylua.toml PATH`.
 
 The gates are `shell`, `yamllint`, `sizecheck`, `vale`, `lychee`, `rumdl`, `tombi`, `stylua`,
-`actionlint`, `zizmor`, `gitleaks`, `gofmt`, `govet`, `golangci-lint` and `govulncheck`. The
-`Makefile` gives the command of each, and `lint/` each linter's config.
+`actionlint`, `zizmor`, `gitleaks`, `gofmt`, `govet`, `golangci-lint`, `deadcode` and
+`govulncheck`. The `Makefile` gives the command of each, and `lint/` each linter's config.
 `gate-pins.txt` holds each tool's version and SHA-256 sums, which `.tools/run` reads. Go is
 devtools' Go: `.tools/run` takes its version from `internal/devtools/tools.toml`, and its URL and
 SHA-256 from mise's lock of the guests, or the Mac's on macOS.
@@ -90,6 +91,9 @@ After each edit, `make lint-file FILES=PATH` runs the gates of the file's kind o
   test that changes the process or a package variable stays serial. A program that a test writes and
   runs goes through [WriteProgram](../engine/core/effect/effecttest/program.go), which a parallel
   test needs.
+- `deadcode` judges the whole program, on Linux and on the Mac, so `lint-file` leaves it out. It
+  sees no unused field, type or constant, and no method that an interface or reflection may reach.
+  A function of a package that serves tests, such as `effecttest`, passes where any test calls it.
 - `tombi` reads no role's spec, as `units.toml.tmpl` ends in `.tmpl`. ws's strict load checks a
   spec once rendered.
 - `sizecheck` caps no data file, such as TOML, JSON or a conf file, and none that nobody writes

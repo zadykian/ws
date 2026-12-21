@@ -2,7 +2,10 @@ module github.com/zadykian/ws
 
 go 1.27.5
 
-tool golang.org/x/vuln/cmd/govulncheck
+tool (
+	golang.org/x/tools/cmd/deadcode
+	golang.org/x/vuln/cmd/govulncheck
+)
 
 require (
 	filippo.io/age v1.3.2
