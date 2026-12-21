@@ -36,7 +36,7 @@ App Store's app.
 ## Limits
 
 - A host's node counts where its hostname is the server's name and its tags hold `tag:ws-host`, so
-  that a member's own device called `ws` is none.
+  that a member's own device called `srv` is none.
 - An app that was never opened, or whose extension is not allowed, gives no answer. ws ends the
   call after a few seconds. ssh then takes each host's fallback, and setup goes on.
 - On a virtual machine ws asks the app nothing, and CI's runner gets the app alone: it can approve

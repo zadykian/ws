@@ -100,7 +100,7 @@ func Pick(m effect.Machine, dir, flag string) (string, error) {
 	return names[0], nil
 }
 
-// List joins names as prose: ws, box and ws, box, lab and ws. No name gives none.
+// List joins names as prose: srv, hub and srv, hub, lab and srv. No name gives none.
 func List(names []string) string {
 	switch len(names) {
 	case 0:

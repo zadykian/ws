@@ -57,7 +57,7 @@ func TestMacDoctorRefuses(t *testing.T) {
 		want        string
 	}{
 		{"root", "Darwin arm64", 0, nil, "ws macos doctor: run it as yourself, not root"},
-		{"a server", "Darwin arm64", 501, []string{"--server", "ws"}, "ws macos doctor: doctor takes no --server"},
+		{"a server", "Darwin arm64", 501, []string{"--server", "srv"}, "ws macos doctor: doctor takes no --server"},
 		{"Linux", "Linux x86_64", 501, nil, `not "Linux x86_64"`},
 	} {
 		m := doctorMac(macDoctorCmd, effecttest.Result{})

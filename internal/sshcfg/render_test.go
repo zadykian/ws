@@ -10,7 +10,7 @@ import (
 
 func inputs() sshcfg.Inputs {
 	return sshcfg.Inputs{
-		Hosts:    []sshcfg.Host{{Name: "ws", Tailnet: netip.MustParseAddr("100.64.0.7"), Fallback: "203.0.113.7", Port: 22022}},
+		Hosts:    []sshcfg.Host{{Name: "srv", Tailnet: netip.MustParseAddr("100.64.0.7"), Fallback: "203.0.113.7", Port: 22022}},
 		Patterns: "UseKeychain", IdentityPub: "~/.ssh/k.pub", IdentityAgent: "~/.ssh/a.sock",
 	}
 }
@@ -21,8 +21,8 @@ func TestConfigTriesTheTailnetFirstAndFallsBackToThePublicAddress(t *testing.T) 
 	t.Parallel()
 	got := sshcfg.Config(inputs())
 	// The Match line comes first: ssh keeps the first value of a setting, so it beats Host's.
-	want := "Match originalhost host.ws exec \"nc -z -G 1 100.64.0.7 22\"\n    HostName 100.64.0.7\n    Port 22\n" +
-		"Host host.ws\n    HostName 203.0.113.7\n    Port 22022\n    User root\n    HostKeyAlias host.ws\n" +
+	want := "Match originalhost host.srv exec \"nc -z -G 1 100.64.0.7 22\"\n    HostName 100.64.0.7\n    Port 22\n" +
+		"Host host.srv\n    HostName 203.0.113.7\n    Port 22022\n    User root\n    HostKeyAlias host.srv\n" +
 		"    StrictHostKeyChecking yes\n    UserKnownHostsFile ~/.ssh/known_hosts\n    ProxyJump none\n" +
 		identity + "    ServerAliveInterval 30\n"
 	if !strings.Contains(got, want) {
@@ -38,7 +38,7 @@ func TestConfigWithNoTailnetNodeHoldsTheFallbackAlone(t *testing.T) {
 	in := inputs()
 	in.Hosts[0].Tailnet = netip.Addr{}
 	got := sshcfg.Config(in)
-	if strings.Contains(got, "Match") || strings.Contains(got, "100.64") || !strings.Contains(got, "Host host.ws\n    HostName 203.0.113.7\n") {
+	if strings.Contains(got, "Match") || strings.Contains(got, "100.64") || !strings.Contains(got, "Host host.srv\n    HostName 203.0.113.7\n") {
 		t.Errorf("Config holds a Match or an address, or lacks the fallback:\n%s", got)
 	}
 }
@@ -46,9 +46,9 @@ func TestConfigWithNoTailnetNodeHoldsTheFallbackAlone(t *testing.T) {
 func TestConfigFallsBackToACloudVMsNameAndPort(t *testing.T) {
 	t.Parallel()
 	in := inputs()
-	in.Hosts[0] = sshcfg.Host{Name: "box", Fallback: "box.example.com", Port: 2222}
+	in.Hosts[0] = sshcfg.Host{Name: "hub", Fallback: "box.example.com", Port: 2222}
 	got := sshcfg.Config(in)
-	if want := "Host host.box\n    HostName box.example.com\n    Port 2222\n    User root\n"; !strings.Contains(got, want) {
+	if want := "Host host.hub\n    HostName box.example.com\n    Port 2222\n    User root\n"; !strings.Contains(got, want) {
 		t.Errorf("Config lacks %q:\n%s", want, got)
 	}
 }
@@ -56,7 +56,7 @@ func TestConfigFallsBackToACloudVMsNameAndPort(t *testing.T) {
 func TestConfigReachesAGuestThroughItsHostByOnePattern(t *testing.T) {
 	t.Parallel()
 	got := sshcfg.Config(inputs())
-	want := "Host *.ws\n    ProxyJump host.ws\n    Port 22\n    User root\n" + identity + "    ServerAliveInterval 30\n"
+	want := "Host *.srv\n    ProxyJump host.srv\n    Port 22\n    User root\n" + identity + "    ServerAliveInterval 30\n"
 	if !strings.Contains(got, want) {
 		t.Errorf("Config lacks the guests' block %q:\n%s", want, got)
 	}
@@ -68,7 +68,7 @@ func TestConfigReachesAGuestThroughItsHostByOnePattern(t *testing.T) {
 	if strings.Count(got, "StrictHostKeyChecking") != 1 {
 		t.Errorf("Config holds a StrictHostKeyChecking beside the host's:\n%s", got)
 	}
-	if strings.Index(got, "Host *.ws\n") < strings.Index(got, "Host host.ws\n") {
+	if strings.Index(got, "Host *.srv\n") < strings.Index(got, "Host host.srv\n") {
 		t.Errorf("Config puts the guests before the host:\n%s", got)
 	}
 }
@@ -77,13 +77,13 @@ func TestConfigTwoHostsInNameOrder(t *testing.T) {
 	t.Parallel()
 	in := inputs()
 	in.Hosts = []sshcfg.Host{
-		{Name: "ws", Tailnet: netip.MustParseAddr("100.64.0.7"), Fallback: "203.0.113.7", Port: 22022},
+		{Name: "srv", Tailnet: netip.MustParseAddr("100.64.0.7"), Fallback: "203.0.113.7", Port: 22022},
 		{Name: "lab", Fallback: "203.0.113.7", Port: 22023},
 	}
 	got := sshcfg.Config(in)
-	lab, ws := strings.Index(got, "\nHost host.lab\n"), strings.Index(got, "\nHost host.ws\n")
-	if lab < 0 || ws < lab {
-		t.Fatalf("Config does not put lab before ws:\n%s", got)
+	lab, srv := strings.Index(got, "\nHost host.lab\n"), strings.Index(got, "\nHost host.srv\n")
+	if lab < 0 || srv < lab {
+		t.Fatalf("Config does not put lab before srv:\n%s", got)
 	}
 	for _, want := range []string{
 		"Host host.lab\n    HostName 203.0.113.7\n    Port 22023\n    User root\n    HostKeyAlias host.lab\n",
@@ -104,38 +104,38 @@ func TestConfigTwoHostsInNameOrder(t *testing.T) {
 func TestConfigReachesMainByTheServersName(t *testing.T) {
 	t.Parallel()
 	got := sshcfg.Config(inputs())
-	want := "Host ws\n    HostName main.ws\n    ProxyJump host.ws\n    Port 22\n    User root\n" + identity +
+	want := "Host srv\n    HostName main.srv\n    ProxyJump host.srv\n    Port 22\n    User root\n" + identity +
 		"    ServerAliveInterval 30\n"
 	if !strings.Contains(got, want) {
 		t.Errorf("Config lacks the server name's block %q:\n%s", want, got)
 	}
-	// ssh's jump reads host.ws by its originalhost, so the Match names host.ws and never ws.
-	if strings.Contains(got, "originalhost ws ") {
+	// ssh's jump reads host.srv by its originalhost, so the Match names host.srv and never srv.
+	if strings.Contains(got, "originalhost srv ") {
 		t.Errorf("Config matches the server's name to the tailnet:\n%s", got)
 	}
 }
 
-// host.ws matches *.ws too, and ssh keeps a setting's first value. So the host's block comes first,
-// with its own port and no jump: ssh would jump through the host to reach it otherwise.
+// host.srv matches *.srv too, and ssh keeps a setting's first value. So the host's block comes
+// first, with its own port and no jump: ssh would jump through the host to reach it otherwise.
 func TestConfigPutsTheHostFirstWithNoJump(t *testing.T) {
 	t.Parallel()
 	in := inputs()
 	in.Hosts[0].Port = 2222
 	got := sshcfg.Config(in)
-	host, name, guests := strings.Index(got, "Host host.ws\n"), strings.Index(got, "Host ws\n"),
-		strings.Index(got, "Host *.ws\n")
+	host, name, guests := strings.Index(got, "Host host.srv\n"), strings.Index(got, "Host srv\n"),
+		strings.Index(got, "Host *.srv\n")
 	if host < 0 || name < host || guests < name {
-		t.Fatalf("Config does not order host.ws, ws, *.ws:\n%s", got)
+		t.Fatalf("Config does not order host.srv, srv, *.srv:\n%s", got)
 	}
 	block := got[host:name]
 	if !strings.Contains(block, "    Port 2222\n") || !strings.Contains(block, "    ProxyJump none\n") {
-		t.Errorf("host.ws's block lacks its port or ProxyJump none:\n%s", block)
+		t.Errorf("host.srv's block lacks its port or ProxyJump none:\n%s", block)
 	}
 }
 
 func TestHostOfNamesTheHost(t *testing.T) {
 	t.Parallel()
-	if got := sshcfg.HostOf("ws"); got != "host.ws" {
-		t.Errorf("HostOf(ws) = %q, want host.ws", got)
+	if got := sshcfg.HostOf("srv"); got != "host.srv" {
+		t.Errorf("HostOf(srv) = %q, want host.srv", got)
 	}
 }

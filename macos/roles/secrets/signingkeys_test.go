@@ -20,7 +20,7 @@ const (
 func signingMachine(listed string) *effecttest.Machine {
 	m := effecttest.NewMachine()
 	m.Results[signingList] = effecttest.Result{Out: []byte(listed)}
-	for _, title := range []string{"main@box", "dev@box"} {
+	for _, title := range []string{"main@hub", "dev@hub"} {
 		key := mainSign
 		if strings.HasPrefix(title, "dev") {
 			key = devSign
@@ -34,10 +34,10 @@ func signingMachine(listed string) *effecttest.Machine {
 func TestSigningKeysAddsThoseTheAccountLacks(t *testing.T) {
 	t.Parallel()
 	m := signingMachine("3\tlaptop\t" + mainSign + " me@laptop\n")
-	added, err := secrets.AddSigningKeys(context.Background(), m, "box",
+	added, err := secrets.AddSigningKeys(context.Background(), m, "hub",
 		map[string]string{"main": mainSign + " main\n", "dev": devSign + "\n"})
-	if err != nil || !slices.Equal(added, []string{"dev@box"}) {
-		t.Fatalf("AddSigningKeys gives %q, %v, want dev@box alone", added, err)
+	if err != nil || !slices.Equal(added, []string{"dev@hub"}) {
+		t.Fatalf("AddSigningKeys gives %q, %v, want dev@hub alone", added, err)
 	}
 	if posts := slices.DeleteFunc(slices.Clone(m.Calls), func(c string) bool { return !strings.Contains(c, "POST") }); len(posts) != 1 {
 		t.Errorf("posts %q, want one", posts)
@@ -47,9 +47,9 @@ func TestSigningKeysAddsThoseTheAccountLacks(t *testing.T) {
 func TestSigningKeysTitleNamesTheGuestAndTheServer(t *testing.T) {
 	t.Parallel()
 	m := signingMachine("")
-	added, err := secrets.AddSigningKeys(context.Background(), m, "box", map[string]string{"main": mainSign, "dev": devSign})
-	if err != nil || !slices.Equal(added, []string{"dev@box", "main@box"}) {
-		t.Errorf("AddSigningKeys gives %q, %v, want dev@box and main@box", added, err)
+	added, err := secrets.AddSigningKeys(context.Background(), m, "hub", map[string]string{"main": mainSign, "dev": devSign})
+	if err != nil || !slices.Equal(added, []string{"dev@hub", "main@hub"}) {
+		t.Errorf("AddSigningKeys gives %q, %v, want dev@hub and main@hub", added, err)
 	}
 }
 
@@ -60,7 +60,7 @@ func TestSigningKeysRefuses(t *testing.T) {
 		set    func(m *effecttest.Machine)
 		want   string
 	}{
-		"a key of another form": {map[string]string{"main": "ssh-rsa AAAA"}, nil, "the signing key of main@box is not"},
+		"a key of another form": {map[string]string{"main": "ssh-rsa AAAA"}, nil, "the signing key of main@hub is not"},
 		"a list that gh refuses": {map[string]string{"main": mainSign}, func(m *effecttest.Machine) {
 			m.Results[signingList] = effecttest.Result{Err: effecttest.ExitError(1)}
 		}, ghcli.Refresh},
@@ -69,7 +69,7 @@ func TestSigningKeysRefuses(t *testing.T) {
 		if c.set != nil {
 			c.set(m)
 		}
-		if _, err := secrets.AddSigningKeys(context.Background(), m, "box", c.guests); err == nil ||
+		if _, err := secrets.AddSigningKeys(context.Background(), m, "hub", c.guests); err == nil ||
 			!strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: AddSigningKeys gives %v, want %q", name, err, c.want)
 		}

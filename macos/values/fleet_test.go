@@ -23,20 +23,20 @@ func fleetOf(files map[string]string) Fleet {
 func TestFleetGivesEachServerItsRefusalAlone(t *testing.T) {
 	t.Parallel()
 	slot := slotted("1")
-	f := fleetOf(map[string]string{"ws": slotted("0"), "box": slot, "lab": slot, "bad": Text("WS_SLOT", "999"),
+	f := fleetOf(map[string]string{"srv": slotted("0"), "db": slot, "lab": slot, "bad": Text("WS_SLOT", "999"),
 		"hub": Text("WS_SLOT", "2", "WS_PUBLIC_ADDRESS", "a.test")})
-	if got, want := strings.Join(f.Names(), " "), "bad box hub lab ws"; got != want {
+	if got, want := strings.Join(f.Names(), " "), "bad db hub lab srv"; got != want {
 		t.Errorf("Names = %q, want %q", got, want)
 	}
-	for _, name := range []string{"ws"} {
+	for _, name := range []string{"srv"} {
 		if s, _ := f.Server(name); s.Err != nil {
 			t.Errorf("%s is refused: %v", name, s.Err)
 		}
 	}
-	box, _ := f.Server("box")
-	if want := "WS_SLOT=1 is server lab's too"; box.Err == nil || !strings.Contains(box.Err.Error(), want) ||
-		!strings.HasPrefix(box.Err.Error(), box.File+": ") {
-		t.Errorf("box's refusal = %v, want %q in box's file's words", box.Err, want)
+	db, _ := f.Server("db")
+	if want := "WS_SLOT=1 is server lab's too"; db.Err == nil || !strings.Contains(db.Err.Error(), want) ||
+		!strings.HasPrefix(db.Err.Error(), db.File+": ") {
+		t.Errorf("db's refusal = %v, want %q in db's file's words", db.Err, want)
 	}
 	// Each line of hub passes, and the address with no port refuses it.
 	for _, name := range []string{"bad", "hub"} {
@@ -45,40 +45,40 @@ func TestFleetGivesEachServerItsRefusalAlone(t *testing.T) {
 		}
 	}
 	if got := len(f.Accepted()); got != 1 {
-		t.Errorf("Accepted holds %d servers, want ws alone", got)
+		t.Errorf("Accepted holds %d servers, want srv alone", got)
 	}
 }
 
 // TestFleetLeavesARefusedFileOutOfTheClashes: a bad file takes no slot from a good one.
 func TestFleetLeavesARefusedFileOutOfTheClashes(t *testing.T) {
 	t.Parallel()
-	f := fleetOf(map[string]string{"ws": slotted("1"), "lab": Text("WS_SLOT", "1", "WS_PUBLIC_SSH_PORT", "0")})
-	if ws, _ := f.Server("ws"); ws.Err != nil {
-		t.Errorf("ws is refused: %v", ws.Err)
+	f := fleetOf(map[string]string{"srv": slotted("1"), "lab": Text("WS_SLOT", "1", "WS_PUBLIC_SSH_PORT", "0")})
+	if srv, _ := f.Server("srv"); srv.Err != nil {
+		t.Errorf("srv is refused: %v", srv.Err)
 	}
 }
 
 func TestFleetRefusesEachRefusedServerInTheSiblingsWords(t *testing.T) {
 	t.Parallel()
-	f := fleetOf(map[string]string{"ws": Text("WS_SLOT", "999")})
+	f := fleetOf(map[string]string{"srv": Text("WS_SLOT", "999")})
 	err := f.Refused()
-	if want := "server ws: " + ServerPath(dirPath, "ws") + ", line 1: WS_SLOT=999"; err == nil ||
-		!strings.HasPrefix(err.Error(), want) || !strings.HasSuffix(err.Error(), BadFileHint("ws")) {
+	if want := "server srv: " + ServerPath(dirPath, "srv") + ", line 1: WS_SLOT=999"; err == nil ||
+		!strings.HasPrefix(err.Error(), want) || !strings.HasSuffix(err.Error(), BadFileHint("srv")) {
 		t.Errorf("Refused = %v, want %q first and the hint last", err, want)
 	}
-	if fleetOf(map[string]string{"ws": slotted("0")}).Refused() != nil {
+	if fleetOf(map[string]string{"srv": slotted("0")}).Refused() != nil {
 		t.Error("Refused names a server that nothing refuses")
 	}
 }
 
 func TestFleetWithoutTakesTheServersClashesAway(t *testing.T) {
 	t.Parallel()
-	f := fleetOf(map[string]string{"ws": slotted("1"), "lab": slotted("1")})
+	f := fleetOf(map[string]string{"srv": slotted("1"), "lab": slotted("1")})
 	if f.Refused() == nil {
 		t.Fatal("two servers at one slot are accepted")
 	}
-	if err := f.Without("ws").Refused(); err != nil {
-		t.Errorf("Without(ws).Refused = %v, want none", err)
+	if err := f.Without("srv").Refused(); err != nil {
+		t.Errorf("Without(srv).Refused = %v, want none", err)
 	}
 	if got := f.Names(); len(got) != 2 {
 		t.Errorf("Without changed the fleet: %v", got)
@@ -87,14 +87,14 @@ func TestFleetWithoutTakesTheServersClashesAway(t *testing.T) {
 
 func TestFleetLoadRefusesAServersBadFile(t *testing.T) {
 	t.Parallel()
-	m := machineWith("ws")
-	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_PUBLIC_ADDRESS", "r.example", "WS_PUBLIC_SSH_PORT", "22"))
-	c, err := ReadFleet(m, dirPath).Load("ws")
+	m := machineWith("srv")
+	m.Files[ServerPath(dirPath, "srv")] = []byte(Text("WS_PUBLIC_ADDRESS", "r.example", "WS_PUBLIC_SSH_PORT", "22"))
+	c, err := ReadFleet(m, dirPath).Load("srv")
 	if err != nil || c.PublicAddress != "r.example" {
 		t.Errorf("Load = %+v, %v", c, err)
 	}
-	m.Files[ServerPath(dirPath, "ws")] = []byte(Text("WS_NOPE", "1"))
-	_, err = ReadFleet(m, dirPath).Load("ws")
+	m.Files[ServerPath(dirPath, "srv")] = []byte(Text("WS_NOPE", "1"))
+	_, err = ReadFleet(m, dirPath).Load("srv")
 	if err == nil || !strings.Contains(err.Error(), "unknown key WS_NOPE") {
 		t.Errorf("Load = %v, want the refusal of the file", err)
 	}

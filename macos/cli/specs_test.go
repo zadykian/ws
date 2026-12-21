@@ -48,7 +48,7 @@ func macFacts(servers ...facts.Server) facts.Mac {
 // twoServerFacts are the facts of a Mac with two servers, so that a spec's loop over them shows.
 func twoServerFacts() facts.Mac {
 	return macFacts(facts.Server{Name: "lab", Conf: values.Conf{Slot: "1"}},
-		facts.Server{Name: "ws", Conf: values.Conf{Slot: "0"}})
+		facts.Server{Name: "srv", Conf: values.Conf{Slot: "0"}})
 }
 
 func macSpecNames(t *testing.T, f facts.Mac) []string {

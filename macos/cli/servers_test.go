@@ -26,12 +26,12 @@ func nodesOf(nodes ...tailnet.Peer) []byte {
 	return tsclitest.StatusJSON(s)
 }
 
-// serversFixture is ws on the LAN with a direct node, whose names resolve, and lab in the cloud
+// serversFixture is srv on the LAN with a direct node, whose names resolve, and lab in the cloud
 // with neither.
 func serversFixture() (*effecttest.Machine, func(...string) (int, string, string)) {
 	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": "/e/servers"})
 	m := p.Machine.(*effecttest.Machine)
-	m.Files["/e/servers/ws/values.yml"] = []byte(slotted("0"))
+	m.Files["/e/servers/srv/values.yml"] = []byte(slotted("0"))
 	m.Files["/e/servers/lab/values.yml"] = []byte(values.Text(
 		"WS_SLOT", "1",
 		"WS_PUBLIC_ADDRESS", "192.0.2.9",
@@ -39,7 +39,7 @@ func serversFixture() (*effecttest.Machine, func(...string) (int, string, string
 	))
 	withServerDirs(m)
 	m.Results[tailnetLine] = effecttest.Result{Out: nodesOf(
-		tailnet.Peer{HostName: "ws", Online: true, CurAddr: "198.51.100.7:41641"})}
+		tailnet.Peer{HostName: "srv", Online: true, CurAddr: "198.51.100.7:41641"})}
 	return m, func(args ...string) (int, string, string) {
 		return runWs(p, append([]string{"macos", "servers", "list"}, args...)...)
 	}
@@ -51,7 +51,7 @@ func TestServersListsEachServerWithItsTailnetLink(t *testing.T) {
 	status, stdout, stderr := run()
 	want := "NAME  SLOT  TAILNET\n" +
 		"lab   1     offline\n" +
-		"ws    0     direct\n"
+		"srv   0     direct\n"
 	if status != 0 || stdout != want || stderr != "" {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want 0, %q", status, stdout, stderr, want)
 	}
@@ -76,9 +76,9 @@ func TestServersShowsARelayedAndAnOfflineNode(t *testing.T) {
 	t.Parallel()
 	m, run := serversFixture()
 	m.Results[tailnetLine] = effecttest.Result{Out: nodesOf(
-		tailnet.Peer{HostName: "ws", Online: true}, tailnet.Peer{HostName: "lab"})}
-	if _, stdout, _ := run(); !strings.Contains(stdout, "ws    0     relayed\n") || !strings.Contains(stdout, "lab   1     offline\n") {
-		t.Errorf("stdout = %q, want ws relayed and lab offline", stdout)
+		tailnet.Peer{HostName: "srv", Online: true}, tailnet.Peer{HostName: "lab"})}
+	if _, stdout, _ := run(); !strings.Contains(stdout, "srv   0     relayed\n") || !strings.Contains(stdout, "lab   1     offline\n") {
+		t.Errorf("stdout = %q, want srv relayed and lab offline", stdout)
 	}
 }
 
@@ -106,7 +106,7 @@ func TestServersOnAVMReadNoTailnetAndShowEachOffline(t *testing.T) {
 func TestServersRefusesAServerFlag(t *testing.T) {
 	t.Parallel()
 	_, run := serversFixture()
-	status, stdout, stderr := run("--server", "ws")
+	status, stdout, stderr := run("--server", "srv")
 	if want := "ws macos servers list: servers list takes no --server\n"; status != 1 || stdout != "" || stderr != want {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want 1, %q", status, stdout, stderr, want)
 	}
@@ -117,7 +117,7 @@ func TestServersNamesTheFileItRefuses(t *testing.T) {
 	m, run := serversFixture()
 	m.Files["/e/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "moon"))
 	status, stdout, stderr := run()
-	if status != 1 || !strings.Contains(stdout, "lab   -     offline\n") || !strings.Contains(stdout, "ws    0     direct") {
+	if status != 1 || !strings.Contains(stdout, "lab   -     offline\n") || !strings.Contains(stdout, "srv   0     direct") {
 		t.Errorf("status = %d, stdout = %q; want 1 with every row, lab as -", status, stdout)
 	}
 	if !strings.Contains(stderr, "/e/servers/lab/values.yml") || !strings.Contains(stderr, "WS_SLOT=moon") {

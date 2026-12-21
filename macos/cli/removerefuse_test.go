@@ -13,10 +13,10 @@ func TestRemoveRefusesTheLastServerAndAWrongName(t *testing.T) {
 		arg, want string
 		last      bool
 	}{
-		"last server":  {"ws", "ws is the Mac's one server, which remove leaves", true},
-		"unknown name": {"nope", "no server named nope in /etc/ws/servers, which holds lab and ws", false},
+		"last server":  {"srv", "srv is the Mac's one server, which remove leaves", true},
+		"unknown name": {"nope", "no server named nope in /etc/ws/servers, which holds lab and srv", false},
 		"bad name":     {"Bad_Name", "Bad_Name is not a server's name: " + values.NameForm, false},
-		"path":         {"../ws", "../ws is not a server's name: " + values.NameForm, false},
+		"path":         {"../srv", "../srv is not a server's name: " + values.NameForm, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			p, m := removeFixture()
@@ -40,7 +40,7 @@ func TestRemoveRefusesTheLastServerAndAWrongName(t *testing.T) {
 func TestRemoveRefusesAServerFlag(t *testing.T) {
 	t.Parallel()
 	p, _ := removeFixture()
-	status, _, stderr := runWs(p, "macos", "--server", "ws", "servers", "remove", "lab")
+	status, _, stderr := runWs(p, "macos", "--server", "srv", "servers", "remove", "lab")
 	if status != 1 || !strings.Contains(stderr, "remove takes the server's name alone") {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}

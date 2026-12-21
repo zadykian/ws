@@ -10,13 +10,13 @@ import (
 
 func TestFreeSlot(t *testing.T) {
 	t.Parallel()
-	f := fleetOf(map[string]string{"ws": slotted("0"), "box": slotted("1"),
+	f := fleetOf(map[string]string{"srv": slotted("0"), "hub": slotted("1"),
 		"lab": slotted("3"), "bad": Text("WS_SLOT", "4", "WS_PUBLIC_SSH_PORT", "22")})
 	if s, ok := f.FreeSlot(); !ok || s != 2 {
 		t.Errorf("FreeSlot = %d, %v; want 2", s, ok)
 	}
 	// A file that sets no slot holds 0, its default.
-	if s, ok := fleetOf(map[string]string{"ws": "", "box": Text("WS_SLOT", "1")}).FreeSlot(); !ok || s != 2 {
+	if s, ok := fleetOf(map[string]string{"srv": "", "hub": Text("WS_SLOT", "1")}).FreeSlot(); !ok || s != 2 {
 		t.Errorf("FreeSlot beside a file with no slot = %d, %v; want 2", s, ok)
 	}
 	if s, ok := (Fleet{}).FreeSlot(); !ok || s != 0 {
@@ -30,20 +30,20 @@ func TestFreeSlot(t *testing.T) {
 		t.Errorf("FreeSlot of a full fleet = %d; want none", s)
 	}
 	// A file refused for its pairs keeps its slot.
-	if s, _ := fleetOf(map[string]string{"ws": slotted("0"), "bad": Text("WS_SLOT", "1", "WS_PUBLIC_SSH_PORT", "22")}).FreeSlot(); s != 2 {
+	if s, _ := fleetOf(map[string]string{"srv": slotted("0"), "bad": Text("WS_SLOT", "1", "WS_PUBLIC_SSH_PORT", "22")}).FreeSlot(); s != 2 {
 		t.Errorf("FreeSlot beside a refused file at 1 = %d; want 2", s)
 	}
 }
 
 func TestAdmitsRefusesWhatAnotherServerTakes(t *testing.T) {
 	t.Parallel()
-	f := fleetOf(map[string]string{"ws": Text("WS_SLOT", "0", "WS_PUBLIC_ADDRESS", "vm.example", "WS_PUBLIC_SSH_PORT", "22")})
+	f := fleetOf(map[string]string{"srv": Text("WS_SLOT", "0", "WS_PUBLIC_ADDRESS", "vm.example", "WS_PUBLIC_SSH_PORT", "22")})
 	if err := f.Admits(dirPath, "lab", slotted("1")); err != nil {
 		t.Errorf("Admits refused a free slot: %v", err)
 	}
 	for text, want := range map[string]string{
-		slotted("0"): "WS_SLOT=0 is server ws's too",
-		Text("WS_SLOT", "1", "WS_PUBLIC_ADDRESS", "vm.example", "WS_PUBLIC_SSH_PORT", "22"): "WS_PUBLIC_SSH_PORT=22 is server ws's too",
+		slotted("0"): "WS_SLOT=0 is server srv's too",
+		Text("WS_SLOT", "1", "WS_PUBLIC_ADDRESS", "vm.example", "WS_PUBLIC_SSH_PORT", "22"): "WS_PUBLIC_SSH_PORT=22 is server srv's too",
 		Text("WS_SLOT", "1"): "every server needs WS_PUBLIC_ADDRESS and WS_PUBLIC_SSH_PORT",
 	} {
 		err := f.Admits(dirPath, "lab", text)
@@ -52,7 +52,7 @@ func TestAdmitsRefusesWhatAnotherServerTakes(t *testing.T) {
 		}
 	}
 	// A server's own file is no clash with its new text.
-	if err := f.Admits(dirPath, "ws", slotted("0")); err != nil {
-		t.Errorf("Admits refused ws's own slot: %v", err)
+	if err := f.Admits(dirPath, "srv", slotted("0")); err != nil {
+		t.Errorf("Admits refused srv's own slot: %v", err)
 	}
 }

@@ -48,7 +48,7 @@ func plist(fsType, name string) []byte {
 `)
 }
 
-// serverAddFixture is a Mac with ws at slot 0, a CIDATA stick and a release's ws, at whose console
+// serverAddFixture is a Mac with srv at slot 0, a CIDATA stick and a release's ws, at whose console
 // the password is typed twice. It holds no key of seward's, as servers add reads none.
 func serverAddFixture(t *testing.T) (enginecli.Env, *effecttest.Machine) {
 	t.Helper()
@@ -66,8 +66,8 @@ func serverAddFixture(t *testing.T) (enginecli.Env, *effecttest.Machine) {
 // labAlone makes lab the Mac's one server, with text as its file.
 func labAlone(text string) func(*effecttest.Machine) {
 	return func(m *effecttest.Machine) {
-		delete(m.Files, "/etc/ws/servers/ws/values.yml")
-		delete(m.Dirs, "/etc/ws/servers/ws")
+		delete(m.Files, "/etc/ws/servers/srv/values.yml")
+		delete(m.Dirs, "/etc/ws/servers/srv")
 		m.Files["/etc/ws/servers/lab/values.yml"] = []byte(text)
 		m.Dirs["/etc/ws/servers/lab"] = 0o755
 	}
@@ -133,7 +133,7 @@ func TestServersAddWritesTheAnswersToTheVolume(t *testing.T) {
 func TestServersAddTakesTheSmallestFreeSlot(t *testing.T) {
 	t.Parallel()
 	p, m := serverAddFixture(t)
-	for name, s := range map[string]string{"box": "1", "db": "3"} {
+	for name, s := range map[string]string{"hub": "1", "db": "3"} {
 		m.Files["/etc/ws/servers/"+name+"/values.yml"] = []byte(slotted(s))
 		m.Dirs["/etc/ws/servers/"+name] = 0o755
 	}

@@ -53,11 +53,11 @@ func run(t *testing.T, units []kind.Unit) {
 func TestZedSeedRenders(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	units, _ := macUnits(t, m, "lab", "ws")
+	units, _ := macUnits(t, m, "lab", "srv")
 	run(t, units)
 	want := "// Zed's own settings, which its UI writes. ws wrote this once, where none was; ws's\n" +
 		"// settings are in global_settings.json, and a key set here wins over them.\n" +
-		"{ \"ssh_connections\": [{ \"host\": \"lab\" }, { \"host\": \"ws\" }] }\n"
+		"{ \"ssh_connections\": [{ \"host\": \"lab\" }, { \"host\": \"srv\" }] }\n"
 	if got := string(m.Files[dir+"/settings.json"]); got != want {
 		t.Errorf("settings.json = %q, want %q", got, want)
 	}

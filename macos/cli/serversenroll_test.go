@@ -183,7 +183,7 @@ func TestEnrollRefuses(t *testing.T) { //nolint:paralleltest // it sets macAge, 
 		set        func(p *enginecli.Env, m *secretstest.Mac)
 	}{
 		{"root", "not root", nil, func(p *enginecli.Env, _ *secretstest.Mac) { p.Euid = 0 }},
-		{"an argument", "unknown command", []string{"box"}, nil},
+		{"an argument", "unknown command", []string{"hub"}, nil},
 		{"no fnox key file", "secrets init first", nil,
 			func(_ *enginecli.Env, m *secretstest.Mac) { delete(m.Machine.Files, fnoxKeyFile) }},
 		{"a change that waits", "waits in https://github.com/o/n/pull/9: merge it once its checks pass, or close it, " +

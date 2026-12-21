@@ -44,7 +44,7 @@ func TestServersAddRefusesFlagsOfTheOtherTarget(t *testing.T) {
 	cloud := []string{"--target", "cloud", "--address", "vm.example", "--port", "22"}
 	need := "servers add needs --address and --port"
 	for want, args := range map[string][]string{
-		"servers add takes the server's name alone, not --server": append([]string{"lab", "--server", "ws"}, metal...),
+		"servers add takes the server's name alone, not --server": append([]string{"lab", "--server", "srv"}, metal...),
 		"Lab is not a server's name":                              append([]string{"Lab"}, metal...),
 		"servers add needs --target, the server's kind":           append(append([]string{"lab"}, way...), vol...),
 		"--target box is not metal or cloud":                      {"lab", "--target", "box"},
@@ -99,8 +99,8 @@ func TestServersAddRefusesABuildOfNoRelease(t *testing.T) {
 
 func TestServersAddRefusesANameTheMacHolds(t *testing.T) {
 	t.Parallel()
-	refusedAdd(t, "server ws is the Mac's already: pass --rewrite to write its answers again", nil,
-		"ws", "--target", "metal", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
+	refusedAdd(t, "server srv is the Mac's already: pass --rewrite to write its answers again", nil,
+		"srv", "--target", "metal", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
 	refusedAdd(t, "no server named lab in /etc/ws/servers to write again: drop --rewrite", nil,
 		"lab", "--rewrite", "--target", "metal", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
 }
@@ -135,15 +135,15 @@ func TestServersAddRefusesWhatTheFleetRefuses(t *testing.T) {
 			m.Dirs["/etc/ws/servers/"+name] = 0o755
 		}
 	}
-	refusedAdd(t, "server box: ", server("box", values.Text("WS_SLOT", "99")), "lab", "--target", "metal", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
+	refusedAdd(t, "server hub: ", server("hub", values.Text("WS_SLOT", "99")), "lab", "--target", "metal", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
 	refusedAdd(t, "every slot, 0 to 15, is a server's", func(m *effecttest.Machine) {
 		for n := 1; n <= 15; n++ {
 			server("s"+strconv.Itoa(n), slotted(strconv.Itoa(n)))(m)
 		}
 	}, "lab", "--target", "metal", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
 	cloud := values.Text("WS_PUBLIC_ADDRESS", "vm.example", "WS_PUBLIC_SSH_PORT", "22")
-	refusedAdd(t, "WS_PUBLIC_SSH_PORT=22 is server ws's too", func(m *effecttest.Machine) {
-		m.Files["/etc/ws/servers/ws/values.yml"] = []byte(cloud)
+	refusedAdd(t, "WS_PUBLIC_SSH_PORT=22 is server srv's too", func(m *effecttest.Machine) {
+		m.Files["/etc/ws/servers/srv/values.yml"] = []byte(cloud)
 	}, "lab", "--target", "cloud", "--address", "vm.example", "--port", "22")
 }
 
