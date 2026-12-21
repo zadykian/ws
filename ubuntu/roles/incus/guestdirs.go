@@ -105,27 +105,50 @@ func (c createDirs) Apply(ctx context.Context) error {
 	return err
 }
 
+// DirLeft reports whether the guest name still has its directory, or its line of DirsConf, by which
+// each boot makes the directory again.
+func DirLeft(m effect.Machine, name string) (bool, error) {
+	text, kept, err := withoutLine(m, name)
+	if err != nil || !bytes.Equal(kept, text) {
+		return err == nil, err
+	}
+	_, err = m.RootAttrs(GuestDir{Name: name}.Path())
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 // RemoveDir takes the guest name's line out of DirsConf, and its directory away with its sockets.
 func RemoveDir(ctx context.Context, m effect.Machine, name string) error {
-	dir := GuestDir{Name: name}.Path()
-	text, err := m.ReadRootFile(DirsConf)
-	switch {
-	case errors.Is(err, fs.ErrNotExist):
-	case err != nil:
+	text, kept, err := withoutLine(m, name)
+	if err != nil {
 		return err
-	default:
-		var kept []byte
-		for line := range bytes.Lines(text) {
-			if fields := strings.Fields(string(line)); len(fields) < 2 || fields[1] != dir {
-				kept = append(kept, line...)
-			}
-		}
-		if !bytes.Equal(kept, text) {
-			if err := m.WriteAtomic(DirsConf, kept, effect.Attrs{Mode: 0o644}); err != nil {
-				return err
-			}
+	}
+	if !bytes.Equal(kept, text) {
+		if err := m.WriteAtomic(DirsConf, kept, effect.Attrs{Mode: 0o644}); err != nil {
+			return err
 		}
 	}
-	_, err = m.RunRoot(ctx, "rm", "-rf", "--", dir)
+	_, err = m.RunRoot(ctx, "rm", "-rf", "--", GuestDir{Name: name}.Path())
 	return err
+}
+
+// withoutLine reads DirsConf, and gives its text and that text without the guest name's line. A
+// missing file is empty.
+func withoutLine(m effect.Machine, name string) (text, kept []byte, err error) {
+	text, err = m.ReadRootFile(DirsConf)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil, nil
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	dir := GuestDir{Name: name}.Path()
+	for line := range bytes.Lines(text) {
+		if fields := strings.Fields(string(line)); len(fields) < 2 || fields[1] != dir {
+			kept = append(kept, line...)
+		}
+	}
+	return text, kept, nil
 }

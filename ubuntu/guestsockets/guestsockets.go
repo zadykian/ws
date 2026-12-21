@@ -63,6 +63,12 @@ func (p Prefix) Stop(ctx context.Context, u effect.Units, guest string) error {
 	return u.Disable(ctx, p.Socket(guest))
 }
 
+// Left reports whether the guest's socket is still enabled, as a Stop that failed leaves it.
+func (p Prefix) Left(m effect.Machine, guest string) (bool, error) {
+	enabled, err := p.enabled(m)
+	return slices.Contains(enabled, guest), err
+}
+
 // enabled are the guests whose socket boot starts, sorted.
 func (p Prefix) enabled(m effect.Machine) ([]string, error) {
 	wants, err := m.ReadDir(wantsDir)

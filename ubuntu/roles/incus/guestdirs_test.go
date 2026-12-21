@@ -138,3 +138,29 @@ func TestRemoveDirWithNoFileRemovesTheDirectoryAlone(t *testing.T) {
 		t.Errorf("the directory of old stays")
 	}
 }
+
+func TestDirLeftFindsTheDirectoryOrItsLine(t *testing.T) {
+	t.Parallel()
+	const lab, old = "d /run/ws/guests/lab 0710 0 900001 -\n", "d /run/ws/guests/old 0710 0 900002 -\n"
+	for _, tc := range []struct {
+		name, text string
+		dir, want  bool
+	}{
+		{"both", lab + old, true, true},
+		{"the line, as after a boot", lab + old, false, true},
+		{"the directory, as after a failed removal", lab, true, true},
+		{"neither", lab, false, false},
+	} {
+		m := effecttest.NewMachine()
+		m.Files[DirsConf] = []byte(tc.text)
+		if tc.dir {
+			m.Dirs["/run/ws/guests/old"] = 0o710
+		}
+		if got, err := DirLeft(m, "old"); err != nil || got != tc.want {
+			t.Errorf("%s: DirLeft = %v, %v, want %v", tc.name, got, err, tc.want)
+		}
+	}
+	if got, err := DirLeft(effecttest.NewMachine(), "old"); err != nil || got {
+		t.Errorf("no file: DirLeft = %v, %v, want nothing left", got, err)
+	}
+}

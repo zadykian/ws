@@ -12,7 +12,7 @@ import (
 func TestGuestsRemoveDeletesTheDockerVolumeAfterTheGuest(t *testing.T) {
 	t.Parallel()
 	m := removeMachine()
-	if _, prompt, _ := removeOld(m, "no\n"); !strings.Contains(prompt, "its disk, its Docker volume, its claude volume, its history volume and its snapshots") {
+	if _, prompt, _ := removeOld(m, "no\n"); !strings.Contains(prompt, "with its disk, its snapshots, its Docker volume old-docker, its claude volume old-claude, and its history volume old-history?") {
 		t.Errorf("prompt %q names no Docker volume", prompt)
 	}
 	out, _, err := removeOld(m, "yes\n")
@@ -30,8 +30,9 @@ func TestGuestsRemoveGoesOnWhereTheVolumeStays(t *testing.T) {
 	m := removeMachine()
 	m.Results["incus storage volume delete ws old-docker"] = effecttest.Result{Err: errors.New("in use")}
 	out, _, err := removeOld(m, "yes\n")
-	if err == nil || !strings.Contains(err.Error(), "incus storage volume delete ws old-docker") {
-		t.Fatalf("err = %v, want the command that deletes the volume", err)
+	if err == nil || !strings.Contains(err.Error(), "Run ws ubuntu host guests remove old again") ||
+		!strings.Contains(err.Error(), "its Docker volume old-docker: ") {
+		t.Fatalf("err = %v, want the volume and the rerun", err)
 	}
 	if !strings.Contains(out, "deleted its directory") {
 		t.Errorf("out %q: the directory goes on", out)

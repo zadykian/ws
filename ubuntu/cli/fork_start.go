@@ -96,7 +96,7 @@ func stopEach(c *cobra.Command, p enginecli.Env, socket string, names []string, 
 		switch {
 		case err == nil:
 			_, _ = fmt.Fprintf(c.OutOrStdout(), "fork: %s is stopped\n", entry.Name)
-		case !listed || !goneFork(err):
+		case !listed || !client.Gone(err):
 			failed = append(failed, err)
 			other = cmp.Or(other, err)
 		}

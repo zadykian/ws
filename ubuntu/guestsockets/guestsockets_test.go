@@ -123,13 +123,16 @@ func TestStopDisablesTheSocketLast(t *testing.T) {
 		"ws-proxy@gone.socket":  nil,
 		"ws-proxy@gone.service": {"stop ws-proxy@gone.socket"},
 	} {
-		_, u := goneMachine()
+		m, u := goneMachine()
 		u.stuck = stuck
 		if err := proxy.Stop(context.Background(), u, "gone"); (err != nil) != (stuck != "") {
 			t.Errorf("%q stuck: Stop = %v", stuck, err)
 		}
 		if !slices.Equal(u.Calls, want) {
 			t.Errorf("%q stuck: calls %q, want %q", stuck, u.Calls, want)
+		}
+		if left, err := proxy.Left(m, "gone"); err != nil || left != (stuck != "") {
+			t.Errorf("%q stuck: Left = %v, %v", stuck, left, err)
 		}
 	}
 }

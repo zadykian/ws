@@ -36,7 +36,7 @@ guest runs `ws ubuntu guest setup`, and reaches the host's services by its [hand
 | `ws ubuntu host guests list` | Lists the guests with their addresses and states, and each guest of ws's that the list lacks. |
 | `ws ubuntu host guests check` | Fails where a guest is down, lists a failed unit or holds what is the host's: the doctor's check `guests` ([doctor](../doctor/README.md)). |
 | `ws ubuntu host guests setup NAME` | Pushes to the guest and runs its setup, whatever its plan says. |
-| `ws ubuntu host guests remove NAME` | Asks, then deletes a guest that the list leaves out, with its forks, its volumes and its snapshots. |
+| `ws ubuntu host guests remove NAME` | Asks, then deletes a guest that the list leaves out, with its forks, its volumes and its snapshots. Run it again where it failed or was cut off: it removes the rest. |
 
 ### The objects
 
@@ -158,14 +158,14 @@ its plan, but the host's other units run. A missing file gives the guest its def
 
 A guest's Docker data, a named volume's included, sits on a volume of its own at `/var/lib/docker`.
 A snapshot or a clone of the guest leaves it out, as Docker's data can be pulled or built again. A
-change of `docker` resizes it, and `guests remove` deletes it.
+change of `docker` resizes it, and `guests remove` deletes it, on a rerun too.
 
 ### The shared volumes
 
 A guest and its forks share two volumes, which the pool alone bounds: `NAME-claude` at
 `/var/lib/ws/claude` ([claude](../claude/README.md#shared-with-the-forks)), and `NAME-history` at
 `/var/lib/ws/history` ([shell](../shell/README.md#the-history)). A snapshot, copy or delete of an
-instance leaves them out, and `guests remove` deletes them after the guest's forks.
+instance leaves them out, and `guests remove` deletes them once the guest's forks are gone.
 
 ### The bridge's filters
 
@@ -232,8 +232,8 @@ hold one: set it back by hand.
 Each guest's sockets on the host sit in `/run/ws/guests/NAME`, root's and `0710`, with the guest's
 id as its group. So a guest passes its own directory alone. The host has no passwd entry for the
 id, so systemd takes it by number, and a socket unit cannot take it as `SocketUser=`. The sockets
-are root's and `0666` inside it. `ws ubuntu host guests remove NAME` stops each socket and takes
-the directory away.
+are root's and `0666` inside it. `ws ubuntu host guests remove NAME` stops each socket, then takes
+the directory away, which stays for a rerun where a socket does not stop.
 
 ### The link to SigNoz
 
