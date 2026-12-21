@@ -49,7 +49,7 @@ func hostManifest() map[string]string {
 	}
 }
 
-func listKey() string { return key(inGuest("lab", listScript, listProgram, "/opt/ws")) }
+func listKey() string { return key(inLab(listScript, listProgram, "/opt/ws")) }
 
 func listed(t *testing.T, tree map[string]string) effecttest.Result {
 	out, err := json.Marshal(tree)
@@ -84,6 +84,24 @@ func TestATreeThatTheGuestHoldsAlikeIsNotPushed(t *testing.T) {
 	}
 }
 
+// The listing of a tree of ws's size passes the cap that each other answer keeps.
+func TestAListingPastTheCapOfAnAnswerStillReads(t *testing.T) {
+	t.Parallel()
+	m := hostTree()
+	have := hostManifest()
+	for i := range 3000 {
+		have[fmt.Sprintf("extra/%d", i)] = fmt.Sprintf("f 644 %064d", i)
+	}
+	m.Results[listKey()] = listed(t, have)
+	if n := len(m.Results[listKey()].Out); n <= outputCap {
+		t.Fatalf("a listing of %d bytes, want it past %d", n, outputCap)
+	}
+	changes, err := Tree{M: m, Guest: "lab", Dir: "/opt/ws"}.Plan(t.Context())
+	if err != nil || len(changes) != 1 || !strings.Contains(changes[0].String(), "3000 of its paths differ") {
+		t.Errorf("changes = %v, err = %v, want 3000 paths that differ", changes, err)
+	}
+}
+
 // entries reads the tarball that the push sent, by name, with the link's target as its body.
 func entries(t *testing.T, tarball string) map[string]*tar.Header {
 	got := map[string]*tar.Header{}
@@ -107,7 +125,7 @@ func TestAChangedOrExtraPathPushesTheWholeTreeAsRoots(t *testing.T) {
 	have["mise.toml"] = "f 644 00"
 	have["mise.local.toml"] = "f 644 00"
 	m.Results[listKey()] = listed(t, have)
-	m.Results[key(inGuest("lab", replaceScript, "/opt/ws"))] = effecttest.Result{}
+	sent := pushedTo(m, inLab(replaceScript, "/opt/ws"))
 	changes, err := Tree{M: m, Guest: "lab", Dir: "/opt/ws"}.Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
@@ -118,7 +136,7 @@ func TestAChangedOrExtraPathPushesTheWholeTreeAsRoots(t *testing.T) {
 	if err := changes[0].Apply(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	got := entries(t, m.Inputs[0])
+	got := entries(t, (*sent)[0])
 	want := map[string]struct {
 		flag byte
 		mode int64

@@ -50,6 +50,9 @@ func (e treeEntry) String() string {
 // listScript runs listProgram on the guest's tree, $2, and exits 3 where the tree is missing.
 const listScript = `test -d "$2" || exit 3; exec python3 -I -c "$1" "$2"`
 
+// listCap is how much the listing may print: ws's own tree takes about 240 KiB.
+const listCap = 8 << 20
+
 // listProgram prints the guest's tree as a JSON object of each path below it and its manifest's
 // line, as treeEntry's String gives it. cloud-init runs on Python, so each guest holds python3.
 const listProgram = `import hashlib, json, os, stat, sys
@@ -91,16 +94,17 @@ func (t Tree) Plan(ctx context.Context) ([]resource.Change, error) {
 	if err != nil {
 		return nil, err
 	}
-	up, err := running(ctx, t.M, t.Guest)
+	guest := Exec{M: t.M, Name: t.Guest}
+	up, err := guest.Runs(ctx)
 	if err != nil || !up {
 		return []resource.Change{pushTree{t, want, len(want)}}, err
 	}
-	out, err := execIn(ctx, t.M, probeTimeout, t.Guest, listScript, listProgram, t.Dir)
-	if code, ok := exitCode(err); ok && code == Missing {
+	out, err := guest.Script(ctx, Probe.UpTo(listCap), listScript, listProgram, t.Dir)
+	if errors.Is(err, errMissing) {
 		return []resource.Change{pushTree{t, want, len(want)}}, nil
 	}
 	if err != nil {
-		return nil, fromGuest(err)
+		return nil, err
 	}
 	var have map[string]string
 	if err := json.Unmarshal(out, &have); err != nil {
@@ -193,10 +197,8 @@ func (c pushTree) Apply(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	bounded, cancel := context.WithTimeout(ctx, probeTimeout)
-	defer cancel()
-	_, err = c.t.M.RunInput(bounded, tarball, "incus", inGuest(c.t.Guest, replaceScript, c.t.Dir)...)
-	return fromGuest(err)
+	_, err = Exec{M: c.t.M, Name: c.t.Guest}.Script(ctx, Push.fed(tarball), replaceScript, c.t.Dir)
+	return pushed(c.t.Dir, err)
 }
 
 // tarTree writes the tree as a tarball, in the order of its paths, so a directory comes before what

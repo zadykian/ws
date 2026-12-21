@@ -35,6 +35,9 @@ type Pushed struct {
 	After string
 }
 
+// SumScript prints the SHA-256 of the file $1, and exits with Missing where the instance lacks it.
+const SumScript = `test -e "$1" || exit 3; sha256sum -- "$1"`
+
 // writeScript writes its input to $1 with the mode $2, as root's, through a file beside it, so that
 // the guest never reads half of it.
 const writeScript = `set -e
@@ -59,16 +62,17 @@ func (p Pushed) Plan(ctx context.Context) ([]resource.Change, error) {
 		return nil, err
 	}
 	want = values.Pushed(want, p.After)
-	up, err := running(ctx, p.M, p.Guest)
+	guest := Exec{M: p.M, Name: p.Guest}
+	up, err := guest.Runs(ctx)
 	if err != nil || !up {
 		return []resource.Change{push{p}}, err
 	}
-	out, err := execIn(ctx, p.M, probeTimeout, p.Guest, SumScript, p.To)
-	if code, ok := exitCode(err); ok && code == Missing {
+	out, err := guest.Script(ctx, Probe, SumScript, p.To)
+	if errors.Is(err, errMissing) {
 		return []resource.Change{push{p}}, nil
 	}
 	if err != nil {
-		return nil, fromGuest(err)
+		return nil, err
 	}
 	if have, _, _ := strings.Cut(string(out), " "); have != fmt.Sprintf("%x", sha256.Sum256(want)) {
 		return []resource.Change{push{p}}, nil
@@ -91,41 +95,40 @@ func (c push) String() string {
 	return fmt.Sprintf("push %s to %s in the guest %s, mode %s", c.p.From, c.p.To, c.p.Guest, c.p.Mode)
 }
 
+// pushed returns the error of a push by script with its path named, as a guest takes several.
+func pushed(path string, err error) error {
+	if err == nil {
+		return nil
+	}
+	return fmt.Errorf("the push of %s: %w", path, err)
+}
+
 func (c push) Apply(ctx context.Context) error {
+	guest := Exec{M: c.p.M, Name: c.p.Guest}
 	if c.p.Empty || len(c.p.After) > 0 {
 		data, err := c.p.read()
 		if err != nil {
 			return err
 		}
-		bounded, cancel := context.WithTimeout(ctx, pushTimeout)
-		defer cancel()
-		_, err = c.p.M.RunInput(bounded, values.Pushed(data, c.p.After), "incus", inGuest(c.p.Guest, writeScript, c.p.To, c.p.Mode)...)
-		return fromGuest(err)
+		_, err = guest.Script(ctx, Push.fed(values.Pushed(data, c.p.After)), writeScript, c.p.To, c.p.Mode)
+		return pushed(c.p.To, err)
 	}
-	bounded, cancel := context.WithTimeout(ctx, pushTimeout)
-	defer cancel()
-	return fromGuest(PushWhole(bounded, c.p.M, c.p.Guest, c.p.From, c.p.To, c.p.Mode))
+	return guest.PushFile(ctx, c.p.From, c.p.To, c.p.Mode)
 }
 
-// PushWhole pushes the host's file from to the path to in the instance name, as root's with mode.
-// It writes beside to, as writeScript does, then moves over it, so a command there finds one file
-// whole. The move's output is dropped: the instance's programs could print without end.
-func PushWhole(ctx context.Context, m effect.Machine, name, from, to, mode string) error {
-	streams, ok := m.(effect.Streams)
-	if !ok {
-		return errors.New("the machine streams no command")
-	}
-	beside := to + ".ws-new"
-	if _, err := m.Run(ctx, "incus", "file", "push", "--create-dirs", "--uid", "0", "--gid", "0", "--mode", mode,
-		from, name+beside); err != nil {
-		return err
-	}
-	exit, err := streams.Stream(ctx, effect.StreamSpec{}, "incus", "exec", name, "--", "mv", "-f", "--", beside, to)
-	if err == nil && exit != 0 {
-		err = fmt.Errorf("exit %d", exit)
-	}
-	if err != nil {
-		return fmt.Errorf("the move of %s over %s in %s: %w", beside, to, name, err)
-	}
-	return nil
+// PushFile pushes the host's file from to the path to in the instance, as root's with mode. It
+// writes beside to, as writeScript does, then moves over it, so a command there finds one file
+// whole.
+func (e Exec) PushFile(ctx context.Context, from, to, mode string) error {
+	return e.within(ctx, Push, func(ctx context.Context) error {
+		beside := to + ".ws-new"
+		if _, err := e.M.Run(ctx, "incus", "file", "push", "--create-dirs", "--uid", "0", "--gid", "0", "--mode", mode,
+			from, e.Name+beside); err != nil {
+			return err
+		}
+		if _, err := e.stream(ctx, Push, "mv", "-f", "--", beside, to); err != nil {
+			return fmt.Errorf("the move of %s over %s: %w", beside, to, err)
+		}
+		return nil
+	})
 }

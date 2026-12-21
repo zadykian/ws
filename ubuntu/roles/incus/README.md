@@ -288,8 +288,8 @@ guest's disks, and masks `console-getty.service`, as no account of a guest has a
 - The host pushes the guest its `ws`, `mise`, values, signing key's `.pub`, the mirrors' file and
   git's servers' file. A build that names no release pushes the host's tree, where the setup runs.
 - A guest that took a tree holds no checkout, so a release's setup fails until you remove `/opt/ws`.
-- A guest's root controls what the host reads from it. So each command in it stops after a limit,
-  and what it prints loses its control characters.
+- A guest's root controls what the host reads there. So each command stops after a limit, an answer
+  past 64 KiB fails, 8 MiB for a tree's listing, and what it prints loses its control characters.
 - A guest runs no secrets task: the host keeps the secrets and serves them by sockets.
 
 ## See also
