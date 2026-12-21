@@ -77,9 +77,12 @@ type Service struct {
 	// Remove, prune and run --rm hold the fork's and those below it, the idle stop the fork's.
 	childLocks keyedLock
 	// forkLocks holds each fork's lock, so that one change of the fork runs at a time. Its start,
-	// stop and removal take it, as do a create's pick, the idle stop and the push of the host's ws.
+	// stop and removal take it, as do a create's pick, the idle stop and a reload's push of ws.
 	// An exec takes it to start the fork and record its directory.
 	forkLocks keyedLock
+	// pushLocks holds each fork's lock of its pushes of ws. A push takes it last, and no other under
+	// it. An event's hooks cannot take the fork's lock instead: a start holds that and waits on them.
+	pushLocks keyedLock
 
 	// addrMu holds a pick of an address until Incus holds it.
 	addrMu sync.Mutex

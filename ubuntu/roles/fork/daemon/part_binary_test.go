@@ -5,6 +5,7 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -27,8 +28,13 @@ const (
 func binaryHost(t *testing.T, forkSum effecttest.Result) (*Service, *copying, *[]string) {
 	svc, m := createHost(t, roomy, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""), forkNode("a-2", "a", "Stopped", 900003, 1, ""))
 	svc.Parts = []Part{binaryPart(svc)}
+	var mu sync.Mutex
 	var logs []string
-	svc.Log = func(l string) { logs = append(logs, l) }
+	svc.Log = func(l string) {
+		mu.Lock()
+		defer mu.Unlock()
+		logs = append(logs, l)
+	}
 	m.Results[hostSumLine] = effecttest.Result{Out: []byte("aaa  /usr/local/bin/ws\n")}
 	m.Results[forkSumLine] = forkSum
 	m.Results[pushLine] = effecttest.Result{}
