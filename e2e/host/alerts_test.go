@@ -30,7 +30,7 @@ func (w *secretsWork) transient(t *testing.T, b *notifyBot) {
 	ctx := t.Context()
 	// Without the flag, systemd would expand the command as an ExecStart=, which turns $$ into a lone
 	// $, and sh would kill nothing and exit 1.
-	halt(t, e2e.Run(ctx, "systemd-run", "--expand-environment=no", "--unit="+trialUnit, "-p", "Restart=no",
+	e2e.Fatal(t, e2e.Run(ctx, "systemd-run", "--expand-environment=no", "--unit="+trialUnit, "-p", "Restart=no",
 		"sh", "-c", "kill -KILL $$").Exits(0))
 	e2e.Check(t, "36 a transient unit killed by a signal sends one message", func(ctx context.Context) error {
 		return e2e.Poll(ctx, sentBound, e2e.Step, b.took(1, w.host+": "+trialUnit+" failed (signal)"))
@@ -45,9 +45,9 @@ func (w *secretsWork) transient(t *testing.T, b *notifyBot) {
 func (w *secretsWork) stoppedUnit(t *testing.T, b *notifyBot) {
 	t.Helper()
 	local, err := os.ReadFile(notifyLocal)
-	halt(t, err)
+	e2e.Fatal(t, err)
 	checks := withoutTable(string(local), "[doctor.checks.units]")
-	halt(t, os.WriteFile(notifyLocal, []byte(checks), 0o644)) //nolint:gosec // mise reads it, as the tree's own files
+	e2e.Fatal(t, os.WriteFile(notifyLocal, []byte(checks), 0o644)) //nolint:gosec // mise reads it, as the tree's own files
 	passes := func() int {
 		return b.count(func(s string) bool { return s == w.host+": the doctor passes again" })
 	}

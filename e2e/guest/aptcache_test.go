@@ -17,7 +17,7 @@ const cache = "http://127.0.0.1:3142"
 func aptCache(t *testing.T) {
 	t.Helper()
 	release, err := os.ReadFile("/etc/os-release")
-	halt(t, err)
+	e2e.Fatal(t, err)
 	e2e.Check(t, "main's probe names the cache for Ubuntu's archive", printing(cache,
 		"runuser", "-u", "_apt", "--", "/usr/local/sbin/ws-apt-cache-detect", "http://archive.ubuntu.com/ubuntu/dists/"))
 	e2e.Check(t, "the cache serves Ubuntu's archive to main",

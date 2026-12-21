@@ -74,9 +74,9 @@ func ports(t *testing.T) {
 	t.Helper()
 	ctx := t.Context()
 	serve := func(name, publish string) {
-		halt(t, e2e.Run(ctx, "docker", "run", "-d", "--rm", "--name", name, "-p", publish, alpine, "sh", "-c", web).Exits(0))
+		e2e.Fatal(t, e2e.Run(ctx, "docker", "run", "-d", "--rm", "--name", name, "-p", publish, alpine, "sh", "-c", web).Exits(0))
 	}
-	stop := func(name string) { halt(t, e2e.Run(ctx, "docker", "stop", "-t", "0", name).Exits(0)) }
+	stop := func(name string) { e2e.Fatal(t, e2e.Run(ctx, "docker", "stop", "-t", "0", name).Exits(0)) }
 	serve("ws-web-all", "0.0.0.0:8083:80")
 	e2e.Check(t, "a port published on every address answers on loopback", up("http://127.0.0.1:8083/"))
 	e2e.Check(t, "a port published on every address answers on another network", ran(lab("http://10.250.0.1:8083/")...))
@@ -87,7 +87,7 @@ func ports(t *testing.T) {
 	stop("ws-web")
 	serve("ws-probe", "127.0.0.1:18080:80")
 	address, err := text(ctx, "docker", "inspect", "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}", "ws-probe")
-	halt(t, err)
+	e2e.Fatal(t, err)
 	e2e.Check(t, "root reaches a container's address", up("http://"+address+"/"))
 	e2e.Check(t, "root reaches a published port", ran(fetch("http://127.0.0.1:18080/")...))
 	stop("ws-probe")

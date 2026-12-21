@@ -57,8 +57,8 @@ func doctor(t *testing.T) {
 		}
 	}()
 	if _, err := os.Stat("/run/reboot-required"); err == nil {
-		halt(t, os.WriteFile(doctorLocal, []byte(rebootSkipped), 0o600))
-		halt(t, os.Chmod(doctorLocal, 0o644)) //nolint:gosec // mise's file, which install -m 0644 wrote
+		e2e.Fatal(t, os.WriteFile(doctorLocal, []byte(rebootSkipped), 0o600))
+		e2e.Fatal(t, os.Chmod(doctorLocal, 0o644)) //nolint:gosec // mise's file, which install -m 0644 wrote
 	}
 	e2e.Check(t, "the doctor passes on the set-up host", doctorPasses)
 	e2e.Check(t, "the doctor's JSON lists each check, and none fails", func(ctx context.Context) error {

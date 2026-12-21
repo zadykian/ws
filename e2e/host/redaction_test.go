@@ -50,8 +50,8 @@ func redaction(t *testing.T) {
 			refresh: "ghr_" + randomHex() + randomHex() + "abcdefghijkl",
 			now:     time.Now().UnixNano(),
 		}
-		halt(t, s.send(t.Context(), "main"))
-		halt(t, s.send(t.Context(), "host"))
+		e2e.Fatal(t, s.send(t.Context(), "main"))
+		e2e.Fatal(t, s.send(t.Context(), "host"))
 		e2e.Check(t, "a token in a span, a log, a list and a journal line reaches SigNoz masked, from main and the host",
 			func(ctx context.Context) error {
 				if err := s.masked(ctx, "main", "guest"); err != nil {

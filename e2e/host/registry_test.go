@@ -53,12 +53,12 @@ func mirrors(t *testing.T) {
 	// A mirror that is down costs a pull its fallback: the upstream's own server, after the mirror's.
 	ghcr, jq := "ws-registry@"+registryMirrors[1].upstream+".service", registryMirrors[1].image
 	e2e.Cleanup(t, e2e.Bound, func(ctx context.Context) { e2e.Run(ctx, "systemctl", "start", ghcr) })
-	halt(t, e2e.Run(t.Context(), "systemctl", "stop", ghcr).Exits(0))
-	halt(t, e2e.Run(t.Context(), inMain("docker", "rmi", jq)...).Exits(0))
+	e2e.Fatal(t, e2e.Run(t.Context(), "systemctl", "stop", ghcr).Exits(0))
+	e2e.Fatal(t, e2e.Run(t.Context(), inMain("docker", "rmi", jq)...).Exits(0))
 	e2e.Must(t, "main pulls from ghcr.io where its mirror is down", func(ctx context.Context) error {
 		return e2e.Cmd{Args: inMain("docker", "pull", "--quiet", jq), Bound: 2 * time.Minute}.Run(ctx).Exits(0)
 	})
-	halt(t, e2e.Run(t.Context(), "systemctl", "start", ghcr).Exits(0))
+	e2e.Fatal(t, e2e.Run(t.Context(), "systemctl", "start", ghcr).Exits(0))
 	e2e.Check(t, "the mirror answers again after its start", func(ctx context.Context) error {
 		return e2e.Poll(ctx, registryUpBound, e2e.Step, answers(14402))
 	})
@@ -75,7 +75,7 @@ func mirrors(t *testing.T) {
 		}
 		return nil
 	})
-	halt(t, e2e.Run(t.Context(), inMain("docker", "tag", registryMirrors[0].image, "127.0.0.1:14401/ci/pushed:1")...).Exits(0))
+	e2e.Fatal(t, e2e.Run(t.Context(), inMain("docker", "tag", registryMirrors[0].image, "127.0.0.1:14401/ci/pushed:1")...).Exits(0))
 	e2e.Check(t, "a push to a mirror fails", func(ctx context.Context) error {
 		push := e2e.Cmd{Args: inMain("docker", "push", "127.0.0.1:14401/ci/pushed:1"), Bound: 2 * time.Minute}
 		if err := push.Run(ctx).Refused(); err != nil {

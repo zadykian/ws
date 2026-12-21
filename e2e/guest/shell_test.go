@@ -115,8 +115,8 @@ func pinned(clone string) func(context.Context) error {
 // refusal is in the plan.
 func zshrcLink(t *testing.T) {
 	t.Helper()
-	halt(t, os.Rename("/root/.zshrc", "/root/.zshrc.orig"))
-	halt(t, os.Symlink("/etc/hostname", "/root/.zshrc"))
+	e2e.Fatal(t, os.Rename("/root/.zshrc", "/root/.zshrc.orig"))
+	e2e.Fatal(t, os.Symlink("/etc/hostname", "/root/.zshrc"))
 	e2e.Check(t, "a link at ~/.zshrc is refused", func(ctx context.Context) error {
 		// ws unit picks its side by the directory mise runs in, so the call runs in the guest's.
 		r := e2e.Cmd{Args: []string{ws, "unit", "write", "--dry-run", "file/shell-zshrc-line"},
@@ -131,8 +131,8 @@ func zshrcLink(t *testing.T) {
 		}
 		return nil
 	})
-	halt(t, os.Remove("/root/.zshrc"))
-	halt(t, os.Rename("/root/.zshrc.orig", "/root/.zshrc"))
+	e2e.Fatal(t, os.Remove("/root/.zshrc"))
+	e2e.Fatal(t, os.Rename("/root/.zshrc.orig", "/root/.zshrc"))
 }
 
 // prompt checks starship's and atuin's configs, where ws's zshrc names them, and the versions that
@@ -141,7 +141,7 @@ func zshrcLink(t *testing.T) {
 func prompt(t *testing.T) {
 	t.Helper()
 	body, err := os.ReadFile(zshrc)
-	halt(t, err)
+	e2e.Fatal(t, err)
 	config := exported(string(body), regexp.MustCompile(`^export STARSHIP_CONFIG=(.*)$`))
 	e2e.Check(t, "ws's zshrc names starship's config, which ws wrote", isFile(config))
 	// starship warns of a key it does not know on stderr and still exits 0, so the case fails on any

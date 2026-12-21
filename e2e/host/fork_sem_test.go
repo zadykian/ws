@@ -32,7 +32,7 @@ func forkSem(t *testing.T) {
 	// before the fork asks for it.
 	e2e.Must(t, "main makes its fork s1", booting(inMain("/usr/local/bin/fork", "--label", "s1", "--", "true")...))
 	name, err := labelled(ctx, "s1")
-	halt(t, err)
+	e2e.Fatal(t, err)
 	e2e.Must(t, "main lists its fork s1", func(context.Context) error {
 		if name == "" {
 			return errors.New("main lists no fork of the label s1")

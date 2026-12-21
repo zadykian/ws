@@ -33,7 +33,7 @@ func forkExec(t *testing.T) {
 		return nil
 	})
 	name, err := labelled(ctx, "e1")
-	halt(t, err)
+	e2e.Fatal(t, err)
 	e2e.Must(t, "main lists the fork with its label", func(context.Context) error {
 		if name == "" {
 			return fmt.Errorf("main lists no fork of the label e1")
@@ -62,7 +62,7 @@ func forkExec(t *testing.T) {
 		return e2e.Poll(ctx, detachedBound, e2e.Step, ran(ws, "ubuntu", "host", "forks", "stop", name))
 	})
 	rows, err := forks(ctx)
-	halt(t, err)
+	e2e.Fatal(t, err)
 	e2e.Must(t, "fork --rm runs true", booting(inMain("/usr/local/bin/fork", "--rm", "--", "true")...))
 	e2e.Check(t, "fork --rm leaves no fork", func(ctx context.Context) error { return mainLists(ctx, len(rows)) })
 }

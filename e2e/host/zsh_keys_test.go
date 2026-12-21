@@ -37,19 +37,19 @@ func zshKeys(t *testing.T) {
 	t.Helper()
 	ctx := t.Context()
 	dir, err := os.MkdirTemp("", "ws-keys.")
-	halt(t, err)
+	e2e.Fatal(t, err)
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	repo := filepath.Join(dir, "repo")
 	for _, sub := range []string{"", "sub", "gone"} {
-		halt(t, os.Mkdir(filepath.Join(repo, sub), 0o750))
+		e2e.Fatal(t, os.Mkdir(filepath.Join(repo, sub), 0o750))
 	}
-	halt(t, e2e.Run(ctx, "git", "-C", repo, "init", "-q").Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "git", "-C", repo, "init", "-q").Exits(0))
 	for name, body := range map[string]string{".gitignore": "ignored\ngone/\n", "kept": "", "ignored": ""} {
-		halt(t, os.WriteFile(filepath.Join(repo, name), []byte(body), 0o644)) //nolint:gosec // a file of the case's own repository
+		e2e.Fatal(t, os.WriteFile(filepath.Join(repo, name), []byte(body), 0o644)) //nolint:gosec // a file of the case's own repository
 	}
 	out := filepath.Join(dir, "out")
 	script := filepath.Join(dir, "keys.zsh")
-	halt(t, os.WriteFile(script, []byte(fmt.Sprintf(zshKeysScript, out)), 0o644)) //nolint:gosec // the case's own script
+	e2e.Fatal(t, os.WriteFile(script, []byte(fmt.Sprintf(zshKeysScript, out)), 0o644)) //nolint:gosec // the case's own script
 	// script prints the session, which the case drops.
 	e2e.Must(t, "an interactive zsh runs the keys' script under a pty", func(ctx context.Context) error {
 		return e2e.Cmd{Args: append(slices.Clone(asRoot), "TERM=xterm-256color", "script", "-qec", "zsh -i "+script, "/dev/null"),

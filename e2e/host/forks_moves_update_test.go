@@ -76,7 +76,7 @@ func acrossUpdate(t *testing.T) {
 	})
 
 	holdSem(t)
-	halt(t, updateHost(t.Context()))
+	e2e.Fatal(t, updateHost(t.Context()))
 	verify(t, u)
 	e2e.Check(t, "24 sem run warns once across the update", func(ctx context.Context) error {
 		return e2e.Poll(ctx, 30*time.Second, checkStep, func(ctx context.Context) error {
@@ -153,8 +153,8 @@ func differs(was, now string, err error) error {
 func holdSem(t *testing.T) {
 	t.Helper()
 	ctx := t.Context()
-	halt(t, e2e.Run(ctx, inMain("sh", "-c", "setsid "+ws+" ubuntu guest sem run ci1 -- sleep 600 </dev/null >/dev/null 2>"+semErr+" &")...).Exits(0))
-	halt(t, e2e.Poll(ctx, 30*time.Second, checkStep, func(ctx context.Context) error {
+	e2e.Fatal(t, e2e.Run(ctx, inMain("sh", "-c", "setsid "+ws+" ubuntu guest sem run ci1 -- sleep 600 </dev/null >/dev/null 2>"+semErr+" &")...).Exits(0))
+	e2e.Fatal(t, e2e.Poll(ctx, 30*time.Second, checkStep, func(ctx context.Context) error {
 		r := e2e.Run(ctx, inMain(ws, "ubuntu", "guest", "sem", "list")...)
 		if err := r.Exits(0); err != nil {
 			return err

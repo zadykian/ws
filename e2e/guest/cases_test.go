@@ -65,14 +65,6 @@ func plan(code int) func(context.Context) error {
 	return func(ctx context.Context) error { return setup(ctx, planBound, code, "--plan") }
 }
 
-// halt stops the test where a step outside its cases failed, as the shell's set -e did.
-func halt(t *testing.T, err error) {
-	t.Helper()
-	if err != nil {
-		t.Fatal(err)
-	}
-}
-
 // ran is a case whose command exits 0.
 func ran(args ...string) func(context.Context) error {
 	return func(ctx context.Context) error { return e2e.Run(ctx, args...).Exits(0) }

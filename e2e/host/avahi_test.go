@@ -17,7 +17,7 @@ var mdnsGroup = regexp.MustCompile(regexp.QuoteMeta("224.0.0.251"))
 func avahi(t *testing.T) {
 	t.Helper()
 	routes, err := text(t.Context(), "ip", "-4", "route", "show", "default")
-	halt(t, err)
+	e2e.Fatal(t, err)
 	uplink := ""
 	if fields := strings.Fields(strings.SplitN(routes, "\n", 2)[0]); len(fields) > 4 {
 		uplink = fields[4]

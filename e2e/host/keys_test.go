@@ -36,18 +36,18 @@ func sockets(t *testing.T) {
 	e2e.Check(t, "the guest's directory is root's and 0710, with its id as its group",
 		statIs(guestDir, "710 0 900001"))
 	e2e.Check(t, "the directory above the guests' is root's and 0755", statIs("/run/ws/guests", "755 0 0"))
-	halt(t, e2e.Run(ctx, "install", "-d", "-m", "0700", "-g", "0", guestDir).Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "install", "-d", "-m", "0700", "-g", "0", guestDir).Exits(0))
 	if r := e2e.Run(ctx, ws, "ubuntu", "host", "incus", "guests"); r.Exits(0) != nil {
 		fmt.Print(r.Stdout + r.Stderr)
 	}
 	e2e.Check(t, "the guests unit sets the directory back", statIs(guestDir, "710 0 900001"))
-	halt(t, e2e.Run(ctx, "systemd-run", "--unit=ws-check-sock", "--socket-property=ListenStream="+checkSock,
+	e2e.Fatal(t, e2e.Run(ctx, "systemd-run", "--unit=ws-check-sock", "--socket-property=ListenStream="+checkSock,
 		"--socket-property=SocketMode=0666", "/bin/true").Exits(0))
 	e2e.Check(t, "the guest's id connects to a socket in its directory", ran(connects("900001")...))
 	e2e.Check(t, "another id cannot pass the guest's directory", exits(1, connects("900002")...))
 	// /bin/true accepts no connection, so both units may end failed, which a stop keeps: reset them.
-	halt(t, e2e.Run(ctx, "systemctl", "stop", "ws-check-sock.socket", "ws-check-sock.service").Exits(0))
-	halt(t, e2e.Run(ctx, "systemctl", "reset-failed", "ws-check-sock.*").Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "systemctl", "stop", "ws-check-sock.socket", "ws-check-sock.service").Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "systemctl", "reset-failed", "ws-check-sock.*").Exits(0))
 }
 
 // statIs is a case whose file has the mode, owner and group of want, as stat -c '%a %u %g' prints

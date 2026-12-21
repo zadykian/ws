@@ -49,7 +49,7 @@ func (w *secretsWork) notify(t *testing.T) {
 		}
 	}()
 	ctx := t.Context()
-	halt(t, e2e.Run(ctx, "systemctl", "stop", "ws-doctor.timer", "ws-doctor.service").Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "systemctl", "stop", "ws-doctor.timer", "ws-doctor.service").Exits(0))
 	b = notifyStart()
 	e2e.Must(t, "the fake Bot API listens", func(ctx context.Context) error {
 		if b.listen != nil {
@@ -100,8 +100,8 @@ func (w *secretsWork) failures(t *testing.T, b *notifyBot) {
 	t.Helper()
 	ctx := t.Context()
 	unit := "[Unit]\nStartLimitIntervalSec=0\n[Service]\nType=oneshot\nExecStart=/bin/false\n"
-	halt(t, os.WriteFile("/run/systemd/system/"+notifyUnit, []byte(unit), 0o644)) //nolint:gosec // systemd reads it, as each unit
-	halt(t, e2e.Run(ctx, "systemctl", "daemon-reload").Exits(0))
+	e2e.Fatal(t, os.WriteFile("/run/systemd/system/"+notifyUnit, []byte(unit), 0o644)) //nolint:gosec // systemd reads it, as each unit
+	e2e.Fatal(t, e2e.Run(ctx, "systemctl", "daemon-reload").Exits(0))
 	settled := func(ctx context.Context) error {
 		if err := empty("systemctl", "list-jobs", "--no-legend", notifyInstance)(ctx); err != nil {
 			return err
@@ -141,7 +141,7 @@ func (w *secretsWork) failures(t *testing.T, b *notifyBot) {
 func (w *secretsWork) verdicts(t *testing.T, b *notifyBot) {
 	t.Helper()
 	ctx := t.Context()
-	halt(t, e2e.Run(ctx, "systemctl", "reset-failed", notifyUnit, "ws-notify@*").Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "systemctl", "reset-failed", notifyUnit, "ws-notify@*").Exits(0))
 	var local bytes.Buffer
 	local.WriteString("[doctor.checks.ci-notify]\ndescription = \"the cases hold the check up\"\n" +
 		"run = \"test ! -e " + notifyDown + "\"\nhint = \"ci\"\ntimeout = \"5s\"\n" +
@@ -151,8 +151,8 @@ func (w *secretsWork) verdicts(t *testing.T, b *notifyBot) {
 		local.WriteString("[doctor.checks.reboot]\ndescription = \"skipped on the runner\"\nrun = \"true\"\n" +
 			"timeout = \"5s\"\nos = [\"macos\"]\n")
 	}
-	halt(t, os.WriteFile(notifyLocal, local.Bytes(), 0o644)) //nolint:gosec // mise reads it, as the tree's own files
-	halt(t, os.Chmod(notifyLocal, 0o644))                    //nolint:gosec // as install -m 0644 sets it
+	e2e.Fatal(t, os.WriteFile(notifyLocal, local.Bytes(), 0o644)) //nolint:gosec // mise reads it, as the tree's own files
+	e2e.Fatal(t, os.Chmod(notifyLocal, 0o644))                    //nolint:gosec // as install -m 0644 sets it
 	// doctor is a case whose doctor runs and says the verdict, on its standard error.
 	doctor := func(verdict string) func(context.Context) error {
 		return func(ctx context.Context) error {
@@ -171,12 +171,12 @@ func (w *secretsWork) verdicts(t *testing.T, b *notifyBot) {
 		return e2e.Equal(got, 1)
 	}
 	e2e.Must(t, "the doctor passes", doctor("the doctor passes"))
-	halt(t, os.WriteFile(notifyDown, nil, 0o600))
+	e2e.Fatal(t, os.WriteFile(notifyDown, nil, 0o600))
 	e2e.Must(t, "the doctor fails on the cases' check", doctor("the doctor fails: ci-notify"))
 	e2e.Check(t, "a fail sends one message, naming the check", b.took(1, w.host+": the doctor fails:\n- ci-notify: ci"))
 	e2e.Must(t, "the same fail stands", doctor("the doctor fails: ci-notify"))
 	e2e.Check(t, "the same fail sends nothing more", sentOnce)
-	halt(t, os.Remove(notifyDown))
+	e2e.Fatal(t, os.Remove(notifyDown))
 	e2e.Must(t, "the doctor passes again", doctor("the doctor passes"))
 	e2e.Check(t, "the pass sends one message", b.took(1, w.host+": the doctor passes again"))
 }

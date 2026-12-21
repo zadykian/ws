@@ -71,12 +71,12 @@ func (w *secretsWork) key(t *testing.T) {
 	})
 	// The job runs no Caddy case, so the swap waits for staging's certificate first. Under the
 	// made-up token below, Caddy would never get it.
-	halt(t, e2e.Poll(ctx, certBound, e2e.Step, ran(ws, "ubuntu", "host", "caddy", "check")))
+	e2e.Fatal(t, e2e.Poll(ctx, certBound, e2e.Step, ran(ws, "ubuntu", "host", "caddy", "check")))
 	// The DNS token alone may not stay empty: the task names it and changes nothing. A made-up
 	// one, of Cloudflare's form, then takes the place of the job's, so Caddy renews nothing after
 	// this step.
 	before, err := secretsSums()
-	halt(t, err)
+	e2e.Fatal(t, err)
 	e2e.Must(t, "an empty DNS token fails the run, which names it and its page", func(ctx context.Context) error {
 		r := e2e.Cmd{Args: secretsSetup(), Bound: secretsBound}.Run(ctx)
 		w.out.WriteString(r.Stdout + r.Stderr)
@@ -93,9 +93,9 @@ func (w *secretsWork) key(t *testing.T) {
 	dnsToken := secretsHex(20)
 	e2e.Mask(dnsToken)
 	w.values = append(w.values, dnsToken)
-	halt(t, w.fx(ctx, dnsToken, "set", "WS_DNS_TOKEN", "--provider", "age"))
-	halt(t, w.git(ctx, "commit", "-q", "-a", "-m", "ci: set the DNS token"))
-	halt(t, w.git(ctx, "push", "-q", "origin", "main"))
+	e2e.Fatal(t, w.fx(ctx, dnsToken, "set", "WS_DNS_TOKEN", "--provider", "age"))
+	e2e.Fatal(t, w.git(ctx, "commit", "-q", "-a", "-m", "ci: set the DNS token"))
+	e2e.Fatal(t, w.git(ctx, "push", "-q", "origin", "main"))
 	e2e.Must(t, "the first run under the secrets key runs", w.task())
 	e2e.Check(t, "the DNS token opens by the fleet key", secretsOpens("ws-dns-token", dnsToken))
 	e2e.Check(t, "Caddy runs with the new DNS token", func(context.Context) error {
@@ -138,7 +138,7 @@ func (w *secretsWork) runs(t *testing.T) {
 	t.Helper()
 	e2e.Check(t, "the run leaves nothing to do", w.task("--plan"))
 	before, err := secretsSums()
-	halt(t, err)
+	e2e.Fatal(t, err)
 	e2e.Must(t, "the second run runs", w.task())
 	e2e.Check(t, "the second run keeps the secrets key and the credentials", secretsKept(before))
 	// Once the clone stands, a run without --secrets runs the task too, and removes no credential.
@@ -151,7 +151,7 @@ func (w *secretsWork) runs(t *testing.T) {
 	// The timer's run, whose output the leak check at the end reads.
 	r := e2e.Cmd{Args: append([]string{"env", "WS_SECRETS_IF_MOVED=1"}, secretsSetup()...), Bound: secretsBound}.Run(t.Context())
 	w.out.WriteString(r.Stdout + r.Stderr)
-	halt(t, r.Exits(0))
+	e2e.Fatal(t, r.Exits(0))
 	// The unit itself starts, by the ws that the job installed, as the cases' own runs do.
 	e2e.Check(t, "the timer's service runs setup in place", func(ctx context.Context) error {
 		line, err := text(ctx, "systemctl", "show", "-P", "ExecStart", secretsUnit)
@@ -167,7 +167,7 @@ func (w *secretsWork) runs(t *testing.T) {
 		return e2e.Cmd{Args: []string{"systemctl", "start", secretsUnit}, Bound: 300 * time.Second}.Run(ctx).Exits(0)
 	})
 	log := e2e.Run(t.Context(), "journalctl", "-u", secretsUnit, "-o", "cat", "--no-pager")
-	halt(t, secretsHidden(log))
+	e2e.Fatal(t, secretsHidden(log))
 	w.out.WriteString(log.Stdout)
 	e2e.Check(t, "the service stops where nothing moved", func(context.Context) error {
 		if !strings.Contains(log.Stdout, "nothing moved") {
@@ -185,10 +185,10 @@ func (w *secretsWork) broken(t *testing.T) {
 	ctx := t.Context()
 	cred := filepath.Join(secretsCreds, "ws-github-app-private-key")
 	sealed := filepath.Join(w.dir, "sealed")
-	halt(t, e2e.Run(ctx, "cp", "-p", cred, sealed).Exits(0))
-	halt(t, secretsFlip(cred))
+	e2e.Fatal(t, e2e.Run(ctx, "cp", "-p", cred, sealed).Exits(0))
+	e2e.Fatal(t, secretsFlip(cred))
 	changed, err := secretsSum(cred)
-	halt(t, err)
+	e2e.Fatal(t, err)
 	e2e.Must(t, "a credential that does not open names the reset", func(ctx context.Context) error {
 		return w.refusedRun(ctx, "a credential that does not open", "ubuntu/runbook.md#the-keys-reset")
 	})
@@ -199,7 +199,7 @@ func (w *secretsWork) broken(t *testing.T) {
 		}
 		return e2e.Equal(sum, changed)
 	})
-	halt(t, e2e.Run(ctx, "cp", "-p", sealed, cred).Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "cp", "-p", sealed, cred).Exits(0))
 	e2e.Must(t, "a run after the first is back runs", w.task())
 	e2e.Check(t, "the key opens after it", secretsOpens("ws-github-app-private-key", w.seeded.key))
 }

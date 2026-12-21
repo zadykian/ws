@@ -20,7 +20,7 @@ func forkMounts(t *testing.T) {
 	e2e.Must(t, "a fork m1 of main commits on the branch m1", booting(inMain("/usr/local/bin/fork", "--label", "m1", "--", "bash", "-c",
 		"git init -q -b m1 /root/m1 && git -C /root/m1 -c user.name=m1 -c user.email=m1@main commit -q --no-gpg-sign --allow-empty -m m1")...))
 	a, err := labelled(ctx, "m1")
-	halt(t, err)
+	e2e.Fatal(t, err)
 	e2e.Check(t, "the host keeps no mount of m1's root", func(ctx context.Context) error { return unmounted(ctx, a) })
 	e2e.Check(t, "main sees m1's root as its own root's", printing("0", inMain("stat", "-c", "%u", "/forks/"+a+"/root")...))
 	e2e.Check(t, "main fetches m1's branch while m1 runs", fetched(a))
@@ -29,13 +29,13 @@ func forkMounts(t *testing.T) {
 	e2e.Check(t, "main writes nothing in m1's root", ran(inMain("bash", "-c", "test ! -w /forks/"+a)...))
 	e2e.Must(t, "m1 makes a fork of its own", booting("incus", "exec", a, "--", "/usr/local/bin/fork", "--label", "m11", "--", "true"))
 	a1, err := text(ctx, "incus", "list", "user.ws.parent="+a, "--format", "csv", "--columns", "n")
-	halt(t, err)
+	e2e.Fatal(t, err)
 	var ids []string
 	for _, f := range []string{a, a1} {
 		uid, err := text(ctx, "incus", "config", "get", f, "user.ws.uid")
-		halt(t, err)
+		e2e.Fatal(t, err)
 		n, err := strconv.Atoi(uid)
-		halt(t, err)
+		e2e.Fatal(t, err)
 		ids = append(ids, fmt.Sprintf("fork-%d", n-900000))
 	}
 	e2e.Check(t, "main sees m1's fork", ran(inMain("test", "-d", "/forks/"+a1+"/root")...))

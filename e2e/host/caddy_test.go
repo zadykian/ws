@@ -42,7 +42,7 @@ type caddy struct {
 // ports across a link. Each later plan must find no change of the cases', so they tidy up at the end.
 func caddyCases(t *testing.T) {
 	host, err := os.ReadFile("/etc/hostname")
-	halt(t, err)
+	e2e.Fatal(t, err)
 	c := caddy{zone: strings.TrimRight(string(host), "\n") + ".zadykian.work"}
 	e2e.Cleanup(t, tidyBound, tidy)
 	e2e.Check(t, "caddy is ws's build, with its DNS modules, beside the package's", built)
