@@ -110,6 +110,28 @@ func TestGuestsGiveAHeldGuestWithNoIDOneByAnEdit(t *testing.T) {
 	}
 }
 
+// An instance that Incus cannot read may hold any id, so none is picked. A run whose guests all
+// hold theirs needs none, and goes on.
+func TestNoIDIsPickedWhileAnInstanceIsUnread(t *testing.T) {
+	t.Parallel()
+	unread := Instance{Name: "a", Status: "Error", Stopping: true}
+	for _, tc := range []struct {
+		held   []Instance
+		guests []values.Guest
+		want   string
+	}{
+		{[]Instance{unread, heldWith("b", "900001")}, named("b", "a"), "incus cannot read a now, so no id is sure to be free for the guest a: run again"},
+		{[]Instance{unread}, named("b"), "incus cannot read a now, so no id is sure to be free for the guest b: run again"},
+	} {
+		if ids, err := guestIDs(tc.held, tc.guests); err == nil || err.Error() != tc.want {
+			t.Errorf("ids = %v, err = %v, want %q", ids, err, tc.want)
+		}
+	}
+	if ids, err := guestIDs([]Instance{unread, heldWith("b", "900002")}, named("b")); err != nil || !slices.Equal(ids, []int{900002}) {
+		t.Errorf("ids = %v, err = %v, want b's own", ids, err)
+	}
+}
+
 // A guest that stops during a run keeps its id, though the list gives it with no config: its
 // query reads the id. Without it, lab would take the lowest free, 900001, and other its 900002.
 func TestGuestsKeepTheIDOfAStoppingGuest(t *testing.T) {
