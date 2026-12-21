@@ -29,7 +29,7 @@ func planThenLink(t *testing.T, m *effecttest.Machine, parts ...resource.Resourc
 func TestHomePartsRefuseALinkMadeAfterPlan(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	m.Files["/home/ws/.config/old"] = []byte("x")
+	m.Files["/home/ws/.config/old"], m.Dirs["/home/ws/.config/open"] = []byte("x"), 0o755
 	edit := owner.File(m, ".config/old", []byte("y"), 0o644)
 	edit.Backup = true
 	changes, planned := planThenLink(t, m,
@@ -40,6 +40,7 @@ func TestHomePartsRefuseALinkMadeAfterPlan(t *testing.T) {
 			Check: func(p string) (string, []string) { return "check", []string{p} },
 		},
 		owner.Dir(m, ".config/d", 0o700),
+		owner.Dir(m, ".config/open", 0o700),
 	)
 	for _, c := range changes {
 		if err := c.Apply(t.Context()); err == nil || !strings.Contains(err.Error(), "/home/ws/.config is a link to") {

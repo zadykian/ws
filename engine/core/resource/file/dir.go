@@ -18,44 +18,33 @@ type Dir struct {
 	Mode fs.FileMode
 	// UID and GID are the owner, root's by default.
 	UID, GID int
-	// CreateOnly leaves an existing directory alone, whatever its mode and owner.
+	// CreateOnly leaves an existing directory alone, whatever its mode and owner, and a link to one.
 	CreateOnly bool
 	// Home, set by Account.Dir alone, is the home that the path lies below.
 	Home string
 }
 
-type setDir struct {
-	d      Dir
-	exists bool
-}
+type createDir struct{ d Dir }
 
-func (c setDir) String() string {
-	if !c.exists {
-		return fmt.Sprintf("create directory %s, owner %d:%d, mode %o", c.d.Path, c.d.UID, c.d.GID, c.d.Mode.Perm())
-	}
-	return fmt.Sprintf("set owner %d:%d and mode %o of %s", c.d.UID, c.d.GID, c.d.Mode.Perm(), c.d.Path)
+func (c createDir) String() string {
+	return fmt.Sprintf("create directory %s, owner %d:%d, mode %o", c.d.Path, c.d.UID, c.d.GID, c.d.Mode.Perm())
 }
 
 // Apply looks for a link on the way again, as writeFile's does.
-func (c setDir) Apply(context.Context) error {
+func (c createDir) Apply(context.Context) error {
 	if err := c.d.guard(); err != nil {
 		return err
 	}
 	if err := paths.MakeParents(c.d.M, c.d.Home, c.d.Path, c.d.UID, c.d.GID); err != nil {
 		return err
 	}
-	if !c.exists {
-		if err := c.d.M.Mkdir(c.d.Path, c.d.Mode); err != nil {
-			return err
-		}
-	}
-	if err := c.d.M.Chown(c.d.Path, c.d.UID, c.d.GID); err != nil {
+	if err := c.d.M.Mkdir(c.d.Path, c.d.Mode); err != nil {
 		return err
 	}
-	return c.d.M.Chmod(c.d.Path, c.d.Mode)
+	return c.d.owned().set()
 }
 
-// guard refuses a link on the way to a home directory. Another Dir is not checked.
+// guard refuses a link on the way to a home directory. Another Dir is checked at its own path alone.
 func (d Dir) guard() error {
 	if d.Home == "" {
 		return nil
@@ -63,23 +52,25 @@ func (d Dir) guard() error {
 	return paths.GuardHome(d.M, d.Home, d.Path)
 }
 
-// Plan reads the directory's owner and mode.
+func (d Dir) owned() Owned {
+	return Owned{M: d.M, Path: d.Path, Dir: true, Mode: d.Mode, UID: d.UID, GID: d.GID, home: d.Home}
+}
+
+// Plan plans a missing directory's creation, and otherwise asks Owned.
 func (d Dir) Plan(context.Context) ([]resource.Change, error) {
 	if err := d.guard(); err != nil {
 		return nil, err
 	}
-	got, err := d.M.RootAttrs(d.Path)
+	info, err := d.owned().stat()
 	if errors.Is(err, fs.ErrNotExist) {
-		return []resource.Change{setDir{d: d}}, nil
+		return []resource.Change{createDir{d}}, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	if d.CreateOnly {
+	// The target of a link will do, as of macOS's /etc, since nothing changes it.
+	if d.CreateOnly && info.Mode.IsDir() {
 		return nil, nil
 	}
-	if got.UID != d.UID || got.GID != d.GID || got.Mode != d.Mode.Perm() {
-		return []resource.Change{setDir{d, true}}, nil
-	}
-	return nil, nil
+	return d.owned().compare(info)
 }
