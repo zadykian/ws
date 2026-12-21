@@ -14,9 +14,9 @@ import (
 // unchecked, and the removals of a subtree.
 const removeOpBound = 30 * time.Minute
 
-// checkStopBound bounds the stop of a fork that a check started: the guard's check, incus stop and
-// their stamps.
-const checkStopBound = guardLimit + stopLimit + 2*editLimit
+// checkStopBound bounds the stop of a fork that a check started: the tree's read, the guard's check,
+// incus stop and the write of the answer.
+const checkStopBound = listLimit + guardLimit + stopLimit + editLimit
 
 // removeOp is remove: a fork below the caller, and with Tree its own forks. The guard refuses a
 // fork with work unless Force, and refuses the whole call, so that it removes none.

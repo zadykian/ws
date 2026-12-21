@@ -24,7 +24,7 @@ func listsAfter(m *copying, line string, list []byte) {
 func stopHost(t *testing.T) (*Service, *copying) {
 	svc, m := createHost(t, roomy, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""))
 	m.Results["incus stop --timeout 30 a-1"] = effecttest.Result{}
-	m.Results["incus config set a-1 "+KeyStopped+"=2026-12-01T10:00:00Z"] = effecttest.Result{}
+	m.Results[stopWrite("a-1", forkOf.Born)] = effecttest.Result{}
 	return svc, m
 }
 
@@ -159,7 +159,8 @@ func (c *cutting) Run(ctx context.Context, name string, args ...string) ([]byte,
 	return out, err
 }
 
-// A stop whose client goes during incus stop still stamps it, so that the prune finds it checked.
+// A stop whose client goes during incus stop still keeps its answer, so that the prune finds it
+// checked.
 func TestStopOutlivesItsClient(t *testing.T) {
 	t.Parallel()
 	svc, m := stopHost(t)
@@ -168,8 +169,8 @@ func TestStopOutlivesItsClient(t *testing.T) {
 	op, _ := find(operations(), wire.OpStop)
 	call := &Call{Ctx: ctx, Caller: Caller{Root: true}, Tree: treeOf(t, m.Results[listCommand].Out), Svc: svc, Note: func(string) {}}
 	_, _ = op.run(call, json.RawMessage(`{"name":"a-1","force":true}`))
-	if called(m.Calls, "run incus config set a-1 "+KeyStopped) < 0 {
-		t.Errorf("calls = %q, want the stop's stamp", m.Calls)
+	if called(m.Calls, "run "+stopWrite("a-1", forkOf.Born)) < 0 {
+		t.Errorf("calls = %q, want the stop's answer and its time", m.Calls)
 	}
 }
 

@@ -28,7 +28,7 @@ func TestStopWithinItsGraceForcesNothing(t *testing.T) {
 }
 
 // A fork that still runs after the stop failed is stopped by force. The journal names the force,
-// and the stamp follows it as it follows any stop.
+// and the write of the stop follows it as it follows any stop.
 func TestStopPastItsGraceIsForced(t *testing.T) {
 	t.Parallel()
 	svc, m := stopHost(t)
@@ -44,15 +44,15 @@ func TestStopPastItsGraceIsForced(t *testing.T) {
 	if got, want := callsWith(m.Calls, "run incus stop "), []string{"--timeout 30 a-1", "--force a-1"}; !slices.Equal(got, want) {
 		t.Errorf("stops = %q, want %q", got, want)
 	}
-	if force, stamp := called(m.Calls, "run incus stop --force a-1"), called(m.Calls, "run incus config set a-1 "+KeyStopped); stamp < force {
-		t.Errorf("calls = %q, want the stamp after the forced stop", m.Calls)
+	if force, write := called(m.Calls, "run incus stop --force a-1"), called(m.Calls, "run "+stopWrite("a-1", forkOf.Born)); write < force {
+		t.Errorf("calls = %q, want the stop written after the forced stop", m.Calls)
 	}
 	if logged := strings.Join(journal, "\n"); !strings.Contains(logged, "a-1 still runs after its stop failed, so the stop is forced") {
 		t.Errorf("journal = %q, want the forced stop of a-1", journal)
 	}
 }
 
-// A forced stop that fails too fails the stop with both errors, and stamps nothing.
+// A forced stop that fails too fails the stop with both errors, and writes nothing to the fork.
 func TestStopWhoseForceFailsNamesBoth(t *testing.T) {
 	t.Parallel()
 	svc, m := stopHost(t)
@@ -62,13 +62,13 @@ func TestStopWhoseForceFailsNamesBoth(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "incus stop --timeout 30 a-1") || !strings.Contains(err.Error(), "incus stop --force a-1") {
 		t.Errorf("StopFork = %v, want both stops' failures", err)
 	}
-	if called(m.Calls, "run incus config set a-1 "+KeyStopped) >= 0 {
-		t.Errorf("calls = %q, want no stamp", m.Calls)
+	if called(m.Calls, "run incus config set a-1 ") >= 0 {
+		t.Errorf("calls = %q, want no answer and no time of a stop", m.Calls)
 	}
 }
 
 // A fork that ends between the list and the force is stopped, though Incus refuses the force: the
-// stop succeeds and is stamped, and the journal names the refused force.
+// stop succeeds and is written, and the journal names the refused force.
 func TestStopWhoseForceFindsTheForkStopped(t *testing.T) {
 	t.Parallel()
 	svc, m := stopHost(t)
@@ -81,8 +81,8 @@ func TestStopWhoseForceFindsTheForkStopped(t *testing.T) {
 	if err != nil || entry.State != "stopped" {
 		t.Errorf("StopFork = %+v, %v, want a-1 stopped", entry, err)
 	}
-	if called(m.Calls, "run incus config set a-1 "+KeyStopped) < 0 {
-		t.Errorf("calls = %q, want the stamp", m.Calls)
+	if called(m.Calls, "run "+stopWrite("a-1", forkOf.Born)) < 0 {
+		t.Errorf("calls = %q, want the stop written", m.Calls)
 	}
 	if logged := strings.Join(journal, "\n"); !strings.Contains(logged, "a-1 stopped, though its forced stop failed") {
 		t.Errorf("journal = %q, want the refused force of a-1", journal)
