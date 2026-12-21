@@ -29,10 +29,10 @@ TOOLS_GO := $(patsubst %/,./%,$(sort $(dir \
 	$(shell find .tools -name '*.go' ! -path '*/testdata/*'))))
 
 .PHONY: lint shell yamllint tombi stylua sizecheck vale lychee rumdl actionlint zizmor \
-	gitleaks gofmt govet golangci-lint govulncheck test lint-file lint-tree pins
+	gitleaks gofmt govet golangci-lint deadcode govulncheck test lint-file lint-tree pins
 
 lint: shell yamllint tombi stylua sizecheck vale lychee rumdl actionlint zizmor gitleaks \
-	gofmt govet golangci-lint govulncheck
+	gofmt govet golangci-lint deadcode govulncheck
 
 # Nothing here runs uv, which writes lint-requirements.txt from lint-requirements.in. So the install
 # stops where the .txt lacks a pin of the .in, rather than keep the old pin unseen. pip takes a file
@@ -123,7 +123,13 @@ golangci-lint:
 	@set -ef; go=$$(.tools/run -path go); lint=$$(.tools/run -path golangci-lint); \
 		PATH="$${go%/go}:$$PATH" "$$lint" run --config .tools/lint/golangci.yml ./... $(TOOLS_GO)
 
-# govulncheck is the module's tool directive, at the version go.mod pins.
+# A function that no program reaches, tests aside, as golangci's unused takes a test's use for a
+# program's. deadcode is a tool directive of go.mod, and runs go, so Go comes first on PATH.
+deadcode:
+	@set -ef; go=$$(.tools/run -path go); \
+		PATH="$${go%/go}:$$PATH" "$$go" run ./.tools/deadcode ./... $(TOOLS_GO)
+
+# govulncheck is a tool directive of go.mod too.
 govulncheck:
 	@set -ef; go=$$(.tools/run -path go); "$$go" tool govulncheck ./... $(TOOLS_GO)
 
