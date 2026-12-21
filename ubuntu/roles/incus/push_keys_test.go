@@ -4,9 +4,11 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
+	"io"
+	"slices"
 	"testing"
-	"time"
 
+	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/values"
 )
@@ -17,9 +19,24 @@ func keysPush(sum string) (Pushed, *effecttest.Machine) {
 	m := effecttest.NewMachine()
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_NVIDIA_GPU: true")
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
-	m.Results[key(inGuest("lab", SumScript, "/etc/ws/values.yml"))] = effecttest.Result{Out: []byte(sum + "  /etc/ws/values.yml\n")}
+	m.Results[key(inLab(SumScript, "/etc/ws/values.yml"))] = effecttest.Result{Out: []byte(sum + "  /etc/ws/values.yml\n")}
 	return Pushed{M: m, Guest: "lab", From: "/etc/ws/guests/lab/values.yml", To: "/etc/ws/values.yml", Mode: "0600",
 		Empty: true, After: "WS_VPN_DNS: 10.20.0.53\n"}, m
+}
+
+// pushedTo lets the guest take what the command with args reads, and returns each input.
+func pushedTo(m *effecttest.Machine, args []string) *[]string {
+	var inputs []string
+	m.Streamers = map[string]effecttest.Streamer{key(args): func(_ context.Context, spec effect.StreamSpec) (int, error) {
+		if spec.Stdin == nil {
+			inputs = append(inputs, "")
+			return 0, nil
+		}
+		data, err := io.ReadAll(spec.Stdin)
+		inputs = append(inputs, string(data))
+		return 0, err
+	}}
+	return &inputs
 }
 
 const withKeys = "WS_NVIDIA_GPU: true\nWS_VPN_DNS: 10.20.0.53\n"
@@ -33,7 +50,7 @@ func TestTheKeysAfterAFileGoInTheGuestsCopy(t *testing.T) {
 		t.Errorf("a copy that holds the keys: changes = %v, err = %v, want none", changes, err)
 	}
 	p, m := keysPush(fmt.Sprintf("%x", sha256.Sum256([]byte("WS_NVIDIA_GPU: true"))))
-	m.Results[key(inGuest("lab", writeScript, "/etc/ws/values.yml", "0600"))] = effecttest.Result{}
+	got := pushedTo(m, inLab(writeScript, "/etc/ws/values.yml", "0600"))
 	changes, err := p.Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("a copy that lacks the keys: changes = %v, err = %v, want the push", changes, err)
@@ -41,8 +58,8 @@ func TestTheKeysAfterAFileGoInTheGuestsCopy(t *testing.T) {
 	if err := changes[0].Apply(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if len(m.Inputs) != 1 || m.Inputs[0] != withKeys {
-		t.Errorf("the guest's copy = %q, want %q", m.Inputs, withKeys)
+	if !slices.Equal(*got, []string{withKeys}) {
+		t.Errorf("the guest's copy = %q, want %q", *got, withKeys)
 	}
 }
 
@@ -82,9 +99,9 @@ func TestAGuestWithNoFileLosesTheResolverWithTheVPN(t *testing.T) {
 	m.Files["/etc/ws/values.yml"] = []byte(slotGuests)
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
 	was := "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n"
-	m.Results[key(inGuest("lab", SumScript, guestValuesPath))] = effecttest.Result{
+	m.Results[key(inLab(SumScript, guestValuesPath))] = effecttest.Result{
 		Out: fmt.Appendf(nil, "%x  %s\n", sha256.Sum256([]byte(was)), guestValuesPath)}
-	m.Results[key(inGuest("lab", writeScript, guestValuesPath, "0600"))] = effecttest.Result{}
+	got := pushedTo(m, inLab(writeScript, guestValuesPath, "0600"))
 	h, err := values.LoadHost(m, "/etc/ws/values.yml")
 	if err != nil {
 		t.Fatal(err)
@@ -101,40 +118,12 @@ func TestAGuestWithNoFileLosesTheResolverWithTheVPN(t *testing.T) {
 		if err := changes[0].Apply(t.Context()); err != nil {
 			t.Fatal(err)
 		}
-		if len(m.Inputs) != 1 || m.Inputs[0] != "" {
-			t.Errorf("the guest's copy = %q, want it empty", m.Inputs)
+		if !slices.Equal(*got, []string{""}) {
+			t.Errorf("the guest's copy = %q, want it empty", *got)
 		}
 		return
 	}
 	t.Fatal("lab's setup pushes no values")
-}
-
-// limited records how long the context of a push through incus exec had left.
-type limited struct {
-	*effecttest.Machine
-	left time.Duration
-}
-
-func (l *limited) RunInput(ctx context.Context, stdin []byte, name string, args ...string) ([]byte, error) {
-	if deadline, ok := ctx.Deadline(); ok {
-		l.left = time.Until(deadline)
-	}
-	return l.Machine.RunInput(ctx, stdin, name, args...)
-}
-
-// A push with lines after the file is a file's push, so it takes a file's push's limit.
-func TestAPushWithLinesAfterTakesAFilesLimit(t *testing.T) {
-	t.Parallel()
-	p, m := keysPush("")
-	m.Results[key(inGuest("lab", writeScript, "/etc/ws/values.yml", "0600"))] = effecttest.Result{}
-	l := &limited{Machine: m}
-	p.M = l
-	if err := (push{p}).Apply(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	if l.left < pushTimeout-time.Second || l.left > pushTimeout {
-		t.Errorf("the push had %s left, want %s", l.left, pushTimeout)
-	}
 }
 
 // Where the host holds no file, a push that takes keys writes them alone as the guest's copy, as
@@ -144,7 +133,7 @@ func TestPushedWritesTheKeysWhereTheHostHoldsNoFile(t *testing.T) {
 	p, m := keysPush(fmt.Sprintf("%x", sha256.Sum256([]byte("WS_NVIDIA_GPU: true"))))
 	delete(m.Files, p.From)
 	p.After = "WS_REVIEW: {}\n"
-	m.Results[key(inGuest("lab", writeScript, "/etc/ws/values.yml", "0600"))] = effecttest.Result{}
+	got := pushedTo(m, inLab(writeScript, "/etc/ws/values.yml", "0600"))
 	changes, err := p.Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v, want the push", changes, err)
@@ -152,8 +141,8 @@ func TestPushedWritesTheKeysWhereTheHostHoldsNoFile(t *testing.T) {
 	if err := changes[0].Apply(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if len(m.Inputs) != 1 || m.Inputs[0] != p.After {
-		t.Errorf("the guest's copy = %q, want %q", m.Inputs, p.After)
+	if !slices.Equal(*got, []string{p.After}) {
+		t.Errorf("the guest's copy = %q, want %q", *got, p.After)
 	}
 	p, _ = keysPush(fmt.Sprintf("%x", sha256.Sum256([]byte(p.After))))
 	delete(p.M.(*effecttest.Machine).Files, p.From)

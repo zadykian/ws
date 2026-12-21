@@ -13,7 +13,7 @@ import (
 	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
-// pushLimit bounds the read of a sum and the push of ws's binary into a fork.
+// pushLimit bounds the read of a sum of ws's binary, the host's or a fork's.
 const pushLimit = 2 * time.Minute
 
 // binaryPart keeps the host's ws in each fork that runs, as a fork copies its guest's at its create
@@ -84,9 +84,7 @@ func (s *Service) pushBinary(ctx context.Context, name, host string) error {
 	if sum, _, _ := strings.Cut(string(out.buf), " "); exit == 0 && sum == host {
 		return nil
 	}
-	bounded, cancel := context.WithTimeout(ctx, pushLimit)
-	defer cancel()
-	if err := incusrole.PushWhole(bounded, s.M, name, update.File, update.File, "0755"); err != nil {
+	if err := (incusrole.Exec{M: s.M, Name: name}).PushFile(ctx, update.File, update.File, "0755"); err != nil {
 		return err
 	}
 	s.Log(fmt.Sprintf("fork: the host's ws is in %s", name))

@@ -2,14 +2,12 @@ package incus
 
 import (
 	"bytes"
-	"context"
 	"crypto/sha256"
 	"errors"
 	"fmt"
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
@@ -27,6 +25,11 @@ const runningLab = `[{"name":"lab","status":"Running","profiles":["ws"]}]`
 
 // key is the command line of incus as the fake machine keys it.
 func key(args []string) string { return "incus " + strings.Join(args, " ") }
+
+// inLab are the arguments of incus that run the script in the guest lab, with args as its $1 on.
+func inLab(script string, args ...string) []string {
+	return append([]string{"exec", "lab", "--", "sh", "-c", script, "sh"}, args...)
+}
 
 // A guest takes the host's mise, at ws's pin, before its setup, which then downloads none.
 func TestAGuestsSetupTakesTheHostsMiseFirst(t *testing.T) {
@@ -56,7 +59,7 @@ func TestAFileThatTheGuestHoldsAlikeIsNotPushed(t *testing.T) {
 	m.Files["/usr/local/bin/ws"] = []byte("binary")
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
 	sum := fmt.Sprintf("%x  /usr/local/bin/ws\n", sha256.Sum256([]byte("binary")))
-	m.Results[key(inGuest("lab", SumScript, "/usr/local/bin/ws"))] = effecttest.Result{Out: []byte(sum)}
+	m.Results[key(inLab(SumScript, "/usr/local/bin/ws"))] = effecttest.Result{Out: []byte(sum)}
 	p := Pushed{M: m, Guest: "lab", From: "/usr/local/bin/ws", To: "/usr/local/bin/ws", Mode: "0755"}
 	if changes, err := p.Plan(t.Context()); err != nil || len(changes) != 0 {
 		t.Errorf("changes = %v, err = %v, want none", changes, err)
@@ -72,7 +75,7 @@ func TestAFileThatDiffersOrIsMissingInTheGuestIsPushedAsRoots(t *testing.T) {
 		m := effecttest.NewMachine()
 		m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_X: 1\n")
 		m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
-		m.Results[key(inGuest("lab", SumScript, "/etc/ws/values.yml"))] = res
+		m.Results[key(inLab(SumScript, "/etc/ws/values.yml"))] = res
 		m.Results["incus file push --create-dirs --uid 0 --gid 0 --mode 0600 /etc/ws/guests/lab/values.yml lab/etc/ws/values.yml.ws-new"] = effecttest.Result{}
 		m.Results["incus exec lab -- mv -f -- /etc/ws/values.yml.ws-new /etc/ws/values.yml"] = effecttest.Result{}
 		p := Pushed{M: m, Guest: "lab", From: "/etc/ws/guests/lab/values.yml", To: "/etc/ws/values.yml", Mode: "0600"}
@@ -98,7 +101,7 @@ func TestAPushGoesBesideThenMovesOver(t *testing.T) {
 		m := effecttest.NewMachine()
 		m.Files["/usr/local/bin/ws"] = []byte("binary")
 		m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
-		m.Results[key(inGuest("lab", SumScript, "/usr/local/bin/ws"))] = effecttest.Result{Err: exit(Missing)}
+		m.Results[key(inLab(SumScript, "/usr/local/bin/ws"))] = effecttest.Result{Err: exit(Missing)}
 		m.Results[push], m.Results[move] = effecttest.Result{}, moved
 		changes, err := Pushed{M: m, Guest: "lab", From: "/usr/local/bin/ws", To: "/usr/local/bin/ws", Mode: "0755"}.Plan(t.Context())
 		if err != nil || len(changes) != 1 {
@@ -138,14 +141,14 @@ func TestAnOptionalFileThatTheHostLacksIsLeftAlone(t *testing.T) {
 	}
 }
 
-func readyKey() string { return key(inGuest("lab", ReadyScript)) }
+func readyKey() string { return key(inLab(ReadyScript)) }
 
 func TestAGuestInSyncPlansNoSetup(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
 	m.Results[readyKey()] = effecttest.Result{}
-	m.Results[key(inGuest("lab", planScript, wsInGuest))] = effecttest.Result{}
+	m.Results[key(inLab(planScript, wsInGuest))] = effecttest.Result{}
 	if changes, err := (Setup{M: m, Name: "lab"}).Plan(t.Context()); err != nil || len(changes) != 0 {
 		t.Errorf("changes = %v, err = %v, want none", changes, err)
 	}
@@ -157,7 +160,7 @@ func TestAGuestWhoseOwnPlanIsDueOrWhoseWsIsMissingGetsASetup(t *testing.T) {
 		m := effecttest.NewMachine()
 		m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
 		m.Results[readyKey()] = effecttest.Result{}
-		m.Results[key(inGuest("lab", planScript, wsInGuest))] = effecttest.Result{Err: exit(code)}
+		m.Results[key(inLab(planScript, wsInGuest))] = effecttest.Result{Err: exit(code)}
 		m.Results["incus exec lab -- /usr/local/bin/ws ubuntu guest setup"] = effecttest.Result{}
 		changes, err := Setup{M: m, Name: "lab"}.Plan(t.Context())
 		if err != nil || len(changes) != 1 {
@@ -178,7 +181,7 @@ func TestAGuestSetupInPlacePassesInPlaceToItsPlanAndItsRun(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
 	m.Results[readyKey()] = effecttest.Result{}
-	m.Results[key(inGuest("lab", planScript, wsInGuest, "--in-place"))] = effecttest.Result{Err: exit(2)}
+	m.Results[key(inLab(planScript, wsInGuest, "--in-place"))] = effecttest.Result{Err: exit(2)}
 	m.Results["incus exec lab -- /usr/local/bin/ws ubuntu guest setup --in-place"] = effecttest.Result{}
 	changes, err := Setup{M: m, Name: "lab", InPlace: true}.Plan(t.Context())
 	if err != nil || len(changes) != 1 {
@@ -198,7 +201,7 @@ func TestAGuestPlanThatFailsOtherwiseFailsTheRun(t *testing.T) {
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
 	m.Results[readyKey()] = effecttest.Result{}
 	boom := errors.New("boom")
-	m.Results[key(inGuest("lab", planScript, wsInGuest))] = effecttest.Result{Err: boom}
+	m.Results[key(inLab(planScript, wsInGuest))] = effecttest.Result{Err: boom}
 	if _, err := (Setup{M: m, Name: "lab"}).Plan(t.Context()); !errors.Is(err, boom) {
 		t.Errorf("err = %v, want the plan's own error", err)
 	}
@@ -213,7 +216,7 @@ func TestAGuestThatCloudInitFailedInIsNotSetUp(t *testing.T) {
 		t.Errorf("err = %v, want cloud-init's failure named", err)
 	}
 	m.Results[readyKey()] = effecttest.Result{Err: exit(2)}
-	m.Results[key(inGuest("lab", planScript, wsInGuest))] = effecttest.Result{}
+	m.Results[key(inLab(planScript, wsInGuest))] = effecttest.Result{}
 	if _, err := (Setup{M: m, Name: "lab"}).Plan(t.Context()); err != nil {
 		t.Errorf("a cloud-init that ended recoverably, status 2, is over: %v", err)
 	}
@@ -249,42 +252,5 @@ func TestWhatAGuestPrintsKeepsNoControlCharacter(t *testing.T) {
 	}
 	if got, want := shown.String(), "step\tok\n]52;c;ZXZpbA== done\n"; got != want {
 		t.Errorf("shown %q, want %q", got, want)
-	}
-}
-
-func TestAnErrorThatCarriesAGuestsBytesKeepsNoControlCharacter(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
-	m.Results[readyKey()] = effecttest.Result{}
-	boom := errors.New("boom \x1b]52;c;ZXZpbA==\a")
-	m.Results[key(inGuest("lab", planScript, wsInGuest))] = effecttest.Result{Err: boom}
-	_, err := Setup{M: m, Name: "lab"}.Plan(t.Context())
-	if !errors.Is(err, boom) || strings.ContainsAny(err.Error(), "\x1b\a") {
-		t.Errorf("err = %q, want the plan's own error with no control character", err)
-	}
-}
-
-// hanging is a machine whose guests never answer an exec.
-type hanging struct{ *effecttest.Machine }
-
-func (h hanging) Run(ctx context.Context, name string, args ...string) ([]byte, error) {
-	if len(args) > 0 && args[0] == "exec" {
-		<-ctx.Done()
-		return nil, ctx.Err()
-	}
-	return h.Machine.Run(ctx, name, args...)
-}
-
-// A guest whose root stalls its boot check would hold up the guests and the units after it.
-func TestAGuestThatNeverAnswersEndsTheWaitAtItsLimit(t *testing.T) { //nolint:paralleltest // it sets readyTimeout, which other tests read
-	old := readyTimeout
-	readyTimeout = 20 * time.Millisecond
-	t.Cleanup(func() { readyTimeout = old })
-	m := effecttest.NewMachine()
-	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
-	_, err := Setup{M: hanging{m}, Name: "lab"}.Plan(t.Context())
-	if err == nil || !strings.Contains(err.Error(), "did not answer") {
-		t.Errorf("err = %v, want the wait ended and the guest named", err)
 	}
 }

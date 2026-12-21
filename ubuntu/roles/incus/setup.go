@@ -9,6 +9,13 @@ import (
 	"github.com/zadykian/ws/engine/core/resource"
 )
 
+// wsInGuest is where the host puts ws's binary in a guest: the path of a host's own.
+const wsInGuest = "/usr/local/bin/ws"
+
+// planScript plans the guest's own setup, with the flags after the path of ws, $1. It exits with
+// Missing where the guest holds no ws.
+const planScript = `test -x "$1" || exit 3; ws=$1; shift; exec "$ws" ubuntu guest setup --plan "$@"`
+
 // Setup runs ws ubuntu guest setup in a guest, with the ws that the host pushed. Its plan is the
 // guest's own, ws ubuntu guest setup --plan, so that a second run finds nothing due where the
 // guest is in sync. A guest that does not run, or holds no ws, is due.
@@ -28,18 +35,20 @@ func (s Setup) Plan(ctx context.Context) ([]resource.Change, error) {
 	if s.Force {
 		return []resource.Change{run{s}}, nil
 	}
-	up, err := running(ctx, s.M, s.Name)
+	guest := Exec{M: s.M, Name: s.Name}
+	up, err := guest.Runs(ctx)
 	if err != nil || !up {
 		return []resource.Change{run{s}}, err
 	}
-	if err := waitReady(ctx, s.M, s.Name); err != nil {
+	if err := guest.WaitReady(ctx); err != nil {
 		return nil, err
 	}
-	_, err = execIn(ctx, s.M, planTimeout, s.Name, planScript, append([]string{wsInGuest}, s.flags()...)...)
-	if code, ok := exitCode(err); ok && (code == 2 || code == Missing) {
+	_, err = guest.Script(ctx, Plan, planScript, append([]string{wsInGuest}, s.flags()...)...)
+	var exit *Exit
+	if errors.Is(err, errMissing) || errors.As(err, &exit) && exit.Code == 2 {
 		return []resource.Change{run{s}}, nil
 	}
-	return nil, fromGuest(err)
+	return nil, err
 }
 
 // flags are the setup's flags, which its plan takes too.
@@ -58,7 +67,8 @@ func (c run) String() string {
 }
 
 func (c run) Apply(ctx context.Context) error {
-	if err := waitReady(ctx, c.s.M, c.s.Name); err != nil {
+	guest := Exec{M: c.s.M, Name: c.s.Name}
+	if err := guest.WaitReady(ctx); err != nil {
 		return err
 	}
 	lines, ok := c.s.M.(effect.Lines)
@@ -66,15 +76,11 @@ func (c run) Apply(ctx context.Context) error {
 		return errors.New("this machine cannot filter what a guest prints")
 	}
 	args := append([]string{"exec", c.s.Name, "--", wsInGuest, "ubuntu", "guest", "setup"}, c.s.flags()...)
-	bounded, cancel := context.WithTimeout(ctx, setupTimeout)
-	defer cancel()
 	show := func(line string) bool {
 		c.s.Out.Raw("%s", printable(line))
 		return true
 	}
-	err := lines.PassLines(bounded, nil, show, "incus", args...)
-	if err != nil && ctx.Err() == nil && bounded.Err() != nil {
-		err = fmt.Errorf("the guest %s did not end its setup in %s: %w", c.s.Name, setupTimeout, err)
-	}
-	return fromGuest(err)
+	return guest.within(ctx, setupRun, func(ctx context.Context) error {
+		return lines.PassLines(ctx, nil, show, "incus", args...)
+	})
 }

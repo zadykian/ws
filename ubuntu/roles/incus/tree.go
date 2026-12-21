@@ -50,6 +50,9 @@ func (e treeEntry) String() string {
 // listScript runs listProgram on the guest's tree, $2, and exits 3 where the tree is missing.
 const listScript = `test -d "$2" || exit 3; exec python3 -I -c "$1" "$2"`
 
+// listCap is how much the listing may print: ws's own tree takes about 240 KiB.
+const listCap = 8 << 20
+
 // listProgram prints the guest's tree as a JSON object of each path below it and its manifest's
 // line, as treeEntry's String gives it. cloud-init runs on Python, so each guest holds python3.
 const listProgram = `import hashlib, json, os, stat, sys
@@ -91,25 +94,24 @@ func (t Tree) Plan(ctx context.Context) ([]resource.Change, error) {
 	if err != nil {
 		return nil, err
 	}
-	up, err := running(ctx, t.M, t.Guest)
+	guest := Exec{M: t.M, Name: t.Guest}
+	up, err := guest.Runs(ctx)
+	n := len(want)
 	if err != nil || !up {
-		return []resource.Change{pushTree{t, want, len(want)}}, err
+		return []resource.Change{pushTree{t, want, n}}, err
 	}
-	out, err := execIn(ctx, t.M, probeTimeout, t.Guest, listScript, listProgram, t.Dir)
-	if code, ok := exitCode(err); ok && code == Missing {
-		return []resource.Change{pushTree{t, want, len(want)}}, nil
+	held, err := guest.holds(ctx, Probe.UpTo(listCap), t.Dir, func(out []byte) (bool, error) {
+		var have map[string]string
+		if err := json.Unmarshal(out, &have); err != nil {
+			return false, fmt.Errorf("the guest %s listed %s in a form ws does not read: %w", t.Guest, t.Dir, err)
+		}
+		n = differing(want, have)
+		return n == 0, nil
+	}, listScript, listProgram, t.Dir)
+	if err != nil || held {
+		return nil, err
 	}
-	if err != nil {
-		return nil, fromGuest(err)
-	}
-	var have map[string]string
-	if err := json.Unmarshal(out, &have); err != nil {
-		return nil, fmt.Errorf("the guest %s listed %s in a form ws does not read: %w", t.Guest, t.Dir, err)
-	}
-	if n := differing(want, have); n > 0 {
-		return []resource.Change{pushTree{t, want, n}}, nil
-	}
-	return nil, nil
+	return []resource.Change{pushTree{t, want, n}}, nil
 }
 
 // host lists the host's tree by git, with each directory above a path.
@@ -193,10 +195,8 @@ func (c pushTree) Apply(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	bounded, cancel := context.WithTimeout(ctx, probeTimeout)
-	defer cancel()
-	_, err = c.t.M.RunInput(bounded, tarball, "incus", inGuest(c.t.Guest, replaceScript, c.t.Dir)...)
-	return fromGuest(err)
+	_, err = Exec{M: c.t.M, Name: c.t.Guest}.Script(ctx, Push.fed(tarball), replaceScript, c.t.Dir)
+	return pushed(c.t.Dir, err)
 }
 
 // tarTree writes the tree as a tarball, in the order of its paths, so a directory comes before what
