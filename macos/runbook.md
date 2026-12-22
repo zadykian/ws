@@ -196,6 +196,10 @@ machine's creation, so steps 1 and 2 come before [a new server](../README.md#a-n
 - The screen saver, Macintosh, in System Settings › Screen Saver. macOS keeps the choice in a
   file that Apple documents nowhere, so no unit sets it.
 - Tailscale's login, key expiry and the iPad's app, by [its step](#tailscale).
+- The remote network's VPN, until a host relays it
+  ([The relay](../ubuntu/roles/ikeward/README.md#the-relay)). Keep its profile and password off the
+  Mac, as a wipe deletes both. Install the profile in System Settings › VPN, and remove it once the
+  relay answers.
 - `colima start`, as the machine's size and its start at login are the user's
   ([docker](roles/docker/README.md)).
 - Rex's hosts, its font, its Option key and its notifications, by [its steps](#rex).
