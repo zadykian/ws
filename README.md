@@ -41,6 +41,8 @@ Each of these is done once, and its page holds its steps:
   and on each guest takes its keys ([GitHub](macos/runbook.md#github));
 - the key of Rex's iPad app on the account too, where the iPad reaches the servers
   ([The iPad](macos/runbook.md#the-ipad));
+- the YubiKey's backup key on the account, for a login where the Mac's key is lost
+  ([The backup key](macos/runbook.md#the-backup-key));
 - the secrets' repository, set up by `ws macos secrets init`
   ([The secrets](macos/runbook.md#the-secrets));
 - the tailnet's policy, and its OAuth client's secret as `WS_TAILSCALE_AUTHKEY`

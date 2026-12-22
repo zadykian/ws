@@ -53,5 +53,6 @@ would never run the formula's.
 
 - A shell open before the first run finds none of the tools until it logs in again.
 - gpg's pinentry is `pinentry-mac`: gnupg's own is a curses program, which finds no terminal where
-  an agent asks. The setting is the user's after the first run.
+  an agent asks. gpg's agent also serves ssh the YubiKey's
+  [backup key](../../runbook.md#the-backup-key). Both settings are the user's after the first run.
 - A first run pours about 30 bottles, as `gnupg` brings its dependencies.
