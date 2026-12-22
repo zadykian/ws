@@ -40,6 +40,38 @@ may write, it names the chown to run.
 Take this step before [a new server](../README.md#a-new-server): root on a server takes the
 account's keys from GitHub, and nothing copies a key to the server.
 
+### The backup key
+
+The YubiKey's OpenPGP authentication key logs in where seward's is lost, as after a wipe of the Mac
+([A YubiKey](roles/ssh/README.md#a-yubikey)). Take steps 1 to 3 before
+[a new server](../README.md#a-new-server) too.
+
+1. Where the card holds no Ed25519 authentication key, make its keys anew. GitHub refuses an RSA key
+   under 3072 bits. The reset deletes the card's three OpenPGP keys for good, and what was encrypted
+   to them stays unreadable. It leaves PIV and FIDO alone.
+   1. Run `ykman openpgp reset`, then set the PIN and the Admin PIN by `gpg --change-pin`. The reset
+      gives `123456` and `12345678`.
+   2. Run `gpg --card-edit`, and in it `admin`, then `key-attr` with ECC and Curve 25519 for each
+      key, then `generate` with no off-card backup.
+   3. Run `ykman openpgp keys set-touch aut on`, as the reset turns the touch off.
+2. Start gpg's agent by `gpg-connect-agent /bye`. This must print one key, whose comment starts with
+   `cardno:`:
+
+   ```sh
+   SSH_AUTH_SOCK=$(gpgconf --list-dirs agent-ssh-socket) ssh-add -L
+   ```
+
+3. Pipe that line to `gh ssh-key add - --title yubikey`, which adds it as an authentication key. For
+   a server that exists already, add the line to root's `~/.ssh/authorized_keys` there.
+4. Log in to each host by it once, with the PIN and a touch:
+
+   ```sh
+   ssh -o IdentityAgent="$(gpgconf --list-dirs agent-ssh-socket)" -o IdentitiesOnly=no host.NAME
+   ```
+
+After a loss of seward's key, log in so, and put the new `ws-auth.pub` in the place of the old in
+root's `~/.ssh/authorized_keys`, on the host and in each guest.
+
 ### The secrets
 
 1. Once, create the secrets' repository as a private repository, with its README, license and

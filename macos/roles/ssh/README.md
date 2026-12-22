@@ -133,12 +133,16 @@ Apple's route also brings:
 
 ### A YubiKey
 
-The ssh keys stay off a YubiKey: PIV adds setup, gives no safety beyond the Secure Enclave's, and
-the first connection still needs a key by hand. The YubiKey holds the secrets' age identity alone.
-Against a second try:
+seward's keys serve each day's logins and signatures. The YubiKey's OpenPGP authentication key is the
+backup for a host's login, by gpg's agent ([The backup key](../../runbook.md#the-backup-key)). A host
+takes the account's keys once, so without a backup a wiped or dead Mac locks its maintainer out.
+The backup fails where the YubiKey is lost with the Mac.
 
-- ykman has no command that signs, and git signs only through an agent. So ssh and git would
-  need libykcs11 behind an agent of ws's own, as the stock agent's `-P` list refuses Homebrew's.
+The daily keys stay off the YubiKey, and the backup off PIV, which holds the secrets' age identity:
+PIV adds setup, and gives no safety beyond the Secure Enclave's. Against a second try:
+
+- ykman has no command that signs, and git signs only through an agent. So with PIV, ssh and git
+  would need libykcs11 behind an agent of ws's own, as the stock agent's `-P` list refuses Homebrew's.
 - `ykman piv ... generate` always asks the PIN. A PIN that any process can read would weaken the
   age slot that shares it.
 - A FIDO2 key fails: GitHub's verifier requires the user-presence flag, and Apple's ssh has no
