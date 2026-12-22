@@ -106,6 +106,26 @@ func TestAMissingDirIsDue(t *testing.T) {
 	}
 }
 
+// systemd-tmpfiles leaves both with a warning and exits 0, so no run would ever mend them.
+func TestDirsRefuseALinkAndAFile(t *testing.T) {
+	t.Parallel()
+	const dir = "/run/ws/guests/lab"
+	link, regular := effecttest.NewMachine(), effecttest.NewMachine()
+	link.Dirs["/srv/target"], link.Owners["/srv/target"], link.Links[dir] = 0o710, [2]int{0, 900001}, "/srv/target"
+	regular.Files[dir], regular.Modes[dir], regular.Owners[dir] = nil, 0o710, [2]int{0, 900001}
+	for want, m := range map[string]*effecttest.Machine{
+		dir + " is a link to /srv/target: replace it with the directory itself": link,
+		dir + " is not a directory: replace it with the directory itself":       regular,
+	} {
+		// The first guest's directory is missing, and its change waits for the refusal too.
+		guests := []GuestDir{{Name: "due", ID: 900002}, {Name: "lab", ID: 900001}}
+		changes, err := Dirs{M: m, Guests: guests}.Plan(t.Context())
+		if err == nil || err.Error() != want || changes != nil {
+			t.Errorf("changes = %v, err = %v, want %q", changes, err, want)
+		}
+	}
+}
+
 func TestRemoveDirTakesTheGuestsLineAndDirectoryAway(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
@@ -136,5 +156,31 @@ func TestRemoveDirWithNoFileRemovesTheDirectoryAlone(t *testing.T) {
 	}
 	if _, ok := m.Dirs["/run/ws/guests/old"]; ok {
 		t.Errorf("the directory of old stays")
+	}
+}
+
+func TestDirLeftFindsTheDirectoryOrItsLine(t *testing.T) {
+	t.Parallel()
+	const lab, old = "d /run/ws/guests/lab 0710 0 900001 -\n", "d /run/ws/guests/old 0710 0 900002 -\n"
+	for _, tc := range []struct {
+		name, text string
+		dir, want  bool
+	}{
+		{"both", lab + old, true, true},
+		{"the line, as after a boot", lab + old, false, true},
+		{"the directory, as after a failed removal", lab, true, true},
+		{"neither", lab, false, false},
+	} {
+		m := effecttest.NewMachine()
+		m.Files[DirsConf] = []byte(tc.text)
+		if tc.dir {
+			m.Dirs["/run/ws/guests/old"] = 0o710
+		}
+		if got, err := DirLeft(m, "old"); err != nil || got != tc.want {
+			t.Errorf("%s: DirLeft = %v, %v, want %v", tc.name, got, err, tc.want)
+		}
+	}
+	if got, err := DirLeft(effecttest.NewMachine(), "old"); err != nil || got {
+		t.Errorf("no file: DirLeft = %v, %v, want nothing left", got, err)
 	}
 }

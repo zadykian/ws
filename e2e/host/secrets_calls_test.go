@@ -105,7 +105,7 @@ func (w *secretsWork) task(args ...string) func(context.Context) error {
 func (w *secretsWork) refusedRun(ctx context.Context, what, text string, env ...string) error {
 	r := e2e.Cmd{Args: slices.Concat([]string{"env"}, env, secretsSetup()), Bound: secretsBound}.Run(ctx)
 	w.out.WriteString(r.Stdout + r.Stderr)
-	if err := refused(r); err != nil {
+	if err := r.Refused(); err != nil {
 		return fmt.Errorf("%s: the run ran: %w", what, err)
 	}
 	if !strings.Contains(r.Stdout+r.Stderr, text) {

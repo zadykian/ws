@@ -7,9 +7,7 @@ import (
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
-	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/roles/incus/object"
-	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // volumeKind is a custom volume of the pool. The list holds custom volumes alone, as an
@@ -20,24 +18,6 @@ var volumeKind = object.Kind{
 	Create: []string{"storage", "volume", "create", PoolName, object.NameArg},
 	Edit:   []string{"storage", "volume", "edit", PoolName, object.NameArg},
 	Keys:   []string{"description", "config"},
-}
-
-// Volume is the custom volume name of the pool, which config declares: its keys are the volume's
-// own, as size. It holds no snapshot schedule unless config names one, so a schedule that
-// something else set is dropped.
-func Volume(m effect.Machine, name, description string, config map[string]any) object.Object {
-	want := map[string]any{"snapshots.schedule": nil}
-	for k, v := range config {
-		want[k] = v
-	}
-	return object.Object{M: m, Kind: volumeKind, Name: name, Want: map[string]any{"description": description, "config": want}}
-}
-
-// DockerVolume is the volume of the guest g's Docker data, of the size that its values give. The
-// pool reserves it as it does a guest's disk. It takes no daily snapshot: Docker's data can be
-// pulled or built again.
-func DockerVolume(m effect.Machine, g values.Guest) object.Object {
-	return Volume(m, handles.DockerVolume(g.Name), "ws's Docker data of "+g.Name, map[string]any{"size": string(g.Docker)})
 }
 
 // CustomVolumes returns the names of the pool's custom volumes.

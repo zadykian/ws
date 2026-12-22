@@ -106,12 +106,8 @@ func disksSnapshots(p enginecli.Env) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			var names []string
-			for _, g := range v.Incus.Guests {
-				names = append(names, g.Name)
-			}
-			faults := incus.Stale(all, names, time.Now())
-			return verdict(c.OutOrStdout(), faults, fmt.Sprintf("snapshots: the list's %d guests each hold a fresh one", len(names)))
+			faults := incus.Stale(all, v.Incus.GuestNames(), time.Now())
+			return verdict(c.OutOrStdout(), faults, fmt.Sprintf("snapshots: the list's %d guests each hold a fresh one", len(v.Incus.Guests)))
 		},
 	}
 }

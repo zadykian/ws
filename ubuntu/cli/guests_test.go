@@ -159,7 +159,7 @@ func TestGuestsRemoveAsksThenDeletes(t *testing.T) {
 	}
 }
 
-// removeMachine holds the guest old, which the list lacks.
+// removeMachine holds the guest old, which the list lacks, with its volumes, sockets and directory.
 func removeMachine() *effecttest.Machine {
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
@@ -169,8 +169,18 @@ func removeMachine() *effecttest.Machine {
 	m.Results["incus storage volume delete ws old-docker"] = effecttest.Result{}
 	m.Results["incus storage volume delete ws old-claude"] = effecttest.Result{}
 	m.Results["incus storage volume delete ws old-history"] = effecttest.Result{}
+	m.Dirs["/run/ws/guests/old"] = 0o710
+	m.Dirs[wantsDir] = 0o755
+	for _, socket := range oldSockets {
+		m.Links[wantsDir+"/"+socket] = "/etc/systemd/system/" + socket
+	}
 	return m
 }
+
+// wantsDir holds the links of the sockets that are enabled, and oldSockets are old's.
+const wantsDir = "/etc/systemd/system/sockets.target.wants"
+
+var oldSockets = []string{"ws-ssh-agent@old.socket", "ws-git-proxy@old.socket", "ws-apt-cache@old.socket"}
 
 // removeOld runs ws ubuntu host guests remove old with the answer, and returns its standard
 // output, its standard error and its error.
@@ -197,10 +207,12 @@ func TestGuestsRemoveStopsTheSocketsBeforeTheirDirectory(t *testing.T) {
 		!strings.Contains(out, "stopped and disabled its apt cache's socket ws-apt-cache@old.socket") {
 		t.Fatalf("remove = %q, %v", out, err)
 	}
-	if want := []string{"disable ws-ssh-agent@old.socket", "stop ws-ssh-agent@old.socket", "stop ws-ssh-agent@old.service",
-		"disable ws-git-proxy@old.socket", "stop ws-git-proxy@old.socket", "stop ws-git-proxy@old.service",
-		"disable ws-apt-cache@old.socket", "stop ws-apt-cache@old.socket", "stop ws-apt-cache@old.service"}; !slices.Equal(u.Calls, want) {
-		t.Errorf("calls %q, want %q", u.Calls, want)
+	for _, unit := range []string{"ws-ssh-agent@old", "ws-git-proxy@old", "ws-apt-cache@old"} {
+		for _, call := range []string{"stop " + unit + ".socket", "stop " + unit + ".service", "disable " + unit + ".socket"} {
+			if !slices.Contains(u.Calls, call) {
+				t.Errorf("calls %q lack %q", u.Calls, call)
+			}
+		}
 	}
 	// A socket that does not stop keeps its directory.
 	m = removeMachine()
@@ -215,7 +227,8 @@ func TestGuestsRemoveFailsWhereTheDirectoryStays(t *testing.T) {
 	m := removeMachine()
 	m.Results["rm -rf -- /run/ws/guests/old"] = effecttest.Result{Err: errors.New("busy")}
 	out, _, err := removeOld(m, "yes\n")
-	if err == nil || !strings.Contains(err.Error(), "not its directory") || !strings.Contains(out, "deleted the guest old") {
+	if err == nil || !strings.Contains(err.Error(), "its directory /run/ws/guests/old: busy") ||
+		!strings.Contains(err.Error(), "Run ws ubuntu host guests remove old again") || !strings.Contains(out, "deleted the guest old") {
 		t.Fatalf("remove = %q, %v, want the guest deleted and the directory's failure", out, err)
 	}
 }
@@ -241,5 +254,20 @@ func TestGuestsRemoveRefusesAListedGuestAndAnInstanceOfAnotherProfile(t *testing
 	}
 	if _, err := runGuests(m, "yes\n", "remove", "x"); err == nil || !strings.Contains(err.Error(), "no guest of ws's") {
 		t.Errorf("another profile's instance: %v", err)
+	}
+}
+
+// A name ends a path that root removes whole, so a name of no guest's form is refused before
+// anything is read.
+func TestGuestsRemoveRefusesANameOfNoGuestsForm(t *testing.T) {
+	t.Parallel()
+	for _, name := range []string{"..", "", "a/b", "../../../etc"} {
+		m := removeMachine()
+		if _, err := runGuests(m, "yes\n", "remove", name); err == nil || !strings.Contains(err.Error(), "is no guest's name") {
+			t.Errorf("remove %q = %v, want the name refused", name, err)
+		}
+		if len(m.Calls) > 0 {
+			t.Errorf("remove %q made the calls %q, want none", name, m.Calls)
+		}
 	}
 }

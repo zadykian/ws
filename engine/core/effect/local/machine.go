@@ -31,35 +31,15 @@ type OSMachine struct {
 	Owner string
 	// Stderr takes what RunShown, PassInput and Pass pass on. Nil means os.Stderr.
 	Stderr io.Writer
-	// Stdin is what Pass gives a command to read. Nil means os.Stdin, where sudo can ask for a
-	// password. With any Stdin, git and ssh get offTerminal, as they ask at /dev/tty, past their
-	// standard input, and a command's context ends it by SIGTERM before a kill.
-	Stdin io.Reader
-	// UserReads reads root's files and their owner and mode as ws's own user, never through sudo,
-	// so that a read asks no password. A file the user may not read fails the read. The Mac's
-	// units set it, as they keep root's paths readable by all, and the server's where ws is root,
-	// which reads every file. Writes still go through sudo.
-	UserReads bool
+	// ReadAdvice is what a side's user does about a root path that ws's user may not read, and ends
+	// the error of that read. A read never goes through sudo, so that it asks no password.
+	ReadAdvice string
 	// Hidden names the variables of ws's env that no command gets in its own env, as they may hold
 	// a secret's value. A command, or code it fetched, may log its env or pass it on. As root, it
 	// may still read ws's env in /proc. Hand gives them to a command of ws's own.
 	Hidden []string
 	// handed names the variables of Hidden that this machine's commands keep (Hand).
 	handed []string
-}
-
-// NoStdin is a Stdin that ends at once, as http.NoBody is a body.
-var NoStdin io.Reader = noStdin{}
-
-type noStdin struct{}
-
-func (noStdin) Read([]byte) (int, error) { return 0, io.EOF }
-
-func (m OSMachine) stdin() io.Reader {
-	if m.Stdin == nil {
-		return os.Stdin
-	}
-	return m.Stdin
 }
 
 func (m OSMachine) stderr() io.Writer {
@@ -128,11 +108,11 @@ func (m OSMachine) PassInput(ctx context.Context, stdin []byte, name string, arg
 	return finished(cmd, cmd.Run())
 }
 
-// Pass runs the command with its standard output and error sent to Stderr, and Stdin as its
-// standard input.
+// Pass runs the command with its standard output and error sent to Stderr, and ws's own
+// standard input, where sudo can ask for a password.
 func (m OSMachine) Pass(ctx context.Context, root bool, name string, args ...string) error {
 	cmd := m.command(ctx, m.argv(root, name, args))
-	cmd.Stdin, cmd.Stdout, cmd.Stderr = m.stdin(), m.stderr(), m.stderr()
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, m.stderr(), m.stderr()
 	return finished(cmd, cmd.Run())
 }
 
@@ -169,11 +149,6 @@ func (m OSMachine) argv(root bool, name string, args []string) []string {
 	return append([]string{name}, args...)
 }
 
-// offTerminal makes git and ssh fail where they would ask, as a clone's ssh does of an unknown
-// host. An askpass that fails gives ssh an empty answer. A GIT_SSH_COMMAND with BatchMode would do
-// the same, but would replace a core.sshCommand.
-var offTerminal = []string{"GIT_TERMINAL_PROMPT=0", "SSH_ASKPASS=false", "SSH_ASKPASS_REQUIRE=force"}
-
 // repoVars name a repository to git, as git rev-parse --local-env-vars lists them. A git before
 // 2.40 lists GIT_INTERNAL_SUPER_PREFIX too. A hook or a rebase's exec exports GIT_DIR, which sends
 // a command's git to the caller's repository. There, an init makes it again, and a checkout moves
@@ -195,13 +170,6 @@ func (m OSMachine) environ() []string {
 func (m OSMachine) command(ctx context.Context, argv []string) *exec.Cmd {
 	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...) //nolint:gosec // the steps name the command
 	cmd.Env = m.environ()
-	if m.Stdin != nil {
-		cmd.Env = withEnv(cmd.Env, offTerminal)
-		// A raw terminal sends the command's group no Ctrl-C, so ctx's end is all that reaches it.
-		// A kill would end sudo and leave its child, whose hold on a pipe holds up Wait.
-		cmd.Cancel = func() error { return cmd.Process.Signal(syscall.SIGTERM) }
-		cmd.WaitDelay = killGrace
-	}
 	return cmd
 }
 

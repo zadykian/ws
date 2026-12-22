@@ -7,7 +7,10 @@ import (
 	"net/netip"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
+
+	"go.yaml.in/yaml/v3"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/ubuntu/handles"
@@ -22,11 +25,12 @@ const (
 	ReviewName = "review"
 )
 
-var (
-	// guestName fits a NIC's 15 bytes behind the port prefix. No guest's name takes the form of a
-	// fork's port or of a fork's name, PARENT-N, which handles matches.
-	guestName = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,10}[a-z0-9])?$`)
-)
+// guestName fits a NIC's 15 bytes behind the port prefix. No guest's name takes the form of a
+// fork's port or of a fork's name, PARENT-N, which handles matches.
+var guestName = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,10}[a-z0-9])?$`)
+
+// GuestNameForm says the form that IsGuestName checks, for an error.
+const GuestNameForm = "1 to 12 lowercase letters, digits and dashes, starting with a letter and not ending in a dash"
 
 // Guest is a guest that the host runs, with the limits that Incus holds it to. Its other values
 // are the guest's own, in its file.
@@ -54,9 +58,14 @@ type Guest struct {
 	// whether they take reviewKey.
 	pushed       string
 	pushesReview bool
+	// namesVPN is whether the guest's own file names a key of the VPN's that the host pushes.
+	namesVPN bool
 	// picked is set where Place gave the guest a new address, which Incus holds for no NIC yet.
 	picked bool
 }
+
+// IsGuestName reports whether name is of the form of a name of WS_INCUS_GUESTS.
+func IsGuestName(name string) bool { return guestName.MatchString(name) }
 
 // Picked reports whether Place picked the guest's address, as one that no NIC holds yet.
 func (g Guest) Picked() bool { return g.picked }
@@ -87,6 +96,7 @@ func (g Guest) Load(m effect.Machine) Guest {
 		return g
 	}
 	g.pushesReview = takesReviewKey(own, data)
+	g.namesVPN = namesKey(data, "WS_VPN_DNS", "WS_VPN_DOMAINS")
 	return g.WithOwn(own)
 }
 
@@ -132,6 +142,17 @@ func (g Guest) Read(m effect.Machine) ([]byte, Values, error) {
 	return data, v, nil
 }
 
+// namesKey reports whether data, a guest's file that reads, names one of keys, by a merge too. An
+// empty value counts, as the copy that repeats the key fails the guest's load.
+func namesKey(data []byte, keys ...string) bool {
+	var set map[string]yaml.Node
+	_ = yaml.Unmarshal(data, &set)
+	return slices.ContainsFunc(keys, func(key string) bool {
+		_, ok := set[key]
+		return ok
+	})
+}
+
 // guestsCheck refuses a list that no guest could run by: a guest's bad field, or a name, an address
 // twice. bridge is the bridge's address with its prefix length. A left-out address passes, for Place
 // to fill.
@@ -160,8 +181,8 @@ func guestsCheck(guests []Guest, bridge netip.Prefix) error {
 // check refuses a guest that Incus could not run. It names the field.
 func (g Guest) check(bridge netip.Prefix) error {
 	var problems []string
-	if !guestName.MatchString(g.Name) {
-		problems = append(problems, fmt.Sprintf("name %q is not 1 to 12 lowercase letters, digits and dashes, starting with a letter and not ending in a dash.", g.Name))
+	if !IsGuestName(g.Name) {
+		problems = append(problems, fmt.Sprintf("name %q is not %s.", g.Name, GuestNameForm))
 	}
 	if handles.IsForkPort(handles.PortPrefix + g.Name) {
 		problems = append(problems, fmt.Sprintf("name %q is f and digits, the form of a fork's port name on the host.", g.Name))

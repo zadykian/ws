@@ -15,7 +15,7 @@ func TestCopyWritesTheBirthLast(t *testing.T) {
 	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	copyResults(t, m)
-	if err := svc.Copy(t.Context(), nodeOf(guestA()), forkOf); err != nil {
+	if err := svc.Copy(t.Context(), nodeOf(guestA()), nodeOf(guestA()), forkOf); err != nil {
 		t.Fatal(err)
 	}
 	born := called(m.Calls, "run incus config set a-2 user.ws.born=2026-12-05T10:00:00Z")

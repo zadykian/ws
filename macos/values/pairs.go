@@ -3,7 +3,7 @@ package values
 // pairs checks the keys that go together, as Parse read them, and returns the first refusal. Each
 // key passed its own check, so that a network and an address parse.
 func pairs(c Conf) []Error {
-	refuse := func(msg string) []Error { return []Error{{0, msg}} }
+	refuse := func(msg string) []Error { return []Error{{Msg: msg}} }
 	// ssh reaches every server at its public address and port where the tailnet fails. Neither has
 	// a default, as each is a home router's or a provider's.
 	var missing []string

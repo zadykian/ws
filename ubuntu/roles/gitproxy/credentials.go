@@ -15,7 +15,6 @@ import (
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/file"
 	"github.com/zadykian/ws/engine/core/resource/systemd"
-	"github.com/zadykian/ws/engine/core/step"
 )
 
 // The credentials that the drop-ins load from /etc/credstore.encrypted by name, as the secrets
@@ -30,15 +29,16 @@ const (
 	binary         = "/usr/local/bin/ws"
 )
 
-// The drop-ins: every instance's two, the App's key and git's other tokens, and the reviewer
-// guest's.
+// unitsDir holds the units' files and the drop-ins: every instance's two, the App's key and git's
+// other tokens, and the reviewer guest's.
 const (
-	everyDropIn    = unitsDir + "/ws-git-proxy@.service.d/" + GitHubAppKey + ".conf"
-	tokensDropIn   = unitsDir + "/ws-git-proxy@.service.d/" + GitTokens + ".conf"
+	unitsDir       = "/etc/systemd/system"
+	everyDropIn    = unitsDir + "/" + instancePrefix + dropInSuffix + "/" + GitHubAppKey + ".conf"
+	tokensDropIn   = unitsDir + "/" + instancePrefix + dropInSuffix + "/" + GitTokens + ".conf"
 	reviewConf     = ReviewAppKey + ".conf"
-	instancePrefix = "ws-git-proxy@"
+	instancePrefix = string(Sockets) + "@"
 	dropInSuffix   = ".service.d"
-	serviceUnit    = unitsDir + "/ws-git-proxy@.service"
+	serviceUnit    = unitsDir + "/" + instancePrefix + ".service"
 )
 
 // AppKeyVar is the host's secret input that holds the GitHub App's private key, whole: its PEM has
@@ -106,7 +106,7 @@ func Credentials(m effect.Machine, u effect.Units, guests []string, review strin
 			watched = append(watched, instanceDropIn(g, reviewConf), credstore+"/"+ReviewAppKey)
 		}
 		watch := slices.Concat(owned[""], owned[g])
-		rs = append(rs, staleGitProxy{m: m, u: u, service: Service(g), files: watched, watch: watch})
+		rs = append(rs, staleGitProxy{m: m, u: u, service: Sockets.Service(g), files: watched, watch: watch})
 	}
 	return rs, nil
 }
@@ -219,7 +219,5 @@ type restart struct {
 func (r restart) String() string {
 	return fmt.Sprintf("restart %s, as %s since it started", r.service, r.why)
 }
-
-func (restart) Kind() step.ChangeKind { return step.Restart }
 
 func (r restart) Apply(ctx context.Context) error { return r.u.Restart(ctx, r.service) }

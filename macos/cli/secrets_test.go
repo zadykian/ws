@@ -101,23 +101,23 @@ func TestSecretsInitRefusesRoot(t *testing.T) {
 
 func TestSecretsInitTakesNoServer(t *testing.T) {
 	t.Parallel()
-	status, _, stderr := runWs(fakeProcess(), "macos", "secrets", "init", "--server", "ws")
+	status, _, stderr := runWs(fakeProcess(), "macos", "secrets", "init", "--server", "srv")
 	if status != 1 || !strings.Contains(stderr, "init takes no --server") {
-		t.Errorf("init --server ws: status = %d, stderr = %q", status, stderr)
+		t.Errorf("init --server srv: status = %d, stderr = %q", status, stderr)
 	}
 }
 
 func TestSecretsInitTakesNoArgument(t *testing.T) {
 	t.Parallel()
-	status, _, stderr := runWs(fakeProcess(), "macos", "secrets", "init", "ws")
-	if status != 2 || !strings.Contains(stderr, `unknown command "ws"`) {
-		t.Errorf("init ws: status = %d, stderr = %q", status, stderr)
+	status, _, stderr := runWs(fakeProcess(), "macos", "secrets", "init", "srv")
+	if status != 2 || !strings.Contains(stderr, `unknown command "srv"`) {
+		t.Errorf("init srv: status = %d, stderr = %q", status, stderr)
 	}
 }
 
 func TestSecretsInitReadsTheTree(t *testing.T) { //nolint:paralleltest // init runs macAge, which sets PATH of the process
 	status, _, stderr := runWs(fakeProcess(), "macos", "secrets", "init")
-	if status != 1 || !strings.Contains(stderr, "/opt/ws/mise.toml") {
+	if status != 1 || !strings.Contains(stderr, "/opt/ws/ubuntu/roles") {
 		t.Errorf("init without a tree: status = %d, stderr = %q", status, stderr)
 	}
 }

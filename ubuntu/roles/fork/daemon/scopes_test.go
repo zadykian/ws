@@ -47,14 +47,21 @@ func TestBusyByOpenExecsAndLiveScopes(t *testing.T) {
 	}
 }
 
-// A count that fails says so, so that the reclaim keeps the fork.
+// A count that fails says so, so that the reclaim keeps the fork. A list past the cap fails too, as
+// a cut one may end before the scope that lives.
 func TestActiveScopesFailsOnAFailedList(t *testing.T) {
 	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Results[scopesLine] = effecttest.Result{Err: effecttest.ExitError(1)}
-	svc := service(t, m, &fakeListen{})
-	if _, err := svc.ActiveScopes(t.Context(), "a-1"); err == nil {
-		t.Error("a failed list counted no scope")
+	long := strings.Repeat("x", 64<<10) + "\nws-run-0123456789abcdef.scope loaded active running ws-run\n"
+	for want, list := range map[string]effecttest.Result{
+		"exit status 1":            {Err: effecttest.ExitError(1)},
+		"printed past 65536 bytes": {Out: []byte(long)},
+	} {
+		m := effecttest.NewMachine()
+		m.Results[scopesLine] = list
+		svc := service(t, m, &fakeListen{})
+		if n, err := svc.ActiveScopes(t.Context(), "a-1"); err == nil || !strings.Contains(err.Error(), "a-1") || !strings.Contains(err.Error(), want) {
+			t.Errorf("ActiveScopes = %d, %v, want an error of a-1 with %q", n, err, want)
+		}
 	}
 }
 

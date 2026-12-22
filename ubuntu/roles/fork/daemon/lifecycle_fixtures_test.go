@@ -101,11 +101,16 @@ func lifecycleHost(t *testing.T) (*Service, *copying, *fakeListen) {
 	svc.M = m
 	svc.limits = Limits{Running: 4, Total: 8, Depth: 3, Bridge: netip.MustParsePrefix("10.99.0.1/24"), Reserved: []netip.Addr{netip.MustParseAddr("10.99.0.10")}}
 	svc.Now = func() time.Time { return stampAt }
-	for _, key := range []string{KeyStarted, KeyStopped} {
-		m.Results["incus config set a-2 "+key+"=2026-12-05T11:00:00Z"] = effecttest.Result{}
-	}
-	m.Results["incus config set a-2 "+KeyGuard+`={"at":"2026-12-05T11:00:00Z","clean":true}`] = effecttest.Result{}
+	m.Results["incus config set a-2 "+KeyStopped+"=2026-12-05T11:00:00Z"] = effecttest.Result{}
+	m.Results[stopWrite("a-2", stampAt)] = effecttest.Result{}
 	return svc, m, f
+}
+
+// stopWrite is the command line that keeps a stop of a fork found clean, where the check and the
+// stop fell at the time at.
+func stopWrite(name string, at time.Time) string {
+	stamp := at.UTC().Format(time.RFC3339Nano)
+	return "incus config set " + name + " " + KeyGuard + `={"at":"` + stamp + `","clean":true} ` + KeyStopped + "=" + stamp
 }
 
 // stampAt is the time of the lifecycle's stamps, an hour past forkOf's birth.
@@ -137,6 +142,11 @@ func copyResults(t *testing.T, m *copying) {
 
 func nodeOf(i Instance) Node {
 	return Node{Name: i.Name, Status: i.Status, State: ParseState(i.Config), Devices: i.Devices}
+}
+
+// readyLine is the start of the command line that waits for the boot of the fork name.
+func readyLine(name string) string {
+	return "incus exec " + name + " -- sh -c systemctl is-system-running --wait"
 }
 
 // called reports the index of the first call that starts with prefix, or -1.

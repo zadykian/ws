@@ -38,6 +38,12 @@ func (e *Error) ExitCode() int {
 	return e.Fail.Exit
 }
 
+// Gone reports whether err says that the fork is not there, as one that went since a list named it.
+func Gone(err error) bool {
+	var fail *Error
+	return errors.As(err, &fail) && fail.Fail.Code == wire.CodeNotFound
+}
+
 // Call sends one request to the service at socket and reads its answer. Each note goes to notes as
 // a line, and a reply's data is decoded into out where out is not nil. A fail is an *Error. The
 // call ends where ctx does.

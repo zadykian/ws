@@ -48,7 +48,7 @@ func plist(fsType, name string) []byte {
 `)
 }
 
-// serverAddFixture is a Mac with ws at slot 0, a CIDATA stick and a release's ws, at whose console
+// serverAddFixture is a Mac with srv at slot 0, a CIDATA stick and a release's ws, at whose console
 // the password is typed twice. It holds no key of seward's, as servers add reads none.
 func serverAddFixture(t *testing.T) (enginecli.Env, *effecttest.Machine) {
 	t.Helper()
@@ -61,6 +61,16 @@ func serverAddFixture(t *testing.T) (enginecli.Env, *effecttest.Machine) {
 	p.Version, p.InstallSum = "v0.13.0", addSum
 	p.Console = &clitest.Console{Terminal: true, Passwords: [][]byte{[]byte(addPassword), []byte(addPassword)}}
 	return p, m
+}
+
+// labAlone makes lab the Mac's one server, with text as its file.
+func labAlone(text string) func(*effecttest.Machine) {
+	return func(m *effecttest.Machine) {
+		delete(m.Files, "/etc/ws/servers/srv/values.yml")
+		delete(m.Dirs, "/etc/ws/servers/srv")
+		m.Files["/etc/ws/servers/lab/values.yml"] = []byte(text)
+		m.Dirs["/etc/ws/servers/lab"] = 0o755
+	}
 }
 
 // hostValuesOf returns the values that the answers write to the host's /etc/ws/values.yml.
@@ -123,7 +133,7 @@ func TestServersAddWritesTheAnswersToTheVolume(t *testing.T) {
 func TestServersAddTakesTheSmallestFreeSlot(t *testing.T) {
 	t.Parallel()
 	p, m := serverAddFixture(t)
-	for name, s := range map[string]string{"box": "1", "db": "3"} {
+	for name, s := range map[string]string{"hub": "1", "db": "3"} {
 		m.Files["/etc/ws/servers/"+name+"/values.yml"] = []byte(slotted(s))
 		m.Dirs["/etc/ws/servers/"+name] = 0o755
 	}
@@ -151,6 +161,32 @@ func TestServersAddRewriteKeepsTheSlot(t *testing.T) {
 	}
 	if got := hostValuesOf(t, m.Files["/Volumes/CIDATA/user-data"], false); got != values.Text("WS_SLOT", "5") {
 		t.Errorf("the host's values = %q; want slot 5", got)
+	}
+}
+
+// lab stands alone, so that slot 0 is free for a file that sets none.
+func TestServersAddRewriteMendsAFileWhoseSlotReads(t *testing.T) {
+	t.Parallel()
+	for text, slot := range map[string]string{
+		"WS_PUBLIC_ADDRESS: 203.0.113.9\nWS_PUBLIC_SSH_PORT: 22\n": "0",
+		"WS_SLOT:\n":                           "0",
+		"WS_SLOT: 5\nWS_PUBLIC_ADDRESS: a_b\n": "5",
+		"WS_SLOT: 5\nWS_PUBLIC_SSH_PORT: x\n":  "5",
+	} {
+		p, m := serverAddFixture(t)
+		labAlone(text)(m)
+		status, _, stderr := runWs(p, "macos", "servers", "add", "lab", "--rewrite", "--target", "metal", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
+		if status != 0 {
+			t.Errorf("%q: status %d, stderr %q", text, status, stderr)
+			continue
+		}
+		want := values.Text("WS_SLOT", slot, "WS_PUBLIC_ADDRESS", "203.0.113.7", "WS_PUBLIC_SSH_PORT", "22022")
+		if got := string(m.Files["/etc/ws/servers/lab/values.yml"]); got != want {
+			t.Errorf("%q: the Mac's file = %q, want %q", text, got, want)
+		}
+		if got := hostValuesOf(t, m.Files["/Volumes/CIDATA/user-data"], false); got != values.Text("WS_SLOT", slot) {
+			t.Errorf("%q: the host's values = %q; want slot %s", text, got, slot)
+		}
 	}
 }
 

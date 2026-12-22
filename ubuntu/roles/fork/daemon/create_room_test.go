@@ -117,7 +117,7 @@ func TestCreateFromAForkBeingRemovedIsRefused(t *testing.T) {
 func TestCreateAtTotalRemovesTheOldestClean(t *testing.T) {
 	t.Parallel()
 	old, clean := forkNode("a-1", "a", "Stopped", 900002, 1, ""), forkNode("a-2", "a", "Stopped", 900003, 2, "")
-	clean.Config[KeyStarted], clean.Config[KeyStopped] = "2026-12-03T10:00:00Z", "2026-12-03T11:00:00Z"
+	clean.LastUsed, clean.Config[KeyStopped] = time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC), "2026-12-03T11:00:00Z"
 	clean.Config[KeyGuard] = `{"at":"2026-12-03T10:59:00Z","clean":true}`
 	svc, m := createHost(t, Limits{Running: 8, Total: 2, Depth: 3}, guestA(), old, clean)
 	svc.Clean = svc.clean

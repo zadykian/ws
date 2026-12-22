@@ -6,7 +6,11 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/resource/file"
 )
+
+// defaultMark starts a file that ws wrote, in a format whose comments start with #, the default.
+const defaultMark = "# " + file.Mark
 
 func TestRequireMarkRefusesAFileByHandInADryRunToo(t *testing.T) {
 	t.Parallel()

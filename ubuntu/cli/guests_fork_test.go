@@ -11,6 +11,7 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/guestremoval"
 	"github.com/zadykian/ws/ubuntu/roles/fork/client"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
@@ -61,7 +62,7 @@ func (f *fakeForks) Remove(_ context.Context, req wire.RemoveRequest) (wire.Remo
 }
 
 // removeOldForks runs guests remove old over the fork service, with the answer.
-func removeOldForks(m *effecttest.Machine, u effect.Units, forks guestForks, answer string) (string, string, error) {
+func removeOldForks(m *effecttest.Machine, u effect.Units, forks guestremoval.Forks, answer string) (string, string, error) {
 	c := newGuestsCmd(enginecli.Env{Machine: m}, u, forks)
 	var out, errs bytes.Buffer
 	c.SetArgs([]string{"remove", "old"})

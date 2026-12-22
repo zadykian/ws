@@ -9,7 +9,6 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
-	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
 // listsAfter makes incus list print list once the command line has run.
@@ -24,7 +23,7 @@ func listsAfter(m *copying, line string, list []byte) {
 func stopHost(t *testing.T) (*Service, *copying) {
 	svc, m := createHost(t, roomy, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""))
 	m.Results["incus stop --timeout 30 a-1"] = effecttest.Result{}
-	m.Results["incus config set a-1 "+KeyStopped+"=2026-12-01T10:00:00Z"] = effecttest.Result{}
+	m.Results[stopWrite("a-1", forkOf.Born)] = effecttest.Result{}
 	return svc, m
 }
 
@@ -87,7 +86,7 @@ func startHost(t *testing.T) (*Service, *copying) {
 	svc, m := createHost(t, roomy, guestA(), a1, a11)
 	for _, name := range []string{"a-1", "a-1-1"} {
 		m.Results["incus start "+name] = effecttest.Result{}
-		m.Results["incus exec "+name+" -- sh -c "+incusrole.ReadyScript] = effecttest.Result{}
+		m.Starts[readyLine(name)] = effecttest.Result{}
 	}
 	listsAfter(m, "incus start a-1", instanceList(t, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""), a11))
 	listsAfter(m, "incus start a-1-1", instanceList(t, guestA(), a1, forkNode("a-1-1", "a-1", "Running", 900003, 2, "")))
@@ -159,7 +158,8 @@ func (c *cutting) Run(ctx context.Context, name string, args ...string) ([]byte,
 	return out, err
 }
 
-// A stop whose client goes during incus stop still stamps it, so that the prune finds it checked.
+// A stop whose client goes during incus stop still keeps its answer, so that the prune finds it
+// checked.
 func TestStopOutlivesItsClient(t *testing.T) {
 	t.Parallel()
 	svc, m := stopHost(t)
@@ -168,8 +168,8 @@ func TestStopOutlivesItsClient(t *testing.T) {
 	op, _ := find(operations(), wire.OpStop)
 	call := &Call{Ctx: ctx, Caller: Caller{Root: true}, Tree: treeOf(t, m.Results[listCommand].Out), Svc: svc, Note: func(string) {}}
 	_, _ = op.run(call, json.RawMessage(`{"name":"a-1","force":true}`))
-	if called(m.Calls, "run incus config set a-1 "+KeyStopped) < 0 {
-		t.Errorf("calls = %q, want the stop's stamp", m.Calls)
+	if called(m.Calls, "run "+stopWrite("a-1", forkOf.Born)) < 0 {
+		t.Errorf("calls = %q, want the stop's answer and its time", m.Calls)
 	}
 }
 
@@ -189,6 +189,38 @@ func (l *listingAt) Run(ctx context.Context, name string, args ...string) ([]byt
 		}
 	}
 	return out, err
+}
+
+// staleLists has a start end between the read of a tree and its count, in n lists from the given
+// turn on, so that each of those counts is stale.
+func staleLists(svc *Service, m *copying, turn, n int) {
+	l := &listingAt{copying: m, turn: turn}
+	l.during = func() {
+		svc.giveStart("ended")
+		if n--; n > 0 {
+			l.turn = 1
+		}
+	}
+	svc.reader.M = l
+}
+
+// A start whose count goes stale counts again. The third stale count fails it, so that a busy host
+// never holds a start for good.
+func TestTheThirdStaleCountFailsAStart(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		stale int
+		want  string
+	}{{2, ""}, {3, "the forks changed while a start counted them: try again"}} {
+		svc, m := startHost(t)
+		// The start reads the tree once before it counts.
+		staleLists(svc, m, 2, c.stale)
+		_, err := svc.StartFork(t.Context(), func(string) {}, "a-1")
+		started := called(m.Calls, "run incus start a-1") >= 0
+		if got := failIn(err); got.Message != c.want || started != (c.want == "") {
+			t.Errorf("%d stale counts: StartFork = %v, started %t, want %q", c.stale, err, started, c.want)
+		}
+	}
 }
 
 // A start that ends between another start's read of the tree and its count runs a fork that the
@@ -217,7 +249,7 @@ func TestStartCountsABootingForkOnce(t *testing.T) {
 	a1, a2 := forkNode("a-1", "a", "Running", 900002, 1, ""), forkNode("a-2", "a", "Stopped", 900003, 2, "")
 	svc, m := createHost(t, Limits{Running: 2, Total: 8, Depth: 3}, guestA(), a1, a2)
 	m.Results["incus start a-2"] = effecttest.Result{}
-	m.Results["incus exec a-2 -- sh -c "+incusrole.ReadyScript] = effecttest.Result{}
+	m.Starts[readyLine("a-2")] = effecttest.Result{}
 	listsAfter(m, "incus start a-2", instanceList(t, guestA(), a1, forkNode("a-2", "a", "Running", 900003, 2, "")))
 	svc.inFlight.starting = map[string]bool{"a-1": true}
 	if _, err := svc.StartFork(t.Context(), func(string) {}, "a-2"); err != nil {

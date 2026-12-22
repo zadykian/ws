@@ -41,13 +41,13 @@ func sessionKept(t *testing.T) *idleSession {
 	i := &idleSession{}
 	e2e.Cleanup(t, boot+5*time.Minute, i.end)
 	ctx := t.Context()
-	halt(t, standIn("p27", true)(ctx))
-	halt(t, e2e.Run(ctx, inMain("sh", "-c", "mkdir -p "+idleRepo+" && cd "+idleRepo+" && git init -q && echo a >one && git add one && "+
+	e2e.Fatal(t, standIn("p27", true)(ctx))
+	e2e.Fatal(t, e2e.Run(ctx, inMain("sh", "-c", "mkdir -p "+idleRepo+" && cd "+idleRepo+" && git init -q && echo a >one && git add one && "+
 		"git -c user.name=ci -c user.email=ci@ci.invalid commit -q -m one")...).Exits(0))
-	halt(t, rexMain(ctx, "new", "ws-check-27", "--cwd", idleRepo).Exits(0))
+	e2e.Fatal(t, rexMain(ctx, "new", "ws-check-27", "--cwd", idleRepo).Exits(0))
 	block, err := text(ctx, inAt("main", "rex", "block", "ls", "-s", "ws-check-27", "-q", "--short=false")...)
-	halt(t, err)
-	halt(t, e2e.Poll(ctx, 240*time.Second, rexStep, func(ctx context.Context) error {
+	e2e.Fatal(t, err)
+	e2e.Fatal(t, e2e.Poll(ctx, 240*time.Second, rexStep, func(ctx context.Context) error {
 		r := rexMain(ctx, "block", "call", "-b", block, "process")
 		if err := r.Exits(0); err != nil {
 			return err
@@ -57,10 +57,10 @@ func sessionKept(t *testing.T) *idleSession {
 		}
 		return nil
 	}))
-	halt(t, i.s.launched("-b", block)(ctx))
-	halt(t, rexPoll(forkMade, i.s.forked)(ctx))
-	halt(t, rexPoll(boot, i.s.logged)(ctx))
-	halt(t, guestFork(ctx, "exec", i.s.fork, "--", "sh", "-c", "cd "+idleRepo+" && echo b >two && git add two && "+
+	e2e.Fatal(t, i.s.launched("-b", block)(ctx))
+	e2e.Fatal(t, rexPoll(forkMade, i.s.forked)(ctx))
+	e2e.Fatal(t, rexPoll(boot, i.s.logged)(ctx))
+	e2e.Fatal(t, guestFork(ctx, "exec", i.s.fork, "--", "sh", "-c", "cd "+idleRepo+" && echo b >two && git add two && "+
 		"git -c user.name=ci -c user.email=ci@ci.invalid commit -q -m two").Exits(0))
 
 	e2e.Must(t, "27 the host lists a fork of "+i.s.label, func(ctx context.Context) error {

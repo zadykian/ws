@@ -45,11 +45,11 @@ func Read(ctx context.Context, steps []Step) ([]Report, error) {
 	o := Options{Check: true}
 	pending := map[string]bool{}
 	reports := make([]Report, 0, len(steps))
-	for i, s := range steps {
+	for _, s := range steps {
 		if err := ctx.Err(); err != nil {
 			return reports, err
 		}
-		e := o.settle(ctx, s, o.event(i, s), pending)
+		e := o.settle(ctx, s, o.event(s), pending)
 		r := Report{Step: e.Step, After: e.After}
 		for _, c := range e.Changes {
 			r.Changes = append(r.Changes, PendingOf(c))

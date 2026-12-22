@@ -12,7 +12,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
-	"github.com/zadykian/ws/engine/core/step"
+	"github.com/zadykian/ws/engine/core/resource/file"
 )
 
 // Download is a file fetched from a URL. Its SHA-256, in hex, is pinned: the file is renamed into
@@ -34,8 +34,6 @@ func (d Download) attrs() effect.Attrs {
 type fetch struct{ d Download }
 
 func (c fetch) String() string { return fmt.Sprintf("download %s to %s", c.d.URL, c.d.Path) }
-
-func (fetch) Kind() step.ChangeKind { return step.Write }
 
 // downloadTries and retryWait space the fetch's tries, as a server can fail for a moment. A test
 // shortens the wait.
@@ -68,39 +66,22 @@ func (c fetch) Apply(ctx context.Context) error {
 	return errors.Join(errs...)
 }
 
-type setAttrs struct{ d Download }
-
-func (c setAttrs) String() string {
-	return fmt.Sprintf("set owner %d:%d and mode %o of %s", c.d.UID, c.d.GID, c.d.Mode.Perm(), c.d.Path)
-}
-
-func (setAttrs) Kind() step.ChangeKind { return step.Write }
-
-func (c setAttrs) Apply(context.Context) error {
-	if err := c.d.M.Chown(c.d.Path, c.d.UID, c.d.GID); err != nil {
-		return err
-	}
-	return c.d.M.Chmod(c.d.Path, c.d.Mode)
-}
-
-// Plan hashes the file, and plans a download where the file is missing or its sum differs.
-func (d Download) Plan(context.Context) ([]resource.Change, error) {
-	body, err := d.M.ReadRootFile(d.Path)
+// Plan plans a download where the file is missing or its sum differs. It reads the content after the
+// path's type, so that a link fails whatever it leads to.
+func (d Download) Plan(ctx context.Context) ([]resource.Change, error) {
+	attrs, err := file.Owned{M: d.M, Path: d.Path, Mode: d.Mode, UID: d.UID, GID: d.GID}.Plan(ctx)
 	if errors.Is(err, fs.ErrNotExist) {
 		return []resource.Change{fetch{d}}, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	if fmt.Sprintf("%x", sha256.Sum256(body)) != d.SHA256 {
-		return []resource.Change{fetch{d}}, nil
-	}
-	got, err := d.M.RootAttrs(d.Path)
+	body, err := d.M.ReadRootFile(d.Path)
 	if err != nil {
 		return nil, err
 	}
-	if got != d.attrs() {
-		return []resource.Change{setAttrs{d}}, nil
+	if fmt.Sprintf("%x", sha256.Sum256(body)) != d.SHA256 {
+		return []resource.Change{fetch{d}}, nil
 	}
-	return nil, nil
+	return attrs, nil
 }

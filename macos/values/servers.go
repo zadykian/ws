@@ -7,20 +7,22 @@ import (
 	"strings"
 	"syscall"
 
+	"golang.org/x/net/publicsuffix"
+
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/internal/sshcfg"
 )
 
 // NameForm says what a server's name looks like, in the words of each refusal of a bad one.
 const NameForm = "a lower-case letter, then up to 11 lower-case letters, digits and -, " +
-	"other than direct, first, key and local"
+	"other than direct, first, key and local, and no top-level domain such as dev"
 
 // maxName is the longest a server's name goes: NameForm words it.
 const maxName = 12
 
-// IsName reports whether s is a server's name. Four words are not. Direct, first and key name
-// ssh's direct master socket, ws's first-server file and the key reader's link beside the servers'.
-// Local ends a host's mDNS name, NAME.local, which a guests' pattern `*.local` would catch.
+// IsName reports whether s is a server's name. No top-level domain is, nor are four words. Direct,
+// first and key name ssh's direct master socket, ws's first-server file and the key reader's link
+// beside the servers'. Local ends a host's mDNS name, which a guests' pattern `*.local` would catch.
 func IsName(s string) bool {
 	if s == "direct" || s == "first" || s == "key" || s == "local" {
 		return false
@@ -33,7 +35,14 @@ func IsName(s string) bool {
 			return false
 		}
 	}
-	return true
+	return !isTLD(s)
+}
+
+// isTLD reports whether name is a top-level domain of ICANN's, whose real hosts a guests' pattern
+// `*.NAME` would catch. It asks for x.NAME, as the list holds a few, such as ck, by `*.ck` alone.
+func isTLD(name string) bool {
+	_, icann := publicsuffix.PublicSuffix("x." + name)
+	return icann
 }
 
 // IsHostAlias reports whether s is the Mac's name for a server's host, host.NAME, NAME a server's
@@ -66,7 +75,7 @@ func Servers(m effect.Machine, dir string) ([]string, error) {
 			return nil, err
 		}
 		if !IsName(e) {
-			return nil, fmt.Errorf("%s/%s is not a server's name: %s: rename it", dir, e, NameForm)
+			return nil, fmt.Errorf("%s/%s is not a server's name: %s", dir, e, NameForm)
 		}
 		names = append(names, e)
 	}
@@ -100,7 +109,7 @@ func Pick(m effect.Machine, dir, flag string) (string, error) {
 	return names[0], nil
 }
 
-// List joins names as prose: ws, box and ws, box, lab and ws. No name gives none.
+// List joins names as prose: srv, hub and srv, hub, lab and srv. No name gives none.
 func List(names []string) string {
 	switch len(names) {
 	case 0:

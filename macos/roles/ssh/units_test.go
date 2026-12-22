@@ -17,7 +17,7 @@ import (
 const userPath = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "
 
 // unitsConfig is the text that the facts give /etc/ws/ssh_config.
-const unitsConfig = "# Written by github.com/zadykian/ws\nHost ws\n"
+const unitsConfig = "# Written by github.com/zadykian/ws\nHost srv\n"
 
 // misesSeward is where mise installs the tree's seward.
 const misesSeward = "/Users/v/.local/share/mise/installs/github-zadykian-seward/VERSION/seward"

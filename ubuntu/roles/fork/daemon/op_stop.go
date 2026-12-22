@@ -16,7 +16,7 @@ const stopOpBound = 10 * time.Minute
 func stopOp() Operation {
 	return Handle(wire.OpStop, OnSubtree, func(a *wire.StopRequest) []*string { return []*string{&a.Name} },
 		func(c *Call, args wire.StopRequest) (any, error) {
-			// The stop runs past the client's end, as one cut after incus stop would keep no stamp.
+			// The stop runs past the client's end, as one cut after incus stop would keep no answer.
 			// A detached context keeps no bound of Within, so the stop holds its own.
 			ctx, cancel := context.WithTimeout(context.WithoutCancel(c.Ctx), stopOpBound)
 			defer cancel()

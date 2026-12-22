@@ -28,16 +28,9 @@ func setHostKey(f Files, hostname, key string) (out Files, changed []string, err
 	if !agekey.Recipient.MatchString(key) {
 		return nil, nil, errors.New("the secrets key is not of the form age1 and 58 characters of bech32")
 	}
-	text, ok := f[SharedFile]
-	if !ok {
-		return nil, nil, errNotSetUp
-	}
-	shared, err := Recipients(text, SharedProvider)
+	shared, err := f.shared()
 	if err != nil {
-		return nil, nil, fmt.Errorf("%s: %w", SharedFile, err)
-	}
-	if shared[NanoLabel] == "" || shared[BackupLabel] == "" {
-		return nil, nil, errNotSetUp
+		return nil, nil, err
 	}
 	if key == shared[NanoLabel] || key == shared[BackupLabel] || key == shared[FleetLabel] {
 		return nil, nil, errors.New("the secrets key is the Nano's, the backup's or the fleet's recipient, which no host holds alone")
@@ -53,7 +46,7 @@ func setHostKey(f Files, hostname, key string) (out Files, changed []string, err
 		if name == own {
 			change = set
 		}
-		if err := e.apply(name, ProfileProvider, change); err != nil {
+		if err := e.apply(name, change); err != nil {
 			return nil, nil, err
 		}
 	}
@@ -83,12 +76,12 @@ func dropLabel(f Files, hostname string) (out Files, changed []string, err error
 func applyEverywhere(f Files, change func(map[string]string)) (Files, []string, error) {
 	e := edit{out: maps.Clone(f)}
 	if _, ok := f[SharedFile]; ok {
-		if err := e.apply(SharedFile, SharedProvider, change); err != nil {
+		if err := e.apply(SharedFile, change); err != nil {
 			return nil, nil, err
 		}
 	}
 	for _, name := range profileFiles(f) {
-		if err := e.apply(name, ProfileProvider, change); err != nil {
+		if err := e.apply(name, change); err != nil {
 			return nil, nil, err
 		}
 	}
@@ -146,23 +139,28 @@ type edit struct {
 	changed []string
 }
 
-// apply changes the recipients of provider in the file name. It rewrites the file only where the
-// recipients differ, as fnox's reencrypt rewrites every value of a file it runs on.
-func (e *edit) apply(name, provider string, change func(map[string]string)) error {
-	before, err := Recipients(e.out[name], provider)
+// apply changes the recipients of the file name. It rewrites the file only where they differ, as
+// fnox's reencrypt rewrites every value of a file it runs on.
+func (e *edit) apply(name string, change func(map[string]string)) error {
+	conf, _, err := e.out.Config(name)
 	if err != nil {
-		return fmt.Errorf("%s: %w", name, err)
+		return err
 	}
-	after := maps.Clone(before)
+	after := maps.Clone(conf.Recipients)
 	change(after)
-	if maps.Equal(before, after) {
+	if maps.Equal(conf.Recipients, after) {
 		return nil
 	}
-	text, err := WithRecipients(e.out[name], provider, after)
+	text, err := WithRecipients(e.out[name], providerOf(name), after)
 	if err != nil {
 		return fmt.Errorf("%s: %w", name, err)
 	}
 	e.out[name] = text
 	e.changed = append(e.changed, name)
 	return nil
+}
+
+// with is names and more, each once, sorted by sharedFirst.
+func with(names []string, more ...string) []string {
+	return sharedFirst(slices.Compact(slices.Sorted(slices.Values(slices.Concat(names, more)))))
 }

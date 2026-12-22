@@ -34,12 +34,10 @@ func TestCases(t *testing.T) {
 	e2e.Gate(t)
 	// The cases compare the tree's files, and build and archive it, from the checkout's root.
 	if _, err := os.Stat("install.sh"); err != nil {
-		t.Fatalf("the client's cases run from the checkout's root: %v", err)
+		e2e.Fatal(t, fmt.Errorf("the client's cases run from the checkout's root: %w", err))
 	}
 	home, err := os.UserHomeDir()
-	if err != nil {
-		t.Fatal(err)
-	}
+	e2e.Fatal(t, err)
 	m := &mac{home: home, trace: traceSudo(t)}
 	for _, c := range []struct {
 		name  string

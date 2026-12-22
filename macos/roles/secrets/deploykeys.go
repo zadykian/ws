@@ -117,10 +117,10 @@ func planDeployKeys(keys []DeployKey, title, key string) (drop []DeployKey, add 
 	return drop, add
 }
 
-// Deploy makes deployKey the one read-only deploy key titled hostname of the clone c's repository,
+// Deploy makes deployKey the one read-only deploy key titled hostname of the repository,
 // which the host fetches the secrets by. It runs Confirm before it deletes a key that is not the
 // host's own under its title. It takes gh's admin rights. byHand lists the secrets' stray keys.
-func (h HostKeys) Deploy(ctx context.Context, c *Clone, hostname, deployKey string) (byHand []string, err error) {
+func (h HostKeys) Deploy(ctx context.Context, c *Change, hostname, deployKey string) (byHand []string, err error) {
 	if err := CheckHostname(hostname); err != nil {
 		return nil, err
 	}
@@ -131,11 +131,8 @@ func (h HostKeys) Deploy(ctx context.Context, c *Clone, hostname, deployKey stri
 	if err != nil {
 		return nil, err
 	}
-	keys, err := deployKeys(ctx, h.M, GH, c.Repo.Slug())
-	if err != nil {
-		return nil, err
-	}
-	files, err := readFiles(h.M, c.Dir)
+	repo := c.clone.Repo
+	keys, err := deployKeys(ctx, h.M, GH, repo.Slug())
 	if err != nil {
 		return nil, err
 	}
@@ -153,19 +150,19 @@ func (h HostKeys) Deploy(ctx context.Context, c *Clone, hostname, deployKey stri
 		}
 	}
 	for _, d := range drop {
-		if err := h.deleteKey(ctx, c.Repo, d); err != nil {
+		if err := h.deleteKey(ctx, repo, d); err != nil {
 			return nil, err
 		}
 	}
 	kept := slices.DeleteFunc(keys, func(d DeployKey) bool { return slices.Contains(drop, d) })
 	if add {
-		if err := addDeployKey(ctx, h.M, GH, c.Repo.Slug(), hostname, deployKey); err != nil {
+		if err := addDeployKey(ctx, h.M, GH, repo.Slug(), hostname, deployKey); err != nil {
 			return nil, err
 		}
-		_, _ = fmt.Fprintf(h.Out, "added the read-only deploy key %s to %s\n", hostname, c.Repo.Slug())
+		_, _ = fmt.Fprintf(h.Out, "added the read-only deploy key %s to %s\n", hostname, repo.Slug())
 		kept = append(kept, DeployKey{Title: hostname, Key: deployKey, ReadOnly: true})
 	}
-	left, err := strays(files, kept, known)
+	left, err := strays(c.files, kept, known)
 	if err != nil {
 		return nil, err
 	}

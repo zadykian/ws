@@ -2,18 +2,14 @@ package incus
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/ubuntu/values"
 )
-
-// inspectLimit bounds each read of a guest, so a guest that hangs leaves the doctor's check time to
-// report the others.
-var inspectLimit = 10 * time.Second
 
 // hostOnly are the files that no guest holds: the clone, the signing key, and what a guest's
 // secrets' run wrote of old.
@@ -46,20 +42,21 @@ func Inspect(ctx context.Context, m effect.Machine, held []Instance, g values.Gu
 	case held[i].Status != "Running":
 		return []string{say("is %s, not Running", held[i].Status)}
 	}
-	if _, err := execIn(ctx, m, inspectLimit, name, "true"); err != nil {
-		return []string{say("runs no command, so no read of it holds: %v", fromGuest(err))}
+	guest := Exec{M: m, Name: name}
+	if _, err := guest.Script(ctx, Read, "true"); err != nil {
+		return []string{say("runs no command, so no read of it holds: %v", err)}
 	}
 	var problems []string
-	out, err := execIn(ctx, m, inspectLimit, name, "systemctl list-units --state=failed --no-legend --plain")
+	out, err := guest.Script(ctx, Read, "systemctl list-units --state=failed --no-legend --plain")
 	switch {
 	case err != nil:
-		problems = append(problems, say("lists no failed units: %v", fromGuest(err)))
+		problems = append(problems, say("lists no failed units: %v", err))
 	case len(strings.TrimSpace(string(out))) > 0:
 		problems = append(problems, say("has failed units: %s", firstWords(out)))
 	}
-	out, err = execIn(ctx, m, inspectLimit, name, heldScript, hostOnly...)
+	out, err = guest.Script(ctx, Read, heldScript, hostOnly...)
 	if err != nil {
-		problems = append(problems, say("lists no file of the host's: %v", fromGuest(err)))
+		problems = append(problems, say("lists no file of the host's: %v", err))
 	}
 	for _, line := range strings.Split(string(out), "\n") {
 		// A line that names no file of the list is the guest's own text, which goes unprinted.
@@ -68,14 +65,14 @@ func Inspect(ctx context.Context, m effect.Machine, held []Instance, g values.Gu
 		}
 	}
 	for _, p := range absent {
-		if found, err := finds(ctx, m, name, p.script); err != nil {
+		if found, err := finds(ctx, guest, p.script); err != nil {
 			problems = append(problems, say("did not answer %q: %v", p.script, err))
 		} else if found {
 			problems = append(problems, say("%s", p.problem))
 		}
 	}
 	miserc := `grep -qxF 'ws = ["guest"]' /etc/mise/miserc.toml`
-	if found, err := finds(ctx, m, name, miserc); err != nil {
+	if found, err := finds(ctx, guest, miserc); err != nil {
 		problems = append(problems, say("did not answer %q: %v", miserc, err))
 	} else if !found {
 		problems = append(problems, say("holds a miserc whose env is not guest alone"))
@@ -83,17 +80,15 @@ func Inspect(ctx context.Context, m effect.Machine, held []Instance, g values.Gu
 	return problems
 }
 
-// finds runs the script in the guest, and reports whether it exits 0. An exit status above 0 is no
-// find, and a run with none, as one that timed out, an error.
-func finds(ctx context.Context, m effect.Machine, name, script string) (bool, error) {
-	_, err := execIn(ctx, m, inspectLimit, name, script)
-	if err == nil {
-		return true, nil
-	}
-	if code, ok := exitCode(err); ok && code > 0 {
+// finds runs the script in the guest, and reports whether it exits 0. Another exit status is no
+// find, but one past 128, which says that a signal ended the script or incus, is no answer.
+func finds(ctx context.Context, guest Exec, script string) (bool, error) {
+	_, err := guest.Script(ctx, Read, script)
+	var exit *Exit
+	if errors.As(err, &exit) && exit.Code <= 128 {
 		return false, nil
 	}
-	return false, fromGuest(err)
+	return err == nil, err
 }
 
 // firstWords returns the first word of each line of out, joined, with no control character.

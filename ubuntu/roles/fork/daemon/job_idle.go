@@ -138,7 +138,7 @@ func (s *Service) idleOut(ctx context.Context, name string, idle time.Duration) 
 		s.idle.touch(name, s.Now())
 		return nil
 	}
-	// A stop or a removal cut by a restart would keep no stamp, or leave the fork's share.
+	// A stop or a removal cut by a restart would keep no answer, or leave the fork's share.
 	act, cancel := context.WithTimeout(context.WithoutCancel(ctx), idleActBound)
 	defer cancel()
 	if clean {

@@ -20,9 +20,9 @@ func forkCreate(t *testing.T) {
 	ctx := t.Context()
 	e2e.Must(t, "a labelled fork of main runs true", booting(inMain("/usr/local/bin/fork", "--label", "c1", "--", "true")...))
 	name, err := labelled(ctx, "c1")
-	halt(t, err)
+	e2e.Fatal(t, err)
 	id, err := text(ctx, "incus", "config", "get", name, "user.ws.uid")
-	halt(t, err)
+	e2e.Fatal(t, err)
 	e2e.Check(t, "the fork is main-N, main's, and holds the label", func(ctx context.Context) error {
 		return ofMain(ctx, name)
 	})

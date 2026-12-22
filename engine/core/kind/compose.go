@@ -15,7 +15,6 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
-	"github.com/zadykian/ws/engine/core/step"
 )
 
 // composeSums holds a file per project: the SHA-256 of its directory's files at its last good up.
@@ -71,8 +70,6 @@ func (c composeUp) String() string {
 	}
 	return "start the containers of " + c.p.project + " that are down"
 }
-
-func (composeUp) Kind() step.ChangeKind { return step.Restart }
 
 func (c composeUp) args() []string {
 	args := []string{"compose", "--project-directory", c.p.dir, "--project-name", c.p.project,

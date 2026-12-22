@@ -12,6 +12,7 @@ linters:
     - bodyclose
     - depguard
     - errorlint
+    - forbidigo
     - gocritic
     - gosec
     - misspell
@@ -151,6 +152,12 @@ linters:
             - $gostd
             - github.com/zadykian/ws/internal/e2e$
             - github.com/zadykian/ws/e2e/probe$
+    # Inside exclusions.rules' paths alone.
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^testing\.(T|TB)\.(Fatal|Fatalf|FailNow)$
+          msg: stop an e2e test by e2e.Fatal, which prints the failure as an error annotation
     nolintlint:
       require-explanation: true
       require-specific: true
@@ -158,6 +165,13 @@ linters:
     # A parallel subtest outlives its parent's body, and so the fixture that its rows share.
     paralleltest:
       ignore-missing-subtests: true
+  exclusions:
+    rules:
+      # The rule is for the packages that a job of e2e.yml runs, as an error annotation names the
+      # failed step in the job's summary. Every other test stops by testing's own calls.
+      - path-except: ^e2e/(host|guest|client|install)/[^/]+_test\.go$
+        linters:
+          - forbidigo
 
 formatters:
   enable:

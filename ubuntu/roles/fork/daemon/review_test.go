@@ -167,6 +167,17 @@ func TestReviewRunsTheForkCommand(t *testing.T) {
 	}
 }
 
+// A round's text reaches the caller's terminal with its lines and tabs, whatever its exit. It keeps
+// no other control character, as an escape in a comment would write the clipboard or hide a line.
+func TestReviewReplyIsPrintable(t *testing.T) {
+	t.Parallel()
+	h, _ := reviewHost(t, Review{Guest: "b", Parallel: 1}, played("a\x1b]52;c;QUJD\a\n\tb\x1b[2J\rc\n", "", 1))
+	want := wire.ReviewReply{Exit: 1, Out: "a?]52;c;QUJD?\n\tb?[2J?c\n"}
+	if got := reviewReply(t, reviewCall(t, h.sock("a"), "acme/ws#7")); got != want {
+		t.Errorf("reply %+v, want %+v", got, want)
+	}
+}
+
 // Calls of one pull request at once make one round that runs and one that waits, which each later
 // call joins. The waiting round runs once the first ends.
 func TestReviewJoinsTheRounds(t *testing.T) {

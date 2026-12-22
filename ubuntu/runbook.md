@@ -47,11 +47,11 @@ NAME is the server's name, which is the host's hostname, and GUEST a guest's.
    key on GitHub ([A guest's signing key](#a-guests-signing-key)).
 4. Run `ws ubuntu host guests list` to see each guest's state.
 5. To take a guest away, take it out of `WS_INCUS_GUESTS`, then run
-   `ws ubuntu host guests remove GUEST`. It keeps the guest's keys in
-   `/var/lib/ws/keys/guests/GUEST`, and its values in `/etc/ws/guests/GUEST`, for a guest launched
-   anew under its name. For a guest gone for good, remove both directories, and delete its signing
-   key `GUEST@NAME` at <https://github.com/settings/keys>. On the Mac, drop its host key by
-   `ssh-keygen -R GUEST.NAME`.
+   `ws ubuntu host guests remove GUEST`. Where it fails or is cut off, run it again to finish. It
+   keeps the guest's keys in `/var/lib/ws/keys/guests/GUEST`, and its values in
+   `/etc/ws/guests/GUEST`, for a guest launched anew under its name. For a guest gone for good,
+   remove both directories, and delete its signing key `GUEST@NAME` at
+   <https://github.com/settings/keys>. On the Mac, drop its host key by `ssh-keygen -R GUEST.NAME`.
 
 ### Fresh's package
 

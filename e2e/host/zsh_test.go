@@ -123,7 +123,7 @@ func pinned(clone string) func(context.Context) error {
 func zshPrompt(t *testing.T) {
 	t.Helper()
 	body, err := os.ReadFile(zshrc)
-	halt(t, err)
+	e2e.Fatal(t, err)
 	config := exported(string(body), regexp.MustCompile(`^export STARSHIP_CONFIG=(.*)$`))
 	e2e.Check(t, "ws's zshrc names starship's config, which ws wrote", isFile(config))
 	// starship warns of a key it does not know on stderr and still exits 0, so the case fails on any

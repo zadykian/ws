@@ -30,7 +30,7 @@ const (
 	oneRunning = `[{"name":"values","bucket":"pass"},{"name":"gitleaks","bucket":"pending"}]`
 )
 
-var change = secrets.Change{Topic: "init", Title: "chore: set up", Body: "The recipients.", Files: []string{"fnox.toml"}}
+var landing = secrets.Landing{Topic: "init", Title: "chore: set up", Body: "The recipients."}
 
 // clock is Land's clock: each sleep moves it on, and runs the test's turn where it has one.
 type clock struct {
@@ -50,17 +50,34 @@ func (k *clock) Sleep(_ context.Context, d time.Duration) error {
 	return nil
 }
 
-// landable opens o/n on a Mac where each line of a change's landing passes and both checks pass.
-// It returns the calls Open made, which Land's come after.
-func landable(t *testing.T) (*effecttest.Machine, *secrets.Clone, *clock, int) {
+// opened is a change of o/n on m, whose fnox runs with keyFile.
+func opened(t *testing.T, m *effecttest.Machine) *secrets.Change {
+	t.Helper()
+	path := func(name string) string { return map[string]string{"PATH": "/usr/bin"}[name] }
+	c, err := secrets.OpenChange(t.Context(), m, path, keyFile, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+// landable is a change of o/n that declared an input in fnox.toml, on a Mac where each line of its
+// landing passes and both checks pass. It returns the calls made so far, which Land's come after.
+func landable(t *testing.T) (*effecttest.Machine, *secrets.Change, *clock, int) {
+	t.Helper()
 	m := cloneable()
+	m.Files[sharedFile] = []byte(fnoxWrote)
 	for line, out := range map[string]string{
 		statusLine: " M fnox.toml\n", switchLine: "", addLine: "", commitLine: "", headLine: "abc123\n",
 		pushLine: "", createLine: "Creating pull request\n" + pullURL + "\n", checksLine: bothGreen, mergeLine: "",
+		fnoxSet + "WS_GIT_TOKENS --provider age": "",
 	} {
 		m.Results[line] = effecttest.Result{Out: []byte(out)}
 	}
-	c := open(t, m)
+	c := opened(t, m)
+	if err := c.Declare(t.Context(), "WS_GIT_TOKENS"); err != nil {
+		t.Fatal(err)
+	}
 	k := &clock{now: time.Date(2026, 11, 19, 18, 0, 0, 0, time.UTC)}
 	c.Now, c.Sleep = k.Now, k.Sleep
 	return m, c, k, len(m.Calls)
@@ -70,7 +87,7 @@ func TestLandOpensNothingWithoutAChange(t *testing.T) {
 	t.Parallel()
 	m, c, _, _ := landable(t)
 	m.Results[statusLine] = effecttest.Result{}
-	url, err := c.Land(context.Background(), &strings.Builder{}, change)
+	url, err := c.Land(context.Background(), &strings.Builder{}, landing)
 	if url != "" || err != nil {
 		t.Fatalf("Land of no change gives %q, %v, want nothing", url, err)
 	}
@@ -83,14 +100,14 @@ func TestLandOpensNothingWithoutAChange(t *testing.T) {
 
 func TestLandMergesOnceBothChecksPass(t *testing.T) {
 	t.Parallel()
-	m, c, k, opened := landable(t)
+	m, c, k, before := landable(t)
 	m.Results[checksLine] = effecttest.Result{Err: errors.New("[gh pr checks]: exit status 1: " +
 		"no checks reported on the '" + branch + "' branch")}
 	k.turn = func(slept int) {
 		m.Results[checksLine] = effecttest.Result{Out: []byte(map[int]string{1: oneRunning, 2: bothGreen}[slept])}
 	}
 	var out strings.Builder
-	url, err := c.Land(context.Background(), &out, change)
+	url, err := c.Land(context.Background(), &out, landing)
 	if url != pullURL || err != nil {
 		t.Fatalf("Land gives %q, %v, want %s", url, err, pullURL)
 	}
@@ -99,7 +116,7 @@ func TestLandMergesOnceBothChecksPass(t *testing.T) {
 		checksLine, checksLine, checksLine, mergeLine} {
 		want = append(want, "run "+line)
 	}
-	if got := m.Calls[opened:]; !slices.Equal(got, want) {
+	if got := m.Calls[before:]; !slices.Equal(got, want) {
 		t.Errorf("Land ran\n%q\nwant\n%q", got, want)
 	}
 	if k.slept != 2 {
@@ -117,7 +134,7 @@ func TestLandStopsOnAFailedCheck(t *testing.T) {
 		m, c, _, _ := landable(t)
 		m.Results[checksLine] = effecttest.Result{Out: []byte(`[{"name":"values","bucket":"pass"},` +
 			`{"name":"gitleaks","bucket":"` + bucket + `"}]`)}
-		url, err := c.Land(context.Background(), &strings.Builder{}, change)
+		url, err := c.Land(context.Background(), &strings.Builder{}, landing)
 		if url != pullURL || err == nil || !strings.Contains(err.Error(), "gitleaks") ||
 			!strings.Contains(err.Error(), pullURL) {
 			t.Errorf("a check of %s gives %q, %v, want an error naming gitleaks and the URL", bucket, url, err)
@@ -132,7 +149,7 @@ func TestLandStopsWhereTheChecksOutlastTheWait(t *testing.T) {
 	t.Parallel()
 	m, c, k, _ := landable(t)
 	m.Results[checksLine] = effecttest.Result{Out: []byte(oneRunning)}
-	_, err := c.Land(context.Background(), &strings.Builder{}, change)
+	_, err := c.Land(context.Background(), &strings.Builder{}, landing)
 	if err == nil || !strings.Contains(err.Error(), pullURL) || !strings.Contains(err.Error(), "15m0s") {
 		t.Errorf("checks past the wait give %v, want an error naming the URL and 15m0s", err)
 	}
@@ -145,7 +162,7 @@ func TestLandNamesThePullRequestWhereTheMergeFails(t *testing.T) {
 	t.Parallel()
 	m, c, _, _ := landable(t)
 	m.Results[mergeLine] = effecttest.Result{Err: errors.New("[gh pr merge]: exit status 1: not mergeable")}
-	url, err := c.Land(context.Background(), &strings.Builder{}, change)
+	url, err := c.Land(context.Background(), &strings.Builder{}, landing)
 	if url != pullURL || err == nil || !strings.Contains(err.Error(), pullURL) {
 		t.Errorf("a failed merge gives %q, %v, want an error naming %s", url, err, pullURL)
 	}
@@ -155,7 +172,7 @@ func TestLandStagesTheNamedFilesAlone(t *testing.T) {
 	t.Parallel()
 	m, c, k, _ := landable(t)
 	k.now = time.Date(2026, 11, 19, 21, 0, 0, 0, time.FixedZone("UTC+3", 3*60*60))
-	if _, err := c.Land(context.Background(), &strings.Builder{}, change); err != nil {
+	if _, err := c.Land(context.Background(), &strings.Builder{}, landing); err != nil {
 		t.Fatal(err)
 	}
 	var adds []string

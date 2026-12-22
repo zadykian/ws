@@ -32,8 +32,8 @@ func slotted(s string) string {
 }
 
 func writeWsValues(m *effecttest.Machine, server string) {
-	m.Files["/etc/ws/servers/ws/values.yml"] = []byte(server)
-	m.Dirs["/etc/ws/servers"], m.Dirs["/etc/ws/servers/ws"] = 0o755, 0o755
+	m.Files["/etc/ws/servers/srv/values.yml"] = []byte(server)
+	m.Dirs["/etc/ws/servers"], m.Dirs["/etc/ws/servers/srv"] = 0o755, 0o755
 }
 
 // exitError is a command's error with its exit status.

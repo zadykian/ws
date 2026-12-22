@@ -31,5 +31,5 @@ timeout = "10s"
 [doctor.checks.servers]
 description = "ssh logs in to each server's host by each path and to its guest main with no prompt"
 run = "/usr/local/bin/ws macos servers check"
-hint = "ws macos servers check names each path and login that fails; log in once by ssh NAME where main's key is not yet known"
+hint = "ws macos servers check names each path and login that fails; where a host's key is not yet known, run ws macos servers enroll --server NAME, and where main's is not, log in once by ssh NAME"
 timeout = "40s"

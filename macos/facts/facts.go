@@ -123,13 +123,6 @@ func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd
 	return f, nil
 }
 
-// Servers reads each server's file in dir, the servers' directory, by name. It runs the whole check
-// of the values: a bad value, a bad name or a clash between two servers fails it, naming each server
-// it refuses. A Mac with no server yet has none.
-func Servers(m effect.Machine, dir string) ([]Server, error) {
-	return serversOf(values.ReadFleet(m, dir))
-}
-
 // serversOf returns the servers that nothing refuses, with the refusal of each that something does.
 func serversOf(fleet values.Fleet) ([]Server, error) {
 	if fleet.NamesErr != nil {

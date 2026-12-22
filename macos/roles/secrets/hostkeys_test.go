@@ -93,12 +93,12 @@ func add(mac *secretstest.Mac, hostname string) (out string, err error) {
 	return buf.String(), err
 }
 
-// deploy runs Deploy of labDeploy as hostname on a clone of mac's repository, and gives what it
+// deploy runs Deploy of labDeploy as hostname in a change of mac's repository, and gives what it
 // said and its lines by hand.
 func deploy(t *testing.T, h secrets.HostKeys, mac *secretstest.Mac, hostname string) (byHand []string, err error) {
 	t.Helper()
 	ctx := context.Background()
-	c, err := secrets.OpenTree(ctx, mac, h.Getenv, h.KeyFile)
+	c, err := secrets.OpenChange(ctx, mac, h.Getenv, h.KeyFile, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,11 +129,9 @@ func TestAddRunsGitGhAndFnoxInOrder(t *testing.T) {
 	if callAt(mac.Calls, deployKeysLine) >= 0 {
 		t.Errorf("Add listed the deploy keys: %q", mac.Calls)
 	}
-	want := secrets.Change{Topic: "add-ws-a", Title: "chore: add the secrets key of ws-a",
-		Body: "Added by ws macos secrets add lab.", Files: []string{"fnox.ws-a.toml"}}
-	landed := mac.Landed()
-	if len(landed) != 1 || landed[0].Topic != want.Topic || landed[0].Title != want.Title ||
-		landed[0].Body != want.Body || !slices.Equal(landed[0].Files, want.Files) {
+	want := secretstest.Landing{Landing: secrets.Landing{Topic: "add-ws-a", Title: "chore: add the secrets key of ws-a",
+		Body: "Added by ws macos secrets add lab."}, Files: []string{"fnox.ws-a.toml"}}
+	if landed := mac.Landed(); len(landed) != 1 || !reflect.DeepEqual(landed[0], want) {
 		t.Errorf("Add landed %+v, want %+v", landed, want)
 	}
 	if fnoxed := mac.Fnoxed(); len(fnoxed) != 0 || mac.Files()[secrets.SharedFile] != sprintf(startText, "") {

@@ -1,8 +1,10 @@
 package file
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"regexp"
 	"slices"
@@ -20,8 +22,9 @@ type Line struct {
 	// Match is a regular expression for the line Text replaces. Without it, or where no line
 	// matches, Text is appended unless a line is Text already.
 	Match string
-	// Absent removes each line that is Text or matches Match instead, and leaves the file's mode
-	// and owner, which Mode, UID and GID then don't give. A missing file stays missing.
+	// Absent removes each line that is Text or matches Match instead. It keeps the mode and owner of
+	// the file the content came from, and leaves Mode, UID and GID unused. Where a line goes, a file
+	// replaces a link, whose target stays. A missing file stays missing.
 	Absent bool
 	Mode   fs.FileMode
 	// UID and GID are the owner, root's by default.
@@ -41,16 +44,28 @@ func (l Line) Plan(ctx context.Context) ([]resource.Change, error) {
 	f := File{M: l.M, Path: l.Path, Content: l.edit(re, before), Mode: l.Mode, UID: l.UID, GID: l.GID,
 		edit: func(now []byte) []byte { return l.edit(re, now) }}
 	if l.Absent {
-		if errors.Is(err, fs.ErrNotExist) {
+		// With no line to remove, File would hold a link's own mode, 0777, against its target's.
+		if bytes.Equal(f.Content, before) {
 			return nil, nil
 		}
-		a, err := l.M.RootAttrs(l.Path)
+		info, err := l.source()
 		if err != nil {
 			return nil, err
 		}
-		f.Mode, f.UID, f.GID = a.Mode, a.UID, a.GID
+		f.Mode, f.UID, f.GID = info.Mode.Perm(), info.UID, info.GID
 	}
 	return f.Plan(ctx)
+}
+
+// source describes the file that the content came from: a link's target, or else the path itself.
+func (l Line) source() (effect.Info, error) {
+	info, err := l.M.Stat(l.Path)
+	// Stat gives no Mode for a target it cannot stat either, so a link's mode of 0 is never taken.
+	if err == nil && info.Link != "" && info.Mode == 0 {
+		err = fmt.Errorf("%s is a link to %s, whose mode is 0: give that file a mode, or replace the link with the file itself",
+			l.Path, info.Link)
+	}
+	return info, err
 }
 
 func (l Line) matches(re *regexp.Regexp, line string) bool {

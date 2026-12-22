@@ -94,8 +94,9 @@ has three costs:
 Every guest and fork of a host whose VPN is on reaches the VPN's networks, the host's
 `WS_VPN_FLOORS` ([The VPN's floors](../incus/README.md#the-vpns-floors)), and resolves the
 VPN's names. The host writes its `WS_VPN_DNS` and `WS_VPN_DOMAINS` into the copy of each
-guest's file that it pushes, and refuses both keys in a guest's own file. The guest sends the
-domains' names to the VPN's resolver, and every other name out eth0. A fork keeps its guest's.
+guest's file that it pushes, and refuses both keys in a guest's own file, whatever their values.
+The guest sends the domains' names to the VPN's resolver, and every other name out eth0. A fork
+keeps its guest's.
 Each guest's git proxy dials the floors, so its git reaches a server of `WS_GIT_TOKENS` behind the
 VPN ([Git's other servers](../gitproxy/README.md#gits-other-servers)).
 

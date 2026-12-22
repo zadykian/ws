@@ -71,9 +71,9 @@ func TestOSMachineRootFiles(t *testing.T) {
 
 // userReader reads root's files as the test's user, with a sudo that fails, so that a read through
 // it would fail the test.
-var userReader = local.OSMachine{Sudo: []string{"false"}, UserReads: true}
+var userReader = local.OSMachine{Sudo: []string{"false"}, ReadAdvice: "ask root"}
 
-func TestUserReadsStatsAsTheUser(t *testing.T) {
+func TestRootReadsRunAsTheUser(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "f")
 	if err := os.WriteFile(path, []byte("text"), 0o600); err != nil {
@@ -93,13 +93,43 @@ func TestUserReadsStatsAsTheUser(t *testing.T) {
 	}
 }
 
-func TestUserReadsMissing(t *testing.T) {
+// A link's own owner and mode stand for it, and a read follows it.
+func TestRootReadsOfALink(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "link")
+	if err := os.WriteFile(filepath.Join(dir, "f"), []byte("text"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("f", path); err != nil {
+		t.Fatal(err)
+	}
+	link, err := os.Lstat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := effect.Attrs{UID: os.Getuid(), GID: os.Getgid(), Mode: link.Mode().Perm()}
+	if got, err := userReader.RootAttrs(path); err != nil || got != want {
+		t.Errorf("RootAttrs = %+v, %v; want the link's own, %+v", got, err, want)
+	}
+	if got, err := userReader.ReadRootFile(path); err != nil || string(got) != "text" {
+		t.Errorf("ReadRootFile = %q, %v; want the target's text", got, err)
+	}
+}
+
+func TestRootReadsMissing(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	if err := os.Symlink("nowhere", filepath.Join(dir, "dangling")); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"missing", "dangling"} {
+	if err := os.Symlink("loop", filepath.Join(dir, "loop")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "f"), []byte("text"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"missing", "nodir/f", "dangling", "loop", "f/under"} {
 		path := filepath.Join(dir, name)
 		if _, err := userReader.RootAttrs(path); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("RootAttrs(%s): err = %v, want fs.ErrNotExist", name, err)
@@ -110,7 +140,7 @@ func TestUserReadsMissing(t *testing.T) {
 	}
 }
 
-func TestUserReadsRefusesUnreadable(t *testing.T) {
+func TestRootReadsRefuseUnreadable(t *testing.T) {
 	t.Parallel()
 	if os.Geteuid() == 0 {
 		t.Skip("root reads every file")
@@ -132,62 +162,8 @@ func TestUserReadsRefusesUnreadable(t *testing.T) {
 		"ReadRootFile": func(p string) error { _, err := userReader.ReadRootFile(p); return err },
 	} {
 		err := read(path)
-		if !errors.Is(err, fs.ErrPermission) || !strings.Contains(err.Error(), "not readable by ws's user") {
-			t.Errorf("%s of a closed file: err = %v, want the refusal", name, err)
-		}
-	}
-}
-
-func TestReadsGoThroughSudo(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "f")
-	if err := os.WriteFile(path, []byte("text"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	m := local.OSMachine{Sudo: []string{"false"}}
-	if _, err := m.RootAttrs(path); err == nil {
-		t.Error("RootAttrs through a failing sudo: err = nil")
-	}
-	if _, err := m.ReadRootFile(path); err == nil {
-		t.Error("ReadRootFile through a failing sudo: err = nil")
-	}
-}
-
-func TestUserReadsMatchTheShellsRootReads(t *testing.T) {
-	t.Parallel()
-	dir := t.TempDir()
-	file := filepath.Join(dir, "f")
-	if err := os.WriteFile(file, []byte("data"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Chmod(file, 0o640); err != nil { //nolint:gosec // a mode that group reads is the case
-		t.Fatal(err)
-	}
-	if err := os.Mkdir(filepath.Join(dir, "d"), 0o750); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(filepath.Join(dir, "gone"), filepath.Join(dir, "dangling")); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(file, filepath.Join(dir, "link")); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(filepath.Join(dir, "loop"), filepath.Join(dir, "loop")); err != nil {
-		t.Fatal(err)
-	}
-	shell := local.OSMachine{Sudo: []string{}}
-	inProcess := local.OSMachine{UserReads: true}
-	for _, name := range []string{"f", "d", "missing", "nodir/f", "dangling", "link", "f/under", "loop"} {
-		path := filepath.Join(dir, name)
-		wantAttrs, wantErr := shell.RootAttrs(path)
-		gotAttrs, gotErr := inProcess.RootAttrs(path)
-		if gotAttrs != wantAttrs || errors.Is(gotErr, fs.ErrNotExist) != errors.Is(wantErr, fs.ErrNotExist) || (gotErr == nil) != (wantErr == nil) {
-			t.Errorf("%s: RootAttrs = %+v, %v; the shell's = %+v, %v", name, gotAttrs, gotErr, wantAttrs, wantErr)
-		}
-		wantData, wantErr := shell.ReadRootFile(path)
-		gotData, gotErr := inProcess.ReadRootFile(path)
-		if string(gotData) != string(wantData) || errors.Is(gotErr, fs.ErrNotExist) != errors.Is(wantErr, fs.ErrNotExist) || (gotErr == nil) != (wantErr == nil) {
-			t.Errorf("%s: ReadRootFile = %q, %v; the shell's = %q, %v", name, gotData, gotErr, wantData, wantErr)
+		if !errors.Is(err, fs.ErrPermission) || !strings.Contains(err.Error(), "not readable by ws's user: ask root: ") {
+			t.Errorf("%s of a closed file: err = %v, want the refusal and the side's advice", name, err)
 		}
 	}
 }

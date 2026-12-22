@@ -33,7 +33,7 @@ func forkVolume(t *testing.T) {
 		printing("/var/lib/ws/claude/.credentials.json", inMain("readlink", "/root/.claude/.credentials.json")...))
 	e2e.Must(t, "a fork of main writes a transcript", booting(inMain("/usr/local/bin/fork", "--label", "v1", "--", "sh", "-c", "echo F > "+file)...))
 	name, err := labelled(t.Context(), "v1")
-	halt(t, err)
+	e2e.Fatal(t, err)
 	e2e.Check(t, "the fork's device claude is main's volume", devices(name, "claude", "source", "main-claude"))
 	e2e.Check(t, "main reads the file as root's", func(ctx context.Context) error {
 		got, err := text(ctx, inMain("sh", "-c", "cat "+file+" && stat -c %u "+file)...)
@@ -44,7 +44,7 @@ func forkVolume(t *testing.T) {
 	})
 	e2e.Must(t, "the service removes the fork", booting(inMain("/usr/local/bin/fork", "--label", "v1", "--rm", "--", "true")...))
 	e2e.Check(t, "the fork is gone", func(ctx context.Context) error {
-		if err := refused(e2e.Run(ctx, "incus", "info", name)); err != nil {
+		if err := e2e.Run(ctx, "incus", "info", name).Refused(); err != nil {
 			return fmt.Errorf("want no instance %s: %w", name, err)
 		}
 		return nil

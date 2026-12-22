@@ -19,7 +19,7 @@ type Node struct {
 	State  State
 	// Devices are the instance's own, which a fork's copy lays its keys over.
 	Devices map[string]map[string]string
-	// LastUsed is Incus's time of its last start, which marks a start outside the service too.
+	// LastUsed is Incus's time of its last start, whoever made it.
 	LastUsed time.Time
 }
 

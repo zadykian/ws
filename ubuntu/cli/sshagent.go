@@ -39,11 +39,7 @@ func sshAgentKeys(p enginecli.Env, u effect.Units) *cobra.Command {
 			if err != nil {
 				return nil, err
 			}
-			var guests []string
-			for _, g := range v.Incus.Guests {
-				guests = append(guests, g.Name)
-			}
-			return sshagent.Keys(p.Machine, u, guests)
+			return sshagent.Keys(p.Machine, u, v.Incus.GuestNames())
 		})
 }
 

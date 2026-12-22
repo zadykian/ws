@@ -28,8 +28,7 @@ const (
 	// KeyInRepo is a JSON object of the recorded directories that the record found standing: true
 	// where one sat in a repository. The guard reads a gone directory by it.
 	KeyInRepo = "user.ws.inrepo"
-	// KeyStarted and KeyStopped are the times of the last start and stop.
-	KeyStarted = "user.ws.started"
+	// KeyStopped is the time of the service's last stop.
 	KeyStopped = "user.ws.stopped"
 	// KeyGuard is a JSON object of the guard of a fork's removal.
 	KeyGuard = "user.ws.guard"
@@ -45,10 +44,10 @@ type State struct {
 	InRepo map[string]bool
 	Seq    int
 	Born   time.Time
-	// Started and Stopped are the last start and the last stop that the service made, and Guard
-	// the answer that the stop kept, nil for none.
-	Started, Stopped time.Time
-	Guard            *Guard
+	// Stopped is the last stop that the service made, and Guard the answer that a stop kept, nil
+	// for none.
+	Stopped time.Time
+	Guard   *Guard
 }
 
 // ParseState reads the keys of an instance's config.
@@ -63,7 +62,6 @@ func ParseState(config map[string]string) State {
 	if born, err := time.Parse(time.RFC3339, config[KeyBorn]); err == nil {
 		s.Born = born
 	}
-	s.Started, _ = time.Parse(time.RFC3339Nano, config[KeyStarted])
 	s.Stopped, _ = time.Parse(time.RFC3339Nano, config[KeyStopped])
 	if text := config[KeyGuard]; text != "" {
 		var g Guard

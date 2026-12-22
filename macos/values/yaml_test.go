@@ -37,11 +37,11 @@ func TestEntries(t *testing.T) {
 		{"a table", "WS_PUBLIC_SSH_PORT: {a: b}\n", []entry{
 			{key: "WS_PUBLIC_SSH_PORT", err: "WS_PUBLIC_SSH_PORT takes one value, not a list or a table", line: 1},
 		}, nil},
-		{"a list file", "- WS_PUBLIC_SSH_PORT\n", nil, []Error{{1, oneLine}}},
-		{"a scalar file", "WS_PUBLIC_SSH_PORT\n", nil, []Error{{1, oneLine}}},
-		{"syntax", "WS_PUBLIC_SSH_PORT: a\nWS_SLOT: \"1\n", nil, []Error{{2, "not YAML: found unexpected end of stream"}}},
-		{"a flow list open", "WS_SLOT: 1\nWS_PUBLIC_SSH_PORT: [a\n", nil, []Error{{2, "not YAML: did not find expected ',' or ']'"}}},
-		{"two values", "WS_PUBLIC_SSH_PORT: a: b\n", nil, []Error{{1, "not YAML: mapping values are not allowed in this context"}}},
+		{"a list file", "- WS_PUBLIC_SSH_PORT\n", nil, []Error{{Line: 1, Msg: oneLine}}},
+		{"a scalar file", "WS_PUBLIC_SSH_PORT\n", nil, []Error{{Line: 1, Msg: oneLine}}},
+		{"syntax", "WS_PUBLIC_SSH_PORT: a\nWS_SLOT: \"1\n", nil, []Error{{Line: 2, Msg: "not YAML: found unexpected end of stream"}}},
+		{"a flow list open", "WS_SLOT: 1\nWS_PUBLIC_SSH_PORT: [a\n", nil, []Error{{Line: 2, Msg: "not YAML: did not find expected ',' or ']'"}}},
+		{"two values", "WS_PUBLIC_SSH_PORT: a: b\n", nil, []Error{{Line: 1, Msg: "not YAML: mapping values are not allowed in this context"}}},
 	}
 	for _, tt := range tests {
 		got, errs := entries(tt.text)

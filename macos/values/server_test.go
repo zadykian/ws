@@ -22,21 +22,21 @@ func slotted(s string) string {
 
 func TestServerPathIsBelowTheDirectory(t *testing.T) {
 	t.Parallel()
-	if got, want := ServerPath(dirPath, "box"), "/h/.config/ws/servers/box/values.yml"; got != want {
+	if got, want := ServerPath(dirPath, "hub"), "/h/.config/ws/servers/hub/values.yml"; got != want {
 		t.Errorf("ServerPath = %q, want %q", got, want)
 	}
 }
 
 func TestLoadReadsTheServersFile(t *testing.T) {
 	t.Parallel()
-	m := machineWith("ws")
-	server := ServerPath(dirPath, FirstServer)
+	m := machineWith("srv")
+	server := ServerPath(dirPath, "srv")
 	m.Files[server] = []byte(Text(
 		"WS_SLOT", "2",
 		"WS_PUBLIC_ADDRESS", "r.example",
 		"WS_PUBLIC_SSH_PORT", "22",
 	))
-	c, err := loadNamed(m, FirstServer)
+	c, err := loadNamed(m, "srv")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,10 +47,10 @@ func TestLoadReadsTheServersFile(t *testing.T) {
 
 func TestLoadKeepsADefaultWhereAFileHasNoLine(t *testing.T) {
 	t.Parallel()
-	m := machineWith("ws")
-	server := ServerPath(dirPath, FirstServer)
+	m := machineWith("srv")
+	server := ServerPath(dirPath, "srv")
 	m.Files[server] = []byte(way("203.0.113.7", "22022"))
-	c, err := loadNamed(m, FirstServer)
+	c, err := loadNamed(m, "srv")
 	if err != nil || c.Slot != "0" {
 		t.Errorf("Load = %+v, %v; want the defaults", c, err)
 	}
@@ -58,11 +58,11 @@ func TestLoadKeepsADefaultWhereAFileHasNoLine(t *testing.T) {
 
 func TestLoadRefusesASlotThatAnotherServerHolds(t *testing.T) {
 	t.Parallel()
-	m := machineWith("ws", "lab")
-	server := ServerPath(dirPath, "ws")
+	m := machineWith("srv", "lab")
+	server := ServerPath(dirPath, "srv")
 	m.Files[server] = []byte(slotted("1"))
 	m.Files[ServerPath(dirPath, "lab")] = []byte(slotted("1"))
-	_, err := loadNamed(m, "ws")
+	_, err := loadNamed(m, "srv")
 	if want := server + ": WS_SLOT=1 is server lab's too"; err == nil || !strings.HasPrefix(err.Error(), want) {
 		t.Errorf("err = %v, want %q first", err, want)
 	}

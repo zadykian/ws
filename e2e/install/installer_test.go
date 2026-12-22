@@ -172,14 +172,10 @@ func nothingInstalled() error {
 	return nil
 }
 
-// refused returns nil where the command exited by itself with a code other than 0, and else an
-// error that opens with what.
+// refused returns nil where the command was refused, and else an error that opens with what.
 func refused(r e2e.Result, what string) error {
-	if r.Code == 0 {
-		return errors.New(what)
-	}
-	if r.Code < 0 {
-		return fmt.Errorf("%s: %w", what, r.Exits(1))
+	if err := r.Refused(); err != nil {
+		return fmt.Errorf("%s: %w", what, err)
 	}
 	return nil
 }

@@ -37,9 +37,9 @@ func TestDatasetsMadeWithQuotaAndReserve(t *testing.T) {
 	m.Results["zfs create -o mountpoint=legacy -o refquota=10737418240 -o refreservation=10737418240 ws/registry/cache"] = effecttest.Result{}
 	got := resourcetest.Settle(t, Datasets(m, hundredGiB, tenGiB))
 	want := []string{
-		"would run zfs create -o canmount=off -o mountpoint=none ws/registry",
-		"would run zfs create -o mountpoint=legacy -o refquota=107374182400 -o refreservation=107374182400 ws/registry/mirrors",
-		"would run zfs create -o mountpoint=legacy -o refquota=10737418240 -o refreservation=10737418240 ws/registry/cache",
+		"zfs create -o canmount=off -o mountpoint=none ws/registry",
+		"zfs create -o mountpoint=legacy -o refquota=107374182400 -o refreservation=107374182400 ws/registry/mirrors",
+		"zfs create -o mountpoint=legacy -o refquota=10737418240 -o refreservation=10737418240 ws/registry/cache",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("changes %q, want %q", got, want)
@@ -52,7 +52,7 @@ func TestDatasetsSetAChangedSize(t *testing.T) {
 	m.Results["zfs set refquota=107374182400 ws/registry/mirrors"] = effecttest.Result{}
 	m.Results["zfs set refreservation=10737418240 ws/registry/cache"] = effecttest.Result{}
 	got := resourcetest.Settle(t, Datasets(m, hundredGiB, tenGiB))
-	want := []string{"would run zfs set refquota=107374182400 ws/registry/mirrors", "would run zfs set refreservation=10737418240 ws/registry/cache"}
+	want := []string{"zfs set refquota=107374182400 ws/registry/mirrors", "zfs set refreservation=10737418240 ws/registry/cache"}
 	if !slices.Equal(got, want) {
 		t.Errorf("changes %q, want %q", got, want)
 	}

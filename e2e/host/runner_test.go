@@ -35,13 +35,13 @@ func prepare(t *testing.T) *runner {
 	// The runner's sudo keeps its environment, and its /etc/environment names its own directories,
 	// which would send root's settings to the runner's home. Its apt takes a variant no machine has.
 	t.Setenv("XDG_CONFIG_HOME", "")
-	halt(t, os.Unsetenv("XDG_CONFIG_HOME"))
-	halt(t, e2e.Run(ctx, "sed", "-i", "/^XDG_/d", "/etc/environment").Exits(0))
+	e2e.Fatal(t, os.Unsetenv("XDG_CONFIG_HOME"))
+	e2e.Fatal(t, e2e.Run(ctx, "sed", "-i", "/^XDG_/d", "/etc/environment").Exits(0))
 	conf, err := os.OpenFile("/etc/apt/apt.conf", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644) //nolint:gosec // apt's own mode
-	halt(t, err)
+	e2e.Fatal(t, err)
 	_, err = conf.WriteString("#clear APT::Architecture-Variants;\n")
-	halt(t, err)
-	halt(t, conf.Close())
+	e2e.Fatal(t, err)
+	e2e.Fatal(t, conf.Close())
 	t.Setenv("HOME", "/root")
 	t.Setenv("DEBIAN_FRONTEND", "noninteractive")
 	purgeDocker(t)
@@ -51,13 +51,13 @@ func prepare(t *testing.T) *runner {
 	// apt's daily timers keep the stamps of the image's build, which systemd takes as runs missed at
 	// the boot. The bootstrap's reloads then start an upgrade that holds dpkg's lock. A new
 	// machine's timers have no stamp before their first start, so the stamps go.
-	halt(t, aptState(ctx))
-	halt(t, loud(ctx, e2e.Bound, "rm", "-fv", "/var/lib/systemd/timers/stamp-apt-daily.timer",
+	e2e.Fatal(t, aptState(ctx))
+	e2e.Fatal(t, loud(ctx, e2e.Bound, "rm", "-fv", "/var/lib/systemd/timers/stamp-apt-daily.timer",
 		"/var/lib/systemd/timers/stamp-apt-daily-upgrade.timer"))
 	// The tree must be root's alone, as setup's guard needs, and /opt and /usr/share too, for mise's.
-	halt(t, e2e.Run(ctx, "chown", "-R", "0:0", "/opt/ws").Exits(0))
-	halt(t, e2e.Run(ctx, "chmod", "-R", "go-w", "/opt/ws").Exits(0))
-	halt(t, e2e.Run(ctx, "chmod", "go-w", "/opt", "/usr/share").Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "chown", "-R", "0:0", "/opt/ws").Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "chmod", "-R", "go-w", "/opt/ws").Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "chmod", "go-w", "/opt", "/usr/share").Exits(0))
 	return r
 }
 
@@ -67,24 +67,24 @@ func prepare(t *testing.T) *runner {
 func purgeDocker(t *testing.T) {
 	t.Helper()
 	ctx := t.Context()
-	halt(t, os.RemoveAll("/usr/libexec/docker/cli-plugins"))
-	halt(t, loud(ctx, aptBound, "apt-get", "purge", "-y", "docker-ce", "docker-ce-cli", "containerd.io"))
+	e2e.Fatal(t, os.RemoveAll("/usr/libexec/docker/cli-plugins"))
+	e2e.Fatal(t, loud(ctx, aptBound, "apt-get", "purge", "-y", "docker-ce", "docker-ce-cli", "containerd.io"))
 	for _, dir := range []string{"/etc/docker", "/var/lib/docker", "/var/lib/containerd"} {
-		halt(t, os.RemoveAll(dir))
+		e2e.Fatal(t, os.RemoveAll(dir))
 	}
 	sources, err := filepath.Glob("/etc/apt/sources.list.d/*")
-	halt(t, err)
+	e2e.Fatal(t, err)
 	for _, source := range sources {
 		if info, err := os.Stat(source); err != nil || !info.Mode().IsRegular() {
 			continue
 		}
 		text, err := os.ReadFile(source) //nolint:gosec // a source of apt's, which the glob listed
-		halt(t, err)
+		e2e.Fatal(t, err)
 		if strings.Contains(string(text), "download.docker.com") || strings.Contains(string(text), "git-core/ppa") {
-			halt(t, os.Remove(source))
+			e2e.Fatal(t, os.Remove(source))
 		}
 	}
-	halt(t, loud(ctx, aptBound, "apt-get", "update"))
+	e2e.Fatal(t, loud(ctx, aptBound, "apt-get", "update"))
 }
 
 // rootKey lets root log in by a key made here, so that the lockout guard passes, as on the
@@ -93,9 +93,9 @@ func rootKey(t *testing.T) {
 	t.Helper()
 	ctx := t.Context()
 	key := filepath.Join(t.TempDir(), "key")
-	halt(t, e2e.Run(ctx, "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key).Exits(0))
-	halt(t, e2e.Run(ctx, "install", "-d", "-m", "700", "/root/.ssh").Exits(0))
-	halt(t, e2e.Run(ctx, "install", "-m", "600", key+".pub", "/root/.ssh/authorized_keys").Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key).Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "install", "-d", "-m", "700", "/root/.ssh").Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "install", "-m", "600", key+".pub", "/root/.ssh/authorized_keys").Exits(0))
 }
 
 // poolDevice makes Incus's pool a sparse file on a loop device, as the runner has no spare
@@ -104,9 +104,9 @@ func rootKey(t *testing.T) {
 func poolDevice(t *testing.T) string {
 	t.Helper()
 	ctx := t.Context()
-	halt(t, e2e.Run(ctx, "truncate", "-s", "96G", "/mnt/ws-pool.img").Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "truncate", "-s", "96G", "/mnt/ws-pool.img").Exits(0))
 	loop, err := text(ctx, "losetup", "--find", "--show", "/mnt/ws-pool.img")
-	halt(t, err)
+	e2e.Fatal(t, err)
 	return loop
 }
 
@@ -134,8 +134,8 @@ var hostValues = []string{
 func writeValues(t *testing.T, loop string) {
 	t.Helper()
 	ctx := t.Context()
-	halt(t, e2e.Run(ctx, "install", "-d", "-m", "755", "/etc/ws").Exits(0))
-	halt(t, e2e.Run(ctx, "install", "-d", "-m", "700", "/etc/ws/guests/main").Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "install", "-d", "-m", "755", "/etc/ws").Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "install", "-d", "-m", "700", "/etc/ws/guests/main").Exits(0))
 	lines := hostValues
 	if *mainAlone {
 		lines = append(slices.Clone(hostValues), "WS_INCUS_GUESTS: [{name: main}]")
@@ -143,7 +143,7 @@ func writeValues(t *testing.T, loop string) {
 	values := strings.ReplaceAll(strings.Join(lines, "\n")+"\n", "%LOOP%", loop)
 	for file, body := range map[string]string{valuesFile: values, "/etc/ws/guests/main/values.yml": "---\n"} {
 		install := e2e.Cmd{Args: []string{"install", "-m", "600", "/dev/stdin", file}, Stdin: strings.NewReader(body)}
-		halt(t, install.Run(ctx).Exits(0))
+		e2e.Fatal(t, install.Run(ctx).Exits(0))
 	}
 }
 

@@ -13,7 +13,6 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/file"
-	"github.com/zadykian/ws/engine/core/step"
 )
 
 const (
@@ -59,8 +58,6 @@ type generate struct {
 
 func (generate) String() string { return "generate the admin's password" }
 
-func (generate) Kind() step.ChangeKind { return step.Write }
-
 func (c generate) Apply(context.Context) error {
 	var raw [16]byte
 	if _, err := rand.Read(raw[:]); err != nil {
@@ -73,8 +70,6 @@ func (c generate) Apply(context.Context) error {
 type restart struct{ password }
 
 func (restart) String() string { return "restart " + Service + ", for the admin's password" }
-
-func (restart) Kind() step.ChangeKind { return step.Restart }
 
 // Forced makes the restart apply after a failed change, as a handler does.
 func (restart) Forced() bool { return true }

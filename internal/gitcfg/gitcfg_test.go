@@ -48,10 +48,7 @@ func TestEachSideNamesItsAuthorAndCommitter(t *testing.T) {
 	if got, want := gitcfg.Mac(), (gitcfg.Commits{Author: maintainer, Committer: maintainer}); got != want {
 		t.Errorf("Mac = %v, want %v", got, want)
 	}
-	if got, want := gitcfg.Guest(), (gitcfg.Commits{Author: bot, Committer: maintainer}); got != want {
-		t.Errorf("Guest = %v, want %v", got, want)
-	}
-	got := gitcfg.Settings(gitcfg.Guest(), gitcfg.Inputs{Key: "/h/k.pub"})
+	got := gitcfg.Settings(gitcfg.Commits{Author: bot, Committer: maintainer}, gitcfg.Inputs{Key: "/h/k.pub"})
 	if want := "[user]\n\tname = \"zadykian\"\n\temail = me@zadykian.dev\n"; !strings.HasPrefix(got, want) {
 		t.Errorf("Settings of a guest = %q, want it to open with %q", got, want)
 	}
@@ -67,10 +64,7 @@ func TestTheReviewerGuestNamesTheReviewersBot(t *testing.T) {
 	if got := gitcfg.ReviewBot(); got != bot {
 		t.Errorf("ReviewBot = %v, want %v", got, bot)
 	}
-	if got, want := gitcfg.Reviewer(), (gitcfg.Commits{Author: bot, Committer: maintainer}); got != want {
-		t.Errorf("Reviewer = %v, want %v", got, want)
-	}
-	got := gitcfg.Settings(gitcfg.Reviewer(), gitcfg.Inputs{Key: "/h/k.pub"})
+	got := gitcfg.Settings(gitcfg.Commits{Author: bot, Committer: maintainer}, gitcfg.Inputs{Key: "/h/k.pub"})
 	if want := "[user]\n\tname = \"zadykian\"\n\temail = me@zadykian.dev\n"; !strings.HasPrefix(got, want) {
 		t.Errorf("Settings of the reviewer guest = %q, want it to open with %q", got, want)
 	}

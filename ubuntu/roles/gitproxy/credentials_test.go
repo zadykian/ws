@@ -1,6 +1,7 @@
 package gitproxy
 
 import (
+	"context"
 	"net/netip"
 	"path"
 	"slices"
@@ -9,12 +10,28 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/engine/core/step"
 )
+
+// settle plans rs whole, as a run does, applies the plan, and gives the changes' headlines.
+func settle(rs []resource.Resource) ([]string, error) {
+	g := resource.Group{Parts: rs}
+	p, err := g.Plan(context.Background())
+	if err != nil {
+		return nil, err
+	}
+	var got []string
+	for _, c := range p.Changes {
+		got = append(got, step.Headline(c))
+	}
+	return got, g.Apply(context.Background(), p)
+}
 
 // started makes the guest's git proxy run since 1000, with each of files changed at mtimes.
 func started(m *effecttest.Machine, u *effecttest.Units, guest string, files []string, mtimes string) {
-	u.States[Service(guest)] = effect.UnitState{Active: true}
-	m.Results["systemctl show --timestamp=unix -P ActiveEnterTimestamp "+Service(guest)] = effecttest.Result{Out: []byte("@1000\n")}
+	u.States[Sockets.Service(guest)] = effect.UnitState{Active: true}
+	m.Results["systemctl show --timestamp=unix -P ActiveEnterTimestamp "+Sockets.Service(guest)] = effecttest.Result{Out: []byte("@1000\n")}
 	for _, f := range files {
 		if _, ok := m.Files[f]; !ok {
 			m.Files[f] = []byte("x")
@@ -141,7 +158,7 @@ func TestCredentialsRestartsAStaleGitProxy(t *testing.T) {
 	guestCredentials(t, m, u, "")
 	started(m, u, "ci", every, "900\n900\n900\n900\n900\n1001\n")
 	started(m, u, "lab", every, "900\n900\n900\n900\n900\n1001\n")
-	m.Results["systemctl show --timestamp=unix -P ActiveEnterTimestamp "+Service("lab")] = effecttest.Result{Out: []byte("@1001\n")}
+	m.Results["systemctl show --timestamp=unix -P ActiveEnterTimestamp "+Sockets.Service("lab")] = effecttest.Result{Out: []byte("@1001\n")}
 	var restarts []string
 	for _, l := range guestCredentials(t, m, u, "") {
 		if strings.HasPrefix(l, "restart ") {
@@ -178,7 +195,7 @@ func TestCredentialsRestartsAGitProxyOfAGoneCredential(t *testing.T) {
 	if got := restarts(); len(got) != 0 {
 		t.Errorf("restarts %q of git proxies that hold no %s, want none", got, GitTokens)
 	}
-	m.Files[runCredentials+"/"+Service("lab")+"/"+GitTokens] = []byte("x")
+	m.Files[runCredentials+"/"+Sockets.Service("lab")+"/"+GitTokens] = []byte("x")
 	if got, want := restarts(), []string{"restart ws-git-proxy@lab.service, as " + credstore + "/ws-git-tokens went since it started"}; !slices.Equal(got, want) {
 		t.Errorf("restarts %q, want %q", got, want)
 	}

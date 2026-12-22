@@ -51,6 +51,9 @@ fleet = "age1qfleet"
 S1 = { provider = "age", value = "` + sealed + `" }
 `
 
+// noFleetText is sharedText once the recipient fleet is dropped by hand, before init makes a new one.
+var noFleetText = strings.Replace(sharedText, "fleet = \"age1qfleet\"\n", "", 1)
+
 // addFixture is lab on a Mac that ran init, with its fnox key file and lab's key in known_hosts, and
 // lab's secrets key and deploy key on lab. add and enroll run at a terminal. The secrets repository holds files, or
 // fnox.toml alone where files is nil.
@@ -60,7 +63,7 @@ func addFixture(files map[string]string) (enginecli.Env, *secretstest.Mac) {
 	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(slotted("1"))
 	m.Dirs["/etc/ws/servers/lab"] = 0o755
 	m.Files[fnoxKeyFile] = []byte("AGE-PLUGIN-YUBIKEY-1QQQ\n")
-	m.Files[knownHosts] = []byte("host.ws ssh-ed25519 AAAA\nhost.lab " + labKey + "\n")
+	m.Files[knownHosts] = []byte("host.srv ssh-ed25519 AAAA\nhost.lab " + labKey + "\n")
 	m.Results[findLab] = effecttest.Result{Out: []byte("# Host host.lab found: line 2\nhost.lab " + labKey + "\n")}
 	m.Results[hostnameLine] = effecttest.Result{Out: []byte("ws-a\n")}
 	m.Results[pubLine] = effecttest.Result{Out: []byte(labRecipient + "\n")}
@@ -235,7 +238,7 @@ func TestSecretsAddRefuses(t *testing.T) {
 		set        func(p *enginecli.Env, m *secretstest.Mac)
 	}{
 		{"root", "not root", nil, func(p *enginecli.Env, _ *secretstest.Mac) { p.Euid = 0 }},
-		{"a server flag", "the server's name alone", []string{"--server", "ws"}, nil},
+		{"a server flag", "the server's name alone", []string{"--server", "srv"}, nil},
 		{"a bad port", "is not a port", []string{"--port", "70000"}, nil},
 		{"no fnox key file", "secrets init first", nil,
 			func(_ *enginecli.Env, m *secretstest.Mac) { delete(m.Machine.Files, fnoxKeyFile) }},
@@ -269,7 +272,7 @@ func TestSecretsAddRefuses(t *testing.T) {
 				touched, c.want)
 		}
 	}
-	for name, want := range map[string]string{"Lab": "not a server's name", "box": "no server named box"} {
+	for name, want := range map[string]string{"Lab": "not a server's name", "hub": "no server named hub"} {
 		p, mac := addFixture(nil)
 		if status, _, stderr := addWs(p, "", name); status != 1 || !strings.Contains(stderr, want) || cloned(mac.Calls) {
 			t.Errorf("add %s: status = %d, stderr = %q; want 1 and %q", name, status, stderr, want)

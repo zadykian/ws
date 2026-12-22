@@ -26,27 +26,28 @@ func (m *mac) sshConfig(t *testing.T) {
 	e2e.Error(t, stats(ctx, "/etc/ws/ssh_config", "%Su:%Sg %Lp", "root:wheel 644"))
 }
 
-// sshG checks what ssh -G gives. host.ws gets its public address and port, user, alias and key with
-// no jump, as the runner has no tailnet.
-// ws gets its guest main through host.ws, and a guest of ws gets its jump.
+// sshG checks what ssh -G gives. host.srv gets its public address and port, user, alias and key
+// with no jump, as the runner has no tailnet. ssh prints StrictHostKeyChecking yes as true.
+// srv gets its guest main through host.srv, and a guest of srv gets its jump.
 func (m *mac) sshG(t *testing.T) {
 	ctx := t.Context()
 	for _, c := range []struct{ host, key, want string }{
-		{"host.ws", "hostname", "203.0.113.7"},
-		{"host.ws", "port", "22022"},
-		{"host.ws", "user", "root"},
-		{"host.ws", "hostkeyalias", "host.ws"},
-		{"host.ws", "proxyjump", ""},
-		{"host.ws", "serveraliveinterval", "30"},
-		{"host.ws", "identitiesonly", "yes"},
-		{"ws", "hostname", "main.ws"},
-		{"ws", "proxyjump", "host.ws"},
-		{"ws", "port", "22"},
-		{"ws", "user", "root"},
-		{"ws", "identitiesonly", "yes"},
-		{"db.ws", "proxyjump", "host.ws"},
-		{"db.ws", "user", "root"},
-		{"db.ws", "hostname", "db.ws"},
+		{"host.srv", "hostname", "203.0.113.7"},
+		{"host.srv", "port", "22022"},
+		{"host.srv", "user", "root"},
+		{"host.srv", "hostkeyalias", "host.srv"},
+		{"host.srv", "stricthostkeychecking", "true"},
+		{"host.srv", "proxyjump", ""},
+		{"host.srv", "serveraliveinterval", "30"},
+		{"host.srv", "identitiesonly", "yes"},
+		{"srv", "hostname", "main.srv"},
+		{"srv", "proxyjump", "host.srv"},
+		{"srv", "port", "22"},
+		{"srv", "user", "root"},
+		{"srv", "identitiesonly", "yes"},
+		{"db.srv", "proxyjump", "host.srv"},
+		{"db.srv", "user", "root"},
+		{"db.srv", "hostname", "db.srv"},
 	} {
 		got, err := sshSetting(ctx, c.host, c.key)
 		if err != nil {
@@ -94,8 +95,8 @@ var fileKey = regexp.MustCompile(`(?m)^    (UseKeychain|AddKeysToAgent) `)
 // loginKey checks ws's login key. The runner runs no sshd, so ssh -G is the proof.
 func (m *mac) loginKey(t *testing.T) {
 	ctx := t.Context()
-	// ssh -G gives ws those three settings, a path from the home by ~/.
-	r := e2e.Run(ctx, "ssh", "-T", "-G", "ws")
+	// ssh -G gives srv those three settings, a path from the home by ~/.
+	r := e2e.Run(ctx, "ssh", "-T", "-G", "srv")
 	if err := r.Exits(0); err != nil {
 		e2e.Error(t, err)
 	} else {
@@ -111,7 +112,7 @@ func (m *mac) loginKey(t *testing.T) {
 		}
 		want := "identitiesonly yes\nidentityagent ~/.ssh/seward.sock\nidentityfile ~/.ssh/ws-auth.pub"
 		if err := e2e.Equal(strings.Join(got, "\n"), want); err != nil {
-			e2e.Error(t, fmt.Errorf("ssh -G ws: %w", err))
+			e2e.Error(t, fmt.Errorf("ssh -G srv: %w", err))
 		}
 	}
 	// No block of the file holds a file key's UseKeychain or AddKeysToAgent.
@@ -163,7 +164,7 @@ func (m *mac) git(t *testing.T, tmp string) {
 	// with seward's key and verify it.
 	for _, host := range []string{"github.com", "gist.github.com"} {
 		r := e2e.Run(ctx, "git", "config", "--global", "--includes", "--get-all", "credential.https://"+host+".helper")
-		if err := ended(r); err != nil {
+		if err := r.Ended(); err != nil {
 			e2e.Error(t, err)
 		} else if err := e2e.Equal(r.Text(), "\n!/usr/local/bin/gh auth git-credential"); err != nil {
 			e2e.Error(t, fmt.Errorf("git's credential command for %s is not /usr/local/bin/gh's: %w", host, err))
@@ -216,7 +217,7 @@ func signed(t *testing.T, tmp string, env ...string) {
 		e2e.Error(t, fmt.Errorf("git verify-commit refuses the signed commit%s: %w", with, err))
 	}
 	r := git("log", "-1", "--format=%an <%ae> %G? %GS")
-	if err := ended(r); err != nil {
+	if err := r.Ended(); err != nil {
 		e2e.Error(t, err)
 	} else if err := e2e.Equal(r.Text(), "zadykian <me@zadykian.dev> G me@zadykian.dev"); err != nil {
 		e2e.Error(t, fmt.Errorf("git log shows the commit%s: %w", with, err))

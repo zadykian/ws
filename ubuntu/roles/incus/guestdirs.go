@@ -60,26 +60,25 @@ func strayDirs(held []Instance, strays []string) []GuestDir {
 	return dirs
 }
 
-// Dirs are the guests' directories, which systemd-tmpfiles makes from DirsConf. Its plan reads each
-// directory's mode and owner, so that a check fails where one differs.
+// Dirs are the guests' directories, which systemd-tmpfiles makes from DirsConf. It leaves a link or
+// a file at a directory's path with a warning and exits 0, so the plan refuses both.
 type Dirs struct {
 	M      effect.Machine
 	Guests []GuestDir
 }
 
 // Plan plans tmpfiles's create where a directory is missing, or holds another mode or owner.
-func (d Dirs) Plan(context.Context) ([]resource.Change, error) {
+func (d Dirs) Plan(ctx context.Context) ([]resource.Change, error) {
 	var off []string
 	for _, g := range d.Guests {
-		got, err := d.M.RootAttrs(g.Path())
-		switch {
-		case errors.Is(err, fs.ErrNotExist):
-		case err != nil:
+		attrs, err := file.Owned{M: d.M, Path: g.Path(), Dir: true, GID: g.ID, Mode: dirMode}.Plan(ctx)
+		missing := errors.Is(err, fs.ErrNotExist)
+		if err != nil && !missing {
 			return nil, err
-		case got == effect.Attrs{UID: 0, GID: g.ID, Mode: dirMode}:
-			continue
 		}
-		off = append(off, g.Path())
+		if missing || len(attrs) > 0 {
+			off = append(off, g.Path())
+		}
 	}
 	if len(off) == 0 {
 		return nil, nil
@@ -105,27 +104,50 @@ func (c createDirs) Apply(ctx context.Context) error {
 	return err
 }
 
+// DirLeft reports whether the guest name still has its directory, or its line of DirsConf, by which
+// each boot makes the directory again.
+func DirLeft(m effect.Machine, name string) (bool, error) {
+	text, kept, err := withoutLine(m, name)
+	if err != nil || !bytes.Equal(kept, text) {
+		return err == nil, err
+	}
+	_, err = m.RootAttrs(GuestDir{Name: name}.Path())
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 // RemoveDir takes the guest name's line out of DirsConf, and its directory away with its sockets.
 func RemoveDir(ctx context.Context, m effect.Machine, name string) error {
-	dir := GuestDir{Name: name}.Path()
-	text, err := m.ReadRootFile(DirsConf)
-	switch {
-	case errors.Is(err, fs.ErrNotExist):
-	case err != nil:
+	text, kept, err := withoutLine(m, name)
+	if err != nil {
 		return err
-	default:
-		var kept []byte
-		for line := range bytes.Lines(text) {
-			if fields := strings.Fields(string(line)); len(fields) < 2 || fields[1] != dir {
-				kept = append(kept, line...)
-			}
-		}
-		if !bytes.Equal(kept, text) {
-			if err := m.WriteAtomic(DirsConf, kept, effect.Attrs{Mode: 0o644}); err != nil {
-				return err
-			}
+	}
+	if !bytes.Equal(kept, text) {
+		if err := m.WriteAtomic(DirsConf, kept, effect.Attrs{Mode: 0o644}); err != nil {
+			return err
 		}
 	}
-	_, err = m.RunRoot(ctx, "rm", "-rf", "--", dir)
+	_, err = m.RunRoot(ctx, "rm", "-rf", "--", GuestDir{Name: name}.Path())
 	return err
+}
+
+// withoutLine reads DirsConf, and gives its text and that text without the guest name's line. A
+// missing file is empty.
+func withoutLine(m effect.Machine, name string) (text, kept []byte, err error) {
+	text, err = m.ReadRootFile(DirsConf)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil, nil
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	dir := GuestDir{Name: name}.Path()
+	for line := range bytes.Lines(text) {
+		if fields := strings.Fields(string(line)); len(fields) < 2 || fields[1] != dir {
+			kept = append(kept, line...)
+		}
+	}
+	return text, kept, nil
 }

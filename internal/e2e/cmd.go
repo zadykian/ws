@@ -50,9 +50,10 @@ type Result struct {
 	Bound  time.Duration
 	Stdout string
 	Stderr string
-	// Code is the exit code, or -1 where the command did not exit by itself.
+	// Code is the exit code, or -1 where the command did not exit by itself. It never started, a
+	// signal ended it, or Run cut it at its bound or as its test ended.
 	Code int
-	// err says why the command did not run to its end: a failure to start, or a stop.
+	// err says why Run set Code to -1.
 	err error
 }
 
@@ -62,7 +63,7 @@ func Run(ctx context.Context, args ...string) Result {
 }
 
 // Run runs the command and waits for it. A failure to start, a stop and an exit code other than
-// the one wanted are the Result's to report, by Exits or Empty.
+// the one wanted are for the Result's checks to report.
 func (c Cmd) Run(ctx context.Context) Result {
 	r := Result{Args: c.Args, Bound: c.Bound, Code: -1}
 	if r.Bound <= 0 {
@@ -90,9 +91,6 @@ func (c Cmd) Run(ctx context.Context) Result {
 	}
 	err := cmd.Run()
 	r.Stdout, r.Stderr = stdout.String(), stderr.String()
-	if cmd.ProcessState != nil {
-		r.Code = cmd.ProcessState.ExitCode()
-	}
 	switch {
 	case cmd.ProcessState == nil:
 		r.err = err
@@ -100,6 +98,10 @@ func (c Cmd) Run(ctx context.Context) Result {
 		r.err = fmt.Errorf("was stopped as its test ended: %w", ctx.Err())
 	case err != nil && bounded.Err() != nil:
 		r.err = fmt.Errorf("%w of %s", ErrBound, r.Bound)
+	case !cmd.ProcessState.Exited():
+		r.err = fmt.Errorf("died of a %s", cmd.ProcessState)
+	default:
+		r.Code = cmd.ProcessState.ExitCode()
 	}
 	return r
 }
@@ -111,6 +113,25 @@ func (r Result) Exits(code int) error {
 		return nil
 	}
 	return r.fail(fmt.Sprintf("want exit %d", code))
+}
+
+// Refused returns nil where the command was refused: it exited by itself with a code above 0. A
+// command that was cut, or that a signal ended, is no refusal. Its error is as Exits gives it.
+func (r Result) Refused() error {
+	if r.Code > 0 {
+		return nil
+	}
+	return r.fail("want a refusal, an exit above 0")
+}
+
+// Ended returns nil where the command exited by itself, with any code. A probe that reads the output
+// whatever the exit asks it first, as the output of a command that was cut, or that a signal ended,
+// proves nothing. Its error is as Exits gives it.
+func (r Result) Ended() error {
+	if r.Code >= 0 {
+		return nil
+	}
+	return r.fail("want it to exit by itself")
 }
 
 // Empty returns nil where the command exited 0 and printed nothing but newlines to stdout, as the

@@ -21,7 +21,7 @@ func secretsSeed(t *testing.T) *secretsWork {
 	t.Helper()
 	ctx := t.Context()
 	if _, err := os.Stat(secretsLocal); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("%s stands before the cases", secretsLocal)
+		e2e.Fatal(t, fmt.Errorf("%s stands before the cases", secretsLocal))
 	}
 	w := &secretsWork{dir: t.TempDir()}
 	w.seed = filepath.Join(w.dir, "seed")
@@ -30,21 +30,21 @@ func secretsSeed(t *testing.T) *secretsWork {
 		_ = e2e.Run(ctx, inMain("rm", "-f", secretsInMain)...).Exits(0)
 	})
 	local := fmt.Sprintf("[env]\nWS_SECRETS_REPO = %q\n", filepath.Join(w.dir, "secrets.git"))
-	halt(t, os.WriteFile(secretsLocal, []byte(local), 0o644)) //nolint:gosec // mise reads it, as the tree's own files
-	halt(t, e2e.Run(ctx, "mise", "trust", secretsLocal).Exits(0))
-	halt(t, e2e.Run(ctx, "incus", "file", "push", "--mode", "0700", *secretsGuest, "main"+secretsInMain).Exits(0))
+	e2e.Fatal(t, os.WriteFile(secretsLocal, []byte(local), 0o644)) //nolint:gosec // mise reads it, as the tree's own files
+	e2e.Fatal(t, e2e.Run(ctx, "mise", "trust", secretsLocal).Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "incus", "file", "push", "--mode", "0700", *secretsGuest, "main"+secretsInMain).Exits(0))
 
 	var err error
 	w.host, err = os.Hostname()
-	halt(t, err)
+	e2e.Fatal(t, err)
 	recipient, err := os.ReadFile(secretsPub)
-	halt(t, err)
+	e2e.Fatal(t, err)
 	// The fleet key opens fnox.toml, and the secrets key the host's profile alone, as the Mac keeps
 	// them.
 	identity := filepath.Join(w.dir, "fleet")
-	halt(t, e2e.Run(ctx, *secretsKeygen, "-o", identity).Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, *secretsKeygen, "-o", identity).Exits(0))
 	data, err := os.ReadFile(identity) //nolint:gosec // the test's own file
-	halt(t, err)
+	e2e.Fatal(t, err)
 	var fleet string
 	for line := range strings.Lines(string(data)) {
 		if strings.HasPrefix(line, "AGE-SECRET-KEY-") {
@@ -52,20 +52,20 @@ func secretsSeed(t *testing.T) *secretsWork {
 		}
 	}
 	if fleet == "" {
-		t.Fatal("age-keygen wrote no identity")
+		e2e.Fatal(t, errors.New("age-keygen wrote no identity"))
 	}
 	e2e.Mask(fleet)
 	fleetRecipient, err := text(ctx, *secretsKeygen, "-y", identity)
-	halt(t, err)
+	e2e.Fatal(t, err)
 	w.fnox, err = text(ctx, "mise", "-C", "/opt/ws/ubuntu/host", "which", "fnox")
-	halt(t, err)
-	halt(t, os.Mkdir(filepath.Join(w.dir, "fnox"), 0o700))
-	halt(t, e2e.Run(ctx, "git", "init", "-q", "--bare", "-b", "main", filepath.Join(w.dir, "secrets.git")).Exits(0))
-	halt(t, e2e.Run(ctx, "git", "init", "-q", "-b", "main", w.seed).Exits(0))
-	halt(t, w.git(ctx, "remote", "add", "origin", filepath.Join(w.dir, "secrets.git")))
-	halt(t, w.write("fnox.toml", fmt.Sprintf("root = true\nif_missing = \"error\"\n\n[providers.age]\ntype = \"age\"\n\n"+
+	e2e.Fatal(t, err)
+	e2e.Fatal(t, os.Mkdir(filepath.Join(w.dir, "fnox"), 0o700))
+	e2e.Fatal(t, e2e.Run(ctx, "git", "init", "-q", "--bare", "-b", "main", filepath.Join(w.dir, "secrets.git")).Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "git", "init", "-q", "-b", "main", w.seed).Exits(0))
+	e2e.Fatal(t, w.git(ctx, "remote", "add", "origin", filepath.Join(w.dir, "secrets.git")))
+	e2e.Fatal(t, w.write("fnox.toml", fmt.Sprintf("root = true\nif_missing = \"error\"\n\n[providers.age]\ntype = \"age\"\n\n"+
 		"[providers.age.recipients]\nfleet = %q\n", fleetRecipient)))
-	halt(t, w.write("fnox."+w.host+".toml", fmt.Sprintf("[providers.host]\ntype = \"age\"\n\n[providers.host.recipients]\n%s = %q\n",
+	e2e.Fatal(t, w.write("fnox."+w.host+".toml", fmt.Sprintf("[providers.host]\ntype = \"age\"\n\n[providers.host.recipients]\n%s = %q\n",
 		w.host, strings.TrimRight(string(recipient), "\n"))))
 	// The host's values sit in its profile, as the Mac's add keeps them.
 	other := secretsHex(16)
@@ -74,36 +74,36 @@ func secretsSeed(t *testing.T) *secretsWork {
 	// The App's key, as GitHub issues one: PKCS#1, so its value holds newlines, which each step
 	// keeps. Each line of its body is masked, as Actions masks a line at a time.
 	key, body, err := secretsKey()
-	halt(t, err)
+	e2e.Fatal(t, err)
 	w.start = time.Now()
 	w.values = append(append([]string{other}, body...), fleet)
-	halt(t, w.fx(ctx, key, "-P", w.host, "set", "WS_GITHUB_APP_PRIVATE_KEY", "--provider", "host"))
-	halt(t, w.fx(ctx, gitTokens, "-P", w.host, "set", "WS_GIT_TOKENS", "--provider", "host"))
+	e2e.Fatal(t, w.fx(ctx, key, "-P", w.host, "set", "WS_GITHUB_APP_PRIVATE_KEY", "--provider", "host"))
+	e2e.Fatal(t, w.fx(ctx, gitTokens, "-P", w.host, "set", "WS_GIT_TOKENS", "--provider", "host"))
 	// otelcol's check takes the endpoint as a remote. claude.env holds it, so no leak case of the
 	// host's files reads it.
 	w.endpoint = "https://ci-" + secretsHex(8) + ".invalid:4317"
 	e2e.Mask(w.endpoint)
-	halt(t, w.fx(ctx, w.endpoint, "-P", w.host, "set", "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "--provider", "host"))
+	e2e.Fatal(t, w.fx(ctx, w.endpoint, "-P", w.host, "set", "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "--provider", "host"))
 	// The bot's token, of BotFather's form and made up, and a chat. notify.env holds the token on
 	// the host, as claude.env holds the endpoint.
 	w.bot = fmt.Sprintf("%d:ci%s", 100000000+secretsBelow(900000000), secretsHex(16))
 	e2e.Mask(w.bot)
 	w.chat = fmt.Sprintf("-100%d", 1000000000+secretsBelow(1000000000))
-	halt(t, w.fx(ctx, w.bot, "-P", w.host, "set", "WS_TELEGRAM_TOKEN", "--provider", "host"))
-	halt(t, w.fx(ctx, w.chat, "-P", w.host, "set", "WS_TELEGRAM_CHAT", "--provider", "host"))
-	halt(t, w.declare(ctx))
+	e2e.Fatal(t, w.fx(ctx, w.bot, "-P", w.host, "set", "WS_TELEGRAM_TOKEN", "--provider", "host"))
+	e2e.Fatal(t, w.fx(ctx, w.chat, "-P", w.host, "set", "WS_TELEGRAM_CHAT", "--provider", "host"))
+	e2e.Fatal(t, w.declare(ctx))
 	// The reviewer's token is shared, as every host's is, so the fleet key alone opens it.
 	token := secretsHex(16)
 	e2e.Mask(token)
 	w.values = append(w.values, token)
-	halt(t, w.fx(ctx, token, "set", "WS_REVIEW_CLAUDE_TOKEN", "--provider", "age"))
+	e2e.Fatal(t, w.fx(ctx, token, "set", "WS_REVIEW_CLAUDE_TOKEN", "--provider", "age"))
 	// The reviewer App's key, shared too and made up as the author's, which review's git proxy
 	// loads.
 	reviewKey, reviewBody, err := secretsKey()
-	halt(t, err)
+	e2e.Fatal(t, err)
 	w.values = append(w.values, reviewBody...)
-	halt(t, w.fx(ctx, reviewKey, "set", "WS_GITHUB_REVIEW_APP_PRIVATE_KEY", "--provider", "age"))
-	halt(t, w.publish(ctx, "ci: seed the host's secrets"))
+	e2e.Fatal(t, w.fx(ctx, reviewKey, "set", "WS_GITHUB_REVIEW_APP_PRIVATE_KEY", "--provider", "age"))
+	e2e.Fatal(t, w.publish(ctx, "ci: seed the host's secrets"))
 	w.seeded = secretsSeeded{fleet: fleet, key: key, gitTokens: gitTokens, token: token, reviewKey: reviewKey}
 	return w
 }

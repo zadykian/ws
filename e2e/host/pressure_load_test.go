@@ -54,7 +54,7 @@ func pressure(t *testing.T) {
 	go func() {
 		done <- e2e.Cmd{Args: []string{"incus", "exec", loaded, "--", "sh", "-c", cpuLoad}, Bound: loadBound}.Run(ctx)
 	}()
-	halt(t, settle(ctx, loadSettle))
+	e2e.Fatal(t, settle(ctx, loadSettle))
 	under := map[string]time.Duration{}
 	for _, p := range hostProbes {
 		e2e.Check(t, "35 "+p.name+" answers under "+loaded+"'s load", timed(under, p.name, p.args))
@@ -99,7 +99,7 @@ func contend(t *testing.T) {
 	ctx := t.Context()
 	// RuntimeMaxSec= ends the load where the test dies before it stops the unit.
 	// The script's $ is sh's, so systemd expands nothing in it.
-	halt(t, e2e.Run(ctx, "systemd-run", "--quiet", "--collect", "--expand-environment=no", "--unit="+pressureUnit,
+	e2e.Fatal(t, e2e.Run(ctx, "systemd-run", "--quiet", "--collect", "--expand-environment=no", "--unit="+pressureUnit,
 		"--slice=system.slice", "-p", "RuntimeMaxSec=60", "sh", "-c", cpuLoad).Exits(0))
 	e2e.Cleanup(t, e2e.Bound, func(ctx context.Context) {
 		_ = loud(ctx, e2e.Bound, "systemctl", "stop", pressureUnit)
@@ -126,7 +126,7 @@ func contend(t *testing.T) {
 		}
 		return nil
 	})
-	halt(t, loud(ctx, e2e.Bound, "systemctl", "stop", pressureUnit))
+	e2e.Fatal(t, loud(ctx, e2e.Bound, "systemctl", "stop", pressureUnit))
 }
 
 // usages gives the CPU time, in µs, of the two cgroups.

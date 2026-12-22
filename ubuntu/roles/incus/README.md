@@ -36,7 +36,7 @@ guest runs `ws ubuntu guest setup`, and reaches the host's services by its [hand
 | `ws ubuntu host guests list` | Lists the guests with their addresses and states, and each guest of ws's that the list lacks. |
 | `ws ubuntu host guests check` | Fails where a guest is down, lists a failed unit or holds what is the host's: the doctor's check `guests` ([doctor](../doctor/README.md)). |
 | `ws ubuntu host guests setup NAME` | Pushes to the guest and runs its setup, whatever its plan says. |
-| `ws ubuntu host guests remove NAME` | Asks, then deletes a guest that the list leaves out, with its forks, its volumes and its snapshots. |
+| `ws ubuntu host guests remove NAME` | Asks, then deletes a guest that the list leaves out, with its forks, its volumes and its snapshots. Run it again where it failed or was cut off: it removes the rest. |
 
 ### The objects
 
@@ -158,14 +158,14 @@ its plan, but the host's other units run. A missing file gives the guest its def
 
 A guest's Docker data, a named volume's included, sits on a volume of its own at `/var/lib/docker`.
 A snapshot or a clone of the guest leaves it out, as Docker's data can be pulled or built again. A
-change of `docker` resizes it, and `guests remove` deletes it.
+change of `docker` resizes it, and `guests remove` deletes it, on a rerun too.
 
 ### The shared volumes
 
 A guest and its forks share two volumes, which the pool alone bounds: `NAME-claude` at
 `/var/lib/ws/claude` ([claude](../claude/README.md#shared-with-the-forks)), and `NAME-history` at
 `/var/lib/ws/history` ([shell](../shell/README.md#the-history)). A snapshot, copy or delete of an
-instance leaves them out, and `guests remove` deletes them after the guest's forks.
+instance leaves them out, and `guests remove` deletes them once the guest's forks are gone.
 
 ### The bridge's filters
 
@@ -214,7 +214,7 @@ VPN too. Incus waits for the table, so a failed load keeps every guest down.
 - cloud-init fetches root's ssh keys from `https://github.com/zadykian.keys`. A failed fetch leaves
   the guest not set up, and its log says why.
 - An edit keeps the keys that Incus adds, as `volatile.*`. An instance of another profile fails the
-  run: ws never turns it into a guest.
+  run: ws never turns it into a guest. A guest that is stopping fails the run too: run it again.
 - A guest of ws's that the list lacks gets a warning, and no deletion.
 - A guest with `WS_NVIDIA_GPU` shares the card with any other, with no memory isolation
   ([nvidia](../nvidia/README.md#a-guests-card)).
@@ -225,15 +225,15 @@ Each guest has an id on the host, `900000 + n`, as its uid and its gid, which th
 `user.ws.uid`. ws never changes it, so a guest's removal moves no other guest's id. It sits below
 root's range ([The ID range](#the-id-range)), so no id that a guest maps meets it. A run fails
 before any instance changes where a guest holds an id out of `900001` to `999999`, or two guests
-hold one: set it back by hand.
+hold one: set it back by hand. A new id fails too while Incus cannot read an instance: run again.
 
 ### A guest's directory
 
 Each guest's sockets on the host sit in `/run/ws/guests/NAME`, root's and `0710`, with the guest's
-id as its group. So a guest passes its own directory alone. The host has no passwd entry for the
-id, so systemd takes it by number, and a socket unit cannot take it as `SocketUser=`. The sockets
-are root's and `0666` inside it. `ws ubuntu host guests remove NAME` stops each socket and takes
-the directory away.
+id as its group. So a guest passes its own directory alone. A link or a file at its path fails the
+run. The id has no passwd entry, so systemd takes it by number, and a socket unit cannot take it as
+`SocketUser=`. The sockets inside are root's and `0666`. `ws ubuntu host guests remove NAME` stops
+each socket, then takes the directory away, which stays for a rerun where one does not stop.
 
 ### The link to SigNoz
 
@@ -288,8 +288,8 @@ guest's disks, and masks `console-getty.service`, as no account of a guest has a
 - The host pushes the guest its `ws`, `mise`, values, signing key's `.pub`, the mirrors' file and
   git's servers' file. A build that names no release pushes the host's tree, where the setup runs.
 - A guest that took a tree holds no checkout, so a release's setup fails until you remove `/opt/ws`.
-- A guest's root controls what the host reads from it. So each command in it stops after a limit,
-  and what it prints loses its control characters.
+- A guest's root controls what the host reads there. So each command stops after a limit, an answer
+  past 64 KiB fails, 8 MiB for a tree's listing, and what it prints loses its control characters.
 - A guest runs no secrets task: the host keeps the secrets and serves them by sockets.
 
 ## See also

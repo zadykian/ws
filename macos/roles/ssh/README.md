@@ -41,17 +41,19 @@ exit status are seward's. Each refuses root, as the keys and the agent are the u
 1. Run `ws macos setup` again after Tailscale's login: the first run writes each host's public
    address alone, and a run after the login its tailnet address
    ([The node](../tailscale/README.md#the-node)).
-2. At the first login to `host.NAME`, compare the host's key with the one that
-   `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints at its console
-   ([A host's key](../../runbook.md#a-hosts-key)).
+2. Log in to `host.NAME` once `ws macos servers enroll --server NAME` has recorded the host's key,
+   or once you trust it by hand ([A host's key](../../runbook.md#a-hosts-key)). ssh refuses the
+   host before that.
 3. Where macOS asks whether Rex, Zed or another app may find devices on the local network, allow
    it. Only a login by hand at `NAME.local` and a direct way need it.
 4. Run `ssh-keygen -R GUEST.NAME` where a new guest reuses a name on a server that stays.
    `ws macos servers remove NAME` drops the lines of `host.NAME` and of its guests, `GUEST.NAME`.
    It leaves a hashed line of a guest other than `main` and `review`.
 5. Run `ws macos servers check`, which logs in by ssh with `BatchMode` to each `host.NAME` by
-   each path, and to `NAME`. It names each path and login that fails with ssh's last line. A login
-   to a key that ssh does not know yet fails: log in once by `ssh NAME`, which asks to trust it.
+   each path, and to `NAME`. It names each path and login that fails with ssh's last line. Where
+   known_hosts lacks a host's key, it prints one line and tries no login of that server's: run
+   enroll as the line says. A login to a `main` whose key ssh does not know yet fails: log in once
+   by `ssh NAME`, which asks to trust it.
 
 ssh tries a host's tailnet address, then its `WS_PUBLIC_ADDRESS` at `WS_PUBLIC_SSH_PORT`. These
 are a home router's, which forwards the port to the host with NAT loopback, or a cloud VM's
@@ -70,7 +72,13 @@ the list's order would move it.
 
 `host.NAME` matches the guests' `*.NAME` too, and ssh keeps a setting's first value. So the host's
 block comes first, with `ProxyJump none` and its own port, or ssh would reach it through itself at
-port 22. Its key sits in `~/.ssh/known_hosts` under `host.NAME`, and a guest's under its name.
+port 22.
+
+ssh takes a host's key from `~/.ssh/known_hosts` alone, under `host.NAME`, as enroll records it. The
+block's `StrictHostKeyChecking yes` wins over `accept-new` or `no` in `~/.ssh/config`, which would
+let a host in that nobody compared. Its `UserKnownHostsFile` wins over another file there, which
+enroll neither reads nor writes. A guest's key is trusted at its first login, and sits under its
+name.
 
 ### The doctor's checks
 
@@ -78,8 +86,8 @@ port 22. Its key sits in `~/.ssh/known_hosts` under `host.NAME`, and a guest's u
 keys of `ws-auth.pub` and `ws-sign.pub`. It lists them alone, as a sign may ask for a touch.
 `servers` runs `ws macos servers check`, within 40 s for all the logins, each of which has 15 s.
 The check logs in by each path, as ssh takes the first that answers and would hide a router's lost
-forward. A host's tailnet path fails where the app lists no node of it: every host while Tailscale
-is down, and a new server until its enroll.
+forward. A host's tailnet path fails where the app lists no node of it, as every host's does while
+Tailscale is down. A new server gets the one line of its host's key until its enroll.
 
 ## Limits
 
@@ -95,8 +103,19 @@ is down, and a new server until its enroll.
   `~/.ssh/config` includes.
 - seward makes no key in a `~/.ssh` that another user may write to, so the unit takes those write
   bits away.
-- A name `local` is no server's, as its pattern would take each `NAME.local`. No guest is named
-  `host`, as `host.NAME` is the host's.
+- A name `local` is no server's, as its pattern would take each `NAME.local`. Nor is a top-level
+  domain, such as `dev` or `app`, as `*.dev` would send `git.example.dev` through the server. ws
+  takes the domains from ICANN's section of the public suffix list, as `golang.org/x/net` holds it.
+- A name outside that list passes, such as `lan`, `home`, `corp` or `internal`, though `*.lan`
+  takes a LAN's `router.lan` too.
+- A later release of ws may bring a list that holds a server's name, which is rare. `ws macos setup`,
+  in which `ws update` ends, then stops on the name, and so does each command for a server,
+  `servers remove` too.
+  - Before such an update, remove the server, then add it under another name. Remove leaves
+    the Mac's last server: add the new one first, with another `--port` where it has the same
+    `--address`.
+  - After it, `ws update --version` with the release before brings back a ws that takes the name.
+- No guest is named `host`, as `host.NAME` is the host's.
 - A session ends after 120 s without word from the server.
 
 ### Apple's own keys

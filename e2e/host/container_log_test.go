@@ -42,7 +42,7 @@ func containerLog(t *testing.T) {
 	t.Helper()
 	raw := make([]byte, 4)
 	_, err := rand.Read(raw)
-	halt(t, err)
+	e2e.Fatal(t, err)
 	body := "ws-check-" + hex.EncodeToString(raw)
 	e2e.Check(t, "9 a container's log record is taken at the bridge address on 4317", func(ctx context.Context) error {
 		bridge, err := text(ctx, inMain("docker", "network", "inspect", "-f", "{{(index .IPAM.Config 0).Gateway}}", "bridge")...)

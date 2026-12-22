@@ -39,8 +39,8 @@ Host main-3
    `40s`.
 2. Run `ws ubuntu host setup`, or `ws ubuntu host forks reload` to apply the bounds alone.
 
-At its total, a create removes the oldest clean fork that holds no fork, or fails and names the
-stopped forks below the caller.
+At its total, a create removes the oldest clean fork that holds no fork. Where it finds none, it
+fails and names the stopped forks below the caller.
 
 A fork keeps the address of its first start until its removal. The host's subnet holds 253 for
 its guests and forks: with none free, a fork's first start fails and says to remove a fork.
@@ -68,8 +68,8 @@ one by the operation `review` with `OWNER/REPO#N`, as `ws ubuntu guest review ro
 2. A round waits in line for one of `WS_REVIEW`'s `parallel` places.
 3. It runs `ws ubuntu guest review run OWNER/REPO#N` in the pull request's fork of the reviewer,
    labelled `r-REPO-N-HASH`, made where missing.
-4. The reply holds the command's exit code and its output, cut at 512 KiB. Its standard error
-   comes as notes.
+4. The reply holds the command's exit code and its output, cut at 512 KiB, with `?` for each
+   control character but the tab and the newline. Its standard error comes as notes.
 
 A pull request runs one round at a time. The calls that come while one runs join one round that
 waits for it, which answers at once where the first posted a review at the same head.
@@ -135,8 +135,8 @@ returns the fork.
   the sockets of secrets. Its `fork` device alone leads to its own directory.
 - A fork shares its root guest's claude and history volumes
   ([shared volumes](../incus/README.md#the-shared-volumes)). A create fails where that guest
-  lacks one. A cut from a fork made before the history volume fails too: cut from the guest, or
-  remove that fork and cut it again.
+  lacks one. A cut from a fork made before the claude or the history volume fails too: cut from
+  the guest, or remove that fork and cut it again.
 - A fork's Docker volume starts empty.
 
 ### A fork's disk in its ancestors

@@ -19,28 +19,37 @@ const (
 	historyJSON = `"history":{"type":"disk","pool":"ws","source":"lab-history","path":"/var/lib/ws/history"}`
 )
 
-// guestVolumes are lab's three custom volumes, each with no snapshot schedule: Docker's data has a
-// size, and the two that the forks share are shifted, with no size.
+// guestVolumes are lab's three custom volumes in the list's order, each with no snapshot schedule.
+// Docker's data has a size, and the two that the forks share are shifted, with no size.
 var guestVolumes = []struct {
 	name   string
-	volume func(effect.Machine, values.Guest) object.Object
 	yaml   string
 	device string
 	path   string
 	held   string
 }{
-	{"lab-docker", DockerVolume, "config:\n    size: 100GiB\ndescription: ws's Docker data of lab\n", "docker", "/var/lib/docker", dockerJSON},
-	{"lab-claude", ClaudeVolume, "config:\n    security.shifted: \"true\"\ndescription: ws's claude files of lab\n", "claude", "/var/lib/ws/claude", claudeJSON},
-	{"lab-history", HistoryVolume, "config:\n    security.shifted: \"true\"\ndescription: ws's shell history of lab\n", "history", "/var/lib/ws/history", historyJSON},
+	{"lab-docker", "config:\n    size: 100GiB\ndescription: ws's Docker data of lab\n", "docker", "/var/lib/docker", dockerJSON},
+	{"lab-claude", "config:\n    security.shifted: \"true\"\ndescription: ws's claude files of lab\n", "claude", "/var/lib/ws/claude", claudeJSON},
+	{"lab-history", "config:\n    security.shifted: \"true\"\ndescription: ws's shell history of lab\n", "history", "/var/lib/ws/history", historyJSON},
+}
+
+// labVolume is lab's i-th volume of guestVolumes, as the list gives it for g.
+func labVolume(t *testing.T, m effect.Machine, g values.Guest, i int) object.Object {
+	t.Helper()
+	list := GuestVolumes()
+	if len(list) != len(guestVolumes) {
+		t.Fatalf("a guest has %d volumes, want %d", len(list), len(guestVolumes))
+	}
+	return list[i].Object(m, g)
 }
 
 func TestAGuestsVolumeIsCreatedWithItsConfigAndNoSchedule(t *testing.T) {
 	t.Parallel()
-	for _, v := range guestVolumes {
+	for i, v := range guestVolumes {
 		m := effecttest.NewMachine()
 		m.Results[volumeList] = effecttest.Result{Out: []byte("[]")}
 		m.Results["incus storage volume create ws "+v.name] = effecttest.Result{}
-		changes, err := v.volume(m, lab).Plan(t.Context())
+		changes, err := labVolume(t, m, lab, i).Plan(t.Context())
 		if err != nil || len(changes) != 1 {
 			t.Fatalf("%s: changes = %v, err = %v", v.name, changes, err)
 		}
@@ -79,6 +88,24 @@ func TestAHeldGuestWithoutAVolumesDeviceIsEdited(t *testing.T) {
 		}
 		if head, _, _ := strings.Cut(changes[0].String(), "\n"); head != "edit the guest lab: devices."+v.device {
 			t.Errorf("first line = %q", head)
+		}
+	}
+}
+
+func TestVolumesAreMadeBeforeTheirGuest(t *testing.T) {
+	t.Parallel()
+	m := effecttest.NewMachine()
+	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
+	m.Results[guestList] = effecttest.Result{Out: []byte("[]")}
+	m.Results[volumeList] = effecttest.Result{Out: []byte("[]")}
+	steps, err := Guests(t.Context(), m, []values.Guest{resolvedWith(t, lab, "")}, release, &effecttest.Out{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	parts := chainOf(t, steps, 0)
+	for i, want := range []string{"lab-docker", "lab-claude", "lab-history", "lab"} {
+		if step, ok := parts[i].(object.Object); !ok || step.Name != want {
+			t.Errorf("step %d of the chain is %#v, want %s", i, parts[i], want)
 		}
 	}
 }

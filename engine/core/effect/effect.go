@@ -65,16 +65,16 @@ type Machine interface {
 	// WriteRootFile replaces a file that root owns, through sudo and a new file renamed over it,
 	// which is never readable beyond perm. It sets the owner to root.
 	WriteRootFile(path string, data []byte, perm fs.FileMode) error
-	// ReadRootFile reads a file that only root may read, and returns fs.ErrNotExist where the
-	// file is missing.
+	// ReadRootFile reads a root path as ws's own user, never through sudo, and returns
+	// fs.ErrNotExist where the file is missing.
 	ReadRootFile(path string) ([]byte, error)
 	// ReadHomeFile reads a file below home, with its owner and mode, as ws's own user: root on the
 	// server. It opens each directory below home, and the file, so that a link fails, even one
 	// swapped in after a check. It reads a regular file of HomeFileMax bytes at most, and takes the
 	// owner and mode from the same open. It returns fs.ErrNotExist where the file is missing.
 	ReadHomeFile(home, path string) ([]byte, Attrs, error)
-	// RootAttrs returns the owner and mode of a file, read through sudo, and fs.ErrNotExist where
-	// the file is missing.
+	// RootAttrs returns the owner and mode of a root path, read as ReadRootFile reads it, and
+	// fs.ErrNotExist where the file is missing.
 	RootAttrs(path string) (Attrs, error)
 	// WriteAtomic replaces a file through a pending file, so that a reader sees the old file or the
 	// new one whole, and sets the owner and mode of a. Another owner than ws's own needs root:

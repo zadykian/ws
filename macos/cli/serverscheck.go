@@ -18,6 +18,7 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/internal/sshcfg"
+	"github.com/zadykian/ws/macos/roles/secrets"
 	"github.com/zadykian/ws/macos/roles/tailscale"
 	"github.com/zadykian/ws/macos/values"
 )
@@ -38,8 +39,8 @@ func newServersCheckCmd(p enginecli.Env, server *string) *cobra.Command {
 		Short: "check that ssh logs in to each server's host by each path and to its guest main, with no prompt",
 		Long: "It logs in by ssh with BatchMode to host.NAME by the tailnet and by its public address, and to NAME, " +
 			"all at once and each within 15 s. It exits 1 where any login fails, and names each with its path and " +
-			"ssh's last line; a host with no Tailscale node fails its tailnet path. ssh refuses a key it does not " +
-			"know yet: log in once by ssh NAME to trust main's.",
+			"ssh's last line; a host with no Tailscale node fails its tailnet path. A host whose key known_hosts " +
+			"lacks gets one line and no login, as enroll records it; main's is trusted at a login by ssh NAME.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if *server != "" {
@@ -53,8 +54,12 @@ func newServersCheckCmd(p enginecli.Env, server *string) *cobra.Command {
 			if len(fleet.Servers) == 0 {
 				return fmt.Errorf("no server in %s: add one by ws macos servers add NAME", dir)
 			}
+			home := p.Getenv("HOME")
+			if home == "" {
+				return errors.New("HOME is not set")
+			}
 			tailnet := tailscale.Read(c.Context(), p.Machine)
-			problems := loginProblems(c.Context(), p.Machine, fleet.Servers, tailnet, loginWait)
+			problems := loginProblems(c.Context(), p.Machine, home, fleet.Servers, tailnet, loginWait)
 			if len(problems) == 0 {
 				_, err := fmt.Fprintln(c.OutOrStdout(), serversChecked)
 				return err
@@ -68,10 +73,11 @@ func newServersCheckCmd(p enginecli.Env, server *string) *cobra.Command {
 }
 
 // loginProblems logs in to each server's host by each path and to its main, all at once and each
-// within wait. It returns a line for each that fails, in the fleet's order. A refused server gets
-// one line, as ssh's config holds none of its names, and a host with no node fails its tailnet path.
-func loginProblems(ctx context.Context, m effect.Machine, servers []values.Server, tailnet tailscale.Status,
-	wait time.Duration) []string {
+// within wait. It returns a line for each that fails, in the fleet's order. A refused server gets one
+// line and no login, as ssh's config holds none of its names, and so does one whose host's key home's
+// known_hosts lacks. A host with no node fails its tailnet path.
+func loginProblems(ctx context.Context, m effect.Machine, home string, servers []values.Server,
+	tailnet tailscale.Status, wait time.Duration) []string {
 	var lines []string
 	var logins []sshLogin
 	for _, s := range servers {
@@ -80,6 +86,10 @@ func loginProblems(ctx context.Context, m effect.Machine, servers []values.Serve
 			continue
 		}
 		host := sshcfg.HostOf(s.Name)
+		if err := provedHost(ctx, m, home, s.Name); err != nil {
+			lines = append(lines, "fail "+host+": "+err.Error())
+			continue
+		}
 		if n, ok := tailnet.Host(s.Name); ok {
 			logins = append(logins, pathLogin(host, "the tailnet", n.Addr.String(), 22))
 			lines = append(lines, "")
@@ -107,6 +117,17 @@ func loginProblems(ctx context.Context, m effect.Machine, servers []values.Serve
 		}
 	}
 	return problems
+}
+
+// provedHost fails where home's known_hosts holds no key of the server name's host. Each login of its
+// would end in ssh's "Host key verification failed.", which names no way on.
+func provedHost(ctx context.Context, m effect.Machine, home, name string) error {
+	key, err := secrets.HostKey(ctx, m, home, sshcfg.HostOf(name))
+	if err == nil && key == "" {
+		err = fmt.Errorf("%s holds no ed25519 key of it: run ws macos servers enroll --server %s",
+			secrets.KnownHosts(home), name)
+	}
+	return err
 }
 
 // sshLogin is one login of the check: what its failed line names, and ssh's arguments.

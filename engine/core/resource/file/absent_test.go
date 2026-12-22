@@ -1,10 +1,15 @@
 package file_test
 
 import (
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/effect/local"
 	"github.com/zadykian/ws/engine/core/resource/file"
 )
 
@@ -21,6 +26,34 @@ func TestAbsent(t *testing.T) {
 	}
 	if got := applyAll(t, file.Absent{M: m, Path: "/srv/never"}); got != nil {
 		t.Errorf("plan of a missing path = %q, want none", got)
+	}
+}
+
+func TestAbsentRemovesALinkAndNeverItsTarget(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	target := filepath.Join(dir, "target")
+	if err := os.WriteFile(target, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for name, to := range map[string]string{"live": target, "dangling": filepath.Join(dir, "none")} {
+		link := filepath.Join(dir, name)
+		if err := os.Symlink(to, link); err != nil {
+			t.Fatal(err)
+		}
+		a := file.Absent{M: local.OSMachine{Sudo: []string{}}, Path: link}
+		if got := applyAll(t, a); !slices.Equal(got, []string{"remove " + link}) {
+			t.Errorf("%s: plan = %q, want the removal", name, got)
+		}
+		if _, err := os.Lstat(link); !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("%s: the link stays: %v", name, err)
+		}
+		if again := applyAll(t, a); again != nil {
+			t.Errorf("%s: second plan = %q, want none", name, again)
+		}
+	}
+	if _, err := os.Stat(target); err != nil {
+		t.Errorf("the target went with its link: %v", err)
 	}
 }
 

@@ -57,7 +57,9 @@ Each of these is done once, and its page holds its steps:
 ### A new server
 
 Take each step once the one before it shows its result. NAME is the server's name, which becomes
-its host's hostname. A step that stops says why, and what to run, in its own error.
+its host's hostname, and may be no top-level domain such as `dev`
+([Limits](macos/roles/ssh/README.md#limits)). A step that stops says why, and what to run, in its
+own error.
 
 1. On the Mac, write the server's answers. It asks root's console password twice, names step 4's
    command, then runs the Mac's bootstrap, so that ssh reaches the host as `host.NAME`
@@ -95,7 +97,8 @@ its host's hostname. A step that stops says why, and what to run, in its own err
      ([ws macos secrets add](macos/roles/secrets/README.md#ws-macos-secrets-add)).
    - The one host that runs the VPN: add `WS_VPN: true` to its `/etc/ws/values.yml` by
      `ssh host.NAME` before enroll, as one client serves the fleet
-     ([The fleet's VPN](ubuntu/roles/ikeward/README.md#the-fleets-vpn)).
+     ([The fleet's VPN](ubuntu/roles/ikeward/README.md#the-fleets-vpn)). ssh refuses the host until
+     you trust its key by hand ([A host's key](macos/runbook.md#a-hosts-key)).
 5. On the Mac, run `ssh NAME`, which must give a shell in the guest `main`, where `hostname`
    prints `main`. `ssh host.NAME` reaches the host ([Login](macos/runbook.md#login)).
 6. On the Mac, log claude in on `main` by `ssh -t NAME claude auth login`, and on another guest
@@ -104,8 +107,9 @@ its host's hostname. A step that stops says why, and what to run, in its own err
 
 A reinstall, or a lost stick, takes the same steps, with `ws macos servers add NAME --rewrite` in
 step 1, and the same `--target`, `--address` and `--port`, and `--volume` or `--pool-source`. It
-keeps the server's slot. Before step 4, drop the old host keys by `ssh-keygen -R host.NAME`, and
-`ssh-keygen -R GUEST.NAME` for each guest. After it, delete each old `GUEST@NAME` at
+keeps the server's slot. It refuses where the Mac's file of the server does not read, or its
+`WS_SLOT` is bad or set twice. Before step 4, drop the old host keys by `ssh-keygen -R host.NAME`,
+and `ssh-keygen -R GUEST.NAME` for each guest. After it, delete each old `GUEST@NAME` at
 <https://github.com/settings/keys>. Where `ws macos servers remove NAME` comes before the add, it
 drops both, or names a key to delete by hand. It leaves a hashed line of a guest
 other than `main` and `review`: drop it by `ssh-keygen -R GUEST.NAME`.

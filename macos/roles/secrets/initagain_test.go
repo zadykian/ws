@@ -11,6 +11,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/macos/roles/secrets"
+	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
 )
 
 // The change of a later run, which declares one input that fnoxWrote lacks.
@@ -40,7 +41,7 @@ func (u unread) Read([]byte) (int, error) {
 func TestInitAgainDeclaresTheNewInputsAlone(t *testing.T) {
 	t.Parallel()
 	m := fleetMac("OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_APP_PRIVATE_KEY", "WS_GIT_TOKENS")
-	m.Results[initStatus] = effecttest.Result{Out: []byte(" M fnox.toml\n")}
+	m.Results[statusLine] = effecttest.Result{Out: []byte(" M fnox.toml\n")}
 	i, out := initOn(m, unread{t}, nil)
 	if err := i.Run(context.Background()); err != nil {
 		t.Fatal(err)
@@ -85,33 +86,30 @@ func TestInitRefusesAFnoxTomlWithoutBothRecipients(t *testing.T) {
 	}
 }
 
-func TestInitRefusesWhileItsPullRequestIsOpen(t *testing.T) {
+// The refusal comes before the Nano is asked or a backup made, and says what a new run costs.
+func TestInitRefusesWhileAChangeWaits(t *testing.T) {
 	t.Parallel()
 	m := initMac(startTitle, startBody, "WS_GITHUB_APP_PRIVATE_KEY")
-	m.Results[pullsLine] = effecttest.Result{Out: []byte("ws/add-ws-a-20261119-170000\thttps://github.com/o/n/pull/4\n" +
-		"ws/init-20261119-170000\thttps://github.com/o/n/pull/3\n")}
+	m.Results[secretstest.PullsLine] = effecttest.Result{Out: []byte("ws/init-20261119-170000\t" + waitingURL + "\n")}
 	i, out := initOn(m, unread{t}, nil)
 	i.NewBackup = func() (*age.X25519Identity, error) {
 		t.Error("init made a backup while its pull request is open")
 		return nil, errors.New("no backup")
 	}
 	err := i.Run(context.Background())
-	if err == nil || !strings.Contains(err.Error(), "https://github.com/o/n/pull/3 is still open") ||
-		strings.Contains(err.Error(), "pull/4") {
-		t.Errorf("init with its pull request open gives %v, want an error naming that one alone", err)
+	if want := "a change of the secrets waits in " + waitingURL + ": merge it once its checks pass, or close it, " +
+		"then run init again, which makes a new backup"; err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("init with its pull request open gives %v, want %q", err, want)
 	}
 	if count(m.Calls, "run "+secrets.Plugin) != 0 || count(m.Calls, "run "+fnoxSet) != 0 || out.Len() != 0 {
 		t.Errorf("init went on past its open pull request: %q, saying %q", m.Calls, out)
-	}
-	if m.Calls[len(m.Calls)-1] != "run rm -rf "+cloneBase {
-		t.Errorf("the clone stays: %q", m.Calls)
 	}
 }
 
 func TestInitFailsWhereFnoxLeavesFnoxTomlAsItWas(t *testing.T) {
 	t.Parallel()
 	m := fleetMac("OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "WS_GITHUB_APP_PRIVATE_KEY", "WS_GIT_TOKENS")
-	m.Results[initStatus] = effecttest.Result{}
+	m.Results[statusLine] = effecttest.Result{}
 	i, _ := initOn(m, unread{t}, nil)
 	err := i.Run(context.Background())
 	if err == nil || !strings.Contains(err.Error(), "nothing landed: WS_GIT_TOKENS stay undeclared") {

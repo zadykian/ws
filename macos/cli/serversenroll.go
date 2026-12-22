@@ -88,15 +88,12 @@ func runEnroll(c *cobra.Command, p enginecli.Env, server string) error {
 	if err != nil {
 		return err
 	}
-	clone, err := secrets.OpenTree(ctx, m, p.Getenv, keyFile)
+	change, err := secrets.OpenChange(ctx, m, p.Getenv, keyFile, "then enroll again")
 	if err != nil {
 		return err
 	}
-	defer clone.Close(ctx)
-	if err := fleetWaits(ctx, clone, "then enroll again"); err != nil {
-		return err
-	}
-	id, err := secrets.OpenFleet(clone, macAge(c.ErrOrStderr()), keyFile)
+	defer change.Close(ctx)
+	id, err := change.Fleet(macAge(c.ErrOrStderr()))
 	if err != nil {
 		return err
 	}
@@ -104,7 +101,7 @@ func runEnroll(c *cobra.Command, p enginecli.Env, server string) error {
 		Confirm: func(ctx context.Context, t secrets.Taking) error {
 			return confirmAdd(ctx, c, p.Console.IsTerminal(), name, t)
 		}}
-	byHand, err := keys.Deploy(ctx, clone, hostname, deployKey)
+	byHand, err := keys.Deploy(ctx, change, hostname, deployKey)
 	if err != nil {
 		return err
 	}
@@ -180,19 +177,6 @@ func firstBoot(c *cobra.Command, m effect.Machine, r reach) error {
 	// cloud-init keeps a failed boot's status until the next boot, so a mended host reboots first.
 	return fmt.Errorf("the first boot of %s failed: read %s there, then run ws ubuntu host setup, reboot it and enroll again",
 		r.name, firstBootLog)
-}
-
-// fleetWaits refuses while a new fleet key waits to land: the host would open the values by a key
-// that main may never take. then says how to go on.
-func fleetWaits(ctx context.Context, c *secrets.Clone, then string) error {
-	urls, err := c.OpenPulls(ctx, secrets.FleetTopic)
-	if err != nil {
-		return err
-	}
-	if len(urls) > 0 {
-		return fmt.Errorf("a new fleet key waits in %s: merge or close it, %s", values.List(urls), then)
-	}
-	return nil
 }
 
 // sealFleet sends the host ids, one a line, on the standard input of its fleet command, which seals

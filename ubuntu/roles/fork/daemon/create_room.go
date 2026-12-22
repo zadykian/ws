@@ -12,9 +12,13 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
-// takeTries bounds the picks of a fork to remove at the total: another create may take a pick
-// while its checks run, and a pick then goes again.
-const takeTries = 3
+const (
+	// takeTries bounds the picks of a fork to remove at the total: another create may take a pick
+	// while its checks run, and a pick then goes again.
+	takeTries = 3
+	// staleTries bounds the counts of one create or start that a change under them made stale.
+	staleTries = 3
+)
 
 // slot is what one create took: its id, its parent, and the fork that it removes to make room, if
 // any.
@@ -35,24 +39,29 @@ const (
 
 // take checks the limits against a fresh tree and the creates in flight, and takes an id. At the
 // total it picks the oldest fork that it may remove, whose checks run outside inFlight's lock. It
-// returns the tree that it counted.
+// returns the tree that it counted. A stale try uses up no pick.
 func (s *Service) take(ctx context.Context, caller string) (*Tree, slot, error) {
-	victim, picked := "", false
-	for try := 0; ; try++ {
+	victim, none := "", false
+	for picks, stales := 0, 0; ; {
 		done := s.inFlight.ended()
 		tree, err := s.reader.Tree(ctx)
 		if err != nil {
 			return nil, slot{}, err
 		}
-		last := try == takeTries-1
-		sl, end, err := s.takeWith(tree, caller, victim, last || (picked && victim == ""), done)
+		sl, end, err := s.takeWith(tree, caller, victim, none || picks == takeTries, done)
 		switch {
 		case end == took || err != nil:
 			return tree, sl, err
-		case end == stale && last:
-			return nil, slot{}, fail("total", wire.ExitTempFail, "the forks changed while a create counted them: try again")
 		case end == full:
-			victim, picked = s.oldestIdle(ctx, tree, caller), true
+			victim = s.oldestIdle(ctx, tree, caller)
+			none = victim == ""
+			picks++
+		default:
+			if stales++; stales == staleTries {
+				return nil, slot{}, fail("total", wire.ExitTempFail, "the forks changed while a create counted them: try again")
+			}
+			// The forks changed since a search that found none, so that search says nothing of them.
+			none = false
 		}
 	}
 }
@@ -87,6 +96,9 @@ func (s *Service) takeWith(tree *Tree, caller, victim string, last bool, done in
 			sl.victim = victim
 		case !last:
 			return slot{}, full, nil
+		case victim != "":
+			return slot{}, took, fail("total", wire.ExitTempFail, "%d forks exist, WS_FORKS total is %d, and other creates took the forks that this one picked: try again",
+				n, limits.Total)
 		default:
 			return slot{}, took, fail("total", wire.ExitTempFail, "%d forks exist, WS_FORKS total is %d, and none is clean and idle: remove one of yours that is stopped: %s",
 				n, limits.Total, stoppedBelow(tree, caller))

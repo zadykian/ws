@@ -79,13 +79,13 @@ func signozTrim(t *testing.T) {
 	t.Helper()
 	e2e.Script(t, "the trim keeps SigNoz's telemetry under the mark", func(t *testing.T) {
 		ctx := t.Context()
-		halt(t, e2e.Run(ctx, clickhouse(`INSERT INTO signoz_logs.logs_v2 (ts_bucket_start, timestamp, body)
+		e2e.Fatal(t, e2e.Run(ctx, clickhouse(`INSERT INTO signoz_logs.logs_v2 (ts_bucket_start, timestamp, body)
     SELECT intDiv(toUnixTimestamp(now() - INTERVAL 3 DAY), 1800) * 1800,
         toUnixTimestamp64Nano(now64(9) - INTERVAL 3 DAY), 'ws trim probe'`)...).Exits(0))
 		e2e.Check(t, "an active partition of the probe's day holds it", partsAre("= today() - 3", true))
 		// A mark of one byte is under any day. --mark-bytes puts it in place of the volume's.
 		day, err := text(ctx, clickhouse("SELECT toString(today() - 3)")...)
-		halt(t, err)
+		e2e.Fatal(t, err)
 		e2e.Check(t, "a check with a mark of one byte finds the probe's day due", func(ctx context.Context) error {
 			return failsSaying(ctx, e2e.Cmd{Args: trim("--check", "--mark-bytes", "1"), Bound: trimBound}, "drop "+day)
 		})

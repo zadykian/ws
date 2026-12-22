@@ -40,7 +40,7 @@ func (w *secretsWork) gitProxy(t *testing.T) {
 	e2e.Check(t, "the guest's id connects to its git proxy", exits(0, gitProxyConnects("900001")...))
 	e2e.Check(t, "another id cannot reach it", exits(1, gitProxyConnects("900002")...))
 	denied, err := text(t.Context(), "systemctl", "show", "-P", "IPAddressDeny", gitProxyUnit+".service")
-	halt(t, err)
+	e2e.Fatal(t, err)
 	for _, cidr := range gitProxyDenied {
 		e2e.Check(t, "the service denies "+cidr, func(context.Context) error {
 			if !gitProxyWord(denied, cidr) {
@@ -98,7 +98,7 @@ func (w *secretsWork) gitProxy(t *testing.T) {
 
 	// The journal: a line a call, and no value, compared and never printed.
 	r := e2e.Run(t.Context(), "journalctl", "-u", gitProxyUnit+".service", "-o", "cat", "--no-pager")
-	halt(t, secretsHidden(r))
+	e2e.Fatal(t, secretsHidden(r))
 	journal := r.Stdout
 	holds := func(line string) func(context.Context) error {
 		return func(context.Context) error {
@@ -148,7 +148,7 @@ func gitProxyShows(args []string, sep, item string) func(context.Context) error 
 func gitProxySays(want string, args ...string) func(context.Context) error {
 	return func(ctx context.Context) error {
 		r := e2e.Run(ctx, args...)
-		if err := r.Exits(r.Code); err != nil {
+		if err := r.Ended(); err != nil {
 			return err
 		}
 		if !strings.Contains(r.Stdout+r.Stderr, want) {

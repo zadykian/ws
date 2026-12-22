@@ -23,7 +23,7 @@ func prepare(t *testing.T) {
 	// that ran under the bootstrap would hold dpkg's lock, which the host checks the first run's log
 	// for.
 	e2e.Check(t, "apt's daily services did not run", aptIdle)
-	halt(t, e2e.Cmd{Args: []string{"apt-get", "install", "-y", "--no-install-recommends", "netcat-openbsd"},
+	e2e.Fatal(t, e2e.Cmd{Args: []string{"apt-get", "install", "-y", "--no-install-recommends", "netcat-openbsd"},
 		Bound: aptBound, Show: os.Stdout}.Run(ctx).Exits(0))
 	for _, args := range [][]string{
 		{"ip", "netns", "add", "lab"},
@@ -35,7 +35,7 @@ func prepare(t *testing.T) {
 		{"ip", "netns", "exec", "lab", "ip", "link", "set", "veth1", "up"},
 		{"ip", "netns", "exec", "lab", "ip", "link", "set", "lo", "up"},
 	} {
-		halt(t, e2e.Run(ctx, args...).Exits(0))
+		e2e.Fatal(t, e2e.Run(ctx, args...).Exits(0))
 	}
 }
 
@@ -59,7 +59,7 @@ func aptIdle(ctx context.Context) error {
 func forwardPolicy(t *testing.T) {
 	t.Helper()
 	e2e.Check(t, "the plan finds nothing due, as a control", plan(0))
-	halt(t, e2e.Run(t.Context(), "iptables", "-P", "FORWARD", "DROP").Exits(0))
+	e2e.Fatal(t, e2e.Run(t.Context(), "iptables", "-P", "FORWARD", "DROP").Exits(0))
 	e2e.Check(t, "a policy at drop makes the plan due", plan(2))
 	e2e.Must(t, "the setup runs", applies)
 	e2e.Check(t, "Docker's forward policy is accept after the setup, with forwarding on", accepts)
@@ -95,8 +95,8 @@ func guestSecrets(t *testing.T) {
 	ctx := t.Context()
 	// The files of old: the clone, git's tokens, the shell's file, gh's token file and claude.env.
 	// The login of gh held a token too (ubuntu/roles/devtools/README.md#gh).
-	halt(t, os.Mkdir("/var/lib/ws/secrets", 0o700))
-	halt(t, os.MkdirAll("/root/.config/gh", 0o700))
+	e2e.Fatal(t, os.Mkdir("/var/lib/ws/secrets", 0o700))
+	e2e.Fatal(t, os.MkdirAll("/root/.config/gh", 0o700))
 	for _, f := range []struct {
 		file, body string
 		mode       os.FileMode
@@ -108,15 +108,15 @@ func guestSecrets(t *testing.T) {
 		{"/etc/otelcol-contrib/claude.env", header + "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT=https://old.invalid:4317\n", 0o644},
 		{"/root/.config/gh/hosts.yml", "github.com:\n    oauth_token: ci-old-token\n    user: ci\n", 0o600},
 	} {
-		halt(t, os.WriteFile(f.file, []byte(f.body), f.mode))
+		e2e.Fatal(t, os.WriteFile(f.file, []byte(f.body), f.mode))
 	}
 	e2e.Check(t, "the files of old make the plan due", plan(2))
 	e2e.Must(t, "the setup runs over the files of old", applies)
-	e2e.Check(t, "root's git holds no credential program", refused("git", "config", "--get-regexp", "^credential[.]"))
+	e2e.Check(t, "the run over the files of old leaves root's git no credential program", refused("git", "config", "--get-regexp", "^credential[.]"))
 	e2e.Check(t, "the plan finds nothing due after the run", plan(0))
 	// A tokens' file by hand stops the run, and nothing is due once it goes.
-	halt(t, os.WriteFile(gitFile, []byte("# by hand\n"), 0o600))
+	e2e.Fatal(t, os.WriteFile(gitFile, []byte("# by hand\n"), 0o600))
 	_ = e2e.Cmd{Args: []string{ws, "ubuntu", "guest", "setup", "--in-place"}, Bound: setupBound}.Run(ctx)
-	halt(t, os.Remove(gitFile))
+	e2e.Fatal(t, os.Remove(gitFile))
 	e2e.Check(t, "the plan finds nothing due once it goes", plan(0))
 }

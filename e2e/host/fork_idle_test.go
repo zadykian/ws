@@ -34,7 +34,7 @@ var idleValues = fmt.Sprintf("idle: %ds, keep: %ds", idleSpan/time.Second, keepS
 // main's forks run with WS_FORKS idle and keep at 40 seconds. Check 27 runs inside its waits.
 func forkIdle(t *testing.T) {
 	saved := t.TempDir() + "/values.yml"
-	halt(t, e2e.Run(t.Context(), "cp", valuesFile, saved).Exits(0))
+	e2e.Fatal(t, e2e.Run(t.Context(), "cp", valuesFile, saved).Exits(0))
 	// restore puts the values back, and the service reads them.
 	restore := func(ctx context.Context) error {
 		if err := e2e.Run(ctx, "cp", saved, valuesFile).Exits(0); err != nil {
@@ -133,9 +133,9 @@ func absent(name string) func(context.Context) error {
 func madeIn(t *testing.T, label string, args ...string) string {
 	t.Helper()
 	ctx := t.Context()
-	halt(t, booted(ctx, inMain(append([]string{"/usr/local/bin/fork", "--label", label, "--dir", "/root/guard", "--"}, args...)...)...).Exits(0))
+	e2e.Fatal(t, booted(ctx, inMain(append([]string{"/usr/local/bin/fork", "--label", label, "--dir", "/root/guard", "--"}, args...)...)...).Exits(0))
 	name, err := labelled(ctx, label)
-	halt(t, err)
+	e2e.Fatal(t, err)
 	return name
 }
 

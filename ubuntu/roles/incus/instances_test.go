@@ -1,6 +1,7 @@
 package incus
 
 import (
+	"errors"
 	"slices"
 	"testing"
 	"time"
@@ -25,6 +26,26 @@ func TestAStoppedGuestIsStartedAndARunningOneIsLeftAlone(t *testing.T) {
 	for _, name := range []string{"b", "missing"} {
 		if changes, err := (Running{M: m, Name: name}).Plan(t.Context()); err != nil || len(changes) != 0 {
 			t.Errorf("%s: changes = %v, err = %v, want none", name, changes, err)
+		}
+	}
+}
+
+// Incus still reads a stopping guest as running, so the run stops here, before an exec that fails.
+// The mark alone says so, whatever the query gives.
+func TestAStoppingGuestFailsTheRun(t *testing.T) {
+	t.Parallel()
+	for name, answer := range map[string]effecttest.Result{
+		"a query that reads Running": {Out: []byte(`{"name":"lab","status":"Running","config":{"user.ws.uid":"900001"}}`)},
+		"a query that fails":         {Err: errors.New("incus: the daemon is down")},
+	} {
+		m := effecttest.NewMachine()
+		m.Results[guestList] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Error"},{"name":"b","status":"Stopped"}]`)}
+		m.Results["incus query /1.0/instances/lab"] = answer
+		if changes, err := (Running{M: m, Name: "lab"}).Plan(t.Context()); err == nil || err.Error() != "the guest lab is stopping: run again" {
+			t.Errorf("%s: changes = %v, err = %v, want the stop named", name, changes, err)
+		}
+		if changes, err := (Running{M: m, Name: "b"}).Plan(t.Context()); err != nil || len(changes) != 1 {
+			t.Errorf("%s: b: changes = %v, err = %v, want its start: another guest's stop is no fault of it", name, changes, err)
 		}
 	}
 }
@@ -133,11 +154,14 @@ func TestInstancesReadAStoppingInstanceByItsQuery(t *testing.T) {
 	if err != nil || len(all) != 4 {
 		t.Fatalf("all = %v, err = %v, want a, b, c and d", all, err)
 	}
-	if b := all[1]; b.Status != "Running" || b.Config[handles.IDKey] != "900002" || !slices.Equal(b.Profiles, []string{"ws"}) {
-		t.Errorf("b = %+v, want it as its query reads it", b)
+	if b := all[1]; !b.Stopping || b.Status != "Running" || b.Config[handles.IDKey] != "900002" || !slices.Equal(b.Profiles, []string{"ws"}) {
+		t.Errorf("b = %+v, want it as its query reads it, marked as stopping", b)
 	}
-	if c := all[2]; c.Name != "c" || c.Status != "Error" || c.Config != nil {
-		t.Errorf("c = %+v, want it as listed, as its query failed", c)
+	if c := all[2]; !c.Stopping || c.Name != "c" || c.Status != "Error" || c.Config != nil {
+		t.Errorf("c = %+v, want it as listed and marked as stopping, as its query failed", c)
+	}
+	if all[0].Stopping || all[3].Stopping {
+		t.Errorf("a = %+v, d = %+v, want no mark: the list gives each with its config", all[0], all[3])
 	}
 	want := []string{"run " + guestList, "run incus query /1.0/instances/b", "run incus query /1.0/instances/c"}
 	if !slices.Equal(m.Calls, want) {

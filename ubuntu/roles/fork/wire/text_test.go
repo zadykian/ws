@@ -8,3 +8,10 @@ func TestPrintableMarksControlCharacters(t *testing.T) {
 		t.Errorf("Printable = %q, want %q", got, want)
 	}
 }
+
+func TestPrintableTextKeepsItsLines(t *testing.T) {
+	t.Parallel()
+	if got, want := PrintableText("a\x1b[2J\tb\r\nc\rd\n\u009bé\n"), "a?[2J\tb\nc?d\n?é\n"; got != want {
+		t.Errorf("PrintableText = %q, want %q", got, want)
+	}
+}

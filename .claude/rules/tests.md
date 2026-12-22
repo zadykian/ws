@@ -37,6 +37,8 @@ settled it. The harness's [package comment](../../internal/e2e/e2e.go) says how 
 - A top-level e2e test calls `e2e.Gate` first, so `make test` builds it and skips it. Its cases
   run in order on one machine, so none runs in parallel. Each takes `//nolint:paralleltest` with
   its reason, unless its `t.Setenv` forbids parallel runs already.
+- A test of `e2e/host`, `e2e/guest`, `e2e/client` or `e2e/install` stops by `e2e.Fatal`, a unit test
+  there too. `t.Fatal` prints no error annotation, so golangci's `forbidigo` fails it there.
 - A test asserts no version or hash of a tool: it reads the pin or the lock, which holds each
   version once. A path that holds a version renders `{{ tool "NAME" }}` in a template.
 - A unit test in `ubuntu/cli` that runs ws by `runWs` gets ws's root, whose `unit` reaches the

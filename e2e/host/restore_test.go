@@ -31,9 +31,9 @@ func restore(t *testing.T) {
 		_ = e2e.Run(ctx, "incus", "snapshot", "delete", "review", "first")
 		_ = e2e.Run(ctx, "incus", "snapshot", "delete", "review", "second")
 	})
-	halt(t, long("incus", "snapshot", "create", "review", "first"))
-	halt(t, e2e.Run(ctx, in("touch", "/root/after-first")...).Exits(0))
-	halt(t, long("incus", "snapshot", "create", "review", "second"))
+	e2e.Fatal(t, long("incus", "snapshot", "create", "review", "first"))
+	e2e.Fatal(t, e2e.Run(ctx, in("touch", "/root/after-first")...).Exits(0))
+	e2e.Fatal(t, long("incus", "snapshot", "create", "review", "second"))
 	e2e.Check(t, "6 the guest review holds two snapshots at least", func(ctx context.Context) error {
 		listed, err := text(ctx, "incus", "snapshot", "list", "review", "--format", "csv")
 		if err != nil {
@@ -58,7 +58,7 @@ func restore(t *testing.T) {
 		if err := e2e.Poll(ctx, restoreBound, e2e.Step, sshAnswers); err != nil {
 			return err
 		}
-		if err := refused(e2e.Run(ctx, in("test", "-e", "/root/after-first")...)); err != nil {
+		if err := e2e.Run(ctx, in("test", "-e", "/root/after-first")...).Refused(); err != nil {
 			return fmt.Errorf("the restored review holds /root/after-first: %w", err)
 		}
 		return plan(0)(ctx)

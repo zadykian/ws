@@ -111,7 +111,8 @@ Every change lands on `main` by a pull request, from a clone
 - `ws macos secrets add HOST` makes the host's secrets key the recipient of its profile.
   `ws macos servers enroll` registers its agent's key as the deploy key, which changes nothing in
   the repository.
-- `ws macos servers remove HOST` takes the hostname's label and its deploy key out.
+- `ws macos servers remove HOST` takes the hostname's label and its deploy key out, and gives the
+  fleet a new key.
 - A value or a reference goes in by hand, on a branch: `fnox set NAME --provider age` for a shared
   one, `fnox -P HOSTNAME set NAME --provider host` for one server's, the value on standard input
   ([The secrets](../../../macos/runbook.md#the-secrets)).
@@ -156,7 +157,8 @@ A host's secrets key is an age identity that `systemd-creds` seals, by the TPM w
 one. A run makes it once. Its recipient is `/var/lib/ws/secrets-key/secrets-key.pub`, for the Mac
 to read over ssh. A key whose seal fails to open fails the run and stays, as a new one would open
 nothing that the Mac sealed to the old. A TPM turned on, off or cleared, or a new board, needs
-[the keys' reset](../../runbook.md#the-keys-reset).
+[the keys' reset](../../runbook.md#the-keys-reset). A link at the key's path, or at its `.pub`,
+fails the run, which reads nothing through it: put the file itself there.
 
 ### The fleet key
 

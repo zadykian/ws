@@ -148,11 +148,11 @@ func TestLinesCutALongLine(t *testing.T) {
 		_, _ = l.Write(chunk)
 	}
 	l.flush()
-	if len(notes) != 3 || notes[0] != strings.Repeat("a", outputCap) || notes[1] != "next" || notes[2] != "tail" {
+	if len(notes) != 3 || notes[0] != strings.Repeat("a", lineCap) || notes[1] != "next" || notes[2] != "tail" {
 		lengths := []int{}
 		for _, n := range notes {
 			lengths = append(lengths, len(n))
 		}
-		t.Errorf("notes of lengths %v, want %d, 4 and 4", lengths, outputCap)
+		t.Errorf("notes of lengths %v, want %d, 4 and 4", lengths, lineCap)
 	}
 }

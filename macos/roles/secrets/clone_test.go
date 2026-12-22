@@ -9,6 +9,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/macos/roles/secrets"
+	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
 )
 
 // The repository o/n, cloned into the directory that mktemp names.
@@ -23,14 +24,17 @@ const (
 
 var repo = secrets.Repo{Owner: "o", Name: "n"}
 
-// cloneable is a Mac whose gh reads o/n as private, and whose clone of it holds the checks.
+// cloneable is a Mac whose tree names o/n, whose gh reads it as private with no pull request open,
+// and whose clone of it holds the checks.
 func cloneable() *effecttest.Machine {
 	m := effecttest.NewMachine()
 	m.Results[apiLine] = effecttest.Result{Out: []byte("true\n")}
 	m.Results["mktemp -d"] = effecttest.Result{Out: []byte(cloneBase + "\n")}
 	m.Results[cloneLine] = effecttest.Result{}
 	m.Results["rm -rf "+cloneBase] = effecttest.Result{}
-	m.Files[checkFile] = []byte("on: pull_request\n")
+	m.Results[secretstest.PullsLine] = effecttest.Result{}
+	m.Files[checkFile], m.Dirs[cloneDir] = []byte("on: pull_request\n"), 0o755
+	m.Files[secrets.Tree+"/mise.toml"] = []byte("[env]\n" + secrets.RepoKey + " = \"" + secretstest.URL + "\"\n")
 	return m
 }
 

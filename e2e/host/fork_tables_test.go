@@ -18,16 +18,16 @@ func forkTables(t *testing.T) {
 	ctx := t.Context()
 	e2e.Must(t, "a labelled fork of main runs true", booting(inMain("/usr/local/bin/fork", "--label", "t1", "--", "true")...))
 	name, err := labelled(ctx, "t1")
-	halt(t, err)
+	e2e.Fatal(t, err)
 	uid, err := text(ctx, "incus", "config", "get", name, "user.ws.uid")
-	halt(t, err)
+	e2e.Fatal(t, err)
 	n, err := strconv.Atoi(uid)
-	halt(t, err)
+	e2e.Fatal(t, err)
 	port := fmt.Sprintf("ws-f%d", n-900000)
 	addr, err := text(ctx, "incus", "config", "device", "get", name, "eth0", "ipv4.address")
-	halt(t, err)
+	e2e.Fatal(t, err)
 	resolver, err := text(ctx, "incus", "network", "get", "incusbr0", "dns.nameservers")
-	halt(t, err)
+	e2e.Fatal(t, err)
 	resolver, _, _ = strings.Cut(resolver, ",")
 	second := addr[:strings.LastIndex(addr, ".")+1] + "5"
 	f := filter{fork: name, port: port, addr: addr}
@@ -40,7 +40,7 @@ func forkTables(t *testing.T) {
 		ran("incus", "exec", name, "--", "nc", "-z", "-w", "5", resolver, "53"))
 	e2e.Must(t, "the fork takes a second address", ran("incus", "exec", name, "--", "ip", "address", "add", second+"/24", "dev", "eth0"))
 	e2e.Check(t, "a connection from the second address gets no answer", func(ctx context.Context) error {
-		if err := refused(e2e.Run(ctx, "incus", "exec", name, "--", "nc", "-z", "-w", "3", "-s", second, resolver, "53")); err != nil {
+		if err := e2e.Run(ctx, "incus", "exec", name, "--", "nc", "-z", "-w", "3", "-s", second, resolver, "53").Refused(); err != nil {
 			return fmt.Errorf("want no answer from %s to %s: %w", second, resolver, err)
 		}
 		return nil
