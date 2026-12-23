@@ -1,7 +1,8 @@
 # The host's cases
 
 The parts of the [host's jobs](README.md#the-host-job) that need more than a line. They are the DNS
-token, the fork cases, the runner's skel, and the caches that a job takes from GitHub's.
+token, the fork cases, Docker Hub's limit, the runner's skel, and the caches that a job takes from
+GitHub's.
 
 ## The DNS token of CI
 
@@ -73,6 +74,17 @@ the mirrors' mount last, as no later case reads them.
 [docker_volume_test.go](../../e2e/host/docker_volume_test.go) checks `main`'s Docker volume, once
 `TestCases` finds `main` running. It proves two facts that no source settles: containerd's
 overlay on a ZFS volume in an unprivileged guest, and the volume's IDs with no `security.shifted`.
+
+## Docker Hub's limit
+
+Docker Hub limits the anonymous pulls of an address, and a runner may get one that others have used
+up. The first setup then fails as it pulls SigNoz's images (#2664). So the runner's Docker takes
+each image from Google's mirror of Hub, `mirror.gcr.io`, by its digest, and from Hub where the
+mirror fails ([runner_test.go](../../e2e/host/runner_test.go)).
+
+- A real host pulls from Hub alone, so no job proves its pull where the mirror serves.
+- The guests pull through the host's own mirrors, which ask Hub. So the limit can still fail a case
+  that pulls in a guest.
 
 ## The runner's skel
 
