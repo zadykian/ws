@@ -45,6 +45,7 @@ func prepare(t *testing.T) *runner {
 	t.Setenv("HOME", "/root")
 	t.Setenv("DEBIAN_FRONTEND", "noninteractive")
 	purgeDocker(t)
+	hubMirror(t)
 	rootKey(t)
 	r := &runner{loop: poolDevice(t)}
 	writeValues(t, r.loop)
@@ -86,6 +87,24 @@ func purgeDocker(t *testing.T) {
 	}
 	e2e.Fatal(t, loud(ctx, aptBound, "apt-get", "update"))
 }
+
+// hubMirror has the host's Docker pull Docker Hub's images from Google's mirror first. Hub limits the
+// pulls of an address, which runners share (.github/workflows/host.md#docker-hubs-limit).
+func hubMirror(t *testing.T) {
+	t.Helper()
+	const dir = "/etc/docker/certs.d/docker.io"
+	e2e.Fatal(t, e2e.Run(t.Context(), "install", "-d", "-m", "755", "/etc/docker", filepath.Dir(dir), dir).Exits(0))
+	install := e2e.Cmd{Args: []string{"install", "-m", "644", "/dev/stdin", dir + "/hosts.toml"}, Stdin: strings.NewReader(hubHosts)}
+	e2e.Fatal(t, install.Run(t.Context()).Exits(0))
+}
+
+// hubHosts gives the mirror a pull by digest and its lookup of referrers, which Docker else sends to
+// Hub. Hub resolves each tag, as the mirror's may be old.
+const hubHosts = `server = "https://registry-1.docker.io"
+
+[host."https://mirror.gcr.io"]
+  capabilities = ["pull", "referrers"]
+`
 
 // rootKey lets root log in by a key made here, so that the lockout guard passes, as on the
 // installer's host. The key stands for the GitHub account's, which root takes at creation.
