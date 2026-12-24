@@ -30,7 +30,7 @@ func TestTaskClonesAndRunsTheBootstrapUnderFnox(t *testing.T) {
 		"cwd=" + f.clone(),
 		"argv=--if-missing error exec --only WS_A -- true",
 		"argv=-P ws-a --if-missing error exec --only WS_A,WS_B -- true",
-		"argv=-P ws-a --if-missing error exec --only WS_A,WS_B -- mise " + bootstrap,
+		"argv=-P ws-a --if-missing error exec --only WS_A,WS_B -- env -C " + f.side + " mise " + bootstrap,
 		"key=" + f.prefix + hostKeep + "/tmp.",
 		"age_key=\n", "age_identity=\n", "config=\n", "daemon=off",
 	} {
@@ -129,7 +129,7 @@ func TestTaskRunsTheSharedValuesWithoutAProfile(t *testing.T) {
 	}
 	bootstrap := "-C " + f.side + " -E ws,secrets bootstrap"
 	fnox := f.log("fnox")
-	for _, want := range []string{"argv=--if-missing error exec --only WS_A -- true\n", "argv=--if-missing error exec --only WS_A,WS_B -- mise " + bootstrap + "\n"} {
+	for _, want := range []string{"argv=--if-missing error exec --only WS_A -- true\n", "argv=--if-missing error exec --only WS_A,WS_B -- env -C " + f.side + " mise " + bootstrap + "\n"} {
 		if !strings.Contains(fnox, want) {
 			t.Errorf("fnox's log lacks %q:\n%s", want, fnox)
 		}

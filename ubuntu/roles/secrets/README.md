@@ -210,6 +210,9 @@ A refusal names the file and the key, and never a value: mend the file by a pull
 then takes the inputs alone, by `--only`. The flag is no check of the files, as a provider's command
 would still run under it.
 
+mise starts in ws's own directory, as a `.miserc.toml` of the clone could hide a config file of ws's
+from the bootstrap.
+
 ## See also
 
 - [The secrets on the Mac](../../../macos/roles/secrets/README.md), and the

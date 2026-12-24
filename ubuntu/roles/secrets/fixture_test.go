@@ -44,10 +44,12 @@ var fakes = map[string]string{ //nolint:gosec // the fakes of commands, as syste
 	exit 0
 fi
 if [ "$*" = "-C $FAKE_SIDE -E ws,secrets bootstrap secrets status --json" ]; then
+	echo "$PWD" >>"$FAKE_LOG/mise-cwd"
 	echo "${FAKE_INPUTS-[]}"
 	exit "${FAKE_INPUTS_STATUS:-0}"
 fi
 echo "$*" >>"$FAKE_LOG/mise"
+echo "$PWD" >>"$FAKE_LOG/mise-cwd"
 echo "umask=$(umask) git=${GIT_SSH_COMMAND+s}${GIT_CONFIG_GLOBAL+g}${GIT_CONFIG_NOSYSTEM+n}${GIT_TERMINAL_PROMPT+p}" >>"$FAKE_LOG/mise-env"
 exit "${FAKE_STATUS:-0}"`,
 	"ssh": `echo "$*" >>"$FAKE_LOG/ssh"
