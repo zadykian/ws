@@ -116,7 +116,7 @@ func TestSecretsInitTakesNoArgument(t *testing.T) {
 	}
 }
 
-func TestSecretsInitReadsTheTree(t *testing.T) { //nolint:paralleltest // init runs macAge, which sets PATH of the process
+func TestSecretsInitReadsTheTree(t *testing.T) { //nolint:paralleltest // init runs macAge, which sets the process's environment
 	status, _, stderr := runWs(fakeProcess(), "macos", "secrets", "init")
 	if status != 1 || !strings.Contains(stderr, "/opt/ws/ubuntu/roles") {
 		t.Errorf("init without a tree: status = %d, stderr = %q", status, stderr)
@@ -124,12 +124,16 @@ func TestSecretsInitReadsTheTree(t *testing.T) { //nolint:paralleltest // init r
 }
 
 // age runs the Nano's plugin by ws's own PATH: ws's pinned copy comes first there, once, and not a
-// copy that the user's PATH puts first.
-func TestMacAgeRunsThePinnedPlugin(t *testing.T) {
+// copy that the user's PATH puts first. The plugin asks the agent that SSH_AUTH_SOCK names, so none is.
+func TestMacAgeRunsThePinnedPluginWithNoAgent(t *testing.T) {
+	t.Setenv("SSH_AUTH_SOCK", "/h/agent.sock")
 	t.Setenv("PATH", "/opt/homebrew/bin:/usr/bin")
 	macAge(io.Discard)
 	macAge(io.Discard)
 	if got, want := os.Getenv("PATH"), "/usr/local/bin:/opt/homebrew/bin:/usr/bin"; got != want {
 		t.Errorf("PATH = %q after macAge, want %q", got, want)
+	}
+	if got := os.Getenv("SSH_AUTH_SOCK"); got != "" {
+		t.Errorf("SSH_AUTH_SOCK = %q after macAge, want it empty", got)
 	}
 }

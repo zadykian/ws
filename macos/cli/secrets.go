@@ -15,10 +15,12 @@ import (
 
 // macAge is the age that init seals the fleet key by, and enroll opens it by. The Nano's plugin runs
 // outside the Machine, so a test of the command puts an age of X25519 keys alone in its place. age
-// runs the plugin by ws's own PATH, so ws's pinned copy goes first there, as for fnox.
+// runs the plugin with ws's own environment, so ws's pinned copy goes first on PATH there, and no
+// ssh agent is named, as for fnox. ssh and git's signing name their agents themselves.
 var macAge = func(errOut io.Writer) secrets.Age {
-	// Setenv fails on a name with "=" or a NUL alone, which neither PATH nor its value holds.
+	// Setenv fails on a name with "=" or a NUL alone, which neither name nor its value holds.
 	_ = os.Setenv("PATH", secrets.PluginPath(os.Getenv("PATH")))
+	_ = os.Setenv(secrets.AgentSocket, "")
 	return secrets.NewPluginAge(errOut)
 }
 

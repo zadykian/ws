@@ -157,6 +157,11 @@ Both sides run one fnox, as they read one secrets' repository. A unit copies eac
 in a clone. ws puts `/usr/local/bin` first on both's `PATH`, so another copy that yours puts first
 never gets the Nano.
 
+ws runs both with an empty `SSH_AUTH_SOCK`. The plugin asks the agent there for its keys each time
+it lets the card go. gpg's agent would then open the card, which ends the PIN's session. fnox by
+hand takes your shell's `SSH_AUTH_SOCK`. Where that names gpg's agent, each value may ask for the
+PIN.
+
 ## Limits
 
 - Each decrypt asks for the Nano and a touch, and each fnox process for its PIN once.

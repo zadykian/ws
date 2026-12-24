@@ -17,7 +17,7 @@ import (
 
 // The lines of init that the fixture's Mac runs: fnox set of an input, and the first run's change.
 const (
-	fnoxSet = "env -u FNOX_AGE_KEY -u FNOX_PROFILE PATH=/usr/local/bin:/usr/bin FNOX_AGE_KEY_FILE=" + keyFile +
+	fnoxSet = "env -u FNOX_AGE_KEY -u FNOX_PROFILE PATH=/usr/local/bin:/usr/bin SSH_AUTH_SOCK= FNOX_AGE_KEY_FILE=" + keyFile +
 		` sh -c cd "$1" && shift && exec "$@" sh ` + cloneDir + " fnox set "
 	startTitle = "chore: set up the recipients and the inputs"
 	startBody  = "The recipients nano, backup and fleet, and the inputs, each empty."
