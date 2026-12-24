@@ -105,11 +105,13 @@ name.
 
 ### The doctor's checks
 
-`ws macos doctor` runs two checks of this role's. `agent` fails where seward's agent lists not both
-keys of `ws-auth.pub` and `ws-sign.pub`. It lists them alone, as a sign may ask for a touch.
-`servers` runs `ws macos servers check`, within 100 s. The card signs once first, within 60 s, as the
-logins run at once, each within 15 s, and would each ask for the PIN and a touch. A card that is set
-to ask for each signature's touch, not to cache it for 15 s, still asks at each login.
+`ws macos doctor` runs two checks of this role's. `agent` fails where gpg's agent lists no card's key
+of `WS_KEYS`, as with none plugged in. It lists them alone, as a sign may ask for a touch.
+
+`servers` runs `ws macos servers check`, within 100 s. A card signs once first, within 60 s, as the
+logins run at once with 15 s each, too short for a PIN and a touch. Set the card's touch to `cached`,
+which holds one for 15 s, or each login waits for a touch of its own.
+
 The check logs in by each path, as ssh takes the first that answers and would hide a router's lost
 forward. A host's tailnet path fails where the app lists no node of it, as every host's does while
 Tailscale is down. A new server gets the one line of its host's key until its enroll.

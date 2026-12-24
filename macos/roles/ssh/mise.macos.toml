@@ -20,12 +20,11 @@ scope = "user"
 command = "/usr/local/bin/seward agent"
 requires_tools = true
 
-# ws macos doctor's checks. agent lists the agent's keys alone, as a sign may ask for a touch. awk
-# takes the two .pub files' keys first, then counts each that the agent lists once.
+# ws macos doctor's checks. agent lists the agent's keys alone, as a sign may ask for a touch.
 [doctor.checks.agent]
-description = "seward's agent lists the keys of ws-auth.pub and ws-sign.pub"
-run = '''SSH_AUTH_SOCK="$HOME/.ssh/seward.sock" ssh-add -L | awk 'FNR == 1 { f++ } f <= 2 { want[$2]; next } $2 in want { delete want[$2]; n++ } END { exit (n != 2) }' "$HOME/.ssh/ws-auth.pub" "$HOME/.ssh/ws-sign.pub" -'''
-hint = "seward list lists the keys: log in at the console, and run ws macos setup, which starts the agent"
+description = "gpg's agent lists the key of a card of WS_KEYS"
+run = "/usr/local/bin/ws macos ssh card"
+hint = "plug in a card of WS_KEYS; ws macos ssh card says what fails, and gpgconf --launch gpg-agent starts a dead agent"
 timeout = "10s"
 
 # The app's status has 5 s, then the card's signature 60 s, then each login 15 s, all at once.

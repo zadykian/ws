@@ -13,9 +13,9 @@ import (
 	"github.com/zadykian/ws/internal/e2e"
 )
 
-// doctor runs ws macos doctor after setup: the values and the agent's keys must pass. The runner
-// holds no tailnet login and no server that answers ssh, so a mise file of the job's skips those
-// two checks.
+// doctor runs ws macos doctor after setup: the values and the agent must pass. WS_KEYS names a key
+// made in gpg's real agent, as the runner has no card. It holds no tailnet login and no server that
+// answers ssh, so a mise file of the job's skips those two checks.
 func (m *mac) doctor(t *testing.T) {
 	ctx := t.Context()
 	// An entry of the same name replaces the role's whole, and an os that leaves macOS out skips it.
@@ -34,7 +34,10 @@ func (m *mac) doctor(t *testing.T) {
 	e2e.Fatal(t, e2e.Run(ctx, "sudo", "chown", "root:wheel", local).Exits(0))
 	e2e.Fatal(t, e2e.Run(ctx, "sudo", "chmod", "644", local).Exits(0))
 
-	r := e2e.Cmd{Args: []string{ws, "macos", "doctor", "--json"}, Dir: "/"}.Run(ctx)
+	key, err := softwareKey(ctx)
+	e2e.Fatal(t, err)
+	keys := "WS_KEYS=[{name: runner, key: " + key + ", card: true}]"
+	r := e2e.Cmd{Args: []string{"env", keys, ws, "macos", "doctor", "--json"}, Dir: "/"}.Run(ctx)
 	t.Log(r.Stdout + r.Stderr)
 	e2e.Error(t, r.Exits(0))
 	var report struct {
@@ -57,6 +60,39 @@ func (m *mac) doctor(t *testing.T) {
 			e2e.Error(t, fmt.Errorf("the doctor's check %s: %w", c.name, err))
 		}
 	}
+}
+
+// softwareKey makes an Ed25519 key with no passphrase in gpg's agent, has the agent serve it to ssh,
+// and returns its public key's type and base64.
+func softwareKey(ctx context.Context) (string, error) {
+	const gpg, user = "/opt/homebrew/bin/gpg", "ws client job"
+	made := e2e.Run(ctx, gpg, "--batch", "--passphrase", "", "--quick-gen-key", user, "ed25519", "auth", "never")
+	if err := made.Exits(0); err != nil {
+		return "", err
+	}
+	listed := e2e.Run(ctx, gpg, "--batch", "--with-colons", "--with-keygrip", "--list-secret-keys", user)
+	if err := listed.Exits(0); err != nil {
+		return "", err
+	}
+	// gpg prints a key's grip as the tenth field of a line of its own.
+	_, after, found := strings.Cut(listed.Stdout, "\ngrp:::::::::")
+	grip, _, ended := strings.Cut(after, ":")
+	if !found || !ended {
+		return "", fmt.Errorf("gpg lists no keygrip of %s: %s", user, listed.Text())
+	}
+	set := e2e.Run(ctx, "/opt/homebrew/bin/gpg-connect-agent", "KEYATTR "+grip+" Use-for-ssh: true", "/bye")
+	if err := set.Exits(0); err != nil {
+		return "", err
+	}
+	exported := e2e.Run(ctx, gpg, "--batch", "--export-ssh-key", user)
+	if err := exported.Exits(0); err != nil {
+		return "", err
+	}
+	fields := strings.Fields(exported.Stdout)
+	if len(fields) < 2 {
+		return "", fmt.Errorf("gpg exports no ssh key of %s: %s", user, exported.Text())
+	}
+	return fields[0] + " " + fields[1], nil
 }
 
 // sudo reads sudo's unit as the user: sudo_local is root's at 444. The runner has no sensor, so

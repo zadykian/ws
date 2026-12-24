@@ -139,8 +139,9 @@ must exit 2 before the first run and 0 after it, and a later run must call no su
   must find it ([terminal_test.go](../../e2e/client/terminal_test.go)), as gh's login needs it and is
   off on the runner.
 - `ws macos doctor` must pass after setup, its checks `values` and `agent` included. The runner has
-  no tailnet login and no server, so `60-doctor` ([tools_test.go](../../e2e/client/tools_test.go))
-  skips `tailnet` and `servers` by a `mise.local.toml` of its own, which its cleanup removes.
+  no card, so `60-doctor` ([tools_test.go](../../e2e/client/tools_test.go)) names a software key
+  of gpg's real agent in `WS_KEYS`. With no tailnet login and no server either, it skips
+  `tailnet` and `servers` by a `mise.local.toml` of its own, which its cleanup removes.
 
 ## The install job
 
