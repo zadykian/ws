@@ -18,9 +18,9 @@ func inputs() sshcfg.Inputs {
 
 const identity = "    IdentityFile ~/.ssh/k.pub\n    IdentityFile ~/.ssh/l.pub\n    IdentitiesOnly yes\n    IdentityAgent \"~/.ssh/a.sock\"\n"
 
-// shared are the lines by which later sessions ride one login, ahead of ssh's checks of a silent server.
+// shared are the lines by which later sessions ride one login, and ssh gives up on a silent server.
 const shared = "    ControlMaster auto\n    ControlPersist 1h\n    ControlPath ~/.ssh/ws/%C\n" +
-	"    ServerAliveInterval 30\n"
+	"    ServerAliveInterval 30\n    ServerAliveCountMax 5\n"
 
 func TestConfigTriesTheTailnetFirstAndFallsBackToThePublicAddress(t *testing.T) {
 	t.Parallel()

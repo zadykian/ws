@@ -194,9 +194,9 @@ Keep `terminal.detect_venv` `off`, as the Mac's settings do.
 
 ### When the connection drops
 
-Zed gives up about 50 s after ws's last message, and ssh's `ServerAliveInterval 30` ends an idle
-session after 120 s. A reconnect makes 3 attempts, each up to 30 s. Terminal output is no traffic
-to the heartbeat.
+Zed gives up about 50 s after ws's last message, and ssh ends a connection after 180 s of silence,
+by `ServerAliveInterval 30` and `ServerAliveCountMax 5`. A reconnect makes 3 attempts, each up to
+30 s. Terminal output is no traffic to the heartbeat.
 
 - `ssh -O exit NAME` ends Zed's session too, where Zed rides the connection that it ends.
 - After a path drops, a reconnect may ride the dead connection, as it still answers on the Mac. Run
@@ -228,7 +228,8 @@ to the heartbeat.
 `remote_debug::SimulateDisconnect`, `SimulateTimeout` and `SimulateTimeoutExhausted` reproduce
 each path but the stale proxy. Keep ssh's settings as they are:
 
-- `ServerAliveInterval 30`: a lower value brings forward the reconnect that kills terminals.
+- `ServerAliveInterval 30` and `ServerAliveCountMax 5`: a lower value of either brings forward the
+  reconnect that kills terminals.
 - No `ConnectTimeout` or Zed `connection_timeout`: each attempt would wait less than 17 s.
 - `ControlMaster auto`, by which Zed rides
   [a live connection](../../../macos/roles/ssh/README.md#one-login-to-a-machine).

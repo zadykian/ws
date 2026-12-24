@@ -40,6 +40,7 @@ func (m *mac) sshG(t *testing.T) {
 		{"host.srv", "stricthostkeychecking", "true"},
 		{"host.srv", "proxyjump", ""},
 		{"host.srv", "serveraliveinterval", "30"},
+		{"host.srv", "serveralivecountmax", "5"},
 		{"host.srv", "identitiesonly", "yes"},
 		{"host.srv", "controlmaster", "auto"},
 		{"host.srv", "controlpersist", "3600"},

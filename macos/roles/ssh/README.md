@@ -144,10 +144,11 @@ is down. A new server gets the one line of its host's key until its enroll.
     `--address`.
   - After it, `ws update --version` with the release before brings back a ws that takes the name.
 - No guest is named `host`, as `host.NAME` is the host's.
-- A connection ends after 120 s without word from the server. It takes all its sessions along, and
+- A connection ends after 180 s without word from the server. It takes all its sessions along, and
   none comes back.
-- After a path drops, a new session may wait those 120 s on the dead connection. `ssh -O exit NAME`,
-  by the name that waits, ends the wait. The next session logs in, by the path that answers.
+- After a path drops, a new session may wait those 180 s on the dead connection. `ssh -O exit NAME`,
+  by the name that waits, ends the wait. The next session logs in, by the path that answers. For a
+  guest, run `ssh -O exit host.NAME` too: with either one left dead, `ssh NAME` waits again.
 - A guest's failed login hides its host's cause, as ssh drops the jump's errors where connections are
   shared. It says `Connection closed by UNKNOWN port 65535`, and `ssh host.NAME true` shows the cause.
 - Two first sessions at once each log in. ssh prints for the later one that the socket exists, and no

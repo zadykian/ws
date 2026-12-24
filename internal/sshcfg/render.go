@@ -25,12 +25,14 @@ type Host struct {
 	Port     int
 }
 
-// shared are the lines that end each block. Later sessions ride the first one's login by its socket, for an
-// hour after the last ends. %C takes in the address and port, so no two paths share a connection.
+// shared are the lines that end each block, by which later sessions ride one login. %C takes in the address
+// and port, so no two paths share a connection. ssh gives up on a silent server after 180 s, as output
+// that waited on a sleeping Mac may come 120 s after the wake.
 const shared = `    ControlMaster auto
     ControlPersist 1h
     ControlPath ~/.ssh/ws/%C
     ServerAliveInterval 30
+    ServerAliveCountMax 5
 `
 
 // HostPrefix starts the Mac's name for a server's host, as host.NAME.
@@ -90,7 +92,7 @@ IgnoreUnknown %s
 		host := HostOf(h.Name)
 		fmt.Fprintf(&b, "# %[1]s at its tailnet address where that answers, else at its public one. Its key is\n"+
 			"# known_hosts' alone, under %[1]s: ssh takes no unknown one. No jump, as %[1]s\n"+
-			"# matches *.%[2]s too. 30 s between checks, 3 of them unanswered before ssh gives up.\n", host, h.Name)
+			"# matches *.%[2]s too. 30 s between checks, 5 of them unanswered before ssh gives up.\n", host, h.Name)
 		if h.Tailnet.IsValid() {
 			fmt.Fprintf(&b, "%s%s 22\"\n    HostName %s\n    Port 22\n",
 				tailnetMatch(h.Name), h.Tailnet, h.Tailnet)
