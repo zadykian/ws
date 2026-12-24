@@ -147,7 +147,9 @@ sealed. Where the host may be lost to another, make each value that it opened an
 4. Where no host takes the hostname again, delete the host's public record, `*.HOSTNAME`, at
    Cloudflare ([The record](../../../ubuntu/roles/caddy/README.md#the-record)). A host that still
    runs may write it again until the old DNS token is revoked, at step 3.
-5. At home, delete the router's rules for the host: its port forward, its masquerade and its
+5. In Tailscale's console, on the Machines page, delete the host's node. A node under a tag never
+   expires, so a lost host stays on the tailnet until then.
+6. At home, delete the router's rules for the host: its port forward, its masquerade and its
    static lease ([The router](../../../ubuntu/bare-metal.md#the-router)).
 
 ### The tools

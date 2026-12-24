@@ -79,7 +79,7 @@ The maintainer takes these steps once for the tailnet, and 5 and 7 for each host
 5. On the Mac, run `ws macos servers enroll --server NAME`, whose setup under the secrets joins
    the host to the tailnet. Its Caddy then writes the host's public record by itself. Once the host
    is renamed or retired, delete that record at Cloudflare
-   ([The record](roles/caddy/README.md#the-record)).
+   ([The record](roles/caddy/README.md#the-record)), and its node on the console's Machines page.
 6. On the console's DNS page, keep the global nameservers empty, and Override DNS servers off, so a
    device's other lookups stay its own. The one host that runs the VPN, whose values set
    `WS_VPN: true` ([The fleet's VPN](roles/ikeward/README.md#the-fleets-vpn)), takes two steps more

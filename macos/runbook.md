@@ -276,6 +276,8 @@ that fail2ban holds for an hour ([SSH's limits](../ubuntu/roles/security/README.
   ([docker](roles/docker/README.md)).
 - Rex's hosts, its font, its Option key and its notifications, by [its steps](#rex).
 - Rex's iPad app, its key in `WS_KEYS` and its servers, by [its steps](#the-ipad).
+- A server's removal, and the cloud VM's end once the home server stands
+  ([The cloud VM's end](values/README.md#the-cloud-vms-end)).
 - The upgrades: setup installs each cask and formula at its latest and never upgrades it.
   `ws macos upgrade` does, as the user, once for the formulae and once for the casks. It runs no
   unit of ws's, and a cask may ask a password or quit its app. A cask that updates itself is left

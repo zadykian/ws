@@ -186,6 +186,8 @@ Secrets are never in this repository. Beside the steps above, these stay by hand
 - the end of the sessions of a key that left `WS_KEYS`, as they outlive it
   ([SSH](ubuntu/roles/security/README.md#ssh));
 - what follows a lost YubiKey ([A lost YubiKey](macos/lost-yubikey.md));
+- the cloud VM's end, once the home server stands
+  ([The cloud VM's end](macos/values/README.md#the-cloud-vms-end));
 - Rex's font, its Option key and its notifications, in the Mac's app
   ([Rex](macos/runbook.md#rex));
 - Rex's iPad app and its servers ([The iPad](macos/runbook.md#the-ipad));
