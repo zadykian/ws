@@ -3,3 +3,10 @@
 "ws:packages/nvidia-archive" = "in-sync"
 "ws:state/nvidia-reboot" = "in-sync"
 "ws:service/nvidia-devices" = "in-sync"
+
+# The check has no when, so the command reads the units' facts, and passes on a host with no card.
+[doctor.checks.gpu]
+description = "NVIDIA's driver works, where the host has the card"
+run = "/usr/local/bin/ws ubuntu host nvidia check"
+hint = "ws ubuntu host nvidia check says what fails: a new driver waits for a reboot; where the driver did not load at one, or hangs, journalctl -k holds its error"
+timeout = "30s"

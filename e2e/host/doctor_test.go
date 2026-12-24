@@ -39,7 +39,7 @@ os = ["macos"]
 var passes = regexp.MustCompile(`^the doctor passes$`)
 
 // doctorChecks are the checks that the host's doctor lists.
-var doctorChecks = []string{"services", "units", "failed", "reboot", "tailnet", "guests", "ikeward", "caddy",
+var doctorChecks = []string{"services", "units", "failed", "reboot", "tailnet", "guests", "ikeward", "caddy", "gpu",
 	"disks-smart", "disks-pool", "disks-space", "disks-snapshots"}
 
 // doctor checks ws ubuntu host doctor after the guests' cases (ubuntu/roles/doctor/README.md). The
@@ -86,6 +86,7 @@ func doctorPasses(ctx context.Context) error {
 		{ws, "ubuntu", "host", "disks", "space"},
 		{ws, "ubuntu", "host", "disks", "snapshots"},
 		{ws, "ubuntu", "host", "caddy", "check"},
+		{ws, "ubuntu", "host", "nvidia", "check"},
 	}
 	_ = loud(ctx, e2e.Bound, reads[0]...)
 	_ = e2e.Cmd{Args: []string{ws, "unit", "active"}, Dir: "/opt/ws/ubuntu/host", Show: os.Stdout}.Run(ctx)

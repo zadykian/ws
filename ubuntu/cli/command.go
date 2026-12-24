@@ -30,7 +30,7 @@ func Command(p enginecli.Env) *cobra.Command {
 }
 
 func hostCmd(p enginecli.Env) *cobra.Command {
-	return enginecli.Group("host", "the commands for an Ubuntu host", newSSHAgentCmd(p, units.OSUnits{}, activation.Listeners), newFansCmd(p),
+	return enginecli.Group("host", "the commands for an Ubuntu host", newSSHAgentCmd(p, units.OSUnits{}, activation.Listeners), newFansCmd(p), newNvidiaCmd(p),
 		newGitProxyCmd(p, units.OSUnits{}, activation.Listeners), newAptCacheCmd(p, units.OSUnits{}),
 		newIkewardCmd(p, ikeward.StatusTries, ikeward.StatusWait), newTailscaleCmd(p), newTPMCmd(p), newSecretsKeyCmd(p), newIncusCmd(p), newGuestsCmd(p, units.OSUnits{}, rootForks{}),
 		newValuesCmd(p, hostValues), newSignozCmd(p), newWifiCmd(p),

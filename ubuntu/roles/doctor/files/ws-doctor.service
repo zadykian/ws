@@ -7,3 +7,6 @@ Type=oneshot
 # It prints the doctor's report, and sends a change of verdict to the host's bot. It fails only
 # where the doctor gave no report: a failed check is the verdict, not the unit's failure.
 ExecStart=/usr/local/bin/ws ubuntu host notify doctor
+# A driver that hangs can hold the check gpu's nvidia-smi past SIGKILL. A stop that waited for it
+# would time out, and fail the unit after its report.
+KillMode=process
