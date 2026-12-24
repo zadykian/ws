@@ -137,16 +137,48 @@ func upgradeWaits(t *testing.T, fork string) {
 }
 
 // upgradeRuns checks that the night's run upgrades an idle fork. A fork never reboots, so the runner
-// stays up.
+// stays up. The upgrade may re-exec the fork's systemd, which cuts root's systemctl off its job. The
+// unit runs on, so the case waits for its end and reads its result.
 func upgradeRuns(t *testing.T, fork string) {
 	t.Helper()
-	e2e.Must(t, "the idle fork's night run passes", func(ctx context.Context) error {
-		return e2e.Cmd{Args: inAt(fork, nightRun...), Bound: aptBound}.Run(ctx).Exits(0)
+	e2e.Must(t, "the idle fork's night run starts", ran(inAt(fork, "systemctl", "start", "--no-block", "ws-upgrade.service")...))
+	e2e.Check(t, "the idle fork's night run upgrades it", func(ctx context.Context) error {
+		err := upgraded(ctx, fork)
+		if err != nil {
+			showUpgrade(ctx, fork)
+		}
+		return err
 	})
-	e2e.Check(t, "the idle fork's upgrade is done", func(ctx context.Context) error {
-		return e2e.Poll(ctx, verdictBound, e2e.Step, holds(regexp.MustCompile(`^the upgrade is done$`),
-			inAt(fork, "journalctl", "--no-pager", "-q", "-o", "cat", "-u", "ws-upgrade.service")...))
-	})
+}
+
+// upgraded waits for the end of the fork's first night run, before which its unit has no such time. It
+// holds where the unit succeeded and ws's state has no upgrade that waits.
+func upgraded(ctx context.Context, fork string) error {
+	show := func(property string) []string {
+		return inAt(fork, "systemctl", "show", "-P", property, "ws-upgrade.service")
+	}
+	if err := e2e.Poll(ctx, aptBound, idleStep, holds(regexp.MustCompile(`^[1-9]`), show("InactiveEnterTimestampMonotonic")...)); err != nil {
+		return err
+	}
+	if err := prints(ctx, "success", show("Result")...); err != nil {
+		return err
+	}
+	return holds(regexp.MustCompile(`^\{"upgrade":\{"nights":0,"why":""\}`), inAt(fork, "cat", "/var/lib/ws/upgrades.json")...)(ctx)
+}
+
+// showUpgrade prints what the fork keeps of its night run: the journals, the log of
+// unattended-upgrades and ws's state. systemd's own journal names each re-exec.
+func showUpgrade(ctx context.Context, fork string) {
+	journal := []string{"journalctl", "--no-pager", "-q", "-o", "short-precise", "-n", "200"}
+	for _, args := range [][]string{
+		append(slices.Clone(journal), "-u", "ws-upgrade.service", "-u", "apt-daily.service", "-u", "apt-daily-upgrade.service"),
+		append(slices.Clone(journal), "_PID=1"),
+		{"tail", "-n", "100", "/var/log/unattended-upgrades/unattended-upgrades.log"},
+		{"cat", "/var/lib/ws/upgrades.json"},
+	} {
+		fmt.Println(strings.Join(args, " "))
+		_ = loud(ctx, e2e.Bound, inAt(fork, args...)...)
+	}
 }
 
 // pause waits until at, or until the test ends.

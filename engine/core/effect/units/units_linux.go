@@ -13,7 +13,8 @@ import (
 )
 
 // OSUnits is the effect.Units of the machine that ws runs on, over systemd's D-Bus on the system
-// bus.
+// bus. An upgrade may re-exec systemd amid a job that ws waits for. systemd then finds the waiter
+// again on this bus, but closes its own socket, on which root's systemctl waits.
 type OSUnits struct{}
 
 // enabledFileStates are the states of a unit file that boot starts it in, or needs no enabling in.

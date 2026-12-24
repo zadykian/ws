@@ -91,6 +91,21 @@ func TestBaseUpgradesByWssTimerAlone(t *testing.T) {
 	}
 }
 
+// A restart of the night's run from within the upgrade that it waits for would hold both until ws's
+// limit of an hour, so needrestart defers it. needrestart reads the files of conf.d that end in .conf.
+func TestBaseKeepsNeedrestartOffTheNightsRun(t *testing.T) {
+	t.Parallel()
+	for _, side := range []string{"host", "guest"} {
+		m := effecttest.NewMachine()
+		units, _ := baseUnits(t, side, m, &effecttest.Units{})
+		applyUnit(t, units, "file/base-needrestart")
+		conf := string(m.Files["/etc/needrestart/conf.d/ws-upgrade.conf"])
+		if want := "\n$nrconf{override_rc}{qr(^ws-upgrade\\.service$)} = 0;\n"; !strings.Contains(conf, want) {
+			t.Errorf("the %s's file:\n%s\nwant %q", side, conf, want)
+		}
+	}
+}
+
 func TestBaseSwapOffInAContainer(t *testing.T) {
 	t.Parallel()
 	for _, mark := range []string{"/.dockerenv", "/run/.containerenv", "/run/systemd/container"} {
