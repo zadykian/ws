@@ -16,7 +16,7 @@ may write, it names the chown to run.
 
 ### The bootstrap
 
-1. Log in at the console first, as seward's agent loads into that session.
+1. Log in at the console first, as gpg's agent loads into that session.
 2. Run `ws macos setup` as the user, not as root. It asks sudo for what root's paths need.
    Where the command line tools are missing, it opens Apple's dialog and waits for them.
 3. Run `ws macos setup --plan`: it must exit 0, as a second run changes nothing and asks no
@@ -36,43 +36,49 @@ may write, it names the chown to run.
 3. `ws macos setup --plan` exits 0 once each is on GitHub. It asks GitHub, and fails where GitHub
    gives no answer.
 
-No server reads a login key from GitHub. Root takes the keys of `WS_KEYS` alone, and seward's is not
-in ws's own list ([SSH](../ubuntu/roles/security/README.md#ssh)).
+No server reads a login key from GitHub, as root takes the keys of `WS_KEYS` alone
+([SSH](../ubuntu/roles/security/README.md#ssh)). Where the account still holds the keys that a Mac
+made for itself, do this once:
 
-### The backup key
+1. At <https://github.com/settings/keys>, delete the authentication key and the signing key that are
+   titled with the Mac's name. Commits that GitHub verified by the second stay verified.
+2. On a Mac whose gh login predates the cards, run
+   `gh auth refresh --remove-scopes admin:public_key`, as setup's own refresh keeps that scope.
+   `gh auth status` must then list no `admin:public_key`.
 
-The YubiKey's OpenPGP authentication key logs in where seward's is lost, as after a wipe of the Mac
-([A YubiKey](roles/ssh/README.md#a-yubikey)). Take steps 1 to 3 before
-[a new server](../README.md#a-new-server).
+### The YubiKey
 
-1. Where the card holds no Ed25519 authentication key, make its keys anew. GitHub refuses an RSA key
-   under 3072 bits. The reset deletes the card's three OpenPGP keys for good, and what was encrypted
-   to them stays unreadable. It leaves PIV and FIDO alone.
+The YubiKey's OpenPGP authentication key logs in to each server and signs each commit of the Mac's
+([A YubiKey](roles/ssh/README.md#a-yubikey)). Take steps 1 to 3 after [the bootstrap](#the-bootstrap),
+which installs gpg and ykman, and before [a new server](../README.md#a-new-server).
+
+1. Where the card holds no Ed25519 authentication key, make its keys anew. The reset deletes the
+   card's three OpenPGP keys for good, and what was encrypted to them stays unreadable. It leaves PIV
+   and FIDO alone. The old key then logs in nowhere.
    1. Run `ykman openpgp reset`, then set the PIN and the Admin PIN by `gpg --change-pin`. The reset
       gives `123456` and `12345678`.
    2. Run `gpg --card-edit`, and in it `admin`, then `key-attr` with ECC and Curve 25519 for each
       key, then `generate` with no off-card backup.
-   3. Run `ykman openpgp keys set-touch aut on`, as the reset turns the touch off.
-2. Start gpg's agent by `gpg-connect-agent /bye`. This must print one key, whose comment starts with
-   `cardno:`:
+2. Run `ykman openpgp keys set-touch aut cached`, which asks for the Admin PIN. A touch then holds
+   for 15 s, so that one serves logins that follow each other. A reset turns the touch off.
+3. Run `ws macos ssh card`, which must print `yubikey-5c-nano`. Where it finds no card with the
+   YubiKey plugged in, the card's key is not the one in `WS_KEYS`. Print the key, and leave out its
+   comment, `cardno:` and the card's serial number:
 
    ```sh
    SSH_AUTH_SOCK=$(gpgconf --list-dirs agent-ssh-socket) ssh-add -L
    ```
 
-3. Compare that line with the key of `yubikey-5c-nano` in `WS_KEYS`, by which a server lets it in
-   ([SSH](../ubuntu/roles/security/README.md#ssh)). A key made anew takes the old one's place in
-   ws's own list, [loginkeys](../internal/loginkeys/loginkeys.go), by a release and `ws update` on
-   each host. On a host whose values hold a list of their own, it takes that place there, and every
-   other key stays.
-4. Log in to each host by it once, with the PIN and a touch:
+   Put it in the old one's place in ws's own list,
+   [loginkeys](../internal/loginkeys/loginkeys.go), by a release, and run `ws update` on the Mac and
+   on each host. On a host whose values hold a list of their own, change it there, and keep every
+   other key ([SSH](../ubuntu/roles/security/README.md#ssh)). Log in to a host for it by the iPad or
+   at its console.
+4. Once a server is added, run `ssh host.NAME` in a terminal, with the PIN and a touch. The
+   YubiKey's light alone says that it waits for the touch.
 
-   ```sh
-   ssh -o IdentityAgent="$(gpgconf --list-dirs agent-ssh-socket)" -o IdentitiesOnly=no host.NAME
-   ```
-
-After a loss of seward's key, log in so to each host whose `WS_KEYS` names it. Put the new
-`ws-auth.pub` in its place there, and run `ws ubuntu host setup`, which reaches the guests too.
+Three wrong PINs block the PIN. Run `gpg --change-pin` and choose `unblock PIN`, which takes the Admin
+PIN and sets a new PIN. After three wrong Admin PINs, only step 1's reset is left.
 
 ### The secrets
 
@@ -115,8 +121,8 @@ key by hand:
 ### Login
 
 1. Run `ssh host.NAME` for the host, which reaches its public address and port until the tailnet
-   answers ([ssh's hosts](roles/ssh/README.md#sshs-hosts)). It logs in as root by the Mac's key,
-   which the host's `WS_KEYS` names. Where neither answers, a host on the LAN takes
+   answers ([ssh's hosts](roles/ssh/README.md#sshs-hosts)). It logs in as root by the
+   YubiKey's key, which the host's `WS_KEYS` names. Where neither answers, a host on the LAN takes
    `ssh -o HostName=NAME.local -p 22 host.NAME`, as `host.NAME`'s port is the router's
    ([The host's name](../ubuntu/roles/base/README.md#the-hosts-name)).
 2. Run `ssh NAME` for the guest `main`, and `ssh GUEST.NAME` for another guest, through the host.
@@ -199,7 +205,8 @@ Rex's iPad app reaches a host and its guests through the tailnet alone, by its o
 - The menu bar's order and the apps' switches in it
   ([The menu bar](roles/desktop/README.md#the-menu-bar)), Translate for Safari, and Logi's and
   Safari's settings.
-- GPG's and the YubiKey's keys ([devtools](roles/devtools/README.md)).
+- The YubiKey's keys, PINs and touch, by [its steps](#the-yubikey), and gpg's other keys
+  ([devtools](roles/devtools/README.md)).
 - The screen saver, Macintosh, in System Settings › Screen Saver. macOS keeps the choice in a
   file that Apple documents nowhere, so no unit sets it.
 - Tailscale's login, key expiry and the iPad's app, by [its step](#tailscale).

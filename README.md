@@ -41,8 +41,8 @@ the host that stays off without it:
   ([The Mac's runbook](macos/runbook.md#the-bootstrap));
 - gh's login on the Mac, by which setup adds the cards' signing keys to GitHub
   ([GitHub](macos/runbook.md#github));
-- the two keys that a server's setup lets in, Rex's iPad app's and the YubiKey's backup key
-  ([The iPad](macos/runbook.md#the-ipad), [The backup key](macos/runbook.md#the-backup-key),
+- the two keys that a server's setup lets in, Rex's iPad app's and the YubiKey's
+  ([The iPad](macos/runbook.md#the-ipad), [The YubiKey](macos/runbook.md#the-yubikey),
   [SSH](ubuntu/roles/security/README.md#ssh));
 - the secrets' repository, set up by `ws macos secrets init`
   ([The secrets](macos/runbook.md#the-secrets));

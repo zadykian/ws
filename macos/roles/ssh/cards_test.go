@@ -49,7 +49,7 @@ func TestSSHCardsUnitWritesEachCardsPub(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := effecttest.NewMachine()
-	u := unitNamed(t, unitsBy(t, m, shMachine{m, local.OSMachine{}, home}, false), "state/ssh-cards")
+	u := unitNamed(t, unitsBy(t, m, shMachine{m, local.OSMachine{}, home}), "state/ssh-cards")
 	for _, c := range []struct {
 		name  string
 		wreck func() error

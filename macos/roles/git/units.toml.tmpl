@@ -71,7 +71,7 @@ command = ["{{ self }}", "macos", "git", "login"]
 check = ["{{ self }}", "macos", "git", "login", "--check"]
 
 # Each card's key as a signing key of the account at GitHub, after the login, by which GitHub verifies
-# the Mac's commits. It deletes none, as a retired card's commits verify by its key alone.
+# the Mac's commits. It deletes none, as a retired card's commit may not be pushed yet.
 [state.gh-sign-key]
 after = "state/gh-login"
 when = { set = "{{ if not .VM }}yes{{ end }}" }

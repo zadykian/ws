@@ -7,9 +7,13 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zadykian/ws/internal/e2e"
 )
+
+// waiting bounds each wait for gpg's agent to answer or to end.
+const waiting = 30 * time.Second
 
 // gpgAgent checks that the Match of ws's ssh file starts a dead gpg agent, and that the LaunchAgent
 // does too, whose agent outlives the process that launchd ran. No case shows that the bootstrap
@@ -48,5 +52,17 @@ func endGPGAgent(ctx context.Context, sock string) error {
 			return fmt.Errorf("ssh-add -L on %s exits %d: the ended agent still answers", sock, r.Code)
 		}
 		return nil
+	})
+}
+
+// serves waits for the agent's socket to answer ssh-add -L with 0 or 1. Exit 2 says that no agent
+// answered, and 1 that it holds no key.
+func serves(ctx context.Context, sock string) error {
+	return e2e.Poll(ctx, waiting, e2e.Step, func(ctx context.Context) error {
+		r := e2e.Run(ctx, "env", "SSH_AUTH_SOCK="+sock, "ssh-add", "-L")
+		if r.Code == 0 || r.Code == 1 {
+			return nil
+		}
+		return fmt.Errorf("ssh-add -L on %s exits %d: no agent answers", sock, r.Code)
 	})
 }

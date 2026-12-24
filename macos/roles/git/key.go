@@ -18,8 +18,8 @@ type CardKeys struct {
 }
 
 // Plan returns an upload for each card's key that the account lacks. A key that it holds under any
-// title is in sync, as GitHub takes a key once. No other key goes: the commits of a retired card
-// verify on GitHub only while its key stays. It fails where GitHub gives gh no answer.
+// title is in sync, as GitHub takes a key once. No other key goes: GitHub verifies a commit at its
+// push, and a retired card's may not be pushed yet. It fails where GitHub gives gh no answer.
 func (k CardKeys) Plan(ctx context.Context) ([]resource.Change, error) {
 	held, err := ghcli.Keys(ctx, k.M)
 	if err != nil {
