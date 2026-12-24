@@ -148,17 +148,19 @@ func (w *secretsWork) runs(t *testing.T) {
 		return w.checked(ctx, slices.Concat(secretsPlain, []string{"--plan"})...)
 	})
 	e2e.Check(t, "the timer is on", ran("systemctl", "is-enabled", "--quiet", "ws-secrets-fetch.timer"))
-	// The timer's run, whose output the leak check at the end reads.
-	r := e2e.Cmd{Args: append([]string{"env", "WS_SECRETS_IF_MOVED=1"}, secretsSetup()...), Bound: secretsBound}.Run(t.Context())
+	// The timer's run, whose output the leak check at the end reads. It passes --cut-work, as a
+	// changed secret waits for no work to end. The cases' other runs go without it, as a run by hand does.
+	timer := secretsSetup("--cut-work")
+	r := e2e.Cmd{Args: append([]string{"env", "WS_SECRETS_IF_MOVED=1"}, timer...), Bound: secretsBound}.Run(t.Context())
 	w.out.WriteString(r.Stdout + r.Stderr)
 	e2e.Fatal(t, r.Exits(0))
-	// The unit itself starts, by the ws that the job installed, as the cases' own runs do.
+	// The unit itself starts, by the ws that the job installed, with the arguments of the run above.
 	e2e.Check(t, "the timer's service runs setup in place", func(ctx context.Context) error {
 		line, err := text(ctx, "systemctl", "show", "-P", "ExecStart", secretsUnit)
 		if err != nil {
 			return err
 		}
-		if want := "argv[]=" + strings.Join(secretsSetup(), " ") + " ;"; !strings.Contains(line, want) {
+		if want := "argv[]=" + strings.Join(timer, " ") + " ;"; !strings.Contains(line, want) {
 			return fmt.Errorf("ExecStart %q holds no %q", line, want)
 		}
 		return nil
