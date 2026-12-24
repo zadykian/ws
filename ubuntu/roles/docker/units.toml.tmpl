@@ -85,3 +85,13 @@ run = { user = "root", command = ["iptables", "-w", "-P", "FORWARD", "ACCEPT"], 
 after = "state/docker-forward-policy"
 when = { side = "guest" }
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "docker", "mirrors"], check = ["{{ self }}", "ubuntu", "guest", "docker", "mirrors", "--check"] }
+
+# At a boot, after a power cut amid an upgrade of Docker, this starts what the upgrade had stopped.
+[service.docker-start]
+unit = "ws-docker-start.service"
+enabled = true
+after = "service/docker"
+
+[[service.docker-start.file]]
+path = "/etc/systemd/system/ws-docker-start.service"
+source = "files/ws-docker-start.{{ side }}.service"
