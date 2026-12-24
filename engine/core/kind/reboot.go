@@ -47,25 +47,38 @@ type reboot struct {
 	s   rebootState
 }
 
-// Plan reads the module's version in force and dpkg's of the package. A package not
-// installed, as in a dry run before its install, says nothing.
+// Plan warns while the reboot is due, with the hint.
 func (r reboot) Plan(ctx context.Context) ([]resource.Change, error) {
-	states, err := apt.PackageStates(ctx, r.m, r.s.Package)
-	if err != nil || !states[r.s.Package].Installed() {
+	due, err := RebootDue(ctx, r.m, r.s.Module, r.s.Package)
+	if err != nil {
 		return nil, err
 	}
-	held := upstream(states[r.s.Package].Version)
-	loaded, err := r.m.ReadFile("/sys/module/" + r.s.Module + "/version")
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return nil, err
-	}
-	if running := cmp.Or(strings.TrimSpace(string(loaded)), "none"); running != held {
-		note := fmt.Sprintf("the kernel runs the module %s at %s, and %s holds %s. Reboot to load it.",
-			r.s.Module, running, r.s.Package, held)
+	if due != "" {
 		// Warn, as a write plans again after it applies, and the lines say a warning once.
-		r.out.Warn("%s", strings.TrimSpace(note+" "+r.s.Hint))
+		r.out.Warn("%s", strings.TrimSpace(due+" "+r.s.Hint))
 	}
 	return nil, nil
+}
+
+// RebootDue says that a reboot must load the module at the version of the package pkg, which ships
+// it. It returns "" where the kernel runs that version, or where pkg is not installed, as in a dry
+// run before its install.
+func RebootDue(ctx context.Context, m effect.Machine, module, pkg string) (string, error) {
+	states, err := apt.PackageStates(ctx, m, pkg)
+	if err != nil || !states[pkg].Installed() {
+		return "", err
+	}
+	loaded, err := m.ReadFile("/sys/module/" + module + "/version")
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return "", err
+	}
+	held := upstream(states[pkg].Version)
+	running := cmp.Or(strings.TrimSpace(string(loaded)), "none")
+	if running == held {
+		return "", nil
+	}
+	return fmt.Sprintf("the kernel runs the module %s at %s, and %s holds %s. Reboot to load it.",
+		module, running, pkg, held), nil
 }
 
 // upstream is the upstream part of a Debian version, as a module gives its own: the epoch N: and

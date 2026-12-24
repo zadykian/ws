@@ -14,9 +14,9 @@ tailnet, the shell, the Fresh editor and the guests. Caddy serves a guest's port
 the secrets, and serves its guests what needs them, by handles. These are an ssh agent, a git proxy
 with the GitHub App's tokens, the image mirrors, an apt cache, the forks and SigNoz, which keeps the
 telemetry. A Telegram bot of its own hears its failed units and a change of its doctor's verdict.
-smartd watches its drives, and the doctor its pool's health and free space and its guests'
-snapshots. Its hardware's roles, the fans, NVIDIA's driver and the Wi-Fi's power save, stay off on
-a machine that lacks the hardware.
+smartd watches its drives, and the doctor its pool's health and free space, its guests' snapshots,
+its fans and NVIDIA's driver. Its hardware's roles, the fans, NVIDIA's driver and the Wi-Fi's power
+save, stay off on a machine that lacks the hardware.
 
 **A guest** ([ubuntu/roles](ubuntu/roles)) holds the shell, git, Docker, the language tools,
 claude, Rex's server, lazygit, the Fresh editor and Zed's server. A fork of a guest gives one agent

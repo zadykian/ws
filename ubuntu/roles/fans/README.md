@@ -54,6 +54,18 @@ reboot                                                  # MOK manager: Enroll MO
 Then run the setup again, as [the runbook](../../runbook.md) writes it, or
 `modprobe nct6687 && systemctl restart ws-fans`.
 
+### The check
+
+The role adds `fans` to `ws ubuntu host doctor`, whose verdict the bot hears
+([The checks](../doctor/README.md#the-checks)). It runs `ws ubuntu host fans check`, which passes
+where `nct6687` is loaded, and each header and hwmon sensor that `/etc/ws/fans.json` names reads.
+ws-fans stays active without them, so no failed unit shows one that is gone. The check `gpu` reads
+the GPU ([nvidia](../nvidia/README.md#the-check)), and `units` that ws-fans is active. Another board
+passes with a note.
+
+Where the module is not loaded, `dkms status` shows whether DKMS built it for the kernel, and
+[Secure Boot](#secure-boot) says how to enroll its key.
+
 ## Limits
 
 - A fan whose temperature or header is missing goes back to the board's curve until both return.
@@ -69,6 +81,6 @@ Then run the setup again, as [the runbook](../../runbook.md) writes it, or
 
 ## See also
 
-- `ws ubuntu host fans --help`: the daemon.
+- `ws ubuntu host fans --help`: the daemon and its check.
 - [otelcol](../otelcol/README.md): node_exporter reads the fans' speeds for SigNoz.
 - [Fred78290/nct6687d](https://github.com/Fred78290/nct6687d): the driver's source.

@@ -28,7 +28,8 @@ To add a unit to a role:
 4. Where the unit needs another first, give `after = "KIND/NAME"` ([Limits](#limits)).
 5. Where the unit suits some machines alone, give `when = { FACT = "WANT" }`, or `"!WANT"` where
    the fact must not give it. The facts are `whenFacts` in [when.go](when.go). A unit whose `when`
-   fails plans nothing and says why, so an empty value of the side's turns its unit off.
+   fails plans nothing and says why, so an empty value of the side's turns its unit off. A command
+   that a check of the doctor runs decides by the same facts, with `kind.Off`.
 6. Add `"ws:KIND/NAME" = "in-sync"` to the role's `mise.guest.toml` or `mise.host.toml`, whichever
    side runs the unit. A unit of one side alone holds `when = { side = "host" }` too.
 7. Check it with `ws unit list` and `ws unit write --dry-run KIND/NAME`, below.

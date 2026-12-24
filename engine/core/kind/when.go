@@ -114,6 +114,16 @@ func (w when) gate(e Env, unit string, parts func(context.Context) ([]resource.R
 	}
 }
 
+// Off returns why a unit of side whose when is facts is off on m, or "" where every key holds. A
+// check of the doctor has no when, so the command that it runs asks here.
+func Off(ctx context.Context, m effect.Machine, side string, facts map[string]string) (string, error) {
+	w := when(facts)
+	if err := w.check(); err != nil {
+		return "", err
+	}
+	return w.off(ctx, Env{M: m, Side: side})
+}
+
 // off returns why the unit is off on the machine, or "" where every key holds.
 func (w when) off(ctx context.Context, e Env) (string, error) {
 	keys := slices.Sorted(maps.Keys(w))
