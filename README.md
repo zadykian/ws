@@ -52,7 +52,7 @@ the host that stays off without it:
   ([The DNS token](ubuntu/runbook.md#the-dns-token));
 - the GitHub App `ws-author`, installed on the repositories a guest may reach and never on the
   secrets' repository, its key as `WS_GITHUB_APP_PRIVATE_KEY`
-  ([The App's token](ubuntu/roles/gitproxy/README.md#the-apps-token));
+  ([The author](ubuntu/runbook.md#the-author));
 - the reviewer App `ws-review`, its key and claude's token for its rounds
   ([The reviewer](ubuntu/runbook.md#the-reviewer));
 - the Telegram bot that hears a host's failures, its token and chat as `WS_TELEGRAM_TOKEN` and

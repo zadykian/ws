@@ -142,10 +142,30 @@ its account's rights, not the App's token's. To remove one:
 2. Run `ws ubuntu ssh remove NAME` there.
 3. Delete its `.pub` from the settings on GitHub that hold it, as an authentication or deploy key.
 
+### The author
+
+A guest's git proxy acts on GitHub as the App `ws-author`: its pushes, its pull requests and its gh
+([The App's token](roles/gitproxy/README.md#the-apps-token)). The maintainer takes these steps once:
+
+1. Register the GitHub App `ws-author` under `@zadykian`'s account, with no webhook. Give it these
+   repository permissions, and no other:
+   - read: Administration, Checks, Commit statuses, Discussions and Metadata;
+   - read and write: Actions, Contents, Issues, Pull requests, Repository creation and Workflows.
+
+   ws pins the App's client ID, in [app.go](roles/gitproxy/daemon/app.go). An App registered anew has
+   another: change it there, by a release.
+2. Install it, once, on the repositories that a guest may reach, by Only select repositories, and
+   never on the secrets' repository, which a guest could then change.
+3. Make its private key, and set it as `WS_GITHUB_APP_PRIVATE_KEY`, a shared value, by steps 3 to 6
+   of [The secrets](../macos/runbook.md#the-secrets). Then delete the downloaded file.
+4. On each host, run the setup under the secrets, as an enroll does. In a guest,
+   `gh api installation/repositories --jq '.repositories[].full_name'` must then list those
+   repositories and no other.
+
 ### The reviewer
 
-The reviewer guest's git proxy acts on GitHub as the App `ws-review`, apart from the author
-App `ws-author`, whose approval GitHub refuses on its own pull request
+The reviewer guest's git proxy acts on GitHub as the App `ws-review`, apart from
+[the author's](#the-author), whose approval GitHub refuses on its own pull request
 ([The reviewer's token](roles/gitproxy/README.md#the-reviewers-token)). The maintainer takes these
 steps once:
 
