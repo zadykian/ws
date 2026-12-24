@@ -4,8 +4,8 @@ The `zsh` role sets up the Mac's shell from
 [the zshrc](../../../internal/shellcfg/README.md#the-zshrc) of every side. That zshrc loads
 zsh-autosuggestions and zsh-syntax-highlighting, compinit's menu, starship's prompt, fzf, zoxide and
 atuin's history. Its side, `/etc/ws/zshrc.side`, holds the Mac's own lines: the PATH, the editor,
-seward's agent, `genpass` and a hook that resets the terminal after a dropped ssh. A line at the
-end of `~/.zshrc` sources ws's zshrc, so that it comes after yours.
+`genpass` and a hook that resets the terminal after a dropped ssh. A line at the end of `~/.zshrc`
+sources ws's zshrc, so that it comes after yours.
 
 ## Use
 
