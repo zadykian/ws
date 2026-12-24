@@ -12,7 +12,7 @@ filter, as its host filters for it.
    ([loginkeys](../../../internal/loginkeys/loginkeys.go)). A release that changes them then reaches
    the host by `ws update`. For keys of your own, write a list in the host's `/etc/ws/values.yml`. It
    takes the place of ws's own whole, so repeat there each key of ws's that must still log in. The
-   YubiKey's is the login for a lost Mac:
+   YubiKey's is the Mac's login:
 
    ```yaml
    WS_KEYS:
@@ -45,8 +45,8 @@ that. A new guest takes its host's list at its create.
   sshd takes. A key behind a forced command is none, as cloud-init writes for root. The guard reads
   what the unit of `WS_KEYS` wrote.
 - The keys of `WS_KEYS` are a host's guard, as a host keeps its guests' secrets. ws's own list holds
-  hardware-bound keys alone: the YubiKey's
-  [backup key](../../../macos/runbook.md#the-backup-key) and Rex's, from the iPad's Secure Enclave.
+  hardware-bound keys alone: the
+  [YubiKey's](../../../macos/runbook.md#the-yubikey) and Rex's, from the iPad's Secure Enclave.
   Keep a list of your own hardware-bound by hand, as no check of ws's can tell.
 - The host writes its list into each guest's values, so a guest's own file that names `WS_KEYS`
   fails the host's load. A host with a list of its own takes no release's, until the value is
