@@ -43,6 +43,18 @@ func TestConfigWithNoTailnetNodeHoldsTheFallbackAlone(t *testing.T) {
 	}
 }
 
+func TestTailnetOfReadsTheHostsOwnBlock(t *testing.T) {
+	t.Parallel()
+	in := inputs()
+	in.Hosts = append(in.Hosts, sshcfg.Host{Name: "sr", Fallback: "203.0.113.8", Port: 22023})
+	text := sshcfg.Config(in)
+	for name, want := range map[string]netip.Addr{"srv": in.Hosts[0].Tailnet, "sr": {}, "hub": {}} {
+		if got := sshcfg.TailnetOf(text, name); got != want {
+			t.Errorf("TailnetOf(%s) = %v, want %v, in:\n%s", name, got, want, text)
+		}
+	}
+}
+
 func TestConfigFallsBackToACloudVMsNameAndPort(t *testing.T) {
 	t.Parallel()
 	in := inputs()

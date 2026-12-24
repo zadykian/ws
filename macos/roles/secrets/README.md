@@ -61,10 +61,21 @@ the Nano at hand:
 4. It sends the fleet's identity on the standard input of `ws ubuntu host secrets-key fleet`
    there, which starts the host's hourly fetch. So a no at step 3 changes nothing on the host.
 5. It starts `ws-secrets-fetch.service`, the setup under the secrets, and shows its journal. It
-   exits with the run's result. The run is systemd's, so a dropped ssh leaves it going.
+   fails where the run does. The run is systemd's, so a dropped ssh leaves it going.
 6. After a run that passes, it adds each guest's signing key that the maintainer's account lacks,
    titled `GUEST@NAME`, by gh's scope `write:ssh_signing_key`. After a run that fails or a lost
    ssh, an enroll once the run ends adds them.
+7. After a run that passes, it runs the Mac's bootstrap, also where a signing key failed. The host
+   joined the tailnet in that run, and the bootstrap writes its address there to ssh's config, which
+   is root's. So on a new host sudo asks for the password 20 to 40 minutes in. The bootstrap applies
+   every other unit of the Mac too.
+8. It prints what is left to do by hand, then whether ssh tries the tailnet first or has the public
+   path alone. The Mac's tailnet lists no node of a host that never joined, and none at all while
+   the Mac's own app is off or logged out.
+
+The exit is the result of the host's run and of the signing keys. Where the Mac's bootstrap alone
+fails, as at a sudo that nobody answers, enroll exits 0 and its last line says so: run
+`ws macos setup`, which finishes it.
 
 A second run changes nothing but the run.
 
