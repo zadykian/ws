@@ -205,10 +205,12 @@ to the heartbeat.
 - The daemon exits 10 min after its last proxy detaches, and outlives a dropped ssh. Never set
   logind's `KillUserProcesses`, which would end it.
 - The daemon serves one proxy at a time. A stale proxy, suspected from zed#59394 and never
-  reproduced, holds it until ws next sends: a manual Reconnect gets through.
-- A sleep while ws is silent loses nothing up to 2 h 11 min. With unacknowledged data, ws aborts
-  after about 16 min, and the daemon is gone after about 26: then a manual Reconnect. Those times
-  are read from the source and the kernel's defaults, and untested.
+  reproduced, holds it until ws next sends: a manual Reconnect gets through. Without one, the
+  proxy of a Mac that crashed, or changed networks on the public path, holds it for 8 to 24 hours.
+- A sleep while ws is silent loses nothing up to 24 h 11 min. With unacknowledged data, ws aborts
+  after about 8 h 15 min, and the daemon is gone after about 8 h 25 min: then a manual Reconnect.
+  Those times are read from the source and
+  [the host's timers](../base/README.md#a-sleeping-macs-sessions), and untested.
 
 | Symptom | Remedy |
 | --- | --- |
@@ -222,8 +224,8 @@ each path but the stale proxy. Keep ssh's settings as they are:
 
 - `ServerAliveInterval 30`: a lower value brings forward the reconnect that kills terminals.
 - No `ConnectTimeout` or Zed `connection_timeout`: each attempt would wait less than 17 s.
-- No `ControlMaster` for a server, and no sshd `ClientAlive*`: each probe is data, and a sleeping Mac
-  would lose its session at about 15 min.
+- No `ControlMaster` for a server, and no sshd `ClientAlive*`: sshd ends a session after 3 unanswered
+  probes, so a sleeping Mac would lose its session within minutes.
 - `MaxSessions` stays 10, shared by every terminal, task, adapter, agent and proxy. Raise it to 32
   only if the eleventh is refused.
 
