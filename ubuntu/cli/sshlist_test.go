@@ -144,7 +144,7 @@ func TestSSHListOfNoKeysIsEmpty(t *testing.T) {
 func TestSSHListSkipsAPubWhoseNameBreaksTheRule(t *testing.T) {
 	t.Parallel()
 	p, m := sshProcess()
-	m.Files[sshHome+"seward.sock.pub"] = []byte("x\n")
+	m.Files[sshHome+"known_hosts.pub"] = []byte("x\n")
 	m.Files[sshHome+"a b.pub"] = []byte("x\n")
 	m.Files[sshHome+".pub"] = []byte("x\n")
 	if status, stdout, stderr := runWs(p, "", "ubuntu", "ssh", "list"); status != 0 || stdout != "" || stderr != "" {
