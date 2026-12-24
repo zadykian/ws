@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -228,37 +227,6 @@ func (m *mac) secrets(t *testing.T) {
 		e2e.Error(t, err)
 	} else if err := e2e.Equal(get.Text(), "v"); err != nil {
 		e2e.Error(t, fmt.Errorf("fnox cannot read the value back by the SSH key: %w", err))
-	}
-}
-
-// sshKeys runs ws macos ssh keygen, list and remove, which hand the call to seward, on a scratch
-// key in the file store.
-func (m *mac) sshKeys(t *testing.T) {
-	ctx := t.Context()
-	name := "ws-case-59"
-	key := m.home + "/.ssh/" + name
-	e2e.Cleanup(t, e2e.Bound, func(ctx context.Context) {
-		e2e.Run(ctx, ws, "macos", "ssh", "remove", name, "--yes")
-	})
-	e2e.Fatal(t, shown(ctx, ws, "macos", "ssh", "keygen", name, "--store", "file").Exits(0))
-	if !isFile(key) || !isFile(key+".pub") {
-		e2e.Error(t, fmt.Errorf("keygen left no %s and %s.pub", key, key))
-	}
-	listed := regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(name) + `\t.*\tfile$`)
-	if r := e2e.Run(ctx, ws, "macos", "ssh", "list"); r.Exits(0) != nil {
-		e2e.Error(t, r.Exits(0))
-	} else if !listed.MatchString(r.Stdout) {
-		e2e.Error(t, fmt.Errorf("list shows no %s with the store file:\n%s", name, r.Stdout))
-	}
-	if err := e2e.Run(ctx, ws, "macos", "ssh", "remove", name).Exits(2); err != nil {
-		e2e.Error(t, fmt.Errorf("remove with no terminal and no --yes: %w", err))
-	}
-	if !isFile(key) || !isFile(key+".pub") {
-		e2e.Error(t, fmt.Errorf("a refused remove deleted a file of %s", name))
-	}
-	e2e.Fatal(t, shown(ctx, ws, "macos", "ssh", "remove", name, "--yes").Exits(0))
-	if exists(key) || exists(key+".pub") {
-		e2e.Error(t, fmt.Errorf("remove --yes left a file of %s", name))
 	}
 }
 

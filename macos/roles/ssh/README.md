@@ -51,11 +51,6 @@ fails there. A virtual machine holds them as files.
 
 Where a `.pub` is left alone, run `seward remove NAME`, and the next run makes the key again.
 
-### The keys' commands
-
-`ws macos ssh keygen NAME`, `list` and `remove NAME` hand the call to seward, so their output and
-exit status are seward's. Each refuses root, as the keys and the agent are the user's.
-
 ### ssh's hosts
 
 1. Run `ws macos setup` again after Tailscale's login: the first run writes each host's public

@@ -67,7 +67,6 @@ func TestCases(t *testing.T) {
 		{"56-keys", m.keys},
 		{"57-seward", m.sewardAgent},
 		{"58-secrets", m.secrets},
-		{"59-ssh-keys", m.sshKeys},
 		{"60-doctor", m.doctor},
 		{"62-sudo", m.sudo},
 		{"63-updates", m.updates},
