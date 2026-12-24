@@ -28,7 +28,7 @@ var unitName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 var kindsOn = map[string][]System{
 	"file": {Linux, MacOS}, "state": {Linux, MacOS}, "tree": {Linux, MacOS},
 	"deb": {Linux}, "binary": {Linux}, "packages": {Linux}, "dkms": {Linux}, "service": {Linux},
-	"guard": {Linux}, "compose": {Linux}, "credential": {Linux},
+	"guard": {Linux}, "keys": {Linux}, "compose": {Linux}, "credential": {Linux},
 }
 
 // Env is what a kind builds its units on. Its values fill the specs and their templates.
