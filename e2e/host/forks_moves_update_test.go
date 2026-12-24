@@ -76,6 +76,7 @@ func acrossUpdate(t *testing.T) {
 	})
 
 	holdSem(t)
+	e2e.Check(t, "24 the host names main's sem run", hostNames("main: a sem run that holds ci1"))
 	e2e.Fatal(t, updateHost(t.Context()))
 	verify(t, u)
 	e2e.Check(t, "24 sem run warns once across the update", func(ctx context.Context) error {

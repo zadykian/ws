@@ -1,0 +1,95 @@
+// Package work tells what a machine runs that an upgrade, a reboot or a new ws would cut. That is
+// claude, what a login session or a Rex pane runs besides its shell, and what the fork service runs.
+package work
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"maps"
+	"slices"
+	"time"
+
+	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/ubuntu/roles/fork/client"
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
+)
+
+// serviceLimit bounds the fork service's answer, which it gives from its own memory.
+const serviceLimit = 30 * time.Second
+
+// Item is one piece of work.
+type Item struct {
+	// Machine is the guest's or the fork's name, empty for the machine that ws runs on.
+	Machine string
+	// What names the work. It holds a program's name and never its arguments, which may hold a
+	// secret.
+	What string
+}
+
+func (i Item) String() string {
+	if i.Machine == "" {
+		return "this machine: " + i.What
+	}
+	return i.Machine + ": " + i.What
+}
+
+// Report is what a probe found.
+type Report struct {
+	Items []Item
+	// Err is the reads that failed. A machine that did not read counts as busy, and its fault to
+	// mend stands apart from the work.
+	Err error
+}
+
+// Host probes the host, with every guest and fork of it. The host's /proc holds the processes of
+// each, told apart by their cgroups. So the probe waits on no guest that hangs. socket is the host's
+// own of the fork service.
+func Host(ctx context.Context, m effect.Machine, socket string) Report {
+	items, err := processWork(m)
+	more, serviceErr := serviceWork(ctx, socket)
+	return Report{Items: append(items, more...), Err: errors.Join(err, serviceErr)}
+}
+
+// Guest probes the guest, or the fork, that ws runs in, by its processes alone. They hold the
+// clients of its sem runs and the scopes of a fork's commands.
+func Guest(m effect.Machine) Report {
+	items, err := processWork(m)
+	return Report{Items: items, Err: err}
+}
+
+// serviceWork returns what the fork service runs. A host with no socket runs no service, as before
+// its first setup, and so none of its work.
+func serviceWork(ctx context.Context, socket string) ([]Item, error) {
+	ctx, cancel := context.WithTimeout(ctx, serviceLimit)
+	defer cancel()
+	reply, err := client.Work(ctx, socket)
+	if errors.Is(err, client.ErrNoHandle) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("ask the fork service what it runs: %w", err)
+	}
+	var out []Item
+	for _, fork := range slices.Sorted(maps.Keys(reply.Commands)) {
+		what := "an open command of the fork service"
+		if n := reply.Commands[fork]; n > 1 {
+			what = fmt.Sprintf("%d open commands of the fork service", n)
+		}
+		out = append(out, Item{Machine: fork, What: what})
+	}
+	for _, l := range reply.Leases {
+		what := "a sem run that holds " + l.Semaphore
+		if l.Waits {
+			what = "a sem run that waits for " + l.Semaphore
+		}
+		if l.Caller == wire.RootCaller {
+			l.Caller = ""
+		}
+		out = append(out, Item{Machine: l.Caller, What: what})
+	}
+	for _, r := range reply.Rounds {
+		out = append(out, Item{Machine: r.Guest, What: "the review round of " + r.PR})
+	}
+	return out, nil
+}

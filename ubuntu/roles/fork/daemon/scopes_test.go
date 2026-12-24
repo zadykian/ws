@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
 // scopesLine is the count of a-1's scopes.
@@ -69,7 +70,7 @@ func TestScopeUnitsDiffer(t *testing.T) {
 	t.Parallel()
 	a, err := scopeUnit()
 	b, _ := scopeUnit()
-	if err != nil || a == b || !strings.HasPrefix(a, scopePrefix) || len(a) != len(scopePrefix)+16 {
+	if err != nil || a == b || !strings.HasPrefix(a, wire.ScopePrefix) || len(a) != len(wire.ScopePrefix)+16 {
 		t.Errorf("units %q and %q, %v", a, b, err)
 	}
 }

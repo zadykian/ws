@@ -1,0 +1,121 @@
+package work
+
+import (
+	"errors"
+	"io/fs"
+	"net"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"syscall"
+	"testing"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/roles/fork/client"
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire/wiretest"
+)
+
+// noService is a socket's path where no fork service has run, as before a host's first setup.
+func noService(t *testing.T) string { return filepath.Join(t.TempDir(), "forks-root.sock") }
+
+// The host reads each guest and fork by its cgroup, and names it. A login that jumps through the
+// host to the guest is work of the guest alone.
+func TestHostNamesTheGuestsWork(t *testing.T) {
+	t.Parallel()
+	inFork := []proc{
+		{pid: 50, parent: 1, exe: "/usr/bin/go", cgroup: fork + forkExec},
+		{pid: 51, parent: 1, exe: "/usr/bin/dockerd", cgroup: fork + "/system.slice/docker.service"},
+	}
+	jump := []proc{{pid: 60, parent: 1, exe: sshd, cgroup: session}}
+	inGuest := append(login(guest), proc{pid: 13, parent: 12, exe: claudeAt, name: "claude", cgroup: guest + session, tty: true})
+	got := Host(t.Context(), tree(t, slices.Concat([]proc{self}, jump, inGuest, inFork)...), noService(t))
+	want := []string{"main: claude, pid 13, in a login session", "main-1: go, pid 50, in a command of fork exec"}
+	if got.Err != nil || !slices.Equal(texts(got), want) {
+		t.Errorf("%q, %v; want %q", texts(got), got.Err, want)
+	}
+	if got := Host(t.Context(), tree(t, append(login(guest), self)...), noService(t)); got.Err != nil || len(got.Items) != 0 {
+		t.Errorf("a guest's shell at its prompt: %q, %v", texts(got), got.Err)
+	}
+}
+
+// What the fork service runs counts beside the processes, each by its owner.
+func TestHostNamesWhatTheForkServiceRuns(t *testing.T) {
+	t.Parallel()
+	sock := wiretest.Serve(t, func(conn net.Conn, req wire.Request) {
+		if req.Op != wire.OpWork {
+			t.Errorf("the host asked %q", req.Op)
+		}
+		wiretest.Reply(conn, wire.WorkReply{
+			Commands: map[string]int{"main-2": 2, "main-1": 1},
+			Leases:   []wire.Lease{{Caller: "main", Semaphore: "build"}, {Caller: wire.RootCaller, Semaphore: "build", Waits: true}},
+			Rounds:   []wire.Round{{PR: "acme/ws#7", Guest: "review"}},
+		})
+	})
+	got := Host(t.Context(), tree(t, self), sock)
+	want := []string{
+		"main-1: an open command of the fork service", "main-2: 2 open commands of the fork service",
+		"main: a sem run that holds build", "this machine: a sem run that waits for build",
+		"review: the review round of acme/ws#7",
+	}
+	if got.Err != nil || !slices.Equal(texts(got), want) {
+		t.Errorf("%q, %v; want %q", texts(got), got.Err, want)
+	}
+}
+
+// A read that fails is an error, and the work that the other read found stays named.
+func TestAFailedReadStandsBesideTheWork(t *testing.T) {
+	t.Parallel()
+	dead := noService(t)
+	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", dead)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ln.(*net.UnixListener).SetUnlinkOnClose(false)
+	_ = ln.Close()
+	if _, err := os.Stat(dead); err != nil {
+		t.Fatal(err)
+	}
+	busy := append(login(guest), self, proc{pid: 13, parent: 12, exe: "/usr/bin/go", cgroup: guest + session, tty: true})
+	got := Host(t.Context(), tree(t, busy...), dead)
+	if !errors.Is(got.Err, client.ErrNoService) || len(got.Items) != 1 {
+		t.Errorf("a service that does not answer: %q, %v", texts(got), got.Err)
+	}
+
+	for file, text := range map[string]string{"/proc/self": "", "/proc/7/stat": "7 (x) S 1"} {
+		m := tree(t, self, proc{pid: 7, parent: 1, exe: "/usr/bin/go", cgroup: service})
+		if text == "" {
+			delete(m.Links, file)
+		} else {
+			m.Files[file] = []byte(text)
+		}
+		if got := Guest(m); got.Err == nil || !strings.Contains(got.Err.Error(), file) {
+			t.Errorf("%s does not read: %v", file, got.Err)
+		}
+	}
+}
+
+// ending is a machine whose process 15 ends between the open and the read of a file of its /proc.
+type ending struct{ *effecttest.Machine }
+
+func (m ending) ReadFile(path string) ([]byte, error) {
+	if path == "/proc/15/cgroup" {
+		return nil, &fs.PathError{Op: "read", Path: path, Err: syscall.ESRCH}
+	}
+	return m.Machine.ReadFile(path)
+}
+
+// A process that ends during the read is none, and a name may hold what the fields hold.
+func TestGuestReadsAChangingTree(t *testing.T) {
+	t.Parallel()
+	m := tree(t, append(login(""), self,
+		proc{pid: 13, parent: 12, exe: "/usr/bin/go", cgroup: session, tty: true},
+		proc{pid: 14, parent: 12, exe: "/usr/bin/x", name: "a) R 1\x1b[2J", cgroup: session, tty: true},
+		proc{pid: 15, parent: 12, exe: "/usr/bin/go", cgroup: session, tty: true})...)
+	delete(m.Files, "/proc/13/cmdline")
+	got := Guest(ending{m})
+	if want := []string{"this machine: a) R 1?[2J, pid 14, in a login session"}; got.Err != nil || !slices.Equal(texts(got), want) {
+		t.Errorf("%q, %v; want %q", texts(got), got.Err, want)
+	}
+}
