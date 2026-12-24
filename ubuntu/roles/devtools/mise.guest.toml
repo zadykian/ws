@@ -62,7 +62,7 @@ fingerprint = [
 "ws:state/devtools-rustup" = "in-sync"
 "ws:tree/devtools-dotnet" = "in-sync"
 
-# unattended-upgrades installs each release of gh within a day.
+# unattended-upgrades installs each release of gh on the next idle night.
 [bootstrap.files."/etc/apt/apt.conf.d/52unattended-upgrades-github-cli"]
 source = "files/52unattended-upgrades-github-cli"
 owner = "root"

@@ -5,7 +5,7 @@
 ppa = "git-core/ppa"
 fingerprint = "F911 AB18 4317 630C 5997 0973 E363 C90F 8F1B 6217"
 
-# unattended-upgrades installs each release of the PPA's git within a day.
+# unattended-upgrades installs each release of the PPA's git on the next idle night.
 [bootstrap.files."/etc/apt/apt.conf.d/52unattended-upgrades-git-core"]
 source = "files/52unattended-upgrades-git-core"
 owner = "root"
@@ -60,14 +60,14 @@ notify = ["avahi-daemon"]
 "ws:file/base-swappiness" = "in-sync"
 "ws:file/base-tcp" = "in-sync"
 "ws:file/base-upgrades" = "in-sync"
-"ws:service/base-apt-daily" = "in-sync"
-"ws:service/base-apt-daily-upgrade" = "in-sync"
 "ws:service/base-journald" = "in-sync"
 "ws:service/base-cores" = "in-sync"
 "ws:service/base-sysctl" = "in-sync"
 "ws:service/base-tcp" = "in-sync"
 "ws:service/base-unattended-upgrades" = "in-sync"
+"ws:service/base-upgrade" = "in-sync"
 "ws:state/base-apport" = "in-sync"
+"ws:state/base-apt-timers" = "in-sync"
 "ws:state/base-core-limit" = "in-sync"
 "ws:state/base-locale" = "in-sync"
 "ws:state/base-swap" = "in-sync"

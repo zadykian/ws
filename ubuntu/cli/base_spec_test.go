@@ -48,13 +48,44 @@ func TestBaseUpgradesFileIsTodays(t *testing.T) {
 	if got := m.Files[path]; !bytes.Equal(got, want) || m.Modes[path] != 0o644 || m.Owners[path] != [2]int{} {
 		t.Errorf("the file:\n%s\nmode %o, owner %v; want today's, root's at 644", got, m.Modes[path], m.Owners[path])
 	}
-	timers := []string{"apt-daily.timer", "apt-daily-upgrade.timer", "unattended-upgrades.service"}
-	for i, name := range []string{"service/base-apt-daily", "service/base-apt-daily-upgrade", "service/base-unattended-upgrades"} {
-		if got := applyUnit(t, units, name); !slices.Equal(got, []string{"enable " + timers[i], "start " + timers[i]}) {
-			t.Errorf("%s: plan %q, want it enabled and started", name, got)
+	got := applyUnit(t, units, "service/base-unattended-upgrades")
+	if want := []string{"enable unattended-upgrades.service", "start unattended-upgrades.service"}; !slices.Equal(got, want) {
+		t.Errorf("unattended-upgrades: plan %q, want %q", got, want)
+	}
+}
+
+// ws's own night timer upgrades each side, by that side's command, and Ubuntu's two timers are masked.
+func TestBaseUpgradesByWssTimerAlone(t *testing.T) {
+	t.Parallel()
+	const (
+		asRoot = "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "
+		check  = asRoot + "systemctl is-enabled apt-daily.timer apt-daily-upgrade.timer"
+		mask   = asRoot + "systemctl mask --now apt-daily.timer apt-daily-upgrade.timer"
+	)
+	for _, side := range []string{"host", "guest"} {
+		m, u := effecttest.NewMachine(), &effecttest.Units{}
+		units, _ := baseUnits(t, side, m, u)
+		applyUnit(t, units, "service/base-upgrade")
+		if s := u.States["ws-upgrade.timer"]; !s.Enabled || !s.Active {
+			t.Errorf("the %s's timer is %+v, want it enabled and running", side, s)
 		}
-		if got := applyUnit(t, units, name); got != nil {
-			t.Errorf("%s: a second plan %q, want none", name, got)
+		service := string(m.Files["/etc/systemd/system/ws-upgrade.service"])
+		if want := "\nExecStart=/usr/local/bin/ws ubuntu " + side + " upgrades run\n"; !strings.Contains(service, want) {
+			t.Errorf("the %s's service:\n%s\nwant %q", side, service, want)
+		}
+		timer := string(m.Files["/etc/systemd/system/ws-upgrade.timer"])
+		if want := "\nOnCalendar=*-*-* 02..06:15\nPersistent=false\n"; !strings.Contains(timer, want) {
+			t.Errorf("the %s's timer:\n%s\nwant %q", side, timer, want)
+		}
+		m.Results[check] = effecttest.Result{Out: []byte("masked\nenabled\n")}
+		m.Results[mask] = effecttest.Result{}
+		want := []string{"run systemctl mask --now apt-daily.timer apt-daily-upgrade.timer as root"}
+		if got := applyUnit(t, units, "state/base-apt-timers"); !slices.Equal(got, want) {
+			t.Errorf("the %s's plan with a timer of Ubuntu's on: %q, want %q", side, got, want)
+		}
+		m.Results[check] = effecttest.Result{Out: []byte("masked\nmasked\n"), Err: effecttest.ExitError(1)}
+		if got := applyUnit(t, units, "state/base-apt-timers"); got != nil {
+			t.Errorf("the %s's plan with both masked: %q, want none", side, got)
 		}
 	}
 }
@@ -89,7 +120,7 @@ func TestBaseSwapTakesTheValuesSize(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	spec := template.Must(template.New("units.toml.tmpl").Parse(string(text)))
+	spec := template.Must(template.New("units.toml.tmpl").Funcs(template.FuncMap{"side": func() string { return "host" }}).Parse(string(text)))
 	for yml, want := range map[string]string{
 		"WS_BASE_SWAP_SIZE_MIB: 64\n": "swap = { size_mib = 64, hint = ",
 		"WS_BASE_SWAP_SIZE_MIB: 0\n":  "swap = { size_mib = 0, hint = ",

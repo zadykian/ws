@@ -92,7 +92,7 @@ CI's, passes with a note. The doctor's check `tailnet` runs it ([doctor](../doct
 ### The package
 
 The package comes from Tailscale's own repository, and the role pins no version. Unattended
-upgrades install each release within a day, as Tailscale's own updater is off.
+upgrades install each release on the next idle night, as Tailscale's own updater is off.
 
 The package's unit holds no OOM score, so a drop-in gives tailscaled -500, under the guests'
 ([incus](../incus/README.md#the-host-before-the-guests)). The run that first writes it restarts
