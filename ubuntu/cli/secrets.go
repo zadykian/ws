@@ -2,17 +2,20 @@ package cli
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
+	"github.com/zadykian/ws/ubuntu/roles/ikeward"
 	"github.com/zadykian/ws/ubuntu/roles/secrets"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 func newSecretsCmd(p enginecli.Env) *cobra.Command {
-	return enginecli.Group("secrets", "the secrets role's check of the secrets' files, which the secrets task runs",
-		newSecretsInputsCmd(p))
+	return enginecli.Group("secrets", "the secrets role's check of the secrets' files and its list of the empty inputs, "+
+		"which the secrets task runs", newSecretsEmptyCmd(p), newSecretsInputsCmd(p))
 }
 
 func newSecretsInputsCmd(p enginecli.Env) *cobra.Command {
@@ -37,4 +40,46 @@ func newSecretsInputsCmd(p enginecli.Env) *cobra.Command {
 			return err
 		},
 	}
+}
+
+func newSecretsEmptyCmd(p enginecli.Env) *cobra.Command {
+	return &cobra.Command{
+		Use:   "empty",
+		Short: "print the name of each secret input that the run holds empty",
+		Long: "The host's secrets task runs it under the inputs, and it prints no value. It leaves the VPN's " +
+			"inputs out where the host's WS_VPN is not true, as nothing of the host waits for them.",
+		Args: cobra.NoArgs,
+		RunE: func(c *cobra.Command, _ []string) error {
+			h, err := values.ReadHost(p.Machine, hostVars)
+			if err != nil {
+				return err
+			}
+			names, err := emptyInputs(p.TaskEnv(secretsTask), h.Ikeward.VPN)
+			if err != nil {
+				return err
+			}
+			for _, name := range names {
+				if _, err := fmt.Fprintln(c.OutOrStdout(), name); err != nil {
+					return err
+				}
+			}
+			return nil
+		},
+	}
+}
+
+// emptyInputs returns the secret inputs that lookup holds empty, the VPN's where vpn is true alone. A
+// blank value counts, as the tailnet's step and the VPN's trim theirs.
+func emptyInputs(lookup func(string) (string, bool), vpn bool) ([]string, error) {
+	var names []string
+	for _, name := range secretInputs {
+		value, set := lookup(name)
+		if !set {
+			return nil, fmt.Errorf("the run sets no %s: the host's secrets task alone runs this command", name)
+		}
+		if strings.TrimSpace(value) == "" && (vpn || !slices.Contains(ikeward.Inputs, name)) {
+			names = append(names, name)
+		}
+	}
+	return names, nil
 }

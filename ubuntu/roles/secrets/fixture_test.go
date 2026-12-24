@@ -29,6 +29,7 @@ const (
 	hostKeep   = "/run/ws/secretskey"
 	hostLock   = "/run/ws/secrets.lock"
 	hostRan    = "/var/lib/ws/secrets-key/ran"
+	hostEmpty  = "/var/lib/ws/secrets-key/empty-inputs"
 	hostWs     = "/usr/local/bin/ws"
 )
 
@@ -85,12 +86,17 @@ echo "${FAKE_FSTYPE-tmpfs}"`,
 }
 
 // fakeWs stands in for /usr/local/bin/ws under the prefix. Its check of the files logs whether a key
-// opened before it, prints FAKE_NAMES and exits FAKE_CHECK. Any other call logs its arguments, and
-// whether the bootstrap ran before it, and exits FAKE_WS.
+// opened before it, prints FAKE_NAMES and exits FAKE_CHECK. Its list of the empty inputs prints
+// FAKE_EMPTY and exits FAKE_EMPTY_STATUS. Any other call logs its arguments, and whether the
+// bootstrap ran before it, and exits FAKE_WS.
 const fakeWs = `if [ "$1 $2 $3 $4" = "ubuntu host secrets inputs" ]; then
 	echo "$5 $6 key=$([ -e "$FAKE_LOG/systemd-creds" ] && echo open || echo none)" >>"$FAKE_LOG/check"
 	printf '%b' "${FAKE_NAMES-WS_A\\nWS_A,WS_B\\n}"
 	exit "${FAKE_CHECK:-0}"
+fi
+if [ "$*" = "ubuntu host secrets empty" ]; then
+	printf '%b' "${FAKE_EMPTY-}"
+	exit "${FAKE_EMPTY_STATUS:-0}"
 fi
 echo "$* bootstrap=$([ -e "$FAKE_LOG/mise" ] && echo ran || echo none)" >>"$FAKE_LOG/ws"
 exit "${FAKE_WS:-0}"`
