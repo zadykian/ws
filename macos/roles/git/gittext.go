@@ -3,8 +3,13 @@
 package git
 
 import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"slices"
 	"strings"
 
+	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource/file"
 	"github.com/zadykian/ws/internal/etcws"
 	"github.com/zadykian/ws/internal/gitcfg"
@@ -29,14 +34,19 @@ const Gh = "/usr/local/bin/gh"
 // card's key.
 type Texts struct{ Config, Keygen, CardKey, Signers string }
 
-// TextsOf returns git's files in /etc/ws, which sign by any one of cards.
-func TextsOf(home string, cards loginkeys.List) Texts {
+// TextsOf returns git's files in /etc/ws, which sign by any one of cards. It reads the allowed
+// signers as they stand, as a card that left the list keeps its line there.
+func TextsOf(m effect.Machine, home string, cards loginkeys.List) (Texts, error) {
+	had, err := m.ReadRootFile(gitcfg.Signers)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return Texts{}, fmt.Errorf("cannot read git's allowed signers: %w", err)
+	}
 	return Texts{
 		Config:  config(gitcfg.Inputs{KeyCommand: cardKey, Gh: Gh, Program: keygen}),
 		Keygen:  wrapper(home),
 		CardKey: keyScript(home, cards),
-		Signers: signers(cards),
-	}
+		Signers: signers(cards, string(had)),
+	}, nil
 }
 
 // config returns /etc/ws/gitconfig: its header, and the settings that ws shares with the server.
@@ -89,12 +99,22 @@ func keyScript(home string, cards loginkeys.List) string {
 		"exit 1\n"
 }
 
-// signers returns /etc/ws/allowed_signers, a line a card, which trusts its key for git's email.
-func signers(cards loginkeys.List) string {
+// signers returns /etc/ws/allowed_signers, a line a card, which trusts its key for git's email. Each
+// line of had that names another key stays below them, as the commits that a retired card signed
+// must verify still.
+func signers(cards loginkeys.List, had string) string {
 	var b strings.Builder
-	b.WriteString(file.Header("#") + "\n")
+	b.WriteString("# " + file.Mark + ": a line for each card of WS_KEYS. A line of any other key stays, so that the\n" +
+		"# commits of a retired card verify. Delete the line of a card that you trust no more.\n")
 	for _, k := range cards {
 		b.WriteString(gitcfg.Mac().Committer.Email + " " + k.Line + " " + k.Name + "\n")
+	}
+	for line := range strings.Lines(had) {
+		line = strings.TrimSpace(line)
+		pinned := slices.ContainsFunc(cards, func(k loginkeys.Key) bool { return strings.Contains(line+" ", " "+k.Line+" ") })
+		if line != "" && line[0] != '#' && !pinned {
+			b.WriteString(line + "\n")
+		}
 	}
 	return b.String()
 }

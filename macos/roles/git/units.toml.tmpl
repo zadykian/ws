@@ -31,7 +31,8 @@ path = "/etc/ws/agent-ssh-keygen"
 mode = 0o755
 template = "files/agent-ssh-keygen.tmpl"
 
-# The file that trusts each card's key for git's email, in git verify-commit.
+# The file that trusts each card's key for git's email, in git verify-commit. Its text holds each line
+# of the file as it stands whose key is no card's of WS_KEYS (facts.Git).
 [file.git-signers]
 path = "/etc/ws/allowed_signers"
 template = "files/allowed_signers.tmpl"

@@ -61,7 +61,10 @@ func newSigner(t *testing.T) signer {
 // write writes the texts that pin cards. A line in the log takes the place of the start of gpg's agent.
 func (s signer) write(cards loginkeys.List) {
 	s.t.Helper()
-	texts := git.TextsOf(s.home, cards)
+	texts, err := git.TextsOf(effecttest.NewMachine(), s.home, cards)
+	if err != nil {
+		s.t.Fatal(err)
+	}
 	place := strings.NewReplacer("/etc/ws/", s.home+"/", "/opt/homebrew/bin/gpgconf --launch gpg-agent", "echo launched >>'"+s.log+"'")
 	for name, text := range map[string]string{"gitconfig": texts.Config, "allowed_signers": texts.Signers} {
 		if err := os.WriteFile(filepath.Join(s.home, name), []byte(place.Replace(text)), 0o600); err != nil {

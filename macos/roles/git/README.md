@@ -25,8 +25,12 @@ A commit may ask for the PIN and wait for a touch, which the YubiKey's light alo
 plugged in it fails, and git's warning names the cards. A `user.signingKey` of your own in
 `~/.gitconfig` wins over the cards.
 
-`git verify-commit` trusts each card's key, by its line in `/etc/ws/allowed_signers`. GitHub verifies
-a commit by the signing keys of the committer's account, where setup adds the key
+`git verify-commit` trusts each card's key, by its line in `/etc/ws/allowed_signers`. A card that
+leaves `WS_KEYS` keeps its line, so that its commits verify still. To stop trusting a lost card, take
+it out of `WS_KEYS`, then delete its line there through sudo, and its key at
+<https://github.com/settings/keys>.
+
+GitHub verifies a commit by the signing keys of the committer's account, where setup adds the key
 ([The keys on GitHub](#the-keys-on-github)). Until then, GitHub shows the Mac's commits as
 unverified, and the ruleset on `main` refuses them.
 
