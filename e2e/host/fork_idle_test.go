@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -76,7 +77,9 @@ func forkIdle(t *testing.T) {
 	// past its idle has run by then, and i2's stop showed that it acts.
 	pause(t.Context(), made3.Add(idleSpan+2*idleSweep))
 	e2e.Check(t, "the fork with a detached process still runs", stateIs(i3, "RUNNING"))
-	e2e.Check(t, "the host names the detached process and its fork", hostNames(i3+": sleep, pid [0-9]+, in a command of fork exec"))
+	// It stops the cases where it fails: the host's night run would then upgrade and reboot the runner.
+	e2e.Must(t, "the host names the detached process and its fork", hostNames(i3+": sleep, pid [0-9]+, in a command of fork exec"))
+	upgradeWaits(t, i3)
 
 	e2e.Must(t, "i3's ws turns to another", ran("incus", "exec", i3, "--", "cp", "/bin/true", ws))
 	e2e.Must(t, "a reload pushes the host's ws into the running fork", ran(ws, "ubuntu", "host", "forks", "reload"))
@@ -104,11 +107,46 @@ func forkIdle(t *testing.T) {
 	e2e.Must(t, "WS_FORKS goes back", restore)
 	i4 := madeIn(t, "i4", "true")
 	e2e.Check(t, "i4 runs beside stopped i2", stateIs(i4, "RUNNING"))
+	upgradeRuns(t, i4)
 	// A fork's profile alone keeps it out of these, so the Go tests of Strays try the parent's key.
 	e2e.Check(t, "the plan exits 0 and warns of no fork", planClean)
 	e2e.Check(t, "guests list shows no stopped fork", guestsLack(i2))
 	e2e.Check(t, "guests list shows no running fork", guestsLack(i4))
 	acrossUpdate(t)
+}
+
+// nightRun is the arguments that start a run of the night's upgrade.
+var nightRun = []string{"systemctl", "start", "ws-upgrade.service"}
+
+// upgradeWaits checks that the sleep of the fork, which no session holds, puts off the night's run of
+// the host and of the fork itself.
+func upgradeWaits(t *testing.T, fork string) {
+	t.Helper()
+	const sleeps = `sleep, pid [0-9]+, in a command of fork exec`
+	e2e.Must(t, "the host's night run passes with the fork at work", ran(nightRun...))
+	e2e.Check(t, "the host's upgrade waits for the fork", holds(
+		regexp.MustCompile(`^this host: an upgrade has waited 1 night: .*`+regexp.QuoteMeta(fork)+`: `+sleeps),
+		ws, "ubuntu", "host", "upgrades", "check"))
+	e2e.Must(t, "the fork's night run passes at work", ran(inAt(fork, nightRun...)...))
+	e2e.Check(t, "the fork's upgrade waits for its sleep", holds(
+		regexp.MustCompile(`"why":"this machine: `+sleeps), inAt(fork, "cat", "/var/lib/ws/upgrades.json")...))
+	for _, in := range [][]string{nil, inAt(fork)} {
+		e2e.Check(t, "neither run starts apt", printing("0", append(slices.Clone(in),
+			"systemctl", "show", "-P", "InactiveExitTimestampMonotonic", "apt-daily.service")...))
+	}
+}
+
+// upgradeRuns checks that the night's run upgrades an idle fork. A fork never reboots, so the runner
+// stays up.
+func upgradeRuns(t *testing.T, fork string) {
+	t.Helper()
+	e2e.Must(t, "the idle fork's night run passes", func(ctx context.Context) error {
+		return e2e.Cmd{Args: inAt(fork, nightRun...), Bound: aptBound}.Run(ctx).Exits(0)
+	})
+	e2e.Check(t, "the idle fork's upgrade is done", func(ctx context.Context) error {
+		return e2e.Poll(ctx, verdictBound, e2e.Step, holds(regexp.MustCompile(`^the upgrade is done$`),
+			inAt(fork, "journalctl", "--no-pager", "-q", "-o", "cat", "-u", "ws-upgrade.service")...))
+	})
 }
 
 // pause waits until at, or until the test ends.
