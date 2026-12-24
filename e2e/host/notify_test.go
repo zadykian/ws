@@ -146,17 +146,19 @@ func (w *secretsWork) verdicts(t *testing.T, b *notifyBot) {
 		"timeout = \"5s\"\nos = [\"macos\"]\n")
 	e2e.Fatal(t, os.WriteFile(notifyLocal, local, 0o644)) //nolint:gosec // mise reads it, as the tree's own files
 	e2e.Fatal(t, os.Chmod(notifyLocal, 0o644))            //nolint:gosec // as install -m 0644 sets it
-	// doctor is a case whose doctor runs and says the verdict, on its standard error.
+	// doctor is a case whose doctor runs and says the verdict, on its standard error. On another
+	// verdict it prints the report and the read of each check that fails.
 	doctor := func(verdict string) func(context.Context) error {
 		return func(ctx context.Context) error {
 			r := e2e.Run(ctx, ws, "ubuntu", "host", "notify", "doctor")
-			if err := r.Exits(0); err != nil {
-				return err
+			err := r.Exits(0)
+			if err == nil && !slices.Contains(strings.Split(r.Stderr, "\n"), verdict) {
+				err = fmt.Errorf("no line of the doctor's is %q:\n%s", verdict, r.Stderr)
 			}
-			if !slices.Contains(strings.Split(r.Stderr, "\n"), verdict) {
-				return fmt.Errorf("no line of the doctor's is %q:\n%s", verdict, r.Stderr)
+			if err != nil {
+				sayFailed(ctx, r.Stdout, failedChecks(r.Stderr))
 			}
-			return nil
+			return err
 		}
 	}
 	sentOnce := func(context.Context) error {

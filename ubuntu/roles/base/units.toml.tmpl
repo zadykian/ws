@@ -40,9 +40,10 @@ path = "/etc/systemd/system/ws-upgrade.timer"
 source = "files/ws-upgrade.timer"
 
 # Ubuntu's own timers upgrade whatever runs. Masked, they stay off through an upgrade of apt, and
-# the services that they started are the night's to start.
+# the services that they started are the night's to start. They stop first, as mask --now
+# masks and reloads before it stops, and systemd fails a waiting timer that lost its unit's file.
 [state.base-apt-timers]
-run = { user = "root", command = ["systemctl", "mask", "--now", "apt-daily.timer", "apt-daily-upgrade.timer"], check = ["systemctl", "is-enabled", "apt-daily.timer", "apt-daily-upgrade.timer"], prints = "masked\nmasked" }
+run = { user = "root", command = ["sh", "-c", 'systemctl stop "$@" && systemctl mask "$@"', "sh", "apt-daily.timer", "apt-daily-upgrade.timer"], check = ["systemctl", "is-enabled", "apt-daily.timer", "apt-daily-upgrade.timer"], prints = "masked\nmasked" }
 after = "service/base-upgrade"
 
 # Its shutdown waits for an upgrade that runs.

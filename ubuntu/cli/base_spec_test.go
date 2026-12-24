@@ -54,13 +54,14 @@ func TestBaseUpgradesFileIsTodays(t *testing.T) {
 	}
 }
 
-// ws's own night timer upgrades each side, by that side's command, and Ubuntu's two timers are masked.
+// ws's own night timer upgrades each side, by that side's command. Ubuntu's two timers stop before
+// their mask, as a mask of a running timer fails it, and the doctor counts a failed unit.
 func TestBaseUpgradesByWssTimerAlone(t *testing.T) {
 	t.Parallel()
 	const (
 		asRoot = "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "
 		check  = asRoot + "systemctl is-enabled apt-daily.timer apt-daily-upgrade.timer"
-		mask   = asRoot + "systemctl mask --now apt-daily.timer apt-daily-upgrade.timer"
+		script = `sh -c systemctl stop "$@" && systemctl mask "$@" sh apt-daily.timer apt-daily-upgrade.timer`
 	)
 	for _, side := range []string{"host", "guest"} {
 		m, u := effecttest.NewMachine(), &effecttest.Units{}
@@ -78,8 +79,8 @@ func TestBaseUpgradesByWssTimerAlone(t *testing.T) {
 			t.Errorf("the %s's timer:\n%s\nwant %q", side, timer, want)
 		}
 		m.Results[check] = effecttest.Result{Out: []byte("masked\nenabled\n")}
-		m.Results[mask] = effecttest.Result{}
-		want := []string{"run systemctl mask --now apt-daily.timer apt-daily-upgrade.timer as root"}
+		m.Results[asRoot+script] = effecttest.Result{}
+		want := []string{"run " + script + " as root"}
 		if got := applyUnit(t, units, "state/base-apt-timers"); !slices.Equal(got, want) {
 			t.Errorf("the %s's plan with a timer of Ubuntu's on: %q, want %q", side, got, want)
 		}
