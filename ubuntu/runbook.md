@@ -2,7 +2,8 @@
 
 The tasks a person takes at a server, a host or a guest, once
 [the README's steps](../README.md#a-new-server) have set it up. The Mac's are in
-[its runbook](../macos/runbook.md), and a role's page gives a step's reasons.
+[its runbook](../macos/runbook.md), and a role's page gives a step's reasons. What a host needs at the
+machine and at the home router is on [its own page](bare-metal.md).
 
 ## Use
 
@@ -24,13 +25,6 @@ VM's at its provider, log in as root by the password that `ws macos servers add 
    which must exit 0. Then run `reboot`: cloud-init keeps the failed boot's status until the next
    boot, and enroll waits on it.
 5. On the Mac, run `ws macos servers enroll --server NAME` again.
-
-### The Wi-Fi
-
-A host on Wi-Fi joins at the installer's network screen, as WPA2 or WPA2/WPA3 mixed. ws keeps no
-Wi-Fi password: a new one is an edit of `/etc/netplan/00-installer-config.yaml` and
-`netplan apply`, at the console ([wifi](roles/wifi/README.md)). A wired port serves too where it
-got an address at the install, as the installer writes no entry for any other.
 
 ### The guests of a host
 
@@ -67,37 +61,6 @@ whose `/usr/bin` programs the wrapper and delta's link in `/usr/local/bin` pass 
 ([lazygit](roles/lazygit/README.md#limits)). Remove them in each such guest by
 `apt-get purge lazygit git-delta`, after a setup that installed mise's pair.
 
-### The router
-
-Before enroll, a home host's router takes these rules by hand, on RouterOS 7. PUBLIC and PORT are
-`WS_PUBLIC_ADDRESS` and `WS_PUBLIC_SSH_PORT`, HOST and ADDRESS the host's lease, LAN its subnet:
-
-```routeros
-/ip dhcp-server lease make-static [find host-name=HOST]
-/ip firewall nat add chain=dstnat dst-address=PUBLIC protocol=tcp dst-port=PORT \
-    action=dst-nat to-addresses=ADDRESS to-ports=22
-/ip firewall nat add chain=srcnat src-address=LAN dst-address=ADDRESS protocol=tcp dst-port=22 \
-    action=masquerade
-/ip firewall nat add chain=dstnat in-interface-list=WAN protocol=udp dst-port=41641 \
-    action=dst-nat to-addresses=ADDRESS to-ports=41641
-```
-
-- The TCP rule names PUBLIC, not the WAN, so the Mac at home takes it too, and not the router's own
-  sshd. The masquerade sends the host's replies back through the router.
-- UDP 41641 spares a device behind a hard NAT the relays
-  ([The port](roles/tailscale/README.md#the-port)). Or let tailscaled ask for it, as can any device
-  of the LAN: `/ip nat-pmp set enabled=yes`, and add `ether1` as `external`, `bridge` as
-  `internal`, by `/ip nat-pmp interfaces add`.
-
-The rules outlive the host. A removal deletes them and the static lease, and a move points them at
-the new lease:
-
-```routeros
-/ip firewall nat remove [find dst-address=PUBLIC dst-port=PORT]
-/ip firewall nat remove [find dst-address=ADDRESS dst-port=22 action=masquerade]
-/ip firewall nat remove [find dst-port=41641 to-addresses=ADDRESS]
-```
-
 ### The tailnet
 
 The maintainer takes these steps once for the tailnet, and 5 and 7 for each host
@@ -123,7 +86,7 @@ The maintainer takes these steps once for the tailnet, and 5 and 7 for each host
    ([The relay](roles/ikeward/README.md#the-relay)): approve its `WS_VPN_FLOORS`, and send its
    `WS_VPN_DOMAINS` to its `WS_VPN_DNS`. Mark that nameserver Use with exit node, so that a device
    on an exit node resolves them too.
-7. Behind a home router, forward UDP 41641 to the host ([The router](#the-router)).
+7. Behind a home router, forward UDP 41641 to the host ([The router](bare-metal.md#the-router)).
 
 ### The DNS token
 
@@ -228,7 +191,8 @@ Telegram bot ([notify](roles/notify/README.md)). A host with no token sends noth
 
 ### The TPM's lockout
 
-Until lockoutAuth is set, any root may clear the TPM and its keys. Set it once, on a TPM host:
+Until lockoutAuth is set, any root may clear the TPM and its keys. Set it once, on a TPM host. A
+reinstall leaves it set, and step 3 then passes with no other step:
 
 1. Make a random value on the Mac, and keep it there, as in its password manager.
 2. Pass it on stdin, never as an argument, which `ps` would show:
@@ -236,6 +200,9 @@ Until lockoutAuth is set, any root may clear the TPM and its keys. Set it once, 
    ```sh
    ssh host.NAME 'tpm2_changeauth -c lockout file:-' <<<"$VALUE"
    ```
+
+3. As root on the host, `ws ubuntu host tpm lockout` must print nothing. Until the value is set, it
+   prints this step's page.
 
 ### The keys' reset
 

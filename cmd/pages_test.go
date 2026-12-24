@@ -11,8 +11,9 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// guidePages are the pages whose steps a person types: the README's new server, and the runbooks.
-var guidePages = []string{"../README.md", "../ubuntu/runbook.md", "../macos/runbook.md"}
+// guidePages are the pages whose steps a person types: the README's new server, and the runbooks
+// with the pages beside them.
+var guidePages = []string{"../README.md", "../ubuntu/runbook.md", "../ubuntu/bare-metal.md", "../macos/runbook.md"}
 
 // fence opens or closes a fenced block of Markdown, indented in a list item or not.
 var fence = regexp.MustCompile("(?m)^[ \t]*```")

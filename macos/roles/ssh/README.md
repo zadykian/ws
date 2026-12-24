@@ -52,7 +52,7 @@ YubiKey's light alone says that it waits. ssh starts a dead agent itself, by a `
 
 ssh tries a host's tailnet address, then its `WS_PUBLIC_ADDRESS` at `WS_PUBLIC_SSH_PORT`. These
 are a home router's, which forwards the port to the host with NAT loopback, or a cloud VM's
-([The router](../../../ubuntu/runbook.md#the-router)). A home host and a cloud VM read alike. The
+([The router](../../../ubuntu/bare-metal.md#the-router)). A home host and a cloud VM read alike. The
 tailnet goes first, as it works on a network that blocks outbound high ports, through Tailscale's
 relays on 443.
 

@@ -43,7 +43,7 @@ takes no cloud-config has no written path.
 ### A move to another machine
 
 1. Set `WS_PUBLIC_ADDRESS` and `WS_PUBLIC_SSH_PORT` to the new machine's. At home, point the
-   router's rules at the new machine's lease ([The router](../../ubuntu/runbook.md#the-router)).
+   router's rules at the new machine's lease ([The router](../../ubuntu/bare-metal.md#the-router)).
 2. Run `ssh-keygen -R host.NAME`, and `ssh-keygen -R GUEST.NAME` for each guest, as the new
    machine offers other host keys. End the Mac's connections to the old one's guests, as step 1 of
    [a removal](#a-servers-removal) does.
@@ -59,7 +59,7 @@ takes no cloud-config has no written path.
    run it again to end the removal.
 3. Make anew what the host opened, and delete its public record
    ([After remove](../roles/secrets/README.md#after-remove)).
-4. At home, delete the router's rules for it ([The router](../../ubuntu/runbook.md#the-router)).
+4. At home, delete the router's rules for it ([The router](../../ubuntu/bare-metal.md#the-router)).
 
 ## Limits
 

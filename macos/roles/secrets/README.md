@@ -147,7 +147,7 @@ sealed. Where the host may be lost to another, make each value that it opened an
    Cloudflare ([The record](../../../ubuntu/roles/caddy/README.md#the-record)). A host that still
    runs may write it again until the old DNS token is revoked, at step 3.
 5. At home, delete the router's rules for the host: its port forward, its masquerade and its
-   static lease ([The router](../../../ubuntu/runbook.md#the-router)).
+   static lease ([The router](../../../ubuntu/bare-metal.md#the-router)).
 
 ### The tools
 
