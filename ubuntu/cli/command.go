@@ -34,10 +34,10 @@ func hostCmd(p enginecli.Env) *cobra.Command {
 		newGitProxyCmd(p, units.OSUnits{}, activation.Listeners), newAptCacheCmd(p, units.OSUnits{}),
 		newIkewardCmd(p, ikeward.StatusTries, ikeward.StatusWait), newTailscaleCmd(p), newTPMCmd(p), newSecretsCmd(p), newSecretsKeyCmd(p), newIncusCmd(p), newGuestsCmd(p, units.OSUnits{}, rootForks{}, daemon.RootSocket),
 		newValuesCmd(p, hostValues), newSignozCmd(p), newWifiCmd(p),
-		newForksCmd(p, daemon.RootSocket, daemon.ListenUnix), newRegistryCmd(p, units.OSUnits{}), newSetupCmd(p, liveSetup(), hostSetup), newDoctorCmd(p), newHostWorkCmd(p, daemon.RootSocket), newHostUpgradesCmd(p, units.OSUnits{}, daemon.RootSocket), newNotifyCmd(p), newDisksCmd(p), newCaddyCmd(p))
+		newForksCmd(p, daemon.RootSocket, daemon.ListenUnix), newRegistryCmd(p, units.OSUnits{}), newSetupCmd(p, liveSetup(), hostSetup), newDoctorCmd(p), newHostWorkCmd(p, daemon.RootSocket), newHostUpgradesCmd(p, units.OSUnits{}, daemon.RootSocket), newNotifyCmd(p), newDisksCmd(p), newCaddyCmd(p), newHostDockerCmd(p, units.OSUnits{}))
 }
 
 func guestCmd(p enginecli.Env) *cobra.Command {
-	return enginecli.Group("guest", "the commands for an Ubuntu guest", newGitCmd(p), newDockerCmd(p), newClaudeCmd(p, units.OSUnits{}), newRexCmd(p), newValuesCmd(p, guestValues),
+	return enginecli.Group("guest", "the commands for an Ubuntu guest", newGitCmd(p), newGuestDockerCmd(p, units.OSUnits{}), newClaudeCmd(p, units.OSUnits{}), newRexCmd(p), newValuesCmd(p, guestValues),
 		newForkCmd(p, handles.Fork.Socket), newSemCmd(p, handles.Fork.Socket), newReviewCmd(p, handles.Fork.Socket), newGuestWorkCmd(p), newGuestUpgradesCmd(p, units.OSUnits{}), newSetupCmd(p, liveSetup(), guestSetup))
 }
