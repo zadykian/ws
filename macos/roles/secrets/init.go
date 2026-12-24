@@ -53,7 +53,7 @@ func (i Init) Run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	for _, tool := range []string{fnoxBin, Plugin} {
+	for _, tool := range []string{fnoxBin, Plugin, tagPlugin} {
 		if _, err := i.M.Stat(tool); err != nil {
 			return fmt.Errorf("no %s: run ws macos setup first", tool)
 		}

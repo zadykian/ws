@@ -17,6 +17,9 @@ import (
 // fnox and ws's own age find it by.
 const Plugin = "/usr/local/bin/age-plugin-yubikey"
 
+// tagPlugin is the link to Plugin, which fnox and ws's own age run to seal to the Nano's recipient.
+const tagPlugin = "/usr/local/bin/age-plugin-tag"
+
 // stubPrefix starts the line of an identity stub: the YubiKey's serial, the slot and a tag of the
 // recipient, which age-plugin-yubikey reads to find the key. It holds no secret.
 const stubPrefix = "AGE-PLUGIN-YUBIKEY-1"
@@ -30,8 +33,12 @@ type Slot struct {
 // slotLine is the comment that heads each identity of age-plugin-yubikey's list.
 var slotLine = regexp.MustCompile(`^#\s*Serial: \d+, Slot: (\d+)$`)
 
-// ParseList reads the identities of age-plugin-yubikey --list: each recipient line, with the slot
-// of the comment above it. A YubiKey without one lists nothing.
+// tagPrefix starts the recipient of an identity of the type tag. A hybrid one's, age1tagpq1, is
+// not taken: age seals no file to a hybrid and a classic recipient, as the backup's and the fleet's.
+const tagPrefix = "age1tag1"
+
+// ParseList reads the identities of the type tag from age-plugin-yubikey --list: each recipient
+// line, with the slot of the comment above it. A YubiKey without one lists nothing.
 func ParseList(out []byte) ([]Slot, error) {
 	var slots []Slot
 	slot := 0
@@ -45,7 +52,7 @@ func ParseList(out []byte) ([]Slot, error) {
 			slot = n
 			continue
 		}
-		if !strings.HasPrefix(line, "age1yubikey1") {
+		if !strings.HasPrefix(line, tagPrefix) {
 			continue
 		}
 		if slot == 0 {
@@ -91,11 +98,11 @@ func NanoIdentity(ctx context.Context, m effect.Machine, out io.Writer, want str
 			"the Nano that made it", want)
 	}
 	if len(slots) == 0 {
-		_, _ = fmt.Fprintln(out, "the YubiKey holds no age identity: making one, which asks for the Nano's "+
+		_, _ = fmt.Fprintln(out, "the YubiKey holds no "+tagPrefix+" identity: making one, which asks for the Nano's "+
 			"PIN and a touch")
 		// Pass sends generate's output to ws's stderr, so a second list reads the new identity.
-		if err := m.Pass(ctx, false, Plugin, "--generate", "--name", "ws-secrets", "--pin-policy", "once",
-			"--touch-policy", "always"); err != nil {
+		if err := m.Pass(ctx, false, Plugin, "--generate", "--type", "tag", "--name", "ws-secrets",
+			"--pin-policy", "once", "--touch-policy", "always"); err != nil {
 			return Slot{}, fmt.Errorf("cannot make an age identity on the Nano: %w", err)
 		}
 		if slots, err = ListNano(ctx, m); err != nil {

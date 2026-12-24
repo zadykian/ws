@@ -143,6 +143,15 @@ MISE_ENV=macos MISE_LOCKED=0 mise -C macos lock --platform macos-arm64
 
 A bump of fnox locks the server's sides too ([fnox](../../../ubuntu/roles/secrets/README.md#fnox)).
 
+From release 0.6.0 on, age-plugin-yubikey makes the Nano's identity on firmware 5.7 and later too,
+whose default management key is AES-192. ws checks no firmware, as the plugin's own error names the
+cause.
+
+init makes an identity of the plugin's type `tag`, whose recipient starts with `age1tag1`, and skips
+one of the plugin's default, `tagpq`, a hybrid. age refuses a hybrid and a classic recipient in one
+file, and the backup and the fleet key are classic. To seal to `age1tag1`, fnox and ws's own age run
+the plugin as `age-plugin-tag`, a link to its copy.
+
 Both sides run one fnox, as they read one secrets' repository. A unit copies each tool into
 `/usr/local/bin`, as fnox and ws's own age run the plugin from `PATH`, and you run `fnox` by hand
 in a clone. ws puts `/usr/local/bin` first on both's `PATH`, so another copy that yours puts first

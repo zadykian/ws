@@ -38,7 +38,7 @@ if_missing = "error"
 type = "age"
 
 [providers.age.recipients]
-nano = "age1yubikey1qnano"
+nano = "age1tag1qnano"
 backup = "age1qbackup"
 %s
 [secrets]
@@ -51,7 +51,7 @@ const profileText = `[providers.host]
 type = "age"
 
 [providers.host.recipients]
-nano = "age1yubikey1qnano"
+nano = "age1tag1qnano"
 backup = "age1qbackup"
 %s
 [secrets]

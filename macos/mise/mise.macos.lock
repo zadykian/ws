@@ -3,14 +3,14 @@
 lockfile_version = 4
 
 [[tools.age-plugin-yubikey]]
-version = "0.5.1"
+version = "0.6.0"
 backend = "github:str4d/age-plugin-yubikey"
-specifiers = ["0.5.1"]
+specifiers = ["0.6.0"]
 
 [tools.age-plugin-yubikey."platforms.macos-arm64"]
-checksum = "sha256:c83f3ec50921778bdaa555ef2d70fbaf32374a8527eeb4f3171d819c29236243"
-url = "https://github.com/str4d/age-plugin-yubikey/releases/download/v0.5.1/age-plugin-yubikey-v0.5.1-arm64-darwin.tar.gz"
-url_api = "https://api.github.com/repos/str4d/age-plugin-yubikey/releases/assets/391312796"
+checksum = "sha256:263b4e0275d7b43eca1d5f799f2fcb9e46a0f6c91370b3c916d24c25fdda044e"
+url = "https://github.com/str4d/age-plugin-yubikey/releases/download/v0.6.0/age-plugin-yubikey-v0.6.0-arm64-darwin.tar.gz"
+url_api = "https://api.github.com/repos/str4d/age-plugin-yubikey/releases/assets/825554666"
 
 [[tools.gh]]
 version = "2.104.0"
