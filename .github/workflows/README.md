@@ -139,10 +139,12 @@ must exit 2 before the first run and 0 after it, and a later run must call no su
 - The cases run setup with no terminal. `30-terminal` alone runs it on one, and a unit of its own
   must find it ([terminal_test.go](../../e2e/client/terminal_test.go)), as gh's login needs it and is
   off on the runner.
-- `ws macos doctor` must pass after setup, its checks `values` and `agent` included. The runner has
-  no card, so `60-doctor` ([tools_test.go](../../e2e/client/tools_test.go)) names a software key
-  of gpg's real agent in `WS_KEYS`. With no tailnet login and no server either, it skips
-  `tailnet` and `servers` by a `mise.local.toml` of its own, which its cleanup removes.
+- The runner has no card, so each run of ws takes a software key of gpg's real agent as `WS_KEYS`.
+  The job makes it before the first setup, by the image's gnupg
+  ([softwarekey_test.go](../../e2e/client/softwarekey_test.go)).
+- `ws macos doctor` must pass after setup, its checks `values` and `agent` included. With no tailnet
+  login and no server, `60-doctor` ([tools_test.go](../../e2e/client/tools_test.go)) skips `tailnet`
+  and `servers` by a `mise.local.toml` of its own, which its cleanup removes.
 
 ## The install job
 
