@@ -16,8 +16,7 @@ as the server's side does with its own.
    sudo in Terminal.app ([sudo](roles/sudo/README.md)).
 3. Log Tailscale's app in, then run `ws macos setup` again, so that ssh takes each host's address
    on the tailnet ([The node](roles/tailscale/README.md#the-node)).
-4. Add each server after setup, as its seward writes the key that the server's answers name
-   ([A new server](../README.md#a-new-server)).
+4. Add each server after setup ([A new server](../README.md#a-new-server)).
 
 `--plan` and `--in-place` work as on the server ([The server's runbook](../ubuntu/runbook.md)).
 

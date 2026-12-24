@@ -14,12 +14,18 @@ import (
 // rootKeysFile is root's keys, which hold WS_KEYS alone after a run.
 const rootKeysFile = "/root/.ssh/authorized_keys"
 
-// rootKeys checks that a key which WS_KEYS lacks loses its login. main's first boot took the
-// account's keys, and the host takes a stray one here.
+// firstBootMark is cloud-init's mark of a step that it takes once, after it wrote its files.
+const firstBootMark = "/var/lib/cloud/instance/sem/config_scripts_user"
+
+// rootKeys checks that main holds the host's keys from its first boot, and that a key which WS_KEYS
+// lacks loses its login. The host takes a stray one here.
 func rootKeys(t *testing.T) {
 	t.Helper()
 	ctx := t.Context()
 	e2e.Check(t, "main's root holds the keys of the host's WS_KEYS alone", same(rootKeysFile, inMain("cat", rootKeysFile)...))
+	// cloud-init marks scripts_user once, as main's first boot ends. main's setup writes root's file
+	// after that mark, and only where the first boot gave other keys.
+	e2e.Check(t, "main's root took its keys at its first boot", ran(inMain("test", rootKeysFile, "-ot", firstBootMark)...))
 	held, err := os.ReadFile(rootKeysFile)
 	e2e.Fatal(t, err)
 	stray := filepath.Join(t.TempDir(), "stray")

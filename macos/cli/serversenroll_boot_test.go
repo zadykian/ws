@@ -12,11 +12,11 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-// ssh's exit 255, or an ssh that never ran, may mean a host not up yet or a root with no key, so
-// the error names both ways on.
+// ssh's exit 255 may mean a host not up yet or a root that lacks the Mac's key. The error names both
+// ways on, and does so for an ssh that never ran too.
 func TestEnrollWaitsForTheFirstBoot(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	byConsole := "enroll again once the host answers, else read /var/log/cloud-init-output.log at its console, " +
-		"as root may hold no key"
+	byConsole := "enroll again once it answers, else read /var/log/cloud-init-output.log, " +
+		"and root's authorized_keys for this Mac's key, at its console"
 	for _, c := range []struct {
 		err  error
 		ok   bool

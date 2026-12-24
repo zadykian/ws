@@ -209,10 +209,10 @@ VPN too. Incus waits for the table, so a failed load keeps every guest down.
 
 ### A guest's instance
 
-- The image's seed, its network and its first ssh key, is the create's alone. A changed key of it
-  reaches a guest made after, never one that exists.
-- cloud-init fetches root's ssh keys from `https://github.com/zadykian.keys`. A failed fetch leaves
-  the guest not set up, and its log says why.
+- The image's seed, its network and root's ssh keys, is the create's alone. A changed seed reaches a
+  guest made after, never one that exists.
+- The seed's keys are the host's `WS_KEYS` of the create. A later change of the list reaches the guest
+  by its setup ([SSH](../security/README.md#ssh)).
 - An edit keeps the keys that Incus adds, as `volatile.*`. An instance of another profile fails the
   run: ws never turns it into a guest. A guest that is stopping fails the run too: run it again.
 - A guest of ws's that the list lacks gets a warning, and no deletion.

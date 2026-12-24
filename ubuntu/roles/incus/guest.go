@@ -54,7 +54,7 @@ func Guest(m effect.Machine, g values.Guest, id int, gpu bool, alias string, ext
 			"config":      map[string]any{"limits.cpu": limit(g.CPU > 0, strconv.Itoa(g.CPU)), "limits.memory": limit(g.Memory != "", g.Memory), handles.IDKey: strconv.Itoa(id)},
 			"devices":     devices,
 		},
-		First: map[string]any{"config": map[string]any{vendorKey: vendorData}},
+		First: map[string]any{"config": map[string]any{vendorKey: vendorData(g.RootKeys())}},
 		Check: func(have map[string]any) error {
 			if profiles, _ := have["profiles"].([]any); !slices.Contains(profiles, any(ProfileName)) {
 				return fmt.Errorf("lacks the profile %s of ws's guests: remove or rename the instance", ProfileName)
@@ -85,18 +85,14 @@ func limit(set bool, value string) any {
 // vendorKey is the instance's key that holds its vendor-data, which the image's template reads.
 const vendorKey = "cloud-init.vendor-data"
 
-// vendorData gives a new guest's root the GitHub account's keys at its first boot, as the
-// installer gives a host's. The guest's lockout guard then passes, and ws copies no key of the
-// host's. A failed fetch leaves no key, and the check fails cloud-init, whose log says why.
-// ssh-import-id reads GitHub's REST API, which refuses after 60 calls an hour from one address
-// with no token, as on GitHub's AWS runners (#2390). The account's .keys page is outside that
-// limit.
-const vendorData = "#cloud-config\nruncmd:\n" +
-	"  - [install, -d, -m, \"700\", /root/.ssh]\n" +
-	"  - [curl, -fsSL, --proto, \"=https\", --tlsv1.2, --retry, \"5\", --retry-all-errors, " +
-	"-o, /root/.ssh/authorized_keys, \"https://github.com/zadykian.keys\"]\n" +
-	"  - [chmod, \"600\", /root/.ssh/authorized_keys]\n" +
-	"  - [test, -s, /root/.ssh/authorized_keys]\n"
+// vendorData gives a new guest's root its host's keys at the first boot, as the installer's answers
+// give a host's. So root's login waits on no setup and no download. cloud-init writes the file once,
+// so a key that joins later comes by the guest's setup.
+func vendorData(rootKeys string) string {
+	return fmt.Sprintf("#cloud-config\nwrite_files:\n"+
+		"  - path: /root/.ssh/authorized_keys\n    owner: root:root\n    permissions: \"0600\"\n    content: %q\n",
+		rootKeys)
+}
 
 // nvidiaVendor is NVIDIA's PCI vendor ID, as Incus's gpu device names it.
 const nvidiaVendor = "10de"
