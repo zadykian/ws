@@ -76,11 +76,12 @@ func TestSigningKeysRefuses(t *testing.T) {
 	}
 }
 
-// Setup titles the Mac's own signing key with the Mac's name and ws-sign, the title of no guest's
-// key. So a removal of a server of the same name leaves it.
-func TestDropSigningKeysLeavesTheMacsOwn(t *testing.T) {
+// Setup titles a card's signing key by the card's name, which holds no @ as a guest's title does. So a
+// removal leaves each card's key, that of a card named as the server too.
+func TestDropSigningKeysLeavesTheCards(t *testing.T) {
 	t.Parallel()
-	m := signingMachine("3\tmain@studio\t" + mainSign + "\n4\tstudio ws-sign 1A2B3C4D\t" + devSign + "\n")
+	m := signingMachine("3\tmain@studio\t" + mainSign + "\n4\tyubikey-5c-nano\t" + devSign +
+		"\n5\tstudio\tssh-ed25519 AAAAStudio\n")
 	m.Results[secrets.GH+" api --include user"] = effecttest.Result{Out: []byte("HTTP/2.0 200 OK\nX-Oauth-Scopes: admin:ssh_signing_key\n\n{}")}
 	m.Results[secrets.GH+" api -X DELETE user/ssh_signing_keys/3"] = effecttest.Result{}
 	var out strings.Builder

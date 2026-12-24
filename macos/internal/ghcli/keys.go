@@ -1,5 +1,5 @@
 // Package ghcli runs gh on the Mac, as the user, for what ws asks of the account on GitHub: its
-// ssh keys of either kind. gh holds the login, so no token passes through ws.
+// signing keys. gh holds the login, so no token passes through ws.
 package ghcli
 
 import (
@@ -31,17 +31,11 @@ func run(ctx context.Context, m effect.Machine, args ...string) ([]byte, error) 
 	return out, err
 }
 
-// Kind is a kind of the account's ssh keys: its path in GitHub's API, and its name in a line.
-type Kind struct{ path, Name string }
+// keysPath is the account's signing keys in GitHub's API, which keeps them apart from the keys that
+// log in.
+const keysPath = "user/ssh_signing_keys"
 
-// The account's two kinds of ssh keys. GitHub keeps them apart: a key of one kind is not one of
-// the other.
-var (
-	Auth    = Kind{"user/keys", "authentication key"}
-	Signing = Kind{"user/ssh_signing_keys", "signing key"}
-)
-
-// Key is an ssh key of the account on GitHub. Key holds its type and base64 alone.
+// Key is a signing key of the account on GitHub. Key holds its type and base64 alone.
 type Key struct {
 	ID         int64
 	Title, Key string
@@ -53,9 +47,9 @@ const keysJq = ".[] | [.id, .title, .key] | @tsv"
 // tsvField undoes @tsv's escapes.
 var tsvField = strings.NewReplacer(`\\`, `\`, `\t`, "\t", `\n`, "\n", `\r`, "\r")
 
-// Keys lists the account's keys of kind k.
-func Keys(ctx context.Context, m effect.Machine, k Kind) ([]Key, error) {
-	out, err := run(ctx, m, "api", "--paginate", k.path, "--jq", keysJq)
+// Keys lists the account's signing keys.
+func Keys(ctx context.Context, m effect.Machine) ([]Key, error) {
+	out, err := run(ctx, m, "api", "--paginate", keysPath, "--jq", keysJq)
 	if err != nil {
 		return nil, err
 	}
@@ -66,26 +60,26 @@ func Keys(ctx context.Context, m effect.Machine, k Kind) ([]Key, error) {
 		}
 		f := strings.Split(line, "\t")
 		if len(f) != 3 {
-			return nil, fmt.Errorf("gh lists a %s of %d fields, not 3", k.Name, len(f))
+			return nil, fmt.Errorf("gh lists a signing key of %d fields, not 3", len(f))
 		}
 		id, err := strconv.ParseInt(f[0], 10, 64)
 		if err != nil {
-			return nil, fmt.Errorf("gh lists a %s whose id %q is no number", k.Name, f[0])
+			return nil, fmt.Errorf("gh lists a signing key whose id %q is no number", f[0])
 		}
 		keys = append(keys, Key{ID: id, Title: tsvField.Replace(f[1]), Key: FirstTwo(tsvField.Replace(f[2]))})
 	}
 	return keys, nil
 }
 
-// AddKey adds key to the account as a key of kind k, titled title.
-func AddKey(ctx context.Context, m effect.Machine, k Kind, title, key string) error {
-	_, err := run(ctx, m, "api", "-X", "POST", k.path, "-f", "title="+title, "-f", "key="+key)
+// AddKey adds key to the account as a signing key, titled title.
+func AddKey(ctx context.Context, m effect.Machine, title, key string) error {
+	_, err := run(ctx, m, "api", "-X", "POST", keysPath, "-f", "title="+title, "-f", "key="+key)
 	return err
 }
 
-// DeleteKey deletes the account's key of kind k whose id is id.
-func DeleteKey(ctx context.Context, m effect.Machine, k Kind, id int64) error {
-	_, err := run(ctx, m, "api", "-X", "DELETE", k.path+"/"+strconv.FormatInt(id, 10))
+// DeleteKey deletes the account's signing key whose id is id.
+func DeleteKey(ctx context.Context, m effect.Machine, id int64) error {
+	_, err := run(ctx, m, "api", "-X", "DELETE", keysPath+"/"+strconv.FormatInt(id, 10))
 	return err
 }
 

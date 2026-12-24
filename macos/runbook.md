@@ -26,16 +26,15 @@ may write, it names the chown to run.
 
 ### GitHub
 
-`ws macos setup` logs gh in and keeps seward's two keys on the account
+`ws macos setup` logs gh in and keeps each card's key among the account's signing keys
 ([The keys on GitHub](roles/git/README.md#the-keys-on-github)). Run it in a terminal.
 
 1. At the first run, gh prints a one-time code, and Enter opens the browser. Log in there with
-   the maintainer's account, and grant gh's scopes with `workflow`, `admin:public_key` and
-   `admin:ssh_signing_key`. Setup waits for the login, and a run after a failed one asks again.
-2. Setup then adds `ws-auth.pub` as an authentication key and `ws-sign.pub` as a signing key,
-   each titled with the Mac's local name, the key's and an ID of the Mac.
-3. `ws macos setup --plan` exits 0 once both are on GitHub. It asks GitHub, and fails where
-   GitHub gives no answer.
+   the maintainer's account, and grant gh's scopes with `workflow` and `admin:ssh_signing_key`.
+   Setup waits for the login, and a run after a failed one asks again.
+2. Setup then adds the key of each card of `WS_KEYS` as a signing key, titled by the card's name.
+3. `ws macos setup --plan` exits 0 once each is on GitHub. It asks GitHub, and fails where GitHub
+   gives no answer.
 
 No server reads a login key from GitHub. Root takes the keys of `WS_KEYS` alone, and seward's is not
 in ws's own list ([SSH](../ubuntu/roles/security/README.md#ssh)).
@@ -61,8 +60,7 @@ The YubiKey's OpenPGP authentication key logs in where seward's is lost, as afte
    SSH_AUTH_SOCK=$(gpgconf --list-dirs agent-ssh-socket) ssh-add -L
    ```
 
-3. Pipe that line to `gh ssh-key add - --title yubikey`, which adds it as an authentication key. A
-   server lets it in as `yubikey-5c-nano` of `WS_KEYS`
+3. Compare that line with the key of `yubikey-5c-nano` in `WS_KEYS`, by which a server lets it in
    ([SSH](../ubuntu/roles/security/README.md#ssh)). A key made anew takes the old one's place in
    ws's own list, [loginkeys](../internal/loginkeys/loginkeys.go), by a release and `ws update` on
    each host. On a host whose values hold a list of their own, it takes that place there, and every

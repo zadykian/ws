@@ -12,7 +12,7 @@ import (
 )
 
 // ghUnits are the units that ask GitHub, by the command each runs through ws.
-var ghUnits = map[string]string{"state/gh-login": "login", "state/gh-auth-key": "auth-key", "state/gh-sign-key": "sign-key"}
+var ghUnits = map[string]string{"state/gh-login": "login", "state/gh-sign-key": "sign-key"}
 
 func unitNamed(t *testing.T, units []kind.Unit, name string) kind.Unit {
 	t.Helper()

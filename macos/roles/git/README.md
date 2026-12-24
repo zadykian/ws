@@ -41,24 +41,18 @@ copies it into `/usr/local/bin`, where every shell finds it.
 
 ### The keys on GitHub
 
-Three units ask GitHub through gh, after seward's keys and before Tailscale's unit:
+Two units ask GitHub through gh, after ssh's files and before Tailscale's unit:
 
 1. `state/gh-login` logs gh in, in the browser, where it holds no login, as
    [the runbook](../../runbook.md#github) says. Where the login lacks one of ws's scopes, it runs
    `gh auth refresh`, which keeps the others. ws asks for `workflow`, as a push that changes a
-   workflow needs it, and for `admin:public_key` and `admin:ssh_signing_key`, by which setup
-   replaces a key and `ws macos servers remove` deletes a guest's.
-2. `state/gh-auth-key` adds `ws-auth.pub` as an authentication key, which root on a server takes
-   at its first boot.
-3. `state/gh-sign-key` adds `ws-sign.pub` as a signing key.
+   workflow needs it, and for `admin:ssh_signing_key`, by which setup adds a card's key and
+   `ws macos servers remove` deletes a guest's.
+2. `state/gh-sign-key` adds each card's key as a signing key, titled by the card's name in
+   `WS_KEYS`. It needs no card plugged in.
 
-A key's title is the Mac's local name, from `scutil --get LocalHostName`, the key's name, and the
-first 8 hex digits of the Mac's hardware UUID, from `ioreg`, as `studio ws-auth 1A2B3C4D`. The UUID
-tells apart two Macs of one name, as macOS derives the name from the model. A key that the account
-holds under any title is in sync, as GitHub takes a key once. After `ws macos ssh remove` and a new
-key, the unit adds the new key, then deletes each other key of its title and kind, and a run after
-a failed delete deletes it. It deletes no key of another title or kind, and `servers remove` never
-takes a title that holds a space.
+A key that the account holds under any title is in sync, as GitHub takes a key once. The unit deletes
+no key: GitHub verifies a retired card's commits only while its key stays on the account.
 
 The units are off on a virtual machine, which holds no login and no browser, as Tailscale's is.
 
@@ -70,8 +64,6 @@ The units are off on a virtual machine, which holds no login and no browser, as 
 - git reads `~/.config/git/config` before `~/.gitconfig`, so ws's settings win over that file's.
 - gh's login waits on a person at a terminal: with none, its unit fails and says to run setup in
   one. Each check asks GitHub, so `--plan` fails where GitHub gives gh no answer in 30 s.
-- A Mac renamed since its keys went up leaves an old key's title. Where its key changes too, delete
-  the old key at <https://github.com/settings/keys>.
 - The private key never leaves the card, so with every card lost no commit can be signed until a new
   card's key is in `WS_KEYS`.
 

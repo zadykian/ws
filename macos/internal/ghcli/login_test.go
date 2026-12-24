@@ -59,7 +59,7 @@ func TestReadLoginFailsWhereGitHubGivesNoAnswer(t *testing.T) {
 
 func TestLacksNamesTheScopesOfWsAlone(t *testing.T) {
 	t.Parallel()
-	l := ghcli.Login{In: true, Scopes: []string{"repo", "admin:public_key", "write:ssh_signing_key"}}
+	l := ghcli.Login{In: true, Scopes: []string{"repo", "read:org", "write:ssh_signing_key"}}
 	if got, want := l.Lacks(), []string{"workflow", "admin:ssh_signing_key"}; !slices.Equal(got, want) {
 		t.Errorf("Lacks = %q; want %q", got, want)
 	}
@@ -72,8 +72,8 @@ func TestTheLoginAndTheRefreshAskForWsScopes(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	login := ghcli.GH + " auth login --hostname github.com --web --git-protocol https --scopes " +
-		"workflow,admin:public_key,admin:ssh_signing_key"
-	refresh := ghcli.GH + " auth refresh --hostname github.com --scopes workflow,admin:public_key,admin:ssh_signing_key"
+		"workflow,admin:ssh_signing_key"
+	refresh := ghcli.GH + " auth refresh --hostname github.com --scopes workflow,admin:ssh_signing_key"
 	m.Results[login], m.Results[refresh] = effecttest.Result{}, effecttest.Result{}
 	if err := ghcli.LogIn(t.Context(), m); err != nil {
 		t.Fatal(err)

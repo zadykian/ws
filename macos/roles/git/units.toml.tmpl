@@ -58,11 +58,11 @@ check = [
 ]
 
 # gh's login at GitHub with ws's scopes, which waits on a person in the browser, as the runbook's
-# GitHub section says. It follows both of seward's keys, whose uploads follow it, and the units
-# that make gh git's credential command, so gh asks no question of git. CI holds no login and no
-# browser, so `.VM` turns it off there, as Tailscale's.
+# GitHub section says. A run with no person stops here, so it follows the cards' .pub, behind most of
+# the units that need none. gh's copy and git's files come before those, by name. CI holds no login
+# and no browser, so `.VM` turns it off there, as Tailscale's.
 [state.gh-login]
-after = "state/ssh-sign-key"
+after = "state/ssh-cards"
 when = { set = "{{ if not .VM }}yes{{ end }}" }
 
 [state.gh-login.run]
@@ -70,18 +70,8 @@ user = "{{ .User }}"
 command = ["{{ self }}", "macos", "git", "login"]
 check = ["{{ self }}", "macos", "git", "login", "--check"]
 
-# seward's two keys on the account at GitHub, after the login. Root on a server takes ws-auth.pub,
-# an authentication key, at its first boot, and GitHub verifies the Mac's commits by ws-sign.pub, a
-# signing key. A new key of seward's replaces the old of the Mac's title.
-[state.gh-auth-key]
-after = "state/gh-login"
-when = { set = "{{ if not .VM }}yes{{ end }}" }
-
-[state.gh-auth-key.run]
-user = "{{ .User }}"
-command = ["{{ self }}", "macos", "git", "auth-key"]
-check = ["{{ self }}", "macos", "git", "auth-key", "--check"]
-
+# Each card's key as a signing key of the account at GitHub, after the login, by which GitHub verifies
+# the Mac's commits. It deletes none, as a retired card's commits verify by its key alone.
 [state.gh-sign-key]
 after = "state/gh-login"
 when = { set = "{{ if not .VM }}yes{{ end }}" }

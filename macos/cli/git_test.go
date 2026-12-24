@@ -18,7 +18,7 @@ func TestGitLoginCheckExitsByTheLogin(t *testing.T) {
 		want         int
 	}{
 		{"every scope", `{"hosts":{"github.com":[{"state":"success",` +
-			`"scopes":"admin:public_key, admin:ssh_signing_key, gist, read:org, repo, workflow"}]}}`, 0},
+			`"scopes":"admin:ssh_signing_key, gist, read:org, repo, workflow"}]}}`, 0},
 		{"a scope short", `{"hosts":{"github.com":[{"state":"success","scopes":"repo, workflow"}]}}`, 1},
 		{"no login", `{"hosts":{}}`, 1},
 	} {
@@ -47,8 +47,8 @@ func TestGitLoginRefusesRootAndRunsNothing(t *testing.T) {
 	}
 }
 
-// A run stops at its first failed unit. So the login comes after what it needs, and before
-// Tailscale's, whose login a new Mac lacks too.
+// A run stops at its first failed unit, and the login waits on a person. So it comes after what it
+// needs, and after gpg's agent and ssh's file. Tailscale's comes last, as a new Mac lacks that too.
 func TestTheLoginRunsBetweenItsNeedsAndTailscale(t *testing.T) {
 	t.Parallel()
 	names := macSpecNames(t, twoServerFacts())
@@ -60,39 +60,33 @@ func TestTheLoginRunsBetweenItsNeedsAndTailscale(t *testing.T) {
 		return i
 	}
 	login := at("state/gh-login")
-	for _, before := range []string{"state/gh", "file/git-config", "file/git-include", "state/ssh-auth-key", "state/ssh-sign-key"} {
+	for _, before := range []string{"state/gh", "file/git-config", "file/git-include", "state/gpg-agent", "file/ssh-config"} {
 		if at(before) > login {
 			t.Errorf("%s runs after state/gh-login; want it before, in %q", before, names)
 		}
 	}
-	for _, key := range []string{"state/gh-auth-key", "state/gh-sign-key"} {
-		if at(key) < login || at(key) > at("state/tailscale") {
-			t.Errorf("%s runs outside state/gh-login and state/tailscale; want it between, in %q", key, names)
-		}
+	if key := at("state/gh-sign-key"); key < login || key > at("state/tailscale") {
+		t.Errorf("state/gh-sign-key runs outside state/gh-login and state/tailscale; want it between, in %q", names)
 	}
 	if at("state/tailscale") < login {
 		t.Errorf("state/tailscale runs before state/gh-login; want it after, in %q", names)
 	}
 }
 
-func TestGitKeyCheckExitsByTheAccountsKeys(t *testing.T) {
+func TestGitSignKeyCheckExitsByTheAccountsKeys(t *testing.T) {
 	t.Parallel()
-	const key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAKey"
+	const key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICH5pNfWuuxyJlL78uxP6bArxz974NMiWW7FRsuSz1d3"
 	list := ghcli.GH + " api --paginate user/ssh_signing_keys --jq .[] | [.id, .title, .key] | @tsv"
-	for listed, want := range map[string]int{"9\tstudio ws-sign 1A2B3C4D\t" + key + "\n": 0, "": 1} {
-		p := withEnv(fakeProcess(), map[string]string{"HOME": "/Users/v"})
+	for listed, want := range map[string]int{"9\tnano\t" + key + "\n": 0, "": 1} {
+		p := withEnv(fakeProcess(), map[string]string{"WS_KEYS": "[{name: nano, key: " + key + ", card: true}]"})
 		m := p.Machine.(*effecttest.Machine)
-		m.Files["/Users/v/.ssh/ws-sign.pub"] = []byte(key + " ws-sign\n")
-		m.Results["scutil --get LocalHostName"] = effecttest.Result{Out: []byte("studio\n")}
-		m.Results["ioreg -rd1 -c IOPlatformExpertDevice"] = effecttest.Result{
-			Out: []byte(`"IOPlatformUUID" = "1A2B3C4D-0000-4000-8000-000000000001"`),
-		}
 		m.Results[list] = effecttest.Result{Out: []byte(listed)}
-		if status, _, stderr := runWs(p, "macos", "git", "sign-key", "--check"); status != want {
-			t.Errorf("listed %q: status = %d, stderr = %q; want %d", listed, status, stderr, want)
+		status, stdout, stderr := runWs(p, "macos", "git", "sign-key", "--check")
+		if status != want {
+			t.Errorf("listed %q: status = %d, stdout = %q, stderr = %q; want %d", listed, status, stdout, stderr, want)
 		}
-		if w := slices.DeleteFunc(slices.Clone(m.Calls), func(c string) bool { return !strings.Contains(c, " -X ") }); len(w) > 0 {
-			t.Errorf("listed %q: writes = %q; want none from --check", listed, w)
+		if want := []string{"run " + list}; !slices.Equal(m.Calls, want) {
+			t.Errorf("listed %q: calls = %q; want the list alone from --check", listed, m.Calls)
 		}
 	}
 }

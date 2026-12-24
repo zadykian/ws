@@ -27,14 +27,13 @@ const (
 )
 
 // ghChecks are the checks of the units that ask GitHub, which pass unless a test sets them.
-var ghChecks = []string{runPath + " /ws macos git login --check", runPath + " /ws macos git auth-key --check",
-	runPath + " /ws macos git sign-key --check"}
+var ghChecks = []string{runPath + " /ws macos git login --check", runPath + " /ws macos git sign-key --check"}
 
 // runPath is the env and PATH that a run state's lines start with.
 const runPath = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
 // macUnits loads the role's units on a Mac of the user v, whose ws is /ws, with git's texts. A
-// stand-in holds state/ssh-sign-key, which ssh's role has and state/gh-login waits on.
+// stand-in holds state/ssh-cards, which ssh's role has and state/gh-login waits on.
 func macUnits(t *testing.T, m *effecttest.Machine, texts git.Texts) []kind.Unit {
 	return loadUnits(t, m, facts.Mac{User: "v", Home: "/Users/v", Git: facts.Git{Texts: texts, GhFrom: misesGh}},
 		&effecttest.Out{})
@@ -48,7 +47,7 @@ func loadUnits(t *testing.T, m *effecttest.Machine, f facts.Mac, out *effecttest
 		}
 	}
 	fsys := fstest.MapFS{"ssh/units.toml.tmpl": &fstest.MapFile{Data: []byte(
-		"[state.ssh-sign-key.run]\nuser = \"v\"\ncreates = [\"/\"]\ncommand = [\"true\"]\n")}}
+		"[state.ssh-cards.run]\nuser = \"v\"\ncreates = [\"/\"]\ncommand = [\"true\"]\n")}}
 	for _, name := range []string{"units.toml.tmpl", "files/gitconfig.tmpl", "files/allowed_signers.tmpl",
 		"files/agent-ssh-keygen.tmpl", "files/card-signing-key.tmpl"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above

@@ -8,177 +8,79 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/step"
+	"github.com/zadykian/ws/internal/loginkeys"
 	"github.com/zadykian/ws/macos/internal/ghcli"
 	"github.com/zadykian/ws/macos/roles/git"
 )
 
 const (
-	authList = ghcli.GH + " api --paginate user/keys --jq .[] | [.id, .title, .key] | @tsv"
 	signList = ghcli.GH + " api --paginate user/ssh_signing_keys --jq .[] | [.id, .title, .key] | @tsv"
-	authKey  = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAuth"
-	oldKey   = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYOld"
-	title    = "studio ws-auth 1A2B3C4D"
-	addAuth  = ghcli.GH + " api -X POST user/keys -f title=" + title + " -f key=" + authKey
-	ioreg    = "ioreg -rd1 -c IOPlatformExpertDevice"
-	// ioregOut is the line of ioreg's that names the Mac's hardware UUID, among others.
-	ioregOut = "+-o Mac  <class IOPlatformExpertDevice>\n  {\n    \"IOPlatformSerialNumber\" = \"X\"\n" +
-		"    \"IOPlatformUUID\" = \"1a2b3c4d-0000-4000-8000-000000000001\"\n  }\n"
+	addKey   = ghcli.GH + " api -X POST user/ssh_signing_keys -f title="
+	nanoKey  = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAANano"
+	spareKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAASpare"
 )
 
-// keyMac is a Mac called studio whose ws-auth.pub holds authKey, and whose account lists listed as
-// its authentication keys.
-func keyMac(listed string) *effecttest.Machine {
+// cardKeys is the two cards' keys on a Mac whose account lists listed as its signing keys.
+func cardKeys(listed string) (git.CardKeys, *effecttest.Machine) {
 	m := effecttest.NewMachine()
-	m.Files["/Users/v/.ssh/ws-auth.pub"] = []byte(authKey + " ws-auth\n")
-	m.Results["scutil --get LocalHostName"] = effecttest.Result{Out: []byte("studio\n")}
-	m.Results[ioreg] = effecttest.Result{Out: []byte(ioregOut)}
-	m.Results[authList] = effecttest.Result{Out: []byte(listed)}
-	m.Results[addAuth] = effecttest.Result{}
-	return m
+	m.Results[signList] = effecttest.Result{Out: []byte(listed)}
+	m.Results[addKey+"nano -f key="+nanoKey] = effecttest.Result{}
+	m.Results[addKey+"spare -f key="+spareKey] = effecttest.Result{}
+	return git.CardKeys{M: m, Cards: loginkeys.List{{Name: "nano", Line: nanoKey, Card: true}, {Name: "spare", Line: spareKey, Card: true}}}, m
 }
 
-func authKeyOf(m *effecttest.Machine) git.Key {
-	return git.Key{M: m, Kind: ghcli.Auth, Home: "/Users/v", Name: "ws-auth"}
-}
-
-// applyKey plans the key and applies its changes, and returns their headlines.
-func applyKey(t *testing.T, k git.Key) []string {
-	t.Helper()
-	changes, err := k.Plan(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	var lines []string
-	for _, c := range changes {
-		lines = append(lines, step.Headline(c))
-		if err := c.Apply(t.Context()); err != nil {
+// Each card's key that the account lacks goes up, titled by its card. No key is deleted, be it a
+// retired card's, a guest's or another of a card's title.
+func TestCardKeysAddWhatTheAccountLacks(t *testing.T) {
+	t.Parallel()
+	const others = "4\told-card\tssh-ed25519 AAAAOld\n5\tnano\tssh-ed25519 AAAAFirst\n6\tmain@srv\tssh-ed25519 AAAAGuest\n"
+	for name, c := range map[string]struct {
+		listed string
+		want   []string
+	}{
+		"neither held":           {others, []string{"nano", "spare"}},
+		"one held":               {others + "7\tnano\t" + nanoKey + "\n", []string{"spare"}},
+		"both, under any title":  {"7\tby hand\t" + nanoKey + " me@studio\n8\tspare\t" + spareKey + "\n", nil},
+		"an account with no key": {"", []string{"nano", "spare"}},
+	} {
+		keys, m := cardKeys(c.listed)
+		changes, err := keys.Plan(t.Context())
+		if err != nil {
 			t.Fatal(err)
 		}
-	}
-	return lines
-}
-
-// writes are the calls that change the account.
-func writes(m *effecttest.Machine) []string {
-	return slices.DeleteFunc(slices.Clone(m.Calls), func(c string) bool { return !strings.Contains(c, " -X ") })
-}
-
-func TestKeyAddsWhatTheAccountLacks(t *testing.T) {
-	t.Parallel()
-	m := keyMac("4\tlaptop ws-auth\t" + oldKey + "\n")
-	lines := applyKey(t, authKeyOf(m))
-	if want := []string{"would add /Users/v/.ssh/ws-auth.pub to GitHub as the authentication key " + title}; !slices.Equal(lines, want) {
-		t.Errorf("changes = %q; want %q", lines, want)
-	}
-	if want := []string{"run " + addAuth}; !slices.Equal(writes(m), want) {
-		t.Errorf("writes = %q; want %q", writes(m), want)
-	}
-}
-
-// GitHub takes a key once, so one that the runbook's steps added under another title stays.
-func TestAKeyTheAccountHoldsUnderAnyTitleIsInSync(t *testing.T) {
-	t.Parallel()
-	m := keyMac("4\tlaptop ws-auth\t" + oldKey + "\n5\tby hand\t" + authKey + " me@studio\n")
-	if lines := applyKey(t, authKeyOf(m)); len(lines) > 0 {
-		t.Errorf("changes = %q; want none", lines)
-	}
-	if len(writes(m)) > 0 {
-		t.Errorf("writes = %q; want none", writes(m))
-	}
-}
-
-// A new key of seward's replaces the key of the Mac's title and its kind. A guest's key, one of
-// another title, another Mac's of the same name and the signing keys stay.
-func TestANewKeyReplacesTheKeyOfTheMacsTitleAlone(t *testing.T) {
-	t.Parallel()
-	m := keyMac("4\t" + title + "\t" + oldKey + "\n6\tmain@studio\tssh-ed25519 AAAAGuest\n" +
-		"7\tstudio\tssh-ed25519 AAAAName\n8\tstudio ws-sign 1A2B3C4D\tssh-ed25519 AAAASign\n" +
-		"9\tstudio ws-auth 9F8E7D6C\tssh-ed25519 AAAAOtherMac\n")
-	m.Results[ghcli.GH+" api -X DELETE user/keys/4"] = effecttest.Result{}
-	lines := applyKey(t, authKeyOf(m))
-	if want := []string{"would replace the authentication key " + title + " on GitHub with /Users/v/.ssh/ws-auth.pub"}; !slices.Equal(lines, want) {
-		t.Errorf("changes = %q; want %q", lines, want)
-	}
-	if want := []string{"run " + addAuth, "run " + ghcli.GH + " api -X DELETE user/keys/4"}; !slices.Equal(writes(m), want) {
-		t.Errorf("writes = %q; want the add, then the delete of id 4 alone", writes(m))
-	}
-	if slices.Contains(m.Calls, "run "+signList) {
-		t.Errorf("calls = %q; want none of the signing keys", m.Calls)
-	}
-}
-
-func TestTheSigningKeyGoesToItsOwnKind(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Files["/Users/v/.ssh/ws-sign.pub"] = []byte(authKey + " ws-sign\n")
-	m.Results["scutil --get LocalHostName"] = effecttest.Result{Out: []byte("studio\n")}
-	m.Results[ioreg] = effecttest.Result{Out: []byte(ioregOut)}
-	m.Results[signList] = effecttest.Result{}
-	add := ghcli.GH + " api -X POST user/ssh_signing_keys -f title=studio ws-sign 1A2B3C4D -f key=" + authKey
-	m.Results[add] = effecttest.Result{}
-	applyKey(t, git.Key{M: m, Kind: ghcli.Signing, Home: "/Users/v", Name: "ws-sign"})
-	if want := []string{"run " + add}; !slices.Equal(writes(m), want) {
-		t.Errorf("writes = %q; want %q", writes(m), want)
-	}
-}
-
-func TestKeyRefuses(t *testing.T) {
-	t.Parallel()
-	for name, c := range map[string]struct {
-		set  func(m *effecttest.Machine)
-		want string
-	}{
-		"no .pub":        {func(m *effecttest.Machine) { delete(m.Files, "/Users/v/.ssh/ws-auth.pub") }, "ws-auth.pub is missing"},
-		"no key in .pub": {func(m *effecttest.Machine) { m.Files["/Users/v/.ssh/ws-auth.pub"] = []byte("\n") }, "ws macos ssh remove ws-auth"},
-		"a name with a space": {func(m *effecttest.Machine) {
-			m.Results["scutil --get LocalHostName"] = effecttest.Result{Out: []byte("my mac\n")}
-		}, "not a name of letters"},
-		"no hardware UUID": {func(m *effecttest.Machine) {
-			m.Results[ioreg] = effecttest.Result{Out: []byte("+-o Mac  <class IOPlatformExpertDevice>\n")}
-		}, "names no IOPlatformUUID"},
-		"no answer from GitHub": {func(m *effecttest.Machine) {
-			m.Results[authList] = effecttest.Result{Err: errors.New("exit status 1")}
-		}, "once GitHub answers"},
-	} {
-		m := keyMac("")
-		c.set(m)
-		if _, err := authKeyOf(m).Plan(t.Context()); err == nil || !strings.Contains(err.Error(), c.want) {
-			t.Errorf("%s: plan = %v; want %q", name, err, c.want)
+		var lines, wantLines []string
+		wantCalls := []string{"run " + signList}
+		for _, change := range changes {
+			lines = append(lines, step.Headline(change))
+			if err := change.Apply(t.Context()); err != nil {
+				t.Fatal(err)
+			}
 		}
-		if len(writes(m)) > 0 {
-			t.Errorf("%s: writes = %q; want none", name, writes(m))
+		for _, card := range c.want {
+			wantLines = append(wantLines, "would add the key of the card "+card+" to GitHub as a signing key")
+			wantCalls = append(wantCalls, "run "+addKey+card+" -f key="+map[string]string{"nano": nanoKey, "spare": spareKey}[card])
+		}
+		if !slices.Equal(lines, wantLines) || !slices.Equal(m.Calls, wantCalls) {
+			t.Errorf("%s: changes = %q, calls = %q; want %q and %q", name, lines, m.Calls, wantLines, wantCalls)
 		}
 	}
 }
 
-// The new key is on the account before the old one goes, so a failed delete leaves both, and names
-// the page where a person deletes it.
-func TestAFailedDeleteNamesThePage(t *testing.T) {
+// GitHub refuses a key that the account holds, so two names of one key are one upload.
+func TestCardKeysAddAKeyOfTwoNamesOnce(t *testing.T) {
 	t.Parallel()
-	m := keyMac("4\t" + title + "\t" + oldKey + "\n")
-	m.Results[ghcli.GH+" api -X DELETE user/keys/4"] = effecttest.Result{Err: errors.New("exit status 1")}
-	changes, err := authKeyOf(m).Plan(t.Context())
-	if err != nil || len(changes) != 1 {
-		t.Fatalf("plan = %v, %v; want one change", changes, err)
-	}
-	if err := changes[0].Apply(t.Context()); err == nil || !strings.Contains(err.Error(), "https://github.com/settings/keys") {
-		t.Errorf("apply = %v; want one that names the keys' page", err)
-	}
-	if got := writes(m); len(got) != 2 || got[0] != "run "+addAuth {
-		t.Errorf("writes = %q; want the add first", got)
+	keys, _ := cardKeys("")
+	keys.Cards[1].Line = nanoKey
+	if changes, err := keys.Plan(t.Context()); err != nil || len(changes) != 1 {
+		t.Errorf("plan = %v, %v; want one upload", changes, err)
 	}
 }
 
-// A delete that failed leaves the old key beside the new one, and the next run deletes it alone.
-func TestTheNextRunDeletesAnOldKeyThatStayed(t *testing.T) {
+func TestCardKeysFailWithNoAnswerFromGitHub(t *testing.T) {
 	t.Parallel()
-	m := keyMac("4\t" + title + "\t" + oldKey + "\n9\t" + title + "\t" + authKey + "\n")
-	m.Results[ghcli.GH+" api -X DELETE user/keys/4"] = effecttest.Result{}
-	lines := applyKey(t, authKeyOf(m))
-	if want := []string{"would delete the old authentication key " + title + " on GitHub, which /Users/v/.ssh/ws-auth.pub replaced"}; !slices.Equal(lines, want) {
-		t.Errorf("changes = %q; want %q", lines, want)
-	}
-	if want := []string{"run " + ghcli.GH + " api -X DELETE user/keys/4"}; !slices.Equal(writes(m), want) {
-		t.Errorf("writes = %q; want the delete of id 4 alone", writes(m))
+	keys, m := cardKeys("")
+	m.Results[signList] = effecttest.Result{Err: errors.New("exit status 1")}
+	if _, err := keys.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "once GitHub answers") {
+		t.Errorf("plan = %v; want one that says to run setup again", err)
 	}
 }

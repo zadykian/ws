@@ -39,7 +39,7 @@ the host that stays off without it:
 
 - the Mac, set up by `install.sh` and `ws macos setup`, with Tailscale logged in
   ([The Mac's runbook](macos/runbook.md#the-bootstrap));
-- gh's login on the Mac, by which setup puts the Mac's keys on GitHub
+- gh's login on the Mac, by which setup adds the cards' signing keys to GitHub
   ([GitHub](macos/runbook.md#github));
 - the two keys that a server's setup lets in, Rex's iPad app's and the YubiKey's backup key
   ([The iPad](macos/runbook.md#the-ipad), [The backup key](macos/runbook.md#the-backup-key),
