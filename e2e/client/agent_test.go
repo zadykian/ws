@@ -20,7 +20,7 @@ const locks = "/opt/ws/macos/mise"
 // seward is the copy of seward that mise bootstrap makes, which its agent runs.
 const seward = "/usr/local/bin/seward"
 
-// waiting bounds each wait for seward's agent, which launchd starts.
+// waiting bounds each wait for an agent that launchd starts, seward's or gpg's.
 const waiting = 30 * time.Second
 
 // sewardAgent checks seward as mise bootstrap copied it: its agent must run that copy as mise's

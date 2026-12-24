@@ -49,10 +49,26 @@ jq is Apple's `/usr/bin/jq`, which macOS ships from version 15, and no formula. 
 `/etc/paths` before `/etc/paths.d`, so `/usr/bin` comes before `/opt/homebrew/bin`, and a shell
 would never run the formula's.
 
+### gpg's agent
+
+gpg's agent serves the YubiKey's OpenPGP keys to ssh, on `~/.gnupg/S.gpg-agent.ssh`
+([ssh](../ssh/README.md)). A LaunchAgent starts it at your login by `gpgconf --launch gpg-agent`.
+To start a dead one by hand, run that command.
+
+Each setup writes `gpg-agent.conf` and `scdaemon.conf` in `~/.gnupg`, and keeps a file of your own
+there as `NAME.PID.TIME~`. A change to one of them, or a new gnupg, starts the agent again at the
+next setup: the card then asks for its PIN once more. `ws macos upgrade` pours a new gnupg, so run
+`ws macos setup` after it.
+
+gpg-agent runs its scdaemon, which talks to the card, by `/etc/ws/scdaemon`. The script keeps the
+prompts for the PIN in English, as [pinward](https://github.com/zadykian/pinward) matches them.
+
 ## Limits
 
 - A shell open before the first run finds none of the tools until it logs in again.
 - gpg's pinentry is `pinentry-mac`: gnupg's own is a curses program, which finds no terminal where
-  an agent asks. gpg's agent also serves ssh the YubiKey's
-  [backup key](../../runbook.md#the-backup-key). Both settings are the user's after the first run.
+  an agent asks.
+- Leave `enable-ssh-support` out of `gpg-agent.conf`, and the card's key out of `sshcontrol`. The
+  agent opens ssh's socket without the first, and asks for an absent card with the second.
+- Leave `pcsc-shared` out of `scdaemon.conf`, as scdaemon then forgets the PIN after each use.
 - A first run pours about 30 bottles, as `gnupg` brings its dependencies.

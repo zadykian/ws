@@ -23,8 +23,8 @@ const userPath = "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/
 // serversDir is where the npm servers go for the user v.
 const serversDir = "/Users/v/.local/lib/language-servers"
 
-// npmRun returns state.devtools-npm's command and check, as the spec gives them for the user v.
-func npmRun(t *testing.T) (command, check []string) {
+// stateRun returns the command and the check of the state name, as the spec gives them for the user v.
+func stateRun(t *testing.T, name string) (command, check []string) {
 	t.Helper()
 	text, err := os.ReadFile("units.toml.tmpl")
 	if err != nil {
@@ -42,9 +42,9 @@ func npmRun(t *testing.T) (command, check []string) {
 	if err := toml.Unmarshal(text, &u); err != nil {
 		t.Fatal(err)
 	}
-	r := u.State["devtools-npm"].Run
+	r := u.State[name].Run
 	if r.User != "{{ .User }}" {
-		t.Fatalf("devtools-npm runs as %q, want the user's", r.User)
+		t.Fatalf("%s runs as %q, want the user's", name, r.User)
 	}
 	home := func(argv []string) []string {
 		out := make([]string, len(argv))
@@ -56,23 +56,23 @@ func npmRun(t *testing.T) (command, check []string) {
 	return home(r.Command), home(r.Check)
 }
 
-// npmLines returns the command lines that the fake machine sees for the run and its check, each run
-// as ws's own user with the unit's PATH.
-func npmLines(t *testing.T) (run, check string) {
-	command, checkArgv := npmRun(t)
+// stateLines returns the command lines that the fake machine sees for the state's run and its check,
+// each run as ws's own user with the unit's PATH.
+func stateLines(t *testing.T, name string) (run, check string) {
+	command, checkArgv := stateRun(t, name)
 	line := func(argv []string) string { return strings.Join(slices.Concat([]string{"env", userPath}, argv), " ") }
 	return line(command), line(checkArgv)
 }
 
-// npmInstalls makes the fake machine's check fail until the run of npm ci, and hold after it.
-func npmInstalls(t *testing.T, m *effecttest.Machine) {
-	run, check := npmLines(t)
-	m.Results[check] = effecttest.Result{Err: errors.New("exit status 1")}
-	m.Results[run] = effecttest.Result{}
-	if m.After == nil {
-		m.After = map[string]map[string]effecttest.Result{}
+// statesRun makes the fake machine's check of each state fail until its run, and hold after it.
+func statesRun(t *testing.T, m *effecttest.Machine) {
+	m.After = map[string]map[string]effecttest.Result{}
+	for _, name := range []string{"devtools-npm", "gpg-agent"} {
+		run, check := stateLines(t, name)
+		m.Results[check] = effecttest.Result{Err: errors.New("exit status 1")}
+		m.Results[run] = effecttest.Result{}
+		m.After[run] = map[string]effecttest.Result{check: {}}
 	}
-	m.After[run] = map[string]effecttest.Result{check: {}}
 }
 
 func npmUnit(t *testing.T, units []kind.Unit) kind.Unit {
@@ -86,13 +86,13 @@ func npmUnit(t *testing.T, units []kind.Unit) kind.Unit {
 // npm ci runs under mise's Node, as the user, where the stamp's check fails, and not where it holds.
 func TestNpmCiRunsUnderMisesNodeWhereTheStampFails(t *testing.T) {
 	t.Parallel()
-	run, check := npmLines(t)
+	run, check := stateLines(t, "devtools-npm")
 	if !strings.HasPrefix(run, "env "+userPath+" mise -C /opt/ws/macos exec -- sh -c ") ||
 		!strings.HasSuffix(run, " sh "+serversDir) {
 		t.Errorf("run %q, want npm ci under mise exec in %s", run, serversDir)
 	}
 	m := effecttest.NewMachine()
-	npmInstalls(t, m)
+	statesRun(t, m)
 	u := npmUnit(t, macUnits(t, m))
 	p, err := u.Step.Plan(t.Context())
 	if err != nil || len(p.Changes) != 1 {
@@ -119,7 +119,7 @@ func TestNpmStampCoversBothFiles(t *testing.T) {
 	if err != nil {
 		t.Fatalf("shasum, which the check runs as macOS has it: %v", err)
 	}
-	command, check := npmRun(t)
+	command, check := stateRun(t, "devtools-npm")
 	i := slices.Index(command, "--")
 	if i < 0 || len(command) != i+6 || len(check) != 5 {
 		t.Fatalf("command %q, check %q; want shell lines with the directory last", command, check)
@@ -183,7 +183,7 @@ func TestNpmStampCoversBothFiles(t *testing.T) {
 func TestNodeIsLinkedToMisesInstall(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	npmInstalls(t, m)
+	statesRun(t, m)
 	m.Dirs["/usr/local/bin"] = 0o755
 	if _, err := step.Run(t.Context(), kind.Steps(macUnits(t, m)), &effecttest.Out{}, false); err != nil {
 		t.Fatal(err)
