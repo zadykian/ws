@@ -15,8 +15,8 @@ import (
 const (
 	// vendorKey is the key of the seed's vendor-data, which cloud-init reads at a fork's first boot.
 	vendorKey = "cloud-init.vendor-data"
-	// forkVendor runs nothing: the parent's would import the account's keys from GitHub again at
-	// each fork's first boot, and the fork holds them already.
+	// forkVendor writes nothing. The parent's holds root's keys of the parent's create, so it would
+	// let a key that left WS_KEYS since log in to the fork.
 	forkVendor = "#cloud-config"
 )
 

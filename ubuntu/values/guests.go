@@ -58,6 +58,8 @@ type Guest struct {
 	// whether they take reviewKey.
 	pushed       string
 	pushesReview bool
+	// rootKeys is the host's WS_KEYS as the text of an authorized_keys.
+	rootKeys string
 	// namesVPN is whether the guest's own file names a key of the VPN's that the host pushes, and
 	// namesKeys whether it names WS_KEYS.
 	namesVPN, namesKeys bool
@@ -70,6 +72,10 @@ func IsGuestName(name string) bool { return guestName.MatchString(name) }
 
 // Picked reports whether Place picked the guest's address, as one that no NIC holds yet.
 func (g Guest) Picked() bool { return g.picked }
+
+// RootKeys is the text of root's authorized_keys in a new guest: the host's keys, as LoadHost read
+// them.
+func (g Guest) RootKeys() string { return g.rootKeys }
 
 // withDefaults returns the guest with a size it leaves out as a share of the pool: main's disk 25%
 // and Docker 10%, and any other's 10% and 5%. The rest of the pool holds the registry's datasets,

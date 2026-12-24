@@ -35,8 +35,9 @@ Where the host refuses a key, `ssh -v host.NAME` on the Mac prints the fingerpri
 offers. `ssh-keygen -lf /root/.ssh/authorized_keys` at the host's console prints those that root
 takes. A key that root lacks joins by steps 1 and 2.
 
-The first boot takes the GitHub account's keys
-([A new server](../../../README.md#a-new-server)), and its setup leaves those of `WS_KEYS` alone.
+A new host lets in ws's own keys from its first boot, those of the ws that ran `servers add`
+([A new server](../../../README.md#a-new-server)). Write a list of your own into its values after
+that. A new guest takes its host's list at its create.
 
 ## Limits
 

@@ -161,6 +161,7 @@ func LoadHost(m effect.Machine, path string) (Host, error) {
 	}
 	for i, g := range h.Incus.Guests {
 		h.Incus.Guests[i].pushed = keys + logins
+		h.Incus.Guests[i].rootKeys = h.Security.LoginKeys().AuthorizedKeys()
 		if g.pushesReview {
 			h.Incus.Guests[i].pushed += reviewKey
 		}
