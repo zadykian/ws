@@ -110,7 +110,7 @@ func (m *mac) loginKey(t *testing.T) {
 				got = append(got, line)
 			}
 		}
-		want := "identitiesonly yes\nidentityagent ~/.ssh/seward.sock\nidentityfile ~/.ssh/ws-auth.pub"
+		want := "identitiesonly yes\nidentityagent ~/.gnupg/S.gpg-agent.ssh\nidentityfile ~/.ssh/yubikey-5c-nano.pub"
 		if err := e2e.Equal(strings.Join(got, "\n"), want); err != nil {
 			e2e.Error(t, fmt.Errorf("ssh -G srv: %w", err))
 		}

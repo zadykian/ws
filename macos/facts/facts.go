@@ -1,5 +1,5 @@
-// Package facts reads what the Mac's specs are filled with: the user, the home and each server's
-// values, which the Mac's ws unit hands to its units.
+// Package facts reads what the Mac's ws unit fills its units' specs with: the user, the home, the
+// cards and each server's values.
 package facts
 
 import (
@@ -11,7 +11,9 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/internal/fresh"
+	"github.com/zadykian/ws/internal/loginkeys"
 	"github.com/zadykian/ws/internal/sshcfg"
+	"github.com/zadykian/ws/macos/internal/card"
 	"github.com/zadykian/ws/macos/internal/vm"
 	"github.com/zadykian/ws/macos/roles/devtools"
 	"github.com/zadykian/ws/macos/roles/git"
@@ -26,6 +28,8 @@ type Mac struct {
 	User, Home string
 	// VM is true on a virtual machine, which has no Secure Enclave: seward's keys go in a file there.
 	VM bool
+	// Cards are the keys of WS_KEYS that a YubiKey holds, by which the Mac logs in.
+	Cards loginkeys.List
 	// Servers holds each server of servers/, by name.
 	Servers []Server
 	// SSH and Git are the texts of their files in /etc/ws, which their units write.
@@ -96,7 +100,7 @@ type Server struct {
 	values.Conf
 }
 
-// Read reads the facts from the environment and from each server's file. A refusal of one, or a
+// Read reads the facts from the environment and from each server's file. A refusal of either, or a
 // config that ssh refuses, fails the read, and mise stops before a change. A Mac with no server yet
 // reads none.
 func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd string) (Mac, error) {
@@ -105,8 +109,11 @@ func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd
 		return Mac{}, fmt.Errorf("USER %q and HOME %q name no user: run it from the user's own shell", f.User, f.Home)
 	}
 	f.VM = vm.Present(ctx, m)
-	fleet := values.ReadFleet(m, values.ServersDir(getenv, pwd))
 	var err error
+	if f.Cards, err = card.Read(getenv); err != nil {
+		return Mac{}, err
+	}
+	fleet := values.ReadFleet(m, values.ServersDir(getenv, pwd))
 	if f.Servers, err = serversOf(fleet); err != nil {
 		return Mac{}, err
 	}
@@ -149,7 +156,7 @@ func (f Mac) readSSH(ctx context.Context, m effect.Machine) (SSH, error) {
 		}
 		hosts = append(hosts, h)
 	}
-	text, err := ssh.Text(ctx, m, f.Home, hosts)
+	text, err := ssh.Text(ctx, m, f.Home, f.Cards, hosts)
 	return SSH{Config: text}, err
 }
 

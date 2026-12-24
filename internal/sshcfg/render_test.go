@@ -11,11 +11,12 @@ import (
 func inputs() sshcfg.Inputs {
 	return sshcfg.Inputs{
 		Hosts:    []sshcfg.Host{{Name: "srv", Tailnet: netip.MustParseAddr("100.64.0.7"), Fallback: "203.0.113.7", Port: 22022}},
-		Patterns: "UseKeychain", IdentityPub: "~/.ssh/k.pub", IdentityAgent: "~/.ssh/a.sock",
+		Patterns: "UseKeychain", IdentityPubs: []string{"~/.ssh/k.pub", "~/.ssh/l.pub"}, IdentityAgent: "~/.ssh/a.sock",
+		AgentLaunch: "/bin/agent --start",
 	}
 }
 
-const identity = "    IdentityFile ~/.ssh/k.pub\n    IdentitiesOnly yes\n    IdentityAgent \"~/.ssh/a.sock\"\n"
+const identity = "    IdentityFile ~/.ssh/k.pub\n    IdentityFile ~/.ssh/l.pub\n    IdentitiesOnly yes\n    IdentityAgent \"~/.ssh/a.sock\"\n"
 
 func TestConfigTriesTheTailnetFirstAndFallsBackToThePublicAddress(t *testing.T) {
 	t.Parallel()
@@ -38,8 +39,8 @@ func TestConfigWithNoTailnetNodeHoldsTheFallbackAlone(t *testing.T) {
 	in := inputs()
 	in.Hosts[0].Tailnet = netip.Addr{}
 	got := sshcfg.Config(in)
-	if strings.Contains(got, "Match") || strings.Contains(got, "100.64") || !strings.Contains(got, "Host host.srv\n    HostName 203.0.113.7\n") {
-		t.Errorf("Config holds a Match or an address, or lacks the fallback:\n%s", got)
+	if strings.Contains(got, "nc -z") || strings.Contains(got, "100.64") || !strings.Contains(got, "Host host.srv\n    HostName 203.0.113.7\n") {
+		t.Errorf("Config holds a probe or an address, or lacks the fallback:\n%s", got)
 	}
 }
 
@@ -142,6 +143,23 @@ func TestConfigPutsTheHostFirstWithNoJump(t *testing.T) {
 	block := got[host:name]
 	if !strings.Contains(block, "    Port 2222\n") || !strings.Contains(block, "    ProxyJump none\n") {
 		t.Errorf("host.srv's block lacks its port or ProxyJump none:\n%s", block)
+	}
+}
+
+// ssh reads the hosts' lines in order, so the agent's start comes ahead of each. It names every name
+// of ws's servers and no other host, whose ssh would start gpg's agent for nothing.
+func TestConfigStartsTheAgentFirstForTheServersAlone(t *testing.T) {
+	t.Parallel()
+	in := inputs()
+	in.Hosts = append(in.Hosts, sshcfg.Host{Name: "lab", Fallback: "203.0.113.7", Port: 22023})
+	got := sshcfg.Config(in)
+	want := "Match originalhost host.lab,lab,*.lab,host.srv,srv,*.srv exec \"/bin/agent --start\"\n\n"
+	if at := strings.Index(got, want); at < 0 || at > strings.Index(got, "HostName") || strings.Count(got, "--start") != 1 {
+		t.Errorf("Config does not start the agent once, before the hosts, by %q:\n%s", want, got)
+	}
+	in.Hosts = nil
+	if got := sshcfg.Config(in); strings.Contains(got, "Match originalhost") {
+		t.Errorf("Config of no host starts the agent:\n%s", got)
 	}
 }
 

@@ -1,4 +1,4 @@
-# ssh's lines for the Mac: seward's agent, its keys and the hosts.
+# ssh's lines for the Mac: the hosts, the cards' keys, and seward's agent and keys.
 [tools]
 # mise's github backend, which installs seward from the lock's URL alone, as fnox's pin does.
 "github:zadykian/seward" = "0.1.0"
@@ -8,6 +8,7 @@
 "ws:file/ssh-include" = "in-sync"
 "ws:state/seward" = "in-sync"
 "ws:state/ssh-auth-key" = "in-sync"
+"ws:state/ssh-cards" = "in-sync"
 "ws:state/ssh-dir" = "in-sync"
 "ws:state/ssh-sign-key" = "in-sync"
 

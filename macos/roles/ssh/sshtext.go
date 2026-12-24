@@ -7,16 +7,17 @@ import (
 	"io/fs"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/internal/loginkeys"
 	"github.com/zadykian/ws/internal/sshcfg"
-	"github.com/zadykian/ws/macos/internal/seward"
+	"github.com/zadykian/ws/macos/internal/card"
 )
 
-// Text returns /etc/ws/ssh_config: a block for each of hosts, which offers seward's login key
-// through its agent. It stops where a Host of ~/.ssh/config names a server. It stops where ssh
+// Text returns /etc/ws/ssh_config: a block for each of hosts, which offers the cards' keys
+// through gpg's agent. It stops where a Host of ~/.ssh/config names a server. It stops where ssh
 // refuses the text, alone or read whole with ~/.ssh/config and the system's file, so that a
 // bootstrap stops before any change. It reads as the user, and writes in a scratch directory alone.
 // With no host there is nothing for ssh to read.
-func Text(ctx context.Context, m effect.Machine, home string, hosts []sshcfg.Host) (string, error) {
+func Text(ctx context.Context, m effect.Machine, home string, cards loginkeys.List, hosts []sshcfg.Host) (string, error) {
 	u, err := readUserConfig(m, home)
 	if err != nil {
 		return "", err
@@ -24,10 +25,14 @@ func Text(ctx context.Context, m effect.Machine, home string, hosts []sshcfg.Hos
 	if err := ownHost(u.Text, hosts); err != nil {
 		return "", err
 	}
+	pubs := make([]string, len(cards))
+	for i, k := range cards {
+		pubs[i] = card.Pub(k.Name)
+	}
 	text := sshcfg.Config(sshcfg.Inputs{
-		Hosts:       hosts,
-		Patterns:    sshcfg.IgnoreUnknown(u.Text, "UseKeychain"),
-		IdentityPub: seward.AuthPub, IdentityAgent: seward.Socket,
+		Hosts:        hosts,
+		Patterns:     sshcfg.IgnoreUnknown(u.Text, "UseKeychain"),
+		IdentityPubs: pubs, IdentityAgent: card.Socket, AgentLaunch: card.Launch,
 	})
 	if len(hosts) == 0 {
 		return text, nil

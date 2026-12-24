@@ -68,7 +68,7 @@ func TestAListRefusesWhatNoMachineCouldTake(t *testing.T) {
 // A value of the wrong form fails in yaml's words, so the error adds the value's name and its form.
 func TestAValueOfTheWrongFormNamesItsRule(t *testing.T) {
 	t.Parallel()
-	const mend = ": give a list of name and key, or leave nothing after the colon for ws's own keys"
+	const mend = ": give a list of name and key, or leave WS_KEYS out for ws's own keys"
 	for in, want := range map[string]string{
 		"[" + keyA + "]":                  "cannot unmarshal !!str",
 		keyA:                              "cannot unmarshal !!str",

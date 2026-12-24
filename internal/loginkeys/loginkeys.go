@@ -42,7 +42,7 @@ func (l *List) UnmarshalYAML(unmarshal func(any) error) error {
 	type plain List // no UnmarshalYAML, so the decode does not come back here
 	var p plain
 	if err := unmarshal(&p); err != nil {
-		return fmt.Errorf("WS_KEYS: %w: give a list of name and key, or leave nothing after the colon for ws's own keys", err)
+		return fmt.Errorf("WS_KEYS: %w: give a list of name and key, or leave WS_KEYS out for ws's own keys", err)
 	}
 	if err := List(p).check(); err != nil {
 		return err
@@ -55,7 +55,7 @@ func (l *List) UnmarshalYAML(unmarshal func(any) error) error {
 // that differ in case alone are one, as the Mac's disk takes them for one file.
 func (l List) check() error {
 	if len(l) == 0 {
-		return errors.New("WS_KEYS is an empty list, which would let no one in: leave nothing after the colon for ws's own keys")
+		return errors.New("WS_KEYS is an empty list, which would let no one in: give a key, or leave WS_KEYS out for ws's own keys")
 	}
 	for i, k := range l {
 		if err := sshkey.Check(k.Name); err != nil {

@@ -23,7 +23,7 @@ the module, as the app reads its config at its start.
 
 Add each guest in the app as `ssh://GUEST.NAME`, and the guest `main` as `ssh://NAME`, NAME the
 server's name. The app goes through the Mac's own ssh, so ws's Host block for the guest and
-seward's key take it there ([ssh on the Mac](../ssh/README.md)). A host, `host.NAME`, runs no Rex
+the YubiKey's key take it there ([ssh on the Mac](../ssh/README.md)). A host, `host.NAME`, runs no Rex
 server, so add none.
 
 - ssh is the one way in, not Rex's Tailscale listener.
