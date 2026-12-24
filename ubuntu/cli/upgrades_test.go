@@ -3,6 +3,7 @@ package cli
 import (
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -52,5 +53,42 @@ func TestUpgradesRefusesAnyoneButRoot(t *testing.T) {
 	status, _, errs := clitest.Run(e, []*cobra.Command{newGuestUpgradesCmd(e, u)}, "", "upgrades", "run")
 	if status != 1 || errs != "ws upgrades run: run it as root\n" || len(u.Calls) != 0 {
 		t.Errorf("status %d, errs %q, calls %q; want 1 and a refusal", status, errs, u.Calls)
+	}
+}
+
+// The check fails on a wait of three nights, on the host or in a guest, and names each younger one. A
+// guest that gives no answer is left to the check of the guests.
+func TestUpgradesCheckReadsTheHostAndItsGuests(t *testing.T) {
+	t.Parallel()
+	const (
+		one   = `{"upgrade":{"nights":1,"last":"2026-12-20T06:15:00Z","why":"main: claude, pid 7"}}`
+		three = `{"upgrade":{"nights":3,"last":"2026-12-20T06:15:00Z","why":"this machine: make, pid 9"}}`
+		exec  = "incus exec lab -- sh -c test ! -e \"$1\" || cat \"$1\" sh " + base.WaitsFile
+	)
+	pass := "upgrades: none has waited three nights\n"
+	for _, c := range []struct {
+		name, host string
+		guest      effecttest.Result
+		status     int
+		out        string
+	}{
+		{"nothing waits", "", effecttest.Result{}, 0, pass},
+		{"the host's first night", one, effecttest.Result{}, 0, "this host: an upgrade has waited 1 night: main: claude, pid 7\n" + pass},
+		{"the guest's third night", "", effecttest.Result{Out: []byte(three)}, 1, "the guest lab: an upgrade has waited 3 nights: this machine: make, pid 9\n"},
+		{"the host's third night", three, effecttest.Result{}, 1, "this host: an upgrade has waited 3 nights: this machine: make, pid 9\n"},
+		{"a guest that is down", "", effecttest.Result{Err: effecttest.ExitError(1)}, 0, "the guest lab: no read of its nights: "},
+	} {
+		m := effecttest.NewMachine()
+		m.Files[hostVars], m.Files[bootIDFile] = []byte(guestsFile), []byte("one\n")
+		if c.host != "" {
+			m.Files[base.WaitsFile] = []byte(c.host)
+		}
+		m.Results[exec] = c.guest
+		p := fakeProcess()
+		p.Machine, p.Euid = m, 0
+		status, out, errs := runWs(p, "", "ubuntu", "host", "upgrades", "check")
+		if status != c.status || !strings.HasPrefix(out, c.out) || errs != "" {
+			t.Errorf("%s: status %d, out %q, errs %q; want %d and %q", c.name, status, out, errs, c.status, c.out)
+		}
 	}
 }

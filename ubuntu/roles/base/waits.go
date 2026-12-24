@@ -10,11 +10,16 @@ import (
 	"time"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
 const (
 	// WaitsFile holds what the night's runs left waiting, and for how many nights.
 	WaitsFile = "/var/lib/ws/upgrades.json"
+	// maxNights is how many nights in a row may leave the same undone.
+	maxNights = 3
+	// nightEnds is the hour by which a night's last run, of 06:15, has had its turn.
+	nightEnds = 7
 	// bootID names the boot that the machine runs.
 	bootID = "/proc/sys/kernel/random/boot_id"
 )
@@ -67,6 +72,40 @@ func HostWaits(m effect.Machine) (Waits, error) {
 		w.Reboot, w.Boot = wait{}, boot
 	}
 	return w, nil
+}
+
+// Overdue returns a line for each wait of the machine that maxNights whole nights left, as faults,
+// and for each younger one, as notes.
+func (w Waits) Overdue(machine string, now time.Time) (faults, notes []string) {
+	for _, held := range []struct {
+		what string
+		wait
+	}{{"an upgrade has waited", w.Upgrade}, {"a reboot has waited", w.Reboot}, {"the probe has failed for", w.Probe}} {
+		if held.Why == "" {
+			continue
+		}
+		span := "1 night"
+		if held.Nights != 1 {
+			span = fmt.Sprintf("%d nights", held.Nights)
+		}
+		line := fmt.Sprintf("%s: %s %s: %s", machine, held.what, span, wire.Printable(held.Why))
+		if held.whole(now) >= maxNights {
+			faults = append(faults, line)
+		} else {
+			notes = append(notes, line)
+		}
+	}
+	return faults, notes
+}
+
+// whole returns the count of the nights without the newest while that one lasts, as a later hour of
+// it may still do the work.
+func (w wait) whole(now time.Time) int {
+	y, m, d := w.Last.Date()
+	if now.Before(time.Date(y, m, d, nightEnds, 0, 0, 0, w.Last.Location())) {
+		return w.Nights - 1
+	}
+	return w.Nights
 }
 
 // ParseWaits reads the text of a WaitsFile, empty where no night has run.

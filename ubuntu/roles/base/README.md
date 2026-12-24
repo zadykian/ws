@@ -45,7 +45,9 @@ masked.
   the secrets' fetch, which may run the host's setup. A guest shares its host's kernel, and never
   reboots for one.
 - No run forces an upgrade or a reboot, so one forgotten pane or idle claude holds back every
-  security fix. `/var/lib/ws/upgrades.json` holds the nights that each has waited, and why.
+  security fix. `/var/lib/ws/upgrades.json` holds the nights that each has waited, and why. The
+  doctor's check [`reboot`](../doctor/README.md#the-checks) fails after three nights in a row, and
+  `ws ubuntu host upgrades check` names them. A night that the machine is off through does not count.
 - A person's setup or `apt` upgrades at any hour. `ws ubuntu host upgrades run`, or
   `ws ubuntu guest upgrades run` in a guest, is a night's run by hand, whose reboot comes at once.
 - A machine that is off through the night upgrades none that day. One that is off each night never

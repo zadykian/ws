@@ -95,11 +95,12 @@ the two rows split that job's 23 minutes by its steps, each with the job's prepa
   of ports loaded for that link. It must open `main`'s port by its own number, and Caddy by 443.
   No case proves the record, or the Mac's and the iPad's trust.
 - `ws ubuntu host doctor` must pass after the guests' cases. The job prints and resets the
-  runner's failed units before ws's setup, so its check `failed` counts ws's alone. Where the
-  runner asks for a reboot, [doctor_test.go](../../e2e/host/doctor_test.go) skips the check
-  `reboot` by a mise file of its own ([doctor](../../ubuntu/roles/doctor/README.md#limits)). The
-  timer's service must run it and pass there too, as the verdict's line in that run's journal says
+  runner's failed units before ws's setup, so its check `failed` counts ws's alone. The timer's
+  service must run it and pass there too, as the verdict's line in that run's journal says
   ([The timer](../../ubuntu/roles/doctor/README.md#the-timer)).
+- The runner and `main` take a zone whose day lasts as long as the job, so ws's
+  [night upgrade](../../ubuntu/roles/base/README.md#unattended-upgrades) never meets a case there.
+  `review` holds no values, so its night stays in UTC, and its upgrade may run beside a case.
 - The last of `host`'s `TestCases` load `review`, which holds the runner's cores, on each CPU. The
   host's services must keep up ([pressure_load_test.go](../../e2e/host/pressure_load_test.go)). No
   case fills the RAM, as on a runner the fill ends the job.

@@ -84,10 +84,10 @@ state = "running"
 enabled = true
 on_change = "restart"
 
-# An upgrade that needs a reboot waits for the 04:00 one, which unattended-upgrades schedules
-# through logind after its run. A file with no reboot scheduled is an upgrade by hand.
+# The night's upgrade and reboot wait for an idle machine, so one busy night is no fault
+# (README.md#unattended-upgrades).
 [doctor.checks.reboot]
-description = "an upgrade that needs a reboot has one scheduled"
-run = "test ! -e /run/reboot-required || test -e /run/systemd/shutdown/scheduled"
-hint = "/run/reboot-required stands, and logind holds no reboot: reboot the host"
-timeout = "5s"
+description = "no upgrade and no reboot has waited three nights, here or in a guest"
+run = "/usr/local/bin/ws ubuntu host upgrades check"
+hint = "ws ubuntu host upgrades check says what waits, and ws ubuntu host work what runs now"
+timeout = "120s"
