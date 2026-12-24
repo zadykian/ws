@@ -4,6 +4,7 @@ paths:
   - "e2e/**"
   - "internal/e2e/**"
   - ".github/workflows/e2e.yml"
+  - ".github/workflows/metal.yml"
 ---
 
 # Tests
@@ -25,10 +26,12 @@ settled it. The harness's [package comment](../../internal/e2e/e2e.go) says how 
 - A unit test proves ws's own logic, and an e2e case an effect on a real OS: a file, a unit, a
   port or a package. An e2e case stands only where no unit test can prove its claim, as #2503's
   audit dropped each case that one proved.
-- A check that no CI runner can reproduce is not written, as of a GPU, a TPM, the LAN or the
-  Mac's display. No test is run by hand.
+- A check that no CI runner can reproduce is not written, as of a GPU, a real TPM, the LAN or
+  the Mac's display. No test is run by hand. The job `metal` alone is started by hand, and its
+  TPM is swtpm's.
 - An e2e package is one job's: `e2e/host` serves the host's five jobs, `e2e/guest` runs inside
-  `main`, and `e2e/client` and `e2e/install` serve their own. They share probes by `e2e/probe`.
+  `main`, and `e2e/client`, `e2e/install` and `e2e/metal` serve their own. They share probes by
+  `e2e/probe`.
   Each step of a job runs one top-level test, by `-test.run`, and `TestCases`'s `-cases` picks
   its parts.
 - An e2e test file restates ws's paths and names as literals, and imports no ws package but the
@@ -37,8 +40,9 @@ settled it. The harness's [package comment](../../internal/e2e/e2e.go) says how 
 - A top-level e2e test calls `e2e.Gate` first, so `make test` builds it and skips it. Its cases
   run in order on one machine, so none runs in parallel. Each takes `//nolint:paralleltest` with
   its reason, unless its `t.Setenv` forbids parallel runs already.
-- A test of `e2e/host`, `e2e/guest`, `e2e/client` or `e2e/install` stops by `e2e.Fatal`, a unit test
-  there too. `t.Fatal` prints no error annotation, so golangci's `forbidigo` fails it there.
+- A test of `e2e/host`, `e2e/guest`, `e2e/client`, `e2e/install` or `e2e/metal` stops by
+  `e2e.Fatal`, a unit test there too. `t.Fatal` prints no error annotation, so golangci's
+  `forbidigo` fails it there.
 - A test asserts no version or hash of a tool: it reads the pin or the lock, which holds each
   version once. A path that holds a version renders `{{ tool "NAME" }}` in a template.
 - A unit test in `ubuntu/cli` that runs ws by `runWs` gets ws's root, whose `unit` reaches the
@@ -46,8 +50,8 @@ settled it. The harness's [package comment](../../internal/e2e/e2e.go) says how 
   group with effecttest's `Units` instead.
 - An agent never runs an e2e test with `-e2e`, as it changes the machine that runs it. A failure
   is reproduced by a run of its job on an `e2e/*` branch ([CLAUDE.md](../CLAUDE.md)).
-- A new e2e case pays its minutes from its job's 20. Each job repeats a first setup of 9 to 14
-  minutes ([e2e.yml](../../.github/workflows/e2e.yml)'s comments). So a slow case of little value
-  goes before a job is split.
+- A new e2e case pays its minutes from its job's 20, and `metal`'s from its 90. Each job repeats
+  a first setup of 9 to 14 minutes ([e2e.yml](../../.github/workflows/e2e.yml)'s comments). So a
+  slow case of little value goes before a job is split.
 - A setup or plan that changes nothing still costs about 20 s, 10 of them silent before mise's
   first stage.

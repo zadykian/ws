@@ -7,7 +7,8 @@ CI tries ws as far as a runner can, in two workflows:
 - `e2e.yml` runs after the merge: on each push to `main`, each night, on a release's tag and by
   hand. Its `host`, `forks`, `fork-moves`, `fork-review` and `secrets` each set a runner up as a
   host with its guests, `client` sets up a Mac, and `install` tries `install.sh` and `ws update`.
-  They run on no pull request, as each job aims at 20 minutes.
+  They run on no pull request, as each job aims at 20 minutes. `metal` runs by hand alone, by
+  the steps of `metal.yml`, and installs a host by Ubuntu's own installer.
 
 `e2e-issue.yml` opens an issue where `e2e.yml` ends red on `main`'s push or at night, by
 [e2e-issue](../../.tools/e2e-issue/main.go).
@@ -77,7 +78,7 @@ the two rows split that job's 23 minutes by its steps, each with the job's prepa
   saves the caches that it restored, in `host` alone.
 - [The host's cases](host.md) says more of the DNS token, the fork cases, the runner's skel and
   GitHub's caches.
-- Each job aims at 20 minutes, and runs out at 30. A job's step gives its test a `-test.timeout`
+- Each of the five aims at 20 minutes, and runs out at 30. A job's step gives its test a `-test.timeout`
   that ends before the job does, so a failure's steps still print. Time a new case first, and give
   its job the minutes, or a job of its own.
 - A case is a subtest of its step's test, by the harness [internal/e2e](../../internal/e2e). A
@@ -153,6 +154,27 @@ They run `install.sh` and `ws update` against stubs of releases on loopback, and
 installer's answers, which a step program writes, against cloud-init's schema
 ([The install job](release.md#the-install-job)). `client` runs `install.sh` on macOS with the
 tree's build (`16-install` in [runner_test.go](../../e2e/client/runner_test.go)).
+
+## The metal job
+
+`metal` installs a release on a made-up server in QEMU, as [the README](../../README.md#a-new-server)
+installs a real one, and `TestCases` of [e2e/metal](../../e2e/metal) follows it. Ubuntu's ISO boots
+with Secure Boot on and a TPM of swtpm's, the first boot sets the host up, and the host reboots once.
+
+1. Cut a branch `e2e/NAME` at the tag of a published release, a pre-release too, and push it. The
+   answers come from the branch's tree, and a release refuses a value that it does not know.
+1. Run the job there: `gh workflow run e2e.yml --ref e2e/NAME -f jobs=metal -f release=vX.Y.Z-rc.N`.
+1. Read a failure in the groups that the step prints last: each console, and `/var/log/installer`.
+
+- It runs where `jobs` names it, and never after a merge, at night or on a tag. It takes up to 90
+  minutes, as the machine is a guest of the runner. It fails at once on a runner with no `/dev/kvm`.
+- Its answers are ws's own, for the host `metal` and a key made in the job. The one difference is
+  Docker's file for [Docker Hub's mirror](host.md#docker-hubs-limit).
+- A second volume answers the installer's storage and network screens, which ws leaves to a person.
+  The ISO mounts it by its UUID, a hook for Ubuntu's own tests. The test types the GRUB entry
+  itself, for a serial console.
+- [ubuntu.sha256](../../e2e/metal/ubuntu.sha256) pins the ISO, and
+  [moves by hand](../../.tools/README.md#the-pins).
 
 ## The release
 
@@ -245,6 +267,9 @@ server. So the plugin runs them only on a tree that the maintainer vouches for, 
 
 - `host` has no GPU, TPM, Wi-Fi, VPN, Mac or LAN, and never reboots. Its guests are made with
   every device, so no case shows a device added to a running guest. No case tries these.
+- `metal` alone boots the installer, takes Secure Boot and a TPM, and reboots, and no night runs
+  it. It shows neither the two screens by hand nor the pick among several drives. It has no GPU
+  module under Secure Boot, Wi-Fi, fan, drive's SMART data or real TPM, and enrolls on no Mac.
 - `client` drops the role `apps` and desktop's wallpaper: no run needs the casks, and the runner
   has no screen. It holds no tailnet, no YubiKey and no Touch ID, and cannot approve Tailscale's
   extension: case 62 reads sudo's file alone. No case tries these.

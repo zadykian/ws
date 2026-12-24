@@ -191,8 +191,9 @@ Secrets are never in this repository. Beside the steps above, these stay by hand
   `after` and that unit, and plans nothing more.
 - A plan runs no file's check, such as `sshd -G` or `nft -c`: a unit runs it only as it writes the
   file.
-- No CI runner is a host of the real kind: it has no GPU, TPM, Wi-Fi, VPN or LAN, and never
-  reboots ([Limits](.github/workflows/README.md#limits)).
+- No CI runner is a host of the real kind: it has no GPU, Wi-Fi, VPN or LAN. One job, run by hand,
+  boots the installer in QEMU, with a TPM of software's and a reboot
+  ([Limits](.github/workflows/README.md#limits)).
 
 ## See also
 

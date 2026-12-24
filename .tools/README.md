@@ -65,6 +65,9 @@ Beyond those:
   dashboards want a refresh by hand.
 - It never reads go.mod, the actions' SHAs, the Python and npm locks or CI's image digests, each
   bumped by hand or by its own tool.
+- It never reads the ISO that the `metal` job installs. A new point release takes its line of
+  `https://releases.ubuntu.com/26.04/SHA256SUMS` into
+  [ubuntu.sha256](../e2e/metal/ubuntu.sha256) by hand.
 - It leaves a pin whose latest GitHub release is older, and the body names it. GitHub's latest is
   the newest by its commit's date, which a patch of an older line can be.
 
@@ -93,9 +96,9 @@ After each edit, `make lint-file FILES=PATH` runs the gates of the file's kind o
   test that changes the process or a package variable stays serial. A program that a test writes and
   runs goes through [WriteProgram](../engine/core/effect/effecttest/program.go), which a parallel
   test needs.
-- `golangci-lint`'s `forbidigo` is scoped to the tests of `e2e/host`, `e2e/guest`, `e2e/client` and
-  `e2e/install`, their unit tests too. There `t.Fatal`, `t.Fatalf` and `t.FailNow` fail it, as they
-  print no error annotation where `e2e.Fatal` does.
+- `golangci-lint`'s `forbidigo` is scoped to the tests of `e2e/host`, `e2e/guest`, `e2e/client`,
+  `e2e/install` and `e2e/metal`, their unit tests too. There `t.Fatal`, `t.Fatalf` and `t.FailNow`
+  fail it, as they print no error annotation where `e2e.Fatal` does.
 - `deadcode` judges the whole program, on Linux and on the Mac, so `lint-file` leaves it out. It
   sees no unused field, type or constant, and no method that an interface or reflection may reach.
   A function of a package that serves tests, such as `effecttest`, passes where any test calls it.

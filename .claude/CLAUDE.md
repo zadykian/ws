@@ -54,7 +54,8 @@ on a missing list.
 - Pull requests are stacked, each on the one below it. CI runs `lint` and `test` on each,
   whatever its base.
 - The jobs of `e2e.yml` run after the merge: on `main`'s push, each night, on a release's tag and
-  by hand, and on no pull request ([Checks](../.github/workflows/README.md#checks)).
+  by hand, and on no pull request ([Checks](../.github/workflows/README.md#checks)). Its job
+  `metal` runs by hand alone.
 - An agent reproduces a failed e2e case by a run of its job alone on an `e2e/*` branch, and fixes
   it there before the next full run ([Use](../.github/workflows/README.md#use)). A run of `e2e.yml`
   on any other branch is the maintainer's call.
