@@ -82,9 +82,15 @@ echo IDENTITY-OF-THE-FAKE-SECRETS-KEY`,
 echo "${FAKE_FSTYPE-tmpfs}"`,
 }
 
-// fakeWs stands in for /usr/local/bin/ws under the prefix. It logs its arguments, and whether the
-// bootstrap ran before it, and exits FAKE_WS.
-const fakeWs = `echo "$* bootstrap=$([ -e "$FAKE_LOG/mise" ] && echo ran || echo none)" >>"$FAKE_LOG/ws"
+// fakeWs stands in for /usr/local/bin/ws under the prefix. Its check of the files logs whether a key
+// opened before it, prints FAKE_NAMES and exits FAKE_CHECK. Any other call logs its arguments, and
+// whether the bootstrap ran before it, and exits FAKE_WS.
+const fakeWs = `if [ "$1 $2 $3 $4" = "ubuntu host secrets inputs" ]; then
+	echo "$5 $6 key=$([ -e "$FAKE_LOG/systemd-creds" ] && echo open || echo none)" >>"$FAKE_LOG/check"
+	printf '%b' "${FAKE_NAMES-WS_A\\nWS_A,WS_B\\n}"
+	exit "${FAKE_CHECK:-0}"
+fi
+echo "$* bootstrap=$([ -e "$FAKE_LOG/mise" ] && echo ran || echo none)" >>"$FAKE_LOG/ws"
 exit "${FAKE_WS:-0}"`
 
 // fixture is a host for the task under a temporary directory. A prefix stands for /, a bare

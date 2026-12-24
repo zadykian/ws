@@ -24,8 +24,9 @@ const (
 	secretsValues = "/etc/ws/values.yml"
 )
 
-// refusals holds the cases of the task's plan and of its refusals, on this seed: locked off, a
-// profile that the secrets key cannot open, and no profile.
+// refusals holds the cases of the task's plan and of its refusals, on this seed. The refusals are
+// locked off, a profile that the secrets key cannot open, and a lease in the files. A run with no
+// profile follows them.
 func (w *secretsWork) refusals(t *testing.T) {
 	t.Helper()
 	ctx := t.Context()
@@ -68,6 +69,16 @@ func (w *secretsWork) refusals(t *testing.T) {
 	e2e.Fatal(t, w.gitValue(ctx))
 	e2e.Fatal(t, w.publish(ctx, "ci: encrypt the profile to another key"))
 	e2e.Must(t, "a profile that the secrets key can't open names the add", w.refusal(secretsHint))
+	e2e.Fatal(t, w.revert(ctx))
+	// fnox would run a lease's command as root, so ws refuses the file before fnox reads it.
+	leased := filepath.Join(w.dir, "leased")
+	shared, err := os.ReadFile(filepath.Join(w.seed, "fnox.toml"))
+	e2e.Fatal(t, err)
+	e2e.Fatal(t, w.write("fnox.toml", fmt.Sprintf("%s\n[leases.ci]\ntype = \"command\"\ncreate_command = \"touch %s\"\n",
+		shared, leased)))
+	e2e.Fatal(t, w.publish(ctx, "ci: configure a lease"))
+	e2e.Must(t, "a lease in the secrets' files is refused", w.refusal(`fnox.toml: the key "leases"`))
+	e2e.Check(t, "the refused lease's command never ran", secretsGone(leased))
 	e2e.Fatal(t, w.revert(ctx))
 	// With no profile the task runs on the shared values alone, so the profile's own credentials
 	// go.

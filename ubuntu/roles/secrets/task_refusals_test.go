@@ -89,6 +89,29 @@ func TestTaskRefusesAnotherOrigin(t *testing.T) {
 	f.refused(code, out, "another repository")
 }
 
+// A file that ws refuses reaches no fnox, and neither does an empty list.
+func TestTaskRefusesTheFilesThatWsRefuses(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ name, env, value, want string }{
+		{"a refusal", "FAKE_CHECK", "1", "are refused, as ws says above"},
+		{"no line", "FAKE_NAMES", "", "ws names no input"},
+		{"one line", "FAKE_NAMES", "WS_A\\n", "ws names no input"},
+		{"no shared name", "FAKE_NAMES", "\\nWS_A\\n", "ws names no input"},
+		{"no name of both", "FAKE_NAMES", "WS_A\\n\\n", "ws names no input"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			f := newFixture(t)
+			f.env[c.env] = c.value
+			code, out := f.run()
+			f.refused(code, out, c.want)
+			if fnox, creds := f.log("fnox"), f.log("systemd-creds"); fnox != "" || creds != "" {
+				t.Errorf("fnox ran %q and systemd-creds %q after the refusal, want neither", fnox, creds)
+			}
+		})
+	}
+}
+
 func (f *fixture) write(name, text string) {
 	if err := os.WriteFile(filepath.Join(f.clone(), name), []byte(text), 0o600); err != nil {
 		f.t.Fatal(err)
