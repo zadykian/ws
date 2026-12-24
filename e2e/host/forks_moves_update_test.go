@@ -37,7 +37,7 @@ type update struct {
 
 // acrossUpdate holds check 24 of the real machine's forks, and a sem run held across it. A host's
 // ws update reaches the running fork at once, and the stopped one at its start. The update is the
-// second build's ws and a setup.
+// second build's ws and a setup, which refuses it while work runs, and takes a flag to go ahead.
 func acrossUpdate(t *testing.T) {
 	const run, stop = "ws-check-24-run", "ws-check-24-stop"
 	e2e.Cleanup(t, 2*(boot+5*time.Minute), func(ctx context.Context) {
@@ -77,7 +77,29 @@ func acrossUpdate(t *testing.T) {
 
 	holdSem(t)
 	e2e.Check(t, "24 the host names main's sem run", hostNames("main: a sem run that holds ci1"))
-	e2e.Fatal(t, updateHost(t.Context()))
+	fork := holdCommand(t, run)
+	e2e.Fatal(t, nextHostWS(t.Context()))
+	e2e.Must(t, "24 a setup refuses the new ws, and names the work", func(ctx context.Context) error {
+		r, err := setup(ctx, planBound)
+		if err != nil {
+			return err
+		}
+		return refusesWork(r, "main: a sem run that holds ci1", fork+": an open command of the fork service")
+	})
+	e2e.Check(t, "24 the refused setup left the fork service alone", func(ctx context.Context) error {
+		now, err := text(ctx, "systemctl", "show", "-p", "InvocationID", "--value", "ws-forks.service")
+		if err != nil {
+			return err
+		}
+		return e2e.Equal(now, u.invocation)
+	})
+	e2e.Must(t, "24 a setup brings the new ws by --cut-work", func(ctx context.Context) error {
+		r, err := setup(ctx, setupBound, "--cut-work")
+		if err != nil {
+			return err
+		}
+		return r.Clean(0)
+	})
 	verify(t, u)
 	e2e.Check(t, "24 sem run warns once across the update", func(ctx context.Context) error {
 		return e2e.Poll(ctx, 30*time.Second, checkStep, func(ctx context.Context) error {
@@ -167,21 +189,40 @@ func holdSem(t *testing.T) {
 	}))
 }
 
-// updateHost puts the second build in place of the host's ws, as install-build does. Then it runs
-// the host's setup on it, as a person runs ws update and setup.
-func updateHost(ctx context.Context) error {
+// holdCommand starts a command in main's fork of the label by fork exec, waits for the host to name
+// it, and gives the fork's name.
+func holdCommand(t *testing.T, label string) string {
+	t.Helper()
+	ctx := t.Context()
+	fork, err := nameOf(ctx, label)
+	e2e.Fatal(t, err)
+	e2e.Fatal(t, e2e.Run(ctx, inMain("sh", "-c", "setsid "+ws+" ubuntu guest fork exec "+fork+" -- sleep 600 </dev/null >/dev/null 2>&1 &")...).Exits(0))
+	e2e.Fatal(t, e2e.Poll(ctx, 30*time.Second, checkStep, hostNames(fork+": an open command of the fork service")))
+	return fork
+}
+
+// refusesWork holds where the command refused a new ws, and named each piece of the work and the
+// flag that goes ahead.
+func refusesWork(r e2e.Result, work ...string) error {
+	if err := r.Exits(1); err != nil {
+		return err
+	}
+	for _, want := range append(work, "--cut-work") {
+		// A command whose output shows as it runs prints its errors there too.
+		if !strings.Contains(r.Stdout, want) {
+			return fmt.Errorf("got the refusal %q, want it to name %q", r.Stdout, want)
+		}
+	}
+	return nil
+}
+
+// nextHostWS puts the second build in place of the host's ws, as install-build does.
+func nextHostWS(ctx context.Context) error {
 	if *nextWS == "" {
 		return errors.New("-next-ws names no second build of ws for check 24")
 	}
 	if err := e2e.Run(ctx, "install", "-o", "0", "-g", "0", "-m", "0755", *nextWS, "/usr/local/bin/.ws.new").Exits(0); err != nil {
 		return err
 	}
-	if err := e2e.Run(ctx, "mv", "-f", "/usr/local/bin/.ws.new", ws).Exits(0); err != nil {
-		return err
-	}
-	r, err := setup(ctx, setupBound)
-	if err != nil {
-		return err
-	}
-	return r.Clean(0)
+	return e2e.Run(ctx, "mv", "-f", "/usr/local/bin/.ws.new", ws).Exits(0)
 }

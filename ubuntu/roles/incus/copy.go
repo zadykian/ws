@@ -2,6 +2,7 @@ package incus
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"strings"
@@ -30,6 +31,22 @@ func (e Exec) HoldsFile(ctx context.Context, path, sum string) (bool, error) {
 		have, _, _ := strings.Cut(string(out), " ")
 		return have == sum, nil
 	}, sumScript, path)
+}
+
+// HoldsOtherWS reports whether the guest runs and holds another ws than the host's, which a push
+// replaces. A guest with none yet holds no other.
+func (e Exec) HoldsOtherWS(ctx context.Context) (bool, error) {
+	if up, err := e.Runs(ctx); err != nil || !up {
+		return false, err
+	}
+	host, err := e.M.ReadFile(wsInGuest)
+	if err != nil {
+		return false, err
+	}
+	return e.holds(ctx, Read, wsInGuest, func(out []byte) (bool, error) {
+		have, _, _ := strings.Cut(string(out), " ")
+		return have != fmt.Sprintf("%x", sha256.Sum256(host)), nil
+	}, sumScript, wsInGuest)
 }
 
 // PushFile pushes the host's file from to the path to in the instance, as root's with mode. It

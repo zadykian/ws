@@ -97,15 +97,29 @@ func (t Checkout) Plan(ctx context.Context) ([]resource.Change, error) {
 	return []resource.Change{checkOut{t, false}}, nil
 }
 
-// current says whether the tree is at the tag, with nothing changed, untracked or ignored in it.
-// Any failure to read says no, for the checkout to mend.
-func (t Checkout) current(ctx context.Context) bool {
+// Moves reports whether a run brings the tree from another commit to the tag's. A missing tree moves
+// from none, as before the first setup. A failed read counts as a move.
+func (t Checkout) Moves(ctx context.Context) bool {
+	if _, err := t.M.Stat(t.Dir); t.InPlace || errors.Is(err, fs.ErrNotExist) {
+		return false
+	}
+	return !t.tagged(ctx)
+}
+
+// tagged reports whether the tree's commit is the tag's. A failed read says no.
+func (t Checkout) tagged(ctx context.Context) bool {
 	head, err := t.git(ctx, "rev-parse", "--verify", "-q", "HEAD^{commit}")
 	if err != nil {
 		return false
 	}
-	tagged, err := t.git(ctx, "rev-parse", "--verify", "-q", "refs/tags/"+t.Tag+"^{commit}")
-	if err != nil || head != tagged {
+	tag, err := t.git(ctx, "rev-parse", "--verify", "-q", "refs/tags/"+t.Tag+"^{commit}")
+	return err == nil && head == tag
+}
+
+// current says whether the tree is at the tag, with nothing changed, untracked or ignored in it.
+// Any failure to read says no, for the checkout to mend.
+func (t Checkout) current(ctx context.Context) bool {
+	if !t.tagged(ctx) {
 		return false
 	}
 	left, err := t.git(ctx, "--no-optional-locks", "status", "--porcelain", "--ignored")

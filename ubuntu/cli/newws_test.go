@@ -1,0 +1,182 @@
+package cli
+
+import (
+	"crypto/sha256"
+	"errors"
+	"fmt"
+	"strings"
+	"testing"
+
+	enginecli "github.com/zadykian/ws/engine/cli"
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/setup"
+)
+
+const (
+	forksPID = "systemctl show -P MainPID ws-forks.service"
+	treeHead = "git -C /opt/ws rev-parse --verify -q HEAD^{commit}"
+	mainsSum = `incus exec main -- sh -c test -e "$1" || exit 3; sha256sum -- "$1" sh /usr/local/bin/ws`
+	// noForks is the socket of a host whose fork service does not run.
+	noForks = "/nonexistent/forks-root.sock"
+	// aCommand is the cgroup of a fork's command, which procsOf runs.
+	aCommand = "/lxc.payload.main-1/system.slice/ws-run-0123456789abcdef.scope"
+)
+
+// sumOf is what sha256sum prints of a ws that holds body.
+func sumOf(body string) effecttest.Result {
+	return effecttest.Result{Out: fmt.Appendf(nil, "%x  /usr/local/bin/ws\n", sha256.Sum256([]byte(body)))}
+}
+
+// setUpHost is a host that a setup of this ws left, with its fork service and the guest main
+// running, and the work of cgroup.
+func setUpHost(rel setup.MiseRelease, cgroup string) (enginecli.Env, *effecttest.Machine) {
+	p, m := hostProcess(rel)
+	standing(m, rel)
+	m.Files[setup.MisercPath] = setup.Miserc("host")
+	m.Files[installedWs] = []byte("this ws")
+	m.Results[forksPID] = effecttest.Result{Out: []byte("77\n")}
+	m.Links["/proc/77/exe"] = installedWs
+	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"main","status":"Running","profiles":["ws"]}]`)}
+	m.Results[mainsSum] = sumOf("this ws")
+	procsOf(m, cgroup)
+	return p, m
+}
+
+// bringing is each way that a host's setup brings a new ws, or cannot tell.
+var bringing = map[string]func(*effecttest.Machine){
+	"the fork service runs the file before": func(m *effecttest.Machine) { m.Links["/proc/77/exe"] = installedWs + " (deleted)" },
+	"the fork service does not read":        func(m *effecttest.Machine) { delete(m.Results, forksPID) },
+	"the tree is another release's":         func(m *effecttest.Machine) { m.Results[treeHead] = effecttest.Result{Out: []byte("def456\n")} },
+	"main holds another ws":                 func(m *effecttest.Machine) { m.Results[mainsSum] = sumOf("another ws") },
+	"main does not answer":                  func(m *effecttest.Machine) { m.Results[mainsSum] = effecttest.Result{Err: errors.New("hangs")} },
+}
+
+// A setup that brings a new ws names the work and writes nothing. The flag goes ahead, as does a
+// host where no work runs.
+func TestHostSetupRefusesANewWSWhileWorkRuns(t *testing.T) {
+	t.Parallel()
+	rel := setupRelease(miseBody)
+	for name, bring := range bringing {
+		p, m := setUpHost(rel, aCommand)
+		bring(m)
+		status, _, stderr := runHostSetup(p, rel)
+		if status != 1 || !strings.Contains(stderr, "main-1: make, pid 50, in a command of fork exec\n") || !strings.Contains(stderr, "pass --cut-work") {
+			t.Errorf("%s: status = %d, stderr = %q; want the work named", name, status, stderr)
+		}
+		if ran(m, hostBootstrapLine) || indexOf(m, "run git -C /opt/ws fetch") >= 0 || indexOf(m, "atomic ") >= 0 {
+			t.Errorf("%s: calls = %q, want no write", name, m.Calls)
+		}
+
+		p, m = setUpHost(rel, aCommand)
+		bring(m)
+		if status, _, stderr := runHostSetup(p, rel, "--cut-work"); status != 0 || !ran(m, hostBootstrapLine) {
+			t.Errorf("%s: --cut-work: status = %d, stderr = %q; want the bootstrap run", name, status, stderr)
+		}
+
+		p, m = setUpHost(rel, "")
+		bring(m)
+		if status, _, stderr := runHostSetup(p, rel); status != 0 || !ran(m, hostBootstrapLine) {
+			t.Errorf("%s: no work: status = %d, stderr = %q; want the bootstrap run", name, status, stderr)
+		}
+	}
+}
+
+// A setup that brings no new ws asks nothing, nor does a plan, which writes nothing.
+func TestHostSetupAsksNothingWhereItBringsNoNewWS(t *testing.T) {
+	t.Parallel()
+	rel := setupRelease(miseBody)
+	for name, mend := range map[string]func(*effecttest.Machine) []string{
+		"this ws everywhere": func(*effecttest.Machine) []string { return nil },
+		"a tree in place": func(m *effecttest.Machine) []string {
+			m.Results[treeHead] = effecttest.Result{Out: []byte("def456\n")}
+			return []string{"--in-place"}
+		},
+		"no tree yet": func(m *effecttest.Machine) []string {
+			delete(m.Dirs, "/opt/ws")
+			return nil
+		},
+		"a fork service that ends": func(m *effecttest.Machine) []string {
+			delete(m.Links, "/proc/77/exe")
+			return nil
+		},
+		"a guest before its first setup": func(m *effecttest.Machine) []string {
+			m.Results[mainsSum] = effecttest.Result{Err: effecttest.ExitError(3)}
+			return nil
+		},
+		"a stopped guest": func(m *effecttest.Machine) []string {
+			m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"main","status":"Stopped","profiles":["ws"]}]`)}
+			return nil
+		},
+		"a plan": func(m *effecttest.Machine) []string {
+			m.Links["/proc/77/exe"] = installedWs + " (deleted)"
+			m.Results[hostPlanLine] = effecttest.Result{}
+			return []string{"--plan"}
+		},
+	} {
+		p, m := setUpHost(rel, aCommand)
+		args := mend(m)
+		if status, _, stderr := runHostSetup(p, rel, args...); status != 0 {
+			t.Errorf("%s: status = %d, stderr = %q; want 0", name, status, stderr)
+		}
+		if indexOf(m, "stat /proc/self") >= 0 {
+			t.Errorf("%s: calls = %q, want no probe", name, m.Calls)
+		}
+	}
+}
+
+// git runs in the tree as root to tell a new ws, so a tree that the guard refuses runs none.
+func TestHostSetupGuardsTheTreeBeforeItAsksForWork(t *testing.T) {
+	t.Parallel()
+	rel := setupRelease(miseBody)
+	p, m := setUpHost(rel, "")
+	m.Files["/opt/ws/.git/config"] = nil
+	m.Modes["/opt/ws/.git/config"] = 0o666
+	status, _, stderr := runHostSetup(p, rel)
+	if status != 1 || !strings.Contains(stderr, "/opt/ws/.git/config is of uid 0, with mode 666") {
+		t.Errorf("status = %d, stderr = %q; want the tree refused", status, stderr)
+	}
+	if indexOf(m, "run git") >= 0 {
+		t.Errorf("calls = %q, want no git", m.Calls)
+	}
+}
+
+// A probe that fails and finds no work refuses by its fault, and claims no work.
+func TestHostSetupNamesTheFaultWhereItCannotTellWork(t *testing.T) {
+	t.Parallel()
+	rel := setupRelease(miseBody)
+	p, m := setUpHost(rel, "")
+	delete(m.Dirs, "/proc")
+	m.Links["/proc/77/exe"] = installedWs + " (deleted)"
+	status, _, stderr := runHostSetup(p, rel)
+	for _, want := range []string{"cannot tell whether work runs here", "read the processes: ", "mend that", "pass --cut-work"} {
+		if status != 1 || !strings.Contains(stderr, want) {
+			t.Errorf("status = %d, stderr = %q; want a refusal with %q", status, stderr, want)
+		}
+	}
+	if strings.Contains(stderr, "once that ends") || ran(m, hostBootstrapLine) {
+		t.Errorf("stderr = %q, calls = %q; want no claim of work, and no bootstrap", stderr, m.Calls)
+	}
+}
+
+// A host before its first setup runs neither the fork service nor Incus, so a login's work holds
+// nothing.
+func TestTheFirstSetupOfAHostPassesWithNoFlag(t *testing.T) {
+	t.Parallel()
+	rel := setupRelease(miseBody)
+	p, m := hostProcess(rel)
+	procsOf(m, "/user.slice/user-0.slice/session-3.scope")
+	if status, _, stderr := runHostSetup(p, rel); status != 0 || !ran(m, hostBootstrapLine) {
+		t.Errorf("status = %d, stderr = %q; want the bootstrap run", status, stderr)
+	}
+}
+
+// A guest's own setup takes no flag, as the command that brought its ws has asked.
+func TestGuestSetupRefusesCutWorkAsAnUnknownFlag(t *testing.T) {
+	t.Parallel()
+	rel := setupRelease(miseBody)
+	p, m := setupProcess(rel)
+	if status, stderr := runSetup(p, rel, "--cut-work"); status != 2 || !strings.Contains(stderr, "unknown flag: --cut-work") {
+		t.Errorf("status = %d, stderr = %q", status, stderr)
+	}
+	leftNothing(t, m, false)
+}

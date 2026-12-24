@@ -20,11 +20,12 @@ import (
 	"github.com/zadykian/ws/engine/core/resource/fetch"
 	"github.com/zadykian/ws/internal/agekey"
 	"github.com/zadykian/ws/internal/setup"
+	"github.com/zadykian/ws/ubuntu/roles/fork/daemon"
 )
 
 // setupSide is what a side's setup differs in: its name, its values, whether it runs in a container
 // alone, and whether it keeps the secrets or dotfiles. A host keeps its guests' secrets: it alone
-// runs the secrets task, and ends by its secrets key's recipient.
+// runs the secrets task, asks for work before a new ws, and ends by its secrets key's recipient.
 type setupSide struct {
 	name       string
 	values     valuesSide
@@ -55,10 +56,6 @@ func (s setupSide) dir() string { return path.Join(setup.TreeDir, "ubuntu", s.na
 // cloneDir is the host's clone of ws's secrets, which the task secrets makes on its first run.
 const cloneDir = "/var/lib/ws/secrets"
 
-// aboveTree lists the directories above the tree and mise's system plugin, which mise ignores the
-// plugin below where anyone but root may write one.
-var aboveTree = []string{"/", "/usr", "/usr/share", "/opt"}
-
 // setupConfig is what ws ubuntu SIDE setup takes from the build, which the tests replace.
 type setupConfig struct {
 	// Mise is the release of mise that setup installs.
@@ -69,11 +66,13 @@ type setupConfig struct {
 	// guard of the next run. It changes to /, as mise loads the config of the directory it runs
 	// in, and a checkout there is not the tree. Nil does neither.
 	Enter func() error
+	// Forks is the host's own socket of the fork service, which a host's setup asks for work.
+	Forks string
 }
 
 // liveSetup is the config of a run on the machine.
 func liveSetup() setupConfig {
-	return setupConfig{Mise: setup.PinnedMise, Repo: setup.Repo, Enter: func() error {
+	return setupConfig{Mise: setup.PinnedMise, Repo: setup.Repo, Forks: daemon.RootSocket, Enter: func() error {
 		syscall.Umask(0o022)
 		return os.Chdir("/")
 	}}
@@ -86,13 +85,14 @@ func newSetupCmd(p enginecli.Env, cfg setupConfig, side setupSide) *cobra.Comman
 		Use:   "setup",
 		Short: "set the " + side.name + " up, as root",
 		Long: "Run it by the ws that ws update installed: another version is refused, and a build that names " +
-			"no release needs --in-place. A second run changes nothing." + secretsKeyHelp(side),
+			"no release needs --in-place. A second run changes nothing" + hostHelp(side),
 		Args: cobra.NoArgs,
 	}
 	inPlace := c.Flags().Bool("in-place", false, "run the tree in "+setup.TreeDir+" as it stands, after the guard")
 	plan := c.Flags().Bool("plan", false, planFlag(side))
-	secrets := new(bool)
+	secrets, cutWork := new(bool), new(bool)
 	if side.secretsKey {
+		cutWork = enginecli.CutWork(c)
 		secrets = c.Flags().Bool("secrets", false, "run the task secrets, which clones them, as setup does once they stand, "+
 			"after the plain bootstrap where the task's inputs are missing")
 	}
@@ -135,6 +135,11 @@ func newSetupCmd(p enginecli.Env, cfg setupConfig, side setupSide) *cobra.Comman
 		if *plan {
 			return planSetup(c.Context(), p.Machine, out, side, steps, *secrets)
 		}
+		if side.secretsKey && !*cutWork {
+			if err := hostBusy(c.Context(), p.Machine, treeGuard(p.Machine, tag), treeOf(p.Machine, cfg, tag), cfg.Forks); err != nil {
+				return err
+			}
+		}
 		if err := settle(c.Context(), out, steps, false); err != nil {
 			return err
 		}
@@ -149,13 +154,13 @@ func newSetupCmd(p enginecli.Env, cfg setupConfig, side setupSide) *cobra.Comman
 	return c
 }
 
-// secretsKeyHelp is the help of the line that a side with a secrets key ends by.
-func secretsKeyHelp(side setupSide) string {
+// hostHelp is the help that a host's setup adds: when it asks for work, and the line it ends by.
+func hostHelp(side setupSide) string {
 	if !side.secretsKey {
-		return ""
+		return "."
 	}
-	return " Its last line is the secrets key's recipient and fingerprint, which ws macos secrets add HOST " +
-		"shows to compare."
+	return ", and one that brings a new ws refuses while work runs on the host, in a guest or in a fork. Its " +
+		"last line is the secrets key's recipient and fingerprint, which ws macos secrets add HOST shows to compare."
 }
 
 // planFlag is the line of --plan. A host's plan runs the task, which fetches the secrets' clone.
@@ -215,16 +220,12 @@ func setupSteps(ctx context.Context, m effect.Machine, cfg setupConfig, env, tag
 	if err != nil {
 		return nil, err
 	}
-	holds := ""
-	if tag == "" {
-		holds = "mise.toml"
-	}
 	steps := []resource.Resource{
-		setup.Guard{M: m, Dir: setup.TreeDir, Above: aboveTree, Holds: holds},
+		treeGuard(m, tag),
 		setup.MiseBinary{M: m, Release: cfg.Mise, Target: target},
 	}
 	steps = append(steps, setup.SystemMise(m, env)...)
-	steps = append(steps, setup.Checkout{M: m, Dir: setup.TreeDir, Repo: cfg.Repo, Tag: tag, InPlace: tag == ""})
+	steps = append(steps, treeOf(m, cfg, tag))
 	return append(steps, setup.Plugin(m, setup.TreeDir, setup.PluginDir, 0)...), nil
 }
 

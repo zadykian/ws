@@ -44,6 +44,18 @@ why.
 - Commits and changed files in a fork, which its [guard](../roles/fork/README.md#the-guard) finds.
   `no work runs` is no leave to remove a fork.
 
+## A new ws
+
+A command that brings a new `ws` refuses before it writes anything while work runs, and names the
+work. It refuses where the probe fails too, and names the fault. `--cut-work` goes ahead.
+
+- `ws ubuntu host setup` asks where the fork service, the tree or a guest that runs is of another
+  `ws`. It counts the host's work and that of each guest and fork.
+
+A setup that brings no new `ws` asks nothing, and nor does a host's first. `install.sh` asks nothing
+either, so a setup refused after it leaves the new file in place. The secrets' hourly run asks
+nothing too, and restarts the services on that file where a secret has moved.
+
 ## Limits
 
 - A guest's processes are told by their cgroup, `lxc.payload.NAME`, in the host's `/proc`. Where a
