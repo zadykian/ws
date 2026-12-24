@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -35,12 +36,14 @@ func rootKeys(t *testing.T) {
 	sum := strings.Fields(listed)[1]
 	line, err := os.ReadFile(stray + ".pub") //nolint:gosec // the key made above
 	e2e.Fatal(t, err)
-	e2e.Cleanup(t, e2e.Bound, func(ctx context.Context) {
-		if err := putRootKeys(ctx, string(held)); err != nil {
+	t.Cleanup(func() {
+		if err := os.WriteFile(rootKeysFile, held, 0o600); err != nil { //nolint:gosec // the path is a constant
 			t.Error(err)
 		}
 	})
-	e2e.Fatal(t, putRootKeys(ctx, string(held)+string(line)))
+	// Ubuntu's install fails from a pipe onto a file that exists: it takes /dev/stdin for the path
+	// that the link's text names, and a pipe has none.
+	e2e.Fatal(t, os.WriteFile(rootKeysFile, slices.Concat(held, line), 0o600)) //nolint:gosec // the path is a constant
 	e2e.Check(t, "a plan names the fingerprint of a key that WS_KEYS lacks", rootKeysUnit("read", "remove "+sum))
 	e2e.Must(t, "a run removes the key, and names it at its end", rootKeysUnit("write", sum+" left "+rootKeysFile))
 	e2e.Check(t, "root's file holds what it held before the key", func(context.Context) error {
@@ -51,11 +54,6 @@ func rootKeys(t *testing.T) {
 		return e2e.Equal(string(got), string(held))
 	})
 	e2e.Check(t, "the removal leaves nothing to do", plan(0))
-}
-
-// putRootKeys writes root's keys, at the mode that ws gives them.
-func putRootKeys(ctx context.Context, text string) error {
-	return e2e.Cmd{Args: []string{"install", "-m", "600", "/dev/stdin", rootKeysFile}, Stdin: strings.NewReader(text)}.Run(ctx).Exits(0)
 }
 
 // rootKeysUnit is a case whose verb on root's keys exits 0 with no warning, and prints want.
