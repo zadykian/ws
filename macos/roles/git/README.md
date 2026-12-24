@@ -52,7 +52,7 @@ Two units ask GitHub through gh, after ssh's files and before Tailscale's unit:
    `WS_KEYS`. It needs no card plugged in.
 
 A key that the account holds under any title is in sync, as GitHub takes a key once. The unit deletes
-no key: GitHub verifies a retired card's commits only while its key stays on the account.
+no key: GitHub verifies a commit at its push, and a retired card's may not be pushed yet.
 
 The units are off on a virtual machine, which holds no login and no browser, as Tailscale's is.
 
