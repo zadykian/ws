@@ -92,7 +92,9 @@ After a loss of seward's key, log in so to each host whose `WS_KEYS` names it. P
    every host shares, or `fnox -P HOSTNAME set NAME --provider host` for one host's. A guest has no
    profile: a value that it reads is shared, or sits in its host's profile. Give the value on
    standard input, never as an argument:
-   a PEM goes whole, by `< key.pem`.
+   a PEM goes whole, by `< key.pem`. Where the line then holds a `default` beside the value, take the
+   `default` out, as a host refuses the pair
+   ([References](../ubuntu/roles/secrets/README.md#references)).
 5. Commit the changed file, signed, push the branch and open a pull request by `gh pr create`. Once
    `values` and `gitleaks` pass, merge it by `gh pr merge --merge --delete-branch`.
 6. For each host whose profile or guests read the value, run `ws macos servers enroll --server

@@ -15,7 +15,7 @@ func TestTaskWritesTheVPNsValuesBeforeTheBootstrap(t *testing.T) {
 	if got := f.log("ws"); got != "ubuntu host ikeward values bootstrap=none\n" {
 		t.Errorf("ws ran %q, want the values once, before the bootstrap", got)
 	}
-	if want := "argv=-P ws-a --if-missing error exec -- " + f.prefix + hostWs + " ubuntu host ikeward values\n"; !strings.Contains(f.log("fnox"), want) {
+	if want := "argv=-P ws-a --if-missing error exec --only WS_A,WS_B -- " + f.prefix + hostWs + " ubuntu host ikeward values\n"; !strings.Contains(f.log("fnox"), want) {
 		t.Errorf("fnox's log lacks %q:\n%s", want, f.log("fnox"))
 	}
 }
