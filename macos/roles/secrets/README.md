@@ -63,19 +63,27 @@ the Nano at hand:
 5. It starts `ws-secrets-fetch.service`, the setup under the secrets, and shows its journal. It
    fails where the run does. The run is systemd's, so a dropped ssh leaves it going.
 6. After a run that passes, it adds each guest's signing key that the maintainer's account lacks,
-   titled `GUEST@NAME`, by gh's scope `write:ssh_signing_key`. After a run that fails or a lost
-   ssh, an enroll once the run ends adds them.
-7. After a run that passes, it runs the Mac's bootstrap, also where a signing key failed. The host
+   titled `GUEST@NAME`, by gh's scope `write:ssh_signing_key`. Then it reads the host's list of the
+   empty inputs that leave a part off
+   ([The task](../../../ubuntu/roles/secrets/README.md#the-task)). A run that found nothing moved
+   keeps that list, so a second enroll reads it too. After a run that fails or a lost ssh, enroll
+   does neither, and an enroll once the run ends does both.
+7. After a run that passes, it runs the Mac's bootstrap, also where step 6 failed. The host
    joined the tailnet in that run, and the bootstrap writes its address there to ssh's config, which
    is root's. So on a new host sudo asks for the password 20 to 40 minutes in. The bootstrap applies
    every other unit of the Mac too.
-8. It prints what is left to do by hand, then whether ssh tries the tailnet first or has the public
-   path alone. The Mac's tailnet lists no node of a host that never joined, and none at all while
-   the Mac's own app is off or logged out.
+8. It prints what is left to do by hand, then a line for each part of the host that an empty input
+   leaves off, such as the alerts. After them, a line says whether ssh tries the tailnet first or
+   has the public path alone. The Mac's tailnet lists no node of a host that never joined, and none
+   at all while the Mac's own app is off or logged out.
 
-The exit is the result of the host's run and of the signing keys. Where the Mac's bootstrap alone
-fails, as at a sudo that nobody answers, enroll exits 0 and its last line says so: run
-`ws macos setup`, which finishes it.
+The exit is the result of the host's run, of the signing keys and of the tailnet's key. An empty
+`WS_TAILSCALE_AUTHKEY` fails enroll, as the host then joins no tailnet: set it
+([The tailnet](../../../ubuntu/runbook.md#the-tailnet)) and enroll again. So a host for the public
+path alone cannot be enrolled. Any other part that stays off changes no exit.
+
+Where the Mac's bootstrap alone fails, as at a sudo that nobody answers, enroll exits 0 and its last
+line says so: run `ws macos setup`, which finishes it.
 
 A second run changes nothing but the run.
 

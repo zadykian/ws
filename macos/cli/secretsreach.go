@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os/exec"
 	"slices"
 	"strings"
 
@@ -72,12 +71,12 @@ func deployKeyOf(ctx context.Context, m effect.Machine, r reach) (string, error)
 // failure exits 255.
 func hostFile(ctx context.Context, m effect.Machine, r reach, file string) ([]byte, error) {
 	out, err := m.Run(ctx, "ssh", r.command("cat", file)...)
-	var ee *exec.ExitError
-	if errors.As(err, &ee) && ee.ExitCode() == 1 {
+	var exit interface{ ExitCode() int }
+	if errors.As(err, &exit) && exit.ExitCode() == 1 {
 		return nil, fmt.Errorf("%s holds no %s: run ws ubuntu host setup there first", r.name, file)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("cannot read %s of %s by ssh: %w", file, r.name, err)
+		return nil, fmt.Errorf("cannot read %s of %s by ssh: %w: run the command again once the host answers", file, r.name, err)
 	}
 	return out, nil
 }

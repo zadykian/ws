@@ -42,7 +42,7 @@ const markText = "a run of ws ubuntu host tailscale up held an auth key\n"
 // AuthKeyFrom reads the OAuth client's secret from the run's env by lookup. The host's secrets task
 // sets it, from fnox, and leaves it empty where the host has no client.
 func AuthKeyFrom(lookup func(string) (string, bool)) string {
-	key, _ := lookup(AuthKeyVar)
+	key, _ := lookup(tailnet.AuthKeyVar)
 	return strings.TrimSpace(key)
 }
 
@@ -63,7 +63,7 @@ type Up struct {
 // parameters. The error names the input alone.
 func (u Up) check() error {
 	if !strings.HasPrefix(u.AuthKey, secretPrefix) || strings.ContainsAny(u.AuthKey, "?&# \t\r\n") {
-		return fmt.Errorf("%s is no OAuth client's secret alone: it starts %s, and holds no query", AuthKeyVar, secretPrefix)
+		return fmt.Errorf("%s is no OAuth client's secret alone: it starts %s, and holds no query", tailnet.AuthKeyVar, secretPrefix)
 	}
 	return nil
 }

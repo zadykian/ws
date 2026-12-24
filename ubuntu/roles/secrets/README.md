@@ -28,6 +28,13 @@ ws ubuntu host setup --secrets --plan
   ([Secret inputs](../frame/README.md#secret-inputs)).
 - The task runs its commands under the declared inputs alone, from files that ws checked
   ([The fetch](#the-fetch)). It names each other secret on a line, and hands its value to no command.
+- A full run that passes lists the empty inputs that leave a part of the host off, in
+  `/var/lib/ws/secrets-key/empty-inputs`. Each stands with its part, and no value. An empty
+  `WS_VPN_PASSWORD` leaves nothing off, so the list has no line for it. `ws macos servers enroll`
+  reads the list ([ws macos servers
+  enroll](../../../macos/roles/secrets/README.md#ws-macos-servers-enroll)). A plan, a failed run and
+  a timer's run that finds nothing moved keep the list of the last full run. The VPN's inputs are in
+  it only where the host's `WS_VPN` is true.
 - Before the bootstrap, the task runs `ws ubuntu host ikeward values` under the same values, as
   the bootstrap's templates read the file that it writes
   ([The VPN's values](../ikeward/README.md#the-vpns-values)). A plan writes nothing, and exits 2

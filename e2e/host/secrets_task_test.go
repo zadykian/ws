@@ -112,6 +112,8 @@ func (w *secretsWork) vpn(t *testing.T) {
 	e2e.Fatal(t, w.vpnValues(ctx, "198.51.100.53", "example.internal", "198.51.100.0/24", ""))
 	e2e.Must(t, "a run with the values and no .sswan runs", w.task())
 	e2e.Check(t, "no .sswan writes no file of the VPN's values", secretsGone(secretsVPN))
+	e2e.Check(t, "the run lists the empty .sswan under WS_VPN", secretsEmpty("WS_TAILSCALE_AUTHKEY\tthe host's place on the tailnet",
+		"WS_VPN_SSWAN\tthe VPN"))
 	e2e.Check(t, "a plan of the write exits 2", w.vpnWrite(2, "--plan"))
 	e2e.Check(t, "the plan writes no file of the VPN's values", secretsGone(secretsVPN))
 	e2e.Must(t, "a .sswan with the values writes their file", w.vpnWrite(0))
@@ -125,8 +127,26 @@ func (w *secretsWork) vpn(t *testing.T) {
 	e2e.Fatal(t, w.vpnValues(ctx, "", "", "", ""))
 	e2e.Must(t, "a run with empty values runs", w.task())
 	e2e.Check(t, "empty values leave no VPN's file", secretsGone(secretsVPN))
+	e2e.Check(t, "the run lists no input of the VPN without WS_VPN", secretsEmpty("WS_TAILSCALE_AUTHKEY\tthe host's place on the tailnet"))
 	// Each run's checks read the file it leaves, so one plan at the end holds the second-run rule.
 	e2e.Check(t, "a plan after the VPN's cases leaves nothing to do", w.task("--plan"))
+}
+
+// secretsEmpty is a probe that holds where the last full run's list of the empty inputs has lines alone,
+// in any order. The seed gives each other optional input a value, and the .p12's password is never listed.
+func secretsEmpty(lines ...string) func(context.Context) error {
+	return func(context.Context) error {
+		data, err := os.ReadFile("/var/lib/ws/secrets-key/empty-inputs")
+		if err != nil {
+			return err
+		}
+		got := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
+		slices.Sort(got)
+		if want := slices.Sorted(slices.Values(lines)); !slices.Equal(got, want) {
+			return fmt.Errorf("the list holds %q, want %q", got, want)
+		}
+		return nil
+	}
 }
 
 // gitValue seeds git's tokens with a new value, masked, which joins the values.

@@ -22,6 +22,7 @@ const (
 	bootLine   = "ssh host.lab cloud-init status --wait"
 	sealLine   = "ssh host.lab /usr/local/bin/ws ubuntu host secrets-key fleet"
 	followRun  = "ssh host.lab " + followLine
+	emptyLine  = "ssh host.lab cat /var/lib/ws/secrets-key/empty-inputs"
 	guestsLine = "ssh host.lab test ! -d /var/lib/ws/keys/guests || ls -1 /var/lib/ws/keys/guests"
 	sealedText = "-----BEGIN AGE ENCRYPTED FILE-----\nthe fleet key\n-----END AGE ENCRYPTED FILE-----\n"
 	// olderDeploy is the deploy key of the host that ws-a named before.
@@ -74,7 +75,7 @@ func enrollFixture(t *testing.T, files map[string]string) (enginecli.Env, *secre
 	}
 	fleet, touches := fleetSeam(t, files)
 	p, mac := addFixture(files)
-	for _, line := range []string{bootLine, sealLine, followRun, guestsLine, strings.TrimPrefix(macBootstrapCall, "run ")} {
+	for _, line := range []string{bootLine, sealLine, followRun, guestsLine, emptyLine, strings.TrimPrefix(macBootstrapCall, "run ")} {
 		mac.Results[line] = effecttest.Result{}
 	}
 	return p, mac, fleet, touches
@@ -111,7 +112,7 @@ func TestEnrollRunsItsStepsInOrder(t *testing.T) { //nolint:paralleltest // it s
 	}
 	at := -1
 	for _, part := range []string{findLab, bootLine, hostnameLine, deployLine, " git clone ", secretstest.PullsLine, keysLine,
-		postLine, sealLine, followRun, guestsLine, macBootstrapCall} {
+		postLine, sealLine, followRun, guestsLine, emptyLine, macBootstrapCall} {
 		i := callAt(mac.Calls, part)
 		if i <= at {
 			t.Fatalf("%q comes at %d, after %d, in\n%q", part, i, at, mac.Calls)

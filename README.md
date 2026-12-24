@@ -33,7 +33,9 @@ gives the words of both sides.
 
 ### Before the first server
 
-Each of these is done once, and its page holds its steps:
+Each of these is done once, and its page holds its steps. A first server needs the two values marked
+**needed**, without which its enroll fails. Any other value may wait, and enroll names each part of
+the host that stays off without it:
 
 - the Mac, set up by `install.sh` and `ws macos setup`, with Tailscale logged in
   ([The Mac's runbook](macos/runbook.md#the-bootstrap));
@@ -44,10 +46,9 @@ Each of these is done once, and its page holds its steps:
   [SSH](ubuntu/roles/security/README.md#ssh));
 - the secrets' repository, set up by `ws macos secrets init`
   ([The secrets](macos/runbook.md#the-secrets));
-- the tailnet's policy, and its OAuth client's secret as `WS_TAILSCALE_AUTHKEY`
+- the tailnet's policy, and its OAuth client's secret as `WS_TAILSCALE_AUTHKEY`, **needed**
   ([The tailnet](ubuntu/runbook.md#the-tailnet));
-- the hosts' domain at Cloudflare, and the token that writes its records as `WS_DNS_TOKEN`, with no
-  value of which a host's run under the secrets stops
+- the hosts' domain at Cloudflare, and the token that writes its records as `WS_DNS_TOKEN`, **needed**
   ([The DNS token](ubuntu/runbook.md#the-dns-token));
 - the GitHub App `ws-author`, installed on the repositories a guest may reach and never on the
   secrets' repository, its key as `WS_GITHUB_APP_PRIVATE_KEY`
