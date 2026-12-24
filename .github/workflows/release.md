@@ -61,7 +61,8 @@ CI's `install` job runs `TestInstall` and `TestUpdate` of [e2e/install](../../e2
 user with sudo on GitHub's `ubuntu-26.04` runner, against stubs of ws that
 [serve-releases](../../.tools/serve-releases/main.go) serves on loopback. A step writes the answers
 by the step program [answers](../../e2e/install/answers/main.go), and `TestAnswers` checks them
-with the runner's cloud-init, which is the installer's. `client`'s
+with the runner's cloud-init, which is the installer's. The installer itself runs them in `metal`
+alone ([The metal job](README.md#the-metal-job)). `client`'s
 `16-install` ([runner_test.go](../../e2e/client/runner_test.go)) runs `install.sh` on macOS with
 the tree's build.
 

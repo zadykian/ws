@@ -12,7 +12,11 @@ on:
       jobs:
         description: >-
           The jobs to run, by name, a space between two, as "forks fork-moves". Empty runs every
-          job.
+          job but metal, which runs by its name alone.
+        type: string
+        default: ""
+      release:
+        description: The tag of the release that metal installs, as "v3.1.0-rc.1".
         type: string
         default: ""
   workflow_call:
@@ -35,8 +39,8 @@ jobs:
   # The host's cases run in five jobs at once, each aiming at 20 minutes, a share of e2e/host's
   # TestCases each (README.md#the-host-job). Each sets a booted runner up as a host, as Docker's
   # forward policy and its published ports need systemd. A run by hand runs the jobs that its
-  # input jobs names, and every job where it names none. Each step's -test.timeout ends within 29
-  # of the job's 30 minutes, past the steps before it, so a failure's steps still print.
+  # input jobs names, and every job but metal where it names none. Each step's -test.timeout ends
+  # within 29 of the job's 30 minutes, past the steps before it, so a failure's steps still print.
   #
   # host and secrets take the second setup, which starts Caddy by the DNS token of the environment
   # dns. A run on a branch that dns does not admit fails there (host.md#the-dns-token-of-ci).
@@ -284,3 +288,12 @@ jobs:
           "$go" run ./e2e/install/answers "$RUNNER_TEMP/answers"
           "$RUNNER_TEMP/e2e-install" -e2e -test.v -test.run '^TestAnswers$' -test.timeout 2m \
               -answers "$RUNNER_TEMP/answers"
+
+  # metal runs where a run by hand names it, and never after a merge, at night or on a tag.
+  metal:
+    if: ${{ contains(format(' {0} ', inputs.jobs), ' metal ') }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/metal.yml # zizmor: ignore[self-repository] actionlint rejects $/
+    with:
+      release: ${{ inputs.release }}
