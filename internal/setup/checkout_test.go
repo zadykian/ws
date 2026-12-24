@@ -104,6 +104,31 @@ func TestCheckoutFirstRunThenAPlanFindsNoChange(t *testing.T) { //nolint:paralle
 	}
 }
 
+// A tree moves from one release's commit to another's. A missing tree, a change to it and a run in
+// place move none.
+func TestCheckoutMovesBetweenReleasesAlone(t *testing.T) { //nolint:paralleltest // it changes the environment of the process
+	c, repo := upstream(t, "v1.2.3")
+	if c.Moves(t.Context()) {
+		t.Error("a missing tree moves")
+	}
+	run(t, c)
+	if err := os.WriteFile(filepath.Join(c.Dir, "mise.toml"), []byte("changed"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if c.Moves(t.Context()) {
+		t.Error("a changed tree at the tag moves")
+	}
+	release(t, repo, "v1.2.4")
+	c.Tag = "v1.2.4"
+	if !c.Moves(t.Context()) {
+		t.Error("a tree at v1.2.3 moves to no v1.2.4")
+	}
+	c.InPlace = true
+	if c.Moves(t.Context()) {
+		t.Error("a tree in place moves")
+	}
+}
+
 func TestCheckoutMovesToANewerTagAndDropsWhatGitDoesNotTrack(t *testing.T) { //nolint:paralleltest // it changes the environment of the process
 	c, repo := upstream(t, "v1.2.3")
 	run(t, c)

@@ -42,7 +42,7 @@ func pushedAll(m *effecttest.Machine) {
 // runGuests runs ws ubuntu host guests of a release's ws with stdin, and returns the standard
 // output and the error.
 func runGuests(m *effecttest.Machine, stdin string, args ...string) (string, error) {
-	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "v1.2.3"}, &effecttest.Units{}, &fakeForks{})
+	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "v1.2.3"}, &effecttest.Units{}, &fakeForks{}, noForks)
 	var out bytes.Buffer
 	c.SetArgs(args)
 	c.SetIn(strings.NewReader(stdin))
@@ -64,7 +64,7 @@ func TestGuestsSetupOfABuildTakesTheHostsTree(t *testing.T) {
 	m.Files[values.MirrorsFile] = []byte("# the mirrors\n")
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Stopped","profiles":["ws"]}]`)}
 	pushedAll(m)
-	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "devel"}, &effecttest.Units{}, &fakeForks{})
+	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "devel"}, &effecttest.Units{}, &fakeForks{}, noForks)
 	c.SetArgs([]string{"setup", "lab"})
 	c.SetOut(&bytes.Buffer{})
 	c.SetErr(&bytes.Buffer{})

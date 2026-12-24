@@ -154,7 +154,8 @@ does. So `main` reads `/forks/main-3` and `/forks/main-3-1`.
 ### ws in a fork
 
 - A host run that brings a new `ws` restarts the service at once. That ends each open stream of
-  `fork exec` and `fork run`, and drops every lease of the semaphores; the forks stay.
+  `fork exec` and `fork run`, and drops every lease of the semaphores; the forks stay. So such a run
+  [refuses while work runs](../../work/README.md#a-new-ws).
 - The service then pushes the new `ws` into each running fork, and into a stopped one as it
   starts. A push that fails leaves the fork its old `ws`, and the journal names the step.
 - The host and its guests run one build: the service's protocol holds no promise across versions.

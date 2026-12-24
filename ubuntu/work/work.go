@@ -58,6 +58,33 @@ func Guest(m effect.Machine) Report {
 	return Report{Items: items, Err: err}
 }
 
+// GuestOnHost probes one guest of the host, whose init has the pid there. The guest's cgroup may bear
+// another name than the guest, even that of a fork, so init's tells the guest's processes.
+func GuestOnHost(ctx context.Context, m effect.Machine, socket, name string, init int) Report {
+	cgroup, err := m.ReadFile(fmt.Sprintf("/proc/%d/cgroup", init))
+	if err != nil {
+		return Report{Err: fmt.Errorf("find the processes of the guest %s: %w", name, err)}
+	}
+	under, _ := locate(string(cgroup))
+	if under == "" {
+		return Report{Err: fmt.Errorf("find the processes of the guest %s: the cgroup of its init names no instance", name)}
+	}
+	items, err := processWork(m)
+	more, serviceErr := serviceWork(ctx, socket)
+	r := Report{Err: errors.Join(err, serviceErr)}
+	for _, i := range items {
+		if i.Machine == wire.Printable(under) {
+			r.Items = append(r.Items, Item{Machine: name, What: i.What})
+		}
+	}
+	for _, i := range more {
+		if i.Machine == name {
+			r.Items = append(r.Items, i)
+		}
+	}
+	return r
+}
+
 // serviceWork returns what the fork service runs. A host with no socket runs no service, as before
 // its first setup, and so none of its work.
 func serviceWork(ctx context.Context, socket string) ([]Item, error) {

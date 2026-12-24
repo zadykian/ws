@@ -42,6 +42,9 @@ type Updater struct {
 	Tag string
 	// PID names the copy that is checked beside File, so that two runs keep apart.
 	PID int
+	// Idle, where set, runs before File is replaced, and its error keeps File. A File that stays
+	// asks nothing.
+	Idle func(ctx context.Context) error
 }
 
 // Run brings File to the release that Tag names, or the latest one. File's own version counts, as
@@ -72,6 +75,11 @@ func (u Updater) Run(ctx context.Context) (Result, error) {
 	r := Result{From: from, To: tag, File: u.File}
 	if from == tag {
 		return r, nil
+	}
+	if u.Idle != nil {
+		if err := u.Idle(ctx); err != nil {
+			return Result{}, err
+		}
 	}
 	if err := u.replace(ctx, tag); err != nil {
 		return Result{}, err

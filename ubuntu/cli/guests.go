@@ -17,10 +17,10 @@ import (
 
 // newGuestsCmd returns ws ubuntu host guests: what the maintainer does with a guest by hand, past
 // what the incus role's units make from the list. forks is the host's fork service, which removes a
-// guest's forks before it, and drops its listener.
-func newGuestsCmd(p enginecli.Env, u effect.Units, forks guestremoval.Forks) *cobra.Command {
+// guest's forks before it, and drops its listener. A guest's setup asks its socket for work.
+func newGuestsCmd(p enginecli.Env, u effect.Units, forks guestremoval.Forks, socket string) *cobra.Command {
 	return enginecli.Group("guests", "list, check, set up and remove the guests of WS_INCUS_GUESTS",
-		guestsList(p), guestsCheck(p), guestsSetup(p), guestsRemove(p, u, forks))
+		guestsList(p), guestsCheck(p), guestsSetup(p, socket), guestsRemove(p, u, forks))
 }
 
 func guestsCheck(p enginecli.Env) *cobra.Command {
@@ -97,18 +97,25 @@ func guestsList(p enginecli.Env) *cobra.Command {
 	}
 }
 
-func guestsSetup(p enginecli.Env) *cobra.Command {
-	return &cobra.Command{
+func guestsSetup(p enginecli.Env, socket string) *cobra.Command {
+	var cutWork *bool
+	c := &cobra.Command{
 		Use:   "setup NAME",
 		Short: "push ws and the guest's values to a guest, and run its setup",
 		Long: "It pushes the host's ws and the guest's own values, then runs ws ubuntu guest setup there, " +
 			"whether its plan finds a change or not. Where the host's ws names no release, the host's tree in " +
-			"/opt/ws goes too, and the setup runs with --in-place. The guest must run.",
+			"/opt/ws goes too, and the setup runs with --in-place. The guest must run, and where it holds another " +
+			"ws, run no work.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			g, err := declared(p, args[0])
 			if err != nil {
 				return err
+			}
+			if !*cutWork {
+				if err := guestBusy(c.Context(), p.Machine, socket, g.Name); err != nil {
+					return err
+				}
 			}
 			term := effect.NewTerminal(c.ErrOrStderr())
 			defer term.Flush()
@@ -116,6 +123,8 @@ func guestsSetup(p enginecli.Env) *cobra.Command {
 			return settle(c.Context(), out, incus.SetUp(p.Machine, g, p.Version, true, out), false)
 		},
 	}
+	cutWork = enginecli.CutWork(c)
+	return c
 }
 
 func guestsRemove(p enginecli.Env, u effect.Units, forks guestremoval.Forks) *cobra.Command {

@@ -33,15 +33,19 @@ func workCmd(short, long string, probe func(context.Context) work.Report) *cobra
 	return &cobra.Command{
 		Use: "work", Short: short, Long: long, Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
-			r := probe(c.Context())
-			var lines []string
-			for _, item := range r.Items {
-				lines = append(lines, item.String())
-			}
-			if r.Err != nil {
-				lines = append(lines, fmt.Sprintf("unknown, so it counts as work: %v", r.Err))
-			}
-			return verdict(c.OutOrStdout(), lines, "no work runs")
+			return verdict(c.OutOrStdout(), workLines(probe(c.Context())), "no work runs")
 		},
 	}
+}
+
+// workLines returns a line for each piece of the report's work, and for a read that failed.
+func workLines(r work.Report) []string {
+	var lines []string
+	for _, item := range r.Items {
+		lines = append(lines, item.String())
+	}
+	if r.Err != nil {
+		lines = append(lines, fmt.Sprintf("unknown, so it counts as work: %v", r.Err))
+	}
+	return lines
 }

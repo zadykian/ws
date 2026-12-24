@@ -40,6 +40,33 @@ func TestHostNamesTheGuestsWork(t *testing.T) {
 	}
 }
 
+// One guest's work is that of its init's cgroup, whose name may be a fork's, and what the fork
+// service runs for it.
+func TestGuestOnHostNamesThatGuestAlone(t *testing.T) {
+	t.Parallel()
+	sock := wiretest.Serve(t, func(conn net.Conn, _ wire.Request) {
+		wiretest.Reply(conn, wire.WorkReply{
+			Commands: map[string]int{"main-1": 1},
+			Leases:   []wire.Lease{{Caller: "main", Semaphore: "build"}, {Caller: "review", Semaphore: "build"}},
+		})
+	})
+	m := tree(t, self,
+		proc{pid: 40, parent: 1, exe: "/usr/lib/systemd/systemd", cgroup: fork + "/init.scope"},
+		proc{pid: 50, parent: 40, exe: claudeAt, name: "claude", cgroup: fork + session},
+		proc{pid: 51, parent: 1, exe: claudeAt, name: "claude", cgroup: guest + session},
+		proc{pid: 52, parent: 1, exe: claudeAt, name: "claude", cgroup: session})
+	got := GuestOnHost(t.Context(), m, sock, "main", 40)
+	want := []string{"main: claude, pid 50, in a login session", "main: a sem run that holds build"}
+	if got.Err != nil || !slices.Equal(texts(got), want) {
+		t.Errorf("%q, %v; want %q", texts(got), got.Err, want)
+	}
+	for name, init := range map[string]int{"a process that is gone": 41, "a process of the host": 52} {
+		if got := GuestOnHost(t.Context(), m, sock, "main", init); got.Err == nil || len(got.Items) != 0 {
+			t.Errorf("%s: %q, %v; want an error", name, texts(got), got.Err)
+		}
+	}
+}
+
 // What the fork service runs counts beside the processes, each by its owner.
 func TestHostNamesWhatTheForkServiceRuns(t *testing.T) {
 	t.Parallel()
