@@ -41,7 +41,8 @@ func newServersEnrollCmd(p enginecli.Env, server *string) *cobra.Command {
 		Short: "send a server the fleet key, give GitHub its keys, and run its setup under the secrets",
 		Long: "Run it at a terminal with the Nano at hand, after the server's first boot, which it waits for. " +
 			"Where known_hosts lacks the host's key, compare its fingerprint at the host's console. " +
-			"The run is systemd's on the host, so a dropped link leaves it going.",
+			"The run is systemd's on the host, so a dropped link leaves it going, and once it passes " +
+			"the Mac's bootstrap asks for sudo's password.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that enroll still removes its clone.
@@ -54,7 +55,8 @@ func newServersEnrollCmd(p enginecli.Env, server *string) *cobra.Command {
 }
 
 // runEnroll gives the server its fleet key and GitHub its deploy key, then runs its setup under the
-// secrets, and exits with that run's result.
+// secrets, and exits with that run's result. After a run that passed, the Mac's bootstrap gives ssh
+// the host's address on the tailnet, and its failure is a line alone.
 func runEnroll(c *cobra.Command, p enginecli.Env, server string) error {
 	if p.Euid == 0 {
 		return errors.New("run it as yourself, not root")
@@ -110,15 +112,26 @@ func runEnroll(c *cobra.Command, p enginecli.Env, server string) error {
 	if err := sealFleet(ctx, m, r, id); err != nil {
 		return err
 	}
-	err = followFetch(c, m, r)
-	if err == nil {
-		err = addSigningKeys(c, m, r)
+	if err := followFetch(c, m, r); err != nil {
+		printLines(c, byHand)
+		return err
 	}
-	// The lines come after the run's long output, so that they stay in sight.
-	for _, line := range byHand {
-		_, _ = fmt.Fprintln(c.OutOrStdout(), line)
+	// Each read of the host comes before the Mac's bootstrap. After it ssh may take the tailnet, a path
+	// with no connection open yet, whose login asks for a touch.
+	err = addSigningKeys(c, m, r)
+	macErr := bootstrapMac(c, p, "run ws macos setup, which finishes it")
+	// The lines come after both runs' long output, so that they stay in sight.
+	printLines(c, byHand)
+	if macErr != nil {
+		printLines(c, []string{"the Mac's bootstrap failed: " + macErr.Error()})
 	}
 	return err
+}
+
+func printLines(c *cobra.Command, lines []string) {
+	for _, line := range lines {
+		_, _ = fmt.Fprintln(c.OutOrStdout(), line)
+	}
 }
 
 // addSigningKeys adds each guest's signing key that the maintainer's account lacks, so that its

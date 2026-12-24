@@ -40,7 +40,8 @@ exit status are seward's. Each refuses root, as the keys and the agent are the u
 
 1. Run `ws macos setup` again after Tailscale's login: the first run writes each host's public
    address alone, and a run after the login its tailnet address
-   ([The node](../tailscale/README.md#the-node)).
+   ([The node](../tailscale/README.md#the-node)). A new host joins the tailnet at its enroll, which
+   ends by the same bootstrap.
 2. Log in to `host.NAME` once `ws macos servers enroll --server NAME` has recorded the host's key,
    or once you trust it by hand ([A host's key](../../runbook.md#a-hosts-key)). ssh refuses the
    host before that.
