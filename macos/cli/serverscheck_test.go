@@ -210,10 +210,10 @@ func TestServersCheckWithNoneSaysHowToAddOne(t *testing.T) {
 	}
 }
 
-// hangingMachine answers each command once its context ends, as ssh does that a host leaves waiting.
+// hangingMachine answers each group once its context ends, as ssh does that a host leaves waiting.
 type hangingMachine struct{ *effecttest.Machine }
 
-func (hangingMachine) Run(ctx context.Context, _ string, _ ...string) ([]byte, error) {
+func (hangingMachine) RunGroup(ctx context.Context, _ string, _ ...string) ([]byte, error) {
 	<-ctx.Done()
 	return nil, ctx.Err()
 }
@@ -239,10 +239,7 @@ type barrierMachine struct {
 	all  chan struct{}
 }
 
-func (b barrierMachine) Run(ctx context.Context, name string, args ...string) ([]byte, error) {
-	if name != "ssh" {
-		return b.Machine.Run(ctx, name, args...)
-	}
+func (b barrierMachine) RunGroup(ctx context.Context, _ string, _ ...string) ([]byte, error) {
 	if b.left.Add(-1) == 0 {
 		close(b.all)
 	}

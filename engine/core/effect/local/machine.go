@@ -74,6 +74,17 @@ func (m OSMachine) Run(ctx context.Context, name string, args ...string) ([]byte
 	return output(m.command(ctx, append([]string{name}, args...)))
 }
 
+// RunGroup runs the command as the leader of a new process group, and returns its standard output.
+// ctx's end sends the group SIGTERM. A process that left the group may hold the output, and
+// WaitDelay bounds that wait.
+func (m OSMachine) RunGroup(ctx context.Context, name string, args ...string) ([]byte, error) {
+	cmd := m.command(ctx, append([]string{name}, args...))
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) }
+	cmd.WaitDelay = killGrace
+	return output(cmd)
+}
+
 // RunInput runs the command with stdin as its standard input and returns its standard output.
 func (m OSMachine) RunInput(ctx context.Context, stdin []byte, name string, args ...string) ([]byte, error) {
 	cmd := m.command(ctx, append([]string{name}, args...))

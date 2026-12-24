@@ -6,10 +6,12 @@ import (
 	"fmt"
 	"net"
 	"os/exec"
+	"os/signal"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -46,6 +48,9 @@ func newServersCheckCmd(p enginecli.Env, server *string) *cobra.Command {
 			if *server != "" {
 				return errors.New("servers check takes no --server")
 			}
+			// A Ctrl-C reaches ws alone, as each login is a process group of its own: it ends them all.
+			ctx, stop := signal.NotifyContext(c.Context(), syscall.SIGINT, syscall.SIGTERM)
+			defer stop()
 			dir := values.ServersDir(p.Getenv, p.Pwd)
 			fleet := values.ReadFleet(p.Machine, dir)
 			if fleet.NamesErr != nil {
@@ -58,8 +63,11 @@ func newServersCheckCmd(p enginecli.Env, server *string) *cobra.Command {
 			if home == "" {
 				return errors.New("HOME is not set")
 			}
-			tailnet := tailscale.Read(c.Context(), p.Machine)
-			problems := loginProblems(c.Context(), p.Machine, home, fleet.Servers, tailnet, loginWait)
+			tailnet := tailscale.Read(ctx, p.Machine)
+			problems := loginProblems(ctx, p.Machine, home, fleet.Servers, tailnet, loginWait)
+			if ctx.Err() != nil {
+				return errors.New("stopped before each login ended")
+			}
 			if len(problems) == 0 {
 				_, err := fmt.Fprintln(c.OutOrStdout(), serversChecked)
 				return err
@@ -155,11 +163,12 @@ func loginArgs(target []string, jump string) []string {
 	return append(append(args, target...), "true")
 }
 
-// login runs l by ssh within wait. It returns "" where the login passes, else its failed line.
+// login runs l by ssh within wait, whose end ends the ssh of l's jump too: that one waits on the
+// key's agent past the login. It returns "" where the login passes, else its failed line.
 func login(ctx context.Context, m effect.Machine, l sshLogin, wait time.Duration) string {
 	ctx, cancel := context.WithTimeout(ctx, wait)
 	defer cancel()
-	_, err := m.Run(ctx, "ssh", l.args...)
+	_, err := m.RunGroup(ctx, "ssh", l.args...)
 	switch {
 	case err == nil:
 		return ""
