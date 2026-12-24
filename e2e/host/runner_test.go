@@ -49,12 +49,7 @@ func prepare(t *testing.T) *runner {
 	key := rootKey(t)
 	r := &runner{loop: poolDevice(t)}
 	writeValues(t, r.loop, key)
-	// apt's daily timers keep the stamps of the image's build, which systemd takes as runs missed at
-	// the boot. The bootstrap's reloads then start an upgrade that holds dpkg's lock. A new
-	// machine's timers have no stamp before their first start, so the stamps go.
 	e2e.Fatal(t, aptState(ctx))
-	e2e.Fatal(t, loud(ctx, e2e.Bound, "rm", "-fv", "/var/lib/systemd/timers/stamp-apt-daily.timer",
-		"/var/lib/systemd/timers/stamp-apt-daily-upgrade.timer"))
 	// The tree must be root's alone, as setup's guard needs, and /opt and /usr/share too, for mise's.
 	e2e.Fatal(t, e2e.Run(ctx, "chown", "-R", "0:0", "/opt/ws").Exits(0))
 	e2e.Fatal(t, e2e.Run(ctx, "chmod", "-R", "go-w", "/opt/ws").Exits(0))
@@ -151,44 +146,60 @@ var hostValues = []string{
 	"WS_ACME_DIRECTORY: https://acme-staging-v02.api.letsencrypt.org/directory",
 }
 
+// dayZone names a zone whose clock shows 9:00 to 24:00 at now. ws's upgrade timer runs from 02:15
+// to 06:15, so in that zone it starts nothing while the job runs.
+func dayZone(now time.Time) string {
+	if now.UTC().Hour() < 12 {
+		return "Asia/Tokyo"
+	}
+	return "UTC"
+}
+
+func TestDayZone(t *testing.T) {
+	t.Parallel()
+	for hour := range 24 {
+		now := time.Date(2026, 1, 1, hour, 40, 0, 0, time.UTC)
+		zone, err := time.LoadLocation(dayZone(now))
+		e2e.Fatal(t, err)
+		if got := now.In(zone).Hour(); got < 9 {
+			t.Errorf("at %d UTC, %s has %d o'clock, want 9 or later", hour, zone, got)
+		}
+	}
+}
+
 // writeValues writes the host's values, on the pool's device and with root's key, and main's own
-// file, which is empty. review holds none, so it takes WS_REVIEW by default. With -main-alone, the
+// file, which holds the zone alone. review holds none, so it takes WS_REVIEW by default. With -main-alone, the
 // values list main alone, which takes its default sizes still.
 func writeValues(t *testing.T, loop, key string) {
 	t.Helper()
 	ctx := t.Context()
 	e2e.Fatal(t, e2e.Run(ctx, "install", "-d", "-m", "755", "/etc/ws").Exits(0))
 	e2e.Fatal(t, e2e.Run(ctx, "install", "-d", "-m", "700", "/etc/ws/guests/main").Exits(0))
-	lines := hostValues
+	zone := "WS_BASE_TIMEZONE: " + dayZone(time.Now())
+	lines := append(slices.Clone(hostValues), zone)
 	if *mainAlone {
-		lines = append(slices.Clone(hostValues), "WS_INCUS_GUESTS: [{name: main}]")
+		lines = append(lines, "WS_INCUS_GUESTS: [{name: main}]")
 	}
 	values := strings.NewReplacer("%LOOP%", loop, "%KEY%", key).Replace(strings.Join(lines, "\n") + "\n")
-	for file, body := range map[string]string{valuesFile: values, "/etc/ws/guests/main/values.yml": "---\n"} {
+	for file, body := range map[string]string{valuesFile: values, "/etc/ws/guests/main/values.yml": "---\n" + zone + "\n"} {
 		install := e2e.Cmd{Args: []string{"install", "-m", "600", "/dev/stdin", file}, Stdin: strings.NewReader(body)}
 		e2e.Fatal(t, install.Run(ctx).Exits(0))
 	}
 }
 
-// aptUnits are apt's daily timers and services, which the image keeps off.
-var aptUnits = []string{"apt-daily.timer", "apt-daily-upgrade.timer", "apt-daily.service", "apt-daily-upgrade.service"}
+// aptUnits are apt's daily timers, which the image keeps off and ws masks, its services, and ws's own
+// timer, which starts them at night.
+var aptUnits = []string{"apt-daily.timer", "apt-daily-upgrade.timer", "apt-daily.service", "apt-daily-upgrade.service",
+	"ws-upgrade.timer"}
 
-// aptState prints what starts an upgrade: the uptime, the stamps, and apt's timers and services.
+// aptState prints what starts an upgrade: the uptime, apt's stamps, and the timers and services.
 func aptState(ctx context.Context) error {
 	uptime, err := os.ReadFile("/proc/uptime")
 	if err != nil {
 		return err
 	}
 	fmt.Print("uptime: " + strings.Fields(string(uptime))[0] + " s\n")
-	stamps, err := filepath.Glob("/var/lib/systemd/timers/stamp-apt-daily*")
-	if err != nil {
-		return err
-	}
-	if len(stamps) == 0 {
-		stamps = []string{"/var/lib/systemd/timers/stamp-apt-daily*"}
-	}
-	// ls fails on a stamp that is missing, which the state shows alone.
-	_ = loud(ctx, e2e.Bound, append(append([]string{"ls", "-l", "--time-style=+%FT%T"}, stamps...), "/var/lib/apt/periodic")...)
+	_ = loud(ctx, e2e.Bound, "ls", "-l", "--time-style=+%FT%T", "/var/lib/apt/periodic")
 	return loud(ctx, e2e.Bound, append([]string{"systemctl", "show", "-p", "Id,LastTriggerUSec,NextElapseUSecRealtime",
 		"-p", "InactiveExitTimestamp,InactiveEnterTimestamp"}, aptUnits...)...)
 }

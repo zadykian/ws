@@ -1,3 +1,7 @@
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
-APT::Periodic::Update-Package-Lists "1";
-APT::Periodic::Unattended-Upgrade "1";
+# ws-upgrade.timer starts apt's two services once a day, and "always" has each work whenever it starts.
+# An interval of a day would skip the day after the clocks go forward, which is an hour short.
+APT::Periodic::Update-Package-Lists "always";
+APT::Periodic::Unattended-Upgrade "always";
+# apt-get update succeeds with no network too. This stamp moves only where a list came in.
+APT::Update::Post-Invoke-Success:: "touch /var/lib/apt/periodic/update-success-stamp || true";

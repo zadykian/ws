@@ -87,9 +87,7 @@ func processWork(m effect.Machine) ([]Item, error) {
 	works := func(p *process) bool { return !own[p.pid] && t.works(p) }
 	claudes := func(p *process) bool { return !own[p.pid] && claude(p) }
 	var out []Item
-	for _, p := range slices.SortedFunc(maps.Values(t.all), func(a, b *process) int {
-		return cmp.Or(strings.Compare(a.machine, b.machine), cmp.Compare(a.pid, b.pid))
-	}) {
+	for _, p := range t.sorted() {
 		// A reader looks for claude, so an item names it below another's work too, as make's.
 		outer := works
 		if claude(p) {
@@ -105,6 +103,13 @@ func processWork(m effect.Machine) ([]Item, error) {
 		out = append(out, Item{Machine: wire.Printable(p.machine), What: fmt.Sprintf("%s, pid %d%s", wire.Printable(name), p.pid, p.place.in())})
 	}
 	return out, nil
+}
+
+// sorted returns the processes by machine, then by pid.
+func (t table) sorted() []*process {
+	return slices.SortedFunc(maps.Values(t.all), func(a, b *process) int {
+		return cmp.Or(strings.Compare(a.machine, b.machine), cmp.Compare(a.pid, b.pid))
+	})
 }
 
 // inherit gives a process with no place of its own that of its nearest ancestor with one. A

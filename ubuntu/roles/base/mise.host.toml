@@ -5,7 +5,7 @@
 ppa = "git-core/ppa"
 fingerprint = "F911 AB18 4317 630C 5997 0973 E363 C90F 8F1B 6217"
 
-# unattended-upgrades installs each release of the PPA's git within a day.
+# unattended-upgrades installs each release of the PPA's git on the next idle night.
 [bootstrap.files."/etc/apt/apt.conf.d/52unattended-upgrades-git-core"]
 source = "files/52unattended-upgrades-git-core"
 owner = "root"
@@ -60,14 +60,14 @@ notify = ["avahi-daemon"]
 "ws:file/base-swappiness" = "in-sync"
 "ws:file/base-tcp" = "in-sync"
 "ws:file/base-upgrades" = "in-sync"
-"ws:service/base-apt-daily" = "in-sync"
-"ws:service/base-apt-daily-upgrade" = "in-sync"
 "ws:service/base-journald" = "in-sync"
 "ws:service/base-cores" = "in-sync"
 "ws:service/base-sysctl" = "in-sync"
 "ws:service/base-tcp" = "in-sync"
 "ws:service/base-unattended-upgrades" = "in-sync"
+"ws:service/base-upgrade" = "in-sync"
 "ws:state/base-apport" = "in-sync"
+"ws:state/base-apt-timers" = "in-sync"
 "ws:state/base-core-limit" = "in-sync"
 "ws:state/base-locale" = "in-sync"
 "ws:state/base-swap" = "in-sync"
@@ -84,10 +84,10 @@ state = "running"
 enabled = true
 on_change = "restart"
 
-# An upgrade that needs a reboot waits for the 04:00 one, which unattended-upgrades schedules
-# through logind after its run. A file with no reboot scheduled is an upgrade by hand.
+# The night's upgrade and reboot wait for an idle machine, so one busy night is no fault
+# (README.md#unattended-upgrades).
 [doctor.checks.reboot]
-description = "an upgrade that needs a reboot has one scheduled"
-run = "test ! -e /run/reboot-required || test -e /run/systemd/shutdown/scheduled"
-hint = "/run/reboot-required stands, and logind holds no reboot: reboot the host"
-timeout = "5s"
+description = "no upgrade and no reboot has waited three nights, here or in a guest"
+run = "/usr/local/bin/ws ubuntu host upgrades check"
+hint = "ws ubuntu host upgrades check says what waits, and ws ubuntu host work what runs now"
+timeout = "120s"

@@ -3,6 +3,7 @@ package host
 import (
 	"context"
 	"regexp"
+	"slices"
 	"testing"
 
 	"github.com/zadykian/ws/e2e/probe"
@@ -16,13 +17,27 @@ crashes=$(ls -A /var/crash 2>/dev/null || true)
 (cd "$dir" && bash -c 'ulimit -c unlimited 2>/dev/null; kill -SEGV $$') || true
 [ -z "$(ls -A "$dir")" ] && [ "$(ls -A /var/crash 2>/dev/null || true)" = "$crashes" ]`
 
-// base checks the host's base system: apt's reboot, cores, zram, the TCP timers and Fresh. A crash
+// base checks the host's base system: apt's timers and its reboot, cores, zram, the TCP timers and Fresh. A crash
 // leaves no core, though root raises its own limit: the pipe to false keeps none, and apport, masked,
 // writes none to /var/crash. The same holds in a guest, whose core settings are the host's.
 func base(t *testing.T) {
 	t.Helper()
-	e2e.Check(t, "apt reboots the host after an upgrade that asks for it", holds(
-		regexp.MustCompile(regexp.QuoteMeta(`Unattended-Upgrade::Automatic-Reboot "true";`)), "apt-config", "dump"))
+	e2e.Check(t, "unattended-upgrades reboots no host of its own accord", holds(
+		regexp.MustCompile(regexp.QuoteMeta(`Unattended-Upgrade::Automatic-Reboot "false";`)), "apt-config", "dump"))
+	for _, on := range []struct {
+		name string
+		in   []string
+	}{{"the host", nil}, {"main", inMain()}} {
+		e2e.Check(t, "Ubuntu's own upgrade timers are masked on "+on.name, func(ctx context.Context) error {
+			got, err := said(ctx, append(slices.Clone(on.in), "systemctl", "is-enabled", "apt-daily.timer", "apt-daily-upgrade.timer")...)
+			if err != nil {
+				return err
+			}
+			return e2e.Equal(got, "masked\nmasked")
+		})
+		e2e.Check(t, "ws's upgrade timer waits for its night on "+on.name,
+			ran(append(slices.Clone(on.in), "systemctl", "is-active", "--quiet", "ws-upgrade.timer")...))
+	}
 	e2e.Check(t, "apport is masked", func(ctx context.Context) error {
 		// is-enabled exits 1 on a masked unit.
 		got, err := said(ctx, "systemctl", "is-enabled", "apport.service")

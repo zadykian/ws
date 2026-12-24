@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"regexp"
 	"slices"
@@ -17,23 +16,12 @@ import (
 )
 
 const (
-	// doctorLocal is the host tree's mise file of the job's own, which the notifier's cases write too.
-	doctorLocal = "/opt/ws/ubuntu/host/mise.local.toml"
 	// doctorBound bounds a run of the doctor, which runs each check of the host's.
 	doctorBound = 5 * time.Minute
 	// verdictBound bounds the wait for the doctor's verdict in its unit's journal, which may lag the
 	// unit's end.
 	verdictBound = 10 * time.Second
 )
-
-// rebootSkipped is a mise file that skips the doctor's check of a reboot, on Linux.
-const rebootSkipped = `# The runner asks for a reboot that no job takes: the check skips on Linux.
-[doctor.checks.reboot]
-description = "an upgrade that needs a reboot has one scheduled"
-run = "true"
-timeout = "5s"
-os = ["macos"]
-`
 
 // passes matches the doctor's line of a passing verdict.
 var passes = regexp.MustCompile(`^the doctor passes$`)
@@ -42,24 +30,9 @@ var passes = regexp.MustCompile(`^the doctor passes$`)
 var doctorChecks = []string{"services", "units", "failed", "reboot", "tailnet", "guests", "ikeward", "caddy", "gpu", "fans",
 	"disks-smart", "disks-pool", "disks-space", "disks-snapshots"}
 
-// doctor checks ws ubuntu host doctor after the guests' cases (ubuntu/roles/doctor/README.md). The
-// runner's image may ask for a reboot that no job takes, so a mise file of the job's skips the check
-// reboot there. It goes as the cases end, as the notifier's cases write their own and fail on this
-// one.
+// doctor checks ws ubuntu host doctor after the guests' cases (ubuntu/roles/doctor/README.md).
 func doctor(t *testing.T) {
 	t.Helper()
-	if _, err := os.Stat(doctorLocal); err == nil {
-		e2e.Fatal(t, errors.New(doctorLocal+" stands before the cases"))
-	}
-	defer func() {
-		if err := os.Remove(doctorLocal); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			t.Error(err)
-		}
-	}()
-	if _, err := os.Stat("/run/reboot-required"); err == nil {
-		e2e.Fatal(t, os.WriteFile(doctorLocal, []byte(rebootSkipped), 0o600))
-		e2e.Fatal(t, os.Chmod(doctorLocal, 0o644)) //nolint:gosec // mise's file, which install -m 0644 wrote
-	}
 	e2e.Check(t, "the doctor passes on the set-up host", doctorPasses)
 	e2e.Check(t, "the doctor's JSON lists each check, and none fails", func(ctx context.Context) error {
 		r := e2e.Cmd{Args: []string{ws, "ubuntu", "host", "doctor", "--json"}, Bound: doctorBound}.Run(ctx)
@@ -82,6 +55,7 @@ func doctorPasses(ctx context.Context) error {
 	reads := [][]string{
 		{"systemctl", "list-units", "--state=failed", "--no-legend", "--plain"},
 		{ws, "ubuntu", "host", "guests", "check"},
+		{ws, "ubuntu", "host", "upgrades", "check"},
 		{ws, "ubuntu", "host", "disks", "smart"},
 		{ws, "ubuntu", "host", "disks", "space"},
 		{ws, "ubuntu", "host", "disks", "snapshots"},

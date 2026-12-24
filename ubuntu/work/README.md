@@ -77,3 +77,5 @@ These ask nothing:
 - [fork](../roles/fork/README.md): the service whose commands and rounds count.
 - [rex](../roles/rex/README.md) and [zed](../roles/zed/README.md): the servers that a Mac holds
   open.
+- [base](../roles/base/README.md#unattended-upgrades): the night's upgrade and reboot, which wait for
+  the probe.

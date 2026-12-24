@@ -23,6 +23,8 @@ type process struct {
 	argv          []string
 	machine       string
 	place         place
+	// cgroup is its path in cgroup v2's tree.
+	cgroup string
 }
 
 // base is the program's file name, or the process's own name where the path does not read.
@@ -110,6 +112,7 @@ func readProcess(m effect.Machine, pid int) (*process, error) {
 		return nil, nil
 	}
 	p.machine, p.place = locate(texts[1])
+	p.cgroup = unifiedPath(texts[1])
 	if args := strings.TrimSuffix(texts[2], "\x00"); args != "" {
 		p.argv = strings.Split(args, "\x00")
 	}

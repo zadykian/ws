@@ -34,10 +34,29 @@ unattended-upgrades installs each of its releases.
 
 ### Unattended upgrades
 
-- A host reboots at 04:00 after an upgrade that asks for a reboot, as a kernel's fix does. A guest
-  shares its host's kernel, and never reboots for one. The doctor's check `reboot` fails where an
-  upgrade asks for one and none is scheduled, as after an upgrade by hand
-  ([doctor](../doctor/README.md)).
+`ws-upgrade.timer` runs at a quarter past each hour from 02:15 to 06:15, in the machine's own time
+zone, on a host and in each guest and fork. A run changes nothing where
+[the probe](../../work/README.md) finds work. On an idle machine it starts Ubuntu's own
+`apt-daily.service` and `apt-daily-upgrade.service`, once a day. Ubuntu's timers for them are
+masked.
+
+- A host probes again after its upgrade, and reboots at once where `/run/reboot-required` stands, as
+  after a kernel's fix. A guest or a fork that changes its packages holds the reboot too, and so does
+  the secrets' fetch, which may run the host's setup. A guest shares its host's kernel, and never
+  reboots for one.
+- No run forces an upgrade or a reboot, so one forgotten pane or idle claude holds back every
+  security fix. `/var/lib/ws/upgrades.json` holds the nights that each has waited, and why. The
+  doctor's check [`reboot`](../doctor/README.md#the-checks) fails after three nights in a row, and
+  `ws ubuntu host upgrades check` names them. A night that the machine is off through does not count.
+- A person's setup or `apt` upgrades at any hour. `ws ubuntu host upgrades run`, or
+  `ws ubuntu guest upgrades run` in a guest, is a night's run by hand, whose reboot comes at once.
+- A machine that is off through the night upgrades none that day. One that is off each night never
+  upgrades, and no check reports it: run a night's run by hand there.
+- A night in which no package list comes in, as with no network, is a wait. Where some lists fail, the
+  upgrade takes what the others offer.
+- Work that starts between the second probe and the reboot is cut. Work that starts during an
+  upgrade goes on, but may lose a service that the upgrade restarts, such as Docker.
+- A failed upgrade leaves the reboot to a later run, as dpkg may be amid a package.
 - An upgrade of unattended-upgrades that ships other settings asks which file to keep, as ucf takes
   ws's header for a change by hand. With no answer it keeps ws's; where you take the package's,
   the next run writes ws's back.

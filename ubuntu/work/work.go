@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -83,6 +84,33 @@ func GuestOnHost(ctx context.Context, m effect.Machine, socket, name string, ini
 		}
 	}
 	return r
+}
+
+// Upkeep names what keeps up the machine, or a guest or fork of the host, and is no work. A reboot would
+// still cut it: a package half installed, or the setup that a fetch of the secrets runs.
+func Upkeep(m effect.Machine) Report {
+	t, err := readTable(m)
+	if err != nil {
+		return Report{Err: fmt.Errorf("read the processes: %w", err)}
+	}
+	var out []Item
+	for _, p := range t.sorted() {
+		if does := p.upkeep(); does != "" {
+			out = append(out, Item{Machine: wire.Printable(p.machine), What: fmt.Sprintf("%s, pid %d, %s", wire.Printable(p.name), p.pid, does)})
+		}
+	}
+	return Report{Items: out}
+}
+
+// upkeep says what the process keeps up, or nothing.
+func (p *process) upkeep() string {
+	switch {
+	case strings.Contains(p.cgroup, "/apt-daily"), p.base() == "dpkg":
+		return "changes packages"
+	case strings.Contains(p.cgroup, "/ws-secrets-fetch.service"):
+		return "in the secrets' fetch, which may set the host up"
+	}
+	return ""
 }
 
 // serviceWork returns what the fork service runs. A host with no socket runs no service, as before

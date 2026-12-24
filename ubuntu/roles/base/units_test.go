@@ -102,19 +102,35 @@ func testUpgradesAllowThePPAsOrigin(t *testing.T, file string) {
 	}
 }
 
-// A host reboots for a kernel's fix at 04:00 on its own, as no one may be there to reboot it. apt
-// reads its files in order, so the reboot's file sorts after the stock 50unattended-upgrades.
-func TestAHostRebootsAfterAnUpgradeAtFour(t *testing.T) {
+// apt's services work whenever the night starts one: an interval of a day skips the day after the clocks
+// go forward. The hook moves the stamp that upgrades.go reads.
+func TestAptWorksWheneverItStarts(t *testing.T) {
+	t.Parallel()
+	conf, err := os.ReadFile("files/20auto-upgrades")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`APT::Periodic::Update-Package-Lists "always";`, `APT::Periodic::Unattended-Upgrade "always";`,
+		`APT::Update::Post-Invoke-Success:: "touch /var/lib/apt/periodic/update-success-stamp || true";`,
+	} {
+		if !strings.Contains(string(conf), "\n"+want+"\n") {
+			t.Errorf("files/20auto-upgrades lacks %s", want)
+		}
+	}
+}
+
+// unattended-upgrades schedules no reboot of its own, which no work could recall. apt reads its files
+// in order, so the reboot's file sorts after the stock 50unattended-upgrades.
+func TestUnattendedUpgradesRebootsNoHost(t *testing.T) {
 	t.Parallel()
 	const name = "51unattended-upgrades-reboot"
 	conf, err := os.ReadFile("files/" + name)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`Unattended-Upgrade::Automatic-Reboot "true";`, `Unattended-Upgrade::Automatic-Reboot-Time "04:00";`} {
-		if !strings.Contains(string(conf), want+"\n") {
-			t.Errorf("files/%s lacks %s", name, want)
-		}
+	if want := `Unattended-Upgrade::Automatic-Reboot "false";`; !strings.Contains(string(conf), want+"\n") {
+		t.Errorf("files/%s lacks %s", name, want)
 	}
 	spec, err := os.ReadFile("units.toml.tmpl")
 	if err != nil {
@@ -131,7 +147,8 @@ func sideUnits(t *testing.T, side string) (*effecttest.Machine, []kind.Unit) {
 	specs := rolestest.Specs(t, "base/units.toml.tmpl", "base/files/20auto-upgrades",
 		"base/files/51unattended-upgrades-reboot", "base/files/journald-syslog.conf",
 		"base/files/99-swappiness.conf.tmpl", "base/files/99-cores.conf", "base/files/99-core-limit.conf",
-		"base/files/99-tcp.conf")
+		"base/files/99-tcp.conf", "base/files/ws-upgrade.guest.service", "base/files/ws-upgrade.host.service",
+		"base/files/ws-upgrade.timer")
 	var data any
 	var err error
 	if side == "host" {
