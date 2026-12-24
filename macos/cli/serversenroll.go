@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os/signal"
 	"path"
+	"slices"
 	"strings"
 	"syscall"
 
@@ -41,7 +42,8 @@ func newServersEnrollCmd(p enginecli.Env, server *string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "enroll",
 		Short: "send a server the fleet key, give GitHub its keys, and run its setup under the secrets",
-		Long: "Run it at a terminal with the Nano at hand, after the server's first boot, which it waits for. " +
+		Long: "Run it at a terminal with the Nano at hand, after the first boot, which it waits for, and " +
+			"with the tailnet's key in the secrets, else it fails. " +
 			"Where known_hosts lacks the host's key, compare its fingerprint at the host's console. " +
 			"The run is systemd's on the host, so a dropped link leaves it going, and once it passes " +
 			"the Mac's bootstrap asks for sudo's password.",
@@ -57,8 +59,8 @@ func newServersEnrollCmd(p enginecli.Env, server *string) *cobra.Command {
 }
 
 // runEnroll gives the server its fleet key and GitHub its deploy key, then runs its setup under the
-// secrets, and exits with that run's result. After a run that passed, the Mac's bootstrap gives ssh
-// the host's address on the tailnet, and its failure is a line alone.
+// secrets. It fails where that run does, or where the run held no tailnet key. After a run that
+// passed, the Mac's bootstrap updates ssh's config, and its failure is a line alone.
 func runEnroll(c *cobra.Command, p enginecli.Env, server string) error {
 	if p.Euid == 0 {
 		return errors.New("run it as yourself, not root")
@@ -121,9 +123,12 @@ func runEnroll(c *cobra.Command, p enginecli.Env, server string) error {
 	// Each read of the host comes before the Mac's bootstrap. After it ssh may take the tailnet, a path
 	// with no connection open yet, whose login asks for a touch.
 	err = addSigningKeys(c, m, r)
+	off, readErr := partsOff(ctx, m, r)
+	stayOff, offErr := reportOff(name, off)
+	err = errors.Join(err, readErr, offErr)
 	macErr := bootstrapMac(c, p, "run ws macos setup, which finishes it")
 	// The lines come after both runs' long output, so that they stay in sight.
-	printLines(c, append(byHand, sshPath(ctx, m, name)))
+	printLines(c, slices.Concat(byHand, stayOff, []string{sshPath(ctx, m, name)}))
 	if macErr != nil {
 		printLines(c, []string{"the Mac's bootstrap failed: " + macErr.Error()})
 	}

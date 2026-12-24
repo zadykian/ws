@@ -9,9 +9,9 @@ import (
 
 	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/tailnet"
 	"github.com/zadykian/ws/ubuntu/roles/ikeward"
 	"github.com/zadykian/ws/ubuntu/roles/notify"
-	"github.com/zadykian/ws/ubuntu/roles/tailscale"
 )
 
 // The task gives the lines to fnox's --only as they are, so standard output holds the names alone.
@@ -83,8 +83,8 @@ func TestSecretsEmptyNamesTheEmptyInputs(t *testing.T) {
 		want      string
 	}{
 		{"no input empty", "---\n", nil, ""},
-		{"an empty key and a blank token", "---\n", map[string]string{tailscale.AuthKeyVar: "", notify.TokenVar: " \n"},
-			tailscale.AuthKeyVar + "\n" + notify.TokenVar + "\n"},
+		{"an empty key and a blank token", "---\n", map[string]string{tailnet.AuthKeyVar: "", notify.TokenVar: " \n"},
+			tailnet.AuthKeyVar + "\n" + notify.TokenVar + "\n"},
 		{"no VPN's value on a host without the VPN", "---\n", noVPN, ""},
 		{"no VPN's value on the host of the VPN", "---\n" + vpnOn, noVPN, ikeward.SswanVar + "\n" + ikeward.DNSVar + "\n"},
 	} {

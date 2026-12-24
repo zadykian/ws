@@ -20,7 +20,7 @@ tailnet's members, reach its networks through the host.
 ([Values](../../../README.md#running-it-again)), switches the VPN, and is `false` by default. The
 fleet's one host that runs the VPN sets it, and runs the VPN where the secrets hold `WS_VPN_SSWAN`.
 Any other host with the same secrets sets up nothing and says no error, as does one that sets it
-where they hold no `WS_VPN_SSWAN`.
+where they hold no `WS_VPN_SSWAN`. Of the second, `ws macos servers enroll` says that the VPN is off.
 
 ```yaml
 WS_VPN: true    # this host runs the fleet's VPN
