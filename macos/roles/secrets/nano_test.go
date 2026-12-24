@@ -16,17 +16,19 @@ import (
 const (
 	listLine     = secrets.Plugin + " --list"
 	identityLine = secrets.Plugin + " --identity --slot 2"
-	recipientA   = "age1yubikey1qa"
-	recipientB   = "age1yubikey1qb"
+	recipientA   = "age1tag1qa"
+	recipientB   = "age1tag1qb"
 	stubText     = "#    Recipient: " + recipientB + "\nAGE-PLUGIN-YUBIKEY-1QQQ\n"
 )
 
-// twoSlots is a list of two identities, in slots 2 and 5, in age-plugin-yubikey's format.
+// twoSlots is a list of two identities, in slots 2 and 5, in age-plugin-yubikey's format. Slot 5's
+// is of a release before 0.6.0, whose old recipient stands in a comment.
 const twoSlots = `#       Serial: 12345678, Slot: 5
 #         Name: other
 #      Created: Thu, 19 Nov 2026 18:00:00 +0000
 #   PIN policy: Once   (A PIN is required once per session, if set)
 # Touch policy: Always (A physical touch is required for every decryption)
+# Legacy recipient: age1yubikey1qa
 ` + recipientA + `
 
 #       Serial: 12345678, Slot: 2
@@ -41,6 +43,17 @@ const twoSlots = `#       Serial: 12345678, Slot: 5
 func TestParseListTakesEachSlotsRecipient(t *testing.T) {
 	t.Parallel()
 	slots, err := secrets.ParseList([]byte(twoSlots))
+	want := []secrets.Slot{{Slot: 5, Recipient: recipientA}, {Slot: 2, Recipient: recipientB}}
+	if err != nil || !slices.Equal(slots, want) {
+		t.Errorf("ParseList gives %+v, %v, want %+v", slots, err, want)
+	}
+}
+
+// age seals no file to a hybrid recipient and a classic one, so a hybrid identity is not the Nano's.
+func TestParseListSkipsAHybridIdentity(t *testing.T) {
+	t.Parallel()
+	hybrid := "#       Serial: 12345678, Slot: 1\nage1tagpq1qc\n\n"
+	slots, err := secrets.ParseList([]byte(hybrid + twoSlots))
 	want := []secrets.Slot{{Slot: 5, Recipient: recipientA}, {Slot: 2, Recipient: recipientB}}
 	if err != nil || !slices.Equal(slots, want) {
 		t.Errorf("ParseList gives %+v, %v, want %+v", slots, err, want)
@@ -87,7 +100,7 @@ func TestStubRefusesOutputWithoutAStub(t *testing.T) {
 }
 
 // generateLine makes an identity on the Nano, through Pass.
-const generateLine = secrets.Plugin + " --generate --name ws-secrets --pin-policy once --touch-policy always"
+const generateLine = secrets.Plugin + " --generate --type tag --name ws-secrets --pin-policy once --touch-policy always"
 
 // emptyKey is the list of a YubiKey that holds no age identity: the blank line that
 // age-plugin-yubikey prints after each YubiKey it reads.
@@ -112,8 +125,8 @@ func TestNanoRefusesAKeyWithoutFnoxsRecipient(t *testing.T) {
 	t.Parallel()
 	for _, list := range []string{twoSlots, emptyKey} {
 		m := listing(list)
-		_, err := secrets.NanoIdentity(context.Background(), m, &strings.Builder{}, "age1yubikey1qc")
-		if err == nil || !strings.Contains(err.Error(), "age1yubikey1qc") {
+		_, err := secrets.NanoIdentity(context.Background(), m, &strings.Builder{}, "age1tag1qc")
+		if err == nil || !strings.Contains(err.Error(), "age1tag1qc") {
 			t.Errorf("a YubiKey without fnox.toml's recipient gives %v, want an error naming it", err)
 		}
 		if slices.Contains(m.Calls, "run "+generateLine) {

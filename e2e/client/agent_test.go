@@ -167,8 +167,8 @@ func (m *mac) storeKeys(t *testing.T, sock string) {
 }
 
 // secrets checks the secrets' tools that mise bootstrap copied into /usr/local/bin. A stand-in in
-// place of each must give way to mise's at the next bootstrap. fnox must encrypt to the Nano's
-// recipient with no YubiKey. An SSH key that is a recipient too must read it back, as a server's
+// place of each must give way to mise's at the next bootstrap. fnox must encrypt to a
+// recipient of the Nano's kind with no YubiKey, by the link age-plugin-tag. An SSH key that is a recipient too must read it back, as a server's
 // host key does.
 func (m *mac) secrets(t *testing.T) {
 	ctx := t.Context()
@@ -212,7 +212,7 @@ func (m *mac) secrets(t *testing.T) {
 	recipient := strings.Join(strings.Fields(pub)[:min(2, len(strings.Fields(pub)))], " ")
 	config := "root = true\nif_missing = \"error\"\n\n[providers.age]\ntype = \"age\"\n\n" +
 		"[providers.age.recipients]\n" +
-		"nano = \"age1yubikey1qwla8v7cu3mx6mp79asgrh5ad2h52flwln7c66ydcyy50lg5uh0gxh4kmaz\"\n" +
+		"nano = \"age1tag1qwe0kafsjrar4txm6heqnhpfuggzr0gvznz7fvygxrlq90u5mq2pysxtw6h\"\n" +
 		"ws-ci = \"" + recipient + "\"\n"
 	e2e.Fatal(t, os.WriteFile(dir+"/fnox.toml", []byte(config), 0o600))
 	env := []string{"env", "-u", "FNOX_AGE_KEY", "FNOX_CONFIG_DIR=" + dir + "/config",

@@ -163,7 +163,7 @@ func TestRemoveSendsTheHostsLeftTheNewKeyBesideTheOldBeforeItLands(t *testing.T)
 		!strings.Contains(mac.Files()[secrets.SharedFile], fleetRecipientOf(t, lines[0])) {
 		t.Errorf("srv took %d lines, want the new key that fnox.toml names, then the old", len(lines))
 	}
-	if sealed := string(mac.Machine.Files[mac.Dir+"/"+secrets.FleetFile]); sealed != "sealed to age1yubikey1qnano age1qbackup\n" {
+	if sealed := string(mac.Machine.Files[mac.Dir+"/"+secrets.FleetFile]); sealed != "sealed to age1tag1qnano age1qbackup\n" {
 		t.Errorf("fleet.age = %q, want it sealed to the Nano and the backup", sealed)
 	}
 	for _, text := range []string{stdout, stderr, strings.Join(mac.Calls, "\n")} {

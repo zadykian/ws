@@ -28,7 +28,7 @@ type Clone struct {
 	// Dir is the clone's working tree.
 	Dir string
 	M   effect.Machine
-	// FnoxEnv holds the assignments fnox runs with, its PATH and its key file.
+	// FnoxEnv holds the assignments fnox runs with: its PATH, its key file and no ssh agent.
 	FnoxEnv []string
 
 	// base is the temporary directory that holds the clone, which Close removes.
