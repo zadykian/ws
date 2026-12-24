@@ -122,6 +122,8 @@ which installs gpg and ykman, and before [a new server](../README.md#a-new-serve
    touch. The YubiKey's light alone says that it waits for the touch. The option makes a login of its
    own, as a live connection would answer with no key.
 
+Where the YubiKey is lost, take [its own page's steps](lost-yubikey.md) the same day.
+
 Three wrong PINs block the PIN. Run `gpg --change-pin` and choose `unblock PIN`, which takes the Admin
 PIN and sets a new PIN. After three wrong Admin PINs, only step 1's reset is left.
 

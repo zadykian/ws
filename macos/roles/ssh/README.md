@@ -159,8 +159,9 @@ is down. A new server gets the one line of its host's key until its enroll.
 ### A YubiKey
 
 The YubiKey's OpenPGP authentication key logs in. A key in the Mac's Secure Enclave would leave with
-the Mac, and a new key reaches a server by a login alone. With the last card lost, the iPad's key and
-the server's console are the way in. The key stays off PIV, which holds the secrets' age identity.
+the Mac, and a new key reaches a server by a login alone. With the last card lost, the iPad's key
+and the server's console are the way in ([A lost YubiKey](../../lost-yubikey.md)). The key stays off
+PIV, which holds the secrets' age identity.
 Against a second try:
 
 - ykman has no command that signs. So with PIV, ssh would need libykcs11 behind an agent of ws's own,

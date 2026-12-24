@@ -19,7 +19,8 @@ age-plugin-yubikey, and `ws macos secrets` sets the repository up and adds each 
    release fails at mise until init declares it.
 
 The backup is a plain age key that opens every value where the Nano is lost, as the maintainer owns
-one YubiKey alone.
+one YubiKey alone. By it, a new card takes the Nano's place
+([Give the secrets a new card](../../lost-yubikey.md#give-the-secrets-a-new-card)).
 
 init makes the fleet key, an age identity that opens the shared values of `fnox.toml` on every host.
 Its identity sits in `fleet.age`, armored and sealed to the Nano and the backup alone, outside fnox.

@@ -13,7 +13,9 @@ import (
 
 // guidePages are the pages whose steps a person types: the README's new server, and the runbooks
 // with the pages beside them.
-var guidePages = []string{"../README.md", "../ubuntu/runbook.md", "../ubuntu/bare-metal.md", "../macos/runbook.md"}
+var guidePages = []string{
+	"../README.md", "../ubuntu/runbook.md", "../ubuntu/bare-metal.md", "../macos/runbook.md", "../macos/lost-yubikey.md",
+}
 
 // fence opens or closes a fenced block of Markdown, indented in a list item or not.
 var fence = regexp.MustCompile("(?m)^[ \t]*```")
