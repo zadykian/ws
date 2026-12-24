@@ -8,6 +8,14 @@ components = "main"
 key = "https://pkgs.zabbly.com/key.asc"
 fingerprint = "4EFC 5906 96CB 15B8 7C73 A3AD 82CC 8797 C838 DCFD"
 
+# unattended-upgrades installs each release of the repository's packages on the next idle night, as
+# mise upgrades no installed package (README.md#an-upgrade-of-incus).
+[bootstrap.files."/etc/apt/apt.conf.d/52unattended-upgrades-incus"]
+source = "files/52unattended-upgrades-incus"
+owner = "root"
+group = "root"
+mode = "0644"
+
 # root's ID range for the guests, which Incus reads as it first starts. A later write would not
 # reach a daemon that holds none: it maps root's guests from the range alone. The files hold this
 # range alone, as the host's users take none: root runs the guests.

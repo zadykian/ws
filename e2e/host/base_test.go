@@ -2,9 +2,14 @@ package host
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"os"
 	"regexp"
 	"slices"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/zadykian/ws/e2e/probe"
 	"github.com/zadykian/ws/internal/e2e"
@@ -16,6 +21,26 @@ const noCore = `dir=$(mktemp -d)
 crashes=$(ls -A /var/crash 2>/dev/null || true)
 (cd "$dir" && bash -c 'ulimit -c unlimited 2>/dev/null; kill -SEGV $$') || true
 [ -z "$(ls -A "$dir")" ] && [ "$(ls -A /var/crash 2>/dev/null || true)" = "$crashes" ]`
+
+// takesOrigins holds where a dry run, which downloads each waiting upgrade, bars neither origin. It
+// names in debug lines alone the indexes that it bars, as Ubuntu's updates and backports, so none
+// means no proof.
+func takesOrigins(ctx context.Context) error {
+	r := e2e.Cmd{Args: []string{"unattended-upgrade", "--dry-run", "--debug"}, Bound: 10 * time.Minute, Show: os.Stdout}.Run(ctx)
+	if err := r.Exits(0); err != nil {
+		return err
+	}
+	barred := regexp.MustCompile(`(?m)^.*Marking not allowed.*$`).FindAllString(r.Stdout, -1)
+	if len(barred) == 0 {
+		return errors.New("unattended-upgrade --debug names no index that it bars")
+	}
+	for _, line := range barred {
+		if strings.Contains(line, "pkgs.zabbly.com") || strings.Contains(line, "download.docker.com") {
+			return fmt.Errorf("unattended-upgrade bars an origin that ws allows: %s", line)
+		}
+	}
+	return nil
+}
 
 // base checks the host's base system: apt's timers and its reboot, cores, zram, the TCP timers and Fresh. A crash
 // leaves no core, though root raises its own limit: the pipe to false keeps none, and apport, masked,
@@ -37,7 +62,14 @@ func base(t *testing.T) {
 		})
 		e2e.Check(t, "ws's upgrade timer waits for its night on "+on.name,
 			ran(append(slices.Clone(on.in), "systemctl", "is-active", "--quiet", "ws-upgrade.timer")...))
+		e2e.Check(t, "apt gives Docker's hook its settings on "+on.name, holds(
+			regexp.MustCompile(regexp.QuoteMeta(`DPkg::Tools::Options::/usr/local/bin/ws::Version "3";`)),
+			append(slices.Clone(on.in), "apt-config", "dump")...))
 	}
+	for _, index := range []string{"https://pkgs.zabbly.com/incus/lts-7.0 ", "https://download.docker.com/linux/ubuntu "} {
+		e2e.Check(t, "apt holds the index of "+strings.TrimSpace(index), holds(regexp.MustCompile(regexp.QuoteMeta(index)), "apt-cache", "policy"))
+	}
+	e2e.Check(t, "unattended-upgrades takes Incus's origin and Docker's", takesOrigins)
 	e2e.Check(t, "apport is masked", func(ctx context.Context) error {
 		// is-enabled exits 1 on a masked unit.
 		got, err := said(ctx, "systemctl", "is-enabled", "apport.service")
