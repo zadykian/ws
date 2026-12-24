@@ -50,6 +50,8 @@ Run `ws update`, as root on a server and as the user on a Mac, where it asks sud
 - It checks the release's ws as `install.sh` does, and a refusal keeps the ws in place.
 - It refuses the latest release where `/usr/local/bin/ws` is a later one, such as a pre-release:
   name the older one by `--version`. A build that is no release counts as older than any.
+- On Ubuntu, it refuses another release [while work runs](../../ubuntu/work/README.md#a-new-ws), and
+  names the work. `--cut-work` goes ahead.
 - It then runs the setup of the machine's side. A machine that has run no setup runs none, and
   the update names both of a server's setups.
 
