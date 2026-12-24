@@ -69,7 +69,9 @@ the Nano at hand:
    joined the tailnet in that run, and the bootstrap writes its address there to ssh's config, which
    is root's. So on a new host sudo asks for the password 20 to 40 minutes in. The bootstrap applies
    every other unit of the Mac too.
-8. It prints what is left to do by hand.
+8. It prints what is left to do by hand, then whether ssh tries the tailnet first or has the public
+   path alone. The Mac's tailnet lists no node of a host that never joined, and none at all while
+   the Mac's own app is off or logged out.
 
 The exit is the result of the host's run and of the signing keys. Where the Mac's bootstrap alone
 fails, as at a sudo that nobody answers, enroll exits 0 and its last line says so: run

@@ -77,8 +77,8 @@ IgnoreUnknown %s
 			"# known_hosts' alone, under %[1]s: ssh takes no unknown one. No jump, as %[1]s\n"+
 			"# matches *.%[2]s too. 30 s between checks, 3 of them unanswered before ssh gives up.\n", host, h.Name)
 		if h.Tailnet.IsValid() {
-			fmt.Fprintf(&b, "Match originalhost %s exec \"nc -z -G 1 %s 22\"\n    HostName %s\n    Port 22\n",
-				host, h.Tailnet, h.Tailnet)
+			fmt.Fprintf(&b, "%s%s 22\"\n    HostName %s\n    Port 22\n",
+				tailnetMatch(h.Name), h.Tailnet, h.Tailnet)
 		}
 		fmt.Fprintf(&b, "Host %[1]s\n    HostName %[2]s\n    Port %[3]d\n    User %[4]s\n    HostKeyAlias %[1]s\n"+
 			"    StrictHostKeyChecking yes\n    UserKnownHostsFile ~/.ssh/known_hosts\n    ProxyJump none\n"+
@@ -92,6 +92,20 @@ IgnoreUnknown %s
 			h.Name, host, User, identityLines(in))
 	}
 	return b.String()
+}
+
+// TailnetOf reads from text, Config's, the tailnet address that ssh tries first for the server
+// name's host. The zero Addr says that ssh goes to the public address alone.
+func TailnetOf(text, name string) netip.Addr {
+	_, rest, _ := strings.Cut(text, tailnetMatch(name))
+	addr, _, _ := strings.Cut(rest, " ")
+	a, _ := netip.ParseAddr(addr)
+	return a
+}
+
+// tailnetMatch is the Match line of the server name's host, up to the tailnet address it tries.
+func tailnetMatch(name string) string {
+	return "Match originalhost " + HostOf(name) + " exec \"nc -z -G 1 "
 }
 
 // identityLines are the lines for the key that ssh offers ws alone: the agent's key that matches

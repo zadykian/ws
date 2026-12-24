@@ -14,7 +14,9 @@ import (
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/internal/sshcfg"
 	"github.com/zadykian/ws/macos/roles/secrets"
+	"github.com/zadykian/ws/macos/roles/tailscale"
 	"github.com/zadykian/ws/macos/values"
 )
 
@@ -121,11 +123,30 @@ func runEnroll(c *cobra.Command, p enginecli.Env, server string) error {
 	err = addSigningKeys(c, m, r)
 	macErr := bootstrapMac(c, p, "run ws macos setup, which finishes it")
 	// The lines come after both runs' long output, so that they stay in sight.
-	printLines(c, byHand)
+	printLines(c, append(byHand, sshPath(ctx, m, name)))
 	if macErr != nil {
 		printLines(c, []string{"the Mac's bootstrap failed: " + macErr.Error()})
 	}
 	return err
+}
+
+// sshPath says how the Mac's ssh reaches the host of the server name now. A failed bootstrap leaves
+// ssh's old config, so an address there counts only where the app lists no other for the host.
+func sshPath(ctx context.Context, m effect.Machine, name string) string {
+	host := sshcfg.HostOf(name)
+	config, _ := m.ReadFile(sshcfg.File)
+	tried := sshcfg.TailnetOf(string(config), name)
+	// A Ctrl-C at the bootstrap's sudo ends ctx, under which the app would list no node.
+	node, listed := tailscale.Read(context.WithoutCancel(ctx), m).Host(name)
+	switch {
+	case listed && node.Addr != tried:
+		return fmt.Sprintf("ssh %s has the public path alone, as ssh's config lacks the host's address on the tailnet: "+
+			"run ws macos setup, which writes it", host)
+	case tried.IsValid():
+		return fmt.Sprintf("ssh %s tries the tailnet first, then the public path", host)
+	}
+	return fmt.Sprintf("the Mac's tailnet lists no node %s, so ssh %s has the public path alone: run ws macos setup once "+
+		"Tailscale's app on the Mac lists it", name, host)
 }
 
 func printLines(c *cobra.Command, lines []string) {
