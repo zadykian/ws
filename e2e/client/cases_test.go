@@ -27,9 +27,8 @@ type mac struct {
 }
 
 // TestCases runs the client job's cases in order, a scripted case a file of the shell's. A check
-// inside a case takes no name, as the shell printed none.
-//
-//nolint:paralleltest // the cases share one machine
+// inside a case takes no name, as the shell printed none. The cases share one machine, and t.Setenv
+// keeps it from running in parallel.
 func TestCases(t *testing.T) {
 	e2e.Gate(t)
 	// The cases compare the tree's files, and build and archive it, from the checkout's root.
@@ -38,6 +37,10 @@ func TestCases(t *testing.T) {
 	}
 	home, err := os.UserHomeDir()
 	e2e.Fatal(t, err)
+	key, err := softwareKey(t.Context())
+	e2e.Fatal(t, err)
+	// Each run of ws takes the runner's key from here, as setup and the doctor must read one list.
+	t.Setenv("WS_KEYS", "[{name: runner, key: "+key+", card: true}]")
 	m := &mac{home: home, trace: traceSudo(t)}
 	for _, c := range []struct {
 		name  string

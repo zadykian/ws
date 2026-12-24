@@ -24,7 +24,7 @@ var scopeHint = ghcli.Refresh
 
 // signingKeys lists the account's signing keys by gh.
 func signingKeys(ctx context.Context, m effect.Machine) ([]ghcli.Key, error) {
-	keys, err := ghcli.Keys(ctx, m, ghcli.Signing)
+	keys, err := ghcli.Keys(ctx, m)
 	if err != nil {
 		return nil, fmt.Errorf("cannot list the account's signing keys by gh: %w: where its login lacks the scope, "+
 			"run %s", err, scopeHint)
@@ -56,7 +56,7 @@ func AddSigningKeys(ctx context.Context, m effect.Machine, server string, guests
 		if have[key] {
 			continue
 		}
-		if err := ghcli.AddKey(ctx, m, ghcli.Signing, title, key); err != nil {
+		if err := ghcli.AddKey(ctx, m, title, key); err != nil {
 			return added, fmt.Errorf("cannot add the signing key %s by gh: %w: where its login lacks the scope, run %s",
 				title, err, scopeHint)
 		}
@@ -95,7 +95,7 @@ func DropSigningKeys(ctx context.Context, m effect.Machine, out io.Writer, serve
 		return byHand, nil
 	}
 	for _, k := range titled {
-		if err := ghcli.DeleteKey(ctx, m, ghcli.Signing, k.ID); err != nil {
+		if err := ghcli.DeleteKey(ctx, m, k.ID); err != nil {
 			return nil, fmt.Errorf("cannot delete the signing key %s by gh: %w", k.Title, err)
 		}
 		_, _ = fmt.Fprintf(out, "deleted the signing key %s\n", k.Title)

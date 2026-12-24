@@ -33,7 +33,7 @@ check = [
     "{{ .SSH.SewardFrom }}",
 ]
 
-# The keys ws-auth and ws-sign, the second of which signs for git. seward makes them as the user, as
+# The keys ws-auth and ws-sign, which neither ssh nor git uses. seward makes them as the user, as
 # a key that root's session made fails to sign in the user's. creates names each key and its .pub, so a lost
 # .pub comes back: keygen writes it again. A .pub with no key fails keygen, which says to remove it.
 # A virtual machine has no Secure Enclave, so its keys go in a file (facts .VM).

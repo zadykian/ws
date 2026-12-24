@@ -67,7 +67,8 @@ func (h HostKeys) Remove(ctx context.Context, r Removal) (unreached []string, er
 	if err != nil {
 		return nil, err
 	}
-	// The Nano's last touch comes before the send, so that a refused one changes no host.
+	// The last value opens before the send, so that a refused touch changes no host. Where the commit's
+	// signature fails after it, main keeps the old key, which each host holds still.
 	if err := c.encrypt(ctx); err != nil {
 		return nil, err
 	}

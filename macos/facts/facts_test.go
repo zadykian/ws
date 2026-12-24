@@ -219,20 +219,26 @@ func TestSSHFactsRefuseWhatSSHRefuses(t *testing.T) {
 	}
 }
 
-func TestGitFactsSignWithSewardsKey(t *testing.T) {
+func TestGitFactsSignWithACardsKey(t *testing.T) {
 	t.Parallel()
 	f, err := Read(t.Context(), mac(nil), env, "/p")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"!/usr/local/bin/gh auth git-credential", "\tsigningkey = \"/Users/v/.ssh/ws-sign.pub\"\n",
+	for _, want := range []string{"!/usr/local/bin/gh auth git-credential", "\tdefaultKeyCommand = \"/etc/ws/card-signing-key\"\n",
 		"\tprogram = \"/etc/ws/agent-ssh-keygen\"\n"} {
 		if !strings.Contains(f.Git.Config, want) {
 			t.Errorf("gitconfig lacks %q:\n%s", want, f.Git.Config)
 		}
 	}
-	if !strings.Contains(f.Git.Keygen, "SSH_AUTH_SOCK='/Users/v/.ssh/seward.sock'") {
-		t.Errorf("keygen = %q, want seward's socket", f.Git.Keygen)
+	if !strings.Contains(f.Git.Keygen, "SSH_AUTH_SOCK='/Users/v/.gnupg/S.gpg-agent.ssh'") {
+		t.Errorf("keygen = %q, want gpg's socket", f.Git.Keygen)
+	}
+	// ws's own list holds the iPad's key too, which is no card's.
+	for name, text := range map[string]string{"the key's script": f.Git.CardKey, "allowed_signers": f.Git.Signers} {
+		if !strings.Contains(text, "yubikey-5c-nano") || strings.Contains(text, "rex-ipad") {
+			t.Errorf("%s = %q, want the cards of WS_KEYS alone", name, text)
+		}
 	}
 }
 

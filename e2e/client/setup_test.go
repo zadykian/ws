@@ -20,8 +20,8 @@ import (
 const socketfilterfw = "/usr/libexec/ApplicationFirewall/socketfilterfw"
 
 // image takes from the runner's image what setup makes on a clean Mac, so that the cases read
-// setup's work. Homebrew's gnupg goes, its dependencies kept, for mise to pour. The display's timer
-// on power becomes 10, so that the 0 a later case reads is the power unit's.
+// setup's work. Homebrew's gnupg, which softwareKey used, goes, its dependencies kept, for mise to
+// pour. The display's timer on power becomes 10, so that the 0 a later case reads is the power unit's.
 func (m *mac) image(t *testing.T) {
 	ctx := t.Context()
 	if e2e.Run(ctx, "brew", "list", "--formula", "gnupg").Exits(0) == nil {

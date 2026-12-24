@@ -13,8 +13,8 @@ age-plugin-yubikey, and `ws macos secrets` sets the repository up and adds each 
    [the runbook](../../runbook.md#the-secrets) says.
 2. Plug the Nano in, and run `ws macos secrets init` as yourself.
 3. Keep the backup's secret line that it prints, on paper or in a password manager, then press
-   Enter. init shows the line once and writes it nowhere. An end of input stops it before the
-   push, and the next run makes a new backup.
+   Enter. init shows the line once and writes it nowhere. An end of input or a commit that no card
+   signs stops it before the push. The next run makes a new backup, so throw the old line away.
 4. Run init again after an update of ws, which may declare a new input. A server's run of that
    release fails at mise until init declares it.
 
@@ -108,7 +108,8 @@ request takes the host's label out and brings the new key:
    leaves nothing done.
 4. It sends the new key beside the old to each server left, as enroll does. It asks nothing: ssh
    reaches a `host.NAME` that known_hosts holds alone.
-5. It lands the change, then deletes the deploy key and the signing keys.
+5. It lands the change, whose commit takes a card's PIN and a touch. Then it deletes the deploy key
+   and the signing keys.
 
 Each run makes a new fleet key, a rerun too, as nothing records which key the removed host holds.
 
@@ -184,6 +185,9 @@ PIN.
 ## Limits
 
 - Each decrypt asks for the Nano and a touch, and each fnox process for its PIN once.
+- A change's commit is signed by a card, which asks for its OpenPGP PIN, another than the age
+  identity's, and a touch ([The signing key](../git/README.md#the-signing-key)). ws says so before
+  it commits. A refused one pushes nothing: run the command again.
 - Neither tool's publisher lists a checksum, so the lock holds GitHub's digest of each file.
 - fnox's pin names mise's `github` backend. The registry's default asks GitHub's API for the release
   unauthenticated, and a CI runner meets the API's limit there.

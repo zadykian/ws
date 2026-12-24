@@ -31,8 +31,8 @@ YubiKey's light alone says that it waits. ssh starts a dead agent itself, by a `
 
 ### seward
 
-seward is git's ssh agent and keys' tool. `make pins` moves it on, with the lock
-([The pins](../../../.tools/README.md#the-pins)). By hand, change its pin in
+seward is a tool for keys, with an ssh agent that neither ssh nor git asks. `make pins` moves it on,
+with the lock ([The pins](../../../.tools/README.md#the-pins)). By hand, change its pin in
 [`mise.macos.toml`](mise.macos.toml) and lock it again with `MISE_LOCKED=0`. The run copies the new seward into
 `/usr/local/bin`, then restarts the agent, as the plist stays the same and mise restarts a service
 only where its plist changes. On a first run, mise starts the agent after the copy. The copy leaves
@@ -44,11 +44,10 @@ at the console. To read its log, run `log stream --predicate 'subsystem == "sewa
 
 ### The keys
 
-Setup makes two keys by seward, `ws-auth` and `ws-sign`, the second of which signs for git. ssh
-offers a server neither. It makes them in the user's own session, as a key that root's session made
+Setup makes two keys by seward, `ws-auth` and `ws-sign`. ssh offers a server neither, and git signs
+by the cards' keys alone. It makes them in the user's own session, as a key that root's session made
 fails to sign in the user's. On a real Mac the keys live in the Secure Enclave, and a Mac with none
-fails there. A virtual machine holds them as files. The role `git` puts both on GitHub
-([The keys on GitHub](../git/README.md#the-keys-on-github)).
+fails there. A virtual machine holds them as files.
 
 Where a `.pub` is left alone, run `seward remove NAME`, and the next run makes the key again.
 
