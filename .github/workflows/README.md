@@ -132,6 +132,9 @@ must exit 2 before the first run and 0 after it, and a later run must call no su
   `confWrite` adds `WS_SLOT: 0` where the lines hold none.
 - The cases of a second server run before the last bootstrap's case, as a failed setup stops the
   cases after it.
+- The cases run setup with no terminal. `30-terminal` alone runs it on one, and a unit of its own
+  must find it ([terminal_test.go](../../e2e/client/terminal_test.go)), as gh's login needs it and is
+  off on the runner.
 - `ws macos doctor` must pass after setup, its checks `values` and `agent` included. The runner has
   no tailnet login and no server, so `60-doctor` ([tools_test.go](../../e2e/client/tools_test.go))
   skips `tailnet` and `servers` by a `mise.local.toml` of its own, which its cleanup removes.
