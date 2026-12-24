@@ -146,3 +146,29 @@ func TestGuestReadsAChangingTree(t *testing.T) {
 		t.Errorf("%q, %v; want %q", texts(got), got.Err, want)
 	}
 }
+
+// Upkeep names what apt's services and the secrets' fetch run, and each dpkg, on every machine. Work
+// names none of them.
+func TestUpkeepNamesWhatARebootWouldCut(t *testing.T) {
+	t.Parallel()
+	const upgrade = "/system.slice/apt-daily-upgrade.service"
+	m := tree(t, self,
+		proc{pid: 40, parent: 1, exe: "/usr/bin/python3.14", name: "unattended-upgr", cgroup: guest + upgrade},
+		proc{pid: 41, parent: 1, exe: "/usr/bin/apt-get", cgroup: "/system.slice/apt-daily.service"},
+		proc{pid: 42, parent: 1, exe: "/usr/bin/dpkg", cgroup: fork + service},
+		proc{pid: 43, parent: 1, exe: "/usr/bin/python3.14", name: "unattended-upgr", cgroup: "/system.slice/unattended-upgrades.service"},
+		proc{pid: 44, parent: 1, exe: "/usr/local/bin/mise", cgroup: "/system.slice/ws-secrets-fetch.service"},
+	)
+	want := []string{"this machine: apt-get, pid 41, changes packages",
+		"this machine: mise, pid 44, in the secrets' fetch, which may set the host up", "main: unattended-upgr, pid 40, changes packages",
+		"main-1: dpkg, pid 42, changes packages"}
+	if r := Upkeep(m); r.Err != nil || !slices.Equal(texts(r), want) {
+		t.Errorf("Upkeep = %q, %v; want %q", texts(r), r.Err, want)
+	}
+	if r := Guest(m); r.Err != nil || len(r.Items) != 0 {
+		t.Errorf("Guest = %q, %v; want no work", texts(r), r.Err)
+	}
+	if r := Upkeep(effecttest.NewMachine()); r.Err == nil {
+		t.Error("a machine with no /proc gave no error")
+	}
+}
