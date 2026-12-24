@@ -6,6 +6,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/resource/file"
 	"github.com/zadykian/ws/internal/gitcfg"
+	"github.com/zadykian/ws/internal/loginkeys"
 )
 
 func TestConfigSharesTheSettingsUnderItsHeader(t *testing.T) {
@@ -33,27 +34,29 @@ func TestConfigSharesTheSettingsUnderItsHeader(t *testing.T) {
 	}
 }
 
-func TestWrapperSetsSewardsSocket(t *testing.T) {
+// The texts name no one key, and sign through gpg's agent, for any user.
+func TestTextsSignByTheCardsThroughGpgsAgent(t *testing.T) {
 	t.Parallel()
-	got := wrapper("/Users/v")
-	if !strings.HasPrefix(got, "#!/bin/sh\n"+file.Header("#")+"\n") {
-		t.Errorf("Wrapper = %q, want the header on line 2", got)
-	}
-	if !strings.Contains(got, "SSH_AUTH_SOCK='/Users/v/.ssh/seward.sock'\nexport SSH_AUTH_SOCK\nexec ssh-keygen \"$@\"\n") {
-		t.Errorf("Wrapper = %q", got)
-	}
-}
-
-// The texts name seward's signing key and the wrapper that holds its agent, for any user.
-func TestTextsSignWithSewardsKeyThroughTheWrapper(t *testing.T) {
-	t.Parallel()
-	texts := TextsOf("/Users/v")
-	for _, want := range []string{"\tsigningkey = \"/Users/v/.ssh/ws-sign.pub\"\n", "\tprogram = \"/etc/ws/agent-ssh-keygen\"\n"} {
+	texts := TextsOf("/Users/v", loginkeys.List{{Name: "nano", Line: "ssh-ed25519 AAAAnano", Card: true},
+		{Name: "spare", Line: "ssh-ed25519 AAAAspare", Card: true}})
+	for _, want := range []string{"\tdefaultKeyCommand = \"/etc/ws/card-signing-key\"\n", "\tprogram = \"/etc/ws/agent-ssh-keygen\"\n"} {
 		if !strings.Contains(texts.Config, want) {
 			t.Errorf("config lacks %q:\n%s", want, texts.Config)
 		}
 	}
-	if texts.Keygen != wrapper("/Users/v") {
-		t.Errorf("keygen = %q, want the wrapper", texts.Keygen)
+	if strings.Contains(texts.Config, "signingkey =") {
+		t.Errorf("config names a key, by which git signs alone:\n%s", texts.Config)
+	}
+	for name, text := range map[string]string{"the wrapper": texts.Keygen, "the key's script": texts.CardKey} {
+		if !strings.HasPrefix(text, "#!/bin/sh\n"+file.Header("#")+"\n") {
+			t.Errorf("%s = %q, want the header on line 2", name, text)
+		}
+		if !strings.Contains(text, "SSH_AUTH_SOCK='/Users/v/.gnupg/S.gpg-agent.ssh'\nexport SSH_AUTH_SOCK\n") {
+			t.Errorf("%s = %q, want gpg's socket", name, text)
+		}
+	}
+	want := file.Header("#") + "\nme@zadykian.dev ssh-ed25519 AAAAnano nano\nme@zadykian.dev ssh-ed25519 AAAAspare spare\n"
+	if texts.Signers != want {
+		t.Errorf("allowed_signers = %q, want %q", texts.Signers, want)
 	}
 }

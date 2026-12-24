@@ -125,8 +125,12 @@ func (m *mac) loginKey(t *testing.T) {
 	}
 }
 
-// keygen is the wrapper that gives ssh-keygen seward's agent, which git signs by.
-const keygen = "/etc/ws/agent-ssh-keygen"
+// keygen is the wrapper that gives ssh-keygen gpg's agent, and cardKey the script that prints the key
+// that git signs by.
+const (
+	keygen  = "/etc/ws/agent-ssh-keygen"
+	cardKey = "/etc/ws/card-signing-key"
+)
 
 // git checks mise bootstrap's units of git, in tmp, the case's own directory.
 func (m *mac) git(t *testing.T, tmp string) {
@@ -161,7 +165,7 @@ func (m *mac) git(t *testing.T, tmp string) {
 	e2e.Error(t, m.noSudo(t, "a bootstrap that changes nothing"))
 
 	// git's credential command for GitHub must be the gh in /usr/local/bin. git must sign a commit
-	// with seward's key and verify it.
+	// with the runner's key and verify it.
 	for _, host := range []string{"github.com", "gist.github.com"} {
 		r := e2e.Run(ctx, "git", "config", "--global", "--includes", "--get-all", "credential.https://"+host+".helper")
 		if err := r.Ended(); err != nil {
@@ -170,11 +174,14 @@ func (m *mac) git(t *testing.T, tmp string) {
 			e2e.Error(t, fmt.Errorf("git's credential command for %s is not /usr/local/bin/gh's: %w", host, err))
 		}
 	}
-	if err := stats(ctx, keygen, "%Su:%Sg %Lp", "root:wheel 755"); err != nil {
-		e2e.Error(t, fmt.Errorf("%s is missing, or not root:wheel 755: %w", keygen, err))
+	for _, script := range []string{keygen, cardKey} {
+		if err := stats(ctx, script, "%Su:%Sg %Lp", "root:wheel 755"); err != nil {
+			e2e.Error(t, fmt.Errorf("%s is missing, or not root:wheel 755: %w", script, err))
+		}
 	}
 	signed(t, tmp)
-	// The wrapper gives ssh-keygen seward's agent, so git signs whatever SSH_AUTH_SOCK names.
+	// The scripts name gpg's agent and start a dead one, so git signs whatever SSH_AUTH_SOCK names.
+	e2e.Fatal(t, endGPGAgent(ctx, m.home+"/.gnupg/S.gpg-agent.ssh"))
 	signed(t, tmp, "SSH_AUTH_SOCK="+tmp+"/none")
 
 	// A ~/.gitconfig of the user's own must keep its mode, and the bootstrap a copy of the old file.

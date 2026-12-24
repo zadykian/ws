@@ -4,6 +4,7 @@
 gh = "2.104.0"
 
 [bootstrap.packages]
+"ws:file/git-card-key" = "in-sync"
 "ws:file/git-config" = "in-sync"
 "ws:file/git-include" = "in-sync"
 "ws:file/git-keygen" = "in-sync"

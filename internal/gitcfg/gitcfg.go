@@ -39,6 +39,9 @@ type Inputs struct {
 	// gpg.ssh.program, or empty to sign with ssh-keygen as found. An empty Gh gives git no
 	// credential program, as a guest reaches GitHub by its host's git proxy.
 	Key, Gh, Program string
+	// KeyCommand is gpg.ssh.defaultKeyCommand, which prints the signing key. It stands for a Key,
+	// where the key that signs is only known at the commit. git runs it where no Key is set.
+	KeyCommand string
 }
 
 // Settings returns the config text for who's commits, their signing and gh's credentials. The
@@ -47,10 +50,12 @@ func Settings(who Commits, in Inputs) string {
 	var b strings.Builder
 	id := who.Committer
 	b.WriteString("[user]\n\tname = " + quote(id.Name) + "\n\temail = " + id.Email + "\n")
-	b.WriteString("# Each commit and tag signed with the machine's SSH key, which the allowed signers file " +
-		"trusts for the\n# email above. The public key's path, as an agent holds the key, and ssh-keygen " +
-		"finds it there by\n# its public half.\n")
-	b.WriteString("\tsigningkey = " + quote(in.Key) + "\n")
+	if in.Key != "" {
+		b.WriteString("# Each commit and tag signed with the machine's SSH key, which the allowed signers file " +
+			"trusts for the\n# email above. The public key's path, as an agent holds the key, and ssh-keygen " +
+			"finds it there by\n# its public half.\n")
+		b.WriteString("\tsigningkey = " + quote(in.Key) + "\n")
+	}
 	if who.Author != who.Committer {
 		b.WriteString("# The author is the App's bot, which GitHub links to the App. The committer above is the\n" +
 			"# maintainer, whose account holds the signing key that GitHub verifies a commit by.\n")
@@ -58,6 +63,11 @@ func Settings(who Commits, in Inputs) string {
 	}
 	b.WriteString("[gpg]\n\tformat = ssh\n")
 	b.WriteString("[gpg \"ssh\"]\n\tallowedSignersFile = " + quote(Signers) + "\n")
+	if in.KeyCommand != "" {
+		b.WriteString("# Each commit and tag signed with the key that this command prints, which the allowed " +
+			"signers file\n# trusts. No user.signingkey names a key, as git would sign by it alone.\n")
+		b.WriteString("\tdefaultKeyCommand = " + quote(in.KeyCommand) + "\n")
+	}
 	if in.Program != "" {
 		b.WriteString("# ssh-keygen with the agent that holds the key, which the program names, so that a shell, a\n" +
 			"# unit and an IDE sign alike, whatever agent their environment names.\n")

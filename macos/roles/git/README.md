@@ -2,7 +2,7 @@
 
 The `git` role gives the Mac the git settings that ws's guests take, from `internal/gitcfg`, as the
 `git` role does on ws ([Signing](../../../ubuntu/roles/git/README.md#signing)). Commits are the
-maintainer's, signed by seward's key, and gh is GitHub's credential command, so that a push takes
+maintainer's, signed by a YubiKey's key, and gh is GitHub's credential command, so that a push takes
 gh's login.
 
 ## Use
@@ -15,9 +15,18 @@ gh's login.
 
 ### The signing key
 
-git signs with seward's key `ws-sign` through seward's agent, so that a terminal, an editor and
-other apps sign alike, whatever `SSH_AUTH_SOCK` names ([The keys](../ssh/README.md#the-keys)).
-GitHub verifies a commit by the signing keys of the committer's account, where setup adds the key
+git signs with the key of the YubiKey that is plugged in, any one of `WS_KEYS`'s cards
+([The cards' keys](../ssh/README.md#the-cards-keys)). No `user.signingKey` names it, as git would then
+fail by another card. git asks `/etc/ws/card-signing-key`, which prints the first card's key that
+gpg's agent lists. It signs through `/etc/ws/agent-ssh-keygen`, so that a terminal, an editor and
+other apps sign alike, whatever `SSH_AUTH_SOCK` names. Both start a dead agent.
+
+A commit may ask for the PIN and wait for a touch, which the YubiKey's light alone shows. With no card
+plugged in it fails, and git's warning names the cards. A `user.signingKey` of your own in
+`~/.gitconfig` wins over the cards.
+
+`git verify-commit` trusts each card's key, by its line in `/etc/ws/allowed_signers`. GitHub verifies
+a commit by the signing keys of the committer's account, where setup adds the key
 ([The keys on GitHub](#the-keys-on-github)). Until then, GitHub shows the Mac's commits as
 unverified, and the ruleset on `main` refuses them.
 
@@ -59,9 +68,10 @@ The units are off on a virtual machine, which holds no login and no browser, as 
   one. Each check asks GitHub, so `--plan` fails where GitHub gives gh no answer in 30 s.
 - A Mac renamed since its keys went up leaves an old key's title. Where its key changes too, delete
   the old key at <https://github.com/settings/keys>.
-- On a real Mac the signing key never leaves the Secure Enclave, and signs only while the Mac is
-  unlocked. A virtual machine holds the key as a file.
+- The private key never leaves the card, so with every card lost no commit can be signed until a new
+  card's key is in `WS_KEYS`.
 
 ## See also
 
-- [ssh on the Mac](../ssh/README.md): seward's keys and agent.
+- [ssh on the Mac](../ssh/README.md): the cards' keys, and the login by them.
+- [devtools](../devtools/README.md#gpgs-agent): gpg's agent.

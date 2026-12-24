@@ -57,8 +57,9 @@ func TestRemoveDropsTheSecretsKeyFromTheSecretsBeforeTheHost(t *testing.T) { //n
 		}
 		at = i
 	}
-	if !strings.HasPrefix(stdout, "opened "+secretstest.Pull) || !recordAlone(stdout) {
-		t.Errorf("stdout = %q, want the pull request first and the record alone by hand", stdout)
+	if !strings.HasPrefix(stdout, "a card signs the commit on ws/remove-lab-") || !strings.Contains(stdout, "\nopened "+secretstest.Pull) ||
+		!recordAlone(stdout) {
+		t.Errorf("stdout = %q, want the card's signature, the pull request and the record alone by hand", stdout)
 	}
 	if callAt(mac.Calls, findLab) >= 0 {
 		t.Errorf("remove of a host read its key in known_hosts: %q", mac.Calls)

@@ -121,7 +121,7 @@ func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd
 		return Mac{}, err
 	}
 	f.SSH.SewardFrom = toolFrom(ctx, m, "seward")
-	f.Git = Git{Texts: git.TextsOf(f.Home), GhFrom: toolFrom(ctx, m, "gh")}
+	f.Git = Git{Texts: git.TextsOf(f.Home, f.Cards), GhFrom: toolFrom(ctx, m, "gh")}
 	f.Secrets = Secrets{FnoxFrom: toolFrom(ctx, m, "fnox"), PluginFrom: toolFrom(ctx, m, "age-plugin-yubikey")}
 	f.Zsh = Zsh{StarshipFrom: toolFrom(ctx, m, "starship"), AtuinFrom: toolFrom(ctx, m, "atuin")}
 	f.Fresh = Fresh{From: toolFrom(ctx, m, "fresh")}

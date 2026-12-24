@@ -24,6 +24,8 @@ const (
 	// Launch starts gpg's agent, and changes nothing where it runs. An app's ssh lacks Homebrew's
 	// PATH, so it names gpgconf whole.
 	Launch = "/opt/homebrew/bin/gpgconf --launch gpg-agent"
+	// NoAnswer is the error where ssh-add exits 2, as no agent answers it on Socket.
+	NoAnswer = "gpg's agent does not answer on " + Socket + ": start it by gpgconf --launch gpg-agent"
 )
 
 // Read returns the cards' keys of the environment's WS_KEYS, a list as one line of YAML, or of
@@ -76,7 +78,7 @@ func Listed(ctx context.Context, m effect.Machine, home string, cards loginkeys.
 	var said *exec.ExitError
 	switch coded := errors.As(err, &exit); {
 	case coded && exit.ExitCode() == 2:
-		return loginkeys.Key{}, fmt.Errorf("gpg's agent does not answer on %s: start it by gpgconf --launch gpg-agent", Socket)
+		return loginkeys.Key{}, errors.New(NoAnswer)
 	case err != nil && (!coded || errors.As(err, &said) && len(said.Stderr) > 0):
 		return loginkeys.Key{}, fmt.Errorf("cannot list the keys of gpg's agent: %w", err)
 	}
