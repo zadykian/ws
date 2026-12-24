@@ -55,7 +55,8 @@ masked.
 - A night in which no package list comes in, as with no network, is a wait. Where some lists fail, the
   upgrade takes what the others offer.
 - Work that starts between the second probe and the reboot is cut. Work that starts during an
-  upgrade goes on, but may lose a service that the upgrade restarts, such as Docker.
+  upgrade goes on, but may lose a service that the upgrade restarts, such as Docker. An upgrade of
+  Incus cuts a `fork exec`.
 - A failed upgrade leaves the reboot to a later run, as dpkg may be amid a package.
 - An upgrade of unattended-upgrades that ships other settings asks which file to keep, as ucf takes
   ws's header for a change by hand. With no answer it keeps ws's; where you take the package's,
@@ -120,7 +121,7 @@ and no service.
 
 ## See also
 
-- [devtools](../devtools/README.md) and [tailscale](../tailscale/README.md): the other origins
-  that unattended-upgrades installs.
+- [devtools](../devtools/README.md), [incus](../incus/README.md#an-upgrade-of-incus) and
+  [tailscale](../tailscale/README.md): the other origins that unattended-upgrades installs.
 - [The host job](../../../.github/workflows/README.md#the-host-job): CI's checks of the move to the PPA's git.
 - [The frame](../frame/README.md): how a role's mise files and units run.
