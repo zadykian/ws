@@ -95,6 +95,8 @@ the two rows split that job's 23 minutes by its steps, each with the job's prepa
   record to the real zone. A namespace across a link stands in for a device, with the role's table
   of ports loaded for that link. It must open `main`'s port by its own number, and Caddy by 443.
   No case proves the record, or the Mac's and the iPad's trust.
+- `os` runs `unattended-upgrade --dry-run --debug`, which downloads each waiting upgrade and installs
+  none ([base_test.go](../../e2e/host/base_test.go)). No case upgrades Incus or Docker for real.
 - `ws ubuntu host doctor` must pass after the guests' cases. The job prints and resets the
   runner's failed units before ws's setup, so its check `failed` counts ws's alone. The timer's
   service must run it and pass there too, as the verdict's line in that run's journal says
