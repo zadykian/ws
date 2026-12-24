@@ -27,7 +27,8 @@ filter, as its host filters for it.
    the run's end name each key that leaves the host, by its fingerprint. A key that a guest alone holds
    shows in `ws ubuntu guest setup --plan` there, and in the host's run on a line that starts with the
    guest's name.
-3. Over SSH, keep the session that ran ws open until a new one logs in.
+3. Over SSH, keep the session that ran ws open until a new login passes, which the Mac proves by
+   `ssh -o ControlPath=none host.NAME`: another session may ride the first one's login.
 4. After a key left, end each session that it opened, and stop an ssh master connection of its
    device: both outlive the key.
 

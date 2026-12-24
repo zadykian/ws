@@ -85,8 +85,11 @@ logins run at once with 15 s each, too short for a PIN and a touch. Set the card
 which holds one for 15 s, or each login waits for a touch of its own.
 
 The check logs in by each path, as ssh takes the first that answers and would hide a router's lost
-forward. A host's tailnet path fails where the app lists no node of it, as every host's does while
-Tailscale is down. A new server gets the one line of its host's key until its enroll.
+forward. It rides no live connection, which would answer for a refused key or a lost forward. So a
+check that runs past 15 s asks for another touch.
+
+A host's tailnet path fails where the app lists no node of it, as every host's does while Tailscale
+is down. A new server gets the one line of its host's key until its enroll.
 
 ## Limits
 

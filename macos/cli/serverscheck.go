@@ -44,7 +44,7 @@ func newServersCheckCmd(p enginecli.Env, server *string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "check",
 		Short: "check that ssh logs in to each server's host by each path and to its guest main",
-		Long: "A card of WS_KEYS signs once, by PIN and touch, within 60 s, then ssh logs in to host.NAME by " +
+		Long: "A card of WS_KEYS signs once, by PIN and touch, within 60 s, then ssh logs in anew to host.NAME by " +
 			"each path and to NAME. It exits 1 where one fails, and names it with its " +
 			"path and ssh's last line; a host with no Tailscale node fails its tailnet path. A host whose key " +
 			"known_hosts lacks gets one line and no login, as enroll records it; main's is trusted at a login by ssh NAME.",
@@ -197,10 +197,10 @@ func pathLogin(host, path, address string, port int) sshLogin {
 }
 
 // loginArgs are ssh's arguments to run true at target, the host and any -o ahead of it, with no
-// prompt, through a non-empty jump. ssh passes no -o to a ProxyJump's own ssh, so the jump is a
-// ProxyCommand that carries them.
+// prompt, through a non-empty jump. No login rides a live connection, which would answer for a refused
+// key or a lost forward. ssh passes no -o to a ProxyJump's own ssh, so a ProxyCommand carries them.
 func loginArgs(target []string, jump string) []string {
-	opts := []string{"-o", "BatchMode=yes", "-o", "ConnectTimeout=" + connectWait}
+	opts := []string{"-o", "BatchMode=yes", "-o", "ConnectTimeout=" + connectWait, "-o", "ControlPath=none"}
 	args := slices.Clone(opts)
 	if jump != "" {
 		args = append(args, "-o", "ProxyCommand=ssh "+strings.Join(opts, " ")+" -W '[%h]:%p' "+jump)

@@ -74,8 +74,9 @@ which installs gpg and ykman, and before [a new server](../README.md#a-new-serve
    on each host. On a host whose values hold a list of their own, change it there, and keep every
    other key ([SSH](../ubuntu/roles/security/README.md#ssh)). Log in to a host for it by the iPad or
    at its console.
-4. Once a server is added, run `ssh host.NAME` in a terminal, with the PIN and a touch. The
-   YubiKey's light alone says that it waits for the touch.
+4. Once a server is added, run `ssh -o ControlPath=none host.NAME` in a terminal, with the PIN and a
+   touch. The YubiKey's light alone says that it waits for the touch. The option makes a login of its
+   own, as a live connection would answer with no key.
 
 Three wrong PINs block the PIN. Run `gpg --change-pin` and choose `unblock PIN`, which takes the Admin
 PIN and sets a new PIN. After three wrong Admin PINs, only step 1's reset is left.
