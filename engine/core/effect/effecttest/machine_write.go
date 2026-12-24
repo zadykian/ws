@@ -43,6 +43,11 @@ func (m *Machine) Run(_ context.Context, name string, args ...string) ([]byte, e
 	return m.run("run", name, args)
 }
 
+// RunGroup records the command as Run does, and returns its result.
+func (m *Machine) RunGroup(ctx context.Context, name string, args ...string) ([]byte, error) {
+	return m.Run(ctx, name, args...)
+}
+
 // RunInput records the command as Run's, and its input in Inputs, and returns its result.
 func (m *Machine) RunInput(_ context.Context, stdin []byte, name string, args ...string) ([]byte, error) {
 	m.mu.Lock()

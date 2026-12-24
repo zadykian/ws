@@ -47,10 +47,11 @@ type Inputs struct {
 	Hosts []Host
 	// Patterns are the IgnoreUnknown patterns, joined by commas.
 	Patterns string
-	// IdentityPub is the .pub of the key ssh offers ws, as the file names it.
-	IdentityPub string
-	// IdentityAgent is the socket of the agent that holds that key.
-	IdentityAgent string
+	// IdentityPubs are the .pubs of the keys that ssh offers ws, as the file names them.
+	IdentityPubs []string
+	// IdentityAgent is the socket of the agent that holds those keys, and AgentLaunch the command
+	// that starts a dead one.
+	IdentityAgent, AgentLaunch string
 }
 
 // Config returns File's text. ssh reaches a host at its tailnet address where port 22 answers
@@ -68,6 +69,10 @@ IgnoreUnknown %s
 
 `, file.Header("#"), in.Patterns)
 	hosts := slices.SortedFunc(slices.Values(in.Hosts), func(a, b Host) int { return cmp.Compare(a.Name, b.Name) })
+	if len(hosts) > 0 {
+		fmt.Fprintf(&b, "# This Match sets nothing: it starts the keys' agent where it is dead, before ssh asks it.\n"+
+			"Match originalhost %s exec \"%s\"\n\n", namesOf(hosts), in.AgentLaunch)
+	}
 	for i, h := range hosts {
 		if i > 0 {
 			b.WriteString("\n")
@@ -108,9 +113,22 @@ func tailnetMatch(name string) string {
 	return "Match originalhost " + HostOf(name) + " exec \"nc -z -G 1 "
 }
 
-// identityLines are the lines for the key that ssh offers ws alone: the agent's key that matches
-// the .pub.
+// namesOf is the pattern list of every name that the hosts' blocks serve.
+func namesOf(hosts []Host) string {
+	var names []string
+	for _, h := range hosts {
+		names = append(names, HostOf(h.Name), h.Name, "*."+h.Name)
+	}
+	return strings.Join(names, ",")
+}
+
+// identityLines are the lines for the keys that ssh offers ws alone: those of the agent's that
+// match a .pub. ssh offers the ones that the agent lists, whichever they are.
 func identityLines(in Inputs) string {
-	return fmt.Sprintf("    IdentityFile %s\n    IdentitiesOnly yes\n    IdentityAgent \"%s\"\n",
-		in.IdentityPub, in.IdentityAgent)
+	var b strings.Builder
+	for _, pub := range in.IdentityPubs {
+		fmt.Fprintf(&b, "    IdentityFile %s\n", pub)
+	}
+	fmt.Fprintf(&b, "    IdentitiesOnly yes\n    IdentityAgent \"%s\"\n", in.IdentityAgent)
+	return b.String()
 }

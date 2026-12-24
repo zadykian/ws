@@ -2,15 +2,36 @@
 
 The `ssh` role gives the Mac three names for each server NAME: `host.NAME`, the host, through the
 tailnet where it answers; `NAME`, its guest `main`; and `GUEST.NAME` for each guest. A guest goes
-through the host. It logs in by seward's key, from the Secure Enclave, through seward's agent. A
-bootstrap checks the hosts' text as ssh reads it before any unit runs, and a refusal there stops
-the whole bootstrap and changes nothing.
+through the host. ssh logs in by a YubiKey's key, through gpg's agent. A bootstrap checks the hosts'
+text as ssh reads it before any unit runs, and a refusal there stops the whole bootstrap and
+changes nothing.
 
 ## Use
 
+### The cards' keys
+
+ssh offers a server the keys of `WS_KEYS` that a card holds, through
+[gpg's agent](../devtools/README.md#gpgs-agent). Any one of the cards serves, and setup needs none
+plugged in. It writes each key as `~/.ssh/NAME.pub`, by which ssh picks it in the agent.
+
+`WS_KEYS` is the servers' list of login keys ([SSH](../../../ubuntu/roles/security/README.md#ssh)),
+and the Mac reads it from the environment alone, as one line of YAML:
+
+```sh
+WS_KEYS='[{name: yubikey-5c, key: ssh-ed25519 AAAA..., card: true}]' ws macos setup
+```
+
+With none set, a run takes ws's own list, [loginkeys](../../../internal/loginkeys/loginkeys.go). So
+set it for each command that runs the bootstrap or reads the cards, or for none. `setup`, `ws update`
+and `servers add`, `enroll` and `remove` run the bootstrap. `setup --plan`, `doctor`, `servers check`
+and `ssh card` read the cards. A list with no `card: true` is refused.
+
+The first login after the card is plugged in asks for the PIN, and a login may wait for a touch. The
+YubiKey's light alone says that it waits. ssh starts a dead agent itself, by a `Match` of ws's file.
+
 ### seward
 
-seward is the Mac's ssh agent and keys' tool. `make pins` moves it on, with the lock
+seward is git's ssh agent and keys' tool. `make pins` moves it on, with the lock
 ([The pins](../../../.tools/README.md#the-pins)). By hand, change its pin in
 [`mise.macos.toml`](mise.macos.toml) and lock it again with `MISE_LOCKED=0`. The run copies the new seward into
 `/usr/local/bin`, then restarts the agent, as the plist stays the same and mise restarts a service
@@ -23,10 +44,10 @@ at the console. To read its log, run `log stream --predicate 'subsystem == "sewa
 
 ### The keys
 
-Setup makes two keys by seward, `ws-auth` for the logins and `ws-sign` for git. It makes them in
-the user's own session, as a key that root's session made fails to sign in the user's. On a real
-Mac the keys live in the Secure Enclave, and a Mac with none fails there. A virtual machine holds
-them as files. The role `git` puts both on GitHub
+Setup makes two keys by seward, `ws-auth` and `ws-sign`, the second of which signs for git. ssh
+offers a server neither. It makes them in the user's own session, as a key that root's session made
+fails to sign in the user's. On a real Mac the keys live in the Secure Enclave, and a Mac with none
+fails there. A virtual machine holds them as files. The role `git` puts both on GitHub
 ([The keys on GitHub](../git/README.md#the-keys-on-github)).
 
 Where a `.pub` is left alone, run `seward remove NAME`, and the next run makes the key again.
@@ -50,8 +71,9 @@ exit status are seward's. Each refuses root, as the keys and the agent are the u
 4. Run `ssh-keygen -R GUEST.NAME` where a new guest reuses a name on a server that stays.
    `ws macos servers remove NAME` drops the lines of `host.NAME` and of its guests, `GUEST.NAME`.
    It leaves a hashed line of a guest other than `main` and `review`.
-5. Run `ws macos servers check`, which logs in by ssh with `BatchMode` to each `host.NAME` by
-   each path, and to `NAME`. It names each path and login that fails with ssh's last line. Where
+5. Run `ws macos servers check` with a card plugged in, and touch the card where it says so. It then
+   logs in by ssh with `BatchMode` to each `host.NAME` by each path, and to `NAME`. It names each
+   path and login that fails with ssh's last line. Where no card signs, it tries no login. Where
    known_hosts lacks a host's key, it prints one line and tries no login of that server's: run
    enroll as the line says. A login to a `main` whose key ssh does not know yet fails: log in once
    by `ssh NAME`, which asks to trust it.
@@ -83,9 +105,13 @@ name.
 
 ### The doctor's checks
 
-`ws macos doctor` runs two checks of this role's. `agent` fails where seward's agent lists not both
-keys of `ws-auth.pub` and `ws-sign.pub`. It lists them alone, as a sign may ask for a touch.
-`servers` runs `ws macos servers check`, within 40 s for all the logins, each of which has 15 s.
+`ws macos doctor` runs two checks of this role's. `agent` fails where gpg's agent lists no card's key
+of `WS_KEYS`, as with none plugged in. It lists them alone, as a sign may ask for a touch.
+
+`servers` runs `ws macos servers check`, within 100 s. A card signs once first, within 60 s, as the
+logins run at once with 15 s each, too short for a PIN and a touch. Set the card's touch to `cached`,
+which holds one for 15 s, or each login waits for a touch of its own.
+
 The check logs in by each path, as ssh takes the first that answers and would hide a router's lost
 forward. A host's tailnet path fails where the app lists no node of it, as every host's does while
 Tailscale is down. A new server gets the one line of its host's key until its enroll.
@@ -97,8 +123,11 @@ Tailscale is down. A new server gets the one line of its host's key until its en
   stops: put the line at the top of the file.
 - The bootstrap stops where a `Host` or `Match` of `~/.ssh/config`'s own names a server, as its
   `IdentityFile` would add a key to ws's: remove it.
-- ssh offers ws one key alone, `ws-auth`, as a key made for another use would go to GitHub unasked.
-  Until the agent runs, `ssh NAME` finds no key.
+- ssh offers ws the cards' keys alone, as a key made for another use would go to GitHub unasked.
+  With none of the cards plugged in, `ssh NAME` prints `Load key "PATH": error in libcrypto`, PATH
+  a card's `.pub`, then `Permission denied (publickey)`: plug one in.
+- A card's name in `WS_KEYS` names its file: setup replaces a `~/.ssh/NAME.pub` of your own. The
+  `.pub` of a card that left the list stays, and ssh reads it no more.
 - ws's file carries the patterns of every `IgnoreUnknown` in `~/.ssh/config`, as ssh keeps the first
   it reads. Run the bootstrap again after a change to those. ws reads no file that
   `~/.ssh/config` includes.
@@ -134,16 +163,13 @@ Apple's route also brings:
 
 ### A YubiKey
 
-seward's keys serve each day's logins and signatures. The YubiKey's OpenPGP authentication key is the
-backup for a host's login, by gpg's agent ([The backup key](../../runbook.md#the-backup-key)). A new
-key reaches a host by a login, so without a backup a wiped or dead Mac locks its maintainer out.
-The backup fails where the YubiKey is lost with the Mac.
+The YubiKey's OpenPGP authentication key logs in, as a key on the Mac would leave with the Mac, and
+a new key reaches a server by a login alone. With the last card lost, the iPad's key and the
+server's console are the way in. The key stays off PIV, which holds the secrets' age identity.
+Against a second try:
 
-The daily keys stay off the YubiKey, and the backup off PIV, which holds the secrets' age identity:
-PIV adds setup, and gives no safety beyond the Secure Enclave's. Against a second try:
-
-- ykman has no command that signs, and git signs only through an agent. So with PIV, ssh and git
-  would need libykcs11 behind an agent of ws's own, as the stock agent's `-P` list refuses Homebrew's.
+- ykman has no command that signs. So with PIV, ssh would need libykcs11 behind an agent of ws's own,
+  as the stock agent's `-P` list refuses Homebrew's.
 - `ykman piv ... generate` always asks the PIN. A PIN that any process can read would weaken the
   age slot that shares it.
 - A FIDO2 key fails: GitHub's verifier requires the user-presence flag, and Apple's ssh has no

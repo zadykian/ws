@@ -8,8 +8,10 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
+	"github.com/zadykian/ws/internal/loginkeys"
 	"github.com/zadykian/ws/macos/facts"
 )
 
@@ -22,11 +24,17 @@ const unitsConfig = "# Written by github.com/zadykian/ws\nHost srv\n"
 // misesSeward is where mise installs the tree's seward.
 const misesSeward = "/Users/v/.local/share/mise/installs/github-zadykian-seward/VERSION/seward"
 
+// cards are the two cards' keys that the facts take from WS_KEYS.
+var cards = loginkeys.List{{Name: "nano", Line: "ssh-ed25519 AAAAnano", Card: true}, {Name: "spare", Line: "ssh-ed25519 AAAAspare", Card: true}}
+
 // macUnits loads the role's units on a Mac of the user v, whose ws is /ws.
 func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit { return unitsOn(t, m, false) }
 
 // unitsOn is macUnits on a virtual machine where vm is set.
-func unitsOn(t *testing.T, m *effecttest.Machine, vm bool) []kind.Unit {
+func unitsOn(t *testing.T, m *effecttest.Machine, vm bool) []kind.Unit { return unitsBy(t, m, m, vm) }
+
+// unitsBy is unitsOn whose units act by, a machine over m.
+func unitsBy(t *testing.T, m *effecttest.Machine, by effect.Machine, vm bool) []kind.Unit {
 	fsys := fstest.MapFS{}
 	for _, name := range []string{"units.toml.tmpl", "files/ssh_config.tmpl"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
@@ -40,8 +48,8 @@ func unitsOn(t *testing.T, m *effecttest.Machine, vm bool) []kind.Unit {
 	m.Results["dscl . -read /Users/v NFSHomeDirectory"] = effecttest.Result{Out: []byte("NFSHomeDirectory: /Users/v\n")}
 	m.Dirs["/Users/v"], m.Dirs["/etc"] = 0o750, 0o755
 	m.Owners["/Users/v"] = [2]int{501, 20}
-	units, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, Self: "/ws", System: kind.MacOS, User: "v",
-		Data: facts.Mac{User: "v", Home: "/Users/v", VM: vm, SSH: facts.SSH{Config: unitsConfig, SewardFrom: misesSeward}}}, fsys)
+	units, err := kind.Load(kind.Env{M: by, Out: &effecttest.Out{}, Self: "/ws", System: kind.MacOS, User: "v",
+		Data: facts.Mac{User: "v", Home: "/Users/v", VM: vm, Cards: cards, SSH: facts.SSH{Config: unitsConfig, SewardFrom: misesSeward}}}, fsys)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +65,7 @@ func TestSSHUnitsWriteTheHostsAndTheInclude(t *testing.T) {
 	m.Dirs["/Users/v/.ssh"], m.Owners["/Users/v/.ssh"] = 0o700, [2]int{501, 20}
 	units := macUnits(t, m)
 	// The fake's has answers alike whatever the file holds, so each unit applies once, and has
-	// answers 0 after. The units of seward, its keys and ~/.ssh have tests of their own.
+	// answers 0 after. The units of seward, the keys and ~/.ssh have tests of their own.
 	for _, u := range units {
 		if hasOwnTest(u.Name) {
 			continue
@@ -129,16 +137,17 @@ func TestSSHKeyUnitsMakeTheKeysAsTheUser(t *testing.T) {
 	}
 }
 
-// TestSSHConfigFollowsTheLoginKey: ssh's text names the login key's .pub, so the file goes in once
-// the unit that makes the key has run.
-func TestSSHConfigFollowsTheLoginKey(t *testing.T) {
+// TestSSHConfigFollowsTheCards: ssh's text names the cards' .pubs, so the file goes in once the unit
+// that writes them has run, in the ~/.ssh of the unit before.
+func TestSSHConfigFollowsTheCards(t *testing.T) {
 	t.Parallel()
 	var names []string
 	for _, u := range macUnits(t, effecttest.NewMachine()) {
 		names = append(names, u.Name)
 	}
-	if key, config := slices.Index(names, "state/ssh-auth-key"), slices.Index(names, "file/ssh-config"); key < 0 || config < key {
-		t.Errorf("units run in the order %q, want state/ssh-auth-key before file/ssh-config", names)
+	dir, pubs, config := slices.Index(names, "state/ssh-dir"), slices.Index(names, "state/ssh-cards"), slices.Index(names, "file/ssh-config")
+	if dir < 0 || pubs < dir || config < pubs {
+		t.Errorf("units run in the order %q, want state/ssh-dir, state/ssh-cards, then file/ssh-config", names)
 	}
 }
 
@@ -183,7 +192,7 @@ func TestSSHDirLosesOthersWriteBitsBeforeTheKeys(t *testing.T) {
 
 // hasOwnTest is true of the units that seward's tests plan and apply on their own.
 func hasOwnTest(name string) bool {
-	return slices.Contains([]string{"state/seward", "state/ssh-auth-key", "state/ssh-dir", "state/ssh-sign-key"}, name)
+	return slices.Contains([]string{"state/seward", "state/ssh-auth-key", "state/ssh-cards", "state/ssh-dir", "state/ssh-sign-key"}, name)
 }
 
 func unitNamed(t *testing.T, units []kind.Unit, name string) kind.Unit {

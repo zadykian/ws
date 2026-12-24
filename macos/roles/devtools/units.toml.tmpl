@@ -53,3 +53,49 @@ command = [
     "{{ .Home }}/.local/lib/language-servers",
 ]
 check = ["sh", "-c", 'cd "$1" && shasum -a 256 -c -s node_modules/.ws-sha256', "sh", "{{ .Home }}/.local/lib/language-servers"]
+
+# gpg's agent and its scdaemon, which talks to the YubiKey, by ws's config. gpg-agent runs the
+# script in scdaemon's place. A gpg-agent.conf of the user's own stays beside ws's as a copy.
+[file.gpg-scdaemon]
+path = "/etc/ws/scdaemon"
+mode = 0o755
+source = "files/scdaemon"
+
+[file.gpg-agent-conf]
+after = "file/gpg-scdaemon"
+path = "{{ .Home }}/.gnupg/gpg-agent.conf"
+owner = "{{ .User }}"
+mode = 0o600
+source = "files/gpg-agent.conf"
+backup = true
+
+[file.gpg-scdaemon-conf]
+after = "file/gpg-agent-conf"
+path = "{{ .Home }}/.gnupg/scdaemon.conf"
+owner = "{{ .User }}"
+mode = 0o600
+source = "files/scdaemon.conf"
+backup = true
+
+# The running agent keeps the config and the gnupg that it started with. So a new one replaces it
+# where either differs from the last start's, whose sum .ws-started holds. Each start drops the
+# card's PIN, so a run that changes neither starts none.
+[state.gpg-agent]
+after = "file/gpg-scdaemon-conf"
+
+[state.gpg-agent.run]
+user = "{{ .User }}"
+command = [
+    "sh",
+    "-c",
+    'cd "$1" && sum=$({ readlink /opt/homebrew/bin/gpg-agent && cat /etc/ws/scdaemon gpg-agent.conf scdaemon.conf; } | shasum -a 256) && /opt/homebrew/bin/gpgconf --kill scdaemon && /opt/homebrew/bin/gpgconf --kill gpg-agent && /opt/homebrew/bin/gpgconf --launch gpg-agent && echo "$sum" >.ws-started',
+    "sh",
+    "{{ .Home }}/.gnupg",
+]
+check = [
+    "sh",
+    "-c",
+    'cd "$1" && [ "$({ readlink /opt/homebrew/bin/gpg-agent && cat /etc/ws/scdaemon gpg-agent.conf scdaemon.conf; } | shasum -a 256)" = "$(cat .ws-started)" ]',
+    "sh",
+    "{{ .Home }}/.gnupg",
+]

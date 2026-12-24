@@ -1,0 +1,52 @@
+package client
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/zadykian/ws/internal/e2e"
+)
+
+// gpgAgent checks that the Match of ws's ssh file starts a dead gpg agent, and that the LaunchAgent
+// does too, whose agent outlives the process that launchd ran. No case shows that the bootstrap
+// left an agent, as ssh -G runs the Match, in the facts' probe too.
+func (m *mac) gpgAgent(t *testing.T) {
+	ctx := t.Context()
+	sock := m.home + "/.gnupg/S.gpg-agent.ssh"
+	e2e.Fatal(t, endGPGAgent(ctx, sock))
+	e2e.Error(t, e2e.Run(ctx, "ssh", "-T", "-G", "host.srv").Exits(0))
+	if err := serves(ctx, sock); err != nil {
+		e2e.Error(t, fmt.Errorf("ssh's Match left the agent dead: %w", err))
+	}
+
+	e2e.Fatal(t, endGPGAgent(ctx, sock))
+	service := "gui/" + strconv.Itoa(os.Getuid()) + "/dev.mise.gpg-agent"
+	e2e.Fatal(t, e2e.Run(ctx, "launchctl", "kickstart", service).Exits(0))
+	e2e.Error(t, serves(ctx, sock))
+	e2e.Error(t, e2e.Poll(ctx, waiting, e2e.Step, func(ctx context.Context) error {
+		if r := e2e.Run(ctx, "launchctl", "print", service); !strings.Contains(r.Stdout, "state = not running") {
+			return fmt.Errorf("launchd still runs %s: %s", service, r.Text())
+		}
+		return nil
+	}))
+	if err := serves(ctx, sock); err != nil {
+		e2e.Error(t, fmt.Errorf("the agent ended with launchd's own process: %w", err))
+	}
+}
+
+// endGPGAgent ends gpg's agent, and waits until none answers on sock.
+func endGPGAgent(ctx context.Context, sock string) error {
+	if err := e2e.Run(ctx, "/opt/homebrew/bin/gpgconf", "--kill", "gpg-agent").Exits(0); err != nil {
+		return err
+	}
+	return e2e.Poll(ctx, waiting, e2e.Step, func(ctx context.Context) error {
+		if r := e2e.Run(ctx, "env", "SSH_AUTH_SOCK="+sock, "ssh-add", "-L"); r.Code != 2 {
+			return fmt.Errorf("ssh-add -L on %s exits %d: the ended agent still answers", sock, r.Code)
+		}
+		return nil
+	})
+}

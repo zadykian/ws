@@ -61,6 +61,7 @@ func serversCheck(t *testing.T, edit func(m *effecttest.Machine), args ...string
 		m.Results[line] = effecttest.Result{}
 	}
 	proveHosts(m)
+	cardSigns(m)
 	if edit != nil {
 		edit(m)
 	}
@@ -76,12 +77,13 @@ func TestServersCheckLogsInToEachHostByEachPathAndToMain(t *testing.T) {
 	var m *effecttest.Machine
 	status, stdout, stderr := serversCheck(t, func(fake *effecttest.Machine) { m = fake })
 	want := "ws servers: checked\n"
-	if status != 0 || stdout != want || stderr != "" {
-		t.Errorf("status = %d, stdout = %q, stderr = %q; want 0, %q", status, stdout, stderr, want)
+	if status != 0 || stdout != want || stderr != cardAsks {
+		t.Errorf("status = %d, stdout = %q, stderr = %q; want 0, %q, %q", status, stdout, stderr, want, cardAsks)
 	}
+	signed := slices.Index(m.Calls, "run "+signLine)
 	for _, line := range []string{srvTailnet, srvPublic, srvMain, labTailnet, labPublic, labMain} {
-		if !slices.Contains(m.Calls, "run "+line) {
-			t.Errorf("no call ran %q, in %q", line, m.Calls)
+		if i := slices.Index(m.Calls, "run "+line); signed < 0 || i < signed {
+			t.Errorf("no call ran %q after the card's signature, in %q", line, m.Calls)
 		}
 	}
 }
@@ -210,10 +212,10 @@ func TestServersCheckWithNoneSaysHowToAddOne(t *testing.T) {
 	}
 }
 
-// hangingMachine answers each command once its context ends, as ssh does that a host leaves waiting.
+// hangingMachine answers each group once its context ends, as ssh does that a host leaves waiting.
 type hangingMachine struct{ *effecttest.Machine }
 
-func (hangingMachine) Run(ctx context.Context, _ string, _ ...string) ([]byte, error) {
+func (hangingMachine) RunGroup(ctx context.Context, _ string, _ ...string) ([]byte, error) {
 	<-ctx.Done()
 	return nil, ctx.Err()
 }
@@ -239,10 +241,7 @@ type barrierMachine struct {
 	all  chan struct{}
 }
 
-func (b barrierMachine) Run(ctx context.Context, name string, args ...string) ([]byte, error) {
-	if name != "ssh" {
-		return b.Machine.Run(ctx, name, args...)
-	}
+func (b barrierMachine) RunGroup(ctx context.Context, _ string, _ ...string) ([]byte, error) {
 	if b.left.Add(-1) == 0 {
 		close(b.all)
 	}
@@ -265,7 +264,7 @@ func TestServersCheckLogsInAtOnce(t *testing.T) {
 	nodes.Results[tailnetLine] = effecttest.Result{Out: nodesOf(tailnet.Peer{HostName: "lab"}, tailnet.Peer{HostName: "srv"})}
 	conf := values.Conf{PublicAddress: "203.0.113.7", PublicSSHPort: "22000"}
 	servers := []values.Server{{Name: "lab", Conf: conf}, {Name: "srv", Conf: conf}}
-	if got := loginProblems(t.Context(), m, "/h", servers, tailscale.Read(t.Context(), nodes), 10*time.Second); len(got) != 0 {
+	if got := loginProblems(t.Context(), m, "/h", servers, tailscale.Read(t.Context(), nodes), func() string { return "" }, 10*time.Second); len(got) != 0 {
 		t.Errorf("loginProblems = %q, want none", got)
 	}
 }

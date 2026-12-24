@@ -47,8 +47,7 @@ that. A new guest takes its host's list at its create.
 - The keys of `WS_KEYS` are a host's guard, as a host keeps its guests' secrets. ws's own list holds
   hardware-bound keys alone: the YubiKey's
   [backup key](../../../macos/runbook.md#the-backup-key) and Rex's, from the iPad's Secure Enclave.
-  seward's key on the Mac is not in it: a host that the Mac logs in to by seward names it. Keep a
-  list of your own hardware-bound by hand, as no check of ws's can tell.
+  Keep a list of your own hardware-bound by hand, as no check of ws's can tell.
 - The host writes its list into each guest's values, so a guest's own file that names `WS_KEYS`
   fails the host's load. A host with a list of its own takes no release's, until the value is
   empty again.

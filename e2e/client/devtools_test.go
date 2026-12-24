@@ -121,13 +121,12 @@ func (m *mac) devtools(t *testing.T) {
 		e2e.Error(t, startsWithStdio(m.login(ctx, "", script, zdotdir), tool))
 	}
 	e2e.Error(t, stats(ctx, m.home+"/.gnupg", "%Lp", "700"))
-	for _, line := range []string{"enable-ssh-support", "pinentry-program /opt/homebrew/bin/pinentry-mac"} {
+	for _, line := range []string{"scdaemon-program /etc/ws/scdaemon", "pinentry-program /opt/homebrew/bin/pinentry-mac"} {
 		e2e.Error(t, hasLine(m.home+"/.gnupg/gpg-agent.conf", line))
 	}
-	// ykman runs, and gpg's agent answers, as gpg-connect-agent starts it: no check above runs either.
-	for _, script := range []string{"ykman --version", "gpg-connect-agent /bye"} {
-		e2e.Error(t, m.login(ctx, "", script).Exits(0))
-	}
+	e2e.Error(t, hasLine(m.home+"/.gnupg/scdaemon.conf", "disable-ccid"))
+	e2e.Error(t, m.login(ctx, "", "ykman --version").Exits(0))
+	m.gpgAgent(t)
 }
 
 // startsWithStdio holds where the language server's output names --stdio, as it does where it

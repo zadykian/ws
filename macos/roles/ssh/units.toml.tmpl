@@ -33,8 +33,8 @@ check = [
     "{{ .SSH.SewardFrom }}",
 ]
 
-# The login key and the signing key, made by seward as the user and never as root. A key that
-# root's session made fails to sign in the user's. creates names each key and its .pub, so a lost
+# The keys ws-auth and ws-sign, the second of which signs for git. seward makes them as the user, as
+# a key that root's session made fails to sign in the user's. creates names each key and its .pub, so a lost
 # .pub comes back: keygen writes it again. A .pub with no key fails keygen, which says to remove it.
 # A virtual machine has no Secure Enclave, so its keys go in a file (facts .VM).
 [state.ssh-auth-key]
@@ -53,11 +53,22 @@ user = "{{ .User }}"
 creates = ["{{ .Home }}/.ssh/ws-sign", "{{ .Home }}/.ssh/ws-sign.pub"]
 command = ["/usr/local/bin/seward", "keygen", "ws-sign"{{ if .VM }}, "--store", "file"{{ end }}]
 
-# The servers' hosts, which offer the login key through seward's agent. The facts checked the text
-# as ssh reads it whole, with ~/.ssh/config; ssh checks the new file alone once more before it goes
-# in.
+# The .pub of each card's key, by which ssh picks the key in gpg's agent. A list longer or shorter
+# by a card takes no other unit, as mise's config names each. A .pub that left the list stays: ssh
+# reads those that /etc/ws/ssh_config names alone. Each is 0600: ssh takes one whose key no agent lists
+# for a private key, and warns of a mode that lets others read it.
+[state.ssh-cards]
+after = "state/ssh-dir"
+
+[state.ssh-cards.run]
+user = "{{ .User }}"
+command = ["sh", "-c", 'cd "$1" && shift && while [ $# -gt 0 ]; do echo "$2" >".$1.new" && chmod 600 ".$1.new" && mv -f ".$1.new" "$1.pub" || exit 1; shift 2; done', "sh", "{{ .Home }}/.ssh"{{ range .Cards }}, "{{ .Name }}", "{{ .Line }}"{{ end }}]
+check = ["sh", "-c", 'cd "$1" && shift && while [ $# -gt 0 ]; do [ "$(find "$1.pub" -perm 600 -exec cat {} +)" = "$2" ] || exit 1; shift 2; done', "sh", "{{ .Home }}/.ssh"{{ range .Cards }}, "{{ .Name }}", "{{ .Line }}"{{ end }}]
+
+# The servers' hosts, which offer the cards' keys through gpg's agent. The facts checked the text as
+# ssh reads it whole, with ~/.ssh/config; ssh checks the new file alone once more before it goes in.
 [file.ssh-config]
-after = "state/ssh-auth-key"
+after = "state/ssh-cards"
 path = "/etc/ws/ssh_config"
 template = "files/ssh_config.tmpl"
 check = ["ssh", "-G", "-F", "{}", "localhost"]

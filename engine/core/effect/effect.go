@@ -104,6 +104,9 @@ type Machine interface {
 	// file is another's.
 	Chmod(path string, perm fs.FileMode) error
 	Run(ctx context.Context, name string, args ...string) ([]byte, error)
+	// RunGroup is Run in a process group of the command's own, which ctx's end ends whole, for a
+	// command whose child would outlive it. Neither may read the terminal, as a background group.
+	RunGroup(ctx context.Context, name string, args ...string) ([]byte, error)
 	// RunRoot runs the command through sudo.
 	RunRoot(ctx context.Context, name string, args ...string) ([]byte, error)
 	// RunInput is Run with the bytes as standard input.
