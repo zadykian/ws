@@ -42,6 +42,9 @@ func execOp() Operation {
 			defer func() { c.Svc.idle.touch(args.Name, c.Svc.Now()) }()
 			leave := c.Svc.execs.enter(args.Name)
 			defer leave()
+			if !wire.Jump(args.Argv) {
+				defer c.Svc.commands.enter(args.Name)()
+			}
 			exit, started, err := c.Svc.exec(c, args)
 			if args.Remove && started && c.Svc.base.Err() == nil {
 				// The client gives its terminal back now, as the removal may take minutes.
