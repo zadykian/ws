@@ -45,16 +45,21 @@ takes no cloud-config has no written path.
 1. Set `WS_PUBLIC_ADDRESS` and `WS_PUBLIC_SSH_PORT` to the new machine's. At home, point the
    router's rules at the new machine's lease ([The router](../../ubuntu/runbook.md#the-router)).
 2. Run `ssh-keygen -R host.NAME`, and `ssh-keygen -R GUEST.NAME` for each guest, as the new
-   machine offers other host keys.
+   machine offers other host keys. End the Mac's connections to the old one's guests, as step 1 of
+   [a removal](#a-servers-removal) does.
 3. Set the machine up, as [the server's runbook](../../ubuntu/runbook.md) says.
 4. Run `ws macos setup`.
 
 ### A server's removal
 
-Run `ws macos servers remove NAME`. It changes nothing on the server. Where its bootstrap fails, run
-it again to end the removal. Then make anew what the host opened, and delete its public
-record ([After remove](../roles/secrets/README.md#after-remove)). At home, delete the router's rules
-for it too ([The router](../../ubuntu/runbook.md#the-router)).
+1. Run `ssh -O exit NAME`, and `ssh -O exit GUEST.NAME` for each other guest. A connection left open
+   would answer for a new server of that name, and after step 2 ssh knows no name to end it by
+   ([One login to a machine](../roles/ssh/README.md#one-login-to-a-machine)).
+2. Run `ws macos servers remove NAME`. It changes nothing on the server. Where its bootstrap fails,
+   run it again to end the removal.
+3. Make anew what the host opened, and delete its public record
+   ([After remove](../roles/secrets/README.md#after-remove)).
+4. At home, delete the router's rules for it ([The router](../../ubuntu/runbook.md#the-router)).
 
 ## Limits
 

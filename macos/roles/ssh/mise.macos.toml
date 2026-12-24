@@ -4,6 +4,7 @@
 "ws:file/ssh-include" = "in-sync"
 "ws:state/ssh-cards" = "in-sync"
 "ws:state/ssh-dir" = "in-sync"
+"ws:state/ssh-sockets" = "in-sync"
 
 # ws macos doctor's checks. agent lists the agent's keys alone, as a sign may ask for a touch.
 [doctor.checks.agent]

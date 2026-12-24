@@ -35,6 +35,43 @@ func (m shMachine) Pass(ctx context.Context, _ bool, name string, args ...string
 	return err
 }
 
+// One unit makes ~/.ssh/ws the user's alone, and mends one that others may enter, as ssh takes a wider
+// mode without a word.
+func TestSSHSocketsUnitMakesADirectoryOfTheUsersAlone(t *testing.T) {
+	t.Parallel()
+	home := t.TempDir()
+	dir := filepath.Join(home, ".ssh", "ws")
+	m := effecttest.NewMachine()
+	u := unitNamed(t, unitsBy(t, m, shMachine{m, local.OSMachine{}, home}), "state/ssh-sockets")
+	for _, c := range []struct {
+		name  string
+		wreck func() error
+	}{
+		{"the first run", func() error { return nil }},
+		{"one that others may enter", func() error { return os.Chmod(dir, 0o755) }}, //nolint:gosec // the mode under test
+		{"one that was removed", func() error { return os.Remove(dir) }},
+	} {
+		if err := c.wreck(); err != nil {
+			t.Fatal(err)
+		}
+		p, err := u.Step.Plan(t.Context())
+		if err != nil || len(p.Changes) == 0 {
+			t.Fatalf("%s: plan = %v, %v; want a run", c.name, p.Changes, err)
+		}
+		if err := u.Step.Apply(t.Context(), p); err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if info, err := os.Stat(dir); err != nil {
+			t.Errorf("%s: %v", c.name, err)
+		} else if got, want := info.Mode(), os.ModeDir|0o700; got != want {
+			t.Errorf("%s: %s is %s, want %s", c.name, dir, got, want)
+		}
+		if p, err := u.Step.Plan(t.Context()); err != nil || len(p.Changes) > 0 {
+			t.Errorf("%s: second plan = %v, %v; want none", c.name, p.Changes, err)
+		}
+	}
+}
+
 // One unit writes the .pub of each card at 0600, again where one is lost, differs or lets others
 // read it, and leaves a key of the user's own.
 func TestSSHCardsUnitWritesEachCardsPub(t *testing.T) {

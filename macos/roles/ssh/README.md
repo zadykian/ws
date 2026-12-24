@@ -75,6 +75,29 @@ let a host in that nobody compared. Its `UserKnownHostsFile` wins over another f
 enroll neither reads nor writes. A guest's key is trusted at its first login, and sits under its
 name.
 
+### One login to a machine
+
+The first session to a machine logs in, and each later one rides its connection with no touch: a
+terminal, `scp`, Rex and Zed alike. The connection ends an hour after its last session. Its socket
+sits in `~/.ssh/ws`, which setup keeps yours alone. A host's tailnet path and its public one each
+take a login, as a connection belongs to one address and port. A guest has a connection of its own,
+through its host's, whose hour starts when the guest's connection ends.
+
+- `ssh -O exit NAME` ends a connection with every session on it, NAME as you log in: `host.NAME`,
+  `NAME` or `GUEST.NAME`. A host's takes its guests' along. No command of ws's ends one.
+- For `host.NAME`, it ends the connection of the path that answers now, or says `No such file or
+  directory` where that path has none. To end one of the other path, run
+  `ssh -O exit -o HostName=ADDRESS -o Port=PORT host.NAME`, with that path's address and port in
+  `/etc/ws/ssh_config`.
+- Run it for `NAME` and each `GUEST.NAME` before `ws macos servers remove NAME`, after which ssh knows
+  no name of the server. A guest's connection left open would answer for a new server of that name.
+- To prove a host's key or path, run `ssh -o ControlPath=none host.NAME`, which logs in anew.
+- A forward such as `-L` stays open as long as the connection, past the end of its command. Give a
+  tunnel `-o ControlPath=none`, and Ctrl-C closes it.
+
+ws gives github.com no such block: git goes there over HTTPS, and the account holds no login key of
+the Mac's.
+
 ### The doctor's checks
 
 `ws macos doctor` runs two checks of this role's. `agent` fails where gpg's agent lists no card's key
@@ -99,8 +122,8 @@ is down. A new server gets the one line of its host's key until its enroll.
 - The bootstrap stops where a `Host` or `Match` of `~/.ssh/config`'s own names a server, as its
   `IdentityFile` would add a key to ws's: remove it.
 - ssh offers ws the cards' keys alone, as a key made for another use would go to GitHub unasked.
-  With none of the cards plugged in, `ssh NAME` prints `Load key "PATH": error in libcrypto`, PATH
-  a card's `.pub`, then `Permission denied (publickey)`: plug one in.
+  With none of the cards plugged in, `ssh host.NAME` prints `Load key "PATH": error in libcrypto`,
+  PATH a card's `.pub`, then `Permission denied (publickey)`: plug one in.
 - A card's name in `WS_KEYS` names its file: setup replaces a `~/.ssh/NAME.pub` of your own. The
   `.pub` of a card that left the list stays, and ssh reads it no more.
 - ws's file carries the patterns of every `IgnoreUnknown` in `~/.ssh/config`, as ssh keeps the first
@@ -121,7 +144,16 @@ is down. A new server gets the one line of its host's key until its enroll.
     `--address`.
   - After it, `ws update --version` with the release before brings back a ws that takes the name.
 - No guest is named `host`, as `host.NAME` is the host's.
-- A session ends after 120 s without word from the server.
+- A connection ends after 120 s without word from the server. It takes all its sessions along, and
+  none comes back.
+- After a path drops, a new session may wait those 120 s on the dead connection. `ssh -O exit NAME`,
+  by the name that waits, ends the wait. The next session logs in, by the path that answers.
+- A guest's failed login hides its host's cause, as ssh drops the jump's errors where connections are
+  shared. It says `Connection closed by UNKNOWN port 65535`, and `ssh host.NAME true` shows the cause.
+- Two first sessions at once each log in. ssh prints for the later one that the socket exists, and no
+  other session rides its login.
+- While a connection lives, any process of yours opens a root shell there with no touch. That lasts
+  an hour after the last session, and on a host up to two hours after the last one in a guest.
 
 ### A YubiKey
 

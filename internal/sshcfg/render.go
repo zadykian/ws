@@ -25,6 +25,14 @@ type Host struct {
 	Port     int
 }
 
+// shared are the lines that end each block. Later sessions ride the first one's login by its socket, for an
+// hour after the last ends. %C takes in the address and port, so no two paths share a connection.
+const shared = `    ControlMaster auto
+    ControlPersist 1h
+    ControlPath ~/.ssh/ws/%C
+    ServerAliveInterval 30
+`
+
 // HostPrefix starts the Mac's name for a server's host, as host.NAME.
 const HostPrefix = "host."
 
@@ -70,6 +78,8 @@ IgnoreUnknown %s
 `, file.Header("#"), in.Patterns)
 	hosts := slices.SortedFunc(slices.Values(in.Hosts), func(a, b Host) int { return cmp.Compare(a.Name, b.Name) })
 	if len(hosts) > 0 {
+		b.WriteString("# The first session to a machine logs in, and later ones ride it, until an hour after the last\n" +
+			"# ends. ssh -O exit NAME ends it now, with every session on it.\n\n")
 		fmt.Fprintf(&b, "# This Match sets nothing: it starts the keys' agent where it is dead, before ssh asks it.\n"+
 			"Match originalhost %s exec \"%s\"\n\n", namesOf(hosts), in.AgentLaunch)
 	}
@@ -87,14 +97,14 @@ IgnoreUnknown %s
 		}
 		fmt.Fprintf(&b, "Host %[1]s\n    HostName %[2]s\n    Port %[3]d\n    User %[4]s\n    HostKeyAlias %[1]s\n"+
 			"    StrictHostKeyChecking yes\n    UserKnownHostsFile ~/.ssh/known_hosts\n    ProxyJump none\n"+
-			"%[5]s    ServerAliveInterval 30\n",
-			host, h.Fallback, h.Port, User, identityLines(in))
+			"%[5]s%[6]s",
+			host, h.Fallback, h.Port, User, identityLines(in), shared)
 		fmt.Fprintf(&b, "\n# %[1]s is its guest %[2]s, through %[3]s.\n"+
-			"Host %[1]s\n    HostName %[2]s.%[1]s\n    ProxyJump %[3]s\n    Port 22\n    User %[4]s\n%[5]s    ServerAliveInterval 30\n",
-			h.Name, MainGuest, host, User, identityLines(in))
+			"Host %[1]s\n    HostName %[2]s.%[1]s\n    ProxyJump %[3]s\n    Port 22\n    User %[4]s\n%[5]s%[6]s",
+			h.Name, MainGuest, host, User, identityLines(in), shared)
 		fmt.Fprintf(&b, "\n# A guest of %[1]s, through %[2]s, which resolves the guest's name.\n"+
-			"Host *.%[1]s\n    ProxyJump %[2]s\n    Port 22\n    User %[3]s\n%[4]s    ServerAliveInterval 30\n",
-			h.Name, host, User, identityLines(in))
+			"Host *.%[1]s\n    ProxyJump %[2]s\n    Port 22\n    User %[3]s\n%[4]s%[5]s",
+			h.Name, host, User, identityLines(in), shared)
 	}
 	return b.String()
 }

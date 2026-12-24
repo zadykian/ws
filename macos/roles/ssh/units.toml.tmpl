@@ -8,12 +8,23 @@ user = "{{ .User }}"
 command = ["sh", "-c", "mkdir -p -m 700 \"$1\" && chmod go-w \"$1\"", "sh", "{{ .Home }}/.ssh"]
 check = ["sh", "-c", "[ -d \"$1\" ] && [ $((0$(stat -f %Lp \"$1\") & 022)) = 0 ]", "sh", "{{ .Home }}/.ssh"]
 
+# ~/.ssh/ws, the user's at 0700, where ssh keeps the socket of each live connection. ssh does not
+# make it, so with none each login exits 255. It takes a wider mode without a word, so the check reads
+# it: another user who may write there could put a socket in a connection's place.
+[state.ssh-sockets]
+after = "state/ssh-dir"
+
+[state.ssh-sockets.run]
+user = "{{ .User }}"
+command = ["sh", "-c", 'mkdir -p "$1" && chmod 700 "$1"', "sh", "{{ .Home }}/.ssh/ws"]
+check = ["sh", "-c", '[ -O "$1" ] && [ "$(find "$1/." -prune -perm 700)" ]', "sh", "{{ .Home }}/.ssh/ws"]
+
 # The .pub of each card's key, by which ssh picks the key in gpg's agent. A list longer or shorter
 # by a card takes no other unit, as mise's config names each. A .pub that left the list stays: ssh
 # reads those that /etc/ws/ssh_config names alone. Each is 0600: ssh takes one whose key no agent lists
 # for a private key, and warns of a mode that lets others read it.
 [state.ssh-cards]
-after = "state/ssh-dir"
+after = "state/ssh-sockets"
 
 [state.ssh-cards.run]
 user = "{{ .User }}"

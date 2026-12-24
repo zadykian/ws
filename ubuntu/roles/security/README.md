@@ -29,12 +29,14 @@ filter, as its host filters for it.
    guest's name.
 3. Over SSH, keep the session that ran ws open until a new login passes, which the Mac proves by
    `ssh -o ControlPath=none host.NAME`: another session may ride the first one's login.
-4. After a key left, end each session that it opened, and stop an ssh master connection of its
-   device: both outlive the key.
+4. After a key left, end each session that it opened, and each shared connection of its device, as
+   both outlive the key. On the Mac, run
+   [`ssh -O exit`](../../../macos/roles/ssh/README.md#one-login-to-a-machine) for `host.NAME` on each
+   of its two paths, which ends the guests' connections too.
 
-Where the host refuses a key, `ssh -v host.NAME` on the Mac prints the fingerprint of each key it
-offers. `ssh-keygen -lf /root/.ssh/authorized_keys` at the host's console prints those that root
-takes. A key that root lacks joins by steps 1 and 2.
+Where the host refuses a key, `ssh -v -o ControlPath=none host.NAME` on the Mac prints the
+fingerprint of each key it offers. `ssh-keygen -lf /root/.ssh/authorized_keys` at the host's console
+prints those that root takes. A key that root lacks joins by steps 1 and 2.
 
 A new host lets in ws's own keys from its first boot, those of the ws that ran `servers add`
 ([A new server](../../../README.md#a-new-server)). Write a list of your own into its values after
