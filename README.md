@@ -154,7 +154,9 @@ fails, read the log and root's keys at the host's console
 ### A new Mac
 
 A new Mac with Apple silicon follows [the Mac's runbook](macos/runbook.md): `install.sh` through
-`sudo`, then `ws macos setup` as the user.
+`sudo`, then `ws macos setup` as the user, twice, with Tailscale's login between
+([The bootstrap](macos/runbook.md#the-bootstrap)). A Mac that worked on the servers is first emptied of
+what it alone holds ([Before the erase](macos/runbook.md#before-the-erase)).
 
 ### Running it again
 

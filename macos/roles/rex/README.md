@@ -40,7 +40,9 @@ reaches the host at its tailnet address, and each guest at `ssh://root@10.99.H.G
 ([The routes](../../../ubuntu/roles/tailscale/README.md#the-routes)).
 [The runbook](../../runbook.md#the-ipad) gives the steps.
 
-- The tailnet is its one way. The public path stays the Mac's backup.
+- The tailnet is its one way to a guest. A host's public address is its backup way to that host, as
+  the Mac's, for a day when the tailnet is down. Both logins go untried until the runbook's proof on
+  the cloud VM.
 - Not Rex's own Tailscale device: its node and its key would sit in a guest, which a fork copies.
 - Not Rex's port 7297, which takes no login.
 - A forked session is `rex do ws_forked_claude` in a guest's shell, as `ctrl+cmd+n` is the Mac's.

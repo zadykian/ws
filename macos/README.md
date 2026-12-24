@@ -14,8 +14,9 @@ as the server's side does with its own.
    needs root, and opens Apple's dialog for the command line tools where they are missing. Its
    first run logs gh in, in the browser ([GitHub](runbook.md#github)). After it, Touch ID answers
    sudo in Terminal.app ([sudo](roles/sudo/README.md)).
-3. Log Tailscale's app in, then run `ws macos setup` again, so that ssh takes each host's address
-   on the tailnet ([The node](roles/tailscale/README.md#the-node)).
+3. Log out and in, log Tailscale's app in, then run `ws macos setup` again, by
+   [the runbook's order](runbook.md#the-bootstrap). That run installs the apps, and ssh takes each
+   host's address on the tailnet ([The node](roles/tailscale/README.md#the-node)).
 4. Add each server after setup ([A new server](../README.md#a-new-server)).
 
 `--plan` and `--in-place` work as on the server ([The server's runbook](../ubuntu/runbook.md)).
@@ -53,7 +54,8 @@ by hand, as FileVault, the runbook's.
 
 ws is public and names no server, so each server's values go in a file on the Mac alone
 ([The Mac's values](values/README.md)). `--server NAME` picks the server that a `ws macos` command
-acts on, and may be left out where the Mac has one.
+acts on, and may be left out where the Mac has one. Copy the files off the Mac before you erase it
+([Before the erase](runbook.md#before-the-erase)).
 
 ## Limits
 
