@@ -15,8 +15,9 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// sshOpts are the options that every login of the check and its jump pass first.
-const sshOpts = "ssh -o BatchMode=yes -o ConnectTimeout=5 "
+// sshOpts are the options that every login of the check and its jump pass first. ControlPath=none holds
+// on both, as either would pass over a live connection after its key or path is lost.
+const sshOpts = "ssh -o BatchMode=yes -o ConnectTimeout=5 -o ControlPath=none "
 
 // pathLine is ssh's command line for a login to host.NAME at address and port, as the test machine
 // keys it. mainLine is one to NAME, which jumps through its host by a ProxyCommand whose ssh asks no

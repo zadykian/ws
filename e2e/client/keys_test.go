@@ -14,7 +14,7 @@ import (
 )
 
 // sshConfig checks the files of ssh's units: mise bootstrap keeps a copy of the old ~/.ssh/config
-// as it adds the Include, and /etc/ws/ssh_config is root's.
+// as it adds the Include, and /etc/ws/ssh_config is root's. The sockets' directory is the user's alone.
 func (m *mac) sshConfig(t *testing.T) {
 	ctx := t.Context()
 	copies, err := filepath.Glob(m.home + "/.ssh/config.*~")
@@ -24,6 +24,7 @@ func (m *mac) sshConfig(t *testing.T) {
 		e2e.Error(t, errors.New("mise bootstrap kept no copy of the old ~/.ssh/config"))
 	}
 	e2e.Error(t, stats(ctx, "/etc/ws/ssh_config", "%Su:%Sg %Lp", "root:wheel 644"))
+	e2e.Error(t, stats(ctx, m.home+"/.ssh/ws", "%HT %Lp", "Directory 700"))
 }
 
 // sshG checks what ssh -G gives. host.srv gets its public address and port, user, alias and key
@@ -39,15 +40,20 @@ func (m *mac) sshG(t *testing.T) {
 		{"host.srv", "stricthostkeychecking", "true"},
 		{"host.srv", "proxyjump", ""},
 		{"host.srv", "serveraliveinterval", "30"},
+		{"host.srv", "serveralivecountmax", "5"},
 		{"host.srv", "identitiesonly", "yes"},
+		{"host.srv", "controlmaster", "auto"},
+		{"host.srv", "controlpersist", "3600"},
 		{"srv", "hostname", "main.srv"},
 		{"srv", "proxyjump", "host.srv"},
 		{"srv", "port", "22"},
 		{"srv", "user", "root"},
 		{"srv", "identitiesonly", "yes"},
+		{"srv", "controlmaster", "auto"},
 		{"db.srv", "proxyjump", "host.srv"},
 		{"db.srv", "user", "root"},
 		{"db.srv", "hostname", "db.srv"},
+		{"db.srv", "controlmaster", "auto"},
 	} {
 		got, err := sshSetting(ctx, c.host, c.key)
 		if err != nil {

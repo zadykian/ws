@@ -6,6 +6,8 @@ settings and keys in `~/.config/zed`. `global_settings.json` and `keymap.json` a
 
 ## Use
 
+- Log in by `ssh NAME` first, as Zed gives a card's PIN and touch
+  [17 s](../../../ubuntu/roles/zed/README.md#use).
 - Run `zed ssh://NAME/PATH` to open a project on the guest `main` of the server NAME, or
   `zed ssh://GUEST.NAME/PATH` on another guest.
 - Set your own settings in Zed's Settings Editor, which writes `settings.json`: a key there wins

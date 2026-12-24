@@ -74,8 +74,9 @@ which installs gpg and ykman, and before [a new server](../README.md#a-new-serve
    on each host. On a host whose values hold a list of their own, change it there, and keep every
    other key ([SSH](../ubuntu/roles/security/README.md#ssh)). Log in to a host for it by the iPad or
    at its console.
-4. Once a server is added, run `ssh host.NAME` in a terminal, with the PIN and a touch. The
-   YubiKey's light alone says that it waits for the touch.
+4. Once a server is added, run `ssh -o ControlPath=none host.NAME` in a terminal, with the PIN and a
+   touch. The YubiKey's light alone says that it waits for the touch. The option makes a login of its
+   own, as a live connection would answer with no key.
 
 Three wrong PINs block the PIN. Run `gpg --change-pin` and choose `unblock PIN`, which takes the Admin
 PIN and sets a new PIN. After three wrong Admin PINs, only step 1's reset is left.
@@ -127,6 +128,9 @@ key by hand:
    ([The host's name](../ubuntu/roles/base/README.md#the-hosts-name)).
 2. Run `ssh NAME` for the guest `main`, and `ssh GUEST.NAME` for another guest, through the host.
    A guest's first login asks to trust its key, which ssh files under `main.NAME` or `GUEST.NAME`.
+   A later session rides the first one's login
+   ([One login to a machine](roles/ssh/README.md#one-login-to-a-machine)). A guest's login that fails
+   may hide its host's cause: `ssh host.NAME true` shows it.
 3. Where ssh names another host key, as a new machine that reuses the name gives, drop the old one
    with `ssh-keygen -R host.NAME` or `ssh-keygen -R GUEST.NAME`. Then trust the host's new one
    ([A host's key](#a-hosts-key)).

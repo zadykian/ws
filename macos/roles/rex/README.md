@@ -26,6 +26,8 @@ server's name. The app goes through the Mac's own ssh, so ws's Host block for th
 the YubiKey's key take it there ([ssh on the Mac](../ssh/README.md)). A host, `host.NAME`, runs no Rex
 server, so add none.
 
+- The app rides [a live connection](../ssh/README.md#one-login-to-a-machine) of the Mac's ssh, so
+  `ssh -O exit NAME` ends its link too. This is untried with the app.
 - ssh is the one way in, not Rex's Tailscale listener.
 - Terminal.app is the fallback: `ssh NAME` there reaches the same guest, outside Rex's sessions.
 

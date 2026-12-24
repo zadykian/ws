@@ -18,6 +18,10 @@ func inputs() sshcfg.Inputs {
 
 const identity = "    IdentityFile ~/.ssh/k.pub\n    IdentityFile ~/.ssh/l.pub\n    IdentitiesOnly yes\n    IdentityAgent \"~/.ssh/a.sock\"\n"
 
+// shared are the lines by which later sessions ride one login, and ssh gives up on a silent server.
+const shared = "    ControlMaster auto\n    ControlPersist 1h\n    ControlPath ~/.ssh/ws/%C\n" +
+	"    ServerAliveInterval 30\n    ServerAliveCountMax 5\n"
+
 func TestConfigTriesTheTailnetFirstAndFallsBackToThePublicAddress(t *testing.T) {
 	t.Parallel()
 	got := sshcfg.Config(inputs())
@@ -25,7 +29,7 @@ func TestConfigTriesTheTailnetFirstAndFallsBackToThePublicAddress(t *testing.T) 
 	want := "Match originalhost host.srv exec \"nc -z -G 1 100.64.0.7 22\"\n    HostName 100.64.0.7\n    Port 22\n" +
 		"Host host.srv\n    HostName 203.0.113.7\n    Port 22022\n    User root\n    HostKeyAlias host.srv\n" +
 		"    StrictHostKeyChecking yes\n    UserKnownHostsFile ~/.ssh/known_hosts\n    ProxyJump none\n" +
-		identity + "    ServerAliveInterval 30\n"
+		identity + shared
 	if !strings.Contains(got, want) {
 		t.Errorf("Config lacks the host's two blocks:\n%s", got)
 	}
@@ -69,7 +73,7 @@ func TestConfigFallsBackToACloudVMsNameAndPort(t *testing.T) {
 func TestConfigReachesAGuestThroughItsHostByOnePattern(t *testing.T) {
 	t.Parallel()
 	got := sshcfg.Config(inputs())
-	want := "Host *.srv\n    ProxyJump host.srv\n    Port 22\n    User root\n" + identity + "    ServerAliveInterval 30\n"
+	want := "Host *.srv\n    ProxyJump host.srv\n    Port 22\n    User root\n" + identity + shared
 	if !strings.Contains(got, want) {
 		t.Errorf("Config lacks the guests' block %q:\n%s", want, got)
 	}
@@ -107,18 +111,17 @@ func TestConfigTwoHostsInNameOrder(t *testing.T) {
 			t.Errorf("Config lacks %q:\n%s", want, got)
 		}
 	}
-	// Each block ends at ServerAliveInterval: a blank line or the end of the text follows it. Each
+	// Each block ends by the shared lines: a blank line or the end of the text follows them. Each
 	// host has three: its own, its name's and its guests'.
-	if n := strings.Count(got+"\n", "    ServerAliveInterval 30\n\n"); n != 6 || strings.Contains(got, "LocalCommand") {
-		t.Errorf("Config ends %d blocks at ServerAliveInterval, want all six, with no LocalCommand:\n%s", n, got)
+	if n := strings.Count(got+"\n", shared+"\n"); n != 6 || strings.Contains(got, "LocalCommand") {
+		t.Errorf("Config ends %d blocks by %q, want all six, with no LocalCommand:\n%s", n, shared, got)
 	}
 }
 
 func TestConfigReachesMainByTheServersName(t *testing.T) {
 	t.Parallel()
 	got := sshcfg.Config(inputs())
-	want := "Host srv\n    HostName main.srv\n    ProxyJump host.srv\n    Port 22\n    User root\n" + identity +
-		"    ServerAliveInterval 30\n"
+	want := "Host srv\n    HostName main.srv\n    ProxyJump host.srv\n    Port 22\n    User root\n" + identity + shared
 	if !strings.Contains(got, want) {
 		t.Errorf("Config lacks the server name's block %q:\n%s", want, got)
 	}

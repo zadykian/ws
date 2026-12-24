@@ -59,8 +59,8 @@ func TestSSHUnitsWriteTheHostsAndTheInclude(t *testing.T) {
 	m.Dirs["/Users/v/.ssh"], m.Owners["/Users/v/.ssh"] = 0o700, [2]int{501, 20}
 	units := macUnits(t, m)
 	// The fake's has answers alike whatever the file holds, so each unit applies once, and has
-	// answers 0 after. The units of the cards' .pubs and of ~/.ssh have
-	// tests of their own.
+	// answers 0 after. The units of the cards' .pubs, of ~/.ssh and of
+	// ~/.ssh/ws have tests of their own.
 	for _, u := range units {
 		if hasOwnTest(u.Name) {
 			continue
@@ -91,17 +91,21 @@ func TestSSHUnitsWriteTheHostsAndTheInclude(t *testing.T) {
 	}
 }
 
-// TestSSHConfigFollowsTheCards: ssh's text names the cards' .pubs, so the file goes in once the unit
-// that writes them has run, in the ~/.ssh of the unit before.
-func TestSSHConfigFollowsTheCards(t *testing.T) {
+// TestSSHConfigFollowsTheCardsAndTheSockets: ssh's text names the cards' .pubs and ~/.ssh/ws, with no
+// which each login fails. So the file goes in once their units have run, in the ~/.ssh of the first.
+func TestSSHConfigFollowsTheCardsAndTheSockets(t *testing.T) {
 	t.Parallel()
 	var names []string
 	for _, u := range macUnits(t, effecttest.NewMachine()) {
 		names = append(names, u.Name)
 	}
-	dir, pubs, config := slices.Index(names, "state/ssh-dir"), slices.Index(names, "state/ssh-cards"), slices.Index(names, "file/ssh-config")
-	if dir < 0 || pubs < dir || config < pubs {
-		t.Errorf("units run in the order %q, want state/ssh-dir, state/ssh-cards, then file/ssh-config", names)
+	last := -1
+	for _, want := range []string{"state/ssh-dir", "state/ssh-sockets", "state/ssh-cards", "file/ssh-config"} {
+		at := slices.Index(names, want)
+		if at <= last {
+			t.Errorf("units run in the order %q, want %s after the ones before it", names, want)
+		}
+		last = at
 	}
 }
 
@@ -134,7 +138,7 @@ func TestSSHDirLosesOthersWriteBits(t *testing.T) {
 
 // hasOwnTest is true of the units whose own tests plan and apply them.
 func hasOwnTest(name string) bool {
-	return slices.Contains([]string{"state/ssh-cards", "state/ssh-dir"}, name)
+	return slices.Contains([]string{"state/ssh-cards", "state/ssh-dir", "state/ssh-sockets"}, name)
 }
 
 func unitNamed(t *testing.T, units []kind.Unit, name string) kind.Unit {

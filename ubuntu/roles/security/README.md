@@ -27,13 +27,16 @@ filter, as its host filters for it.
    the run's end name each key that leaves the host, by its fingerprint. A key that a guest alone holds
    shows in `ws ubuntu guest setup --plan` there, and in the host's run on a line that starts with the
    guest's name.
-3. Over SSH, keep the session that ran ws open until a new one logs in.
-4. After a key left, end each session that it opened, and stop an ssh master connection of its
-   device: both outlive the key.
+3. Over SSH, keep the session that ran ws open until a new login passes, which the Mac proves by
+   `ssh -o ControlPath=none host.NAME`: another session may ride the first one's login.
+4. After a key left, end each session that it opened, and each shared connection of its device, as
+   both outlive the key. On the Mac, run
+   [`ssh -O exit`](../../../macos/roles/ssh/README.md#one-login-to-a-machine) for `host.NAME` on each
+   of its two paths, which ends the guests' connections too.
 
-Where the host refuses a key, `ssh -v host.NAME` on the Mac prints the fingerprint of each key it
-offers. `ssh-keygen -lf /root/.ssh/authorized_keys` at the host's console prints those that root
-takes. A key that root lacks joins by steps 1 and 2.
+Where the host refuses a key, `ssh -v -o ControlPath=none host.NAME` on the Mac prints the
+fingerprint of each key it offers. `ssh-keygen -lf /root/.ssh/authorized_keys` at the host's console
+prints those that root takes. A key that root lacks joins by steps 1 and 2.
 
 A new host lets in ws's own keys from its first boot, those of the ws that ran `servers add`
 ([A new server](../../../README.md#a-new-server)). Write a list of your own into its values after
@@ -56,6 +59,9 @@ that. A new guest takes its host's list at its create.
 - `.ssh/authorized_keys` is sshd's one source of keys: no `authorized_keys2`, and no command or CA
   of keys that a cloud image may set. A value of sshd's `-o`, or a later `Match` block, still wins,
   and the guard reads neither.
+- One login carries 32 sessions at most, on a host and on a guest, by sshd's `MaxSessions`. ssh
+  prints that the next one is refused, and logs in anew for it. A login made before a change of the
+  limit keeps the old one.
 - fail2ban bans an address for an hour after 5 failed logins in 10 minutes, on every network, with
   no peer exempt. Through a home router's loopback every login of the LAN carries the router's LAN
   address. So one ban shuts the public path for every device of the LAN, the Mac's too. The tailnet
