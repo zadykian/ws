@@ -35,7 +35,7 @@ guest runs `ws ubuntu guest setup`, and reaches the host's services by its [hand
 | --- | --- |
 | `ws ubuntu host guests list` | Lists the guests with their addresses and states, and each guest of ws's that the list lacks. |
 | `ws ubuntu host guests check` | Fails where a guest is down, lists a failed unit or holds what is the host's: the doctor's check `guests` ([doctor](../doctor/README.md)). |
-| `ws ubuntu host guests setup NAME` | Pushes to the guest and runs its setup, whatever its plan says. |
+| `ws ubuntu host guests setup NAME` | Pushes to the guest and runs its setup, whatever its plan says. Where the guest holds another `ws`, it [refuses while work runs there](../../work/README.md#a-new-ws). |
 | `ws ubuntu host guests remove NAME` | Asks, then deletes a guest that the list leaves out, with its forks, its volumes and its snapshots. Run it again where it failed or was cut off: it removes the rest. |
 
 ### The objects

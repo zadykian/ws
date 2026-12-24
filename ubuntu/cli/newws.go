@@ -32,6 +32,25 @@ func busy(r work.Report) error {
 		strings.Join(lines, "\n"), enginecli.CutWorkFlag)
 }
 
+// guestBusy returns busy's error of the guest's own work where its setup brings it a new ws, or
+// where a read cannot tell.
+func guestBusy(ctx context.Context, m effect.Machine, socket, name string) error {
+	if other, err := (incus.Exec{M: m, Name: name}).HoldsOtherWS(ctx); err == nil && !other {
+		return nil
+	}
+	all, err := incus.Instances(ctx, m)
+	if err != nil {
+		return busy(work.Report{Err: err})
+	}
+	init := 0
+	for _, i := range all {
+		if i.Name == name {
+			init = i.State.PID
+		}
+	}
+	return busy(work.GuestOnHost(ctx, m, socket, name, init))
+}
+
 // hostBusy returns busy's error of the host's work, its guests' and its forks', where the setup of
 // tree brings a new ws. The guard passes the tree first, as git runs there as root and its config
 // may name a command. socket is the host's own of the fork service.

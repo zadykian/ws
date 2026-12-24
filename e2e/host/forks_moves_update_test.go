@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -41,8 +42,7 @@ type update struct {
 func acrossUpdate(t *testing.T) {
 	const run, stop = "ws-check-24-run", "ws-check-24-stop"
 	e2e.Cleanup(t, 2*(boot+5*time.Minute), func(ctx context.Context) {
-		e2e.Run(ctx, inMain("pkill", "-KILL", "-f", "ws ubuntu guest sem run ci1")...)
-		e2e.Run(ctx, inMain("pkill", "-KILL", "-fx", "sleep 600")...)
+		endSem(ctx)
 		e2e.Run(ctx, inMain("rm", "-f", semErr)...)
 		sweep(ctx, "ws-check-24-")
 	})
@@ -110,6 +110,30 @@ func acrossUpdate(t *testing.T) {
 			return e2e.Equal(strings.Count(notes, leaseEnded), 1)
 		})
 	})
+	onceWorkEnds(t)
+}
+
+// onceWorkEnds has main hold another ws than the host's. The held sem run keeps main's setup from
+// replacing it, and its end lets the setup go with no flag.
+func onceWorkEnds(t *testing.T) {
+	t.Helper()
+	mainsSetup := e2e.Cmd{Args: []string{ws, "ubuntu", "host", "guests", "setup", "main"}, Bound: setupBound, Show: os.Stdout}
+	// install writes a new file, as the sem run runs the old one.
+	e2e.Must(t, "24 main's ws turns to another", ran(inMain("install", "-m", "0755", "/bin/true", ws)...))
+	e2e.Must(t, "24 main's setup refuses the host's ws, and names the sem run", func(ctx context.Context) error {
+		return refusesWork(mainsSetup.Run(ctx), "main: ws, pid ")
+	})
+	endSem(t.Context())
+	e2e.Must(t, "24 main's setup brings the host's ws once the sem run ends", func(ctx context.Context) error {
+		return mainsSetup.Run(ctx).Clean(0)
+	})
+	e2e.Check(t, "24 main holds the host's ws", sameWS("main"))
+}
+
+// endSem ends the sem run that main holds, with its command.
+func endSem(ctx context.Context) {
+	e2e.Run(ctx, inMain("pkill", "-KILL", "-f", "ws ubuntu guest sem run ci1")...)
+	e2e.Run(ctx, inMain("pkill", "-KILL", "-fx", "sleep 600")...)
 }
 
 // verify checks the forks of the prepare after the update.

@@ -51,6 +51,8 @@ work. It refuses where the probe fails too, and names the fault. `--cut-work` go
 
 - `ws ubuntu host setup` asks where the fork service, the tree or a guest that runs is of another
   `ws`. It counts the host's work and that of each guest and fork.
+- `ws ubuntu host guests setup NAME` asks where the guest holds another `ws` than the host. It counts
+  that guest's work alone, and none of its forks'.
 
 A setup that brings no new `ws` asks nothing, and nor does a host's first. `install.sh` asks nothing
 either, so a setup refused after it leaves the new file in place. The secrets' hourly run asks

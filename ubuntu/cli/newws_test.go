@@ -158,6 +158,56 @@ func TestHostSetupNamesTheFaultWhereItCannotTellWork(t *testing.T) {
 	}
 }
 
+// The setup of a guest asks for that guest's work alone, told by its init's cgroup, and only where the
+// guest holds another ws.
+func TestGuestsSetupRefusesANewWSWhileTheGuestWorks(t *testing.T) {
+	t.Parallel()
+	const labsSum = `incus exec lab -- sh -c test -e "$1" || exit 3; sha256sum -- "$1" sh /usr/local/bin/ws`
+	const command = "/system.slice/ws-run-0123456789abcdef.scope"
+	const running = `[{"name":"lab","status":"Running","profiles":["ws"],"state":{"pid":60}}]`
+	other, asked := sumOf("another ws"), "lab: make, pid 50, in a command of fork exec\n"
+	up := effecttest.Result{Out: []byte(running)}
+	for _, c := range []struct {
+		name, init, cgroup, flag string
+		sum, list                effecttest.Result
+		refused                  string
+	}{
+		{"its work", "lab", "/lxc.payload.lab" + command, "", other, up, asked},
+		{"its work under a name with a number", "lab-1", "/lxc.payload.lab-1" + command, "", other, up, asked},
+		{"a guest that does not answer", "lab", "/lxc.payload.lab" + command, "", effecttest.Result{Err: errors.New("hangs")}, up, asked},
+		{"no init", "", "", "", other, up, "cannot tell whether work runs here, which a new ws may cut: find the processes of the guest lab"},
+		{"a list of Incus that fails", "lab", "/lxc.payload.lab" + command, "", other, effecttest.Result{Err: errors.New("incusd is down")}, "incusd is down"},
+		{"its fork's work", "lab", "/lxc.payload.lab-1" + command, "", other, up, ""},
+		{"the host's ws", "lab", "/lxc.payload.lab" + command, "", sumOf("binary"), up, ""},
+		{"the flag", "lab", "/lxc.payload.lab" + command, "--cut-work", other, up, ""},
+	} {
+		m := effecttest.NewMachine()
+		m.Files[hostVars] = []byte(guestsFile)
+		m.Files[installedWs] = []byte("binary")
+		m.Results["incus list --format json"] = c.list
+		m.Results[labsSum] = c.sum
+		procsOf(m, c.cgroup)
+		if c.init != "" {
+			m.Files["/proc/60/cgroup"] = []byte("0::/lxc.payload." + c.init + "/init.scope\n")
+		}
+		args := []string{"setup", "lab"}
+		if c.flag != "" {
+			args = append(args, c.flag)
+		}
+		_, err := runGuests(m, "", args...)
+		if err == nil {
+			t.Fatalf("%s: the setup of a machine with no mise went on to its end", c.name)
+		}
+		refused := strings.Contains(err.Error(), "pass --cut-work")
+		if refused != (c.refused != "") || !strings.Contains(err.Error(), c.refused) {
+			t.Errorf("%s: err = %v, want a refusal with %q", c.name, err, c.refused)
+		}
+		if refused && indexOf(m, "run incus file push") >= 0 {
+			t.Errorf("%s: calls = %q, want no push", c.name, m.Calls)
+		}
+	}
+}
+
 // A host before its first setup runs neither the fork service nor Incus, so a login's work holds
 // nothing.
 func TestTheFirstSetupOfAHostPassesWithNoFlag(t *testing.T) {
