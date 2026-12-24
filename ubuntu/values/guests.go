@@ -58,8 +58,9 @@ type Guest struct {
 	// whether they take reviewKey.
 	pushed       string
 	pushesReview bool
-	// namesVPN is whether the guest's own file names a key of the VPN's that the host pushes.
-	namesVPN bool
+	// namesVPN is whether the guest's own file names a key of the VPN's that the host pushes, and
+	// namesKeys whether it names WS_KEYS.
+	namesVPN, namesKeys bool
 	// picked is set where Place gave the guest a new address, which Incus holds for no NIC yet.
 	picked bool
 }
@@ -97,6 +98,7 @@ func (g Guest) Load(m effect.Machine) Guest {
 	}
 	g.pushesReview = takesReviewKey(own, data)
 	g.namesVPN = namesKey(data, "WS_VPN_DNS", "WS_VPN_DOMAINS")
+	g.namesKeys = namesKey(data, "WS_KEYS")
 	return g.WithOwn(own)
 }
 

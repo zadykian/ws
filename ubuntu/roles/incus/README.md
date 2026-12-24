@@ -27,7 +27,7 @@ guest runs `ws ubuntu guest setup`, and reaches the host's services by its [hand
    | `disk`, `docker` | The root disk's quota and the Docker volume's size, in bytes or as a share of the pool ([The pool](#the-pool)). Left out, they take 25% and 10% for `main`, and 10% and 5% for any other name. |
 
 2. Put a guest's own values, where it has any, in `/etc/ws/guests/NAME/values.yml` on the host,
-   root's and 600. The host pushes them, or an empty file, to the guest, which never edits them.
+   root's and 600. The host pushes them and its own `WS_KEYS` to the guest, which never edits them.
 3. Run `ws ubuntu host setup`. It launches each guest that Incus lacks, edits the rest, and sets
    the guests up at once, each where its plan is due. A guest's lines start with its name.
 

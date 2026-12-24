@@ -154,12 +154,12 @@ func TestTheHostsFileRefusesTheVPNsValues(t *testing.T) {
 
 // On a host whose VPN is on, the host adds its resolver and domains after every guest's own file,
 // and the guest's load reads them back. A guest with no file takes the keys alone. A host whose VPN
-// is off pushes none.
+// is off pushes neither.
 func TestEveryGuestsCopyTakesTheHostsResolver(t *testing.T) {
 	t.Parallel()
-	h := loadedHost(t, strings.Replace(vpnHost, "[example.internal]", "[example.internal, corp.example]", 1),
+	h := loadedHost(t, strings.Replace(vpnHost, "[example.internal]", "[example.internal, corp.example]", 1)+oneKey,
 		map[string]string{"lab": "---\n" + strings.TrimSuffix(gpuLab, "\n")})
-	want := "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal, corp.example]\n"
+	want := "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal, corp.example]\n" + pushedKey
 	for _, g := range h.Incus.Guests {
 		if keys := g.PushedKeys(); keys != want {
 			t.Errorf("%s's keys = %q, want %q", g.Name, keys, want)
@@ -173,9 +173,9 @@ func TestEveryGuestsCopyTakesTheHostsResolver(t *testing.T) {
 	if v, err := Parse(Pushed(nil, build.PushedKeys())); err != nil || v.Ikeward.DNS != "10.20.0.53" {
 		t.Errorf("build's copy, with no own file, parses to %+v, %v", v.Ikeward, err)
 	}
-	for _, g := range loadedHost(t, labAndBuild, map[string]string{"build": plainBuild}).Incus.Guests {
-		if keys := g.PushedKeys(); keys != "" {
-			t.Errorf("%s's keys on a host whose VPN is off = %q, want none", g.Name, keys)
+	for _, g := range loadedHost(t, labAndBuild+oneKey, map[string]string{"build": plainBuild}).Incus.Guests {
+		if keys := g.PushedKeys(); keys != pushedKey {
+			t.Errorf("%s's keys on a host whose VPN is off = %q, want WS_KEYS alone", g.Name, keys)
 		}
 	}
 	if got := string(Pushed([]byte("A: 1"), "")); got != "A: 1" {

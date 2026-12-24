@@ -69,9 +69,10 @@ func (h Host) resolverKeys() (string, error) {
 	return string(keys), err
 }
 
-// PushedKeys are the keys that the host adds to the guest's own file in the guest's copy. On a host
-// whose VPN is on, every guest takes the VPN's resolver and domains, and the host's load refuses
-// both keys in the own file. The guest named review takes WS_REVIEW where its file sets none.
+// PushedKeys are the keys that the host adds to the guest's own file in the guest's copy. Every
+// guest takes the host's WS_KEYS, and on a host whose VPN is on, the VPN's resolver and domains. The
+// host's load refuses the three in the own file. The guest named review takes WS_REVIEW where its
+// file sets none.
 func (g Guest) PushedKeys() string { return g.pushed }
 
 // Pushed is the guest's copy of its own file: the file's mapping with keys at its end. It goes

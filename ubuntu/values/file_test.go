@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/zadykian/ws/internal/loginkeys"
 )
 
 // readAlike says whether a and b give yaml the same text. yaml writes a nil list or map as an
@@ -72,6 +74,7 @@ func TestYAMLNamesEveryKey(t *testing.T) {
 	size := 1
 	v.Base.SwapSizeMiB = &size
 	v.Review = &Review{}
+	v.Security.Keys = &loginkeys.List{}
 	whole, err := yaml.Marshal(v)
 	if err != nil {
 		t.Fatal(err)
@@ -80,8 +83,8 @@ func TestYAMLNamesEveryKey(t *testing.T) {
 	if strings.Join(got, " ") != strings.Join(want, " ") {
 		t.Errorf("the file names %q, want %q", got, want)
 	}
-	if !strings.HasPrefix(text, "---\n") || !strings.Contains(text, "\nWS_BASE_SWAP_SIZE_MIB: null\n") || !strings.Contains(text, "\nWS_REVIEW: null\n") {
-		t.Errorf("the file lacks its start, an unset swap size or an unset review:\n%s", text)
+	if !strings.HasPrefix(text, "---\n") || !strings.Contains(text, "\nWS_BASE_SWAP_SIZE_MIB: null\n") || !strings.Contains(text, "\nWS_REVIEW: null\n") || !strings.Contains(text, "\nWS_KEYS: null\n") {
+		t.Errorf("the file lacks its start, an unset swap size, an unset review or unset keys:\n%s", text)
 	}
 }
 
