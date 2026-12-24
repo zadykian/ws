@@ -38,19 +38,6 @@ func TestSecretsFactsFromMise(t *testing.T) {
 	}
 }
 
-func TestSSHFactsSewardFromMise(t *testing.T) {
-	t.Parallel()
-	m := mac(nil)
-	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.SSH.SewardFrom != "" {
-		t.Errorf("read = %q, %v; want no seward, and no error, where mise has none", f.SSH.SewardFrom, err)
-	}
-	seward := "/Users/v/.local/share/mise/installs/github-zadykian-seward/VERSION/seward"
-	m.Results["mise -C /opt/ws/macos which seward"] = effecttest.Result{Out: []byte(seward + "\n")}
-	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.SSH.SewardFrom != seward {
-		t.Errorf("read = %q, %v; want mise's seward", f.SSH.SewardFrom, err)
-	}
-}
-
 func TestZshFactFromMise(t *testing.T) {
 	t.Parallel()
 	m := mac(nil)

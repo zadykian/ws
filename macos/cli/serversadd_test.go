@@ -50,8 +50,8 @@ func plist(fsType, name string) []byte {
 }
 
 // serverAddFixture is a Mac with srv at slot 0, a CIDATA stick and a release's ws, at whose console
-// the password is typed twice. It holds no key of seward's, as servers add reads none, and a WS_KEYS
-// of its own, which reaches no host.
+// the password is typed twice. It holds a WS_KEYS of its own, which reaches no
+// host.
 func serverAddFixture(t *testing.T) (enginecli.Env, *effecttest.Machine) {
 	t.Helper()
 	m := effecttest.NewMachine()

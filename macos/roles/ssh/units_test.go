@@ -21,20 +21,14 @@ const userPath = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sb
 // unitsConfig is the text that the facts give /etc/ws/ssh_config.
 const unitsConfig = "# Written by github.com/zadykian/ws\nHost srv\n"
 
-// misesSeward is where mise installs the tree's seward.
-const misesSeward = "/Users/v/.local/share/mise/installs/github-zadykian-seward/VERSION/seward"
-
 // cards are the two cards' keys that the facts take from WS_KEYS.
 var cards = loginkeys.List{{Name: "nano", Line: "ssh-ed25519 AAAAnano", Card: true}, {Name: "spare", Line: "ssh-ed25519 AAAAspare", Card: true}}
 
 // macUnits loads the role's units on a Mac of the user v, whose ws is /ws.
-func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit { return unitsOn(t, m, false) }
+func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit { return unitsBy(t, m, m) }
 
-// unitsOn is macUnits on a virtual machine where vm is set.
-func unitsOn(t *testing.T, m *effecttest.Machine, vm bool) []kind.Unit { return unitsBy(t, m, m, vm) }
-
-// unitsBy is unitsOn whose units act by, a machine over m.
-func unitsBy(t *testing.T, m *effecttest.Machine, by effect.Machine, vm bool) []kind.Unit {
+// unitsBy is macUnits whose units act by, a machine over m.
+func unitsBy(t *testing.T, m *effecttest.Machine, by effect.Machine) []kind.Unit {
 	fsys := fstest.MapFS{}
 	for _, name := range []string{"units.toml.tmpl", "files/ssh_config.tmpl"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
@@ -49,7 +43,7 @@ func unitsBy(t *testing.T, m *effecttest.Machine, by effect.Machine, vm bool) []
 	m.Dirs["/Users/v"], m.Dirs["/etc"] = 0o750, 0o755
 	m.Owners["/Users/v"] = [2]int{501, 20}
 	units, err := kind.Load(kind.Env{M: by, Out: &effecttest.Out{}, Self: "/ws", System: kind.MacOS, User: "v",
-		Data: facts.Mac{User: "v", Home: "/Users/v", VM: vm, Cards: cards, SSH: facts.SSH{Config: unitsConfig, SewardFrom: misesSeward}}}, fsys)
+		Data: facts.Mac{User: "v", Home: "/Users/v", Cards: cards, SSH: facts.SSH{Config: unitsConfig}}}, fsys)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +59,8 @@ func TestSSHUnitsWriteTheHostsAndTheInclude(t *testing.T) {
 	m.Dirs["/Users/v/.ssh"], m.Owners["/Users/v/.ssh"] = 0o700, [2]int{501, 20}
 	units := macUnits(t, m)
 	// The fake's has answers alike whatever the file holds, so each unit applies once, and has
-	// answers 0 after. The units of seward, the keys and ~/.ssh have tests of their own.
+	// answers 0 after. The units of the cards' .pubs and of ~/.ssh have
+	// tests of their own.
 	for _, u := range units {
 		if hasOwnTest(u.Name) {
 			continue
@@ -96,47 +91,6 @@ func TestSSHUnitsWriteTheHostsAndTheInclude(t *testing.T) {
 	}
 }
 
-// TestSSHKeyUnitsMakeTheKeysAsTheUser: each key's unit runs seward's keygen as the user, never
-// through sudo, and with --store file on a virtual machine alone. It runs where the key or its .pub
-// is missing, as keygen writes a lost .pub again, and not where both are there.
-func TestSSHKeyUnitsMakeTheKeysAsTheUser(t *testing.T) {
-	t.Parallel()
-	const runs = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin /usr/local/bin/seward keygen "
-	for _, vm := range []bool{false, true} {
-		store := ""
-		if vm {
-			store = " --store file"
-		}
-		for _, name := range []string{"ws-auth", "ws-sign"} {
-			key := "/Users/v/.ssh/" + name
-			for _, have := range [][]string{nil, {key}, {key + ".pub"}, {key, key + ".pub"}} {
-				m := effecttest.NewMachine()
-				m.Results[runs+name+store] = effecttest.Result{}
-				for _, f := range have {
-					m.Files[f] = []byte("x")
-				}
-				u := unitNamed(t, unitsOn(t, m, vm), "state/ssh-"+strings.TrimPrefix(name, "ws-")+"-key")
-				p, err := u.Step.Plan(t.Context())
-				if err != nil {
-					t.Fatal(err)
-				}
-				if want := len(have) < 2; (len(p.Changes) > 0) != want {
-					t.Errorf("%s, vm %v, files %q: changes = %v, want a run: %v", name, vm, have, p.Changes, want)
-				}
-				if len(p.Changes) == 0 {
-					continue
-				}
-				if err := u.Step.Apply(t.Context(), p); err != nil {
-					t.Fatal(err)
-				}
-				if !slices.Contains(m.Calls, "run "+runs+name+store) || slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, "root ") }) {
-					t.Errorf("%s, vm %v: calls = %q, want keygen as the user alone, with a store where vm", name, vm, m.Calls)
-				}
-			}
-		}
-	}
-}
-
 // TestSSHConfigFollowsTheCards: ssh's text names the cards' .pubs, so the file goes in once the unit
 // that writes them has run, in the ~/.ssh of the unit before.
 func TestSSHConfigFollowsTheCards(t *testing.T) {
@@ -151,10 +105,9 @@ func TestSSHConfigFollowsTheCards(t *testing.T) {
 	}
 }
 
-// TestSSHDirLosesOthersWriteBitsBeforeTheKeys: seward makes no key in a ~/.ssh that another user
-// may write to, as a hosted runner's is. So the unit mends one in place, as the user, after
-// seward's copy and before each key's unit.
-func TestSSHDirLosesOthersWriteBitsBeforeTheKeys(t *testing.T) {
+// TestSSHDirLosesOthersWriteBits: another user who may write to ~/.ssh, as on a hosted runner, could
+// replace ssh's config there. So the unit mends one in place, as the user.
+func TestSSHDirLosesOthersWriteBits(t *testing.T) {
 	t.Parallel()
 	const runs = userPath + "sh -c "
 	check := runs + "[ -d \"$1\" ] && [ $((0$(stat -f %Lp \"$1\") & 022)) = 0 ] sh /Users/v/.ssh"
@@ -163,18 +116,7 @@ func TestSSHDirLosesOthersWriteBitsBeforeTheKeys(t *testing.T) {
 	m.Results[check] = effecttest.Result{Err: exited("exit 1")}
 	m.Results[mend] = effecttest.Result{}
 	m.After = map[string]map[string]effecttest.Result{mend: {check: {}}}
-	units := macUnits(t, m)
-	var names []string
-	for _, u := range units {
-		names = append(names, u.Name)
-	}
-	at := slices.Index(names, "state/ssh-dir")
-	for _, key := range []string{"state/ssh-auth-key", "state/ssh-sign-key"} {
-		if slices.Index(names, "state/seward") > at || slices.Index(names, key) < at {
-			t.Errorf("units run in the order %q, want state/seward, state/ssh-dir, then %s", names, key)
-		}
-	}
-	u := unitNamed(t, units, "state/ssh-dir")
+	u := unitNamed(t, macUnits(t, m), "state/ssh-dir")
 	p, err := u.Step.Plan(t.Context())
 	if err != nil || len(p.Changes) == 0 {
 		t.Fatalf("plan = %v, %v; want a run, as the check fails", p.Changes, err)
@@ -190,9 +132,9 @@ func TestSSHDirLosesOthersWriteBitsBeforeTheKeys(t *testing.T) {
 	}
 }
 
-// hasOwnTest is true of the units that seward's tests plan and apply on their own.
+// hasOwnTest is true of the units whose own tests plan and apply them.
 func hasOwnTest(name string) bool {
-	return slices.Contains([]string{"state/seward", "state/ssh-auth-key", "state/ssh-cards", "state/ssh-dir", "state/ssh-sign-key"}, name)
+	return slices.Contains([]string{"state/ssh-cards", "state/ssh-dir"}, name)
 }
 
 func unitNamed(t *testing.T, units []kind.Unit, name string) kind.Unit {

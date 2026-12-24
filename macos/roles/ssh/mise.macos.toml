@@ -1,24 +1,9 @@
-# ssh's lines for the Mac: the hosts, the cards' keys, and seward's agent and keys.
-[tools]
-# mise's github backend, which installs seward from the lock's URL alone, as fnox's pin does.
-"github:zadykian/seward" = "0.1.0"
-
+# ssh's lines for the Mac: the hosts and the cards' keys.
 [bootstrap.packages]
 "ws:file/ssh-config" = "in-sync"
 "ws:file/ssh-include" = "in-sync"
-"ws:state/seward" = "in-sync"
-"ws:state/ssh-auth-key" = "in-sync"
 "ws:state/ssh-cards" = "in-sync"
 "ws:state/ssh-dir" = "in-sync"
-"ws:state/ssh-sign-key" = "in-sync"
-
-# seward's agent, a LaunchAgent in the user's login session, after ws's units, which copy seward.
-# mise restarts it where its job has stopped, and the unit that copies a new seward restarts it,
-# as a new pin leaves the plist unchanged.
-[bootstrap.services.seward]
-scope = "user"
-command = "/usr/local/bin/seward agent"
-requires_tools = true
 
 # ws macos doctor's checks. agent lists the agent's keys alone, as a sign may ask for a touch.
 [doctor.checks.agent]

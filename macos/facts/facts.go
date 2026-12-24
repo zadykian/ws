@@ -26,7 +26,7 @@ import (
 type Mac struct {
 	// User is the account that ws runs as, and Home its home.
 	User, Home string
-	// VM is true on a virtual machine, which has no Secure Enclave: seward's keys go in a file there.
+	// VM is true on a virtual machine, which holds no login of gh's or Tailscale's: their units are off.
 	VM bool
 	// Cards are the keys of WS_KEYS that a YubiKey holds, by which the Mac logs in.
 	Cards loginkeys.List
@@ -51,12 +51,9 @@ type Mac struct {
 // by the same name, so that a template both sides share tells them apart.
 func (Mac) OS() string { return "darwin" }
 
-// SSH is /etc/ws/ssh_config's text, checked as ssh reads it, and the seward that mise installed for
-// the tree, which its unit copies into /usr/local/bin.
+// SSH is /etc/ws/ssh_config's text, checked as ssh reads it.
 type SSH struct {
 	Config string
-	// SewardFrom is mise's seward, or empty where mise has none: seward's unit alone fails then.
-	SewardFrom string
 }
 
 // Git is git's files in /etc/ws, and the gh that mise installed for the tree, which its unit copies
@@ -120,7 +117,6 @@ func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd
 	if f.SSH, err = f.readSSH(ctx, m); err != nil {
 		return Mac{}, err
 	}
-	f.SSH.SewardFrom = toolFrom(ctx, m, "seward")
 	if f.Git.Texts, err = git.TextsOf(m, f.Home, f.Cards); err != nil {
 		return Mac{}, err
 	}

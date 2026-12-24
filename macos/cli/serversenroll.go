@@ -203,10 +203,11 @@ func firstBoot(c *cobra.Command, m effect.Machine, r reach) error {
 		return fmt.Errorf("enroll stopped waiting for the first boot of %s, which goes on there: enroll again once it ends",
 			r.name)
 	case !errors.As(err, &exit) || exit.ExitCode() == 255:
-		// The host is not up yet, or root there lacks the key that this Mac offers. The console
-		// reaches a host of the second.
-		return fmt.Errorf("cannot read the first boot of %s by ssh: %w: enroll again once it answers, else read "+
-			"%s, and root's authorized_keys for this Mac's key, at its console", r.name, err, firstBootLog)
+		// No card signed the login, the host is not up yet, or root there lacks the card's key. The
+		// console reaches a host of the last.
+		return fmt.Errorf("cannot log in to %s: %w: plug a card in, enroll again once it answers, "+
+			"else read %s, and root's authorized_keys for the card's key, at its console",
+			r.name, err, firstBootLog)
 	case exit.ExitCode() == 2:
 		_, _ = fmt.Fprintf(c.ErrOrStderr(), "the first boot of %s ended with warnings: read %s there\n", r.name, firstBootLog)
 		return nil

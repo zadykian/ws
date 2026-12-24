@@ -29,28 +29,6 @@ and `ssh card` read the cards. A list with no `card: true` is refused.
 The first login after the card is plugged in asks for the PIN, and a login may wait for a touch. The
 YubiKey's light alone says that it waits. ssh starts a dead agent itself, by a `Match` of ws's file.
 
-### seward
-
-seward is a tool for keys, with an ssh agent that neither ssh nor git asks. `make pins` moves it on,
-with the lock ([The pins](../../../.tools/README.md#the-pins)). By hand, change its pin in
-[`mise.macos.toml`](mise.macos.toml) and lock it again with `MISE_LOCKED=0`. The run copies the new seward into
-`/usr/local/bin`, then restarts the agent, as the plist stays the same and mise restarts a service
-only where its plist changes. On a first run, mise starts the agent after the copy. The copy leaves
-`/usr/local/bin/.seward.restart` until the restart is done, so a run that fails between them fails
-the check, and the next run copies and restarts again.
-
-The agent runs as mise's user service, in the user's login session. Setup needs the user logged in
-at the console. To read its log, run `log stream --predicate 'subsystem == "seward"'`.
-
-### The keys
-
-Setup makes two keys by seward, `ws-auth` and `ws-sign`. ssh offers a server neither, and git signs
-by the cards' keys alone. It makes them in the user's own session, as a key that root's session made
-fails to sign in the user's. On a real Mac the keys live in the Secure Enclave, and a Mac with none
-fails there. A virtual machine holds them as files.
-
-Where a `.pub` is left alone, run `seward remove NAME`, and the next run makes the key again.
-
 ### ssh's hosts
 
 1. Run `ws macos setup` again after Tailscale's login: the first run writes each host's public
@@ -125,8 +103,8 @@ Tailscale is down. A new server gets the one line of its host's key until its en
 - ws's file carries the patterns of every `IgnoreUnknown` in `~/.ssh/config`, as ssh keeps the first
   it reads. Run the bootstrap again after a change to those. ws reads no file that
   `~/.ssh/config` includes.
-- seward makes no key in a `~/.ssh` that another user may write to, so the unit takes those write
-  bits away.
+- Setup takes the write bits of other users off `~/.ssh`, as one who writes there could put another
+  config in place of yours.
 - A name `local` is no server's, as its pattern would take each `NAME.local`. Nor is a top-level
   domain, such as `dev` or `app`, as `*.dev` would send `git.example.dev` through the server. ws
   takes the domains from ICANN's section of the public suffix list, as `golang.org/x/net` holds it.
@@ -142,24 +120,11 @@ Tailscale is down. A new server gets the one line of its host's key until its en
 - No guest is named `host`, as `host.NAME` is the host's.
 - A session ends after 120 s without word from the server.
 
-### Apple's own keys
-
-On macOS 27, `sc_auth create-ctk-identity -k p-256-ne` with `/usr/lib/ssh-keychain.dylib` makes
-an sk-ecdsa key in the Secure Enclave. Its signature sets the user-presence flag, sshd and GitHub
-accept it, and it signs with the screen locked. ws takes seward's plain P-256 keys instead, on
-CryptoKit's documented API, which Secretive uses too, rather than undocumented attributes.
-Apple's route also brings:
-
-- a presence notice from ssh at each login from a terminal, which Zed's forced askpass answers;
-- a certificate of one year, though an ended one still signs;
-- a silent agent only where ssh's config names `SecurityKeyProvider`, as Apple's ssh skips a
-  security key's `IdentityFile` otherwise.
-
 ### A YubiKey
 
-The YubiKey's OpenPGP authentication key logs in, as a key on the Mac would leave with the Mac, and
-a new key reaches a server by a login alone. With the last card lost, the iPad's key and the
-server's console are the way in. The key stays off PIV, which holds the secrets' age identity.
+The YubiKey's OpenPGP authentication key logs in. A key in the Mac's Secure Enclave would leave with
+the Mac, and a new key reaches a server by a login alone. With the last card lost, the iPad's key and
+the server's console are the way in. The key stays off PIV, which holds the secrets' age identity.
 Against a second try:
 
 - ykman has no command that signs. So with PIV, ssh would need libykcs11 behind an agent of ws's own,
@@ -168,14 +133,6 @@ Against a second try:
   age slot that shares it.
 - A FIDO2 key fails: GitHub's verifier requires the user-presence flag, and Apple's ssh has no
   FIDO2.
-
-### No notice of a key's use
-
-ws posts no notification when a key signs, as no way delivers one for sure without much more
-code. Stock tools give `ssh-add -c` alone, with an `SSH_ASKPASS` script that exits 0: it names no
-app and fails closed. Only a proxy agent that reads `LOCAL_PEERTOKEN` names the calling app.
-`launchctl setenv` does not reach Apple's launchd agent, and SIP refuses its `kickstart -k`. So an
-askpass needs an agent of ws's own, with `EnvironmentVariables` in its plist.
 
 ## See also
 

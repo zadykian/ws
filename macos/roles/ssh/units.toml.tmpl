@@ -2,56 +2,11 @@
 # public one, and ~/.ssh/config includes it at its top. README.md says why each stands.
 
 # ~/.ssh, the user's: 0700 where missing, as ssh-keygen and ssh make it. One that is there loses
-# the write bits of its group and of others, as seward makes no key where another user may write.
-# It follows seward's copy only so that the keys, which follow it, follow both.
-[state.ssh-dir]
-after = "state/seward"
-
+# the write bits of its group and of others, who could otherwise replace the user's config there.
 [state.ssh-dir.run]
 user = "{{ .User }}"
 command = ["sh", "-c", "mkdir -p -m 700 \"$1\" && chmod go-w \"$1\"", "sh", "{{ .Home }}/.ssh"]
 check = ["sh", "-c", "[ -d \"$1\" ] && [ $((0$(stat -f %Lp \"$1\") & 022)) = 0 ]", "sh", "{{ .Home }}/.ssh"]
-
-# seward's copy goes in /usr/local/bin, root:wheel and 0755, under a temporary name first, and the
-# check runs as the user. A new copy restarts the agent that launchd has loaded, and a mark fails the
-# check until the restart is done (README.md#seward).
-[state.seward.run]
-user = "root"
-command = [
-    "sh",
-    "-c",
-    "test -x \"$1\" && mkdir -p /usr/local/bin && touch /usr/local/bin/.seward.restart && install -o root -g wheel -m 0755 \"$1\" /usr/local/bin/.seward.new && mv -f /usr/local/bin/.seward.new /usr/local/bin/seward && agent=gui/$(id -u \"$2\")/dev.mise.seward && if launchctl print \"$agent\" >/dev/null 2>&1; then launchctl kickstart -k \"$agent\"; fi && rm -f /usr/local/bin/.seward.restart",
-    "sh",
-    "{{ .SSH.SewardFrom }}",
-    "{{ .User }}",
-]
-check = [
-    "sh",
-    "-c",
-    "[ ! -e /usr/local/bin/.seward.restart ] && cmp -s \"$1\" /usr/local/bin/seward && [ \"$(stat -f %u:%g:%Lp /usr/local/bin/seward)\" = 0:0:755 ]",
-    "sh",
-    "{{ .SSH.SewardFrom }}",
-]
-
-# The keys ws-auth and ws-sign, which neither ssh nor git uses. seward makes them as the user, as
-# a key that root's session made fails to sign in the user's. creates names each key and its .pub, so a lost
-# .pub comes back: keygen writes it again. A .pub with no key fails keygen, which says to remove it.
-# A virtual machine has no Secure Enclave, so its keys go in a file (facts .VM).
-[state.ssh-auth-key]
-after = "state/ssh-dir"
-
-[state.ssh-auth-key.run]
-user = "{{ .User }}"
-creates = ["{{ .Home }}/.ssh/ws-auth", "{{ .Home }}/.ssh/ws-auth.pub"]
-command = ["/usr/local/bin/seward", "keygen", "ws-auth"{{ if .VM }}, "--store", "file"{{ end }}]
-
-[state.ssh-sign-key]
-after = "state/ssh-dir"
-
-[state.ssh-sign-key.run]
-user = "{{ .User }}"
-creates = ["{{ .Home }}/.ssh/ws-sign", "{{ .Home }}/.ssh/ws-sign.pub"]
-command = ["/usr/local/bin/seward", "keygen", "ws-sign"{{ if .VM }}, "--store", "file"{{ end }}]
 
 # The .pub of each card's key, by which ssh picks the key in gpg's agent. A list longer or shorter
 # by a card takes no other unit, as mise's config names each. A .pub that left the list stays: ssh

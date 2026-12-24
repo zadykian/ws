@@ -65,7 +65,6 @@ func TestCases(t *testing.T) {
 		{"50-sshconfig", m.sshConfig},
 		{"55-sshg", m.sshG},
 		{"56-keys", m.keys},
-		{"57-seward", m.sewardAgent},
 		{"58-secrets", m.secrets},
 		{"60-doctor", m.doctor},
 		{"62-sudo", m.sudo},
@@ -121,4 +120,16 @@ func same(got, want string) error {
 func read(path string) (string, error) {
 	b, err := os.ReadFile(path) //nolint:gosec // a case reads the paths it names
 	return string(b), err
+}
+
+// isFile holds where the path names a regular file, as test -f does.
+func isFile(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.Mode().IsRegular()
+}
+
+// exists holds where the path names a file, as test -e does.
+func exists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
 }
