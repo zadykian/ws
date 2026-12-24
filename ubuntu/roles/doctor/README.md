@@ -28,6 +28,7 @@ where a check that it `depends` on did not pass.
 | `guests` | incus | a guest is down, lists a failed unit, or holds a key, a token, the VPN or the host's files |
 | `ikeward` | ikeward | the host runs a VPN, and `ikeward status` fails |
 | `gpu` | nvidia | the host takes NVIDIA's driver, and none is loaded, a new one waits for its reboot, or `nvidia-smi` fails or hangs |
+| `fans` | fans | on the board that the role drives, `nct6687` is not loaded, or a header or a hwmon sensor of `/etc/ws/fans.json` cannot be read |
 | `disks-smart` | disks | SMART reports a drive failing |
 | `disks-pool` | disks | the pool `ws` lost a device, or holds a data error |
 | `disks-space` | disks | root, or the pool's space outside the reservations, keeps less free than its floor |
@@ -41,8 +42,8 @@ says what fails, which you run by hand:
 
 - `ws unit active`, in `/opt/ws/ubuntu/host`, names each unit that is not active.
 - `ws ubuntu host tailscale check`, `ws ubuntu host guests check`, `ws ubuntu host caddy check`,
-  `ws ubuntu host nvidia check`, `ws ubuntu host ikeward status` and `ws ubuntu host disks smart`,
-  `space` and `snapshots` print a line for each problem.
+  `ws ubuntu host nvidia check`, `ws ubuntu host fans check`, `ws ubuntu host ikeward status` and
+  `ws ubuntu host disks smart`, `space` and `snapshots` print a line for each problem.
 - `zpool status -v ws` shows the pool's devices and the files that hold an error.
 - `systemctl list-units --state=failed` lists the failed units. `systemctl reset-failed UNIT`
   clears one that you mended.
