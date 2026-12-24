@@ -73,9 +73,10 @@ func TestHostValuesCheckNamesTheFileToMend(t *testing.T) {
 		files map[string]string
 		want  string
 	}{
-		"the host's file": {map[string]string{hostVars: "WS_BASE_SWAPPINESS: 400\n"}, "edit " + hostVars + " by hand"},
-		"a guest's file":  {map[string]string{hostVars: guests, build: "WS_VPN_DNS: 10.20.0.53\n"}, "edit " + build + " by hand"},
-		"two reviewers":   {map[string]string{hostVars: guests, lab: "WS_REVIEW: {}\n", build: "WS_REVIEW: {}\n"}, "edit " + lab + " or " + build + " by hand"},
+		"the host's file":   {map[string]string{hostVars: "WS_BASE_SWAPPINESS: 400\n"}, "edit " + hostVars + " by hand"},
+		"a guest's file":    {map[string]string{hostVars: guests, build: "WS_VPN_DNS: 10.20.0.53\n"}, "edit " + build + " by hand"},
+		"a guest's WS_KEYS": {map[string]string{hostVars: guests, lab: "WS_KEYS:\n"}, "edit " + lab + " by hand"},
+		"two reviewers":     {map[string]string{hostVars: guests, lab: "WS_REVIEW: {}\n", build: "WS_REVIEW: {}\n"}, "edit " + lab + " or " + build + " by hand"},
 		"the VPN's file": {map[string]string{hostVars: "WS_VPN: true\n", values.VPNFile: "WS_VPN_DNS: 10.20.0.53\n"},
 			"remove " + values.VPNFile + ", and run ws ubuntu host setup --secrets, which writes it again from the secrets"},
 	} {

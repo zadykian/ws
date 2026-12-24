@@ -10,6 +10,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
+	"github.com/zadykian/ws/internal/loginkeys"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -55,21 +56,44 @@ func TestSecurityUnitsOrder(t *testing.T) {
 	for _, u := range securityUnits(t, securityMachine(), &effecttest.Units{}) {
 		names = append(names, u.Name)
 	}
-	want := []string{"guard/security-keys", "service/security-sshd"}
+	want := []string{"keys/security-root", "guard/security-keys", "service/security-sshd"}
 	if !slices.Equal(names[:len(want)], want) {
-		t.Errorf("order = %q, want the keys' guard, then sshd", names)
+		t.Errorf("order = %q, want root's keys, their guard, then sshd", names)
 	}
 }
 
-func TestSecurityMissingKeyStopsBeforeSshd(t *testing.T) {
+// A run leaves root the keys of WS_KEYS alone, whatever the file held, and a second run changes
+// nothing.
+func TestSecurityWritesRootsKeysThenSshd(t *testing.T) {
+	t.Parallel()
+	want := strings.Join(loginkeys.Default().Lines(), "\n") + "\n"
+	for name, held := range map[string]string{
+		"a key that ws's list lacks": "ssh-ed25519 AAAA me\n",
+		"a forced command":           "command=\"echo no\" ssh-ed25519 AAAA me\n",
+		"no key":                     "",
+	} {
+		m := securityMachine()
+		m.Files[keysOfRoot] = []byte(held)
+		units := securityUnits(t, m, &effecttest.Units{States: map[string]effect.UnitState{"ssh.service": {Active: true}}})
+		if err := runUnits(t, units); err != nil || string(m.Files[keysOfRoot]) != want || m.Files[sshdDropIn] == nil {
+			t.Errorf("%s: run = %v, root's keys\n%swant\n%sand sshd's file", name, err, m.Files[keysOfRoot], want)
+		}
+		if got := applyUnit(t, units, "keys/security-root"); got != nil {
+			t.Errorf("%s: second plan = %q, want none", name, got)
+		}
+	}
+}
+
+func TestSecurityKeysFailureStopsBeforeSshd(t *testing.T) {
 	t.Parallel()
 	m := securityMachine()
 	delete(m.Files, keysOfRoot)
-	if err := runUnits(t, securityUnits(t, m, &effecttest.Units{})); err == nil || !strings.Contains(err.Error(), "holds no key") {
-		t.Fatalf("run = %v, want the guard's refusal", err)
+	m.Links[keysOfRoot] = "/srv/keys"
+	if err := runUnits(t, securityUnits(t, m, &effecttest.Units{})); err == nil || !strings.Contains(err.Error(), keysOfRoot+" is a link") {
+		t.Fatalf("run = %v, want the link refused", err)
 	}
 	if _, ok := m.Files[sshdDropIn]; ok {
-		t.Errorf("%s was written past the guard", sshdDropIn)
+		t.Errorf("%s was written past the failure", sshdDropIn)
 	}
 }
 

@@ -68,6 +68,9 @@ Mac:
   command, as gh's login on the Mac needs. A tool that asks a question there holds the run until a
   person answers, so give each other tool its flag that asks none. `ws ubuntu host setup` and
   `ws ubuntu guest setup` give mise an empty input.
+- **`keys` writes the whole file.** A key that its list lacks leaves the user's `authorized_keys`,
+  one added by hand too. mise has no part for that file, and a `file` or `state` unit's headline
+  names no key that leaves. A list that would let no one in fails the load.
 - **Secrets.** A spec never names a secret's file with `root_file`, as a file's diff would show it.
   `envvar` takes an input from the run's env in the run of the side's task alone, so that a plan
   shows what the run changes. A command that is not ws's own gets no input in its env.

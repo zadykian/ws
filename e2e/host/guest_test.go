@@ -3,6 +3,7 @@ package host
 import (
 	"context"
 	"fmt"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -124,8 +125,11 @@ const vpnFiles = "test -e /etc/systemd/resolved.conf.d/ws-vpn.conf || " +
 // values checks the guests' values as the host pushed them.
 func values(t *testing.T) {
 	t.Helper()
-	e2e.Check(t, "the guest holds its own values, as the host pushed them", same(
-		"/etc/ws/guests/main/values.yml", inMain("cat", valuesFile)...))
+	// main's own file is empty, so its copy holds the host's WS_KEYS alone.
+	key, err := os.ReadFile(rootKeysFile)
+	e2e.Fatal(t, err)
+	e2e.Check(t, "the guest holds its values, as the host pushed them", printing(
+		"WS_KEYS:\n    - name: ci\n      key: "+strings.TrimSpace(string(key)), inMain("cat", valuesFile)...))
 	e2e.Check(t, "review's copy of its values takes WS_REVIEW", holds(
 		regexp.MustCompile(`^WS_REVIEW: \{\}$`), "incus", "exec", "review", "--", "cat", valuesFile))
 	// The runner's VPN is off, so main's copy holds no resolver of the VPN. main then writes neither

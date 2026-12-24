@@ -37,8 +37,9 @@ may write, it names the chown to run.
 3. `ws macos setup --plan` exits 0 once both are on GitHub. It asks GitHub, and fails where
    GitHub gives no answer.
 
-Take this step before [a new server](../README.md#a-new-server): root on a server takes the
-account's keys from GitHub, and nothing copies a key to the server.
+Take this step before [a new server](../README.md#a-new-server), whose first boot takes the
+account's keys from GitHub. Its setup then leaves root the keys of `WS_KEYS` alone, and seward's is
+not in ws's own list ([SSH](../ubuntu/roles/security/README.md#ssh)).
 
 ### The backup key
 
@@ -61,16 +62,20 @@ The YubiKey's OpenPGP authentication key logs in where seward's is lost, as afte
    SSH_AUTH_SOCK=$(gpgconf --list-dirs agent-ssh-socket) ssh-add -L
    ```
 
-3. Pipe that line to `gh ssh-key add - --title yubikey`, which adds it as an authentication key. For
-   a server that exists already, add the line to root's `~/.ssh/authorized_keys` there.
+3. Pipe that line to `gh ssh-key add - --title yubikey`, which adds it as an authentication key. A
+   server lets it in as `yubikey-5c-nano` of `WS_KEYS`
+   ([SSH](../ubuntu/roles/security/README.md#ssh)). A key made anew takes the old one's place in
+   ws's own list, [loginkeys](../internal/loginkeys/loginkeys.go), by a release and `ws update` on
+   each host. On a host whose values hold a list of their own, it takes that place there, and every
+   other key stays.
 4. Log in to each host by it once, with the PIN and a touch:
 
    ```sh
    ssh -o IdentityAgent="$(gpgconf --list-dirs agent-ssh-socket)" -o IdentitiesOnly=no host.NAME
    ```
 
-After a loss of seward's key, log in so, and put the new `ws-auth.pub` in the place of the old in
-root's `~/.ssh/authorized_keys`, on the host and in each guest.
+After a loss of seward's key, log in so to each host whose `WS_KEYS` names it. Put the new
+`ws-auth.pub` in its place there, and run `ws ubuntu host setup`, which reaches the guests too.
 
 ### The secrets
 
@@ -160,12 +165,15 @@ After [Tailscale](#tailscale), with `ssh NAME` working
 ### The iPad
 
 Rex's iPad app reaches a host and its guests through the tailnet alone, by its own key
-([The iPad's app](roles/rex/README.md#the-ipads-app)). Root takes the account's keys once, at a
-machine's creation, so steps 1 and 2 come before [a new server](../README.md#a-new-server).
+([The iPad's app](roles/rex/README.md#the-ipads-app)). Root takes that key from `WS_KEYS`, as
+`rex-ipad` ([SSH](../ubuntu/roles/security/README.md#ssh)).
 
 1. Install Rex from the App Store, and Tailscale by [its step](#tailscale).
-2. Make the app's ssh key, which it keeps in the iPad's Secure Enclave, and add its public key to
-   the GitHub account as an authentication key.
+2. Make the app's ssh key, which it keeps in the iPad's Secure Enclave. Where its public key is not
+   the one that `rex-ipad` names, change that entry of ws's own list,
+   [loginkeys](../internal/loginkeys/loginkeys.go), by a release and `ws update` on each host. On a
+   host whose values hold a list of their own, change it there, keep every other key, and run
+   `ws ubuntu host setup`.
 3. Add a server in the app for the host: `ssh://root@ADDRESS`, ADDRESS the host's tailnet
    address, which Tailscale's app lists under the server's name. At its first login, compare its
    key with the host's console ([A host's key](#a-hosts-key)). The Mac's app adds no host, but the
@@ -203,7 +211,7 @@ machine's creation, so steps 1 and 2 come before [a new server](../README.md#a-n
 - `colima start`, as the machine's size and its start at login are the user's
   ([docker](roles/docker/README.md)).
 - Rex's hosts, its font, its Option key and its notifications, by [its steps](#rex).
-- Rex's iPad app, its key on the account and its servers, by [its steps](#the-ipad).
+- Rex's iPad app, its key in `WS_KEYS` and its servers, by [its steps](#the-ipad).
 - The upgrades: setup installs each cask and formula at its latest and never upgrades it.
   `ws macos upgrade` does, as the user, once for the formulae and once for the casks. It runs no
   unit of ws's, and a cask may ask a password or quit its app. A cask that updates itself is left

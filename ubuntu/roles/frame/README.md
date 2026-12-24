@@ -141,16 +141,17 @@ stays a tool of mise's, with mise's lock and attestations, as a host and the Mac
 
 A run writes `/etc/ws/values.yml` where nothing is at the path, with each key of the side at its
 default. The file is then the owner's: no run changes it. A key that a run reads from the
-machine, such as the swap's size, stays empty. A host's first boot writes the file first, with
+machine, such as the swap's size, stays empty. So does `WS_KEYS`, and each release's own list then
+reaches the machine. A host's first boot writes the file first, with
 the keys of `servers add` alone, so a key it leaves out takes the default that its role's page
 names.
 
 ### The check of the values
 
 A bad value in `/etc/ws/values.yml` stops a plan or a run before any write, naming its key and its
-rule. On a host, the VPN's keys in a guest's own file, `WS_REVIEW` in two guests and a bad value of
-the VPN's file do too. The error ends with the mend, which is by hand: `values set` writes the
-side's own file alone, and refuses while a value there is bad. A missing file passes.
+rule. On a host, `WS_KEYS` or the VPN's keys in a guest's own file, `WS_REVIEW` in two guests and a
+bad value of the VPN's file do too. The error ends with the mend, which is by hand: `values set`
+writes the side's own file alone, and refuses while a value there is bad. A missing file passes.
 
 ### The check against a silent skip
 

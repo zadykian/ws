@@ -134,8 +134,8 @@ Apple's route also brings:
 ### A YubiKey
 
 seward's keys serve each day's logins and signatures. The YubiKey's OpenPGP authentication key is the
-backup for a host's login, by gpg's agent ([The backup key](../../runbook.md#the-backup-key)). A host
-takes the account's keys once, so without a backup a wiped or dead Mac locks its maintainer out.
+backup for a host's login, by gpg's agent ([The backup key](../../runbook.md#the-backup-key)). A new
+key reaches a host by a login, so without a backup a wiped or dead Mac locks its maintainer out.
 The backup fails where the YubiKey is lost with the Mac.
 
 The daily keys stay off the YubiKey, and the backup off PIV, which holds the secrets' age identity:

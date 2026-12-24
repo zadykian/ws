@@ -5,6 +5,7 @@
 "apt:fail2ban" = "latest"
 "apt:nftables" = "latest"
 "apt:sudo" = "latest"
+"ws:keys/security-root" = "in-sync"
 "ws:guard/security-keys" = "in-sync"
 "ws:service/security-sshd" = "in-sync"
 

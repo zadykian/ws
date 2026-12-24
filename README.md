@@ -37,12 +37,11 @@ Each of these is done once, and its page holds its steps:
 
 - the Mac, set up by `install.sh` and `ws macos setup`, with Tailscale logged in
   ([The Mac's runbook](macos/runbook.md#the-bootstrap));
-- gh's login on the Mac, by which setup puts the Mac's keys on GitHub, from which root on a host
-  and on each guest takes its keys ([GitHub](macos/runbook.md#github));
-- the key of Rex's iPad app on the account too, where the iPad reaches the servers
-  ([The iPad](macos/runbook.md#the-ipad));
-- the YubiKey's backup key on the account, for a login where the Mac's key is lost
-  ([The backup key](macos/runbook.md#the-backup-key));
+- gh's login on the Mac, by which setup puts the Mac's keys on GitHub, where a server's first boot
+  finds root's first keys ([GitHub](macos/runbook.md#github));
+- the two keys that a server's setup lets in, Rex's iPad app's and the YubiKey's backup key
+  ([The iPad](macos/runbook.md#the-ipad), [The backup key](macos/runbook.md#the-backup-key),
+  [SSH](ubuntu/roles/security/README.md#ssh));
 - the secrets' repository, set up by `ws macos secrets init`
   ([The secrets](macos/runbook.md#the-secrets));
 - the tailnet's policy, and its OAuth client's secret as `WS_TAILSCALE_AUTHKEY`
@@ -150,8 +149,8 @@ A new Mac with Apple silicon follows [the Mac's runbook](macos/runbook.md): `ins
 
 Secrets are never in this repository. Beside the steps above, these stay by hand:
 
-- a key added to the GitHub account, or dropped from it, on a machine that exists: its line in
-  root's `/root/.ssh/authorized_keys` there ([SSH](ubuntu/roles/security/README.md#ssh));
+- the end of the sessions of a key that left `WS_KEYS`, as they outlive it
+  ([SSH](ubuntu/roles/security/README.md#ssh));
 - Rex's font, its Option key and its notifications, in the Mac's app
   ([Rex](macos/runbook.md#rex));
 - Rex's iPad app and its servers ([The iPad](macos/runbook.md#the-ipad));
