@@ -35,6 +35,9 @@ func forkNight(t *testing.T) {
 	upgradeRuns(t, fork)
 }
 
+// upgradesLog is unattended-upgrades' own log. Its times part the download from the upgrade.
+const upgradesLog = "/var/log/unattended-upgrades/unattended-upgrades.log"
+
 // nightRun is the arguments that start a run of the night's upgrade.
 var nightRun = []string{"systemctl", "start", "ws-upgrade.service"}
 
@@ -58,11 +61,16 @@ func upgradeWaits(t *testing.T, fork string) {
 
 // upgradeRuns checks that the night's run upgrades the fork, now idle. A fork never reboots, so the
 // runner stays up. The upgrade may re-exec the fork's systemd, which cuts root's systemctl off its
-// job. The unit runs on, so the case waits for its end and reads its result.
+// job. The unit runs on, so the case waits for its end and reads its result. It then prints what the
+// upgrade cost, in the group of the fork cases.
 func upgradeRuns(t *testing.T, fork string) {
 	t.Helper()
-	before, err := nightEnd(t.Context(), fork)
+	ctx := t.Context()
+	before, err := nightEnd(ctx, fork)
 	e2e.Fatal(t, err)
+	held, err := text(ctx, packages(fork)...)
+	e2e.Fatal(t, err)
+	began := time.Now()
 	e2e.Must(t, "the idle fork's night run starts", ran(inAt(fork, "systemctl", "start", "--no-block", "ws-upgrade.service")...))
 	e2e.Check(t, "the idle fork's night run upgrades it", func(ctx context.Context) error {
 		err := upgraded(ctx, fork, before)
@@ -71,6 +79,42 @@ func upgradeRuns(t *testing.T, fork string) {
 		}
 		return err
 	})
+	took := time.Since(began)
+	now, err := text(ctx, packages(fork)...)
+	e2e.Error(t, err)
+	log, err := text(ctx, inAt(fork, "cat", upgradesLog)...)
+	e2e.Error(t, err)
+	brought := newLines(held, now)
+	t.Logf("the night's run took %.0f seconds and brought %d packages: %s\n%s",
+		took.Seconds(), len(brought), strings.Join(brought, ", "), log)
+}
+
+// packages gives the arguments that print each package of the fork with its version, a line each.
+func packages(fork string) []string {
+	return inAt(fork, "dpkg-query", "-W", "-f", "${binary:Package} ${Version}\\n")
+}
+
+// newLines gives the lines of after that before lacks: the packages that an upgrade brought.
+func newLines(before, after string) []string {
+	held := map[string]bool{}
+	for line := range strings.Lines(before) {
+		held[strings.TrimSpace(line)] = true
+	}
+	var brought []string
+	for line := range strings.Lines(after) {
+		if line = strings.TrimSpace(line); !held[line] {
+			brought = append(brought, line)
+		}
+	}
+	return brought
+}
+
+func TestNewLines(t *testing.T) {
+	t.Parallel()
+	got := newLines("bash 5.3-1\nlibc6:amd64 2.43-1\nzip 3.0-15", "bash 5.3-1\nlibc6:amd64 2.43-2\nlibnew 1.0\nzip 3.0-15")
+	if want := []string{"libc6:amd64 2.43-2", "libnew 1.0"}; !slices.Equal(got, want) {
+		t.Errorf("got the packages %q, want %q", got, want)
+	}
 }
 
 // upgraded waits for the fork's night run to end past the end before. It holds where the unit
@@ -112,7 +156,7 @@ func showUpgrade(ctx context.Context, fork string) {
 	for _, args := range [][]string{
 		append(slices.Clone(journal), "-u", "ws-upgrade.service", "-u", "apt-daily.service", "-u", "apt-daily-upgrade.service"),
 		append(slices.Clone(journal), "_PID=1"),
-		{"tail", "-n", "100", "/var/log/unattended-upgrades/unattended-upgrades.log"},
+		{"tail", "-n", "100", upgradesLog},
 		{"cat", "/var/lib/ws/upgrades.json"},
 	} {
 		fmt.Println(strings.Join(args, " "))
