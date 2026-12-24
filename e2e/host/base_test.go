@@ -35,6 +35,15 @@ func base(t *testing.T) {
 			}
 			return e2e.Equal(got, "masked\nmasked")
 		})
+		// The runner's image keeps them off, so main alone shows the mask of a timer that runs.
+		e2e.Check(t, "the mask leaves neither timer failed on "+on.name, func(ctx context.Context) error {
+			// is-active exits 3 on a unit that is not.
+			got, err := said(ctx, append(slices.Clone(on.in), "systemctl", "is-active", "apt-daily.timer", "apt-daily-upgrade.timer")...)
+			if err != nil {
+				return err
+			}
+			return e2e.Equal(got, "inactive\ninactive")
+		})
 		e2e.Check(t, "ws's upgrade timer waits for its night on "+on.name,
 			ran(append(slices.Clone(on.in), "systemctl", "is-active", "--quiet", "ws-upgrade.timer")...))
 	}
