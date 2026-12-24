@@ -32,7 +32,8 @@ filter, as its host filters for it.
 4. After a key left, end each session that it opened, and each shared connection of its device, as
    both outlive the key. On the Mac, run
    [`ssh -O exit`](../../../macos/roles/ssh/README.md#one-login-to-a-machine) for `host.NAME` on each
-   of its two paths, which ends the guests' connections too.
+   of its two paths, which ends the guests' connections too. For a lost YubiKey, take
+   [its page's steps](../../../macos/lost-yubikey.md).
 
 Where the host refuses a key, `ssh -v -o ControlPath=none host.NAME` on the Mac prints the
 fingerprint of each key it offers. `ssh-keygen -lf /root/.ssh/authorized_keys` at the host's console

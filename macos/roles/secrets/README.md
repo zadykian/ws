@@ -19,7 +19,8 @@ age-plugin-yubikey, and `ws macos secrets` sets the repository up and adds each 
    release fails at mise until init declares it.
 
 The backup is a plain age key that opens every value where the Nano is lost, as the maintainer owns
-one YubiKey alone.
+one YubiKey alone. By it, a new card takes the Nano's place
+([Give the secrets a new card](../../lost-yubikey.md#give-the-secrets-a-new-card)).
 
 init makes the fleet key, an age identity that opens the shared values of `fnox.toml` on every host.
 Its identity sits in `fleet.age`, armored and sealed to the Nano and the backup alone, outside fnox.
@@ -146,8 +147,10 @@ sealed. Where the host may be lost to another, make each value that it opened an
 4. Where no host takes the hostname again, delete the host's public record, `*.HOSTNAME`, at
    Cloudflare ([The record](../../../ubuntu/roles/caddy/README.md#the-record)). A host that still
    runs may write it again until the old DNS token is revoked, at step 3.
-5. At home, delete the router's rules for the host: its port forward, its masquerade and its
-   static lease ([The router](../../../ubuntu/runbook.md#the-router)).
+5. In Tailscale's console, on the Machines page, delete the host's node. A node under a tag never
+   expires, so a lost host stays on the tailnet until then.
+6. At home, delete the router's rules for the host: its port forward, its masquerade and its
+   static lease ([The router](../../../ubuntu/bare-metal.md#the-router)).
 
 ### The tools
 

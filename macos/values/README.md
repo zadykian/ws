@@ -43,7 +43,7 @@ takes no cloud-config has no written path.
 ### A move to another machine
 
 1. Set `WS_PUBLIC_ADDRESS` and `WS_PUBLIC_SSH_PORT` to the new machine's. At home, point the
-   router's rules at the new machine's lease ([The router](../../ubuntu/runbook.md#the-router)).
+   router's rules at the new machine's lease ([The router](../../ubuntu/bare-metal.md#the-router)).
 2. Run `ssh-keygen -R host.NAME`, and `ssh-keygen -R GUEST.NAME` for each guest, as the new
    machine offers other host keys. End the Mac's connections to the old one's guests, as step 1 of
    [a removal](#a-servers-removal) does.
@@ -57,9 +57,28 @@ takes no cloud-config has no written path.
    ([One login to a machine](../roles/ssh/README.md#one-login-to-a-machine)).
 2. Run `ws macos servers remove NAME`. It changes nothing on the server. Where its bootstrap fails,
    run it again to end the removal.
-3. Make anew what the host opened, and delete its public record
+3. Make anew what the host opened, and delete its node of the tailnet and its public record
    ([After remove](../roles/secrets/README.md#after-remove)).
-4. At home, delete the router's rules for it ([The router](../../ubuntu/runbook.md#the-router)).
+4. At home, delete the router's rules for it ([The router](../../ubuntu/bare-metal.md#the-router)).
+
+### The cloud VM's end
+
+Once the home server stands, the cloud VM that came before it goes. Its provider's disk is trusted,
+so no value that the VM opened is made anew. VM is the VM's name:
+
+1. Add the home server and enroll it, by [the README's steps](../../README.md#a-new-server), its drill
+   included. `ws macos servers remove VM` refuses the Mac's last server, so the add comes first.
+2. On the VM, push the branches of each guest, and of each fork that `ws ubuntu guest fork list`
+   names there. The volume's end deletes them.
+3. Run `ssh -O exit VM`, and `ssh -O exit GUEST.VM` for each other guest, then
+   `ws macos servers remove VM`, while the VM is still up. It must exit 0, and `ws macos values check`
+   then names no fault. It prints what is left by hand.
+4. At the provider, stop the VM, as its Caddy may write its record again while it runs.
+5. In Tailscale's console, on the Machines page, delete the node called VM. A node under a tag never
+   expires, so it would stay.
+6. At Cloudflare, delete the record `*.VM` of the hosts' domain.
+7. At the provider, delete the VM and its volume, and free its address.
+8. In Rex on the iPad and on the Mac, delete the VM's entries.
 
 ## Limits
 

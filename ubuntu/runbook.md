@@ -2,7 +2,8 @@
 
 The tasks a person takes at a server, a host or a guest, once
 [the README's steps](../README.md#a-new-server) have set it up. The Mac's are in
-[its runbook](../macos/runbook.md), and a role's page gives a step's reasons.
+[its runbook](../macos/runbook.md), and a role's page gives a step's reasons. What a host needs at the
+machine and at the home router is on [its own page](bare-metal.md).
 
 ## Use
 
@@ -24,13 +25,6 @@ VM's at its provider, log in as root by the password that `ws macos servers add 
    which must exit 0. Then run `reboot`: cloud-init keeps the failed boot's status until the next
    boot, and enroll waits on it.
 5. On the Mac, run `ws macos servers enroll --server NAME` again.
-
-### The Wi-Fi
-
-A host on Wi-Fi joins at the installer's network screen, as WPA2 or WPA2/WPA3 mixed. ws keeps no
-Wi-Fi password: a new one is an edit of `/etc/netplan/00-installer-config.yaml` and
-`netplan apply`, at the console ([wifi](roles/wifi/README.md)). A wired port serves too where it
-got an address at the install, as the installer writes no entry for any other.
 
 ### The guests of a host
 
@@ -67,37 +61,6 @@ whose `/usr/bin` programs the wrapper and delta's link in `/usr/local/bin` pass 
 ([lazygit](roles/lazygit/README.md#limits)). Remove them in each such guest by
 `apt-get purge lazygit git-delta`, after a setup that installed mise's pair.
 
-### The router
-
-Before enroll, a home host's router takes these rules by hand, on RouterOS 7. PUBLIC and PORT are
-`WS_PUBLIC_ADDRESS` and `WS_PUBLIC_SSH_PORT`, HOST and ADDRESS the host's lease, LAN its subnet:
-
-```routeros
-/ip dhcp-server lease make-static [find host-name=HOST]
-/ip firewall nat add chain=dstnat dst-address=PUBLIC protocol=tcp dst-port=PORT \
-    action=dst-nat to-addresses=ADDRESS to-ports=22
-/ip firewall nat add chain=srcnat src-address=LAN dst-address=ADDRESS protocol=tcp dst-port=22 \
-    action=masquerade
-/ip firewall nat add chain=dstnat in-interface-list=WAN protocol=udp dst-port=41641 \
-    action=dst-nat to-addresses=ADDRESS to-ports=41641
-```
-
-- The TCP rule names PUBLIC, not the WAN, so the Mac at home takes it too, and not the router's own
-  sshd. The masquerade sends the host's replies back through the router.
-- UDP 41641 spares a device behind a hard NAT the relays
-  ([The port](roles/tailscale/README.md#the-port)). Or let tailscaled ask for it, as can any device
-  of the LAN: `/ip nat-pmp set enabled=yes`, and add `ether1` as `external`, `bridge` as
-  `internal`, by `/ip nat-pmp interfaces add`.
-
-The rules outlive the host. A removal deletes them and the static lease, and a move points them at
-the new lease:
-
-```routeros
-/ip firewall nat remove [find dst-address=PUBLIC dst-port=PORT]
-/ip firewall nat remove [find dst-address=ADDRESS dst-port=22 action=masquerade]
-/ip firewall nat remove [find dst-port=41641 to-addresses=ADDRESS]
-```
-
 ### The tailnet
 
 The maintainer takes these steps once for the tailnet, and 5 and 7 for each host
@@ -116,14 +79,14 @@ The maintainer takes these steps once for the tailnet, and 5 and 7 for each host
 5. On the Mac, run `ws macos servers enroll --server NAME`, whose setup under the secrets joins
    the host to the tailnet. Its Caddy then writes the host's public record by itself. Once the host
    is renamed or retired, delete that record at Cloudflare
-   ([The record](roles/caddy/README.md#the-record)).
+   ([The record](roles/caddy/README.md#the-record)), and its node on the console's Machines page.
 6. On the console's DNS page, keep the global nameservers empty, and Override DNS servers off, so a
    device's other lookups stay its own. The one host that runs the VPN, whose values set
    `WS_VPN: true` ([The fleet's VPN](roles/ikeward/README.md#the-fleets-vpn)), takes two steps more
    ([The relay](roles/ikeward/README.md#the-relay)): approve its `WS_VPN_FLOORS`, and send its
    `WS_VPN_DOMAINS` to its `WS_VPN_DNS`. Mark that nameserver Use with exit node, so that a device
    on an exit node resolves them too.
-7. Behind a home router, forward UDP 41641 to the host ([The router](#the-router)).
+7. Behind a home router, forward UDP 41641 to the host ([The router](bare-metal.md#the-router)).
 
 ### The DNS token
 
@@ -179,10 +142,30 @@ its account's rights, not the App's token's. To remove one:
 2. Run `ws ubuntu ssh remove NAME` there.
 3. Delete its `.pub` from the settings on GitHub that hold it, as an authentication or deploy key.
 
+### The author
+
+A guest's git proxy acts on GitHub as the App `ws-author`: its pushes, its pull requests and its gh
+([The App's token](roles/gitproxy/README.md#the-apps-token)). The maintainer takes these steps once:
+
+1. Register the GitHub App `ws-author` under `@zadykian`'s account, with no webhook. Give it these
+   repository permissions, and no other:
+   - read: Administration, Checks, Commit statuses, Discussions and Metadata;
+   - read and write: Actions, Contents, Issues, Pull requests, Repository creation and Workflows.
+
+   ws pins the App's client ID, in [app.go](roles/gitproxy/daemon/app.go). An App registered anew has
+   another: change it there, by a release.
+2. Install it, once, on the repositories that a guest may reach, by Only select repositories, and
+   never on the secrets' repository, which a guest could then change.
+3. Make its private key, and set it as `WS_GITHUB_APP_PRIVATE_KEY`, a shared value, by steps 3 to 6
+   of [The secrets](../macos/runbook.md#the-secrets). Then delete the downloaded file.
+4. On each host, run the setup under the secrets, as an enroll does. In a guest,
+   `gh api installation/repositories --jq '.repositories[].full_name'` must then list those
+   repositories and no other.
+
 ### The reviewer
 
-The reviewer guest's git proxy acts on GitHub as the App `ws-review`, apart from the author
-App `ws-author`, whose approval GitHub refuses on its own pull request
+The reviewer guest's git proxy acts on GitHub as the App `ws-review`, apart from
+[the author's](#the-author), whose approval GitHub refuses on its own pull request
 ([The reviewer's token](roles/gitproxy/README.md#the-reviewers-token)). The maintainer takes these
 steps once:
 
@@ -228,7 +211,8 @@ Telegram bot ([notify](roles/notify/README.md)). A host with no token sends noth
 
 ### The TPM's lockout
 
-Until lockoutAuth is set, any root may clear the TPM and its keys. Set it once, on a TPM host:
+Until lockoutAuth is set, any root may clear the TPM and its keys. Set it once, on a TPM host. A
+reinstall leaves it set, and step 3 then passes with no other step:
 
 1. Make a random value on the Mac, and keep it there, as in its password manager.
 2. Pass it on stdin, never as an argument, which `ps` would show:
@@ -236,6 +220,9 @@ Until lockoutAuth is set, any root may clear the TPM and its keys. Set it once, 
    ```sh
    ssh host.NAME 'tpm2_changeauth -c lockout file:-' <<<"$VALUE"
    ```
+
+3. As root on the host, `ws ubuntu host tpm lockout` must print nothing. Until the value is set, it
+   prints this step's page.
 
 ### The keys' reset
 

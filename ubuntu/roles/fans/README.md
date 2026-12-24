@@ -51,8 +51,8 @@ mokutil --import /var/lib/shim-signed/mok/MOK.der       # asks for a one-time pa
 reboot                                                  # MOK manager: Enroll MOK, the password
 ```
 
-Then run the setup again, as [the runbook](../../runbook.md) writes it, or
-`modprobe nct6687 && systemctl restart ws-fans`.
+Then run `ws ubuntu host setup` again, or `modprobe nct6687 && systemctl restart ws-fans`. A new
+host's first reboot takes the key along ([The first reboot](../../bare-metal.md#the-first-reboot)).
 
 ### The check
 

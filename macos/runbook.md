@@ -7,6 +7,31 @@ sets up the Mac's end ([The Mac](README.md#setup)), and a new server takes
 
 ## Use
 
+### Before the erase
+
+Before you erase a Mac that worked on the servers, take off it what it alone holds:
+
+1. Push or copy off the work that no remote holds. In each clone, `git status --short`,
+   `git stash list` and `git log --oneline --branches --not --remotes` must each print nothing. A
+   directory that is no clone goes by a copy.
+2. Copy the local list of words, `~/.config/ws/forbidden-words`, where no other machine has it.
+3. Copy the servers' values, `/etc/ws/servers`, as this Mac alone holds them
+   ([The Mac's values](values/README.md)). DIR is a directory outside this Mac, as on a USB stick:
+
+   ```sh
+   tar -czf DIR/ws-servers.tgz -C /etc/ws servers
+   tar -tzf DIR/ws-servers.tgz
+   ```
+
+   The second command must list a `values.yml` for each server. The file holds the servers'
+   addresses, so keep it out of every public place.
+4. Have a second factor for GitHub, Tailscale, Cloudflare and Apple outside this Mac. From another
+   device, log in to each. Open the password manager there too: it holds the secrets' backup line and
+   each host's TPM lockout, or a paper does.
+5. At <https://github.com/settings/keys>, delete the authentication key and the signing key that are
+   titled with this Mac's name. ws adds the cards' signing keys and deletes none. Commits that GitHub
+   verified by the deleted one stay verified.
+
 ### Tools
 
 Run `install.sh` through sudo, by the three lines of
@@ -16,13 +41,36 @@ may write, it names the chown to run.
 
 ### The bootstrap
 
+The first run writes the preferences and stops at Tailscale, and the second installs the apps. So take
+these in order:
+
 1. Log in at the console first, as gpg's agent loads into that session.
 2. Run `ws macos setup` as the user, not as root. It asks sudo for what root's paths need.
-   Where the command line tools are missing, it opens Apple's dialog and waits for them.
-3. Run `ws macos setup --plan`: it must exit 0, as a second run changes nothing and asks no
-   password.
-4. Once a server is added and Tailscale is logged in, run `ws macos doctor`: it must exit 0. Run
-   it again whenever something is off ([The doctor](README.md#the-doctor)).
+   Where the command line tools are missing, it opens Apple's dialog and waits for them. It logs
+   gh in ([GitHub](#github)), then must stop at Tailscale's login, which is by hand. Where it stops
+   before that, its error says what to mend: run it again.
+3. Log out and in again, before any app opens. The Dock, Finder, menu bar, sounds and keyboard read
+   their preferences at a login.
+4. Log Tailscale in, by [its steps](#tailscale) 1 and 2.
+5. After an erase, put the servers' values back, from the copy of
+   [Before the erase](#before-the-erase):
+
+   ```sh
+   sudo mkdir -p /etc/ws
+   sudo tar -xzf DIR/ws-servers.tgz -C /etc/ws
+   ls /etc/ws/servers
+   ws macos values check
+   ```
+
+   `ls` must name each server, and the check must exit 0. With no copy, write each server's file by
+   hand, with the `WS_SLOT` of the host's own `/etc/ws/values.yml`
+   ([The server's file](values/README.md#the-servers-file)).
+6. Run `ws macos setup` again: it must exit 0. Where an app's install fails, run it once more.
+7. Reboot, as Logi's installer asks.
+8. Run `ws macos setup --plan`: it must exit 0, as a run then changes nothing and asks no password.
+9. For each server put back, trust its host's key again ([A host's key](#a-hosts-key)).
+10. Once the Mac has a server, plug the YubiKey in and run `ws macos doctor`: it must exit 0. Run it
+    again whenever something is off ([The doctor](README.md#the-doctor)).
 
 ### GitHub
 
@@ -37,14 +85,10 @@ may write, it names the chown to run.
    gives no answer.
 
 No server reads a login key from GitHub, as root takes the keys of `WS_KEYS` alone
-([SSH](../ubuntu/roles/security/README.md#ssh)). Where the account still holds the keys that a Mac
-made for itself, do this once:
-
-1. At <https://github.com/settings/keys>, delete the authentication key and the signing key that are
-   titled with the Mac's name. Commits that GitHub verified by the second stay verified.
-2. On a Mac whose gh login predates the cards, run
-   `gh auth refresh --remove-scopes admin:public_key`, as setup's own refresh keeps that scope.
-   `gh auth status` must then list no `admin:public_key`.
+([SSH](../ubuntu/roles/security/README.md#ssh)). So an account that still holds a Mac's own keys loses
+them, by step 5 of [Before the erase](#before-the-erase). On a Mac that was not erased, whose gh login
+predates the cards, run `gh auth refresh --remove-scopes admin:public_key`, as setup's own refresh
+keeps that scope. `gh auth status` must then list no `admin:public_key`.
 
 ### The YubiKey
 
@@ -77,6 +121,8 @@ which installs gpg and ykman, and before [a new server](../README.md#a-new-serve
 4. Once a server is added, run `ssh -o ControlPath=none host.NAME` in a terminal, with the PIN and a
    touch. The YubiKey's light alone says that it waits for the touch. The option makes a login of its
    own, as a live connection would answer with no key.
+
+Where the YubiKey is lost, take [its own page's steps](lost-yubikey.md) the same day.
 
 Three wrong PINs block the PIN. Run `gpg --change-pin` and choose `unblock PIN`, which takes the Admin
 PIN and sets a new PIN. After three wrong Admin PINs, only step 1's reset is left.
@@ -138,7 +184,7 @@ key by hand:
 ### Tailscale
 
 The first `ws macos setup` installs Tailscale's app and fails at its unit, as the login is by hand.
-The units after it wait for the second run.
+The units after it wait for the second run ([The bootstrap](#the-bootstrap)).
 
 1. Open Tailscale from Applications. Allow its network extension and the VPN configuration where
    macOS asks, and log in to the tailnet in the menu bar.
@@ -173,9 +219,10 @@ After [Tailscale](#tailscale), with `ssh NAME` working
 
 ### The iPad
 
-Rex's iPad app reaches a host and its guests through the tailnet alone, by its own key
-([The iPad's app](roles/rex/README.md#the-ipads-app)). Root takes that key from `WS_KEYS`, as
-`rex-ipad` ([SSH](../ubuntu/roles/security/README.md#ssh)).
+Rex's iPad app reaches a host by the tailnet or by its public address, and its guests by the tailnet,
+with its own key ([The iPad's app](roles/rex/README.md#the-ipads-app)). Root takes that key from
+`WS_KEYS`, as `rex-ipad` ([SSH](../ubuntu/roles/security/README.md#ssh)). With the YubiKey lost, no
+other key logs in, so prove it on the cloud VM, before the home server.
 
 1. Install Rex from the App Store, and Tailscale by [its step](#tailscale).
 2. Make the app's ssh key, which it keeps in the iPad's Secure Enclave. Where its public key is not
@@ -186,14 +233,23 @@ Rex's iPad app reaches a host and its guests through the tailnet alone, by its o
 3. Add a server in the app for the host: `ssh://root@ADDRESS`, ADDRESS the host's tailnet
    address, which Tailscale's app lists under the server's name. At its first login, compare its
    key with the host's console ([A host's key](#a-hosts-key)). The Mac's app adds no host, but the
-   iPad has no other way to the host's shell. A host runs no Rex server, so this session goes
-   untried ([Rex's limits](roles/rex/README.md#limits)).
-4. Add a server for each guest: `ssh://root@10.99.H.G`, its address in the host's slot H
+   iPad has no other way to the host's shell. The login must show a shell. A host runs no Rex
+   server, so this session goes untried ([Rex's limits](roles/rex/README.md#limits)).
+4. Add a server for the host's public path: `ssh://root@PUBLIC:PORT`, the host's `WS_PUBLIC_ADDRESS`
+   and `WS_PUBLIC_SSH_PORT`. Turn Tailscale off on the iPad: the login must show a shell by it too,
+   with the same host key. Turn Tailscale on again.
+5. Add a server for each guest: `ssh://root@10.99.H.G`, its address in the host's slot H
    ([The host's slot](../ubuntu/roles/incus/README.md#the-hosts-slot)). On the host,
-   `ws ubuntu host guests list` prints each guest's address.
-5. For a session that runs claude in a fork, run `rex do ws_forked_claude` in a guest's shell. With
+   `ws ubuntu host guests list` prints each guest's address. With Tailscale on, the login must
+   show a shell there.
+6. For a session that runs claude in a fork, run `rex do ws_forked_claude` in a guest's shell. With
    no `-b`, it names no pane, so claude starts in root's home, not in the pane's directory as the
    Mac app's `ctrl+cmd+n` does.
+7. Once steps 3 to 5 have passed, take "untried" out of step 3 and of the lines of
+   [Rex's page](roles/rex/README.md#the-ipads-app) on these logins, by a pull request.
+
+Where a login fails, `journalctl -u ssh` on the host says why: a key that root lacks, or an address
+that fail2ban holds for an hour ([SSH's limits](../ubuntu/roles/security/README.md#limits)).
 
 ### What stays by hand
 
@@ -201,9 +257,7 @@ Rex's iPad app reaches a host and its guests through the tailnet alone, by its o
   host's console ([Secure Boot](../ubuntu/roles/fans/README.md#secure-boot)).
 - macOS's grant of the local network to an app.
 - gh's login in the browser, at the first run of setup ([GitHub](#github)).
-- A log out after the first run, before any app opens, and a reboot. The Dock, Finder, menu bar,
-  sounds and keyboard read their preferences at the next log out, and Logi's installer asks a
-  reboot.
+- A log out after the first run and a reboot after the second, by [the order](#the-bootstrap).
 - Apple's sign-in, the language and region, FileVault, the apps' licences and the privacy
   permissions that an app asks for.
 - The menu bar's order and the apps' switches in it
@@ -222,6 +276,8 @@ Rex's iPad app reaches a host and its guests through the tailnet alone, by its o
   ([docker](roles/docker/README.md)).
 - Rex's hosts, its font, its Option key and its notifications, by [its steps](#rex).
 - Rex's iPad app, its key in `WS_KEYS` and its servers, by [its steps](#the-ipad).
+- A server's removal, and the cloud VM's end once the home server stands
+  ([The cloud VM's end](values/README.md#the-cloud-vms-end)).
 - The upgrades: setup installs each cask and formula at its latest and never upgrades it.
   `ws macos upgrade` does, as the user, once for the formulae and once for the casks. It runs no
   unit of ws's, and a cask may ask a password or quit its app. A cask that updates itself is left

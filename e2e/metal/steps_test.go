@@ -12,9 +12,9 @@ import (
 	"github.com/zadykian/ws/internal/e2e"
 )
 
-// bootInstaller boots the ISO, and types its menu's own entry into GRUB with three words more. They
-// are the README's autoinstall, a serial console, and noprompt, as nobody presses Enter to take the
-// medium out. A word before --- stays off the installed host.
+// bootInstaller boots the ISO by its menu's own entry, typed into GRUB for a serial console. noprompt
+// is there as nobody presses Enter to take the medium out. autoinstall is no step of a person's: it
+// changes nothing while ws's answers keep a screen. A word before --- stays off the installed host.
 func (m *machine) bootInstaller(ctx context.Context) error {
 	if err := m.start(ctx, true); err != nil {
 		return err
