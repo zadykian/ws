@@ -45,7 +45,7 @@ A host's secret is an input of mise's, which a role declares in its `mise.secret
 each, with a comment above it:
 
 ```toml
-WS_GIT_TOKENS = { env = "WS_GIT_TOKENS", allow_empty = true }
+WS_GIT_TOKENS = { env = "WS_GIT_TOKENS", allow_empty = true, description = "git's tokens for servers besides GitHub" }
 ```
 
 1. Name the input as fnox and the variable name it. One role declares it.
@@ -54,8 +54,13 @@ WS_GIT_TOKENS = { env = "WS_GIT_TOKENS", allow_empty = true }
 3. Add its value to the secrets' repository
    ([The repository](../secrets/README.md#the-repository)).
 
-An input that a host cannot do without takes no `allow_empty`, and a `description` that names the
-page of its value. The task prints it where the value is empty.
+The `description` says what an empty value means:
+
+- An optional input's, beside `allow_empty`, names the part of the host that an empty value leaves
+  off. The inputs of one part share its text.
+- An input that a host cannot do without takes no `allow_empty`, and its `description` names the page
+  of its value. The task prints it where the value is empty.
+- An input whose empty value leaves nothing off, as `WS_VPN_PASSWORD`, takes none.
 
 The host's [secrets task](../secrets/README.md#the-task) alone loads these files, and gives the
 inputs their values from fnox. A guest declares no input: its host keeps its secrets, and serves

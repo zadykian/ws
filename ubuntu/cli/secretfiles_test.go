@@ -8,11 +8,13 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/pelletier/go-toml/v2"
 
 	"github.com/zadykian/ws/ubuntu/roles/gitproxy"
+	"github.com/zadykian/ws/ubuntu/roles/ikeward"
 )
 
 // inputName is the form of an input's name, which is its variable's and fnox's too.
@@ -59,21 +61,64 @@ func secretsKeyFiles(t *testing.T) map[string]secretsKeyFile {
 }
 
 // Each input is a table whose env is its own name, as fnox exports a secret by the name it holds.
-// Empty is allowed, as an input that a host's secrets leave empty must not stop the run. One that
-// stops it has a description, which the task prints to name the page of its value.
+// Empty is allowed, as an input that a host's secrets leave empty must not stop the run.
 func TestSecretInputsTakeOneForm(t *testing.T) {
 	t.Parallel()
 	seen := map[string]string{}
 	for role, f := range secretsKeyFiles(t) {
 		for name, in := range f.Bootstrap.Secrets {
-			if !inputName.MatchString(name) || in.Env != name || in.AllowEmpty == (in.Description != "") {
-				t.Errorf("%s: input %s has env %q, allow_empty %v, description %q; want a name of %s, env the same, and allow_empty or a description",
-					role, name, in.Env, in.AllowEmpty, in.Description, inputName)
+			if !inputName.MatchString(name) || in.Env != name {
+				t.Errorf("%s: input %s has env %q, want a name of %s and env the same", role, name, in.Env, inputName)
 			}
 			if other, twice := seen[name]; twice {
 				t.Errorf("%s is an input of %s and %s: one role declares it", name, other, role)
 			}
 			seen[name] = role
+		}
+	}
+}
+
+// The task prints a required input's description where its value is empty, so it names the page of
+// the value. An optional one's names the part that an empty value leaves off, which enroll prints.
+// The .p12's password alone leaves nothing off, so it has none.
+func TestSecretInputsDescribeWhatAnEmptyValueMeans(t *testing.T) {
+	t.Parallel()
+	for role, f := range secretsKeyFiles(t) {
+		for name, in := range f.Bootstrap.Secrets {
+			page := strings.Contains(in.Description, ".md#")
+			switch {
+			case name == ikeward.PasswordVar:
+				if !in.AllowEmpty || in.Description != "" {
+					t.Errorf("%s: input %s has allow_empty %v, description %q; want it optional with none", role, name, in.AllowEmpty, in.Description)
+				}
+			case !in.AllowEmpty && !page:
+				t.Errorf("%s: the required input %s has the description %q, want the page of its value", role, name, in.Description)
+			case in.AllowEmpty && (in.Description == "" || page):
+				t.Errorf("%s: the optional input %s has the description %q, want the part that an empty value leaves off", role, name, in.Description)
+			}
+		}
+	}
+}
+
+// enroll prints a line for each text, so a part's inputs with two texts would print it twice.
+func TestTheInputsOfOnePartShareItsText(t *testing.T) {
+	t.Parallel()
+	texts := map[string]string{}
+	for _, f := range secretsKeyFiles(t) {
+		for name, in := range f.Bootstrap.Secrets {
+			texts[name] = in.Description
+		}
+	}
+	for part, inputs := range map[string][]string{
+		"the alerts":   {"WS_TELEGRAM_TOKEN", "WS_TELEGRAM_CHAT"},
+		"the reviewer": {"WS_GITHUB_REVIEW_APP_PRIVATE_KEY", "WS_REVIEW_CLAUDE_TOKEN"},
+		"the VPN":      {"WS_VPN_SSWAN", "WS_VPN_DNS", "WS_VPN_DOMAINS", "WS_VPN_FLOORS"},
+	} {
+		want := texts[inputs[0]]
+		for _, name := range inputs {
+			if got := texts[name]; got == "" || got != want {
+				t.Errorf("%s: input %s has the description %q, want the %q of %s", part, name, got, want, inputs[0])
+			}
 		}
 	}
 }
