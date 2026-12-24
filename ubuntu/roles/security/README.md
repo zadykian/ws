@@ -56,6 +56,9 @@ that. A new guest takes its host's list at its create.
 - `.ssh/authorized_keys` is sshd's one source of keys: no `authorized_keys2`, and no command or CA
   of keys that a cloud image may set. A value of sshd's `-o`, or a later `Match` block, still wins,
   and the guard reads neither.
+- One login carries 32 sessions at most, on a host and on a guest, by sshd's `MaxSessions`. ssh
+  prints that the next one is refused, and logs in anew for it. A login made before a change of the
+  limit keeps the old one.
 - fail2ban bans an address for an hour after 5 failed logins in 10 minutes, on every network, with
   no peer exempt. Through a home router's loopback every login of the LAN carries the router's LAN
   address. So one ban shuts the public path for every device of the LAN, the Mac's too. The tailnet

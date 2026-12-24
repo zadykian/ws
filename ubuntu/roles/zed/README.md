@@ -226,8 +226,8 @@ each path but the stale proxy. Keep ssh's settings as they are:
 - No `ConnectTimeout` or Zed `connection_timeout`: each attempt would wait less than 17 s.
 - No `ControlMaster` for a server, and no sshd `ClientAlive*`: sshd ends a session after 3 unanswered
   probes, so a sleeping Mac would lose its session within minutes.
-- `MaxSessions` stays 10, shared by every terminal, task, adapter, agent and proxy. Raise it to 32
-  only if the eleventh is refused.
+- sshd's `MaxSessions` is 32 ([security](../security/README.md#limits)), shared by every terminal,
+  task, adapter, agent and proxy.
 
 ## See also
 

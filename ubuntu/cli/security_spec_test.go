@@ -99,7 +99,6 @@ func TestSecurityKeysFailureStopsBeforeSshd(t *testing.T) {
 
 func TestSecuritySshdFileLetsRootInByKeyAlone(t *testing.T) {
 	t.Parallel()
-	const want = "PermitRootLogin prohibit-password\n"
 	m := securityMachine()
 	u := &effecttest.Units{States: map[string]effect.UnitState{"ssh.service": {Active: true}}}
 	units := securityUnits(t, m, u)
@@ -108,8 +107,21 @@ func TestSecuritySshdFileLetsRootInByKeyAlone(t *testing.T) {
 	if !strings.Contains(got, "PasswordAuthentication no\nKbdInteractiveAuthentication no\n") ||
 		!strings.Contains(got, "\nAuthorizedKeysFile .ssh/authorized_keys\n") ||
 		!strings.Contains(got, "\nAuthorizedKeysCommand none\nAuthorizedPrincipalsCommand none\nTrustedUserCAKeys none\n") ||
-		!strings.HasSuffix(got, want) || m.Modes[sshdDropIn] != 0o644 {
-		t.Errorf("the drop-in at %o:\n%s\nwant no password, one source of keys, and it to end %q", m.Modes[sshdDropIn], got, want)
+		!strings.Contains(got, "\nPermitRootLogin prohibit-password\n") || m.Modes[sshdDropIn] != 0o644 {
+		t.Errorf("the drop-in at %o:\n%s\nwant no password, one source of keys, and root by key alone", m.Modes[sshdDropIn], got)
+	}
+}
+
+// The Mac's sessions of a host or a guest share one login, so both take more of them than sshd's 10.
+func TestSecuritySshdTakesTheMacsSessionsOnOneLogin(t *testing.T) {
+	t.Parallel()
+	for _, side := range []string{"host", "guest"} {
+		m := securityMachine()
+		units := sideUnits(t, m, &effecttest.Units{}, side)
+		applyUnit(t, units, "service/security-sshd")
+		if got := string(m.Files[sshdDropIn]); !strings.Contains(got, "\nMaxSessions 32\n") {
+			t.Errorf("the drop-in of a %s:\n%s\nwant MaxSessions 32", side, got)
+		}
 	}
 }
 
