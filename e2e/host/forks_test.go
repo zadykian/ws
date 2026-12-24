@@ -33,6 +33,7 @@ var forkGroups = []forkGroup{
 	{"93-rex-session", forkRexSession},
 	{"94-rex-reenter", forkReenter},
 	{"95-review", forkReview},
+	{"96-night", forkNight},
 }
 
 // forkService runs the groups that p picks as the case "the fork service serves main", a scripted

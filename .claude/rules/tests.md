@@ -51,7 +51,7 @@ settled it. The harness's [package comment](../../internal/e2e/e2e.go) says how 
 - An agent never runs an e2e test with `-e2e`, as it changes the machine that runs it. A failure
   is reproduced by a run of its job on an `e2e/*` branch ([CLAUDE.md](../CLAUDE.md)).
 - A new e2e case pays its minutes from its job's 20, and `metal`'s from its 90. Each job repeats
-  a first setup of 9 to 14 minutes ([e2e.yml](../../.github/workflows/e2e.yml)'s comments). So a
-  slow case of little value goes before a job is split.
+  a first setup of 6 to 11 minutes ([The host job](../../.github/workflows/README.md#the-host-job)).
+  So a slow case of little value goes before a job is split.
 - A setup or plan that changes nothing still costs about 20 s, 10 of them silent before mise's
   first stage.

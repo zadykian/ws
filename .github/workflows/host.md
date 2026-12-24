@@ -55,6 +55,8 @@ another SHA-256, which `80-idle` installs as the host's ws before a setup, as an
 - Checks 19, 24, 26 and 27 of the real machine's forks run among them, each after the case whose
   state it needs. Each of their cases' names starts with its check's number. Check 27 runs inside
   `80-idle`'s waits, under its values, and 19 and 26 are `95-review`'s.
+- `96-night` upgrades a fork for real, by the night's own run. It stands in `fork-review`, and
+  fills that job: a new case goes to another.
 - The review rounds' refusals run in `host`, beside its fork of `review`, as they need the reviewer
   guest.
 - Add a group to `forkGroups` after the group whose state it needs, named by the number after that

@@ -56,14 +56,15 @@ release.
 
 | Job | Guests | Its cases | Minutes |
 |---|---|---|---|
-| `host` | `main`, `review` | `second`, `os` and `services`, then the guest's cases and `TestRexRestart` | 16 |
-| `forks` | `main` | the fork groups from `10-list` to `94-rex-reenter`, but `80-idle` | 20 |
-| `fork-moves` | `main` | `10-list` and `80-idle` | 19 |
-| `fork-review` | `main` | `10-list` and `95-review` | 16 |
-| `secrets` | `main`, `review` | `second`, then `TestSecretsKey` | 24 |
+| `host` | `main`, `review` | `second`, `os` and `services`, then the guest's cases and `TestRexRestart` | 14 to 22 |
+| `forks` | `main` | the fork groups from `10-list` to `94-rex-reenter`, but `80-idle` | 13 to 17 |
+| `fork-moves` | `main` | `10-list` and `80-idle` | 12 to 17 |
+| `fork-review` | `main` | `10-list`, `95-review` and `96-night` | 16 to 20 |
+| `secrets` | `main`, `review` | `second`, then `TestSecretsKey` | 14 to 21 |
 
-The minutes are run 50371789475's. That run ran `95-review` in `fork-moves`, after `80-idle`, so
-the two rows split that job's 23 minutes by its steps, each with the job's prepare and first setup.
+The minutes are the lowest and the highest of the jobs that passed in `main`'s 17 runs from
+50600303760 to 51549554317. `fork-review`'s add the 6 that `96-night` took in run 51647995863. A
+first setup takes 6 to 11 of them.
 
 - `second` runs `ws ubuntu host setup` again, and `main`'s setup again by force, and the plan must
   exit 0 after each. It starts Caddy, which `os` and the secrets' cases need.
