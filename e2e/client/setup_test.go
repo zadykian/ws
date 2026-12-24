@@ -97,13 +97,10 @@ func (m *mac) bootstrap(t *testing.T) {
 	}
 	// A spec of a unit that no line names, beside the frame's, with a change: its read fails each
 	// line.
-	probe := "/opt/ws/macos/roles/probe"
-	e2e.Fatal(t, e2e.Run(ctx, "sudo", "mkdir", "-p", probe).Exits(0))
-	spec := "[state.probe.run]\nuser = \"root\"\ncommand = [\"true\"]\ncheck = [\"false\"]\n"
-	e2e.Fatal(t, e2e.Cmd{Args: []string{"sudo", "tee", probe + "/units.toml.tmpl"}, Stdin: strings.NewReader(spec)}.
-		Run(ctx).Exits(0))
+	e2e.Fatal(t, writeProbe(ctx, "units.toml.tmpl",
+		"[state.probe.run]\nuser = \"root\"\ncommand = [\"true\"]\ncheck = [\"false\"]\n"))
 	plan := m.plan(ctx)
-	e2e.Fatal(t, e2e.Run(ctx, "sudo", "rm", "-rf", probe).Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "sudo", "rm", "-rf", probeRole).Exits(0))
 	if err := says(plan, 1, "lacks ws:state/probe"); err != nil {
 		e2e.Error(t, fmt.Errorf("the plan with a unit that no line names: %w", err))
 	}

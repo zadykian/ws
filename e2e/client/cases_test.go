@@ -52,6 +52,7 @@ func TestCases(t *testing.T) {
 		{"25-image", m.image},
 		{"28-bootstrap", m.bootstrap},
 		{"29-rex", m.rex},
+		{"30-terminal", m.terminal},
 		{"44-tailscale", m.tailscale},
 		{"45-again", m.again},
 		{"46-github", m.github},

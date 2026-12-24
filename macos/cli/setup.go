@@ -193,7 +193,8 @@ func runBootstrap(ctx context.Context, m effect.Machine) error {
 	return nil
 }
 
-// runMise runs the mise that setup installs, in the Mac's roles, as the user.
+// runMise runs the mise that setup installs, in the Mac's roles, as the user. mise gets ws's own
+// standard input, as gh's login, a unit's command, asks a person at the terminal.
 func runMise(ctx context.Context, m effect.Machine, args ...string) error {
-	return m.PassInput(ctx, nil, setup.MisePath, append([]string{"-C", macosRoles}, args...)...)
+	return m.Pass(ctx, false, setup.MisePath, append([]string{"-C", macosRoles}, args...)...)
 }

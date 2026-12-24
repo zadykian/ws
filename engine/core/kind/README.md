@@ -63,6 +63,10 @@ Mac:
   plans. In a dry run, a unit behind one with changes reads `after UNIT` and plans nothing more.
 - **macOS takes `file`, `state` and `tree` alone.** The other kinds read apt, systemd, sysfs or
   `/proc`, and would read in sync there having done nothing, so the load refuses them.
+- **A unit's command may meet a terminal.** A run of mise on a terminal passes it to each unit's
+  command, as gh's login on the Mac needs. A tool that asks a question there holds the run until a
+  person answers, so give each other tool its flag that asks none. `ws ubuntu host setup` and
+  `ws ubuntu guest setup` give mise an empty input.
 - **Secrets.** A spec never names a secret's file with `root_file`, as a file's diff would show it.
   `envvar` takes an input from the run's env in the run of the side's task alone, so that a plan
   shows what the run changes. A command that is not ws's own gets no input in its env.
