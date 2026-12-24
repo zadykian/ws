@@ -8,26 +8,47 @@ filter, as its host filters for it.
 
 ### SSH
 
-1. Before the first run, root's keys are in `/root/.ssh/authorized_keys`: each key of the GitHub
-   account, on every side. On a host the installer's answers, or a cloud VM's cloud-config,
-   import them ([A new server](../../../README.md#a-new-server)). A guest's first boot fetches
-   them ([A guest's instance](../incus/README.md#a-guests-instance)). So the Mac's key, the
-   iPad's and the YubiKey's log in alike. ws writes no key, and copies none from another account.
-2. Over SSH, keep the session that ran ws open until a new one logs in.
+1. Leave `WS_KEYS` unset to let ws's own keys in, the YubiKey's and the iPad's
+   ([loginkeys](../../../internal/loginkeys/loginkeys.go)). A release that changes them then reaches
+   the host by `ws update`. For keys of your own, write a list in the host's `/etc/ws/values.yml`. It
+   takes the place of ws's own whole, so repeat there each key of ws's that must still log in. The
+   YubiKey's is the login for a lost Mac:
 
-A key added to the account, or dropped from it, reaches no machine that exists: add or delete its
-line in root's file there, by hand.
+   ```yaml
+   WS_KEYS:
+     - name: yubikey-5c-nano
+       key: ssh-ed25519 AAAA...
+     - name: laptop
+       key: ssh-ed25519 AAAA...
+   ```
+
+2. Run `ws ubuntu host setup`. It writes root's `/root/.ssh/authorized_keys` whole from the list, on
+   the host and in each guest. A key that the list lacks leaves, one added by hand too. The plan and
+   the run's end name each key that leaves the host, by its fingerprint. A key that a guest alone holds
+   shows in `ws ubuntu guest setup --plan` there, and in the host's run on a line that starts with the
+   guest's name.
+3. Over SSH, keep the session that ran ws open until a new one logs in.
+4. After a key left, end each session that it opened, and stop an ssh master connection of its
+   device: both outlive the key.
+
+The first boot takes the GitHub account's keys
+([A new server](../../../README.md#a-new-server)), and its setup leaves those of `WS_KEYS` alone.
 
 ## Limits
 
 - The guard stops the run before passwords go off, on every machine, where root holds no key that
-  sshd takes. A key behind a forced command is none, as cloud-init writes for root.
-- The account's keys are a host's guard, as a host keeps its guests' secrets. The account holds
-  hardware-bound keys alone: seward's from the Mac's Secure Enclave, Rex's from the iPad's, and the
-  YubiKey's [backup key](../../../macos/runbook.md#the-backup-key). Keep it so by hand, as no check
-  of ws's reads them. The account publishes the ws that runs as root already.
-- Root takes the keys once, at the machine's creation, and no run syncs them. A sync would wipe
-  CI's key on its runner, and need a stand-in for GitHub.
+  sshd takes. A key behind a forced command is none, as cloud-init writes for root. The guard reads
+  what the unit of `WS_KEYS` wrote.
+- The keys of `WS_KEYS` are a host's guard, as a host keeps its guests' secrets. ws's own list holds
+  hardware-bound keys alone: the YubiKey's
+  [backup key](../../../macos/runbook.md#the-backup-key) and Rex's, from the iPad's Secure Enclave.
+  seward's key on the Mac is not in it: a host that the Mac logs in to by seward names it. Keep a
+  list of your own hardware-bound by hand, as no check of ws's can tell.
+- The host writes its list into each guest's values, so a guest's own file that names `WS_KEYS`
+  fails the host's load. A host with a list of its own takes no release's, until the value is
+  empty again.
+- A fork runs no setup, so it keeps the keys that its parent held at the fork, until its removal. A
+  guest restored from a snapshot holds that day's keys until its next setup.
 - `.ssh/authorized_keys` is sshd's one source of keys: no `authorized_keys2`, and no command or CA
   of keys that a cloud image may set. A value of sshd's `-o`, or a later `Match` block, still wins,
   and the guard reads neither.

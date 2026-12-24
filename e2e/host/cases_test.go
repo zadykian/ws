@@ -78,6 +78,7 @@ func TestCases(t *testing.T) {
 // setup.
 func (r *runner) osCases(t *testing.T) {
 	t.Helper()
+	rootKeys(t)
 	priorities(t)
 	hardware(t, r.log)
 	base(t)

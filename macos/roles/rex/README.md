@@ -31,9 +31,9 @@ server, so add none.
 
 ### The iPad's app
 
-Rex's iPad app logs in as root by its own key, from the iPad's Secure Enclave, which the GitHub
-account holds. Root on a host and on each guest takes the account's keys at the machine's creation
-([SSH](../../../ubuntu/roles/security/README.md#ssh)), so the key goes on the account first. The app
+Rex's iPad app logs in as root by its own key, from the iPad's Secure Enclave. Root on a host
+and on each guest takes it from `WS_KEYS`, as `rex-ipad`
+([SSH](../../../ubuntu/roles/security/README.md#ssh)). The app
 reaches the host at its tailnet address, and each guest at `ssh://root@10.99.H.G`
 ([The routes](../../../ubuntu/roles/tailscale/README.md#the-routes)).
 [The runbook](../../runbook.md#the-ipad) gives the steps.

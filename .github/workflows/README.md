@@ -66,6 +66,9 @@ the two rows split that job's 23 minutes by its steps, each with the job's prepa
 
 - `second` runs `ws ubuntu host setup` again, and `main`'s setup again by force, and the plan must
   exit 0 after each. It starts Caddy, which `os` and the secrets' cases need.
+- The runner's values name a key made in the job as `WS_KEYS`, so no setup lets the maintainer's
+  keys in. `os` adds a key to root's file, and one write of the unit must take it out
+  ([root_keys_test.go](../../e2e/host/root_keys_test.go)).
 - `-main-alone` lists `main` alone in `WS_INCUS_GUESTS`, as no fork group reads `review`.
 - `host` builds `TestCases` of [e2e/guest](../../e2e/guest) for `linux/amd64`, pushes it into
   `main`, and runs it there as root, so its probes read `main`'s files and units directly.

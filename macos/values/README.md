@@ -36,9 +36,9 @@ host.
 ### A cloud VM
 
 A cloud VM takes the cloud-config that `ws macos servers add NAME --target cloud` prints, as
-[A new server](../../README.md#a-new-server) says. Its root takes the GitHub account's keys, and
-no key that the provider's form adds. It leaves no user but root. A provider that takes no
-cloud-config has no written path.
+[A new server](../../README.md#a-new-server) says. Its setup leaves root the keys of
+`WS_KEYS` alone, so none that the provider's form adds. It leaves no user but root. A provider that
+takes no cloud-config has no written path.
 
 ### A move to another machine
 

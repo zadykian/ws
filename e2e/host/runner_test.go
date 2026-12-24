@@ -46,9 +46,9 @@ func prepare(t *testing.T) *runner {
 	t.Setenv("DEBIAN_FRONTEND", "noninteractive")
 	purgeDocker(t)
 	hubMirror(t)
-	rootKey(t)
+	key := rootKey(t)
 	r := &runner{loop: poolDevice(t)}
-	writeValues(t, r.loop)
+	writeValues(t, r.loop, key)
 	// apt's daily timers keep the stamps of the image's build, which systemd takes as runs missed at
 	// the boot. The bootstrap's reloads then start an upgrade that holds dpkg's lock. A new
 	// machine's timers have no stamp before their first start, so the stamps go.
@@ -106,15 +106,18 @@ const hubHosts = `server = "https://registry-1.docker.io"
   capabilities = ["pull", "referrers"]
 `
 
-// rootKey lets root log in by a key made here, so that the lockout guard passes, as on the
-// installer's host. The key stands for the GitHub account's, which root takes at creation.
-func rootKey(t *testing.T) {
+// rootKey lets root log in by a key made here, as on the installer's host, and returns its line. The
+// host's WS_KEYS holds that line alone, so that no run gives the maintainer's keys the runner.
+func rootKey(t *testing.T) string {
 	t.Helper()
 	ctx := t.Context()
 	key := filepath.Join(t.TempDir(), "key")
-	e2e.Fatal(t, e2e.Run(ctx, "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key).Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "ci", "-f", key).Exits(0))
 	e2e.Fatal(t, e2e.Run(ctx, "install", "-d", "-m", "700", "/root/.ssh").Exits(0))
-	e2e.Fatal(t, e2e.Run(ctx, "install", "-m", "600", key+".pub", "/root/.ssh/authorized_keys").Exits(0))
+	e2e.Fatal(t, e2e.Run(ctx, "install", "-m", "600", key+".pub", rootKeysFile).Exits(0))
+	line, err := os.ReadFile(key + ".pub") //nolint:gosec // the key made above
+	e2e.Fatal(t, err)
+	return strings.TrimSpace(string(line))
 }
 
 // poolDevice makes Incus's pool a sparse file on a loop device, as the runner has no spare
@@ -136,6 +139,7 @@ var hostValues = []string{
 	"---",
 	"WS_BASE_SWAP_SIZE_MIB: 64",
 	"WS_SLOT: 2",
+	"WS_KEYS: [{name: ci, key: %KEY%}]",
 	"WS_INCUS_POOL_SOURCE: %LOOP%",
 	"WS_SIGNOZ_STORAGE_CAP_GIB: 2",
 	"WS_FORKS: {running: 4, total: 16, depth: 2, idle: 30m, keep: 1d}",
@@ -147,10 +151,10 @@ var hostValues = []string{
 	"WS_ACME_DIRECTORY: https://acme-staging-v02.api.letsencrypt.org/directory",
 }
 
-// writeValues writes the host's values, on the pool's device, and main's own file, which is
-// empty. review holds none, so it takes WS_REVIEW by default. With -main-alone, the
+// writeValues writes the host's values, on the pool's device and with root's key, and main's own
+// file, which is empty. review holds none, so it takes WS_REVIEW by default. With -main-alone, the
 // values list main alone, which takes its default sizes still.
-func writeValues(t *testing.T, loop string) {
+func writeValues(t *testing.T, loop, key string) {
 	t.Helper()
 	ctx := t.Context()
 	e2e.Fatal(t, e2e.Run(ctx, "install", "-d", "-m", "755", "/etc/ws").Exits(0))
@@ -159,7 +163,7 @@ func writeValues(t *testing.T, loop string) {
 	if *mainAlone {
 		lines = append(slices.Clone(hostValues), "WS_INCUS_GUESTS: [{name: main}]")
 	}
-	values := strings.ReplaceAll(strings.Join(lines, "\n")+"\n", "%LOOP%", loop)
+	values := strings.NewReplacer("%LOOP%", loop, "%KEY%", key).Replace(strings.Join(lines, "\n") + "\n")
 	for file, body := range map[string]string{valuesFile: values, "/etc/ws/guests/main/values.yml": "---\n"} {
 		install := e2e.Cmd{Args: []string{"install", "-m", "600", "/dev/stdin", file}, Stdin: strings.NewReader(body)}
 		e2e.Fatal(t, install.Run(ctx).Exits(0))
