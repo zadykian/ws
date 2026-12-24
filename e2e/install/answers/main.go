@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 
 	"github.com/zadykian/ws/internal/autoinstall"
+	"github.com/zadykian/ws/internal/loginkeys"
 )
 
 // tag is the release that the answers install, which the job's checks name too.
@@ -39,6 +40,7 @@ func write(dir string) error {
 	answers := autoinstall.Answers{ //nolint:gosec // a made-up hash
 		Hostname:     "lab",
 		PasswordHash: "$6$saltstring$made-up",
+		Keys:         loginkeys.Default(),
 		Values:       "WS_SLOT: 2\n",
 	}
 	user, err := autoinstall.UserData(release, answers)

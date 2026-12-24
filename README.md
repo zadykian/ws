@@ -37,8 +37,8 @@ Each of these is done once, and its page holds its steps:
 
 - the Mac, set up by `install.sh` and `ws macos setup`, with Tailscale logged in
   ([The Mac's runbook](macos/runbook.md#the-bootstrap));
-- gh's login on the Mac, by which setup puts the Mac's keys on GitHub, where a server's first boot
-  finds root's first keys ([GitHub](macos/runbook.md#github));
+- gh's login on the Mac, by which setup puts the Mac's keys on GitHub
+  ([GitHub](macos/runbook.md#github));
 - the two keys that a server's setup lets in, Rex's iPad app's and the YubiKey's backup key
   ([The iPad](macos/runbook.md#the-ipad), [The backup key](macos/runbook.md#the-backup-key),
   [SSH](ubuntu/roles/security/README.md#ssh));
@@ -117,7 +117,7 @@ other than `main` and `review`: drop it by `ssh-keygen -R GUEST.NAME`.
 
 Where the first boot fails, enroll names its log. A host that is not up yet stops enroll at the scan
 of its host key or at the first boot's wait: run it again once the host answers. Where ssh still
-fails, read the log at the host's console, as on a cloud VM whose import of root's keys failed
+fails, read the log and root's keys at the host's console
 ([A first boot that failed](ubuntu/runbook.md#a-first-boot-that-failed)).
 
 ### A new Mac

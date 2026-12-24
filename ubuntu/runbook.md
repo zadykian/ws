@@ -8,22 +8,22 @@ The tasks a person takes at a server, a host or a guest, once
 
 ### A first boot that failed
 
-`ws macos servers enroll` stops where the host's first boot failed, and names its log. Where ssh
-cannot reach the host or log in, as `cannot read the first boot of NAME by ssh` says, enroll again
-once the host answers, and else read the log at the host's console. On a cloud VM, the first boot's
-import of root's keys from GitHub may have failed. cloud-init then ran its next steps all the same,
-and runs none of them again at a reboot. At the host's console, a cloud VM's at its provider, log
-in as root by the password that `ws macos servers add NAME` asked for:
+`ws macos servers enroll` stops where the host's first boot failed, and names its log. It says
+`cannot read the first boot of NAME by ssh` where ssh cannot reach the host or log in: enroll again
+once the host answers, and else go to its console. On a cloud VM whose fetch of ws failed,
+cloud-init ran the next steps all the same, and runs none again at a reboot. At the console, a cloud
+VM's at its provider, log in as root by the password that `ws macos servers add NAME` asked for:
 
 1. Read `/var/log/cloud-init-output.log`, and `cloud-init status --long` for the stage that failed.
-2. Where `/root/.ssh/authorized_keys` holds no key or `ws` is missing, as where GitHub did not
-   answer, run `sh /var/lib/cloud/instance/scripts/runcmd`, which cloud-init wrote. It runs the
-   first boot's steps again: the import of root's keys ([SSH](roles/security/README.md#ssh)), the
-   fetch of ws, `ws update` and the setup.
-3. Mend what the log names, such as a value in `/etc/ws/values.yml`, and run `ws ubuntu host setup`,
+2. Where `ws` is missing, as where GitHub did not answer, run
+   `sh /var/lib/cloud/instance/scripts/runcmd`, which cloud-init wrote. It runs the first boot's
+   steps again: the firewall, the fetch of ws, `ws update` and the setup.
+3. Where ssh says `Permission denied`, root's file lacks the key that the Mac offers. Add it on the
+   host ([SSH](roles/security/README.md#ssh)), and go on at step 5.
+4. Mend what the log names, such as a value in `/etc/ws/values.yml`, and run `ws ubuntu host setup`,
    which must exit 0. Then run `reboot`: cloud-init keeps the failed boot's status until the next
    boot, and enroll waits on it.
-4. On the Mac, run `ws macos servers enroll --server NAME` again.
+5. On the Mac, run `ws macos servers enroll --server NAME` again.
 
 ### The Wi-Fi
 

@@ -31,9 +31,10 @@ cloud-config ([A new server](../../README.md#a-new-server)). They install the re
 ws that wrote them. First they set ufw to deny what comes in but TCP 22, and to start at boot
 ([The host's firewall](../../ubuntu/roles/security/README.md#the-hosts-firewall)). The installer
 fetches that tag's `install.sh`, or a cloud VM's first boot does, and checks it against the
-SHA-256 that `.tools/build` stamps into each ws. Root takes each of the GitHub account's keys.
-Then the first boot runs `ws update --version TAG` and `ws ubuntu host setup`, which leaves root the
-keys of `WS_KEYS` alone ([SSH](../../ubuntu/roles/security/README.md#ssh)).
+SHA-256 that `.tools/build` stamps into each ws. The answers hold root's keys, ws's own list, and the
+first boot writes them before it runs a command, so root's login needs no download. Then the first
+boot runs `ws update --version TAG` and `ws ubuntu host setup`, which writes root the keys of
+`WS_KEYS` ([SSH](../../ubuntu/roles/security/README.md#ssh)).
 
 - A build of no release, such as a pull request's, refuses to write them, as no download names its
   version.

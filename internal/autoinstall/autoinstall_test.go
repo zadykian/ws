@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/zadykian/ws/internal/loginkeys"
 )
 
 // served is a made-up install.sh of a release, and stubSum its SHA-256.
@@ -18,7 +20,23 @@ var stubSum = func() string { s := sha256.Sum256([]byte(served)); return hex.Enc
 const tag = "v0.13.0-rc.1"
 
 func answersOf(values string) Answers {
-	return Answers{Hostname: "lab", PasswordHash: "$6$saltstring$made-up", Values: values} //nolint:gosec // a made-up hash
+	return Answers{Hostname: "lab", PasswordHash: "$6$saltstring$made-up", Keys: oneKey, Values: values} //nolint:gosec // a made-up hash
+}
+
+const keyLine = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4f ci"
+
+// oneKey is a list that is not ws's own, as a job's.
+var oneKey = loginkeys.List{{Name: "ci", Line: keyLine}}
+
+// firstFile is a file that cloud-init's write_files makes.
+type firstFile struct{ Path, Owner, Permissions, Content string }
+
+// firstFiles are the files that a host with the values takes at its first boot.
+func firstFiles(values string) []firstFile {
+	return []firstFile{
+		{"/root/.ssh/authorized_keys", "root:root", "0600", keyLine + "\n"},
+		{"/etc/ws/values.yml", "root:root", "0600", values},
+	}
 }
 
 const hostValues = "WS_SLOT: 2\n"
@@ -36,10 +54,8 @@ type machine struct {
 			Name, Type, Password string
 		} `yaml:"users"`
 	} `yaml:"chpasswd"`
-	WriteFiles []struct {
-		Path, Owner, Permissions, Content string
-	} `yaml:"write_files"`
-	Runcmd [][]string `yaml:"runcmd"`
+	WriteFiles []firstFile `yaml:"write_files"`
+	Runcmd     [][]string  `yaml:"runcmd"`
 }
 
 func parseYAML(t *testing.T, text []byte, into any) {
@@ -65,9 +81,8 @@ func checkMachine(t *testing.T, m machine, values string) {
 		m.Chpasswd.Users[0].Password != "$6$saltstring$made-up" || m.Chpasswd.Expire == nil || *m.Chpasswd.Expire {
 		t.Errorf("chpasswd %+v; want root's hash, unexpired", m.Chpasswd)
 	}
-	if len(m.WriteFiles) != 1 || m.WriteFiles[0].Path != "/etc/ws/values.yml" ||
-		m.WriteFiles[0].Permissions != "0600" || m.WriteFiles[0].Content != values {
-		t.Errorf("write_files %+v; want the values at 0600", m.WriteFiles)
+	if want := firstFiles(values); !slices.Equal(m.WriteFiles, want) {
+		t.Errorf("write_files %+v; want root's keys and the values, %+v", m.WriteFiles, want)
 	}
 	n := len(m.Runcmd)
 	if n < 2 || !slices.Equal(m.Runcmd[n-2], []string{"env", "HOME=/root", "ws", "update", "--version", tag}) ||
@@ -126,13 +141,13 @@ func TestUserDataFillsTheAnswers(t *testing.T) {
 	if a.UserData.SSHPwauth != nil {
 		t.Error("the installer's user-data sets ssh_pwauth, which the installer's ssh section owns")
 	}
-	if len(a.LateCommands) != 3 || !strings.Contains(a.LateCommands[1][6], "ssh-import-id gh:zadykian") {
-		t.Fatalf("late-commands %q; want the firewall, the import of root's keys, then install.sh", a.LateCommands)
+	if len(a.LateCommands) != 2 {
+		t.Fatalf("late-commands %q; want the firewall, then install.sh", a.LateCommands)
 	}
 	checkFirewall(t, a.LateCommands[0][6], false)
-	checkFetch(t, a.LateCommands[2][6])
+	checkFetch(t, a.LateCommands[1][6])
 	if len(a.UserData.Runcmd) != 2 {
-		t.Errorf("runcmd %q; want the update and the setup alone, which leave root's keys as imported", a.UserData.Runcmd)
+		t.Errorf("runcmd %q; want the update and the setup alone", a.UserData.Runcmd)
 	}
 	// The first boot's own commands leave ufw to the late commands and the security role.
 	for _, argv := range a.UserData.Runcmd {
@@ -175,11 +190,11 @@ func TestCloudConfigTakesTheAnswersAtTheTop(t *testing.T) {
 	if m.SSHPwauth == nil || *m.SSHPwauth {
 		t.Errorf("ssh_pwauth %v; want false", m.SSHPwauth)
 	}
-	if len(m.Runcmd) != 5 || !strings.Contains(m.Runcmd[1][2], "ssh-import-id gh:zadykian") {
-		t.Fatalf("runcmd %q; want the firewall, the import and the fetch before the update", m.Runcmd)
+	if len(m.Runcmd) != 4 {
+		t.Fatalf("runcmd %q; want the firewall and the fetch before the update", m.Runcmd)
 	}
 	checkFirewall(t, m.Runcmd[0][2], true)
-	checkFetch(t, m.Runcmd[2][2])
+	checkFetch(t, m.Runcmd[1][2])
 }
 
 func TestReleaseOfRefusesABuildOfNoRelease(t *testing.T) {
@@ -207,7 +222,9 @@ func TestReleaseOfRefusesABuildOfNoRelease(t *testing.T) {
 
 func TestAnswersRefuseAnEmptyField(t *testing.T) {
 	t.Parallel()
-	for _, a := range []Answers{{"", "h", "v"}, {"n", "", "v"}, {"n", "h", ""}} {
+	for _, a := range []Answers{
+		{"", "h", oneKey, "v"}, {"n", "", oneKey, "v"}, {"n", "h", nil, "v"}, {"n", "h", oneKey, ""},
+	} {
 		if _, err := CloudConfig(Release{tag, stubSum}, a); err == nil {
 			t.Errorf("CloudConfig took %+v", a)
 		}
@@ -233,8 +250,8 @@ func TestValuesStayOneScalar(t *testing.T) {
 		if doc.Autoinstall.UserData.WriteFiles != nil {
 			got = doc.Autoinstall.UserData.WriteFiles
 		}
-		if len(got) != 1 || got[0].Content != values {
-			t.Errorf("values came back as %+v, want %q", got, values)
+		if !slices.Equal(got, firstFiles(values)) {
+			t.Errorf("the files came back as %+v, want %+v", got, firstFiles(values))
 		}
 	}
 }

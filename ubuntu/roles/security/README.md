@@ -31,6 +31,10 @@ filter, as its host filters for it.
 4. After a key left, end each session that it opened, and stop an ssh master connection of its
    device: both outlive the key.
 
+Where the host refuses a key, `ssh -v host.NAME` on the Mac prints the fingerprint of each key it
+offers. `ssh-keygen -lf /root/.ssh/authorized_keys` at the host's console prints those that root
+takes. A key that root lacks joins by steps 1 and 2.
+
 The first boot takes the GitHub account's keys
 ([A new server](../../../README.md#a-new-server)), and its setup leaves those of `WS_KEYS` alone.
 

@@ -79,3 +79,8 @@ func (l List) Lines() []string {
 	}
 	return lines
 }
+
+// AuthorizedKeys is the text of an authorized_keys that holds the list alone. A first boot writes it
+// as the unit of root's keys does, so the setup after it leaves the file alone. That setup may still
+// set the mode of /root/.ssh, which cloud-init makes 0755 where the image has none.
+func (l List) AuthorizedKeys() string { return strings.Join(l.Lines(), "\n") + "\n" }

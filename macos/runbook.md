@@ -37,15 +37,14 @@ may write, it names the chown to run.
 3. `ws macos setup --plan` exits 0 once both are on GitHub. It asks GitHub, and fails where
    GitHub gives no answer.
 
-Take this step before [a new server](../README.md#a-new-server), whose first boot takes the
-account's keys from GitHub. Its setup then leaves root the keys of `WS_KEYS` alone, and seward's is
-not in ws's own list ([SSH](../ubuntu/roles/security/README.md#ssh)).
+No server reads a login key from GitHub. Root takes the keys of `WS_KEYS` alone, and seward's is not
+in ws's own list ([SSH](../ubuntu/roles/security/README.md#ssh)).
 
 ### The backup key
 
 The YubiKey's OpenPGP authentication key logs in where seward's is lost, as after a wipe of the Mac
 ([A YubiKey](roles/ssh/README.md#a-yubikey)). Take steps 1 to 3 before
-[a new server](../README.md#a-new-server) too.
+[a new server](../README.md#a-new-server).
 
 1. Where the card holds no Ed25519 authentication key, make its keys anew. GitHub refuses an RSA key
    under 3072 bits. The reset deletes the card's three OpenPGP keys for good, and what was encrypted
@@ -119,7 +118,7 @@ key by hand:
 
 1. Run `ssh host.NAME` for the host, which reaches its public address and port until the tailnet
    answers ([ssh's hosts](roles/ssh/README.md#sshs-hosts)). It logs in as root by the Mac's key,
-   one of the account's. Where neither answers, a host on the LAN takes
+   which the host's `WS_KEYS` names. Where neither answers, a host on the LAN takes
    `ssh -o HostName=NAME.local -p 22 host.NAME`, as `host.NAME`'s port is the router's
    ([The host's name](../ubuntu/roles/base/README.md#the-hosts-name)).
 2. Run `ssh NAME` for the guest `main`, and `ssh GUEST.NAME` for another guest, through the host.
