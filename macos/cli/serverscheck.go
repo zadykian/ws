@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"os/exec"
 	"os/signal"
@@ -19,15 +20,19 @@ import (
 	"github.com/zadykian/ws/engine"
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/internal/loginkeys"
 	"github.com/zadykian/ws/internal/sshcfg"
+	"github.com/zadykian/ws/macos/internal/card"
 	"github.com/zadykian/ws/macos/roles/secrets"
 	"github.com/zadykian/ws/macos/roles/tailscale"
 	"github.com/zadykian/ws/macos/values"
 )
 
 const (
-	// loginWait bounds each login, so that a host that hangs leaves the doctor's check, 40 s for every
-	// login at once, time to report the rest.
+	// signWait bounds the card's signature, in which a person types its PIN and touches it.
+	signWait = 60 * time.Second
+	// loginWait bounds each login, all at once. A host that hangs then leaves the doctor's check, whose
+	// 100 s hold the signature too, time to report the rest.
 	loginWait = 15 * time.Second
 	// connectWait is ssh's ConnectTimeout, in seconds: a jump to main through its host waits on both.
 	connectWait = "5"
@@ -38,11 +43,11 @@ const (
 func newServersCheckCmd(p enginecli.Env, server *string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "check",
-		Short: "check that ssh logs in to each server's host by each path and to its guest main, with no prompt",
-		Long: "It logs in by ssh with BatchMode to host.NAME by the tailnet and by its public address, and to NAME, " +
-			"all at once and each within 15 s. It exits 1 where any login fails, and names each with its path and " +
-			"ssh's last line; a host with no Tailscale node fails its tailnet path. A host whose key known_hosts " +
-			"lacks gets one line and no login, as enroll records it; main's is trusted at a login by ssh NAME.",
+		Short: "check that ssh logs in to each server's host by each path and to its guest main",
+		Long: "A card of WS_KEYS signs once, by PIN and touch, within 60 s, then ssh logs in to host.NAME by " +
+			"each path and to NAME. It exits 1 where one fails, and names it with its " +
+			"path and ssh's last line; a host with no Tailscale node fails its tailnet path. A host whose key " +
+			"known_hosts lacks gets one line and no login, as enroll records it; main's is trusted at a login by ssh NAME.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if *server != "" {
@@ -63,8 +68,13 @@ func newServersCheckCmd(p enginecli.Env, server *string) *cobra.Command {
 			if home == "" {
 				return errors.New("HOME is not set")
 			}
+			cards, err := card.Read(p.Getenv)
+			if err != nil {
+				return err
+			}
+			sign := func() string { return signOnce(ctx, p.Machine, home, cards, c.ErrOrStderr(), signWait) }
 			tailnet := tailscale.Read(ctx, p.Machine)
-			problems := loginProblems(ctx, p.Machine, home, fleet.Servers, tailnet, loginWait)
+			problems := loginProblems(ctx, p.Machine, home, fleet.Servers, tailnet, sign, loginWait)
 			if ctx.Err() != nil {
 				return errors.New("stopped before each login ended")
 			}
@@ -83,9 +93,10 @@ func newServersCheckCmd(p enginecli.Env, server *string) *cobra.Command {
 // loginProblems logs in to each server's host by each path and to its main, all at once and each
 // within wait. It returns a line for each that fails, in the fleet's order. A refused server gets one
 // line and no login, as ssh's config holds none of its names, and so does one whose host's key home's
-// known_hosts lacks. A host with no node fails its tailnet path.
+// known_hosts lacks. A host with no node fails its tailnet path. Where sign, which runs before the
+// logins, returns a failed line, that line stands for them all.
 func loginProblems(ctx context.Context, m effect.Machine, home string, servers []values.Server,
-	tailnet tailscale.Status, wait time.Duration) []string {
+	tailnet tailscale.Status, sign func() string, wait time.Duration) []string {
 	var lines []string
 	var logins []sshLogin
 	for _, s := range servers {
@@ -109,6 +120,11 @@ func loginProblems(ctx context.Context, m effect.Machine, home string, servers [
 			sshLogin{s.Name, loginArgs([]string{s.Name}, host)})
 		lines = append(lines, "", "")
 	}
+	if len(logins) > 0 {
+		if failed := sign(); failed != "" {
+			return append([]string{failed}, slices.DeleteFunc(lines, func(l string) bool { return l == "" })...)
+		}
+	}
 	results := make([]string, len(logins))
 	var wg sync.WaitGroup
 	for i, l := range logins {
@@ -125,6 +141,35 @@ func loginProblems(ctx context.Context, m effect.Machine, home string, servers [
 		}
 	}
 	return problems
+}
+
+// signOnce has the first of cards that is plugged in sign, within wait, and tells the person on out.
+// The agent keeps the PIN, and the card a touch for 15 s, so the logins after it ask for neither. It
+// returns "" where the card signs, else its failed line.
+func signOnce(ctx context.Context, m effect.Machine, home string, cards loginkeys.List, out io.Writer, wait time.Duration) string {
+	ctx, cancel := context.WithTimeout(ctx, wait)
+	defer cancel()
+	// failed is a step's failed line. Where wait has passed it takes late, as the error of a killed
+	// command names its signal alone.
+	failed := func(step, late, said string) string {
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			said = fmt.Sprintf("%s within %s", late, wait)
+		}
+		return "fail " + step + ": " + said
+	}
+	launch := strings.Fields(card.Launch)
+	if _, err := m.Run(ctx, launch[0], launch[1:]...); err != nil {
+		return failed("gpg's agent", "no start", lastWords(err))
+	}
+	key, err := card.Listed(ctx, m, home, cards)
+	if err != nil {
+		return failed("card", "no answer of gpg's agent", err.Error())
+	}
+	_, _ = fmt.Fprintf(out, "ws servers: %s signs: type its PIN where asked, and touch it where its light blinks\n", key.Name)
+	if _, err := m.Run(ctx, "env", card.AgentEnv(home), "ssh-add", "-T", sshcfg.Expand(card.Pub(key.Name), home)); err != nil {
+		return failed("card "+key.Name, "no signature", lastWords(err))
+	}
+	return ""
 }
 
 // provedHost fails where home's known_hosts holds no key of the server name's host. Each login of its
@@ -175,14 +220,18 @@ func login(ctx context.Context, m effect.Machine, l sshLogin, wait time.Duration
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
 		return fmt.Sprintf("fail %s: no answer within %s", l.name, wait)
 	}
-	reason := err.Error()
+	return "fail " + l.name + ": " + lastWords(err)
+}
+
+// lastWords is the last line that a failed command wrote on stderr, or its error where it wrote none.
+func lastWords(err error) string {
 	var ee *exec.ExitError
 	if errors.As(err, &ee) {
 		if last := lastLine(ee.Stderr); last != "" {
-			reason = last
+			return last
 		}
 	}
-	return "fail " + l.name + ": " + reason
+	return err.Error()
 }
 
 // lastLine is the last line of text that holds more than space, or "".

@@ -28,9 +28,9 @@ run = '''SSH_AUTH_SOCK="$HOME/.ssh/seward.sock" ssh-add -L | awk 'FNR == 1 { f++
 hint = "seward list lists the keys: log in at the console, and run ws macos setup, which starts the agent"
 timeout = "10s"
 
-# The app's status has 5 s, then each login 15 s, and all logins run at once.
+# The app's status has 5 s, then the card's signature 60 s, then each login 15 s, all at once.
 [doctor.checks.servers]
-description = "ssh logs in to each server's host by each path and to its guest main with no prompt"
+description = "ssh logs in to each server's host by each path and to its guest main, by a card's key"
 run = "/usr/local/bin/ws macos servers check"
-hint = "ws macos servers check names each path and login that fails; where a host's key is not yet known, run ws macos servers enroll --server NAME, and where main's is not, log in once by ssh NAME"
-timeout = "40s"
+hint = "ws macos servers check names the card, path or login that fails, and says when to touch the card; where a host's key is not yet known, run ws macos servers enroll --server NAME, and where main's is not, log in once by ssh NAME"
+timeout = "100s"
