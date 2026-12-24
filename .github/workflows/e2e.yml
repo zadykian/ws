@@ -70,7 +70,7 @@ jobs:
         with:
           guest: "true"
       # GITHUB_ACTIONS passes sudo, so that each test binary prints its groups, annotations and
-      # masks. Run 50371789475 took 1 minute to prepare, 9 in the first setup and 5 in the rest.
+      # masks. Run 51549554317 took 1 minute to prepare, 10 in the first setup and 6 in the rest.
       - name: The cases
         id: cases
         run: |
@@ -107,8 +107,8 @@ jobs:
         if: failure()
         uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/
 
-  # The fork groups but 80-idle and 95-review, on a host of main alone, as none reads review,
-  # Caddy or the token. Run 50371789475 took 1 minute to prepare, 11 to set up, 7 in the groups.
+  # The fork groups but 80-idle, 81-pool, 95-review and 96-night, on a host of main alone, as none
+  # reads review, Caddy or the token. Run 51549554317 took 1 minute to prepare and 15 in the rest.
   forks:
     if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' forks ') }}
     runs-on: ubuntu-26.04
@@ -132,8 +132,8 @@ jobs:
         if: failure()
         uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/
 
-  # 10-list and 80-idle on a host of main alone: check 24 updates it to the second ws, and check
-  # 27 runs inside 80-idle's waits. Run 50371789475 took 1 minute to prepare, 11 to set up, 6 here.
+  # 10-list, 80-idle and 81-pool on a host of main alone: check 24 updates it to the second ws, and
+  # 27 runs inside 80-idle's waits. Run 51549554317's minutes: 1 to prepare, 9 to set up, 7 here.
   fork-moves:
     if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' fork-moves ') }}
     runs-on: ubuntu-26.04
@@ -153,13 +153,13 @@ jobs:
         run: |
           sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
               -test.run '^TestCases$' -test.timeout 27m -main-alone \
-              -cases 10-list,80-idle -next-ws "$RUNNER_TEMP/ws-next"
+              -cases 10-list,80-idle,81-pool -next-ws "$RUNNER_TEMP/ws-next"
       - name: The host's failure
         if: failure()
         uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/
 
-  # 10-list and 95-review, checks 19 and 26, on a host of main alone. Run 50371789475 ran them in
-  # fork-moves, after 80-idle: 1 minute to prepare, 11 to set up, 3 in 95-review.
+  # 10-list, 95-review and 96-night on a host of main alone. Run 51549554317 took 1 minute to
+  # prepare, 8 to set up, 2 in 95-review. The upgrade of 96-night took 6 in run 51647995863.
   fork-review:
     if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' fork-review ') }}
     runs-on: ubuntu-26.04
@@ -176,7 +176,8 @@ jobs:
       - name: The fork groups
         run: |
           sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
-              -test.run '^TestCases$' -test.timeout 27m -main-alone -cases 10-list,95-review
+              -test.run '^TestCases$' -test.timeout 27m -main-alone \
+              -cases 10-list,95-review,96-night
       - name: The host's failure
         if: failure()
         uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/
@@ -205,14 +206,14 @@ jobs:
         uses: ./.github/actions/prepare-host # zizmor: ignore[self-repository] actionlint rejects $/
         with:
           guest: "true"
-      # Run 50371789475 took 1 minute to prepare, 14 in the first setup and 2 in the second.
+      # Run 51549554317 took 1 minute to prepare, 8 in the first setup and 2 in the rest.
       - name: The second setup
         run: |
           sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
               -test.run '^TestCases$' -test.timeout 18m -cases second \
               -sealed "$RUNNER_TEMP/ws-dns-token"
       # age-keygen from go.sum's module makes the fleet key. The test pushes e2e/guest's binary into
-      # main and review, where its TestScan seeks the made-up values: 7 minutes in run 50371789475.
+      # main and review, where its TestScan seeks the made-up values: 5 minutes in run 51549554317.
       - name: The secrets key
         run: |
           .tools/build linux amd64 "$RUNNER_TEMP/age-keygen" filippo.io/age/cmd/age-keygen
