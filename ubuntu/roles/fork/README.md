@@ -175,6 +175,9 @@ need neither, and a guest that runs Remote Control keeps a direct login.
 - A `fork exec` or `fork run` whose stdout loses its reader, as at its ssh's end, ends its call and
   CMD with it, so a ProxyCommand's `nc` frees the fork. A process that CMD detached keeps its
   scope.
+- The host's root asks the service what it runs now, by `ws ubuntu host work`
+  ([What counts](../../work/README.md#what-counts)): the open commands, the leases with their line,
+  and the review rounds.
 - A lease is the connection: a client's exit, crash or kill frees its slot, as a fork's stop does.
   A restart of the service frees it too, and CMD then runs on outside the count.
 - A semaphore is not reentrant: a holder of a name of count 1 that asks for it again waits on

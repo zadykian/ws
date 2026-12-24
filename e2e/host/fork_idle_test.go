@@ -76,6 +76,7 @@ func forkIdle(t *testing.T) {
 	// past its idle has run by then, and i2's stop showed that it acts.
 	pause(t.Context(), made3.Add(idleSpan+2*idleSweep))
 	e2e.Check(t, "the fork with a detached process still runs", stateIs(i3, "RUNNING"))
+	e2e.Check(t, "the host names the detached process and its fork", hostNames(i3+": sleep, pid [0-9]+, in a command of fork exec"))
 
 	e2e.Must(t, "i3's ws turns to another", ran("incus", "exec", i3, "--", "cp", "/bin/true", ws))
 	e2e.Must(t, "a reload pushes the host's ws into the running fork", ran(ws, "ubuntu", "host", "forks", "reload"))

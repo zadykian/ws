@@ -34,7 +34,7 @@ func hostCmd(p enginecli.Env) *cobra.Command {
 		newGitProxyCmd(p, units.OSUnits{}, activation.Listeners), newAptCacheCmd(p, units.OSUnits{}),
 		newIkewardCmd(p, ikeward.StatusTries, ikeward.StatusWait), newTailscaleCmd(p), newTPMCmd(p), newSecretsCmd(p), newSecretsKeyCmd(p), newIncusCmd(p), newGuestsCmd(p, units.OSUnits{}, rootForks{}),
 		newValuesCmd(p, hostValues), newSignozCmd(p), newWifiCmd(p),
-		newForksCmd(p, daemon.RootSocket, daemon.ListenUnix), newRegistryCmd(p, units.OSUnits{}), newSetupCmd(p, liveSetup(), hostSetup), newDoctorCmd(p), newNotifyCmd(p), newDisksCmd(p), newCaddyCmd(p))
+		newForksCmd(p, daemon.RootSocket, daemon.ListenUnix), newRegistryCmd(p, units.OSUnits{}), newSetupCmd(p, liveSetup(), hostSetup), newDoctorCmd(p), newHostWorkCmd(p, daemon.RootSocket), newNotifyCmd(p), newDisksCmd(p), newCaddyCmd(p))
 }
 
 func guestCmd(p enginecli.Env) *cobra.Command {

@@ -10,6 +10,14 @@ import (
 	"github.com/zadykian/ws/ubuntu/work"
 )
 
+// newHostWorkCmd returns ws ubuntu host work. socket is the host's own of the fork service.
+func newHostWorkCmd(p enginecli.Env, socket string) *cobra.Command {
+	return workCmd("list the work that runs on the host and in its guests and forks",
+		"It names each claude, and what a login session or a Rex pane runs besides its shell. It names each command, "+
+			"sem run and review round of the fork service too. "+workExit,
+		func(ctx context.Context) work.Report { return work.Host(ctx, p.Machine, socket) })
+}
+
 // newGuestWorkCmd returns ws ubuntu guest work.
 func newGuestWorkCmd(p enginecli.Env) *cobra.Command {
 	return workCmd("list the work that runs in the guest, or in the fork",
