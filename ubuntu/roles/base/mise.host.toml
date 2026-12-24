@@ -87,7 +87,7 @@ on_change = "restart"
 # The night's upgrade and reboot wait for an idle machine, so one busy night is no fault
 # (README.md#unattended-upgrades).
 [doctor.checks.reboot]
-description = "no upgrade and no reboot has waited three nights, here or in a guest"
+description = "no upgrade and no reboot has waited three nights, and none left a container down, here or in a guest"
 run = "/usr/local/bin/ws ubuntu host upgrades check"
 hint = "ws ubuntu host upgrades check says what waits, and ws ubuntu host work what runs now"
 timeout = "120s"

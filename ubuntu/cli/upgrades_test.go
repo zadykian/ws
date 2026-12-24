@@ -11,6 +11,7 @@ import (
 	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/roles/base"
+	"github.com/zadykian/ws/ubuntu/roles/docker"
 )
 
 // bootIDFile is where the kernel names its boot.
@@ -61,9 +62,11 @@ func TestUpgradesRefusesAnyoneButRoot(t *testing.T) {
 func TestUpgradesCheckReadsTheHostAndItsGuests(t *testing.T) {
 	t.Parallel()
 	const (
-		one   = `{"upgrade":{"nights":1,"last":"2026-12-20T06:15:00Z","why":"main: claude, pid 7"}}`
-		three = `{"upgrade":{"nights":3,"last":"2026-12-20T06:15:00Z","why":"this machine: make, pid 9"}}`
-		exec  = "incus exec lab -- sh -c test ! -e \"$1\" || cat \"$1\" sh " + base.WaitsFile
+		one    = `{"upgrade":{"nights":1,"last":"2026-12-20T06:15:00Z","why":"main: claude, pid 7"}}`
+		three  = `{"upgrade":{"nights":3,"last":"2026-12-20T06:15:00Z","why":"this machine: make, pid 9"}}`
+		read   = "incus exec lab -- sh -c test ! -e \"$1\" || cat \"$1\" sh "
+		exec   = read + base.WaitsFile
+		listOf = read + docker.StoppedFile
 	)
 	pass := "upgrades: none has waited three nights\n"
 	for _, c := range []struct {
@@ -83,12 +86,32 @@ func TestUpgradesCheckReadsTheHostAndItsGuests(t *testing.T) {
 		if c.host != "" {
 			m.Files[base.WaitsFile] = []byte(c.host)
 		}
-		m.Results[exec] = c.guest
+		m.Results[exec], m.Results[listOf] = c.guest, effecttest.Result{}
 		p := fakeProcess()
 		p.Machine, p.Euid = m, 0
 		status, out, errs := runWs(p, "", "ubuntu", "host", "upgrades", "check")
 		if status != c.status || !strings.HasPrefix(out, c.out) || errs != "" {
 			t.Errorf("%s: status %d, out %q, errs %q; want %d and %q", c.name, status, out, errs, c.status, c.out)
 		}
+	}
+}
+
+// A container that did not start after Docker's upgrade fails the check until it does, as nothing else
+// reports it. One that an upgrade stopped a moment ago is no fault.
+func TestUpgradesCheckNamesAContainerLeftDown(t *testing.T) {
+	t.Parallel()
+	const read = "incus exec lab -- sh -c test ! -e \"$1\" || cat \"$1\" sh "
+	m := effecttest.NewMachine()
+	m.Files[hostVars], m.Files[bootIDFile] = []byte(guestsFile), []byte("one\n")
+	m.Files[docker.StoppedFile] = []byte("aaa store left-down\nbbb web\n")
+	m.Results[read+base.WaitsFile] = effecttest.Result{}
+	m.Results[read+docker.StoppedFile] = effecttest.Result{Out: []byte("ccc cache left-down\n")}
+	p := fakeProcess()
+	p.Machine, p.Euid = m, 0
+	status, out, _ := runWs(p, "", "ubuntu", "host", "upgrades", "check")
+	want := "this host: Docker's upgrade left down store: run ws ubuntu host docker upgrade after there, which starts each or says why\n" +
+		"the guest lab: Docker's upgrade left down cache: run ws ubuntu guest docker upgrade after there, which starts each or says why\n"
+	if status != 1 || out != want {
+		t.Errorf("status %d, out %q; want 1 and %q", status, out, want)
 	}
 }

@@ -220,6 +220,17 @@ func (u Upgrade) stopped() ([]container, error) {
 	return listed(text), nil
 }
 
+// LeftDown returns the name of each container that the text of a StoppedFile lists as left down.
+func LeftDown(text []byte) []string {
+	var left []string
+	for _, c := range listed(text) {
+		if c.left {
+			left = append(left, c.name)
+		}
+	}
+	return left
+}
+
 func listed(text []byte) []container {
 	var cs []container
 	for line := range strings.Lines(string(text)) {

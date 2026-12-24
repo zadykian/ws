@@ -23,7 +23,7 @@ where a check that it `depends` on did not pass.
 | `services` | doctor | a service of mise's `[bootstrap.services]` differs from its config |
 | `units` | doctor | a systemd unit that a service of ws's keeps `running` is not active, a timer included |
 | `failed` | doctor | systemd lists a failed unit |
-| `reboot` | base | an upgrade or a reboot has waited three nights, on the host or in a guest, or the probe for work has failed for three |
+| `reboot` | base | an upgrade or a reboot has waited three nights, on the host or in a guest, or the probe for work has failed for three. Or [Docker's upgrade](../docker/README.md#an-upgrade-of-docker) left a container down |
 | `tailnet` | tailscale | the node is not `Running`, or the tailnet serves not each of the host's routes and its exit node |
 | `guests` | incus | a guest is down, lists a failed unit, or holds a key, a token, the VPN or the host's files |
 | `ikeward` | ikeward | the host runs a VPN, and `ikeward status` fails |

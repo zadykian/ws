@@ -94,6 +94,7 @@ after, also where the upgrade fails. An upgrade by hand passes the hook too.
   `/var/lib/ws/docker-stopped` keeps each that is down. Mend it, then run
   `ws ubuntu host docker upgrade after`, or `guest` for a guest's, which starts them or says why.
   Each later run of apt and each boot tries too, so `docker rm` one that is to stay down.
+- The doctor's check [`reboot`](../doctor/README.md#the-checks) fails while one is left down.
 - A power cut amid an upgrade leaves the list too, and `ws-docker-start.service` starts it at the
   next boot.
 

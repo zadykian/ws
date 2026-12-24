@@ -181,6 +181,16 @@ func TestUpgradeStartsNoRemovedContainer(t *testing.T) {
 	}
 }
 
+// A list amid an upgrade, or after a power cut, holds none that is left down.
+func TestLeftDownNamesWhatDidNotStart(t *testing.T) {
+	t.Parallel()
+	for text, want := range map[string][]string{"": nil, listOfAB: nil, leftAB: {"store", "web"}, "aaa store\nbbb web left-down\n": {"web"}} {
+		if got := LeftDown([]byte(text)); !slices.Equal(got, want) {
+			t.Errorf("LeftDown(%q) = %q, want %q", text, got, want)
+		}
+	}
+}
+
 // One container that does not start fails no run of apt, or the night's other upgrades would wait. The
 // list keeps it alone, and the next run tries it again.
 func TestUpgradeKeepsAContainerThatDoesNotStart(t *testing.T) {
