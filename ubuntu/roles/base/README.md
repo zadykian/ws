@@ -2,7 +2,8 @@
 
 The `base` role sets up the ground every machine stands on: the packages every machine gets, its
 locale and time zone, unattended upgrades, and one swap on zram. On a host it also keeps core
-dumps off, keeps the journal out of rsyslog, and announces the host's name on the LAN.
+dumps off, keeps the journal out of rsyslog, and announces the host's name on the LAN. It raises
+the host's TCP timers too, for a Mac that sleeps.
 
 ## Use
 
@@ -67,6 +68,24 @@ before stay until logrotate ends them.
 A host keeps no core dump, as one writes a process's memory to disk, secrets included. The rule
 holds for its guests too, as the kernel's settings for cores are the host's. apport is masked,
 since it would set its own pipe again at each boot.
+
+### A sleeping Mac's sessions
+
+A Mac that sleeps with an ssh session open answers no packet. The host waits 24 h 11 min for it where
+the session is idle, and about 8 h 15 min where output is unacknowledged. The kernel's defaults are
+2 h 11 min and about 15 min. A guest's session goes through the host's connection, so guests and
+containers keep the defaults.
+
+- Each TCP socket of the host waits as long for a dead peer, as for a Mac that crashed, or changed
+  networks on the public path. A stale Zed proxy then holds its
+  [daemon](../zed/README.md#when-the-connection-drops) for 8 to 24 hours, or until a manual
+  Reconnect. A keepalive of a socket's own shortens the idle wait alone.
+- After a wake, output that waited may take 2 minutes to come, as by then the kernel sends it again
+  only every 120 s. The terminal shows nothing new until it comes.
+- A longer sleep with output waiting still ends the session, and so does the host's reboot.
+- By the public path, a router's NAT timeout may end it sooner.
+- Output that fills the connection's buffers stops its program until the wake. This is untried.
+- A session that sleeps with a job in it keeps the host busy, so its upgrades wait.
 
 ### The host's name
 

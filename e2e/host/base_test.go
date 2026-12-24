@@ -16,9 +16,9 @@ crashes=$(ls -A /var/crash 2>/dev/null || true)
 (cd "$dir" && bash -c 'ulimit -c unlimited 2>/dev/null; kill -SEGV $$') || true
 [ -z "$(ls -A "$dir")" ] && [ "$(ls -A /var/crash 2>/dev/null || true)" = "$crashes" ]`
 
-// base checks the host's base system: apt's reboot, cores, zram and Fresh. A crash leaves no core, though
-// root raises its own limit: the pipe to false keeps none, and apport, masked, writes none to
-// /var/crash. The same holds in a guest, whose core settings are the host's.
+// base checks the host's base system: apt's reboot, cores, zram, the TCP timers and Fresh. A crash
+// leaves no core, though root raises its own limit: the pipe to false keeps none, and apport, masked,
+// writes none to /var/crash. The same holds in a guest, whose core settings are the host's.
 func base(t *testing.T) {
 	t.Helper()
 	e2e.Check(t, "apt reboots the host after an upgrade that asks for it", holds(
@@ -34,6 +34,8 @@ func base(t *testing.T) {
 	e2e.Check(t, "a crash on the host leaves no core", ran("bash", "-c", noCore))
 	e2e.Check(t, "a crash in the guest leaves no core", ran(inMain("bash", "-c", noCore)...))
 	e2e.Check(t, "zram is the one swap", printing("/dev/zram0", "swapon", "--show=NAME", "--noheadings"))
+	e2e.Check(t, "the host's TCP timers outlast a sleeping Mac", printing("86400\n255",
+		"cat", "/proc/sys/net/ipv4/tcp_keepalive_time", "/proc/sys/net/ipv4/tcp_retries2"))
 	e2e.Check(t, "13 waagent swaps to no file", noAgentSwap)
 	e2e.Script(t, "Fresh loads its config, and a login shell names it the editor", func(t *testing.T) {
 		// Fresh loads a malformed config with its defaults and exits 0, so this reads what it loaded.

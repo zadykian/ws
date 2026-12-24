@@ -130,7 +130,8 @@ func TestAHostRebootsAfterAnUpgradeAtFour(t *testing.T) {
 func sideUnits(t *testing.T, side string) (*effecttest.Machine, []kind.Unit) {
 	specs := rolestest.Specs(t, "base/units.toml.tmpl", "base/files/20auto-upgrades",
 		"base/files/51unattended-upgrades-reboot", "base/files/journald-syslog.conf",
-		"base/files/99-swappiness.conf.tmpl", "base/files/99-cores.conf", "base/files/99-core-limit.conf")
+		"base/files/99-swappiness.conf.tmpl", "base/files/99-cores.conf", "base/files/99-core-limit.conf",
+		"base/files/99-tcp.conf")
 	var data any
 	var err error
 	if side == "host" {
