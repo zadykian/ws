@@ -107,8 +107,8 @@ jobs:
         if: failure()
         uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/
 
-  # The fork groups but 80-idle, 95-review and 96-night, on a host of main alone, as none reads
-  # review, Caddy or the token. Run 51549554317 took 1 minute to prepare and 15 in the rest.
+  # The fork groups but 80-idle, 81-pool, 95-review and 96-night, on a host of main alone, as none
+  # reads review, Caddy or the token. Run 51549554317 took 1 minute to prepare and 15 in the rest.
   forks:
     if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' forks ') }}
     runs-on: ubuntu-26.04
@@ -132,8 +132,8 @@ jobs:
         if: failure()
         uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/
 
-  # 10-list and 80-idle on a host of main alone: check 24 updates it to the second ws, and check
-  # 27 runs inside 80-idle's waits. Run 51549554317 took 1 minute to prepare, 9 to set up, 6 here.
+  # 10-list, 80-idle and 81-pool on a host of main alone: check 24 updates it to the second ws, and
+  # 27 runs inside 80-idle's waits. Run 51549554317's minutes: 1 to prepare, 9 to set up, 7 here.
   fork-moves:
     if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' fork-moves ') }}
     runs-on: ubuntu-26.04
@@ -153,13 +153,13 @@ jobs:
         run: |
           sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
               -test.run '^TestCases$' -test.timeout 27m -main-alone \
-              -cases 10-list,80-idle -next-ws "$RUNNER_TEMP/ws-next"
+              -cases 10-list,80-idle,81-pool -next-ws "$RUNNER_TEMP/ws-next"
       - name: The host's failure
         if: failure()
         uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/
 
   # 10-list, 95-review and 96-night on a host of main alone. Run 51549554317 took 1 minute to
-  # prepare, 8 to set up, 3 in 95-review. The upgrade of 96-night took 6 in run 51647995863.
+  # prepare, 8 to set up, 2 in 95-review. The upgrade of 96-night took 6 in run 51647995863.
   fork-review:
     if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' fork-review ') }}
     runs-on: ubuntu-26.04

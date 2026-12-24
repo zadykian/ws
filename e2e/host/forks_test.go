@@ -27,12 +27,13 @@ var forkGroups = []forkGroup{
 	{"50-mounts", forkMounts},
 	{"60-volume", forkVolume},
 	{"80-idle", forkIdle},
+	{"81-pool", poolFull},
 	{"90-sem", forkSem},
 	{"91-mark", forkMark},
 	{"92-claude-session", forkClaude},
 	{"93-rex-session", forkRexSession},
 	{"94-rex-reenter", forkReenter},
-	{"95-review", forkReview},
+	{"95-review", manyForks},
 	{"96-night", forkNight},
 }
 
