@@ -146,6 +146,7 @@ func TestUnattendedUpgradesRebootsNoHost(t *testing.T) {
 func sideUnits(t *testing.T, side string) (*effecttest.Machine, []kind.Unit) {
 	specs := rolestest.Specs(t, "base/units.toml.tmpl", "base/files/20auto-upgrades",
 		"base/files/51unattended-upgrades-reboot", "base/files/journald-syslog.conf",
+		"base/files/needrestart-ws-upgrade.conf",
 		"base/files/99-swappiness.conf.tmpl", "base/files/99-cores.conf", "base/files/99-core-limit.conf",
 		"base/files/99-tcp.conf", "base/files/ws-upgrade.guest.service", "base/files/ws-upgrade.host.service",
 		"base/files/ws-upgrade.timer")

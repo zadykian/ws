@@ -24,6 +24,11 @@ path = "/etc/apt/apt.conf.d/51unattended-upgrades-reboot"
 source = "files/51unattended-upgrades-reboot"
 when = { side = "host" }
 
+# needrestart restarts no night's run from within the upgrade that the run waits for.
+[file.base-needrestart]
+path = "/etc/needrestart/conf.d/ws-upgrade.conf"
+source = "files/needrestart-ws-upgrade.conf"
+
 # The night's upgrade, which waits until nothing works on the machine (README.md#unattended-upgrades).
 [service.base-upgrade]
 unit = "ws-upgrade.timer"
