@@ -11,6 +11,16 @@ state = "running"
 enabled = true
 on_change = "restart"
 
+# mise installs a package with what it recommends, and node_exporter recommends a package of scripts
+# whose metrics node_exporter's arguments below leave unread. The pin keeps that one out, and with
+# it openipmi, whose init script fails at each boot of a machine with no BMC.
+[bootstrap.files."/etc/apt/preferences.d/ws-node-exporter"]
+source = "files/preferences"
+phase = "pre-packages"
+owner = "root"
+group = "root"
+mode = "0644"
+
 # One of the package's conffiles, which dpkg keeps where it finds one. The package starts
 # node_exporter with the arguments it finds: without them it would serve every collector on every
 # address.

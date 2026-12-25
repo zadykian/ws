@@ -86,6 +86,7 @@ func (r *runner) osCases(t *testing.T) {
 	firewall(t)
 	containers(t)
 	containersOTLP(t)
+	nodeExporter(t)
 	r.pool(t)
 	avahi(t)
 	bridge(t)
