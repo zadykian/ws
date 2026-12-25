@@ -24,12 +24,12 @@ url_api = "https://api.github.com/repos/cli/cli/releases/assets/740719079"
 provenance = "github-attestations"
 
 [[tools."github:zadykian/pinward"]]
-version = "0.1.0"
+version = "0.1.1"
 backend = "github:zadykian/pinward"
-specifiers = ["0.1.0"]
+specifiers = ["0.1.1"]
 
 [tools."github:zadykian/pinward"."platforms.macos-arm64"]
-checksum = "sha256:4629494f3fa04d9c4e65ba2bb80455e4e921f3b2ec3b1c03966541f89a523851"
-url = "https://github.com/zadykian/pinward/releases/download/v0.1.0/pinward-aarch64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/zadykian/pinward/releases/assets/941322535"
+checksum = "sha256:e1f917bafb24dfef949d74ccd38645f12251b94b27c0d990fdb6faea44eb1e7c"
+url = "https://github.com/zadykian/pinward/releases/download/v0.1.1/pinward-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/zadykian/pinward/releases/assets/942152935"
 provenance = "github-attestations"
