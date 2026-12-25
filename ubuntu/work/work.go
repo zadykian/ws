@@ -62,28 +62,46 @@ func Guest(m effect.Machine) Report {
 // GuestOnHost probes one guest of the host, whose init has the pid there. The guest's cgroup may bear
 // another name than the guest, even that of a fork, so init's tells the guest's processes.
 func GuestOnHost(ctx context.Context, m effect.Machine, socket, name string, init int) Report {
-	cgroup, err := m.ReadFile(fmt.Sprintf("/proc/%d/cgroup", init))
+	under, err := cgroupOf(m, name, init)
 	if err != nil {
-		return Report{Err: fmt.Errorf("find the processes of the guest %s: %w", name, err)}
-	}
-	under, _ := locate(string(cgroup))
-	if under == "" {
-		return Report{Err: fmt.Errorf("find the processes of the guest %s: the cgroup of its init names no instance", name)}
+		return Report{Err: err}
 	}
 	items, err := processWork(m)
 	more, serviceErr := serviceWork(ctx, socket)
-	r := Report{Err: errors.Join(err, serviceErr)}
-	for _, i := range items {
-		if i.Machine == wire.Printable(under) {
-			r.Items = append(r.Items, Item{Machine: name, What: i.What})
-		}
-	}
+	r := Report{Items: under.items(items), Err: errors.Join(err, serviceErr)}
 	for _, i := range more {
 		if i.Machine == name {
 			r.Items = append(r.Items, i)
 		}
 	}
 	return r
+}
+
+// instance is a guest or a fork of the host by its own name, and by the one that its cgroup bears.
+type instance struct{ name, cgroup string }
+
+// cgroupOf reads the instance's cgroup from its init, whose pid on the host is init.
+func cgroupOf(m effect.Machine, name string, init int) (instance, error) {
+	text, err := m.ReadFile(fmt.Sprintf("/proc/%d/cgroup", init))
+	if err != nil {
+		return instance{}, fmt.Errorf("find the processes of %s: %w", name, err)
+	}
+	cgroup, _ := locate(string(text))
+	if cgroup == "" {
+		return instance{}, fmt.Errorf("find the processes of %s: the cgroup of its init names no instance", name)
+	}
+	return instance{name: name, cgroup: cgroup}, nil
+}
+
+// items returns those of the instance's own processes, under its own name.
+func (i instance) items(all []Item) []Item {
+	var out []Item
+	for _, item := range all {
+		if item.Machine == wire.Printable(i.cgroup) {
+			out = append(out, Item{Machine: i.name, What: item.What})
+		}
+	}
+	return out
 }
 
 // Upkeep names what keeps up the machine, or a guest or fork of the host, and is no work. A reboot would
