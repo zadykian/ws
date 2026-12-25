@@ -32,9 +32,6 @@ const (
 		`systemctl start "$u"; s=$?; sleep 2; kill "$j"; exit "$s"`
 )
 
-// firstBootLog is where cloud-init keeps the first boot's output.
-const firstBootLog = "/var/log/cloud-init-output.log"
-
 // guestKeys holds a directory per guest on the host, with its signing key's sign.pub.
 const guestKeys = "/var/lib/ws/keys/guests"
 
@@ -188,35 +185,6 @@ func addSigningKeys(c *cobra.Command, m effect.Machine, r reach) error {
 		_, _ = fmt.Fprintf(c.OutOrStdout(), "added the signing key %s\n", title)
 	}
 	return err
-}
-
-// firstBoot waits for the server's first boot to end, as cloud-init runs it. A boot that ended with
-// warnings exits 2, and a host with no cloud-init 127: both go on.
-func firstBoot(c *cobra.Command, m effect.Machine, r reach) error {
-	_, _ = fmt.Fprintf(c.ErrOrStderr(), "waiting for the first boot of %s to end\n", r.name)
-	_, err := m.Run(c.Context(), "ssh", r.command("cloud-init", "status", "--wait")...)
-	var exit interface{ ExitCode() int }
-	switch {
-	case err == nil:
-		return nil
-	case c.Context().Err() != nil:
-		return fmt.Errorf("enroll stopped waiting for the first boot of %s, which goes on there: enroll again once it ends",
-			r.name)
-	case !errors.As(err, &exit) || exit.ExitCode() == 255:
-		// No card signed the login, the host is not up yet, or root there lacks the card's key. The
-		// console reaches a host of the last.
-		return fmt.Errorf("cannot log in to %s: %w: plug a card in, enroll again once it answers, "+
-			"else read %s, and root's authorized_keys for the card's key, at its console",
-			r.name, err, firstBootLog)
-	case exit.ExitCode() == 2:
-		_, _ = fmt.Fprintf(c.ErrOrStderr(), "the first boot of %s ended with warnings: read %s there\n", r.name, firstBootLog)
-		return nil
-	case exit.ExitCode() == 127:
-		return nil
-	}
-	// cloud-init keeps a failed boot's status until the next boot, so a mended host reboots first.
-	return fmt.Errorf("the first boot of %s failed: read %s there, then run ws ubuntu host setup, reboot it and enroll again",
-		r.name, firstBootLog)
 }
 
 // sealFleet sends the host ids, one a line, on the standard input of its fleet command, which seals

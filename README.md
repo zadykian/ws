@@ -86,8 +86,9 @@ own error.
      the volume's `/dev/disk/by-id/ID`, with another `--port` where the provider forwards one.
 2. Start the machine. Its first boot runs `ws ubuntu host setup` to the end: the pool, and the
    guests `main` and `review` ([The pool](ubuntu/roles/incus/README.md#the-pool)). It has ended
-   where `cloud-init status --wait`, as root at the console, prints `status: done`. Step 4 waits
-   for that end too.
+   once `cat /var/lib/cloud/data/result.json`, as root at the console, finds the file. It has passed
+   where that prints `"errors": []` and `/var/log/cloud-init-output.log` holds the setup's last line,
+   `secrets key: …`. Step 4 waits for that end too.
    - A bare-metal server: eject the stick on the Mac, plug it into the server, and boot the installer
      from it by its default entry. It shows two screens and asks nothing else. At the network screen,
      a host on Wi-Fi joins by its name and password, and a wired one takes the default. At the storage
@@ -112,7 +113,7 @@ own error.
    sudo asks for you. Where nobody answered it, the last line says so: run `ws macos setup`
    ([ws macos servers enroll](macos/roles/secrets/README.md#ws-macos-servers-enroll)).
    - A host with a profile, `fnox.NAME.toml`: run `ws macos secrets add NAME` before enroll, once
-     the first boot ends by the line `secrets key: …` in `/var/log/cloud-init-output.log`
+     the first boot has ended, as step 2 shows it
      ([ws macos secrets add](macos/roles/secrets/README.md#ws-macos-secrets-add)).
    - The one host that runs the VPN: add `WS_VPN: true` to its `/etc/ws/values.yml` by
      `ssh host.NAME` before enroll, as one client serves the fleet
