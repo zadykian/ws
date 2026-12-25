@@ -50,6 +50,26 @@ enroll. mise shows a check's hint alone, so the hint names the read to run by ha
 problem. Whether the Mac differs from the tree stays `ws macos setup --plan`'s question, and a step
 by hand, as FileVault, the runbook's.
 
+### The installer's stick
+
+One USB stick installs a bare-metal server: a FAT volume named `CIDATA`, which holds the installer's
+files and the server's answers.
+
+1. Run `ws macos servers stick` in a terminal, with the stick plugged in. It takes the Mac's one
+   external USB disk, and asks before the erase. With several plugged in it lists them, and
+   `--disk diskN` picks one. It refuses any other disk, so the Mac's own too.
+2. Run the `ws macos servers add` that it prints at its end, with the server's name and address. The
+   answers take the place of an earlier server's there, so one stick serves each in turn.
+
+- The first run fetches Ubuntu's ISO, 2.9 GB, into `~/Library/Caches/ws`, and checks it against the
+  SHA-256 that ws pins. A later run takes it from there. Delete it once no stick is left to make.
+  A newer ws may pin a newer ISO, and the older one stays there until you delete it.
+- `--volume /Volumes/CIDATA` takes a volume that you erased yourself as MS-DOS (FAT) named `CIDATA`,
+  and erases nothing. Its other files stay, and so do an earlier server's answers: run
+  `ws macos servers add` before you boot a server from it.
+- The disk may change its number between the question and the erase. ws finds it again by its model,
+  size and volumes, and stops where the disk is gone or has a twin.
+
 ### The servers' values
 
 ws is public and names no server, so each server's values go in a file on the Mac alone
