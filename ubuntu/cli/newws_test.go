@@ -175,7 +175,7 @@ func TestGuestsSetupRefusesANewWSWhileTheGuestWorks(t *testing.T) {
 		{"its work", "lab", "/lxc.payload.lab" + command, "", other, up, asked},
 		{"its work under a name with a number", "lab-1", "/lxc.payload.lab-1" + command, "", other, up, asked},
 		{"a guest that does not answer", "lab", "/lxc.payload.lab" + command, "", effecttest.Result{Err: errors.New("hangs")}, up, asked},
-		{"no init", "", "", "", other, up, "cannot tell whether work runs here, which a new ws may cut: find the processes of the guest lab"},
+		{"no init", "", "", "", other, up, "cannot tell whether work runs here, which a new ws may cut: find the processes of lab"},
 		{"a list of Incus that fails", "lab", "/lxc.payload.lab" + command, "", other, effecttest.Result{Err: errors.New("incusd is down")}, "incusd is down"},
 		{"its fork's work", "lab", "/lxc.payload.lab-1" + command, "", other, up, ""},
 		{"the host's ws", "lab", "/lxc.payload.lab" + command, "", sumOf("binary"), up, ""},

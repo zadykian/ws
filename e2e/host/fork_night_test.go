@@ -13,14 +13,31 @@ import (
 	"github.com/zadykian/ws/internal/e2e"
 )
 
+const (
+	// nightRepo is the repository in main where the night's fork starts and leaves a file. The file is
+	// work, so the idle sweep stops the fork and does not remove it.
+	nightRepo = "/root/w96"
+	// nightIdle sets WS_FORKS idle to 40 seconds, which the upgrade outlasts.
+	nightIdle = "s/idle: 30m/idle: 40s/"
+	// nightMeets is the shortest run that a sweep past the idle surely meets. The gap that the service
+	// began before the reload may take a minute yet, and those after it take 10 seconds.
+	nightMeets = time.Minute
+	// nightState is ws's state of the night's runs, which a run writes as it ends.
+	nightState = "/var/lib/ws/upgrades.json"
+)
+
 // forkNight holds the night's run of the upgrade: a sleep that a fork's command left behind puts it
-// off, and its end lets the run upgrade the fork. It comes last in its job, as the upgrade takes
-// minutes and no case needs what it leaves.
+// off, and its end lets the run upgrade the fork. The fork passes its idle amid the upgrade, and the
+// idle sweep waits for the upgrade's end. It comes last in its job, as the upgrade takes minutes and
+// no case needs what it leaves.
 func forkNight(t *testing.T) {
+	e2e.Cleanup(t, e2e.Bound, func(ctx context.Context) { e2e.Run(ctx, inMain("rm", "-rf", nightRepo)...) })
 	dropping(t, "n1")
 	ctx := t.Context()
-	e2e.Must(t, "a command of a new fork leaves a sleep behind", booting(inMain("/usr/local/bin/fork", "--label", "n1", "--",
-		"sh", "-c", "setsid sleep 600 </dev/null >/dev/null 2>&1 & echo ok")...))
+	e2e.Must(t, "main holds a repository for the night's fork", ran(inMain("sh", "-c", "mkdir -p "+nightRepo+" && cd "+nightRepo+
+		" && git init -q && git -c user.name=ci -c user.email=ci@ci.invalid commit -q --allow-empty -m one")...))
+	e2e.Must(t, "a command of a new fork leaves a file and a sleep behind", booting(inMain("/usr/local/bin/fork", "--label", "n1",
+		"--dir", nightRepo, "--", "sh", "-c", "echo a >one; setsid sleep 600 </dev/null >/dev/null 2>&1 & echo ok")...))
 	fork, err := labelled(ctx, "n1")
 	e2e.Fatal(t, err)
 	// It stops the cases where it fails: the host's night run would then upgrade and reboot the runner.
@@ -28,7 +45,13 @@ func forkNight(t *testing.T) {
 		return e2e.Poll(ctx, 30*time.Second, checkStep, hostNames(fork+": sleep, pid [0-9]+, in a command of fork exec"))
 	})
 	upgradeWaits(t, fork)
-	e2e.Must(t, "the fork's sleep ends", ran(inAt(fork, "pkill", "-x", "sleep")...))
+	trialValues(t, nightIdle)
+	e2e.Must(t, "the values hold an idle of 40 seconds", ran("grep", "-q", "idle: 40s", valuesFile))
+	e2e.Must(t, "the service reads it", ran(ws, "ubuntu", "host", "forks", "reload"))
+	// A command of the service starts the fork's idle again, so the run has 40 seconds to begin.
+	e2e.Must(t, "the fork's sleep ends", func(ctx context.Context) error {
+		return guestFork(ctx, "exec", fork, "--", "pkill", "-x", "sleep").Exits(0)
+	})
 	e2e.Must(t, "no work runs in the fork", func(ctx context.Context) error {
 		return e2e.Poll(ctx, 30*time.Second, checkStep, printing("no work runs", inAt(fork, ws, "ubuntu", "guest", "work")...))
 	})
@@ -52,41 +75,56 @@ func upgradeWaits(t *testing.T, fork string) {
 		ws, "ubuntu", "host", "upgrades", "check"))
 	e2e.Must(t, "the fork's night run passes at work", ran(inAt(fork, nightRun...)...))
 	e2e.Check(t, "the fork's upgrade waits for its sleep", holds(
-		regexp.MustCompile(`"why":"this machine: `+sleeps), inAt(fork, "cat", "/var/lib/ws/upgrades.json")...))
+		regexp.MustCompile(`"why":"this machine: `+sleeps), inAt(fork, "cat", nightState)...))
 	for _, in := range [][]string{nil, inAt(fork)} {
 		e2e.Check(t, "neither run starts apt", printing("0", append(slices.Clone(in),
 			"systemctl", "show", "-P", "InactiveExitTimestampMonotonic", "apt-daily.service")...))
 	}
 }
 
-// upgradeRuns checks that the night's run upgrades the fork, now idle. A fork never reboots, so the
-// runner stays up. The upgrade may re-exec the fork's systemd, which cuts root's systemctl off its
-// job. The unit runs on, so the case waits for its end and reads its result. It then prints what the
-// upgrade cost, in the group of the fork cases.
+// upgradeRuns checks that the night's run upgrades the fork, now idle, and that the sweep waits for its
+// end. The upgrade may re-exec the fork's systemd, which cuts root's systemctl off its job, so the case
+// starts the unit alone. A fork never reboots, so the runner stays up.
 func upgradeRuns(t *testing.T, fork string) {
 	t.Helper()
 	ctx := t.Context()
-	before, err := nightEnd(ctx, fork)
-	e2e.Fatal(t, err)
 	held, err := text(ctx, packages(fork)...)
 	e2e.Fatal(t, err)
 	began := time.Now()
 	e2e.Must(t, "the idle fork's night run starts", ran(inAt(fork, "systemctl", "start", "--no-block", "ws-upgrade.service")...))
-	e2e.Check(t, "the idle fork's night run upgrades it", func(ctx context.Context) error {
-		err := upgraded(ctx, fork, before)
-		if err != nil {
-			showUpgrade(ctx, fork)
-		}
-		return err
+	e2e.Must(t, "the idle sweep stops the fork", func(ctx context.Context) error {
+		return showing(ctx, fork, e2e.Poll(ctx, aptBound, checkStep, stateIs(fork, "STOPPED")))
 	})
-	took := time.Since(began)
+	stopped := time.Since(began)
+	e2e.Must(t, "the stopped fork starts again", booting(inMain(ws, "ubuntu", "guest", "fork", "start", fork)...))
+	e2e.Must(t, "the fork's night run upgraded it before the stop", func(ctx context.Context) error {
+		return showing(ctx, fork, holds(regexp.MustCompile(`^\{"upgrade":\{"nights":0,"why":""\}`),
+			inAt(fork, "cat", nightState)...)(ctx))
+	})
+	ended, err := modified(ctx, fork, nightState)
+	e2e.Fatal(t, err)
+	took := ended.Sub(began)
+	if took < nightMeets {
+		e2e.Warn(t, fmt.Sprintf("the night's run took %.0f seconds, under %.0f, so the idle sweep may not have met it",
+			took.Seconds(), nightMeets.Seconds()))
+	}
 	now, err := text(ctx, packages(fork)...)
 	e2e.Error(t, err)
 	log, err := text(ctx, inAt(fork, "cat", upgradesLog)...)
 	e2e.Error(t, err)
 	brought := newLines(held, now)
-	t.Logf("the night's run took %.0f seconds and brought %d packages: %s\n%s",
-		took.Seconds(), len(brought), strings.Join(brought, ", "), log)
+	t.Logf("the night's run took %.0f seconds, and the idle sweep stopped the fork after %.0f. It brought %d packages: %s\n%s",
+		took.Seconds(), stopped.Seconds(), len(brought), strings.Join(brought, ", "), log)
+}
+
+// modified gives the time, to the second, at which the file of the fork was last written.
+func modified(ctx context.Context, fork, file string) (time.Time, error) {
+	out, err := text(ctx, inAt(fork, "stat", "-c", "%Y", file)...)
+	if err != nil {
+		return time.Time{}, err
+	}
+	at, err := strconv.ParseInt(out, 10, 64)
+	return time.Unix(at, 0), err
 }
 
 // packages gives the arguments that print each package of the fork with its version, a line each.
@@ -117,36 +155,12 @@ func TestNewLines(t *testing.T) {
 	}
 }
 
-// upgraded waits for the fork's night run to end past the end before. It holds where the unit
-// succeeded and ws's state has no upgrade that waits.
-func upgraded(ctx context.Context, fork string, before int64) error {
-	if err := e2e.Poll(ctx, aptBound, checkStep, func(ctx context.Context) error {
-		ended, err := nightEnd(ctx, fork)
-		if err == nil && ended <= before {
-			err = fmt.Errorf("the night's run of %s goes on", fork)
-		}
-		return err
-	}); err != nil {
-		return err
-	}
-	if err := prints(ctx, "success", nightUnit(fork, "Result")...); err != nil {
-		return err
-	}
-	return holds(regexp.MustCompile(`^\{"upgrade":\{"nights":0,"why":""\}`), inAt(fork, "cat", "/var/lib/ws/upgrades.json")...)(ctx)
-}
-
-// nightEnd gives when the fork's last night run ended, in microseconds of its clock since the boot.
-func nightEnd(ctx context.Context, fork string) (int64, error) {
-	got, err := text(ctx, nightUnit(fork, "InactiveEnterTimestampMonotonic")...)
+// showing returns err. Where there is one, it first prints what the fork keeps of its night run.
+func showing(ctx context.Context, fork string, err error) error {
 	if err != nil {
-		return 0, err
+		showUpgrade(ctx, fork)
 	}
-	return strconv.ParseInt(got, 10, 64)
-}
-
-// nightUnit gives the arguments that print a property of the fork's unit of the night's run.
-func nightUnit(fork, property string) []string {
-	return inAt(fork, "systemctl", "show", "-P", property, "ws-upgrade.service")
+	return err
 }
 
 // showUpgrade prints what the fork keeps of its night run: the journals, the log of
@@ -157,7 +171,7 @@ func showUpgrade(ctx context.Context, fork string) {
 		append(slices.Clone(journal), "-u", "ws-upgrade.service", "-u", "apt-daily.service", "-u", "apt-daily-upgrade.service"),
 		append(slices.Clone(journal), "_PID=1"),
 		{"tail", "-n", "100", upgradesLog},
-		{"cat", "/var/lib/ws/upgrades.json"},
+		{"cat", nightState},
 	} {
 		fmt.Println(strings.Join(args, " "))
 		_ = loud(ctx, e2e.Bound, inAt(fork, args...)...)

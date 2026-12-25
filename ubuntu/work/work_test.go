@@ -147,6 +147,26 @@ func TestGuestReadsAChangingTree(t *testing.T) {
 	}
 }
 
+// The upkeep of one instance is that of its init's cgroup, whose name may be another instance's.
+func TestUpkeepOnHostNamesThatInstanceAlone(t *testing.T) {
+	t.Parallel()
+	const upgrade = "/system.slice/apt-daily-upgrade.service"
+	m := tree(t, self,
+		proc{pid: 40, parent: 1, exe: "/usr/lib/systemd/systemd", cgroup: fork + "/init.scope"},
+		proc{pid: 50, parent: 40, exe: "/usr/bin/python3.14", name: "unattended-upgr", cgroup: fork + upgrade},
+		proc{pid: 51, parent: 1, exe: "/usr/bin/dpkg", cgroup: guest + upgrade},
+		proc{pid: 52, parent: 1, exe: "/usr/bin/dpkg", cgroup: upgrade})
+	want := []string{"main-3: unattended-upgr, pid 50, changes packages"}
+	if got := UpkeepOnHost(m, "main-3", 40); got.Err != nil || !slices.Equal(texts(got), want) {
+		t.Errorf("%q, %v; want %q", texts(got), got.Err, want)
+	}
+	for name, init := range map[string]int{"a process that is gone": 41, "a process of the host": 52} {
+		if got := UpkeepOnHost(m, "main-3", init); got.Err == nil || len(got.Items) != 0 {
+			t.Errorf("%s: %q, %v; want an error", name, texts(got), got.Err)
+		}
+	}
+}
+
 // Upkeep names what apt's services and the secrets' fetch run, and each dpkg, on every machine. Work
 // names none of them.
 func TestUpkeepNamesWhatARebootWouldCut(t *testing.T) {

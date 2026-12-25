@@ -21,6 +21,8 @@ type Node struct {
 	Devices map[string]map[string]string
 	// LastUsed is Incus's time of its last start, whoever made it.
 	LastUsed time.Time
+	// Init is the pid on the host of the running instance's init.
+	Init int
 }
 
 // Tree is the instances and the parents that their keys name, read at one time. A walk down never
@@ -34,7 +36,7 @@ type Tree struct {
 func NewTree(all []Instance) *Tree {
 	t := &Tree{nodes: map[string]Node{}, children: map[string][]string{}}
 	for _, i := range all {
-		t.nodes[i.Name] = Node{Name: i.Name, Status: i.Status, State: ParseState(i.Config), Devices: i.Devices, LastUsed: i.LastUsed}
+		t.nodes[i.Name] = Node{Name: i.Name, Status: i.Status, State: ParseState(i.Config), Devices: i.Devices, LastUsed: i.LastUsed, Init: i.State.PID}
 	}
 	for _, name := range t.Names() {
 		if p := t.nodes[name].State.Parent; p != "" {

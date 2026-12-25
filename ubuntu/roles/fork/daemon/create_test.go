@@ -17,9 +17,13 @@ import (
 // forkNode is a fork of parent as Incus lists it, born on the day of its number, with the devices
 // that a copy of a leaves it.
 func forkNode(name, parent, status string, id, day int, label string) Instance {
-	return Instance{Name: name, Status: status, Profiles: []string{handles.ForkProfile}, Config: map[string]string{
+	i := Instance{Name: name, Status: status, Profiles: []string{handles.ForkProfile}, Config: map[string]string{
 		KeyID: strconv.Itoa(id), KeyParent: parent, KeyLabel: label, KeyBorn: "2026-12-0" + strconv.Itoa(day) + "T10:00:00Z"},
 		Devices: devices("a", "/run/ws/guests/"+name, id, "")}
+	if status == "Running" {
+		i.State.PID = id
+	}
+	return i
 }
 
 // createHost is a service whose forks take no part, so that a test sees the create alone, over the

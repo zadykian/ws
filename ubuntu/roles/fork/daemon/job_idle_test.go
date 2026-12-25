@@ -28,8 +28,10 @@ type idleHost struct {
 }
 
 func newIdleHost(t *testing.T) *idleHost {
-	svc, m := removeHost(t, forkNode("a-1", "a", "Running", 900002, 1, ""), forkNode("a-2", "a", "Running", 900003, 1, ""),
-		forkNode("a-3", "a", "Running", 900004, 1, ""), forkNode("a-3-1", "a-3", "Stopped", 900005, 2, ""))
+	forks := []Instance{forkNode("a-1", "a", "Running", 900002, 1, ""), forkNode("a-2", "a", "Running", 900003, 1, ""),
+		forkNode("a-3", "a", "Running", 900004, 1, ""), forkNode("a-3-1", "a-3", "Stopped", 900005, 2, "")}
+	svc, m := removeHost(t, forks...)
+	processes(m.Machine, forks...)
 	h := &idleHost{svc: svc, m: m, now: idleT0, busy: map[string]error{}}
 	svc.limits.Idle = 10 * time.Minute
 	svc.Now = func() time.Time { return h.now }
