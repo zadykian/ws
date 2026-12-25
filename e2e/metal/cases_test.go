@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -89,7 +90,7 @@ func TestCases(t *testing.T) {
 	e2e.Must(t, "the host comes back from a reboot", m.reboots)
 	e2e.Check(t, "a second enroll still reads the first boot as one that passed", m.secondEnroll)
 	e2e.Check(t, "ws ubuntu host setup --plan leaves nothing to do", func(ctx context.Context) error {
-		return m.on(ctx, m.left(readBound), "ws ubuntu host setup --plan").Clean(0)
+		return planLeft(m.on(ctx, m.left(readBound), "ws ubuntu host setup --plan"))
 	})
 	e2e.Check(t, "the doctor passes", func(ctx context.Context) error {
 		return m.wait(ctx, 2*readBound, 15*time.Second, m.does("ws ubuntu host doctor"))
@@ -120,6 +121,22 @@ echo "$free $(zpool list -Ho health ws) $fits"`
 const tpmKeys = `ls -l /dev/tpmrm0 /var/lib/ws/keys/host/deploy.tpm \
     /var/lib/ws/keys/guests/main/sign.tpm /var/lib/ws/keys/guests/review/sign.tpm
 SSH_AUTH_SOCK=/run/ws/ssh-agent-host.sock ssh-add -T /var/lib/ws/keys/host/deploy.pub`
+
+// planLeft returns nil where the plan changes nothing and prints no warning. Its error holds each line
+// but those of what stays unchanged, as the output's tail alone may name no unit that changes.
+func planLeft(r e2e.Result) error {
+	err := r.Clean(0)
+	if err == nil {
+		return nil
+	}
+	var left []string
+	for line := range strings.Lines(r.Stdout + "\n" + r.Stderr) {
+		if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "unchanged ") {
+			left = append(left, line)
+		}
+	}
+	return fmt.Errorf("%w\nthe plan less its unchanged lines:\n> %s", err, strings.Join(left, "\n> "))
+}
 
 // does is a case whose script passes on the installed host.
 func (m *machine) does(script string) func(context.Context) error {
