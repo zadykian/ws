@@ -123,6 +123,11 @@ returns the fork.
 
 - A fork with no command running past `WS_FORKS` idle is stopped. A clean one that holds no fork is
   removed instead. A restart of the service gives each fork a full idle again.
+- A fork past its idle waits for the end of its night's
+  [upgrade](../base/README.md#unattended-upgrades), or of any dpkg in it, as a stop could cut a
+  package half installed. The upgrade starts no idle again, so the next sweep takes the fork. A
+  person's `fork stop` or `fork remove` does not wait, nor does a create that removes a clean fork
+  at `WS_FORKS` total.
 - A daily prune removes a clean fork stopped past `WS_FORKS` keep. One with work, or one that ran
   outside the service, stays, and the prune's output names it.
 - A fork holds no autostart, so the host's reboot brings it back to its last state. Start a stopped

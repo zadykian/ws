@@ -120,6 +120,16 @@ func Upkeep(m effect.Machine) Report {
 	return Report{Items: out}
 }
 
+// UpkeepOnHost is the Upkeep of one guest or fork of the host, whose init has the pid there.
+func UpkeepOnHost(m effect.Machine, name string, init int) Report {
+	under, err := cgroupOf(m, name, init)
+	if err != nil {
+		return Report{Err: err}
+	}
+	r := Upkeep(m)
+	return Report{Items: under.items(r.Items), Err: r.Err}
+}
+
 // upkeep says what the process keeps up, or nothing.
 func (p *process) upkeep() string {
 	switch {
