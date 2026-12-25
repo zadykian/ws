@@ -32,7 +32,7 @@ func cidata(ctx context.Context, m effect.Machine, at string) (volume, error) {
 // cidataVolume returns the FAT volume labelled CIDATA that holds the path at, or that at names as
 // disk4s1, with its label as the disk spells it.
 func cidataVolume(ctx context.Context, m effect.Machine, at string) (volume, string, error) {
-	const fix = "erase it as MS-DOS (FAT) named CIDATA"
+	const fix = "erase it as MS-DOS (FAT) named CIDATA, or make a stick by ws macos servers stick"
 	out, err := m.Run(ctx, "diskutil", "info", "-plist", at)
 	if err != nil {
 		return volume{}, "", fmt.Errorf("%s is not a FAT volume labelled CIDATA, which the installer reads its answers "+
