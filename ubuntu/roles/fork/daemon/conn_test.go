@@ -15,8 +15,9 @@ import (
 func TestACallEndsWhereItsClientCloses(t *testing.T) {
 	t.Parallel()
 	h := newHost(t, family(t), "a")
-	ended := make(chan error, 1)
+	began, ended := make(chan struct{}), make(chan error, 1)
 	h.svc.ops = append(h.svc.ops, Handle("hold", OnNone, nil, func(c *Call, _ struct{}) (any, error) {
+		close(began)
 		select {
 		case <-c.Ctx.Done():
 			ended <- c.Ctx.Err()
@@ -33,10 +34,30 @@ func TestACallEndsWhereItsClientCloses(t *testing.T) {
 	if err := wire.WriteFrame(conn, wire.TypeRequest, []byte(`{"op":"hold"}`)); err != nil {
 		t.Fatal(err)
 	}
-	time.Sleep(50 * time.Millisecond)
+	<-began
 	_ = conn.Close()
 	if err := <-ended; err == nil {
 		t.Error("the call ran on after its client closed")
+	}
+}
+
+// A connection that claims a frame over the bound is closed with no answer, before the first
+// frame's wait ends.
+func TestOversizeFrameGetsNoAnswer(t *testing.T) {
+	t.Parallel()
+	h := newHost(t, family(t), "a")
+	h.run(t)
+	conn, err := net.Dial("unix", h.sock("a"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = conn.Close() }()
+	_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
+	if _, err := conn.Write([]byte{byte(wire.TypeRequest), 0xff, 0xff, 0xff, 0xff}); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := conn.Read(make([]byte, 1)); n != 0 || err == nil || isTimeout(err) {
+		t.Errorf("read %d bytes, %v: want the connection closed with no answer", n, err)
 	}
 }
 
