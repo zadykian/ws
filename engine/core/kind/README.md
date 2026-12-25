@@ -62,6 +62,8 @@ Mac:
   run side by side: the second waits for the whole chain of the first.
 - **A plan reads what the units before it left.** A unit's template and its facts are read as it
   plans. In a dry run, a unit behind one with changes reads `after UNIT` and plans nothing more.
+  So a unit that reads what another changes, as the size of a disk that grows, waits on that one:
+  else the next run plans it again.
 - **macOS takes `file`, `state` and `tree` alone.** The other kinds read apt, systemd, sysfs or
   `/proc`, and would read in sync there having done nothing, so the load refuses them.
 - **A unit's command may meet a terminal.** A run of mise on a terminal passes it to each unit's
