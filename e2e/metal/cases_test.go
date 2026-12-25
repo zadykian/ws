@@ -1,6 +1,6 @@
 // Package metal holds the e2e test that installs a host as a real one is. Ubuntu's own installer
-// boots from its ISO in QEMU on ws's answers, and the first boot sets the host up. It needs root,
-// /dev/kvm and the programs that e2e.yml's job metal installs.
+// boots in QEMU from the one FAT stick that holds ws's answers too, and the first boot sets the host
+// up. It needs root, /dev/kvm and the programs that e2e.yml's job metal installs.
 package metal
 
 import (
@@ -74,8 +74,8 @@ func TestCases(t *testing.T) {
 		}
 	})
 
-	e2e.Must(t, "the machine's disk and the answers' volumes are made", m.create)
-	e2e.Must(t, "the ISO's own GRUB boots the installer with Secure Boot on", m.bootInstaller)
+	e2e.Must(t, "the machine's disk, the installer's FAT stick and the screens' answers are made", m.create)
+	e2e.Must(t, "the stick's shim and GRUB boot the installer with Secure Boot on", m.bootInstaller)
 	e2e.Must(t, "the installer answers its two screens, installs and reboots", m.installs)
 	e2e.Must(t, "the installed host boots from its disk and takes ssh by the answers' key", m.bootHost)
 	e2e.Must(t, "the first boot's setup passes", m.firstBoot)
@@ -156,6 +156,12 @@ func (m *machine) failure(ctx context.Context, password string) {
 	}
 }
 
+// stickLogs prints what the live installer holds as its medium, and which volume cloud-init took the
+// answers from.
+const stickLogs = `findmnt /cdrom
+cloud-init status --long
+grep -h 'data from' /var/log/cloud-init.log`
+
 // installerLogs prints /var/log/installer, less its binary files.
 const installerLogs = `ls -lR /var/log/installer
 find /var/log/installer -type f \( -name '*.log' -o -name '*.txt' \) -exec tail -v -n 300 {} +`
@@ -188,6 +194,7 @@ func (m *machine) logs(ctx context.Context, password string) {
 	scripts := []struct{ name, text string }{{"/var/log/installer", installerLogs}}
 	shell := v.hvc0
 	if shell == nil {
+		scripts = append(scripts, struct{ name, text string }{"the installer's medium and its answers", stickLogs})
 		shell = v.serial
 		err := shell.send(ctx, "\x1a")
 		if err == nil {
