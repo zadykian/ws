@@ -19,7 +19,7 @@ import (
 
 // The lines that ws macos servers enroll --server lab runs on lab.
 const (
-	bootLine   = "ssh host.lab cloud-init status --wait"
+	bootLine   = "ssh host.lab " + firstBootLine
 	sealLine   = "ssh host.lab /usr/local/bin/ws ubuntu host secrets-key fleet"
 	followRun  = "ssh host.lab " + followLine
 	emptyLine  = "ssh host.lab cat /var/lib/ws/secrets-key/empty-inputs"
@@ -75,9 +75,10 @@ func enrollFixture(t *testing.T, files map[string]string) (enginecli.Env, *secre
 	}
 	fleet, touches := fleetSeam(t, files)
 	p, mac := addFixture(files)
-	for _, line := range []string{bootLine, sealLine, followRun, guestsLine, emptyLine, strings.TrimPrefix(macBootstrapCall, "run ")} {
+	for _, line := range []string{sealLine, followRun, guestsLine, emptyLine, strings.TrimPrefix(macBootstrapCall, "run ")} {
 		mac.Results[line] = effecttest.Result{}
 	}
+	mac.Results[bootLine] = effecttest.Result{Out: []byte("this\n" + passedBoot)}
 	return p, mac, fleet, touches
 }
 

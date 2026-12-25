@@ -281,7 +281,8 @@ server. So the plugin runs them only on a tree that the maintainer vouches for, 
 - `metal` alone boots the installer, takes Secure Boot and a TPM, and reboots, and no night runs
   it. It shows neither the two screens by hand nor the pick among several drives. Linux's tools make
   its stick, not `ws macos servers stick`. It has no GPU module under Secure Boot, Wi-Fi, fan,
-  drive's SMART data or real TPM, and enrolls on no Mac.
+  drive's SMART data or real TPM. It enrolls on no Mac, but waits for the first boot by enroll's own
+  command.
 - `client` drops the role `apps` and desktop's wallpaper: no run needs the casks, and the runner
   has no screen. It holds no tailnet, no YubiKey and no Touch ID, and cannot approve Tailscale's
   extension: case 62 reads sudo's file alone. No case tries these. With no USB disk either, ws only

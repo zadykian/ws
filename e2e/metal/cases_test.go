@@ -79,6 +79,7 @@ func TestCases(t *testing.T) {
 	e2e.Must(t, "the installer answers its two screens, installs and reboots", m.installs)
 	e2e.Must(t, "the installed host boots from its disk and takes ssh by the answers' key", m.bootHost)
 	e2e.Must(t, "the first boot's setup passes", m.firstBoot)
+	e2e.Check(t, "enroll's one login lasts through the first boot", func(context.Context) error { return m.dropped })
 	e2e.Check(t, "the host runs the answers' release", m.prints(*tag, "ws version"))
 	e2e.Check(t, "root is 124 GiB, its ext4 grown to it", m.prints("133143986176 grown", rootSize))
 	e2e.Check(t, "ws-pool holds the rest of the group, and the pool ws it", m.prints("0 ONLINE whole", poolSize))
@@ -86,6 +87,7 @@ func TestCases(t *testing.T) {
 		"od -An -tu1 -j4 -N1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c | tr -d ' '"))
 	e2e.Check(t, "the TPM holds the host's key and each guest's, and signs", m.does(tpmKeys))
 	e2e.Must(t, "the host comes back from a reboot", m.reboots)
+	e2e.Check(t, "a second enroll still reads the first boot as one that passed", m.secondEnroll)
 	e2e.Check(t, "ws ubuntu host setup --plan leaves nothing to do", func(ctx context.Context) error {
 		return m.on(ctx, m.left(readBound), "ws ubuntu host setup --plan").Clean(0)
 	})
@@ -168,7 +170,7 @@ find /var/log/installer -type f \( -name '*.log' -o -name '*.txt' \) -exec tail 
 
 // hostLogs prints how the first boot went, what failed since, and what the doctor's checks read, as
 // the doctor drops their output.
-const hostLogs = `cloud-init status --long || true
+const hostLogs = `cat /var/lib/cloud/data/status.json || true
 tail -n 400 /var/log/cloud-init-output.log
 systemctl --no-pager --failed
 journalctl --no-pager -b -p warning | tail -n 200

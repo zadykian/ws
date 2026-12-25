@@ -15,15 +15,19 @@ once the host answers, and else go to its console. On a cloud VM whose fetch of 
 cloud-init ran the next steps all the same, and runs none again at a reboot. At the console, a cloud
 VM's at its provider, log in as root by the password that `ws macos servers add NAME` asked for:
 
-1. Read `/var/log/cloud-init-output.log`, and `cloud-init status --long` for the stage that failed.
+1. Read `/var/log/cloud-init-output.log`, and `/var/lib/cloud/data/result.json` for the step that
+   failed. `cloud-init status` says `disabled` on a host that Ubuntu's installer made, even while the
+   setup runs. A power cut or a reboot in the setup leaves no `result.json` on that host. A cloud VM
+   writes one with no error at its next boot, as it skips the steps that were cut. Its log then holds
+   no line `secrets key: …`: go on at step 2.
 2. Where `ws` is missing, as where GitHub did not answer, run
    `sh /var/lib/cloud/instance/scripts/runcmd`, which cloud-init wrote. It runs the first boot's
    steps again: the firewall, the fetch of ws, `ws update` and the setup.
 3. Where ssh says `Permission denied` with the card in, root's file lacks the card's key. Add it on
    the host ([SSH](roles/security/README.md#ssh)), and go on at step 5.
 4. Mend what the log names, such as a value in `/etc/ws/values.yml`, and run `ws ubuntu host setup`,
-   which must exit 0. Then run `reboot`: cloud-init keeps the failed boot's status until the next
-   boot, and enroll waits on it.
+   which must exit 0. Then run `reboot`, as enroll refuses a boot that failed until the next one.
+   Enroll still says of a bare-metal host that its first boot failed, and goes on.
 5. On the Mac, run `ws macos servers enroll --server NAME` again.
 
 ### The guests of a host

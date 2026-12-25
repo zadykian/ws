@@ -53,7 +53,8 @@ rights of gh's.
 `ws macos servers enroll --server NAME` gives a server what the secrets need, at a terminal with
 the Nano at hand:
 
-1. It trusts the host's key as add does, and waits for the first boot's cloud-init to end.
+1. It trusts the host's key as add does, and waits for the first boot's cloud-init to end. It fails
+   where that boot did, until the host reboots.
 2. It opens `fleet.age` by the Nano's touch. It refuses while any change of the secrets waits
    ([How a change lands](#how-a-change-lands)), and a fleet key that is not `fnox.toml`'s recipient
    `fleet` ([A new fleet key by hand](#a-new-fleet-key-by-hand)).
