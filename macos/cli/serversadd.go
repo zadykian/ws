@@ -56,7 +56,7 @@ func runAdd(c *cobra.Command, p enginecli.Env, server, name string, f serverFlag
 		return err
 	}
 	if !f.cloud() {
-		if err := cidata(c.Context(), p.Machine, f.volume); err != nil {
+		if _, err := cidata(c.Context(), p.Machine, f.volume); err != nil {
 			return err
 		}
 	}

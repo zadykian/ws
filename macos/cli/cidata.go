@@ -2,7 +2,6 @@ package cli
 
 import (
 	"context"
-	"encoding/xml"
 	"fmt"
 	"path"
 	"strings"
@@ -10,49 +9,44 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 )
 
+// volume is a mounted volume, by diskutil's name of its partition, as disk4s1.
+type volume struct {
+	id, mount string
+	size      int64
+}
+
 // cidata refuses a path that is not the top of a FAT volume labelled CIDATA. cloud-init's NoCloud
 // reads its user-data from the root of such a volume, vfat or iso9660 alone, and a Mac writes
 // vfat.
-func cidata(ctx context.Context, m effect.Machine, at string) error {
+func cidata(ctx context.Context, m effect.Machine, at string) (volume, error) {
+	v, label, err := cidataVolume(ctx, m, at)
+	if err != nil {
+		return volume{}, err
+	}
+	if v.mount != path.Clean(at) {
+		return volume{}, fmt.Errorf("%s is inside volume %s: pass its top, %s", at, label, v.mount)
+	}
+	return v, nil
+}
+
+// cidataVolume returns the FAT volume labelled CIDATA that holds the path at, or that at names as
+// disk4s1, with its label as the disk spells it.
+func cidataVolume(ctx context.Context, m effect.Machine, at string) (volume, string, error) {
 	const fix = "erase it as MS-DOS (FAT) named CIDATA"
 	out, err := m.Run(ctx, "diskutil", "info", "-plist", at)
 	if err != nil {
-		return fmt.Errorf("%s is not a FAT volume labelled CIDATA, which the installer reads its answers from: "+
-			"diskutil: %w: %s", at, err, fix)
+		return volume{}, "", fmt.Errorf("%s is not a FAT volume labelled CIDATA, which the installer reads its answers "+
+			"from: diskutil: %w: %s", at, err, fix)
 	}
-	v, err := plistStrings(out)
+	info, err := plistTop(out)
 	if err != nil {
-		return fmt.Errorf("cannot read diskutil's answer for %s: %w", at, err)
+		return volume{}, "", fmt.Errorf("cannot read diskutil's answer for %s: %w", at, err)
 	}
-	if v["FilesystemType"] != "msdos" || !strings.EqualFold(v["VolumeName"], "CIDATA") {
-		return fmt.Errorf("%s is not a FAT volume labelled CIDATA, which the installer reads its answers from: %s",
-			at, fix)
+	label := info.at("VolumeName").Text
+	if info.at("FilesystemType").Text != "msdos" || !strings.EqualFold(label, "CIDATA") {
+		return volume{}, "", fmt.Errorf("%s is not a FAT volume labelled CIDATA, which the installer reads its answers "+
+			"from: %s", at, fix)
 	}
-	if top := v["MountPoint"]; top != path.Clean(at) {
-		return fmt.Errorf("%s is inside volume %s: pass its top, %s", at, v["VolumeName"], top)
-	}
-	return nil
-}
-
-// plistStrings returns the string values of a plist's top dictionary by their keys.
-func plistStrings(data []byte) (map[string]string, error) {
-	var p struct {
-		Dict struct {
-			Items []struct {
-				XMLName xml.Name
-				Text    string `xml:",chardata"`
-			} `xml:",any"`
-		} `xml:"dict"`
-	}
-	if err := xml.Unmarshal(data, &p); err != nil {
-		return nil, err
-	}
-	values := map[string]string{}
-	items := p.Dict.Items
-	for i := 0; i+1 < len(items); i++ {
-		if items[i].XMLName.Local == "key" && items[i+1].XMLName.Local == "string" {
-			values[items[i].Text] = items[i+1].Text
-		}
-	}
-	return values, nil
+	return volume{id: info.at("DeviceIdentifier").Text, mount: info.at("MountPoint").Text,
+		size: info.at("Size").number()}, label, nil
 }
