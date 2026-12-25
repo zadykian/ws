@@ -5,7 +5,7 @@ import (
 	"slices"
 	"sync"
 	"testing"
-	"time"
+	"testing/synctest"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
@@ -140,39 +140,42 @@ func (h *heldLists) Run(context.Context, string, ...string) ([]byte, error) {
 // runs at a time, and a read still sees each write before it.
 func TestReaderRunsOneListAtATime(t *testing.T) {
 	t.Parallel()
-	const waiting = 8
-	h := &heldLists{Machine: effecttest.NewMachine(), first: family(t), later: instanceList(t, guestA()),
-		started: make(chan struct{}, waiting+1), release: make(chan struct{})}
-	r := &Reader{M: h}
-	trees := make(chan *Tree, waiting+1)
-	read := func() {
-		tree, err := r.Tree(t.Context())
-		if err != nil {
-			t.Error(err)
+	synctest.Test(t, func(t *testing.T) {
+		const waiting = 8
+		h := &heldLists{Machine: effecttest.NewMachine(), first: family(t), later: instanceList(t, guestA()),
+			started: make(chan struct{}, waiting+1), release: make(chan struct{})}
+		r := &Reader{M: h}
+		trees := make(chan *Tree, waiting+1)
+		read := func() {
+			tree, err := r.Tree(t.Context())
+			if err != nil {
+				t.Error(err)
+			}
+			trees <- tree
 		}
-		trees <- tree
-	}
-	go read()
-	<-h.started
-	for range waiting {
 		go read()
-	}
-	time.Sleep(100 * time.Millisecond)
-	close(h.release)
-	stale := 0
-	for range waiting + 1 {
-		if tree := <-trees; tree != nil {
-			if _, held := tree.Node("a-1"); held {
-				stale++
+		<-h.started
+		for range waiting {
+			go read()
+		}
+		// Each of them now waits its turn behind the first list.
+		synctest.Wait()
+		close(h.release)
+		stale := 0
+		for range waiting + 1 {
+			if tree := <-trees; tree != nil {
+				if _, held := tree.Node("a-1"); held {
+					stale++
+				}
 			}
 		}
-	}
-	if stale != 1 {
-		t.Errorf("%d reads got the first list, want the first read alone", stale)
-	}
-	if h.peak != 1 || h.runs != 2 {
-		t.Errorf("lists = %d, %d of them at once; want 2, one at a time", h.runs, h.peak)
-	}
+		if stale != 1 {
+			t.Errorf("%d reads got the first list, want the first read alone", stale)
+		}
+		if h.peak != 1 || h.runs != 2 {
+			t.Errorf("lists = %d, %d of them at once; want 2, one at a time", h.runs, h.peak)
+		}
+	})
 }
 
 func TestParseStateReadsItsKeysAndIgnoresABadOne(t *testing.T) {
