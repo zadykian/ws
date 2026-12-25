@@ -150,6 +150,9 @@ must exit 2 before the first run and 0 after it, and a later run must call no su
 - `ws macos doctor` must pass after setup, its checks `values` and `agent` included. With no tailnet
   login and no server, `60-doctor` ([tools_test.go](../../e2e/client/tools_test.go)) skips `tailnet`
   and `servers` by a `mise.local.toml` of its own, which its cleanup removes.
+- `97-stick` ([stick_test.go](../../e2e/client/stick_test.go)) makes the installer's stick on a disk
+  image, compares each file with the ISO's and prints the seconds that it took. Keep it the last,
+  as its download may fail for no fault of the Mac's.
 
 ## The install job
 
@@ -281,7 +284,8 @@ server. So the plugin runs them only on a tree that the maintainer vouches for, 
   drive's SMART data or real TPM, and enrolls on no Mac.
 - `client` drops the role `apps` and desktop's wallpaper: no run needs the casks, and the runner
   has no screen. It holds no tailnet, no YubiKey and no Touch ID, and cannot approve Tailscale's
-  extension: case 62 reads sudo's file alone. No case tries these.
+  extension: case 62 reads sudo's file alone. No case tries these. With no USB disk either, ws only
+  refuses to erase there, and the case itself runs the `diskutil eraseDisk` that ws would.
 - The fork cases run no claude and no Rex app: their stand-ins prove no real session.
 - `host`'s reviewer guest is `review`, by default, but the host holds no claude token before the
   secrets' step, so no review round runs in its fork cases.

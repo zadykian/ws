@@ -76,8 +76,8 @@ own error.
    command, then runs the Mac's bootstrap, so that ssh reaches the host as `host.NAME`
    ([The installer's answers](.github/workflows/release.md#the-installers-answers)).
    - A bare-metal server: first ready its firmware, the installer's stick and the note of its drive
-     ([Before the install](ubuntu/bare-metal.md#before-the-install)). Then erase another USB stick as
-     MS-DOS (FAT) named `CIDATA`, and run
+     ([Before the install](ubuntu/bare-metal.md#before-the-install)). The answers go on that stick,
+     beside the installer's files:
      `ws macos servers add NAME --target metal --volume /Volumes/CIDATA --address PUBLIC --port PORT`.
      PUBLIC is the home router's public IPv4 address, and PORT a TCP port of it that no other
      server takes, as 22022.
@@ -88,14 +88,14 @@ own error.
    guests `main` and `review` ([The pool](ubuntu/roles/incus/README.md#the-pool)). It has ended
    where `cloud-init status --wait`, as root at the console, prints `status: done`. Step 4 waits
    for that end too.
-   - A bare-metal server: plug the stick in beside the installer's, and boot the installer by its
-     default entry. It shows two screens and asks nothing else. At the network screen, a host on
-     Wi-Fi joins by its name and password, and a wired one takes the default. At the storage
+   - A bare-metal server: eject the stick on the Mac, plug it into the server, and boot the installer
+     from it by its default entry. It shows two screens and asks nothing else. At the network screen,
+     a host on Wi-Fi joins by its name and password, and a wired one takes the default. At the storage
      screen, pick ws's drive in "Use an entire disk", by its model and serial
      ([The drive](ubuntu/bare-metal.md#the-drive)). Leave "Set up this disk as an LVM group" on and
      "Encrypt the LVM group with LUKS" off, as by default. An encrypted host would wait for a
      password at each boot. Confirm the erasure of that drive. At the end choose Reboot Now, and
-     pull both sticks where the console asks for it. The first boot sizes root and the pool to the
+     pull the stick where the console asks for it. The first boot sizes root and the pool to the
      drive. Where the installer shows an error, Ctrl-Z opens a shell, and `/var/log/installer` holds
      its logs.
    - A cloud VM: paste the cloud-config that step 1 printed into the provider's form. Let in TCP

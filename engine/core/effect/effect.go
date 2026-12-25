@@ -12,6 +12,10 @@ import (
 // fetch and not retry it.
 var ErrSHA256 = errors.New("SHA-256")
 
+// ErrNotFound is what a download wraps where the server has no such page, as upstream may take an
+// older release away.
+var ErrNotFound = errors.New("404 Not Found")
+
 // ErrNotRegular is what a read of a home file wraps where the path is no regular file, such as a
 // FIFO or a directory.
 var ErrNotRegular = errors.New("not a regular file")

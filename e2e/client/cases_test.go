@@ -85,6 +85,7 @@ func TestCases(t *testing.T) {
 		{"93-claude-toolkit", m.claudeToolkit},
 		{"94-remove", m.remove},
 		{"96-converged", m.converged},
+		{"97-stick", m.stick},
 	} {
 		e2e.Script(t, c.name, c.cases)
 	}

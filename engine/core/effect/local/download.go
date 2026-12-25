@@ -34,6 +34,9 @@ func (m OSMachine) Download(ctx context.Context, url, path, sum string, a effect
 		return err
 	}
 	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode == http.StatusNotFound {
+		return fmt.Errorf("download %s: %w", url, effect.ErrNotFound)
+	}
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("download %s: %s", url, resp.Status)
 	}

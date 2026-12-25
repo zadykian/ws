@@ -13,27 +13,12 @@ stick, the drive to erase, its network and its first reboot.
    ([The keys' reset](runbook.md#the-keys-reset)).
 2. There too, set the machine to power on after a power cut. A board may call it Restore on AC Power
    Loss, whose value is then Power On.
-3. On the Mac, fetch Ubuntu Server 26.04.1, and check it against the SHA-256 that ws pins:
-
-   ```sh
-   curl -fLO https://releases.ubuntu.com/26.04/ubuntu-26.04.1-live-server-amd64.iso
-   curl -fsSL https://raw.githubusercontent.com/zadykian/ws/main/internal/iso/ubuntu.sha256 |
-       shasum -a 256 -c
-   ```
-
-   It must print the file's name and `OK`. On `FAILED`, delete the file and fetch it again.
-4. Write it to a USB stick, apart from the one named `CIDATA`. `diskutil list external physical`
-   prints each stick: find yours by its size, and put its number in place of N. `dd` erases that disk
-   whole:
-
-   ```sh
-   diskutil unmountDisk /dev/diskN
-   sudo /bin/dd if=ubuntu-26.04.1-live-server-amd64.iso of=/dev/rdiskN bs=4m
-   diskutil eject /dev/diskN
-   ```
-
-   macOS may say that it cannot read the disk: choose Eject.
-5. Write down ws's drive, by [the next section](#the-drive).
+3. On the Mac, plug in a USB stick of 4 GB or more, and run `ws macos servers stick` in a terminal.
+   It names the stick's model, size and volumes, and erases it once you answer `y`: any other answer
+   leaves it whole. It then lays Ubuntu Server's installer on it
+   ([The installer's stick](../macos/README.md#the-installers-stick)). Leave the stick in for the
+   server's answers, which [step 1 of the README](../README.md#a-new-server) writes there.
+4. Write down ws's drive, by [the next section](#the-drive).
 
 ### The drive
 
