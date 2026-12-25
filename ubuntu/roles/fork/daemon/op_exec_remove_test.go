@@ -47,32 +47,58 @@ func TestExecWithRemoveKeepsTheForkAtARestart(t *testing.T) {
 	}
 }
 
-// A client that closes while its fork starts leaves no fork of fork run --rm running.
+// A client that closes while its fork starts has no command run, and leaves no fork of fork run
+// --rm running.
 func TestExecWithRemoveRemovesAForkItStartedForAClientGone(t *testing.T) {
 	t.Parallel()
-	h, _ := execHost(t, 8, nil)
-	booted, closed := make(chan struct{}), make(chan struct{})
+	h, _ := execHost(t, 8, func(context.Context, []string, effect.StreamSpec) (int, error) {
+		t.Error("the command ran for a client gone before Started")
+		return 0, nil
+	})
+	client, server := net.Pipe()
 	began := make(chan string, 1)
 	h.svc.Parts = []Part{removing(began)[0], {Name: "boot", Started: func(context.Context, Fork) error {
-		close(booted)
-		<-closed
-		return nil
+		return client.Close()
 	}}}
 	h.m.Results["incus start a-2"] = effecttest.Result{}
 	h.m.Starts[readyLine("a-2")] = effecttest.Result{}
 	h.m.Results["incus delete --force a-2"] = effecttest.Result{}
 	h.m.Results["rm -rf -- "+h.dir+"/a-2"] = effecttest.Result{}
-	conn := startExec(t, h, wire.ExecRequest{Name: "a-2", Argv: []string{"true"}, Remove: true})
-	<-booted
-	_ = conn.Close()
-	close(closed)
+	payload, err := wire.Call(wire.OpExec, wire.ExecRequest{Name: "a-2", Argv: []string{"true"}, Remove: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pipeCall(h.svc, client, server, payload)
 	select {
 	case name := <-began:
 		if name != "a-2" {
 			t.Errorf("removed %s", name)
 		}
-	case <-time.After(5 * time.Second):
+	default:
 		t.Error("a-2 stayed after its client closed during its start")
+	}
+}
+
+// A client that closes while its command runs leaves no fork of fork run --rm either.
+func TestExecWithRemoveRemovesTheForkOfAClientGoneInItsCommand(t *testing.T) {
+	t.Parallel()
+	h, s := execHost(t, 8, func(ctx context.Context, _ []string, _ effect.StreamSpec) (int, error) {
+		<-ctx.Done()
+		return -1, ctx.Err()
+	})
+	began := make(chan string, 1)
+	h.svc.Parts = removing(began)
+	h.m.Results["incus stop --timeout 30 a-1-1"] = effecttest.Result{}
+	conn := startExec(t, h, wire.ExecRequest{Name: "a-1-1", Argv: []string{"true"}, Remove: true})
+	<-s.execs
+	_ = conn.Close()
+	select {
+	case name := <-began:
+		if name != "a-1-1" {
+			t.Errorf("removed %s", name)
+		}
+	case <-time.After(5 * time.Second):
+		t.Error("a-1-1 stayed after its client closed during its command")
 	}
 }
 
