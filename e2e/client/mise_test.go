@@ -237,7 +237,7 @@ func TestManagersNamesEachObjectThatHoldsTheCask(t *testing.T) {
 func TestLockedReadsEachLockOfTheMac(t *testing.T) {
 	t.Parallel()
 	pin := regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
-	for _, tool := range []string{"go", "node", "github:jdx/fnox", "age-plugin-yubikey"} {
+	for _, tool := range []string{"go", "node", "github:jdx/fnox", "age-plugin-yubikey", "github:zadykian/pinward"} {
 		got, err := locked("../../macos/mise", tool)
 		if err != nil {
 			t.Errorf("%s: %v", tool, err)

@@ -35,6 +35,8 @@ type Mac struct {
 	// SSH and Git are the texts of their files in /etc/ws, which their units write.
 	SSH SSH
 	Git Git
+	// Devtools is devtools' tools that mise installed for the tree.
+	Devtools Devtools
 	// Secrets is the secrets' tools that mise installed for the tree.
 	Secrets Secrets
 	// Zsh is the shell's tools that mise installed for the tree.
@@ -62,6 +64,12 @@ type Git struct {
 	git.Texts
 	// GhFrom is mise's gh, or empty where mise has none: gh's unit alone fails then.
 	GhFrom string
+}
+
+// Devtools is pinward as mise installed it for the tree, which its unit copies into /usr/local/bin,
+// where gpg's agent runs it. PinwardFrom is empty where mise has none: that unit fails then.
+type Devtools struct {
+	PinwardFrom string
 }
 
 // Secrets is fnox and age-plugin-yubikey as mise installed them for the tree, which their units copy
@@ -121,6 +129,7 @@ func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd
 		return Mac{}, err
 	}
 	f.Git.GhFrom = toolFrom(ctx, m, "gh")
+	f.Devtools = Devtools{PinwardFrom: toolFrom(ctx, m, "pinward")}
 	f.Secrets = Secrets{FnoxFrom: toolFrom(ctx, m, "fnox"), PluginFrom: toolFrom(ctx, m, "age-plugin-yubikey")}
 	f.Zsh = Zsh{StarshipFrom: toolFrom(ctx, m, "starship"), AtuinFrom: toolFrom(ctx, m, "atuin")}
 	f.Fresh = Fresh{From: toolFrom(ctx, m, "fresh")}

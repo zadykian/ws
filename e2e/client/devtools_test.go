@@ -126,6 +126,7 @@ func (m *mac) devtools(t *testing.T) {
 	}
 	e2e.Error(t, hasLine(m.home+"/.gnupg/scdaemon.conf", "disable-ccid"))
 	e2e.Error(t, m.login(ctx, "", "ykman --version").Exits(0))
+	m.pinward(t)
 	m.gpgAgent(t)
 }
 

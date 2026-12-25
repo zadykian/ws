@@ -22,6 +22,19 @@ func TestGitFactsGhFromMise(t *testing.T) {
 	}
 }
 
+func TestDevtoolsFactsPinwardFromMise(t *testing.T) {
+	t.Parallel()
+	m := mac(nil)
+	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.Devtools != (Devtools{}) {
+		t.Errorf("read = %+v, %v; want no pinward, and no error, where mise has none", f.Devtools, err)
+	}
+	pinward := "/Users/v/.local/share/mise/installs/github-zadykian-pinward/VERSION/pinward"
+	m.Results["mise -C /opt/ws/macos which pinward"] = effecttest.Result{Out: []byte(pinward + "\n")}
+	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.Devtools.PinwardFrom != pinward {
+		t.Errorf("read = %+v, %v; want mise's pinward", f.Devtools, err)
+	}
+}
+
 func TestSecretsFactsFromMise(t *testing.T) {
 	t.Parallel()
 	m := mac(nil)

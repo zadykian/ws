@@ -42,8 +42,9 @@ func macRole(t *testing.T, m *effecttest.Machine, pins []byte) []kind.Unit {
 	m.Results["dscl . -read /Users/v NFSHomeDirectory"] = effecttest.Result{Out: []byte("NFSHomeDirectory: /Users/v\n")}
 	m.Dirs["/Users/v"], m.Dirs["/usr/local"], m.Dirs["/etc/paths.d"] = 0o750, 0o755, 0o755
 	m.Owners["/Users/v"] = [2]int{501, 20}
-	units, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, Data: facts.Mac{User: "v", Home: "/Users/v"},
-		System: kind.MacOS, User: "v", ToolsFiles: []string{"mise.toml", "mise.macos.toml"}}, fsys)
+	units, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, System: kind.MacOS, User: "v",
+		Data:       facts.Mac{User: "v", Home: "/Users/v", Devtools: facts.Devtools{PinwardFrom: misesPinward}},
+		ToolsFiles: []string{"mise.toml", "mise.macos.toml"}}, fsys)
 	if err != nil {
 		t.Fatal(err)
 	}
