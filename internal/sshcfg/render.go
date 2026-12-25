@@ -29,7 +29,7 @@ type Host struct {
 // and port, so no two paths share a connection. ssh gives up on a silent server after 180 s, as output
 // that waited on a sleeping Mac may come 120 s after the wake.
 const shared = `    ControlMaster auto
-    ControlPersist 1h
+    ControlPersist 30m
     ControlPath ~/.ssh/ws/%C
     ServerAliveInterval 30
     ServerAliveCountMax 5
@@ -80,8 +80,8 @@ IgnoreUnknown %s
 `, file.Header("#"), in.Patterns)
 	hosts := slices.SortedFunc(slices.Values(in.Hosts), func(a, b Host) int { return cmp.Compare(a.Name, b.Name) })
 	if len(hosts) > 0 {
-		b.WriteString("# The first session to a machine logs in, and later ones ride it, until an hour after the last\n" +
-			"# ends. ssh -O exit NAME ends it now, with every session on it.\n\n")
+		b.WriteString("# The first session to a machine logs in, and later ones ride it, until 30 minutes after the\n" +
+			"# last ends. ssh -O exit NAME ends it now, with every session on it.\n\n")
 		fmt.Fprintf(&b, "# This Match sets nothing: it starts the keys' agent where it is dead, before ssh asks it.\n"+
 			"Match originalhost %s exec \"%s\"\n\n", namesOf(hosts), in.AgentLaunch)
 	}

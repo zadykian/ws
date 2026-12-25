@@ -79,10 +79,10 @@ name.
 ### One login to a machine
 
 The first session to a machine logs in, and each later one rides its connection with no touch: a
-terminal, `scp`, Rex and Zed alike. The connection ends an hour after its last session. Its socket
-sits in `~/.ssh/ws`, which setup keeps yours alone. A host's tailnet path and its public one each
-take a login, as a connection belongs to one address and port. A guest has a connection of its own,
-through its host's, whose hour starts when the guest's connection ends.
+terminal, `scp`, Rex and Zed alike. The connection ends 30 minutes after its last session. Its
+socket sits in `~/.ssh/ws`, which setup keeps yours alone. A host's tailnet path and its public one
+each take a login, as a connection belongs to one address and port. A guest has a connection of its
+own, through its host's, whose 30 minutes start when the guest's connection ends.
 
 - `ssh -O exit NAME` ends a connection with every session on it, NAME as you log in: `host.NAME`,
   `NAME` or `GUEST.NAME`. A host's takes its guests' along. No command of ws's ends one.
@@ -155,7 +155,7 @@ is down. A new server gets the one line of its host's key until its enroll.
 - Two first sessions at once each log in. ssh prints for the later one that the socket exists, and no
   other session rides its login.
 - While a connection lives, any process of yours opens a root shell there with no touch. That lasts
-  an hour after the last session, and on a host up to two hours after the last one in a guest.
+  30 minutes after the last session, and on a host up to an hour after the last one in a guest.
 
 ### A YubiKey
 
