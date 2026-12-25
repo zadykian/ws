@@ -57,7 +57,7 @@ jobs:
               qemu-system-x86 ovmf-generic swtpm apparmor mtools dosfstools
       - name: Fetch the ISO
         run: |
-          pin=$PWD/e2e/metal/ubuntu.sha256
+          pin=$PWD/internal/iso/ubuntu.sha256
           read -r _ iso <"$pin"
           sudo install -d -o "$USER" /mnt/metal
           cd /mnt/metal

@@ -177,7 +177,7 @@ with Secure Boot on and a TPM of swtpm's, the first boot sets the host up, and t
 - A second volume answers the installer's storage and network screens, which ws leaves to a person.
   The ISO mounts it by its UUID, a hook for Ubuntu's own tests. The test types the GRUB entry
   itself, for a serial console.
-- [ubuntu.sha256](../../e2e/metal/ubuntu.sha256) pins the ISO, and
+- [ubuntu.sha256](../../internal/iso/ubuntu.sha256) pins the ISO, and
   [moves by hand](../../.tools/README.md#the-pins).
 
 ## The release
