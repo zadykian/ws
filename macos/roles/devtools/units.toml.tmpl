@@ -63,6 +63,9 @@ source = "files/scdaemon"
 
 # pinward, gpg's pinentry, copied as gh is: mise's own directory carries the version, and is the
 # user's to write. The agent starts it anew for each prompt, so a new copy restarts nothing.
+[state.pinward]
+after = "file/gpg-scdaemon"
+
 [state.pinward.run]
 user = "root"
 command = [
@@ -80,8 +83,9 @@ check = [
     "{{ .Devtools.PinwardFrom }}",
 ]
 
+# The config names both programs, so it follows them.
 [file.gpg-agent-conf]
-after = "file/gpg-scdaemon"
+after = "state/pinward"
 path = "{{ .Home }}/.gnupg/gpg-agent.conf"
 owner = "{{ .User }}"
 mode = 0o600

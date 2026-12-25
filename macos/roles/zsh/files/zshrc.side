@@ -2,11 +2,10 @@
 # The Mac's own lines, which /etc/ws/zshrc sources first. Then the hook turns off the modes that a
 # dropped ssh leaves on (macos/roles/zsh/README.md).
 
-# ~/.local/bin first, and once in a nest of shells. gpg-agent's pinentry asks on this terminal.
-# git, crontab -e and sudo edit by Fresh, ws's wrapper in /usr/local/bin.
+# ~/.local/bin first, and once in a nest of shells. git, crontab -e and sudo edit by Fresh, ws's
+# wrapper in /usr/local/bin.
 typeset -U path
 path=($HOME/.local/bin $path)
-export GPG_TTY=$(tty 2>/dev/null)
 export EDITOR=fresh VISUAL=fresh
 
 # A shell that is not interactive stops here, in this file and in the zshrc.

@@ -9,7 +9,6 @@
 [bootstrap.packages]
 "brew:fd" = "latest"
 "brew:gnupg" = "latest"
-"brew:pinentry-mac" = "latest"
 "brew:pwgen" = "latest"
 "brew:ripgrep" = "latest"
 "brew:tokei" = "latest"
