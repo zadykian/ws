@@ -134,6 +134,7 @@ func TestSSHFactsMatchSshcfg(t *testing.T) {
 		Patterns:     "UseKeychain",
 		IdentityPubs: []string{"~/.ssh/nano.pub", "~/.ssh/spare.pub"}, IdentityAgent: "~/.gnupg/S.gpg-agent.ssh",
 		AgentLaunch: "/opt/homebrew/bin/gpgconf --launch gpg-agent",
+		Await:       "/usr/local/bin/ws macos ssh await %C $PPID",
 	})
 	if f.SSH.Config != want {
 		t.Errorf("ssh_config = %q, want sshcfg's %q", f.SSH.Config, want)

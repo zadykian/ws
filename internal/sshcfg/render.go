@@ -62,6 +62,9 @@ type Inputs struct {
 	// IdentityAgent is the socket of the agent that holds those keys, and AgentLaunch the command
 	// that starts a dead one.
 	IdentityAgent, AgentLaunch string
+	// Await is the command that holds a session while another one logs in to the same machine, with
+	// ssh's tokens and the shell's variables.
+	Await string
 }
 
 // Config returns File's text. ssh reaches a host at its tailnet address where port 22 answers
@@ -100,13 +103,20 @@ IgnoreUnknown %s
 		fmt.Fprintf(&b, "Host %[1]s\n    HostName %[2]s\n    Port %[3]d\n    User %[4]s\n    HostKeyAlias %[1]s\n"+
 			"    StrictHostKeyChecking yes\n    UserKnownHostsFile ~/.ssh/known_hosts\n    ProxyJump none\n"+
 			"%[5]s%[6]s",
-			host, h.Fallback, h.Port, User, identityLines(in), shared)
+			host, strings.ToLower(h.Fallback), h.Port, User, identityLines(in), shared)
 		fmt.Fprintf(&b, "\n# %[1]s is its guest %[2]s, through %[3]s.\n"+
 			"Host %[1]s\n    HostName %[2]s.%[1]s\n    ProxyJump %[3]s\n    Port 22\n    User %[4]s\n%[5]s%[6]s",
 			h.Name, MainGuest, host, User, identityLines(in), shared)
 		fmt.Fprintf(&b, "\n# A guest of %[1]s, through %[2]s, which resolves the guest's name.\n"+
 			"Host *.%[1]s\n    ProxyJump %[2]s\n    Port 22\n    User %[3]s\n%[4]s%[5]s",
 			h.Name, host, User, identityLines(in), shared)
+	}
+	if len(hosts) > 0 {
+		// The shell drops its own words too, and ends by true: ssh stops on a command that a signal ends.
+		fmt.Fprintf(&b, "\n# This Match sets nothing: it holds a session while another one logs in to the same machine, for\n"+
+			"# 60 s at most, as ssh makes the socket only after the login. It stands below the blocks, whose\n"+
+			"# address, port and jump make %%C.\n"+
+			"Match originalhost %s exec \"exec 2>/dev/null; %s; true\"\n", namesOf(hosts), in.Await)
 	}
 	return b.String()
 }
