@@ -67,7 +67,8 @@ Beyond those:
   bumped by hand or by its own tool.
 - It never reads the ISO that the `metal` job installs. A new point release takes its line of
   `https://releases.ubuntu.com/26.04/SHA256SUMS` into
-  [ubuntu.sha256](../e2e/metal/ubuntu.sha256) by hand.
+  [ubuntu.sha256](../internal/iso/ubuntu.sha256) by hand. Put a space in place of the `*` before the
+  name, as the job builds the ISO's URL from it.
 - It leaves a pin whose latest GitHub release is older, and the body names it. GitHub's latest is
   the newest by its commit's date, which a patch of an older line can be.
 

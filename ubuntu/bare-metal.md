@@ -17,7 +17,7 @@ stick, the drive to erase, its network and its first reboot.
 
    ```sh
    curl -fLO https://releases.ubuntu.com/26.04/ubuntu-26.04.1-live-server-amd64.iso
-   curl -fsSL https://raw.githubusercontent.com/zadykian/ws/main/e2e/metal/ubuntu.sha256 |
+   curl -fsSL https://raw.githubusercontent.com/zadykian/ws/main/internal/iso/ubuntu.sha256 |
        shasum -a 256 -c
    ```
 
