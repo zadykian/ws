@@ -30,7 +30,7 @@ type Host struct {
 // that waited on a sleeping Mac may come 120 s after the wake.
 const shared = `    ControlMaster auto
     ControlPersist 30m
-    ControlPath ~/.ssh/ws/%C
+    ControlPath ` + Sockets + `/%C
     ServerAliveInterval 30
     ServerAliveCountMax 5
 `
