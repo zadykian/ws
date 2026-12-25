@@ -16,37 +16,53 @@ import (
 	"github.com/zadykian/ws/internal/iso"
 )
 
+// stickFlags are servers stick's flags: the disk to erase, or a volume erased already.
+type stickFlags struct{ disk, volume string }
+
 func newStickCmd(p enginecli.Env, server *string) *cobra.Command {
-	var at string
+	var f stickFlags
 	c := &cobra.Command{
 		Use:   "stick",
 		Short: "make the USB stick that installs a bare-metal server",
-		Long: "It copies the files of the Ubuntu Server ISO that ws pins to --volume, and reads each back. The ISO stays " +
-			"in ~/Library/Caches/ws for a later stick. Then ws macos servers add writes a server's answers beside the files.",
+		Long: "It erases the Mac's one external USB disk, once you say y, and copies the files of the Ubuntu Server ISO that " +
+			"ws pins there. It reads each back, and keeps the ISO in ~/Library/Caches/ws for a later stick. Then " +
+			"ws macos servers add writes a server's answers beside the files.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
-			return runStick(c, p, *server, at)
+			return runStick(c, p, *server, f)
 		},
 	}
-	c.Flags().StringVar(&at, "volume", "", "a mounted volume, FAT and labelled CIDATA, that takes the files")
+	c.Flags().StringVar(&f.disk, "disk", "", "the external USB disk to erase, as disk4, where the Mac has several")
+	c.Flags().StringVar(&f.volume, "volume", "", "a mounted volume, FAT and labelled CIDATA, that takes the files with "+
+		"no erase")
 	return c
 }
 
-// runStick makes the installer's stick of the volume at the path at.
-func runStick(c *cobra.Command, p enginecli.Env, server, at string) error {
-	switch {
-	case p.Euid == 0:
-		return errors.New("run it as yourself, not root")
-	case server != "":
-		return errors.New("servers stick takes no --server: one stick installs any server")
-	case at == "":
-		return errors.New("servers stick needs --volume, the volume that takes the installer's files")
+// runStick makes the installer's stick. Nothing is erased before the ISO is at hand and known to fit.
+func runStick(c *cobra.Command, p enginecli.Env, server string, f stickFlags) error {
+	if err := stickRefusal(p, server, f); err != nil {
+		return err
 	}
 	// An end by a signal takes the unfinished download away too.
 	ctx, stop := enginecli.UntilSignal(c.Context())
 	defer stop()
 	m := p.Machine
-	v, err := cidata(ctx, m, at)
+	var (
+		d    disk
+		v    volume
+		err  error
+		on   = f.volume
+		room int64
+	)
+	if on != "" {
+		v, err = cidata(ctx, m, on)
+		room = v.size
+	} else {
+		if d, err = pickDisk(ctx, m, f.disk); err == nil {
+			err = confirmErase(ctx, c, p, d)
+		}
+		on, room = d.id, d.size
+	}
 	if err != nil {
 		return err
 	}
@@ -58,8 +74,14 @@ func runStick(c *cobra.Command, p enginecli.Env, server, at string) error {
 	if err != nil {
 		return fmt.Errorf("cannot list the files of %s: %w", image, err)
 	}
-	if need := files.need(); v.size < need {
-		return fmt.Errorf("%s has %s, and the installer needs %s: take a larger stick", at, gigabytes(v.size), gigabytes(need))
+	if need := files.need(); room < need {
+		return fmt.Errorf("%s has %s, and the installer needs %s, so nothing is written: take a larger stick", on,
+			gigabytes(room), gigabytes(need))
+	}
+	if f.volume == "" {
+		if v, err = eraseDisk(ctx, m, d); err != nil {
+			return err
+		}
 	}
 	if v, err = copyFiles(ctx, c, m, image, files, v); err != nil {
 		return err
@@ -67,6 +89,21 @@ func runStick(c *cobra.Command, p enginecli.Env, server, at string) error {
 	_, err = fmt.Fprintf(c.OutOrStdout(), "%s holds the installer, and each file reads back as the ISO's: run ws macos "+
 		"servers add NAME --target metal --volume %s --address PUBLIC --port PORT\n", v.mount, shellWord(v.mount))
 	return err
+}
+
+// stickRefusal refuses the user and the flags, before ws reads a disk.
+func stickRefusal(p enginecli.Env, server string, f stickFlags) error {
+	switch {
+	case p.Euid == 0:
+		return errors.New("run it as yourself, not root")
+	case server != "":
+		return errors.New("servers stick takes no --server: one stick installs any server")
+	case f.disk != "" && f.volume != "":
+		return errors.New("--disk is erased and --volume is not: pass one of them")
+	case f.disk != "" && !diskID.MatchString(f.disk):
+		return fmt.Errorf("--disk %s is not a whole disk's name, as disk4", f.disk)
+	}
+	return nil
 }
 
 // fetchISO returns the path of the pinned ISO in the user's cache. It fetches the ISO where the
@@ -113,7 +150,8 @@ func copyFiles(ctx context.Context, c *cobra.Command, m effect.Machine, image st
 		return volume{}, err
 	}
 	if _, err := m.Run(ctx, bsdtar, append([]string{"-x", "-f", image, "-C", v.mount}, files.excludes()...)...); err != nil {
-		return volume{}, fmt.Errorf("cannot copy the installer to %s: %w", v.mount, err)
+		return volume{}, fmt.Errorf("cannot copy the installer to %s: %w: run it again without --volume, "+
+			"which erases the stick, or take another stick", v.mount, err)
 	}
 	v, err := remount(ctx, m, v)
 	if err != nil {
