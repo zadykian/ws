@@ -68,9 +68,13 @@ func TestSignozPasswordWritesOnce(t *testing.T) {
 
 // signozProcess returns a machine whose values point at a fake SigNoz. It keeps logs for
 // logsDays, and traces and metrics for 90 days. It holds no dashboard, and its migrator is done.
+// Each answer has a body, as SigNoz's do: another test's server, as it closes, can break a call
+// whose answer has none.
 func signozProcess(t *testing.T, logsDays int) enginecli.Env {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/api/v2/readyz", func(http.ResponseWriter, *http.Request) {})
+	mux.HandleFunc("/api/v2/readyz", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = fmt.Fprint(w, `{"status": "success", "data": {"healthy": true, "services": {}}}`)
+	})
 	mux.HandleFunc("/api/v1/settings/ttl", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = fmt.Fprint(w, `{"traces_ttl_duration_hrs": 2160, "metrics_ttl_duration_hrs": 2160, "status": "success"}`)
 	})
