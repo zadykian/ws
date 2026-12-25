@@ -26,7 +26,8 @@ set it for each command that runs the bootstrap or reads the cards, or for none.
 and `servers add`, `enroll` and `remove` run the bootstrap. `setup --plan`, `doctor`, `servers check`
 and `ssh card` read the cards. A list with no `card: true` is refused.
 
-The first login after the card is plugged in asks for the PIN, and a login may wait for a touch. The
+The first login after the card is plugged in asks for the PIN
+([The PIN's prompt](../devtools/README.md#the-pins-prompt)), and a login may wait for a touch. The
 YubiKey's light alone says that it waits. ssh starts a dead agent itself, by a `Match` of ws's file.
 
 ### ssh's hosts

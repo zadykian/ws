@@ -42,6 +42,21 @@ func (m *mac) gpgAgent(t *testing.T) {
 	}
 }
 
+// pinward checks gpg's pinentry, root's copy of mise's: asked as gpg's agent asks it, it must answer
+// with the lock's version. The runner has no Secure Enclave and no card, so no case proves a stored PIN.
+func (m *mac) pinward(t *testing.T) {
+	const program = "/usr/local/bin/pinward"
+	m.misesCopy(t, "pinward", program)
+	pin, err := locked(locks, "github:zadykian/pinward")
+	e2e.Error(t, err)
+	r := e2e.Cmd{Args: []string{program}, Stdin: strings.NewReader("GETINFO version\nBYE\n")}.Run(t.Context())
+	if err := r.Exits(0); err != nil {
+		e2e.Error(t, err)
+	} else if !lineIn(r.Stdout, "D "+pin) {
+		e2e.Error(t, fmt.Errorf("%s answers GETINFO version with %q; want the line %q", program, r.Text(), "D "+pin))
+	}
+}
+
 // endGPGAgent ends gpg's agent, and waits until none answers on sock.
 func endGPGAgent(ctx context.Context, sock string) error {
 	if err := e2e.Run(ctx, "/opt/homebrew/bin/gpgconf", "--kill", "gpg-agent").Exits(0); err != nil {

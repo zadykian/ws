@@ -61,8 +61,31 @@ path = "/etc/ws/scdaemon"
 mode = 0o755
 source = "files/scdaemon"
 
-[file.gpg-agent-conf]
+# pinward, gpg's pinentry, copied as gh is: mise's own directory carries the version, and is the
+# user's to write. The agent starts it anew for each prompt, so a new copy restarts nothing.
+[state.pinward]
 after = "file/gpg-scdaemon"
+
+[state.pinward.run]
+user = "root"
+command = [
+    "sh",
+    "-c",
+    "test -x \"$1\" && mkdir -p /usr/local/bin && install -o root -g wheel -m 0755 \"$1\" /usr/local/bin/.pinward.new && mv -f /usr/local/bin/.pinward.new /usr/local/bin/pinward",
+    "sh",
+    "{{ .Devtools.PinwardFrom }}",
+]
+check = [
+    "sh",
+    "-c",
+    "cmp -s \"$1\" /usr/local/bin/pinward && [ \"$(stat -f %u:%g:%Lp /usr/local/bin/pinward)\" = 0:0:755 ]",
+    "sh",
+    "{{ .Devtools.PinwardFrom }}",
+]
+
+# The config names both programs, so it follows them.
+[file.gpg-agent-conf]
+after = "state/pinward"
 path = "{{ .Home }}/.gnupg/gpg-agent.conf"
 owner = "{{ .User }}"
 mode = 0o600

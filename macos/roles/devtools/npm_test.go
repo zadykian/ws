@@ -73,6 +73,10 @@ func statesRun(t *testing.T, m *effecttest.Machine) {
 		m.Results[run] = effecttest.Result{}
 		m.After[run] = map[string]effecttest.Result{check: {}}
 	}
+	cp, check := pinwardLines()
+	m.Results[check] = effecttest.Result{Err: errors.New("exit status 1")}
+	m.Results[cp] = effecttest.Result{}
+	m.After[cp] = map[string]effecttest.Result{check: {}}
 }
 
 func npmUnit(t *testing.T, units []kind.Unit) kind.Unit {

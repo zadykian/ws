@@ -1,10 +1,14 @@
+# gpg's pinentry, by mise's github backend, which installs it from the lock's URL alone. mise puts
+# it on no shell's PATH, so a unit copies it into /usr/local/bin.
+[tools]
+"github:zadykian/pinward" = "0.1.0"
+
 # The command-line tools, as mise's formulae, which need no Homebrew. A formula takes the latest
 # alone: Homebrew keeps the current bottle. gnupg and ykman bring their dependencies, which mise
 # pours with them. /etc/paths.d/ws puts /opt/homebrew/bin on a login shell's PATH.
 [bootstrap.packages]
 "brew:fd" = "latest"
 "brew:gnupg" = "latest"
-"brew:pinentry-mac" = "latest"
 "brew:pwgen" = "latest"
 "brew:ripgrep" = "latest"
 "brew:tokei" = "latest"
@@ -20,6 +24,7 @@
 "ws:file/gpg-scdaemon-conf" = "in-sync"
 "ws:state/devtools-npm" = "in-sync"
 "ws:state/gpg-agent" = "in-sync"
+"ws:state/pinward" = "in-sync"
 
 # ~/.gnupg, the user's and 0700, as gpg makes it. mise makes it before ws's units write in it, and
 # keeps its mode on each run.

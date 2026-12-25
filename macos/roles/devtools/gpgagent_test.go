@@ -143,8 +143,16 @@ func TestGpgAgentStartsUnderWsConfig(t *testing.T) {
 			t.Errorf("units run in the order %q, want %s before state/gpg-agent", names, name)
 		}
 	}
-	if got := string(m.Files[conf]); !strings.Contains(got, "\nscdaemon-program /etc/ws/scdaemon\n") || m.Owners[conf] != [2]int{501, 20} {
-		t.Errorf("gpg-agent.conf = %q, owner %v; want ws's, the user's", got, m.Owners[conf])
+	if slices.Index(names, "file/gpg-agent-conf") < slices.Index(names, "state/pinward") {
+		t.Errorf("units run in the order %q, want state/pinward before the config that names its copy", names)
+	}
+	if m.Owners[conf] != [2]int{501, 20} {
+		t.Errorf("gpg-agent.conf has the owner %v, want the user", m.Owners[conf])
+	}
+	for _, line := range []string{"pinentry-program /usr/local/bin/pinward", "scdaemon-program /etc/ws/scdaemon"} {
+		if got := string(m.Files[conf]); !strings.Contains(got, "\n"+line+"\n") {
+			t.Errorf("gpg-agent.conf = %q, want the line %q", got, line)
+		}
 	}
 	if m.Modes["/etc/ws/scdaemon"] != 0o755 {
 		t.Errorf("/etc/ws/scdaemon has the mode %o, want 755", m.Modes["/etc/ws/scdaemon"])
