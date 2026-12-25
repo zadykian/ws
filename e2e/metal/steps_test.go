@@ -12,9 +12,10 @@ import (
 	"github.com/zadykian/ws/internal/e2e"
 )
 
-// bootInstaller boots the ISO by its menu's own entry, typed into GRUB for a serial console. noprompt
-// is there as nobody presses Enter to take the medium out. autoinstall is no step of a person's: it
-// changes nothing while ws's answers keep a screen. A word before --- stays off the installed host.
+// bootInstaller boots the stick by its menu's own entry, typed into GRUB for a serial console.
+// noprompt is there as nobody presses Enter to take the stick out. autoinstall is no step of a
+// person's: it changes nothing while ws's answers keep a screen. A word before --- stays off the
+// installed host.
 func (m *machine) bootInstaller(ctx context.Context) error {
 	if err := m.start(ctx, true); err != nil {
 		return err
@@ -36,18 +37,22 @@ func (m *machine) bootInstaller(ctx context.Context) error {
 			return err
 		}
 		if strings.Contains(text, "error:") {
-			return fmt.Errorf("the ISO's GRUB refuses the line before %q:\n%s", line, text)
+			return fmt.Errorf("the stick's GRUB refuses the line before %q:\n%s", line, text)
 		}
 		if err := serial.send(ctx, line+"\r"); err != nil {
 			return err
 		}
 	}
-	_, err := serial.expect(ctx, bootBound, "Linux version")
+	_, err := serial.expect(ctx, bootBound, "secureboot: Secure boot enabled")
 	return err
 }
 
-// broken are the words that the installer's screens show once an install fails.
-var broken = []string{"An error occurred during installation", "there was a problem completing the installation"}
+// broken are the words that the installer shows once an install fails, the first where its initramfs
+// finds no volume with its files.
+var broken = []string{
+	"Unable to find a medium containing a live file system",
+	"An error occurred during installation", "there was a problem completing the installation",
+}
 
 // installs waits for the installer's reboot, which ends QEMU, and stops at an install that failed.
 func (m *machine) installs(ctx context.Context) error {
@@ -71,7 +76,7 @@ func (m *machine) installs(ctx context.Context) error {
 	return errors.Join(err, failed)
 }
 
-// bootHost boots the disk without the ISO, and waits for sshd to take the answers' key.
+// bootHost boots the disk without the stick, and waits for sshd to take the answers' key.
 func (m *machine) bootHost(ctx context.Context) error {
 	m.stop() // the TPM's program, as QEMU has ended
 	if err := m.start(ctx, false); err != nil {

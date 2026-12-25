@@ -14,8 +14,8 @@ import (
 	"github.com/zadykian/ws/internal/e2e"
 )
 
-// answersUUID is the ext4 volume that the ISO mounts on /subiquity_config, whose answers.yaml its
-// screens read.
+// answersUUID is the ext4 volume that the installer mounts on /subiquity_config, whose answers.yaml
+// its screens read.
 const answersUUID = "00c629d6-06ab-4dfd-b21e-c3186f34105d"
 
 // screens answers the two screens that ws's answers leave to a person, as the runbook takes them.
@@ -108,7 +108,7 @@ func (m *machine) path(name string) string { return filepath.Join(m.dir, name) }
 func (m *machine) now() *vm { return m.runs[len(m.runs)-1] }
 
 // create writes the machine's files: its blank disk, the firmware's variables with Microsoft's keys
-// enrolled, and the two volumes of the answers.
+// enrolled, the volume of the screens' answers and the installer's stick.
 func (m *machine) create(ctx context.Context) error {
 	if err := os.MkdirAll(m.path("tpm"), 0o700); err != nil {
 		return err
@@ -122,19 +122,17 @@ func (m *machine) create(ctx context.Context) error {
 	for _, args := range [][]string{
 		{"truncate", "-s", "500G", m.path("disk")},
 		{"cp", "/usr/share/OVMF/OVMF_VARS_4M.ms.fd", m.path("vars")},
-		{"mkfs.vfat", "-n", "CIDATA", "-C", m.path("cidata"), "8192"},
-		{"mcopy", "-i", m.path("cidata"), filepath.Join(m.seed, "user-data"), filepath.Join(m.seed, "meta-data"), "::"},
 		{"mkfs.ext4", "-q", "-U", answersUUID, "-d", m.path("screens"), m.path("answers"), "16M"},
 	} {
 		if err := e2e.Run(ctx, args...).Exits(0); err != nil {
 			return err
 		}
 	}
-	return nil
+	return m.makeStick(ctx)
 }
 
-// start runs the machine. With the installer, it boots the ISO beside the answers' volumes, and QEMU
-// ends as the installer reboots. Without it, it boots its disk, with the console hvc0.
+// start runs the machine. With the installer, it boots the USB stick beside the screens' answers, and
+// QEMU ends as the installer reboots. Without it, it boots its disk, with the console hvc0.
 func (m *machine) start(ctx context.Context, installer bool) error {
 	sockets, err := os.MkdirTemp(m.dir, "run-") // one for each run, as a console's socket must be QEMU's
 	if err != nil {
@@ -172,8 +170,8 @@ func (m *machine) start(ctx context.Context, installer bool) error {
 	}
 	if installer {
 		args = append(args, "-no-reboot",
-			"-drive", "if=none,id=iso,media=cdrom,readonly=on,format=raw,file="+m.iso, "-device", "ide-cd,drive=iso,bootindex=0",
-			"-drive", "if=none,id=cidata,readonly=on,format=raw,file="+m.path("cidata"), "-device", "virtio-blk-pci,drive=cidata",
+			"-drive", "if=none,id=stick,format=raw,cache=unsafe,file="+m.path("stick"), "-device", "qemu-xhci",
+			"-device", "usb-storage,drive=stick,removable=on,bootindex=0",
 			"-drive", "if=none,id=answers,readonly=on,format=raw,file="+m.path("answers"), "-device", "virtio-blk-pci,drive=answers")
 	} else {
 		args = append(args, "-chardev", "socket,id=hvc0,server=on,wait=off,path="+hvc0,

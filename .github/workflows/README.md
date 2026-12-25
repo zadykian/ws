@@ -162,8 +162,9 @@ tree's build (`16-install` in [runner_test.go](../../e2e/client/runner_test.go))
 ## The metal job
 
 `metal` installs a release on a made-up server in QEMU, as [the README](../../README.md#a-new-server)
-installs a real one, and `TestCases` of [e2e/metal](../../e2e/metal) follows it. Ubuntu's ISO boots
-with Secure Boot on and a TPM of swtpm's, the first boot sets the host up, and the host reboots once.
+installs a real one, and `TestCases` of [e2e/metal](../../e2e/metal) follows it. The installer boots
+from its one stick with Secure Boot on and a TPM of swtpm's, the first boot sets the host up, and the
+host reboots once.
 
 1. Cut a branch `e2e/NAME` at the tag of a published release, a pre-release too, and push it. The
    answers come from the branch's tree, and a release refuses a value that it does not know.
@@ -174,8 +175,11 @@ with Secure Boot on and a TPM of swtpm's, the first boot sets the host up, and t
   minutes, as the machine is a guest of the runner. It fails at once on a runner with no `/dev/kvm`.
 - Its answers are ws's own, for the host `metal` and a key made in the job. The one difference is
   Docker's file for [Docker Hub's mirror](host.md#docker-hubs-limit).
-- A second volume answers the installer's storage and network screens, which ws leaves to a person.
-  The ISO mounts it by its UUID, a hook for Ubuntu's own tests. The test types the GRUB entry
+- The test makes the stick's image from Ubuntu's ISO: an MBR with one FAT32 volume named `CIDATA`,
+  as macOS erases a stick. It holds the ISO's files, less the symlinks, which FAT cannot hold, and
+  ws's answers at its top. The machine takes it as a USB drive, and has the installer nowhere else.
+- Another volume answers the installer's storage and network screens, which ws leaves to a person.
+  The installer mounts it by its UUID, a hook for Ubuntu's own tests. The test types the GRUB entry
   itself, for a serial console.
 - [ubuntu.sha256](../../internal/iso/ubuntu.sha256) pins the ISO, and
   [moves by hand](../../.tools/README.md#the-pins).
@@ -272,8 +276,9 @@ server. So the plugin runs them only on a tree that the maintainer vouches for, 
 - `host` has no GPU, TPM, Wi-Fi, VPN, Mac or LAN, and never reboots. Its guests are made with
   every device, so no case shows a device added to a running guest. No case tries these.
 - `metal` alone boots the installer, takes Secure Boot and a TPM, and reboots, and no night runs
-  it. It shows neither the two screens by hand nor the pick among several drives. It has no GPU
-  module under Secure Boot, Wi-Fi, fan, drive's SMART data or real TPM, and enrolls on no Mac.
+  it. It shows neither the two screens by hand nor the pick among several drives. Linux's tools make
+  its stick, not `ws macos servers stick`. It has no GPU module under Secure Boot, Wi-Fi, fan,
+  drive's SMART data or real TPM, and enrolls on no Mac.
 - `client` drops the role `apps` and desktop's wallpaper: no run needs the casks, and the runner
   has no screen. It holds no tailnet, no YubiKey and no Touch ID, and cannot approve Tailscale's
   extension: case 62 reads sudo's file alone. No case tries these.

@@ -50,11 +50,12 @@ jobs:
         run: |
           go=$(sh .tools/run -path go)
           "$go" test -c -o "$RUNNER_TEMP/e2e-metal" ./e2e/metal
-      - name: Install QEMU, its firmware and its TPM
+      - name: Install QEMU, its firmware, its TPM and what makes the stick
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-              qemu-system-x86 ovmf-generic swtpm apparmor mtools dosfstools
+              qemu-system-x86 ovmf-generic swtpm apparmor \
+              libarchive-tools fdisk dosfstools mtools
       - name: Fetch the ISO
         run: |
           pin=$PWD/internal/iso/ubuntu.sha256
