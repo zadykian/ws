@@ -26,6 +26,15 @@ func stream(ctx context.Context, spec effect.StreamSpec, script string) (int, st
 	return exit, out.String(), errs.String(), err
 }
 
+// onWrite is a Writer that calls itself on each write. A command's first line then shows that it
+// runs.
+type onWrite func()
+
+func (f onWrite) Write(p []byte) (int, error) {
+	f()
+	return len(p), nil
+}
+
 func TestStreamKeepsStdoutAndStderrApart(t *testing.T) {
 	t.Parallel()
 	exit, out, errs, err := stream(t.Context(), effect.StreamSpec{}, "echo o; echo e >&2; echo o2")
@@ -113,11 +122,26 @@ func TestStreamGivesAFileStdinAsItIs(t *testing.T) {
 func TestStreamStopsOnCancel(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithCancel(t.Context())
-	time.AfterFunc(100*time.Millisecond, cancel)
-	start := time.Now()
-	exit, _, _, err := stream(ctx, effect.StreamSpec{}, "sleep 30")
-	if !errors.Is(err, context.Canceled) || exit != 143 || time.Since(start) > 5*time.Second {
-		t.Errorf("exit %d, %v after %v, want SIGTERM's code and the context's end", exit, err, time.Since(start))
+	defer cancel()
+	spec := effect.StreamSpec{Stdout: onWrite(cancel)}
+	exit, err := local.OSMachine{}.Stream(ctx, spec, "sh", "-c", "echo up; exec sleep 30")
+	if !errors.Is(err, context.Canceled) || exit != 143 {
+		t.Errorf("exit %d, %v, want SIGTERM's code and the context's end", exit, err)
+	}
+}
+
+// A context that ended before the command starts gives the exit code of no command and its own end.
+func TestStreamStartsNothingPastItsContext(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	ran := filepath.Join(t.TempDir(), "ran")
+	exit, err := local.OSMachine{}.Stream(ctx, effect.StreamSpec{}, "touch", ran)
+	if !errors.Is(err, context.Canceled) || exit != -1 {
+		t.Errorf("exit %d, %v, want -1 and the context's end", exit, err)
+	}
+	if _, err := os.Stat(ran); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the command ran past its context: %v", err)
 	}
 }
 
