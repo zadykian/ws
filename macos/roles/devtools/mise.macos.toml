@@ -1,7 +1,7 @@
 # gpg's pinentry, by mise's github backend, which installs it from the lock's URL alone. mise puts
 # it on no shell's PATH, so a unit copies it into /usr/local/bin.
 [tools]
-"github:zadykian/pinward" = "0.1.0"
+"github:zadykian/pinward" = "0.1.1"
 
 # The command-line tools, as mise's formulae, which need no Homebrew. A formula takes the latest
 # alone: Homebrew keeps the current bottle. gnupg and ykman bring their dependencies, which mise
