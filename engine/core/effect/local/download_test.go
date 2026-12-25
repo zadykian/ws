@@ -38,8 +38,8 @@ func TestDownloadRenamesOnAMatchAlone(t *testing.T) {
 	if _, err := os.Stat(path); err == nil {
 		t.Error("a wrong sum left the file")
 	}
-	if err := m.Download(ctx, srv.URL+"/no", path, "", a); err == nil || !strings.Contains(err.Error(), "404") {
-		t.Errorf("a missing page: err = %v, want 404", err)
+	if err := m.Download(ctx, srv.URL+"/no", path, "", a); !errors.Is(err, effect.ErrNotFound) || !strings.Contains(err.Error(), "404") {
+		t.Errorf("a missing page: err = %v, want an ErrNotFound error that says 404", err)
 	}
 	if err := m.Download(ctx, srv.URL+"/f", path, fmt.Sprintf("%x", sha256.Sum256([]byte("body"))), a); err != nil {
 		t.Fatal(err)
