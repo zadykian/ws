@@ -92,7 +92,8 @@ func (c Cmd) Run(ctx context.Context) Result {
 	err := cmd.Run()
 	r.Stdout, r.Stderr = stdout.String(), stderr.String()
 	switch {
-	case cmd.ProcessState == nil:
+	// A start past the bound or the test's end gives the context's own error, which the next two name.
+	case cmd.ProcessState == nil && !errors.Is(err, bounded.Err()):
 		r.err = err
 	case err != nil && ctx.Err() != nil:
 		r.err = fmt.Errorf("was stopped as its test ended: %w", ctx.Err())
