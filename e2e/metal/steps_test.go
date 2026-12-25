@@ -2,11 +2,9 @@ package metal
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
-	"testing"
 	"time"
 
 	"github.com/zadykian/ws/internal/e2e"
@@ -87,49 +85,6 @@ func (m *machine) bootHost(ctx context.Context) error {
 	})
 }
 
-// firstBoot waits for cloud-init's end, whose last commands are ws's update and setup, and prints
-// their output.
-func (m *machine) firstBoot(ctx context.Context) error {
-	var state error
-	err := m.wait(ctx, setupBound, 15*time.Second, func(ctx context.Context) error {
-		// Its exit code tells the state too, so the state alone is read.
-		r := m.on(ctx, e2e.Bound, "cloud-init status --format json || true")
-		if err := r.Exits(0); err != nil {
-			return err
-		}
-		ended, err := firstBootEnded(r.Stdout)
-		if ended {
-			state = err
-			return nil
-		}
-		return err
-	})
-	if out := m.on(ctx, e2e.Bound, "cat /var/log/cloud-init-output.log"); out.Code == 0 {
-		fmt.Println(out.Text())
-	}
-	return errors.Join(err, state)
-}
-
-// firstBootEnded reads cloud-init's state, and says whether its boot is over. The error says how a
-// boot failed, or that it goes on.
-func firstBootEnded(text string) (bool, error) {
-	var state struct {
-		Status string   `json:"status"`
-		Errors []string `json:"errors"`
-	}
-	if err := json.Unmarshal([]byte(text), &state); err != nil {
-		return false, fmt.Errorf("cloud-init's status: %w", err)
-	}
-	switch {
-	case state.Status == "error" || len(state.Errors) > 0:
-		return true, fmt.Errorf("cloud-init ended as %s: %q", state.Status, state.Errors)
-	case state.Status == "done":
-		return true, nil
-	default:
-		return false, fmt.Errorf("cloud-init is %s", state.Status)
-	}
-}
-
 // consoleLogin logs in on the console by the answers' password, as a person at the machine does.
 func (m *machine) consoleLogin(ctx context.Context, password string) error {
 	hvc0 := m.now().hvc0
@@ -196,31 +151,4 @@ func (m *machine) reboots(ctx context.Context) error {
 	}
 	// The doctor names a unit that failed, so a degraded state is no failure here.
 	return m.on(ctx, m.left(2*readBound), "systemctl is-system-running --wait || true").Exits(0)
-}
-
-// TestFirstBootEnded wants the end of a boot told from one that goes on, and a failed one's errors.
-func TestFirstBootEnded(t *testing.T) {
-	t.Parallel()
-	for _, c := range []struct {
-		text  string
-		ended bool
-		want  string
-	}{
-		{`{"status": "running", "errors": []}`, false, "cloud-init is running"},
-		{`{"status": "done", "extended_status": "done", "errors": []}`, true, ""},
-		{`{"status": "error", "errors": ["scripts_user failed"]}`, true, `cloud-init ended as error: ["scripts_user failed"]`},
-		{``, false, "cloud-init's status: unexpected end of JSON input"},
-	} {
-		t.Run(c.want, func(t *testing.T) {
-			t.Parallel()
-			ended, err := firstBootEnded(c.text)
-			got := ""
-			if err != nil {
-				got = err.Error()
-			}
-			if ended != c.ended || got != c.want {
-				t.Errorf("got %t, %q, want %t, %q", ended, got, c.ended, c.want)
-			}
-		})
-	}
 }

@@ -42,6 +42,8 @@ type machine struct {
 	end time.Time
 	// runs is each run of QEMU, the last one's the machine's now.
 	runs []*vm
+	// dropped is each login that ended before the first boot did.
+	dropped error
 }
 
 // vm is a run of QEMU and its TPM's.
