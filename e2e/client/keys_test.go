@@ -43,7 +43,7 @@ func (m *mac) sshG(t *testing.T) {
 		{"host.srv", "serveralivecountmax", "5"},
 		{"host.srv", "identitiesonly", "yes"},
 		{"host.srv", "controlmaster", "auto"},
-		{"host.srv", "controlpersist", "3600"},
+		{"host.srv", "controlpersist", "1800"},
 		{"srv", "hostname", "main.srv"},
 		{"srv", "proxyjump", "host.srv"},
 		{"srv", "port", "22"},

@@ -65,6 +65,7 @@ func TestCases(t *testing.T) {
 		{"50-sshconfig", m.sshConfig},
 		{"55-sshg", m.sshG},
 		{"56-keys", m.keys},
+		{"57-sshawait", m.sshAwait},
 		{"58-secrets", m.secrets},
 		{"60-doctor", m.doctor},
 		{"62-sudo", m.sudo},

@@ -7,6 +7,6 @@ import (
 )
 
 func newSSHCmd(p enginecli.Env) *cobra.Command {
-	return enginecli.Group("ssh", "the commands of ssh's units and of the doctor's check of a card",
-		newSSHIncludedCmd(), newSSHCardCmd(p))
+	return enginecli.Group("ssh", "the commands of ssh's units, of its config and of the doctor's check of a card",
+		newSSHIncludedCmd(), newSSHCardCmd(p), newSSHAwaitCmd(p))
 }

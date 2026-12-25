@@ -79,10 +79,16 @@ name.
 ### One login to a machine
 
 The first session to a machine logs in, and each later one rides its connection with no touch: a
-terminal, `scp`, Rex and Zed alike. The connection ends an hour after its last session. Its socket
-sits in `~/.ssh/ws`, which setup keeps yours alone. A host's tailnet path and its public one each
-take a login, as a connection belongs to one address and port. A guest has a connection of its own,
-through its host's, whose hour starts when the guest's connection ends.
+terminal, `scp`, Rex and Zed alike. The connection ends 30 minutes after its last session. Its
+socket sits in `~/.ssh/ws`, which setup keeps yours alone. A host's tailnet path and its public one
+each take a login, as a connection belongs to one address and port. A guest has a connection of its
+own, through its host's, whose 30 minutes start when the guest's connection ends.
+
+A session that starts while another one logs in to the same machine waits for that login, then rides
+its connection. Where that login fails, it logs in itself at once, and where it takes over 60 s, as
+one whose touch nobody gives, it does so then. ssh's file runs `ws macos ssh await` for this before
+each session. The ssh that logs in stands in a `.login` file of `~/.ssh/ws`, which holds nobody once
+that ssh has ended. Without ws, each session logs in.
 
 - `ssh -O exit NAME` ends a connection with every session on it, NAME as you log in: `host.NAME`,
   `NAME` or `GUEST.NAME`. A host's takes its guests' along. No command of ws's ends one.
@@ -152,10 +158,15 @@ is down. A new server gets the one line of its host's key until its enroll.
   guest, run `ssh -O exit host.NAME` too: with either one left dead, `ssh NAME` waits again.
 - A guest's failed login hides its host's cause, as ssh drops the jump's errors where connections are
   shared. It says `Connection closed by UNKNOWN port 65535`, and `ssh host.NAME true` shows the cause.
-- Two first sessions at once each log in. ssh prints for the later one that the socket exists, and no
-  other session rides its login.
+- An `scp` or `sftp` that starts first logs in for itself alone, as it makes no connection to ride.
+  Log in by `ssh NAME` before several at once.
+- Zed neither waits for another login to a guest nor holds one back, as it logs in over a socket of
+  its own. It rides a connection only where one lives as it connects, so run `ssh NAME` first.
+- A session waits for no other login where its name is typed in capitals, or its `-o HostName=` is an
+  address that ssh rewrites, as `2001:DB8::1`: ssh changes both only after its config.
 - While a connection lives, any process of yours opens a root shell there with no touch. That lasts
-  an hour after the last session, and on a host up to two hours after the last one in a guest.
+  30 minutes after the last session, and on a host up to an hour after the last one in a guest. An
+  `ssh -G`, `ssh -O check` or `ws macos servers check` starts a live connection's 30 minutes anew.
 
 ### A YubiKey
 

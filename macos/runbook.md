@@ -177,7 +177,7 @@ key by hand:
    ([The host's name](../ubuntu/roles/base/README.md#the-hosts-name)).
 2. Run `ssh NAME` for the guest `main`, and `ssh GUEST.NAME` for another guest, through the host.
    A guest's first login asks to trust its key, which ssh files under `main.NAME` or `GUEST.NAME`.
-   A later session rides the first one's login
+   A later session rides the first one's login, and waits for one under way
    ([One login to a machine](roles/ssh/README.md#one-login-to-a-machine)). A guest's login that fails
    may hide its host's cause: `ssh host.NAME true` shows it.
 3. Where ssh names another host key, as a new machine that reuses the name gives, drop the old one

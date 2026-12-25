@@ -12,14 +12,14 @@ func inputs() sshcfg.Inputs {
 	return sshcfg.Inputs{
 		Hosts:    []sshcfg.Host{{Name: "srv", Tailnet: netip.MustParseAddr("100.64.0.7"), Fallback: "203.0.113.7", Port: 22022}},
 		Patterns: "UseKeychain", IdentityPubs: []string{"~/.ssh/k.pub", "~/.ssh/l.pub"}, IdentityAgent: "~/.ssh/a.sock",
-		AgentLaunch: "/bin/agent --start",
+		AgentLaunch: "/bin/agent --start", Await: "/bin/await %C $PPID",
 	}
 }
 
 const identity = "    IdentityFile ~/.ssh/k.pub\n    IdentityFile ~/.ssh/l.pub\n    IdentitiesOnly yes\n    IdentityAgent \"~/.ssh/a.sock\"\n"
 
 // shared are the lines by which later sessions ride one login, and ssh gives up on a silent server.
-const shared = "    ControlMaster auto\n    ControlPersist 1h\n    ControlPath ~/.ssh/ws/%C\n" +
+const shared = "    ControlMaster auto\n    ControlPersist 30m\n    ControlPath ~/.ssh/ws/%C\n" +
 	"    ServerAliveInterval 30\n    ServerAliveCountMax 5\n"
 
 func TestConfigTriesTheTailnetFirstAndFallsBackToThePublicAddress(t *testing.T) {
@@ -163,6 +163,34 @@ func TestConfigStartsTheAgentFirstForTheServersAlone(t *testing.T) {
 	in.Hosts = nil
 	if got := sshcfg.Config(in); strings.Contains(got, "Match originalhost") {
 		t.Errorf("Config of no host starts the agent:\n%s", got)
+	}
+}
+
+// %C takes in the address, the port and the jump, so the wait's Match comes below each block. It drops
+// the shell's own words, and no end of the command's stops ssh.
+func TestConfigEndsByTheWaitForTheServersAlone(t *testing.T) {
+	t.Parallel()
+	in := inputs()
+	in.Hosts = append(in.Hosts, sshcfg.Host{Name: "lab", Fallback: "203.0.113.7", Port: 22023})
+	got := sshcfg.Config(in)
+	want := "\nMatch originalhost host.lab,lab,*.lab,host.srv,srv,*.srv exec \"exec 2>/dev/null; /bin/await %C $PPID; true\"\n"
+	if !strings.HasSuffix(got, want) || strings.Count(got, "/bin/await") != 1 {
+		t.Errorf("Config does not end by %q:\n%s", want, got)
+	}
+	in.Hosts = nil
+	if got := sshcfg.Config(in); strings.Contains(got, "/bin/await") {
+		t.Errorf("Config of no host waits:\n%s", got)
+	}
+}
+
+// ssh lowers a name's case only once it has read its config, so capitals would give the wait's %C
+// another value than ControlPath's.
+func TestConfigLowersTheAddress(t *testing.T) {
+	t.Parallel()
+	in := inputs()
+	in.Hosts[0].Fallback = "Box.Example.com"
+	if got := sshcfg.Config(in); !strings.Contains(got, "    HostName box.example.com\n") {
+		t.Errorf("Config keeps the address's capitals:\n%s", got)
 	}
 }
 

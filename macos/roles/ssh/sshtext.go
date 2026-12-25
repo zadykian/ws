@@ -7,10 +7,15 @@ import (
 	"io/fs"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/engine/core/update"
 	"github.com/zadykian/ws/internal/loginkeys"
 	"github.com/zadykian/ws/internal/sshcfg"
 	"github.com/zadykian/ws/macos/internal/card"
 )
+
+// awaitCommand is what ssh's config runs before each session: %C names the machine's socket, and
+// the shell's parent is the ssh.
+const awaitCommand = update.File + " macos ssh await %C $PPID"
 
 // Text returns /etc/ws/ssh_config: a block for each of hosts, which offers the cards' keys
 // through gpg's agent. It stops where a Host of ~/.ssh/config names a server. It stops where ssh
@@ -32,7 +37,7 @@ func Text(ctx context.Context, m effect.Machine, home string, cards loginkeys.Li
 	text := sshcfg.Config(sshcfg.Inputs{
 		Hosts:        hosts,
 		Patterns:     sshcfg.IgnoreUnknown(u.Text, "UseKeychain"),
-		IdentityPubs: pubs, IdentityAgent: card.Socket, AgentLaunch: card.Launch,
+		IdentityPubs: pubs, IdentityAgent: card.Socket, AgentLaunch: card.Launch, Await: awaitCommand,
 	})
 	if len(hosts) == 0 {
 		return text, nil
