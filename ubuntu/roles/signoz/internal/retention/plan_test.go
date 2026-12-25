@@ -29,7 +29,7 @@ func signozAPI(t *testing.T, f *fakeTTL, logsDays *int) Retention {
 	m := effecttest.NewMachine()
 	m.Results[lsLine] = effecttest.Result{Out: []byte("Exited (0) 1 hour ago\n")}
 	w := api.Wait{Tries: 5, Delay: time.Second, Sleep: func(context.Context, time.Duration) error { return nil }}
-	return Retention{M: m, API: api.Client{URL: srv.URL}, Days: 90, Migrator: w, Altered: w}
+	return Retention{M: m, API: api.Client{URL: srv.URL, HTTP: srv.Client()}, Days: 90, Migrator: w, Altered: w}
 }
 
 func newTTL(traces, metrics int) *fakeTTL {
