@@ -36,7 +36,9 @@ setup. apt refuses one repository with two keys.
 | `WS_DOCKER_BUILD_CACHE_MAX_USED_SPACE` | 80% of Docker's disk |
 | `WS_DOCKER_BUILD_CACHE_MIN_FREE_SPACE` | 20% of Docker's disk |
 
-A share of the disk is in whole GiB, plus one.
+A share of the disk is in whole GiB, plus one. Where ws grows a host's root
+([The pool](../incus/README.md#the-pool)), the run grows it first. A disk that grows later moves the
+shares, and the next run then restarts Docker.
 
 ## Limits
 

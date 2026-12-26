@@ -1,8 +1,10 @@
 package cli
 
 import (
+	"errors"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
@@ -40,5 +42,37 @@ func TestHostLetsTheResolverInBeforeDockerStarts(t *testing.T) {
 	rule, start := slices.Index(names, "state/docker-dns"), slices.Index(names, "service/docker")
 	if rule < 0 || start < 0 || rule > start {
 		t.Errorf("state/docker-dns at %d, service/docker at %d; want the rule first", rule, start)
+	}
+}
+
+// The first run on a bare-metal host grows root from the installer's 100 GiB to 124 GiB. The build
+// cache takes its shares of the grown root, so that a second run leaves Docker alone.
+func TestHostsBuildCacheIsSizedForTheGrownRoot(t *testing.T) {
+	t.Parallel()
+	const (
+		size = "stat -f -c %S %b /var/lib/docker"
+		lvm  = asRoot + selfPath + " ubuntu host incus lvm"
+	)
+	m := dockerMachine()
+	m.Results[size] = effecttest.Result{Out: []byte("4096 26214400\n")}
+	m.Results[lvm+" --check"] = effecttest.Result{Err: errors.New("to do")}
+	m.Results[lvm] = effecttest.Result{}
+	m.After = map[string]map[string]effecttest.Result{lvm: {
+		lvm + " --check": {},
+		size:             {Out: []byte("4096 32505856\n")},
+	}}
+	units, _ := hostUnits(t, m, "---\n")
+	for _, u := range units {
+		if u.Name == "state/incus-lvm" || u.Name == "service/docker" {
+			applyUnit(t, units, u.Name)
+		}
+	}
+	for _, limit := range []string{`"reservedSpace": "13GB"`, `"maxUsedSpace": "100GB"`, `"minFreeSpace": "25GB"`} {
+		if got := string(m.Files[dockerDaemon]); !strings.Contains(got, limit) {
+			t.Errorf("%s lacks %s:\n%s", dockerDaemon, limit, got)
+		}
+	}
+	if got := applyUnit(t, units, "service/docker"); got != nil {
+		t.Errorf("a second run plans %q, want none", got)
 	}
 }

@@ -101,6 +101,12 @@ func TestLVMRunsBeforeSignozVolume(t *testing.T) {
 	before(t, "state/incus-lvm", "state/signoz-volume")
 }
 
+// Root grows before each unit of Docker's: daemon.json takes its limits from root's size.
+func TestLVMRunsBeforeDocker(t *testing.T) {
+	t.Parallel()
+	before(t, "state/incus-lvm", "state/docker-routes", "service/docker")
+}
+
 // ZFS's floor of ashift holds before the pool's create, as a pool's ashift is fixed for good.
 func TestAshiftRunsBeforeThePool(t *testing.T) {
 	t.Parallel()
