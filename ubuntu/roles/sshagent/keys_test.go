@@ -232,7 +232,8 @@ func TestKeysRestartsARunningAgent(t *testing.T) {
 	// A new key restarts an agent that runs, as it loads its key once.
 	m := keysMachine(false)
 	u := &effecttest.Units{States: map[string]effect.UnitState{"ws-ssh-agent@ci.service": {Active: true}}}
-	m.Results["systemctl show -P MainPID ws-ssh-agent@ci.service"] = effecttest.Result{Out: []byte("42\n")}
+	m.Results["systemctl show -P ControlGroup ws-ssh-agent@ci.service"] = effecttest.Result{Out: []byte(ciGroup + "\n")}
+	m.Files["/sys/fs/cgroup"+ciGroup+"/cgroup.procs"] = []byte("42\n")
 	m.Links["/proc/42/exe"] = WS
 	if _, err := settle(m, u, "ci"); err != nil {
 		t.Fatal(err)

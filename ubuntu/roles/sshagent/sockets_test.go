@@ -10,6 +10,9 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
+// ciGroup is the control group of ci's agent, as systemd escapes it.
+const ciGroup = `/system.slice/system-ws\x2dssh\x2dagent.slice/ws-ssh-agent@ci.service`
+
 func TestKeysStartsTheAgentsSockets(t *testing.T) {
 	t.Parallel()
 	m, u := keysMachine(false), &effecttest.Units{}
@@ -61,7 +64,8 @@ func TestKeysRestartsAnAgentOnAReplacedBinary(t *testing.T) {
 		m := keysMachine(tpm)
 		binary := map[bool]string{false: WS, true: "/usr/bin/ssh-tpm-agent"}[tpm]
 		u := &effecttest.Units{States: map[string]effect.UnitState{"ws-ssh-agent@ci.service": {Active: true}}}
-		m.Results["systemctl show -P MainPID ws-ssh-agent@ci.service"] = effecttest.Result{Out: []byte("42\n")}
+		m.Results["systemctl show -P ControlGroup ws-ssh-agent@ci.service"] = effecttest.Result{Out: []byte(ciGroup + "\n")}
+		m.Files["/sys/fs/cgroup"+ciGroup+"/cgroup.procs"] = []byte("42\n")
 		m.Links["/proc/42/exe"] = binary
 		if _, err := settle(m, u, "ci"); err != nil {
 			t.Fatal(err)

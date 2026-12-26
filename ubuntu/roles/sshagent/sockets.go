@@ -2,7 +2,11 @@ package sshagent
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
+	"path"
+	"slices"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -25,12 +29,12 @@ const (
 	guestsRunDir = runDir + "/guests"
 )
 
-// binary is what the agent of the form runs.
-func (f form) binary() string {
+// binaries are what the processes of the form's agent run.
+func (f form) binaries() []string {
 	if f == inTPM {
-		return "/usr/bin/ssh-tpm-agent"
+		return []string{"/usr/bin/ssh-tpm-agent"}
 	}
-	return WS
+	return []string{WS}
 }
 
 // sockets are the directories above the sockets, then the host's agent's socket and each guest's,
@@ -48,47 +52,59 @@ func sockets(m effect.Machine, u effect.Units, f form, keys []Key, guests []stri
 	}
 	rs = append(rs, units...)
 	for _, k := range keys {
-		rs = append(rs, staleAgent{m: m, u: u, service: k.Service, binary: f.binary()})
+		rs = append(rs, staleAgent{m: m, u: u, service: k.Service, binaries: f.binaries()})
 	}
 	return rs, nil
 }
 
-// staleAgent restarts an agent that runs a binary since replaced, as by a new ws or an upgrade:
-// its process's binary is then the deleted one.
+// staleAgent restarts an agent of which a process runs a binary since replaced, as by a new ws or an
+// upgrade: the process's binary is then the deleted one.
 type staleAgent struct {
-	m       effect.Machine
-	u       effect.Units
-	service string
-	binary  string
+	m        effect.Machine
+	u        effect.Units
+	service  string
+	binaries []string
 }
 
-// Plan reads the agent's process, which runs where its service is active.
+// Plan reads the agent's processes, which its control group lists where its service is active.
 func (s staleAgent) Plan(ctx context.Context) ([]resource.Change, error) {
 	st, err := s.u.State(ctx, s.service)
 	if err != nil || !st.Active {
 		return nil, err
 	}
-	out, err := s.m.Run(ctx, "systemctl", "show", "-P", "MainPID", s.service)
+	out, err := s.m.Run(ctx, "systemctl", "show", "-P", "ControlGroup", s.service)
 	if err != nil {
 		return nil, err
 	}
-	pid := strings.TrimSpace(string(out))
-	if pid == "" || pid == "0" {
+	// An agent that ended since systemd's answer has no group: the next start runs the binaries in place.
+	group := strings.TrimSpace(string(out))
+	if group == "" {
 		return nil, nil
 	}
-	exe, err := s.m.Stat("/proc/" + pid + "/exe")
+	pids, err := s.m.ReadFile(path.Join("/sys/fs/cgroup", group, "cgroup.procs"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
 	if err != nil {
-		// The process ended since systemd's answer: the next start runs the binary in place.
-		return nil, nil //nolint:nilerr // a process that ended runs no stale binary
+		return nil, err
 	}
-	want := s.binary
-	if info, err := s.m.Stat(s.binary); err == nil && info.Link != "" {
-		want = info.Link
+	var want []string
+	for _, binary := range s.binaries {
+		if info, err := s.m.Stat(binary); err == nil && info.Link != "" {
+			binary = info.Link
+		}
+		want = append(want, binary)
 	}
-	if exe.Link == want {
-		return nil, nil
+	for pid := range strings.FieldsSeq(string(pids)) {
+		exe, err := s.m.Stat("/proc/" + pid + "/exe")
+		if err != nil || slices.Contains(want, exe.Link) {
+			// A process that ended since the list runs no stale binary.
+			continue
+		}
+		return []resource.Change{restart{u: s.u, service: s.service,
+			why: "whose binary " + exe.Link + " is not " + strings.Join(want, " or ")}}, nil
 	}
-	return []resource.Change{restart{u: s.u, service: s.service, why: "whose binary " + exe.Link + " is not " + want}}, nil
+	return nil, nil
 }
 
 type restart struct {
