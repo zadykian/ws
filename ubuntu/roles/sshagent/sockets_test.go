@@ -62,11 +62,13 @@ func TestKeysRestartsAnAgentOnAReplacedBinary(t *testing.T) {
 	t.Parallel()
 	for _, tpm := range []bool{false, true} {
 		m := keysMachine(tpm)
+		// ws runs ssh-tpm-agent behind it on a TPM, and an upgrade replaces either.
 		binary := map[bool]string{false: WS, true: "/usr/bin/ssh-tpm-agent"}[tpm]
+		inPlace := map[bool]string{false: WS, true: WS + " or " + binary}[tpm]
 		u := &effecttest.Units{States: map[string]effect.UnitState{"ws-ssh-agent@ci.service": {Active: true}}}
 		m.Results["systemctl show -P ControlGroup ws-ssh-agent@ci.service"] = effecttest.Result{Out: []byte(ciGroup + "\n")}
-		m.Files["/sys/fs/cgroup"+ciGroup+"/cgroup.procs"] = []byte("42\n")
-		m.Links["/proc/42/exe"] = binary
+		m.Files["/sys/fs/cgroup"+ciGroup+"/cgroup.procs"] = []byte("41\n42\n")
+		m.Links["/proc/41/exe"], m.Links["/proc/42/exe"] = WS, binary
 		if _, err := settle(m, u, "ci"); err != nil {
 			t.Fatal(err)
 		}
@@ -84,7 +86,7 @@ func TestKeysRestartsAnAgentOnAReplacedBinary(t *testing.T) {
 		// A new binary leaves the running agent on the deleted one.
 		m.Links["/proc/42/exe"] = binary + " (deleted)"
 		got, err := settle(m, u, "ci")
-		want := []string{"restart ws-ssh-agent@ci.service, whose binary " + binary + " (deleted) is not " + binary}
+		want := []string{"restart ws-ssh-agent@ci.service, whose binary " + binary + " (deleted) is not " + inPlace}
 		if err != nil || !slices.Equal(got, want) {
 			t.Errorf("TPM %v: %q, %v; want %q", tpm, got, err, want)
 		}

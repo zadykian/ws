@@ -16,7 +16,7 @@ import (
 	"github.com/zadykian/ws/ubuntu/guestsockets"
 )
 
-// WS is the ws that ws's agent runs, as its service names it.
+// WS is the ws that serves each key, as its service names it.
 const WS = "/usr/local/bin/ws"
 
 // Sockets are each guest's socket, whose service is the guest's agent.
@@ -29,10 +29,10 @@ const (
 	guestsRunDir = runDir + "/guests"
 )
 
-// binaries are what the processes of the form's agent run.
+// binaries are what the processes of the form's agent run: ws, and behind it ssh-tpm-agent.
 func (f form) binaries() []string {
 	if f == inTPM {
-		return []string{"/usr/bin/ssh-tpm-agent"}
+		return []string{WS, TPMAgent}
 	}
 	return []string{WS}
 }
