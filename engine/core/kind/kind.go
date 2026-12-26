@@ -65,6 +65,8 @@ type Unit struct {
 	Step step.Step
 	// running is set for a service whose run is "running", which RunningServices reads.
 	running *runningService
+	// reboot is set for a reboot state, which RebootOf reads.
+	reboot *RebootFacts
 }
 
 // UnknownUnit is a name that no spec holds, which a caller takes for a usage error.
@@ -135,6 +137,9 @@ func Load(e Env, specs fs.FS) ([]Unit, error) {
 		u := Unit{Name: name, Step: resource.Lazy{Title: name, After: k.waits(), Parts: parts}}
 		if svc, ok := k.(serviceSpec); ok && svc.Run == "running" {
 			u.running = &runningService{unit: svc.Unit, when: svc.condition(), env: e}
+		}
+		if s, ok := k.(stateSpec); ok && s.Reboot != nil {
+			u.reboot = &RebootFacts{Module: s.Reboot.Module, Package: s.Reboot.Package, When: s.condition()}
 		}
 		units = append(units, u)
 	}

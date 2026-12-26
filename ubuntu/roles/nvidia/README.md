@@ -31,6 +31,10 @@ where `nvidia-smi` exits 0 within 20 seconds, as a driver that hangs can hold it
 new driver waits for its reboot, it fails and names the reboot. So each driver that waits past an
 hourly run sends one failure and one recovery. A host without the card passes with a note.
 
+The command takes the driver's module, package and `when` from the unit `state/nvidia-reboot` of
+the host's specs, so the check follows a new branch of the driver. Values (`/etc/ws/values.yml`) or
+specs that do not load fail the check, on a host without the card too, with the load's error.
+
 Where the kernel runs no driver though the host has rebooted since the install, another reboot mends
 nothing: `modprobe nvidia` and `journalctl -k` say why it did not load. Where `nvidia-smi` hangs,
 `journalctl -k` holds the driver's error, and a reboot ends the hang.

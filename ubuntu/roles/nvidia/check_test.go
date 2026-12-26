@@ -11,12 +11,16 @@ import (
 	"github.com/pelletier/go-toml/v2"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/kind"
 )
+
+// reboot stands in for the facts of the spec's reboot state, whose package moves with the branch.
+var reboot = kind.RebootFacts{Module: "nvidia", Package: "nvidia-driver"}
 
 // driver is a machine with the driver installed at 595.91.07, whose kernel runs it at loaded.
 func driver(loaded string) *effecttest.Machine {
 	m := effecttest.NewMachine()
-	m.Packages = effecttest.Packages{driverPackage: {Version: "595.91.07-0ubuntu0.26.04.2", Status: "ii"}}
+	m.Packages = effecttest.Packages{reboot.Package: {Version: "595.91.07-0ubuntu0.26.04.2", Status: "ii"}}
 	if loaded != "" {
 		m.Files["/sys/module/nvidia/version"] = []byte(loaded + "\n")
 	}
@@ -33,18 +37,18 @@ func TestCheckSaysWhyTheDriverFails(t *testing.T) {
 	}{
 		{"a driver that works", "595.91.07", effecttest.Result{Out: []byte("a table\n")}, ""},
 		{"an upgrade before its reboot", "595.58.03", mismatch,
-			"the kernel runs the module nvidia at 595.58.03, and nvidia-utils-595-server holds 595.91.07. Reboot to load it."},
+			"the kernel runs the module nvidia at 595.58.03, and nvidia-driver holds 595.91.07. Reboot to load it."},
 		{"an upgrade before its reboot, nvidia-smi up", "595.58.03", effecttest.Result{},
-			"the kernel runs the module nvidia at 595.58.03, and nvidia-utils-595-server holds 595.91.07. Reboot to load it."},
+			"the kernel runs the module nvidia at 595.58.03, and nvidia-driver holds 595.91.07. Reboot to load it."},
 		{"no module, before the first reboot or refused at it", "", mismatch,
-			"the kernel runs the module nvidia at none, and nvidia-utils-595-server holds 595.91.07. Reboot to load it. " +
+			"the kernel runs the module nvidia at none, and nvidia-driver holds 595.91.07. Reboot to load it. " +
 				"Where a reboot came since the install, modprobe nvidia and journalctl -k say why it did not load."},
 		{"a card that is lost", "595.91.07", effecttest.Result{Out: []byte("No devices\nwere found\n"), Err: effecttest.ExitError(6)},
 			"nvidia-smi fails: " + effecttest.ExitError(6).Error() + " No devices were found"},
 	} {
 		m := driver(tc.loaded)
 		m.Results["nvidia-smi"] = tc.smi
-		if got, err := Check(t.Context(), m); err != nil || got != tc.want {
+		if got, err := Check(t.Context(), m, reboot); err != nil || got != tc.want {
 			t.Errorf("%s: Check = %q, %v; want %q", tc.name, got, err, tc.want)
 		}
 	}
@@ -55,7 +59,7 @@ func TestCheckRunsNvidiaSmiWhereNoPackageIsInstalled(t *testing.T) {
 	m := driver("")
 	m.Packages = effecttest.Packages{}
 	m.Results["nvidia-smi"] = effecttest.Result{Err: os.ErrNotExist}
-	if got, err := Check(t.Context(), m); err != nil || got != "nvidia-smi fails: file does not exist" {
+	if got, err := Check(t.Context(), m, reboot); err != nil || got != "nvidia-smi fails: file does not exist" {
 		t.Errorf("Check = %q, %v; want nvidia-smi's own error", got, err)
 	}
 }
@@ -79,7 +83,7 @@ func TestCheckEndsWhereTheDriverHangs(t *testing.T) {
 		w := wedged{driver("595.91.07"), make(chan struct{})}
 		defer close(w.end)
 		start := time.Now()
-		got, err := Check(t.Context(), w)
+		got, err := Check(t.Context(), w, reboot)
 		if err != nil || !strings.HasPrefix(got, "nvidia-smi did not end in 20s") || !strings.Contains(got, "journalctl -k") {
 			t.Errorf("Check = %q, %v; want the bound and the read of the error named", got, err)
 		}
@@ -95,7 +99,7 @@ func TestCheckOfARunThatStopsIsAnError(t *testing.T) {
 	cancel()
 	m := driver("595.91.07")
 	m.Results["nvidia-smi"] = effecttest.Result{Err: context.Canceled}
-	if got, err := Check(ctx, m); err == nil || got != "" {
+	if got, err := Check(ctx, m, reboot); err == nil || got != "" {
 		t.Errorf("Check = %q, %v; want the stop's error alone", got, err)
 	}
 }

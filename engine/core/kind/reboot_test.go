@@ -1,6 +1,7 @@
 package kind
 
 import (
+	"maps"
 	"strings"
 	"testing"
 
@@ -41,4 +42,26 @@ func TestRebootRefusesBadFields(t *testing.T) {
 	stateRefused(t, e, "reboot = { module = \"../x\", package = \"p\" }\n", `reboot: module "../x" is no kernel module's name`)
 	stateRefused(t, e, "reboot = { module = \"m\", package = \"-o\" }\n", `reboot: package "-o" is no package's name`)
 	stateRefused(t, e, "reboot = { module = \"m\", package = \"p=1\" }\n", `reboot: package "p=1" is no package's name`)
+}
+
+// RebootOf gives a command the facts that the unit runs by, and refuses a unit of another state.
+func TestRebootOfReadsTheSpec(t *testing.T) {
+	t.Parallel()
+	e, _, _, _ := testEnv()
+	units := loadOne(t, e, `
+[state.a]
+when = { exists = "/etc/present" }
+`+rebootUnit+`
+[state.b]
+linger = "u"
+`, nil)
+	got, err := RebootOf(units, "state/a")
+	if err != nil || got.Module != "m" || got.Package != "m-driver" || !maps.Equal(got.When, map[string]string{"exists": "/etc/present"}) {
+		t.Errorf("RebootOf = %+v, %v; want the module, the package and the when of the spec", got, err)
+	}
+	for _, name := range []string{"state/b", "state/c"} {
+		if _, err := RebootOf(units, name); err == nil || !strings.Contains(err.Error(), name) {
+			t.Errorf("RebootOf %s = %v; want it refused by name", name, err)
+		}
+	}
 }

@@ -7,8 +7,12 @@ import (
 	"github.com/spf13/cobra"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
+	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/ubuntu/roles/nvidia"
 )
+
+// nvidiaReboot is the unit that names the driver's module and package, under the driver's own when.
+const nvidiaReboot = "state/nvidia-reboot"
 
 // newNvidiaCmd returns ws ubuntu host nvidia, the read that the nvidia role's check of the doctor
 // runs (ubuntu/roles/nvidia/README.md).
@@ -25,14 +29,23 @@ func newNvidiaCheckCmd(p enginecli.Env) *cobra.Command {
 			"A host that takes no driver passes with a note.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
-			off, err := nvidia.Off(c.Context(), p.Machine)
+			side := hostSide(hostVars)
+			units, err := enginecli.Units(c, p, side)
+			if err != nil {
+				return err
+			}
+			driver, err := kind.RebootOf(units, nvidiaReboot)
+			if err != nil {
+				return err
+			}
+			off, err := kind.Off(c.Context(), p.Machine, side.Name, driver.When)
 			if err != nil {
 				return err
 			}
 			if off != "" {
 				return offNote(c.OutOrStdout(), "nvidia", off)
 			}
-			why, err := nvidia.Check(c.Context(), p.Machine)
+			why, err := nvidia.Check(c.Context(), p.Machine, driver)
 			if err != nil {
 				return err
 			}

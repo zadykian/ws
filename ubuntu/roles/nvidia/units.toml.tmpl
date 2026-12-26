@@ -2,7 +2,7 @@
 {{- $gpu := false }}{{ if eq side "guest" }}{{ $gpu = .Nvidia.GPU }}{{ end -}}
 # A container shares its host's kernel and loads no module: it takes the userspace alone, and the
 # host's card by a device. The branch 595-server is named in packages.tmpl, archive.tmpl,
-# userspace.tmpl, pin.tmpl, check.go and the reboot's package.
+# userspace.tmpl, pin.tmpl and the reboot's package.
 
 # apt finds each name of the branch, on a machine without the GPU, so that CI fails where the
 # archive drops one. The GPU's machine installs its own flavor's names whatever the archive holds of
