@@ -86,8 +86,13 @@ func TestCases(t *testing.T) {
 	e2e.Check(t, "ws-pool holds the rest of the group, and the pool ws it", m.prints("0 ONLINE whole", poolSize))
 	e2e.Check(t, "Secure Boot is on", m.prints("1",
 		"od -An -tu1 -j4 -N1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c | tr -d ' '"))
-	e2e.Check(t, "the TPM holds the host's key and each guest's, and signs", m.does(tpmKeys))
+	e2e.Check(t, "the TPM holds the host's key and each guest's", m.does(tpmKeys))
+	e2e.Must(t, "the agents of the host's key and of main's stop", m.does(stopAgents))
+	e2e.Check(t, "the host's agent signs the request that starts it", m.signsFirst("ws-ssh-agent-host.service", hostSigns))
+	e2e.Check(t, "main's agent signs the request that starts it", m.signsFirst("ws-ssh-agent@main.service", mainSigns))
 	e2e.Must(t, "the host comes back from a reboot", m.reboots)
+	e2e.Check(t, "the host's agent signs its first request after the reboot", m.signsFirst("ws-ssh-agent-host.service", hostSigns))
+	e2e.Check(t, "main's agent signs its first request after the reboot", m.signsFirst("ws-ssh-agent@main.service", mainSigns))
 	e2e.Check(t, "a second enroll still reads the first boot as one that passed", m.secondEnroll)
 	e2e.Check(t, "ws ubuntu host setup --plan leaves nothing to do", func(ctx context.Context) error {
 		return planLeft(m.on(ctx, m.left(readBound), "ws ubuntu host setup --plan"))
@@ -117,10 +122,9 @@ pool=$(zpool list -Hpo size ws)
 [ "$pool" -le "$size" ] && [ "$pool" -gt $((size / 100 * 98)) ] && fits=whole || fits="$pool of $size bytes"
 echo "$free $(zpool list -Ho health ws) $fits"`
 
-// tpmKeys passes where each key has the TPM's form, and the host's agent signs by its own.
+// tpmKeys passes where each key has the TPM's form.
 const tpmKeys = `ls -l /dev/tpmrm0 /var/lib/ws/keys/host/deploy.tpm \
-    /var/lib/ws/keys/guests/main/sign.tpm /var/lib/ws/keys/guests/review/sign.tpm
-SSH_AUTH_SOCK=/run/ws/ssh-agent-host.sock ssh-add -T /var/lib/ws/keys/host/deploy.pub`
+    /var/lib/ws/keys/guests/main/sign.tpm /var/lib/ws/keys/guests/review/sign.tpm`
 
 // planLeft returns nil where the plan changes nothing and prints no warning. Its error holds each line
 // but those of what stays unchanged, as the output's tail alone may name no unit that changes.
