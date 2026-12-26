@@ -182,6 +182,14 @@ func loadUnits(c *cobra.Command, p Env, s UnitSide) (unitRun, error) {
 	return r, nil
 }
 
+// Units returns the units of the side's specs in run order, for a command of the side that takes a
+// unit's facts from its spec.
+func Units(c *cobra.Command, p Env, s UnitSide) ([]kind.Unit, error) {
+	r, err := loadUnits(c, p, s)
+	defer r.term.Flush()
+	return r.all, err
+}
+
 // closure returns the named units and those they wait on. A name that no spec holds is a usage
 // error.
 func (r unitRun) closure(names []string) ([]kind.Unit, error) {

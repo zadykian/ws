@@ -60,6 +60,23 @@ func (r reboot) Plan(ctx context.Context) ([]resource.Change, error) {
 	return nil, nil
 }
 
+// RebootFacts are what the spec gives a reboot state, for a command that asks RebootDue and Off
+// itself.
+type RebootFacts struct {
+	Module, Package string
+	When            map[string]string
+}
+
+// RebootOf returns the facts of the reboot state that units hold as name, KIND/NAME.
+func RebootOf(units []Unit, name string) (RebootFacts, error) {
+	for _, u := range units {
+		if u.Name == name && u.reboot != nil {
+			return *u.reboot, nil
+		}
+	}
+	return RebootFacts{}, fmt.Errorf("the specs hold no reboot state %q", name)
+}
+
 // RebootDue says that a reboot must load the module at the version of the package pkg, which ships
 // it. It returns "" where the kernel runs that version, or where pkg is not installed, as in a dry
 // run before its install.
