@@ -12,15 +12,16 @@ import (
 // Host is every key of a host's file. A role that runs on the guest and the host reads the same
 // section by the same name, the guest's. Each other section is the host's own.
 type Host struct {
-	Base    Base    `yaml:",inline"`
-	Docker  Docker  `yaml:",inline"`
-	Fans    Fans    `yaml:",inline"`
-	Ikeward Ikeward `yaml:",inline"`
-	Signoz  Signoz  `yaml:",inline"`
-	Incus   Incus   `yaml:",inline"`
-	Notify  Notify  `yaml:",inline"`
-	Disks   Disks   `yaml:",inline"`
-	Domain  Domain  `yaml:",inline"`
+	Base     Base     `yaml:",inline"`
+	Docker   Docker   `yaml:",inline"`
+	Fans     Fans     `yaml:",inline"`
+	Ikeward  Ikeward  `yaml:",inline"`
+	Signoz   Signoz   `yaml:",inline"`
+	Incus    Incus    `yaml:",inline"`
+	Notify   Notify   `yaml:",inline"`
+	Disks    Disks    `yaml:",inline"`
+	Domain   Domain   `yaml:",inline"`
+	Security Security `yaml:",inline"`
 	// Forks is the fork service's bounds.
 	Forks Forks `yaml:"WS_FORKS"`
 	// Registry is the pull-through mirrors of the registries.
@@ -121,10 +122,10 @@ func (e *FileError) Unwrap() error { return e.Err }
 // and resolves each guest from its own values. A file that does not exist gives DefaultHost. A
 // VPN's file without a resolver, a domain or a floor fails the load. A guest's file that does not
 // read fails nothing here: the guest holds the reason, and Own gives it. A guest's file that holds
-// the VPN's keys that the host writes fails the load, as does WS_REVIEW in two guests. On a host
-// whose VPN is on, each guest's copy takes the VPN's resolver and domains. The guest named review
-// takes WS_REVIEW where its file sets none, and its copy takes the key after the VPN's. A
-// refusal over another file than the host's is a FileError.
+// WS_KEYS or the VPN's keys, which the host writes, fails the load, as does WS_REVIEW in two guests.
+// Each guest's copy takes the host's WS_KEYS, after the VPN's resolver and domains on a host whose
+// VPN is on. The guest named review takes WS_REVIEW where its file sets none, and its copy takes
+// that key last. A refusal over another file than the host's is a FileError.
 func LoadHost(m effect.Machine, path string) (Host, error) {
 	h, err := ReadHost(m, path)
 	if err != nil {
@@ -144,6 +145,9 @@ func LoadHost(m effect.Machine, path string) (Host, error) {
 	if err := h.vpnCheck(); err != nil {
 		return Host{}, err
 	}
+	if err := h.keysCheck(); err != nil {
+		return Host{}, err
+	}
 	if err := h.reviewCheck(); err != nil {
 		return Host{}, err
 	}
@@ -151,8 +155,13 @@ func LoadHost(m effect.Machine, path string) (Host, error) {
 	if err != nil {
 		return Host{}, err
 	}
+	logins, err := h.loginKeys()
+	if err != nil {
+		return Host{}, err
+	}
 	for i, g := range h.Incus.Guests {
-		h.Incus.Guests[i].pushed = keys
+		h.Incus.Guests[i].pushed = keys + logins
+		h.Incus.Guests[i].rootKeys = h.Security.LoginKeys().AuthorizedKeys()
 		if g.pushesReview {
 			h.Incus.Guests[i].pushed += reviewKey
 		}

@@ -57,7 +57,7 @@ func settledNode() *effecttest.Machine {
 func TestAuthKeyFrom(t *testing.T) {
 	t.Parallel()
 	for in, want := range map[string]string{"": "", "  \n": "", madeUpKey + "\n": madeUpKey} {
-		if got := AuthKeyFrom(func(k string) (string, bool) { return in, k == AuthKeyVar }); got != want {
+		if got := AuthKeyFrom(func(k string) (string, bool) { return in, k == tailnet.AuthKeyVar }); got != want {
 			t.Errorf("AuthKeyFrom(%q) = %q; want %q", in, got, want)
 		}
 	}
@@ -86,7 +86,7 @@ func TestUpRefusesASecretOfAnotherShape(t *testing.T) {
 	for _, key := range []string{"tskey-auth-abc", madeUpKey + "?ephemeral=true", madeUpKey + " x", "tskey-client-a&b"} {
 		u, _ := upOf(loggedOut(), key)
 		_, err := u.Plan(t.Context())
-		if err == nil || !strings.Contains(err.Error(), AuthKeyVar) || strings.Contains(err.Error(), key) {
+		if err == nil || !strings.Contains(err.Error(), tailnet.AuthKeyVar) || strings.Contains(err.Error(), key) {
 			t.Errorf("key %q: err = %v, want a refusal that names the input alone", key, err)
 		}
 	}

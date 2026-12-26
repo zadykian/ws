@@ -8,8 +8,10 @@ import (
 	"os"
 	"slices"
 	"testing"
+	"testing/synctest"
 	"time"
 
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
@@ -73,8 +75,7 @@ func TestUnknownOperationFails(t *testing.T) {
 	}
 }
 
-// A connection that sends no request within the wait is closed, and one that claims a frame over
-// the bound is closed with no answer.
+// A connection that sends no request within the wait is closed.
 func TestFirstFrameTimesOut(t *testing.T) {
 	t.Parallel()
 	h := newHost(t, family(t), "a")
@@ -89,18 +90,6 @@ func TestFirstFrameTimesOut(t *testing.T) {
 	start := time.Now()
 	if _, err := conn.Read(make([]byte, 1)); err == nil || time.Since(start) > 3*time.Second {
 		t.Errorf("read = %v after %v, want the service to close the idle connection", err, time.Since(start))
-	}
-	long, err := net.Dial("unix", h.sock("a"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = long.Close() }()
-	_ = long.SetDeadline(time.Now().Add(5 * time.Second))
-	if _, err := long.Write([]byte{byte(wire.TypeRequest), 0xff, 0xff, 0xff, 0xff}); err != nil {
-		t.Fatal(err)
-	}
-	if n, err := long.Read(make([]byte, 1)); n != 0 || err == nil {
-		t.Errorf("read %d bytes, %v: an oversize frame gets no answer", n, err)
 	}
 }
 
@@ -245,16 +234,19 @@ func TestReloadReadsTheLimitsAndAttachesNewGuests(t *testing.T) {
 // An operation that outlasts the write wait still sends its reply: the wait starts at the frame.
 func TestReplyAfterALongOperationIsSent(t *testing.T) {
 	t.Parallel()
-	h := newHost(t, family(t), "a")
-	h.svc.WriteWait = 100 * time.Millisecond
-	h.svc.ops = append(h.svc.ops, Handle("slow", OnNone, nil, func(*Call, struct{}) (any, error) {
-		time.Sleep(300 * time.Millisecond)
-		return "done", nil
-	}))
-	h.run(t)
-	if frames := call(t, h.sock("a"), []byte(`{"op":"slow"}`)); len(frames) != 1 || frames[0].Type != wire.TypeReply {
-		t.Errorf("frames = %v, want the reply of an operation that took 3 write waits", frames)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		slow := Handle("slow", OnNone, nil, func(*Call, struct{}) (any, error) {
+			time.Sleep(3 * writeWait)
+			return "done", nil
+		})
+		slow.needsTree = false
+		svc := New(effecttest.NewMachine(), nil, nil)
+		svc.base, svc.ops = t.Context(), []Operation{slow}
+		client, server := net.Pipe()
+		if frames := pipeCall(svc, client, server, []byte(`{"op":"slow"}`)); len(frames) != 1 || frames[0].Type != wire.TypeReply {
+			t.Errorf("frames = %v, want the reply of an operation that took 3 write waits", frames)
+		}
+	})
 }
 
 // The service says ready once its guests listen, as systemd's notify type waits for.

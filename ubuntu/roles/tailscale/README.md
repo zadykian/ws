@@ -14,7 +14,8 @@ policy into the console, make the OAuth client, and store its secret.
 The OAuth client's secret, `tskey-client-...`, is the host's secret input `WS_TAILSCALE_AUTHKEY`
 ([Secret inputs](../frame/README.md#secret-inputs)), a value that every host shares, set by
 `fnox set WS_TAILSCALE_AUTHKEY --provider age`. A host's profile may hold its own, which wins. Run
-the secrets task to join the node. The secret never expires, and a node under a tag holds no key
+the secrets task to join the node. With an empty one the host's own setup passes and joins nothing,
+and `ws macos servers enroll` fails. The secret never expires, and a node under a tag holds no key
 that expires, where an auth key would last 90 days at most.
 
 ### The policy
@@ -91,7 +92,7 @@ CI's, passes with a note. The doctor's check `tailnet` runs it ([doctor](../doct
 ### The package
 
 The package comes from Tailscale's own repository, and the role pins no version. Unattended
-upgrades install each release within a day, as Tailscale's own updater is off.
+upgrades install each release on the next idle night, as Tailscale's own updater is off.
 
 The package's unit holds no OOM score, so a drop-in gives tailscaled -500, under the guests'
 ([incus](../incus/README.md#the-host-before-the-guests)). The run that first writes it restarts

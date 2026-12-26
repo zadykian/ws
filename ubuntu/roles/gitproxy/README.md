@@ -48,7 +48,7 @@ the guest can open git's port, so git's socket takes git's routes alone.
 
 The git proxy mints an installation token of the GitHub App `ws-author` from the App's key, the
 host's secret input `WS_GITHUB_APP_PRIVATE_KEY`. The token stays in memory, never on disk or in the
-journal.
+journal. [The runbook](../../runbook.md#the-author) gives the App's permissions and its steps.
 
 - The App must have one installation, whose repositories are those a guest reaches.
 - While a mint fails, a call takes the held token until a minute before it ends, then gets 502,

@@ -46,7 +46,8 @@ func readFirewall(t *testing.T, path string) firewall {
 }
 
 // TestFirewallLetsSSHIn holds ufw, incoming denied, outgoing allowed, and the rule ssh as sshRule
-// gives it. No CI job logs in over SSH, so this test is the guard.
+// gives it. Only the job metal, run by hand, logs in over SSH, so this test is the
+// guard.
 func TestFirewallLetsSSHIn(t *testing.T) {
 	t.Parallel()
 	fw := readFirewall(t, firewallFile)

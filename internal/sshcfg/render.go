@@ -25,6 +25,16 @@ type Host struct {
 	Port     int
 }
 
+// shared are the lines that end each block, by which later sessions ride one login. %C takes in the address
+// and port, so no two paths share a connection. ssh gives up on a silent server after 180 s, as output
+// that waited on a sleeping Mac may come 120 s after the wake.
+const shared = `    ControlMaster auto
+    ControlPersist 30m
+    ControlPath ` + Sockets + `/%C
+    ServerAliveInterval 30
+    ServerAliveCountMax 5
+`
+
 // HostPrefix starts the Mac's name for a server's host, as host.NAME.
 const HostPrefix = "host."
 
@@ -47,10 +57,14 @@ type Inputs struct {
 	Hosts []Host
 	// Patterns are the IgnoreUnknown patterns, joined by commas.
 	Patterns string
-	// IdentityPub is the .pub of the key ssh offers ws, as the file names it.
-	IdentityPub string
-	// IdentityAgent is the socket of the agent that holds that key.
-	IdentityAgent string
+	// IdentityPubs are the .pubs of the keys that ssh offers ws, as the file names them.
+	IdentityPubs []string
+	// IdentityAgent is the socket of the agent that holds those keys, and AgentLaunch the command
+	// that starts a dead one.
+	IdentityAgent, AgentLaunch string
+	// Await is the command that holds a session while another one logs in to the same machine, with
+	// ssh's tokens and the shell's variables.
+	Await string
 }
 
 // Config returns File's text. ssh reaches a host at its tailnet address where port 22 answers
@@ -68,6 +82,12 @@ IgnoreUnknown %s
 
 `, file.Header("#"), in.Patterns)
 	hosts := slices.SortedFunc(slices.Values(in.Hosts), func(a, b Host) int { return cmp.Compare(a.Name, b.Name) })
+	if len(hosts) > 0 {
+		b.WriteString("# The first session to a machine logs in, and later ones ride it, until 30 minutes after the\n" +
+			"# last ends. ssh -O exit NAME ends it now, with every session on it.\n\n")
+		fmt.Fprintf(&b, "# This Match sets nothing: it starts the keys' agent where it is dead, before ssh asks it.\n"+
+			"Match originalhost %s exec \"%s\"\n\n", namesOf(hosts), in.AgentLaunch)
+	}
 	for i, h := range hosts {
 		if i > 0 {
 			b.WriteString("\n")
@@ -75,28 +95,62 @@ IgnoreUnknown %s
 		host := HostOf(h.Name)
 		fmt.Fprintf(&b, "# %[1]s at its tailnet address where that answers, else at its public one. Its key is\n"+
 			"# known_hosts' alone, under %[1]s: ssh takes no unknown one. No jump, as %[1]s\n"+
-			"# matches *.%[2]s too. 30 s between checks, 3 of them unanswered before ssh gives up.\n", host, h.Name)
+			"# matches *.%[2]s too. 30 s between checks, 5 of them unanswered before ssh gives up.\n", host, h.Name)
 		if h.Tailnet.IsValid() {
-			fmt.Fprintf(&b, "Match originalhost %s exec \"nc -z -G 1 %s 22\"\n    HostName %s\n    Port 22\n",
-				host, h.Tailnet, h.Tailnet)
+			fmt.Fprintf(&b, "%s%s 22\"\n    HostName %s\n    Port 22\n",
+				tailnetMatch(h.Name), h.Tailnet, h.Tailnet)
 		}
 		fmt.Fprintf(&b, "Host %[1]s\n    HostName %[2]s\n    Port %[3]d\n    User %[4]s\n    HostKeyAlias %[1]s\n"+
 			"    StrictHostKeyChecking yes\n    UserKnownHostsFile ~/.ssh/known_hosts\n    ProxyJump none\n"+
-			"%[5]s    ServerAliveInterval 30\n",
-			host, h.Fallback, h.Port, User, identityLines(in))
+			"%[5]s%[6]s",
+			host, strings.ToLower(h.Fallback), h.Port, User, identityLines(in), shared)
 		fmt.Fprintf(&b, "\n# %[1]s is its guest %[2]s, through %[3]s.\n"+
-			"Host %[1]s\n    HostName %[2]s.%[1]s\n    ProxyJump %[3]s\n    Port 22\n    User %[4]s\n%[5]s    ServerAliveInterval 30\n",
-			h.Name, MainGuest, host, User, identityLines(in))
+			"Host %[1]s\n    HostName %[2]s.%[1]s\n    ProxyJump %[3]s\n    Port 22\n    User %[4]s\n%[5]s%[6]s",
+			h.Name, MainGuest, host, User, identityLines(in), shared)
 		fmt.Fprintf(&b, "\n# A guest of %[1]s, through %[2]s, which resolves the guest's name.\n"+
-			"Host *.%[1]s\n    ProxyJump %[2]s\n    Port 22\n    User %[3]s\n%[4]s    ServerAliveInterval 30\n",
-			h.Name, host, User, identityLines(in))
+			"Host *.%[1]s\n    ProxyJump %[2]s\n    Port 22\n    User %[3]s\n%[4]s%[5]s",
+			h.Name, host, User, identityLines(in), shared)
+	}
+	if len(hosts) > 0 {
+		// The shell drops its own words too, and ends by true: ssh stops on a command that a signal ends.
+		fmt.Fprintf(&b, "\n# This Match sets nothing: it holds a session while another one logs in to the same machine, for\n"+
+			"# 60 s at most, as ssh makes the socket only after the login. It stands below the blocks, whose\n"+
+			"# address, port and jump make %%C.\n"+
+			"Match originalhost %s exec \"exec 2>/dev/null; %s; true\"\n", namesOf(hosts), in.Await)
 	}
 	return b.String()
 }
 
-// identityLines are the lines for the key that ssh offers ws alone: the agent's key that matches
-// the .pub.
+// TailnetOf reads from text, Config's, the tailnet address that ssh tries first for the server
+// name's host. The zero Addr says that ssh goes to the public address alone.
+func TailnetOf(text, name string) netip.Addr {
+	_, rest, _ := strings.Cut(text, tailnetMatch(name))
+	addr, _, _ := strings.Cut(rest, " ")
+	a, _ := netip.ParseAddr(addr)
+	return a
+}
+
+// tailnetMatch is the Match line of the server name's host, up to the tailnet address it tries.
+func tailnetMatch(name string) string {
+	return "Match originalhost " + HostOf(name) + " exec \"nc -z -G 1 "
+}
+
+// namesOf is the pattern list of every name that the hosts' blocks serve.
+func namesOf(hosts []Host) string {
+	var names []string
+	for _, h := range hosts {
+		names = append(names, HostOf(h.Name), h.Name, "*."+h.Name)
+	}
+	return strings.Join(names, ",")
+}
+
+// identityLines are the lines for the keys that ssh offers ws alone: those of the agent's that
+// match a .pub. ssh offers the ones that the agent lists, whichever they are.
 func identityLines(in Inputs) string {
-	return fmt.Sprintf("    IdentityFile %s\n    IdentitiesOnly yes\n    IdentityAgent \"%s\"\n",
-		in.IdentityPub, in.IdentityAgent)
+	var b strings.Builder
+	for _, pub := range in.IdentityPubs {
+		fmt.Fprintf(&b, "    IdentityFile %s\n", pub)
+	}
+	fmt.Fprintf(&b, "    IdentitiesOnly yes\n    IdentityAgent \"%s\"\n", in.IdentityAgent)
+	return b.String()
 }

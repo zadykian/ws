@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
@@ -276,24 +277,19 @@ func (l late) PassLines(ctx context.Context, _ []byte, take func(string) bool, _
 // connection, so the parts reconcile again at its first line.
 func TestEventStreamReconcilesAtItsFirstLine(t *testing.T) {
 	t.Parallel()
-	svc, m, c := eventHost(t)
-	svc.M = late{Machine: m, delay: 200 * time.Millisecond}
-	svc.events.first, svc.events.most, svc.events.settle = time.Second, time.Minute, time.Millisecond
-	ctx, cancel := context.WithCancel(t.Context())
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		svc.follow(ctx)
-	}()
-	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(time.Millisecond) {
-		if _, n := c.seen(); n >= 2 {
-			break
+	synctest.Test(t, func(t *testing.T) {
+		svc, m, c := eventHost(t)
+		svc.M = late{Machine: m, delay: 200 * time.Millisecond}
+		svc.events.first, svc.events.most, svc.events.settle = time.Second, time.Minute, time.Millisecond
+		ctx, cancel := context.WithCancel(t.Context())
+		go svc.follow(ctx)
+		// The bubble's clock passes the settle, then the stream's connection.
+		time.Sleep(time.Second)
+		synctest.Wait()
+		cancel()
+		synctest.Wait()
+		if _, n := c.seen(); n != 2 {
+			t.Errorf("reconciled %d times, want 2: at the settle and at the first line", n)
 		}
-	}
-	cancel()
-	<-done
-	svc.wg.Wait()
-	if _, n := c.seen(); n != 2 {
-		t.Errorf("reconciled %d times, want 2: at the settle and at the first line", n)
-	}
+	})
 }

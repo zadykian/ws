@@ -2,18 +2,11 @@
 # The Mac's own lines, which /etc/ws/zshrc sources first. Then the hook turns off the modes that a
 # dropped ssh leaves on (macos/roles/zsh/README.md).
 
-# ~/.local/bin first, and once in a nest of shells. gpg-agent's pinentry asks on this terminal.
-# git, crontab -e and sudo edit by Fresh, ws's wrapper in /usr/local/bin.
+# ~/.local/bin first, and once in a nest of shells. git, crontab -e and sudo edit by Fresh, ws's
+# wrapper in /usr/local/bin.
 typeset -U path
 path=($HOME/.local/bin $path)
-export GPG_TTY=$(tty 2>/dev/null)
 export EDITOR=fresh VISUAL=fresh
-
-# seward's agent, where its socket exists: until the agent runs there is none, and the shell keeps
-# the agent that macOS starts. ssh and git reach seward's agent by their own settings.
-ws_agent=$HOME/.ssh/seward.sock
-[[ -S $ws_agent ]] && export SSH_AUTH_SOCK=$ws_agent
-unset ws_agent
 
 # A shell that is not interactive stops here, in this file and in the zshrc.
 [[ -o interactive ]] || return

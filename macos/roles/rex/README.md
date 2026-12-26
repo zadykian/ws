@@ -23,22 +23,26 @@ the module, as the app reads its config at its start.
 
 Add each guest in the app as `ssh://GUEST.NAME`, and the guest `main` as `ssh://NAME`, NAME the
 server's name. The app goes through the Mac's own ssh, so ws's Host block for the guest and
-seward's key take it there ([ssh on the Mac](../ssh/README.md)). A host, `host.NAME`, runs no Rex
+the YubiKey's key take it there ([ssh on the Mac](../ssh/README.md)). A host, `host.NAME`, runs no Rex
 server, so add none.
 
+- The app rides [a live connection](../ssh/README.md#one-login-to-a-machine) of the Mac's ssh, so
+  `ssh -O exit NAME` ends its link too. This is untried with the app.
 - ssh is the one way in, not Rex's Tailscale listener.
 - Terminal.app is the fallback: `ssh NAME` there reaches the same guest, outside Rex's sessions.
 
 ### The iPad's app
 
-Rex's iPad app logs in as root by its own key, from the iPad's Secure Enclave, which the GitHub
-account holds. Root on a host and on each guest takes the account's keys at the machine's creation
-([SSH](../../../ubuntu/roles/security/README.md#ssh)), so the key goes on the account first. The app
+Rex's iPad app logs in as root by its own key, from the iPad's Secure Enclave. Root on a host
+and on each guest takes it from `WS_KEYS`, as `rex-ipad`
+([SSH](../../../ubuntu/roles/security/README.md#ssh)). The app
 reaches the host at its tailnet address, and each guest at `ssh://root@10.99.H.G`
 ([The routes](../../../ubuntu/roles/tailscale/README.md#the-routes)).
 [The runbook](../../runbook.md#the-ipad) gives the steps.
 
-- The tailnet is its one way. The public path stays the Mac's backup.
+- The tailnet is its one way to a guest. A host's public address is its backup way to that host, as
+  the Mac's, for a day when the tailnet is down. Both logins go untried until the runbook's proof on
+  the cloud VM.
 - Not Rex's own Tailscale device: its node and its key would sit in a guest, which a fork copies.
 - Not Rex's port 7297, which takes no login.
 - A forked session is `rex do ws_forked_claude` in a guest's shell, as `ctrl+cmd+n` is the Mac's.

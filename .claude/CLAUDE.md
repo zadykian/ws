@@ -54,7 +54,8 @@ on a missing list.
 - Pull requests are stacked, each on the one below it. CI runs `lint` and `test` on each,
   whatever its base.
 - The jobs of `e2e.yml` run after the merge: on `main`'s push, each night, on a release's tag and
-  by hand, and on no pull request ([Checks](../.github/workflows/README.md#checks)).
+  by hand, and on no pull request ([Checks](../.github/workflows/README.md#checks)). Its job
+  `metal` runs by hand alone.
 - An agent reproduces a failed e2e case by a run of its job alone on an `e2e/*` branch, and fixes
   it there before the next full run ([Use](../.github/workflows/README.md#use)). A run of `e2e.yml`
   on any other branch is the maintainer's call.
@@ -120,8 +121,6 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
     missing, as the tool updates itself after
     ([claude](../ubuntu/roles/claude/units.toml.tmpl),
     [devtools](../ubuntu/roles/devtools/units.toml.tmpl)).
-  - the GitHub account's keys, which root takes at a machine's creation, as the account holds
-    hardware-bound keys alone ([security](../ubuntu/roles/security/README.md#limits)).
 - The secrets' fetch trusts github.com by the one ed25519 key that ws pins. A test checks it
   against the fingerprint that GitHub publishes ([pins_test.go](../ubuntu/roles/secrets/pins_test.go),
   [The fetch](../ubuntu/roles/secrets/README.md#the-fetch)).

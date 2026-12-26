@@ -2,62 +2,39 @@
 # public one, and ~/.ssh/config includes it at its top. README.md says why each stands.
 
 # ~/.ssh, the user's: 0700 where missing, as ssh-keygen and ssh make it. One that is there loses
-# the write bits of its group and of others, as seward makes no key where another user may write.
-# It follows seward's copy only so that the keys, which follow it, follow both.
-[state.ssh-dir]
-after = "state/seward"
-
+# the write bits of its group and of others, who could otherwise replace the user's config there.
 [state.ssh-dir.run]
 user = "{{ .User }}"
 command = ["sh", "-c", "mkdir -p -m 700 \"$1\" && chmod go-w \"$1\"", "sh", "{{ .Home }}/.ssh"]
 check = ["sh", "-c", "[ -d \"$1\" ] && [ $((0$(stat -f %Lp \"$1\") & 022)) = 0 ]", "sh", "{{ .Home }}/.ssh"]
 
-# seward's copy goes in /usr/local/bin, root:wheel and 0755, under a temporary name first, and the
-# check runs as the user. A new copy restarts the agent that launchd has loaded, and a mark fails the
-# check until the restart is done (README.md#seward).
-[state.seward.run]
-user = "root"
-command = [
-    "sh",
-    "-c",
-    "test -x \"$1\" && mkdir -p /usr/local/bin && touch /usr/local/bin/.seward.restart && install -o root -g wheel -m 0755 \"$1\" /usr/local/bin/.seward.new && mv -f /usr/local/bin/.seward.new /usr/local/bin/seward && agent=gui/$(id -u \"$2\")/dev.mise.seward && if launchctl print \"$agent\" >/dev/null 2>&1; then launchctl kickstart -k \"$agent\"; fi && rm -f /usr/local/bin/.seward.restart",
-    "sh",
-    "{{ .SSH.SewardFrom }}",
-    "{{ .User }}",
-]
-check = [
-    "sh",
-    "-c",
-    "[ ! -e /usr/local/bin/.seward.restart ] && cmp -s \"$1\" /usr/local/bin/seward && [ \"$(stat -f %u:%g:%Lp /usr/local/bin/seward)\" = 0:0:755 ]",
-    "sh",
-    "{{ .SSH.SewardFrom }}",
-]
-
-# The login key and the signing key, made by seward as the user and never as root. A key that
-# root's session made fails to sign in the user's. creates names each key and its .pub, so a lost
-# .pub comes back: keygen writes it again. A .pub with no key fails keygen, which says to remove it.
-# A virtual machine has no Secure Enclave, so its keys go in a file (facts .VM).
-[state.ssh-auth-key]
+# ~/.ssh/ws, the user's at 0700, where ssh keeps the socket of each live connection. ssh does not
+# make it, so with none each login exits 255. It takes a wider mode without a word, so the check reads
+# it: another user who may write there could put a socket in a connection's place.
+[state.ssh-sockets]
 after = "state/ssh-dir"
 
-[state.ssh-auth-key.run]
+[state.ssh-sockets.run]
 user = "{{ .User }}"
-creates = ["{{ .Home }}/.ssh/ws-auth", "{{ .Home }}/.ssh/ws-auth.pub"]
-command = ["/usr/local/bin/seward", "keygen", "ws-auth"{{ if .VM }}, "--store", "file"{{ end }}]
+command = ["sh", "-c", 'mkdir -p "$1" && chmod 700 "$1"', "sh", "{{ .Home }}/.ssh/ws"]
+check = ["sh", "-c", '[ -O "$1" ] && [ "$(find "$1/." -prune -perm 700)" ]', "sh", "{{ .Home }}/.ssh/ws"]
 
-[state.ssh-sign-key]
-after = "state/ssh-dir"
+# The .pub of each card's key, by which ssh picks the key in gpg's agent. A list longer or shorter
+# by a card takes no other unit, as mise's config names each. A .pub that left the list stays: ssh
+# reads those that /etc/ws/ssh_config names alone. Each is 0600: ssh takes one whose key no agent lists
+# for a private key, and warns of a mode that lets others read it.
+[state.ssh-cards]
+after = "state/ssh-sockets"
 
-[state.ssh-sign-key.run]
+[state.ssh-cards.run]
 user = "{{ .User }}"
-creates = ["{{ .Home }}/.ssh/ws-sign", "{{ .Home }}/.ssh/ws-sign.pub"]
-command = ["/usr/local/bin/seward", "keygen", "ws-sign"{{ if .VM }}, "--store", "file"{{ end }}]
+command = ["sh", "-c", 'cd "$1" && shift && while [ $# -gt 0 ]; do echo "$2" >".$1.new" && chmod 600 ".$1.new" && mv -f ".$1.new" "$1.pub" || exit 1; shift 2; done', "sh", "{{ .Home }}/.ssh"{{ range .Cards }}, "{{ .Name }}", "{{ .Line }}"{{ end }}]
+check = ["sh", "-c", 'cd "$1" && shift && while [ $# -gt 0 ]; do [ "$(find "$1.pub" -perm 600 -exec cat {} +)" = "$2" ] || exit 1; shift 2; done', "sh", "{{ .Home }}/.ssh"{{ range .Cards }}, "{{ .Name }}", "{{ .Line }}"{{ end }}]
 
-# The servers' hosts, which offer the login key through seward's agent. The facts checked the text
-# as ssh reads it whole, with ~/.ssh/config; ssh checks the new file alone once more before it goes
-# in.
+# The servers' hosts, which offer the cards' keys through gpg's agent. The facts checked the text as
+# ssh reads it whole, with ~/.ssh/config; ssh checks the new file alone once more before it goes in.
 [file.ssh-config]
-after = "state/ssh-auth-key"
+after = "state/ssh-cards"
 path = "/etc/ws/ssh_config"
 template = "files/ssh_config.tmpl"
 check = ["ssh", "-G", "-F", "{}", "localhost"]

@@ -185,16 +185,47 @@ func TestHowACommandEnded(t *testing.T) {
 	}
 }
 
+// onWrite is a Show that calls itself on each write.
+type onWrite func()
+
+func (f onWrite) Write(p []byte) (int, error) {
+	f()
+	return len(p), nil
+}
+
 func TestACommandCutAsItsTestEndsHasNoCode(t *testing.T) {
 	t.Parallel()
-	ctx, cancel := context.WithTimeout(t.Context(), 500*time.Millisecond)
+	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	r := Cmd{Args: trapped}.Run(ctx)
+	// The test ends once the child runs, which its line shows: the child is past the trap it inherits,
+	// so the stop ends it too.
+	script := `trap "exit 3" TERM; sh -c "echo up; exec sleep 30" & wait`
+	r := Cmd{Args: []string{"sh", "-c", script}, Show: onWrite(cancel)}.Run(ctx)
 	if r.Code != -1 {
 		t.Errorf("got code %d, want -1", r.Code)
 	}
 	if err := r.Exits(3); err == nil || !strings.Contains(err.Error(), "was stopped as its test ended") {
 		t.Errorf("Exits(3): got %v, want an error of the test's end", err)
+	}
+}
+
+// A busy machine can pass a short bound, or a test's end, before the command starts. The error is the
+// cut's all the same, as Check stops its test on ErrBound alone.
+func TestACommandCutBeforeItStarts(t *testing.T) {
+	t.Parallel()
+	err := Cmd{Args: []string{"sleep", "30"}, Bound: time.Nanosecond}.Run(t.Context()).Exits(0)
+	if want := "sleep 30 hit its bound of 1ns, want exit 0"; !errors.Is(err, ErrBound) || err.Error() != want {
+		t.Errorf("past its bound: got %v, want ErrBound and %q", err, want)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	err = Run(ctx, "sleep", "30").Exits(0)
+	if want := "sleep 30 was stopped as its test ended: context canceled, want exit 0"; err == nil || err.Error() != want {
+		t.Errorf("past its test: got %v, want %q", err, want)
+	}
+	err = Run(ctx, "ws-no-such-program").Exits(0)
+	if err == nil || !strings.Contains(err.Error(), "executable file not found") {
+		t.Errorf("no program, past its test: got %v, want the program named as missing", err)
 	}
 }
 

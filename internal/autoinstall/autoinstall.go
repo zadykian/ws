@@ -11,6 +11,7 @@ import (
 	"text/template"
 
 	"github.com/zadykian/ws/engine/core/check"
+	"github.com/zadykian/ws/internal/loginkeys"
 )
 
 //go:embed answers.yaml.tmpl
@@ -34,9 +35,16 @@ func ReleaseOf(version, sum string) (Release, error) {
 	return Release{Tag: version, InstallSum: sum}, nil
 }
 
-// Answers are the host's own: its name, root's console password as HashPassword writes it, and the
-// text of its /etc/ws/values.yml.
-type Answers struct{ Hostname, PasswordHash, Values string }
+// Answers are the host's own.
+type Answers struct {
+	// Hostname is the host's name, and PasswordHash root's console password as HashPassword writes it.
+	Hostname, PasswordHash string
+	// Keys log root in from the first boot. Its setup then writes root's keys from Values, so a list
+	// that is not ws's own goes there too, as WS_KEYS.
+	Keys loginkeys.List
+	// Values is the text of the host's /etc/ws/values.yml.
+	Values string
+}
 
 // UserData returns the installer's user-data, which NoCloud reads from a volume labelled CIDATA.
 func UserData(r Release, a Answers) ([]byte, error) {
@@ -53,8 +61,8 @@ func render(name string, r Release, a Answers, cloud bool) ([]byte, error) {
 	if _, err := ReleaseOf(r.Tag, r.InstallSum); err != nil {
 		return nil, err
 	}
-	if a.Hostname == "" || a.PasswordHash == "" || a.Values == "" {
-		return nil, errors.New("the answers need the host's name, root's password hash and its values")
+	if a.Hostname == "" || a.PasswordHash == "" || len(a.Keys) == 0 || a.Values == "" {
+		return nil, errors.New("the answers need the host's name, root's password hash, its keys and its values")
 	}
 	var b bytes.Buffer
 	b.WriteString("#cloud-config\n")

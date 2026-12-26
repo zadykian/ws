@@ -10,6 +10,7 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/loginkeys"
 	"github.com/zadykian/ws/macos/values"
 )
 
@@ -49,14 +50,15 @@ func plist(fsType, name string) []byte {
 }
 
 // serverAddFixture is a Mac with srv at slot 0, a CIDATA stick and a release's ws, at whose console
-// the password is typed twice. It holds no key of seward's, as servers add reads none.
+// the password is typed twice. It holds a WS_KEYS of its own, which reaches no
+// host.
 func serverAddFixture(t *testing.T) (enginecli.Env, *effecttest.Machine) {
 	t.Helper()
 	m := effecttest.NewMachine()
 	oneServer(m)
 	m.Results["diskutil info -plist /Volumes/CIDATA"] = effecttest.Result{Out: plist("msdos", "CIDATA")}
 	m.Results[strings.TrimPrefix(macBootstrapCall, "run ")] = effecttest.Result{}
-	p := withEnv(fakeProcess(), map[string]string{"HOME": "/h"})
+	p := withEnv(fakeProcess(), map[string]string{"HOME": "/h", "WS_KEYS": "[{name: mac, key: made-up}]"})
 	p.Machine = m
 	p.Version, p.InstallSum = "v0.13.0", addSum
 	p.Console = &clitest.Console{Terminal: true, Passwords: [][]byte{[]byte(addPassword), []byte(addPassword)}}
@@ -73,12 +75,13 @@ func labAlone(text string) func(*effecttest.Machine) {
 	}
 }
 
-// hostValuesOf returns the values that the answers write to the host's /etc/ws/values.yml.
+// hostValuesOf returns the values that the answers write to the host's /etc/ws/values.yml. It fails
+// where the answers give root another list of keys than ws's own.
 func hostValuesOf(t *testing.T, answers []byte, cloud bool) string {
 	t.Helper()
 	type machine struct {
-		WriteFiles []struct{ Content string } `yaml:"write_files"`
-		Hostname   string                     `yaml:"hostname"`
+		WriteFiles []struct{ Path, Content string } `yaml:"write_files"`
+		Hostname   string                           `yaml:"hostname"`
 	}
 	var doc struct {
 		Autoinstall struct {
@@ -93,11 +96,18 @@ func hostValuesOf(t *testing.T, answers []byte, cloud bool) string {
 	if !cloud {
 		got = doc.Autoinstall.UserData
 	}
-	if got.Hostname != "lab" || len(got.WriteFiles) != 1 {
-		t.Fatalf("the answers name %q with %d files; want lab with the values:\n%s", got.Hostname,
-			len(got.WriteFiles), answers)
+	files := map[string]string{}
+	for _, f := range got.WriteFiles {
+		files[f.Path] = f.Content
 	}
-	return got.WriteFiles[0].Content
+	if got.Hostname != "lab" || len(files) != 2 {
+		t.Fatalf("the answers name %q with %d files; want lab with root's keys and the values:\n%s",
+			got.Hostname, len(files), answers)
+	}
+	if keys, want := files["/root/.ssh/authorized_keys"], loginkeys.Default().AuthorizedKeys(); keys != want {
+		t.Errorf("root's keys = %q, want ws's own, %q", keys, want)
+	}
+	return files["/etc/ws/values.yml"]
 }
 
 func TestServersAddWritesTheAnswersToTheVolume(t *testing.T) {

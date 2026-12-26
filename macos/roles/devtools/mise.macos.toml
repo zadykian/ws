@@ -1,10 +1,14 @@
+# gpg's pinentry, by mise's github backend, which installs it from the lock's URL alone. mise puts
+# it on no shell's PATH, so a unit copies it into /usr/local/bin.
+[tools]
+"github:zadykian/pinward" = "0.1.1"
+
 # The command-line tools, as mise's formulae, which need no Homebrew. A formula takes the latest
 # alone: Homebrew keeps the current bottle. gnupg and ykman bring their dependencies, which mise
 # pours with them. /etc/paths.d/ws puts /opt/homebrew/bin on a login shell's PATH.
 [bootstrap.packages]
 "brew:fd" = "latest"
 "brew:gnupg" = "latest"
-"brew:pinentry-mac" = "latest"
 "brew:pwgen" = "latest"
 "brew:ripgrep" = "latest"
 "brew:tokei" = "latest"
@@ -15,17 +19,21 @@
 "ws:file/devtools-npm-lock" = "in-sync"
 "ws:file/devtools-npm-package" = "in-sync"
 "ws:file/devtools-path" = "in-sync"
+"ws:file/gpg-agent-conf" = "in-sync"
+"ws:file/gpg-scdaemon" = "in-sync"
+"ws:file/gpg-scdaemon-conf" = "in-sync"
 "ws:state/devtools-npm" = "in-sync"
+"ws:state/gpg-agent" = "in-sync"
+"ws:state/pinward" = "in-sync"
 
-# ~/.gnupg, the user's and 0700, as gpg makes it. mise makes it before ws's units run, and keeps
-# its mode on each run.
+# ~/.gnupg, the user's and 0700, as gpg makes it. mise makes it before ws's units write in it, and
+# keeps its mode on each run.
 [bootstrap.directories."~/.gnupg"]
 mode = "0700"
 
-# gpg-agent's settings, written where none is and the user's after. The status shows a missing
-# file, and the plan shows none (../frame/README.md#roots-paths).
-[dotfiles."~/.gnupg/gpg-agent.conf"]
-source = "files/gpg-agent.conf"
-mode = "copy"
-permissions = "0600"
-create_if_missing = true
+# gpg's agent, started at the user's login. It leaves the process that launchd starts, so
+# [bootstrap.services] would read it as stopped in each plan. A start where it runs changes nothing.
+[bootstrap.macos.launchd.agents.gpg-agent]
+program = "/opt/homebrew/bin/gpgconf"
+args = ["--launch", "gpg-agent"]
+run_at_load = true

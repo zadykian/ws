@@ -4,6 +4,11 @@
 # refused before daemon.json takes the pool. The routes are those of the moment: a VPN that is
 # down has none.
 [state.docker-routes]
+{{- if eq side "host" }}
+# Root grows first, as daemon.json's limits are shares of the disk that holds Docker's data. A growth
+# after it would leave the next run a daemon.json to write and Docker to restart.
+after = "state/incus-lvm"
+{{- end }}
 routes = { pool = "{{ .Docker.AddressPool }}", net = "{{ $bridge }}", interface = "docker0", hint = "Set WS_DOCKER_ADDRESS_POOL and WS_DOCKER_BRIDGE_IP clear of them. A moved pool serves the networks created afterwards, as by docker compose down and up. docker0 takes a moved bridge as Docker starts with no container running, as after a reboot" }
 
 [file.docker-resolved]
@@ -85,3 +90,13 @@ run = { user = "root", command = ["iptables", "-w", "-P", "FORWARD", "ACCEPT"], 
 after = "state/docker-forward-policy"
 when = { side = "guest" }
 run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "docker", "mirrors"], check = ["{{ self }}", "ubuntu", "guest", "docker", "mirrors", "--check"] }
+
+# At a boot, after a power cut amid an upgrade of Docker, this starts what the upgrade had stopped.
+[service.docker-start]
+unit = "ws-docker-start.service"
+enabled = true
+after = "service/docker"
+
+[[service.docker-start.file]]
+path = "/etc/systemd/system/ws-docker-start.service"
+source = "files/ws-docker-start.{{ side }}.service"

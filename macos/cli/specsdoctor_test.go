@@ -3,15 +3,12 @@ package cli
 import (
 	"maps"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/pelletier/go-toml/v2"
-
-	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
 // doctorCheck is an entry of mise's [doctor.checks].
@@ -66,48 +63,5 @@ func TestMacDoctorChecksHoldTheirKeys(t *testing.T) {
 				t.Errorf("the check %s holds a template's tag: %q", name, text)
 			}
 		}
-	}
-}
-
-// The check agent passes where seward's agent lists both keys of the .pub files, and fails where it
-// lists one, the same one twice, or none.
-func TestMacDoctorAgentCheckWantsBothKeys(t *testing.T) {
-	t.Parallel()
-	run := macDoctorChecks(t)["agent"].Run
-	auth, sign := "ssh-ed25519 AAAAauth ws-auth", "ssh-ed25519 AAAAsign ws-sign"
-	for _, c := range []struct {
-		name, listed string
-		pass         bool
-	}{
-		{"both and another", "ssh-ed25519 AAAAother x\n" + sign + "\n" + auth + "\n", true},
-		{"auth alone", auth + "\n", false},
-		{"auth twice", auth + "\n" + auth + "\n", false},
-		{"no key", "The agent has no identities.\n", false},
-		{"nothing", "", false},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			home, bin := t.TempDir(), t.TempDir()
-			ssh := filepath.Join(home, ".ssh")
-			for path, text := range map[string]string{
-				filepath.Join(ssh, "ws-auth.pub"): auth + "\n",
-				filepath.Join(ssh, "ws-sign.pub"): sign + "\n",
-				filepath.Join(bin, "listed"):      c.listed,
-				filepath.Join(bin, "ssh-add"):     "#!/bin/sh\ncat \"" + filepath.Join(bin, "listed") + "\"\n",
-			} {
-				if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-					t.Fatal(err)
-				}
-				effecttest.WriteProgram(t, path, text)
-			}
-			cmd := exec.Command("sh", "-c", run) //nolint:gosec // the role's own check, read from the tree
-			cmd.Env = []string{"HOME=" + home, "PATH=" + bin + ":/usr/bin:/bin"}
-			out, err := cmd.CombinedOutput()
-			if cmd.ProcessState == nil {
-				t.Fatal(err)
-			}
-			if pass := cmd.ProcessState.ExitCode() == 0; pass != c.pass {
-				t.Errorf("the check passed = %t, output %q; want %t", pass, out, c.pass)
-			}
-		})
 	}
 }

@@ -15,8 +15,8 @@ import (
 const (
 	statusLine = ghcli.GH + " auth status --hostname github.com --active --json hosts"
 	loginLine  = ghcli.GH + " auth login --hostname github.com --web --git-protocol https --scopes " +
-		"workflow,admin:public_key,admin:ssh_signing_key"
-	refreshLine = ghcli.GH + " auth refresh --hostname github.com --scopes workflow,admin:public_key,admin:ssh_signing_key"
+		"workflow,admin:ssh_signing_key"
+	refreshLine = ghcli.GH + " auth refresh --hostname github.com --scopes workflow,admin:ssh_signing_key"
 )
 
 // loggedIn is auth status's JSON of a login at github.com whose token holds scopes.
@@ -69,7 +69,7 @@ func TestLoginAddsTheScopesItLacks(t *testing.T) {
 	t.Parallel()
 	m := loginMac(loggedIn("gist, read:org, repo, workflow"))
 	lines := planLogin(t, m, true)
-	if want := []string{"would give gh's login the scopes admin:public_key, admin:ssh_signing_key, in the browser"}; !slices.Equal(lines, want) {
+	if want := []string{"would give gh's login the scopes admin:ssh_signing_key, in the browser"}; !slices.Equal(lines, want) {
 		t.Errorf("changes = %q; want %q", lines, want)
 	}
 	if !slices.Contains(m.Calls, "run "+refreshLine) || slices.Contains(m.Calls, "run "+loginLine) {
@@ -79,7 +79,7 @@ func TestLoginAddsTheScopesItLacks(t *testing.T) {
 
 func TestLoginWithEveryScopeChangesNothing(t *testing.T) {
 	t.Parallel()
-	m := loginMac(loggedIn("admin:public_key, admin:ssh_signing_key, gist, read:org, repo, workflow"))
+	m := loginMac(loggedIn("admin:ssh_signing_key, gist, read:org, repo, workflow"))
 	if lines := planLogin(t, m, false); len(lines) > 0 {
 		t.Errorf("changes = %q; want none", lines)
 	}

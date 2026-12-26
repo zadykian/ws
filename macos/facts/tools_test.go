@@ -22,6 +22,19 @@ func TestGitFactsGhFromMise(t *testing.T) {
 	}
 }
 
+func TestDevtoolsFactsPinwardFromMise(t *testing.T) {
+	t.Parallel()
+	m := mac(nil)
+	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.Devtools != (Devtools{}) {
+		t.Errorf("read = %+v, %v; want no pinward, and no error, where mise has none", f.Devtools, err)
+	}
+	pinward := "/Users/v/.local/share/mise/installs/github-zadykian-pinward/VERSION/pinward"
+	m.Results["mise -C /opt/ws/macos which pinward"] = effecttest.Result{Out: []byte(pinward + "\n")}
+	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.Devtools.PinwardFrom != pinward {
+		t.Errorf("read = %+v, %v; want mise's pinward", f.Devtools, err)
+	}
+}
+
 func TestSecretsFactsFromMise(t *testing.T) {
 	t.Parallel()
 	m := mac(nil)
@@ -35,19 +48,6 @@ func TestSecretsFactsFromMise(t *testing.T) {
 	f, err := Read(t.Context(), m, env, "/p")
 	if want := (Secrets{FnoxFrom: fnox, PluginFrom: plugin}); err != nil || f.Secrets != want {
 		t.Errorf("read = %+v, %v; want mise's %+v", f.Secrets, err, want)
-	}
-}
-
-func TestSSHFactsSewardFromMise(t *testing.T) {
-	t.Parallel()
-	m := mac(nil)
-	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.SSH.SewardFrom != "" {
-		t.Errorf("read = %q, %v; want no seward, and no error, where mise has none", f.SSH.SewardFrom, err)
-	}
-	seward := "/Users/v/.local/share/mise/installs/github-zadykian-seward/VERSION/seward"
-	m.Results["mise -C /opt/ws/macos which seward"] = effecttest.Result{Out: []byte(seward + "\n")}
-	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.SSH.SewardFrom != seward {
-		t.Errorf("read = %q, %v; want mise's seward", f.SSH.SewardFrom, err)
 	}
 }
 

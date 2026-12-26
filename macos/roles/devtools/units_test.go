@@ -29,7 +29,8 @@ func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 // macRole loads the role's units on a Mac of the user v, with pins as the role's mise.toml.
 func macRole(t *testing.T, m *effecttest.Machine, pins []byte) []kind.Unit {
 	fsys := fstest.MapFS{"devtools/mise.toml": &fstest.MapFile{Data: pins}}
-	for _, name := range []string{"units.toml.tmpl", "mise.macos.toml", "files/paths", "files/npm/package.json", "files/npm/package-lock.json"} {
+	for _, name := range []string{"units.toml.tmpl", "mise.macos.toml", "files/gpg-agent.conf", "files/npm/package.json",
+		"files/npm/package-lock.json", "files/paths", "files/scdaemon", "files/scdaemon.conf"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
 		if err != nil {
 			t.Fatal(err)
@@ -41,8 +42,9 @@ func macRole(t *testing.T, m *effecttest.Machine, pins []byte) []kind.Unit {
 	m.Results["dscl . -read /Users/v NFSHomeDirectory"] = effecttest.Result{Out: []byte("NFSHomeDirectory: /Users/v\n")}
 	m.Dirs["/Users/v"], m.Dirs["/usr/local"], m.Dirs["/etc/paths.d"] = 0o750, 0o755, 0o755
 	m.Owners["/Users/v"] = [2]int{501, 20}
-	units, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, Data: facts.Mac{User: "v", Home: "/Users/v"},
-		System: kind.MacOS, User: "v", ToolsFiles: []string{"mise.toml", "mise.macos.toml"}}, fsys)
+	units, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, System: kind.MacOS, User: "v",
+		Data:       facts.Mac{User: "v", Home: "/Users/v", Devtools: facts.Devtools{PinwardFrom: misesPinward}},
+		ToolsFiles: []string{"mise.toml", "mise.macos.toml"}}, fsys)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +54,7 @@ func macRole(t *testing.T, m *effecttest.Machine, pins []byte) []kind.Unit {
 func TestPathNamesHomebrewsAndGosBin(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	npmInstalls(t, m)
+	statesRun(t, m)
 	units := macUnits(t, m)
 	if _, err := step.Run(t.Context(), kind.Steps(units), &effecttest.Out{}, false); err != nil {
 		t.Fatal(err)
@@ -65,7 +67,7 @@ func TestPathNamesHomebrewsAndGosBin(t *testing.T) {
 func TestGoIsLinkedToMisesInstall(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	npmInstalls(t, m)
+	statesRun(t, m)
 	units := macUnits(t, m)
 	if _, err := step.Run(t.Context(), kind.Steps(units), &effecttest.Out{}, false); err != nil {
 		t.Fatal(err)
@@ -89,7 +91,7 @@ func TestTheRolesPinsNameGo(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := effecttest.NewMachine()
-	npmInstalls(t, m)
+	statesRun(t, m)
 	if _, err := step.Run(t.Context(), kind.Steps(macRole(t, m, pins)), &effecttest.Out{}, false); err != nil {
 		t.Fatal(err)
 	}

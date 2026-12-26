@@ -54,9 +54,11 @@ func (c *Change) Land(ctx context.Context, out io.Writer, l Landing) (string, er
 	if l.Body != "" {
 		commit = append(commit, "-m", l.Body)
 	}
+	_, _ = fmt.Fprintf(out, "a card signs the commit on %s: type its OpenPGP PIN where asked, and touch it where its light "+
+		"blinks\n", branch)
 	for _, args := range [][]string{{"switch", "-q", "-c", branch}, append([]string{"add", "--"}, c.edited...), commit} {
 		if _, err := git(args...); err != nil {
-			return "", fmt.Errorf("cannot commit the change on %s: %w", branch, err)
+			return "", fmt.Errorf("cannot commit the change on %s: %w: run the command again, as nothing is pushed", branch, err)
 		}
 	}
 	head, err := git("rev-parse", "HEAD")

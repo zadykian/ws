@@ -15,10 +15,12 @@ import (
 
 // macAge is the age that init seals the fleet key by, and enroll opens it by. The Nano's plugin runs
 // outside the Machine, so a test of the command puts an age of X25519 keys alone in its place. age
-// runs the plugin by ws's own PATH, so ws's pinned copy goes first there, as for fnox.
+// runs the plugin with ws's own environment, so ws's pinned copy goes first on PATH there, and no
+// ssh agent is named, as for fnox. ssh and git's signing name their agents themselves.
 var macAge = func(errOut io.Writer) secrets.Age {
-	// Setenv fails on a name with "=" or a NUL alone, which neither PATH nor its value holds.
+	// Setenv fails on a name with "=" or a NUL alone, which neither name nor its value holds.
 	_ = os.Setenv("PATH", secrets.PluginPath(os.Getenv("PATH")))
+	_ = os.Setenv(secrets.AgentSocket, "")
 	return secrets.NewPluginAge(errOut)
 }
 
@@ -31,7 +33,7 @@ func newSecretsInitCmd(p enginecli.Env, server *string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "init",
 		Short: "set the secrets repository up with the Nano, a backup key and the fleet key",
-		Long: "Have the YubiKey Nano at hand: making its age identity asks its PIN and a touch. Where " +
+		Long: "Have the YubiKey Nano at hand: making its age identity asks its PIN and a touch, and the change's commit a card's. Where " +
 			"fnox.toml lacks them, it makes the backup key, whose secret line it prints once to keep safe, and " +
 			"the fleet key that the hosts share. Run it again once a release of ws declares a new input, which it adds by a pull request.",
 		Args: cobra.NoArgs,

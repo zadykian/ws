@@ -57,6 +57,8 @@ type spec struct {
 	State map[string]stateSpec `toml:"state"`
 	// Guard is a check that fails where a later unit would lock the machine out.
 	Guard map[string]guardSpec `toml:"guard"`
+	// Keys is a user's authorized_keys, whole.
+	Keys map[string]keysSpec `toml:"keys"`
 	// Compose is a project of Docker Compose, recreated where its files change.
 	Compose map[string]composeSpec `toml:"compose"`
 	// Credential is an input of the run, sealed by systemd-creds where systemd's units load it.

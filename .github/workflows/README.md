@@ -7,7 +7,8 @@ CI tries ws as far as a runner can, in two workflows:
 - `e2e.yml` runs after the merge: on each push to `main`, each night, on a release's tag and by
   hand. Its `host`, `forks`, `fork-moves`, `fork-review` and `secrets` each set a runner up as a
   host with its guests, `client` sets up a Mac, and `install` tries `install.sh` and `ws update`.
-  They run on no pull request, as each job aims at 20 minutes.
+  They run on no pull request, as each job aims at 20 minutes. `metal` runs by hand alone, by
+  the steps of `metal.yml`, and installs a host by Ubuntu's own installer.
 
 `e2e-issue.yml` opens an issue where `e2e.yml` ends red on `main`'s push or at night, by
 [e2e-issue](../../.tools/e2e-issue/main.go).
@@ -55,17 +56,22 @@ release.
 
 | Job | Guests | Its cases | Minutes |
 |---|---|---|---|
-| `host` | `main`, `review` | `second`, `os` and `services`, then the guest's cases and `TestRexRestart` | 16 |
-| `forks` | `main` | the fork groups from `10-list` to `94-rex-reenter`, but `80-idle` | 20 |
-| `fork-moves` | `main` | `10-list` and `80-idle` | 19 |
-| `fork-review` | `main` | `10-list` and `95-review` | 16 |
-| `secrets` | `main`, `review` | `second`, then `TestSecretsKey` | 24 |
+| `host` | `main`, `review` | `second`, `os` and `services`, then the guest's cases and `TestRexRestart` | 14 to 22 |
+| `forks` | `main` | the fork groups from `10-list` to `94-rex-reenter`, but `80-idle` and `81-pool` | 13 to 17 |
+| `fork-moves` | `main` | `10-list`, `80-idle` and `81-pool` | 13 to 19 |
+| `fork-review` | `main` | `10-list`, `95-review` and `96-night` | 15 to 19 |
+| `secrets` | `main`, `review` | `second`, then `TestSecretsKey` | 14 to 21 |
 
-The minutes are run 50371789475's. That run ran `95-review` in `fork-moves`, after `80-idle`, so
-the two rows split that job's 23 minutes by its steps, each with the job's prepare and first setup.
+The minutes are the lowest and the highest of the jobs that passed in `main`'s 17 runs from
+50600303760 to 51549554317. In them `fork-review` ran `81-pool`, whose minute the table
+gives to `fork-moves`, and no `96-night`, whose 6 are run 51647995863's. A first setup takes 6 to
+11 of them.
 
 - `second` runs `ws ubuntu host setup` again, and `main`'s setup again by force, and the plan must
   exit 0 after each. It starts Caddy, which `os` and the secrets' cases need.
+- The runner's values name a key made in the job as `WS_KEYS`, so no setup lets the maintainer's
+  keys in. `os` adds a key to root's file, and one write of the unit must take it out
+  ([root_keys_test.go](../../e2e/host/root_keys_test.go)).
 - `-main-alone` lists `main` alone in `WS_INCUS_GUESTS`, as no fork group reads `review`.
 - `host` builds `TestCases` of [e2e/guest](../../e2e/guest) for `linux/amd64`, pushes it into
   `main`, and runs it there as root, so its probes read `main`'s files and units directly.
@@ -74,7 +80,7 @@ the two rows split that job's 23 minutes by its steps, each with the job's prepa
   saves the caches that it restored, in `host` alone.
 - [The host's cases](host.md) says more of the DNS token, the fork cases, the runner's skel and
   GitHub's caches.
-- Each job aims at 20 minutes, and runs out at 30. A job's step gives its test a `-test.timeout`
+- Each of the five aims at 20 minutes, and runs out at 30. A job's step gives its test a `-test.timeout`
   that ends before the job does, so a failure's steps still print. Time a new case first, and give
   its job the minutes, or a job of its own.
 - A case is a subtest of its step's test, by the harness [internal/e2e](../../internal/e2e). A
@@ -91,12 +97,15 @@ the two rows split that job's 23 minutes by its steps, each with the job's prepa
   record to the real zone. A namespace across a link stands in for a device, with the role's table
   of ports loaded for that link. It must open `main`'s port by its own number, and Caddy by 443.
   No case proves the record, or the Mac's and the iPad's trust.
+- `os` runs `unattended-upgrade --dry-run --debug`, which downloads each waiting upgrade and installs
+  none ([base_test.go](../../e2e/host/base_test.go)). No case upgrades Incus or Docker for real.
 - `ws ubuntu host doctor` must pass after the guests' cases. The job prints and resets the
-  runner's failed units before ws's setup, so its check `failed` counts ws's alone. Where the
-  runner asks for a reboot, [doctor_test.go](../../e2e/host/doctor_test.go) skips the check
-  `reboot` by a mise file of its own ([doctor](../../ubuntu/roles/doctor/README.md#limits)). The
-  timer's service must run it and pass there too, as the verdict's line in that run's journal says
+  runner's failed units before ws's setup, so its check `failed` counts ws's alone. The timer's
+  service must run it and pass there too, as the verdict's line in that run's journal says
   ([The timer](../../ubuntu/roles/doctor/README.md#the-timer)).
+- The runner and `main` take a zone whose day lasts as long as the job, so ws's
+  [night upgrade](../../ubuntu/roles/base/README.md#unattended-upgrades) never meets a case there.
+  `review` holds no values, so its night stays in UTC, and its upgrade may run beside a case.
 - The last of `host`'s `TestCases` load `review`, which holds the runner's cores, on each CPU. The
   host's services must keep up ([pressure_load_test.go](../../e2e/host/pressure_load_test.go)). No
   case fills the RAM, as on a runner the fill ends the job.
@@ -132,9 +141,18 @@ must exit 2 before the first run and 0 after it, and a later run must call no su
   `confWrite` adds `WS_SLOT: 0` where the lines hold none.
 - The cases of a second server run before the last bootstrap's case, as a failed setup stops the
   cases after it.
-- `ws macos doctor` must pass after setup, its checks `values` and `agent` included. The runner has
-  no tailnet login and no server, so `60-doctor` ([tools_test.go](../../e2e/client/tools_test.go))
-  skips `tailnet` and `servers` by a `mise.local.toml` of its own, which its cleanup removes.
+- The cases run setup with no terminal. `30-terminal` alone runs it on one, and a unit of its own
+  must find it ([terminal_test.go](../../e2e/client/terminal_test.go)), as gh's login needs it and is
+  off on the runner.
+- The runner has no card, so each run of ws takes a software key of gpg's real agent as `WS_KEYS`.
+  The job makes it before the first setup, by the image's gnupg
+  ([softwarekey_test.go](../../e2e/client/softwarekey_test.go)).
+- `ws macos doctor` must pass after setup, its checks `values` and `agent` included. With no tailnet
+  login and no server, `60-doctor` ([tools_test.go](../../e2e/client/tools_test.go)) skips `tailnet`
+  and `servers` by a `mise.local.toml` of its own, which its cleanup removes.
+- `97-stick` ([stick_test.go](../../e2e/client/stick_test.go)) makes the installer's stick on a disk
+  image, compares each file with the ISO's and prints the seconds that it took. Keep it the last,
+  as its download may fail for no fault of the Mac's.
 
 ## The install job
 
@@ -143,6 +161,31 @@ They run `install.sh` and `ws update` against stubs of releases on loopback, and
 installer's answers, which a step program writes, against cloud-init's schema
 ([The install job](release.md#the-install-job)). `client` runs `install.sh` on macOS with the
 tree's build (`16-install` in [runner_test.go](../../e2e/client/runner_test.go)).
+
+## The metal job
+
+`metal` installs a release on a made-up server in QEMU, as [the README](../../README.md#a-new-server)
+installs a real one, and `TestCases` of [e2e/metal](../../e2e/metal) follows it. The installer boots
+from its one stick with Secure Boot on and a TPM of swtpm's, the first boot sets the host up, and the
+host reboots once.
+
+1. Cut a branch `e2e/NAME` at the tag of a published release, a pre-release too, and push it. The
+   answers come from the branch's tree, and a release refuses a value that it does not know.
+1. Run the job there: `gh workflow run e2e.yml --ref e2e/NAME -f jobs=metal -f release=vX.Y.Z-rc.N`.
+1. Read a failure in the groups that the step prints last: each console, and `/var/log/installer`.
+
+- It runs where `jobs` names it, and never after a merge, at night or on a tag. It takes up to 90
+  minutes, as the machine is a guest of the runner. It fails at once on a runner with no `/dev/kvm`.
+- Its answers are ws's own, for the host `metal` and a key made in the job. The one difference is
+  Docker's file for [Docker Hub's mirror](host.md#docker-hubs-limit).
+- The test makes the stick's image from Ubuntu's ISO: an MBR with one FAT32 volume named `CIDATA`,
+  as macOS erases a stick. It holds the ISO's files, less the symlinks, which FAT cannot hold, and
+  ws's answers at its top. The machine takes it as a USB drive, and has the installer nowhere else.
+- Another volume answers the installer's storage and network screens, which ws leaves to a person.
+  The installer mounts it by its UUID, a hook for Ubuntu's own tests. The test types the GRUB entry
+  itself, for a serial console.
+- [ubuntu.sha256](../../internal/iso/ubuntu.sha256) pins the ISO, and
+  [moves by hand](../../.tools/README.md#the-pins).
 
 ## The release
 
@@ -235,9 +278,15 @@ server. So the plugin runs them only on a tree that the maintainer vouches for, 
 
 - `host` has no GPU, TPM, Wi-Fi, VPN, Mac or LAN, and never reboots. Its guests are made with
   every device, so no case shows a device added to a running guest. No case tries these.
+- `metal` alone boots the installer, takes Secure Boot and a TPM, and reboots, and no night runs
+  it. It shows neither the two screens by hand nor the pick among several drives. Linux's tools make
+  its stick, not `ws macos servers stick`. It has no GPU module under Secure Boot, Wi-Fi, fan,
+  drive's SMART data or real TPM. It enrolls on no Mac, but waits for the first boot by enroll's own
+  command.
 - `client` drops the role `apps` and desktop's wallpaper: no run needs the casks, and the runner
   has no screen. It holds no tailnet, no YubiKey and no Touch ID, and cannot approve Tailscale's
-  extension: case 62 reads sudo's file alone. No case tries these.
+  extension: case 62 reads sudo's file alone. No case tries these. With no USB disk either, ws only
+  refuses to erase there, and the case itself runs the `diskutil eraseDisk` that ws would.
 - The fork cases run no claude and no Rex app: their stand-ins prove no real session.
 - `host`'s reviewer guest is `review`, by default, but the host holds no claude token before the
   secrets' step, so no review round runs in its fork cases.

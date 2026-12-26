@@ -16,9 +16,15 @@ is its guard: a member's device reaches the UI, and no host or guest does. A pag
 in that device's browser, as a guest's dev server, could still send SigNoz a request. So the route
 refuses one whose `Sec-Fetch-Site` header names another site, and passes a link's page load.
 
-An SSH tunnel reaches the UI too, as `ssh -N -L 3301:127.0.0.1:3301 root@SERVER`, or a
-`LocalForward 3301 127.0.0.1:3301` in the client's `~/.ssh/config`. Then open
-`http://localhost:3301`.
+An SSH tunnel reaches the UI too, at `http://localhost:3301`, until Ctrl-C ends it:
+
+```sh
+ssh -N -o ControlPath=none -L 3301:127.0.0.1:3301 root@SERVER
+```
+
+Without `ControlPath=none`, the Mac's ssh would leave the tunnel open on
+[a shared connection](../../../macos/roles/ssh/README.md#one-login-to-a-machine). On a device other
+than the Mac, a `LocalForward 3301 127.0.0.1:3301` in `~/.ssh/config` serves too.
 
 The host's values set the role, by its keys `WS_SIGNOZ_*`. ws reaches SigNoz's API at
 `WS_SIGNOZ_URL`, `http://127.0.0.1:3301` by default.

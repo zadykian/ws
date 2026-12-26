@@ -3,7 +3,9 @@
 The `sshagent` role keeps each guest's SSH key on its host, which serves it to the guest by an ssh
 agent. A guest's root signs while the guest runs, but holds no copy to take elsewhere. The host
 holds one key of its own too, the deploy key that fetches the secrets. Each key sits in the TPM
-where the host has one, and is sealed by the host's key where not.
+where the host has one, and is sealed by the host's key where not. ws's own agent serves both forms,
+and has `ssh-tpm-agent` sign behind it by a key of the TPM. That agent refuses a request which comes
+as it starts, so ws takes none until it lists the key.
 
 ## Use
 
@@ -33,10 +35,15 @@ and every key in it, and each run says so.
 - A key of the other form, as a `.tpm` on a host with no TPM, fails the run. A new key over it
   would break GitHub's copy and the secrets' recipient: follow
   [the keys' reset](../../runbook.md#the-keys-reset).
+- Where `ssh-tpm-agent` lists no key, as of a damaged `.tpm`, each start of the agent fails after
+  10 s. After five in two minutes systemd closes its socket, and the client that waits gets an
+  error. The next run of setup opens the socket again.
 - A link at a key's path, or at its `.pub`, fails the run.
 - A guest taken off the list keeps its key, so a guest launched anew under its name keeps the key
   that GitHub knows.
-- Only a real host with a TPM shows `ssh-tpm-agent`, its keygen and the lockout's check at work.
+- CI's job `metal` alone runs `ssh-tpm-agent` and its keygen, by hand and on a TPM of software's
+  ([The metal job](../../../.github/workflows/README.md#the-metal-job)). Only a real host shows a
+  chip's lockout.
 - A TPM stops a key's copy and its offline read. It stops neither root's use of a key nor root's
   read of a bearer token, such as gh's. Only another kernel uid bounds root, so a secret that a
   guest's root can read stays readable. A token stays out of a guest by the
@@ -51,7 +58,8 @@ A guest's agent runs on the host, outside the guest's memory limit. So each gues
   most, OpenSSH's own cap. 64 such requests are 16 MiB: a trial took the agent from 18 MiB at rest
   to 35 MiB.
 - An idle connection stays open, as ssh and git's signing keep theirs between requests.
-- `ssh-tpm-agent` takes a request of 16 MiB, so its memory limit is its one bound.
+- `ssh-tpm-agent` signs one request at a time behind ws's agent, under the same caps. With a
+  stand-in for it, a trial of 64 full requests took the two to 49 MiB beside their binaries.
 - An agent writes a line to the host's journal for each request that it refuses, at most 20 each
   10 minutes, times journald's factor of its free disk.
 

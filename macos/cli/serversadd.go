@@ -12,6 +12,7 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/check"
 	"github.com/zadykian/ws/internal/autoinstall"
+	"github.com/zadykian/ws/internal/loginkeys"
 	"github.com/zadykian/ws/internal/slot"
 	"github.com/zadykian/ws/macos/values"
 )
@@ -29,8 +30,8 @@ func newAddCmd(p enginecli.Env, server *string) *cobra.Command {
 		Use:   "add NAME",
 		Short: "add a server to the Mac, with the answers that set up its host at the first boot",
 		Long: "It writes NAME's file at the smallest free slot, then the answers: user-data on --volume for " +
-			"--target metal, or a cloud-config on stdout for cloud. They hold root's console password hash " +
-			"and no secret. Then it runs the Mac's bootstrap, so that ssh reaches the host as host.NAME, and " +
+			"--target metal, or a cloud-config on stdout for cloud. They hold ws's own login keys, root's " +
+			"console password hash and no secret. Then it runs the Mac's bootstrap, so that ssh reaches the host as host.NAME, and " +
 			"ws macos servers enroll gives the host its secrets once it has booted.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
@@ -55,7 +56,7 @@ func runAdd(c *cobra.Command, p enginecli.Env, server, name string, f serverFlag
 		return err
 	}
 	if !f.cloud() {
-		if err := cidata(c.Context(), p.Machine, f.volume); err != nil {
+		if _, err := cidata(c.Context(), p.Machine, f.volume); err != nil {
 			return err
 		}
 	}
@@ -77,7 +78,8 @@ func runAdd(c *cobra.Command, p enginecli.Env, server, name string, f serverFlag
 	if err != nil {
 		return err
 	}
-	a := autoinstall.Answers{Hostname: name, PasswordHash: hash, Values: hostValues(s, f.poolSource)}
+	// ws's own keys, not the Mac's WS_KEYS: a new host follows the releases, as hostValues names none.
+	a := autoinstall.Answers{Hostname: name, PasswordHash: hash, Keys: loginkeys.Default(), Values: hostValues(s, f.poolSource)}
 	if f.cloud() {
 		return addCloud(c, p, dir, name, mac, release, a)
 	}
@@ -160,7 +162,7 @@ func addRefusal(p enginecli.Env, server, name string, f serverFlags) error {
 }
 
 // hostValues is the text of the host's /etc/ws/values.yml: the slot, and a cloud VM's pool device
-// if given. It names no key, as root takes the GitHub account's at the first boot.
+// if given. It names no WS_KEYS, which would hold back each release's change of ws's own list.
 func hostValues(s slot.Slot, poolSource string) string {
 	pairs := []string{"WS_SLOT", strconv.Itoa(int(s))}
 	if poolSource != "" {

@@ -4,6 +4,12 @@ Description=Check that the running host works by ws ubuntu host doctor
 
 [Service]
 Type=oneshot
+# A host that is starting fails checks that it passes once up, so its first 10 minutes skip the run.
+# base's night upgrade may reboot the host just before the half hour.
+ExecCondition=/usr/bin/awk '{ exit ($$1 < 600) }' /proc/uptime
 # It prints the doctor's report, and sends a change of verdict to the host's bot. It fails only
 # where the doctor gave no report: a failed check is the verdict, not the unit's failure.
 ExecStart=/usr/local/bin/ws ubuntu host notify doctor
+# A driver that hangs can hold the check gpu's nvidia-smi past SIGKILL. A stop that waited for it
+# would time out, and fail the unit after its report.
+KillMode=process

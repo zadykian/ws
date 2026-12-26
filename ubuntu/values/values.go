@@ -17,13 +17,14 @@ import (
 // Values is every key of the file. A key left out of the file keeps the default that Default gives.
 // Each role's keys sit in a struct of its name, inlined, so that a role's steps read v.Role.Key.
 type Values struct {
-	Base    Base         `yaml:",inline"`
-	Claude  Claude       `yaml:",inline"`
-	Docker  Docker       `yaml:",inline"`
-	Ikeward IkewardGuest `yaml:",inline"`
-	Git     Git          `yaml:",inline"`
-	Nvidia  Nvidia       `yaml:",inline"`
-	Zed     Zed          `yaml:",inline"`
+	Base     Base         `yaml:",inline"`
+	Claude   Claude       `yaml:",inline"`
+	Docker   Docker       `yaml:",inline"`
+	Ikeward  IkewardGuest `yaml:",inline"`
+	Git      Git          `yaml:",inline"`
+	Nvidia   Nvidia       `yaml:",inline"`
+	Zed      Zed          `yaml:",inline"`
+	Security Security     `yaml:",inline"`
 	// Review makes the guest the reviewer's, whose forks run the review rounds. Nil, no round runs here.
 	Review *Review `yaml:"WS_REVIEW,omitempty"`
 }

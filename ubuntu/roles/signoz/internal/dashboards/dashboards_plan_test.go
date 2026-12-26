@@ -42,11 +42,13 @@ func (f *fakeDashboards) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// dashboardsFixture calls f by its server's own client. Another test's server, as it closes, can break
+// a create on http.DefaultTransport, as its answer has no body.
 func dashboardsFixture(t *testing.T, f *fakeDashboards, names ...string) (Dashboards, *effecttest.Out) {
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
 	out := &effecttest.Out{}
-	return Dashboards{Out: out, API: api.Client{URL: srv.URL}, Names: names}, out
+	return Dashboards{Out: out, API: api.Client{URL: srv.URL, HTTP: srv.Client()}, Names: names}, out
 }
 
 // fromFile is the dashboard that SigNoz holds once the file of name is applied.

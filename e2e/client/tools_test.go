@@ -13,9 +13,9 @@ import (
 	"github.com/zadykian/ws/internal/e2e"
 )
 
-// doctor runs ws macos doctor after setup: the values and the agent's keys must pass. The runner
-// holds no tailnet login and no server that answers ssh, so a mise file of the job's skips those
-// two checks.
+// doctor runs ws macos doctor after setup: the values and the agent must pass, the agent by the
+// runner's own key. The runner holds no tailnet login and no server that answers ssh, so a mise file
+// of the job's skips those two checks.
 func (m *mac) doctor(t *testing.T) {
 	ctx := t.Context()
 	// An entry of the same name replaces the role's whole, and an os that leaves macOS out skips it.

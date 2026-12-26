@@ -107,6 +107,9 @@ func (m *mac) boots(t *testing.T) {
 	}
 }
 
+// locks is where the tree in /opt/ws holds the Mac's locks, each tool's pin.
+const locks = "/opt/ws/macos/mise"
+
 // which gives the path of mise's tool for /opt/ws, as mise which prints it from /.
 func which(ctx context.Context, tool string) (string, error) {
 	r := e2e.Cmd{Args: []string{"mise", "-C", "/opt/ws/macos", "which", tool}, Dir: "/"}.Run(ctx)
@@ -234,7 +237,7 @@ func TestManagersNamesEachObjectThatHoldsTheCask(t *testing.T) {
 func TestLockedReadsEachLockOfTheMac(t *testing.T) {
 	t.Parallel()
 	pin := regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
-	for _, tool := range []string{"go", "node", "github:jdx/fnox", "age-plugin-yubikey", "github:zadykian/seward"} {
+	for _, tool := range []string{"go", "node", "github:jdx/fnox", "age-plugin-yubikey", "github:zadykian/pinward"} {
 		got, err := locked("../../macos/mise", tool)
 		if err != nil {
 			t.Errorf("%s: %v", tool, err)

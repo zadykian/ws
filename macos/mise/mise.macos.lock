@@ -3,14 +3,14 @@
 lockfile_version = 4
 
 [[tools.age-plugin-yubikey]]
-version = "0.5.1"
+version = "0.6.0"
 backend = "github:str4d/age-plugin-yubikey"
-specifiers = ["0.5.1"]
+specifiers = ["0.6.0"]
 
 [tools.age-plugin-yubikey."platforms.macos-arm64"]
-checksum = "sha256:c83f3ec50921778bdaa555ef2d70fbaf32374a8527eeb4f3171d819c29236243"
-url = "https://github.com/str4d/age-plugin-yubikey/releases/download/v0.5.1/age-plugin-yubikey-v0.5.1-arm64-darwin.tar.gz"
-url_api = "https://api.github.com/repos/str4d/age-plugin-yubikey/releases/assets/391312796"
+checksum = "sha256:263b4e0275d7b43eca1d5f799f2fcb9e46a0f6c91370b3c916d24c25fdda044e"
+url = "https://github.com/str4d/age-plugin-yubikey/releases/download/v0.6.0/age-plugin-yubikey-v0.6.0-arm64-darwin.tar.gz"
+url_api = "https://api.github.com/repos/str4d/age-plugin-yubikey/releases/assets/825554666"
 
 [[tools.gh]]
 version = "2.104.0"
@@ -23,13 +23,13 @@ url = "https://github.com/cli/cli/releases/download/v2.104.0/gh_2.104.0_macOS_ar
 url_api = "https://api.github.com/repos/cli/cli/releases/assets/740719079"
 provenance = "github-attestations"
 
-[[tools."github:zadykian/seward"]]
-version = "0.1.0"
-backend = "github:zadykian/seward"
-specifiers = ["0.1.0"]
+[[tools."github:zadykian/pinward"]]
+version = "0.1.1"
+backend = "github:zadykian/pinward"
+specifiers = ["0.1.1"]
 
-[tools."github:zadykian/seward"."platforms.macos-arm64"]
-checksum = "sha256:daa29f9e5ab2afc7439c9c5701db2daf8221996a61feec566ced6954121a1336"
-url = "https://github.com/zadykian/seward/releases/download/v0.1.0/seward-aarch64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/zadykian/seward/releases/assets/808039897"
+[tools."github:zadykian/pinward"."platforms.macos-arm64"]
+checksum = "sha256:e1f917bafb24dfef949d74ccd38645f12251b94b27c0d990fdb6faea44eb1e7c"
+url = "https://github.com/zadykian/pinward/releases/download/v0.1.1/pinward-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/zadykian/pinward/releases/assets/942152935"
 provenance = "github-attestations"

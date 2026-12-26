@@ -23,11 +23,27 @@ a GPU it takes the driver too.
    ([A guest's instance](../incus/README.md#a-guests-instance)). The guest's setup installs the
    userspace at the version of the host's module, pinned against an upgrade.
 
+### The check
+
+The role adds `gpu` to `ws ubuntu host doctor`, whose verdict the bot hears
+([The checks](../doctor/README.md#the-checks)). It runs `ws ubuntu host nvidia check`, which passes
+where `nvidia-smi` exits 0 within 20 seconds, as a driver that hangs can hold it for good. While a
+new driver waits for its reboot, it fails and names the reboot. So each driver that waits past an
+hourly run sends one failure and one recovery. A host without the card passes with a note.
+
+The command takes the driver's module, package and `when` from the unit `state/nvidia-reboot` of
+the host's specs, so the check follows a new branch of the driver. Values (`/etc/ws/values.yml`) or
+specs that do not load fail the check, on a host without the card too, with the load's error.
+
+Where the kernel runs no driver though the host has rebooted since the install, another reboot mends
+nothing: `modprobe nvidia` and `journalctl -k` say why it did not load. Where `nvidia-smi` hangs,
+`journalctl -k` holds the driver's error, and a reboot ends the hang.
+
 ## Limits
 
-- A new driver loads at the next reboot. Until then, each run warns that a reboot is due,
-  `nvidia-smi` fails, and ws-fans reads no GPU. An upgrade of the driver, which unattended upgrades
-  make, leaves the same until the next reboot.
+- A new driver loads at the next reboot. Until then, each run warns that a reboot is due, the
+  doctor's check `gpu` fails, `nvidia-smi` fails, and ws-fans reads no GPU. An upgrade of the
+  driver, which unattended upgrades make, leaves the same until the next reboot.
 - After the host's reboot, run the guest's setup again, so that its userspace follows the new
   module. A version that the archive has dropped fails the guest's install, until the host's
   upgrade and reboot mend it.
@@ -44,5 +60,6 @@ a GPU it takes the driver too.
 
 ## See also
 
+- [doctor](../doctor/README.md), which runs the check `gpu` each hour.
 - [fans](../fans/README.md), which reads the GPU's temperature.
 - [incus](../incus/README.md), which gives a guest the card.

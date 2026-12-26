@@ -45,7 +45,7 @@ A host's secret is an input of mise's, which a role declares in its `mise.secret
 each, with a comment above it:
 
 ```toml
-WS_GIT_TOKENS = { env = "WS_GIT_TOKENS", allow_empty = true }
+WS_GIT_TOKENS = { env = "WS_GIT_TOKENS", allow_empty = true, description = "git's tokens for servers besides GitHub" }
 ```
 
 1. Name the input as fnox and the variable name it. One role declares it.
@@ -54,8 +54,13 @@ WS_GIT_TOKENS = { env = "WS_GIT_TOKENS", allow_empty = true }
 3. Add its value to the secrets' repository
    ([The repository](../secrets/README.md#the-repository)).
 
-An input that a host cannot do without takes no `allow_empty`, and a `description` that names the
-page of its value. The task prints it where the value is empty.
+The `description` says what an empty value means:
+
+- An optional input's, beside `allow_empty`, names the part of the host that an empty value leaves
+  off. The inputs of one part share its text.
+- An input that a host cannot do without takes no `allow_empty`, and its `description` names the page
+  of its value. The task prints it where the value is empty.
+- An input whose empty value leaves nothing off, as `WS_VPN_PASSWORD`, takes none.
 
 The host's [secrets task](../secrets/README.md#the-task) alone loads these files, and gives the
 inputs their values from fnox. A guest declares no input: its host keeps its secrets, and serves
@@ -141,16 +146,17 @@ stays a tool of mise's, with mise's lock and attestations, as a host and the Mac
 
 A run writes `/etc/ws/values.yml` where nothing is at the path, with each key of the side at its
 default. The file is then the owner's: no run changes it. A key that a run reads from the
-machine, such as the swap's size, stays empty. A host's first boot writes the file first, with
+machine, such as the swap's size, stays empty. So does `WS_KEYS`, and each release's own list then
+reaches the machine. A host's first boot writes the file first, with
 the keys of `servers add` alone, so a key it leaves out takes the default that its role's page
 names.
 
 ### The check of the values
 
 A bad value in `/etc/ws/values.yml` stops a plan or a run before any write, naming its key and its
-rule. On a host, the VPN's keys in a guest's own file, `WS_REVIEW` in two guests and a bad value of
-the VPN's file do too. The error ends with the mend, which is by hand: `values set` writes the
-side's own file alone, and refuses while a value there is bad. A missing file passes.
+rule. On a host, `WS_KEYS` or the VPN's keys in a guest's own file, `WS_REVIEW` in two guests and a
+bad value of the VPN's file do too. The error ends with the mend, which is by hand: `values set`
+writes the side's own file alone, and refuses while a value there is bad. A missing file passes.
 
 ### The check against a silent skip
 

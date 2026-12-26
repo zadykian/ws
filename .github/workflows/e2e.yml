@@ -12,7 +12,11 @@ on:
       jobs:
         description: >-
           The jobs to run, by name, a space between two, as "forks fork-moves". Empty runs every
-          job.
+          job but metal, which runs by its name alone.
+        type: string
+        default: ""
+      release:
+        description: The tag of the release that metal installs, as "v3.1.0-rc.1".
         type: string
         default: ""
   workflow_call:
@@ -35,8 +39,8 @@ jobs:
   # The host's cases run in five jobs at once, each aiming at 20 minutes, a share of e2e/host's
   # TestCases each (README.md#the-host-job). Each sets a booted runner up as a host, as Docker's
   # forward policy and its published ports need systemd. A run by hand runs the jobs that its
-  # input jobs names, and every job where it names none. Each step's -test.timeout ends within 29
-  # of the job's 30 minutes, past the steps before it, so a failure's steps still print.
+  # input jobs names, and every job but metal where it names none. Each step's -test.timeout ends
+  # within 29 of the job's 30 minutes, past the steps before it, so a failure's steps still print.
   #
   # host and secrets take the second setup, which starts Caddy by the DNS token of the environment
   # dns. A run on a branch that dns does not admit fails there (host.md#the-dns-token-of-ci).
@@ -66,7 +70,7 @@ jobs:
         with:
           guest: "true"
       # GITHUB_ACTIONS passes sudo, so that each test binary prints its groups, annotations and
-      # masks. Run 50371789475 took 1 minute to prepare, 9 in the first setup and 5 in the rest.
+      # masks. Run 51549554317 took 1 minute to prepare, 10 in the first setup and 6 in the rest.
       - name: The cases
         id: cases
         run: |
@@ -103,8 +107,8 @@ jobs:
         if: failure()
         uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/
 
-  # The fork groups but 80-idle and 95-review, on a host of main alone, as none reads review,
-  # Caddy or the token. Run 50371789475 took 1 minute to prepare, 11 to set up, 7 in the groups.
+  # The fork groups but 80-idle, 81-pool, 95-review and 96-night, on a host of main alone, as none
+  # reads review, Caddy or the token. Run 51549554317 took 1 minute to prepare and 15 in the rest.
   forks:
     if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' forks ') }}
     runs-on: ubuntu-26.04
@@ -128,8 +132,8 @@ jobs:
         if: failure()
         uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/
 
-  # 10-list and 80-idle on a host of main alone: check 24 updates it to the second ws, and check
-  # 27 runs inside 80-idle's waits. Run 50371789475 took 1 minute to prepare, 11 to set up, 6 here.
+  # 10-list, 80-idle and 81-pool on a host of main alone: check 24 updates it to the second ws, and
+  # 27 runs inside 80-idle's waits. Run 51549554317's minutes: 1 to prepare, 9 to set up, 7 here.
   fork-moves:
     if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' fork-moves ') }}
     runs-on: ubuntu-26.04
@@ -149,13 +153,13 @@ jobs:
         run: |
           sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
               -test.run '^TestCases$' -test.timeout 27m -main-alone \
-              -cases 10-list,80-idle -next-ws "$RUNNER_TEMP/ws-next"
+              -cases 10-list,80-idle,81-pool -next-ws "$RUNNER_TEMP/ws-next"
       - name: The host's failure
         if: failure()
         uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/
 
-  # 10-list and 95-review, checks 19 and 26, on a host of main alone. Run 50371789475 ran them in
-  # fork-moves, after 80-idle: 1 minute to prepare, 11 to set up, 3 in 95-review.
+  # 10-list, 95-review and 96-night on a host of main alone. Run 51549554317 took 1 minute to
+  # prepare, 8 to set up, 2 in 95-review. The upgrade of 96-night took 6 in run 51647995863.
   fork-review:
     if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' fork-review ') }}
     runs-on: ubuntu-26.04
@@ -172,7 +176,8 @@ jobs:
       - name: The fork groups
         run: |
           sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
-              -test.run '^TestCases$' -test.timeout 27m -main-alone -cases 10-list,95-review
+              -test.run '^TestCases$' -test.timeout 27m -main-alone \
+              -cases 10-list,95-review,96-night
       - name: The host's failure
         if: failure()
         uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/
@@ -201,14 +206,14 @@ jobs:
         uses: ./.github/actions/prepare-host # zizmor: ignore[self-repository] actionlint rejects $/
         with:
           guest: "true"
-      # Run 50371789475 took 1 minute to prepare, 14 in the first setup and 2 in the second.
+      # Run 51549554317 took 1 minute to prepare, 8 in the first setup and 2 in the rest.
       - name: The second setup
         run: |
           sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
               -test.run '^TestCases$' -test.timeout 18m -cases second \
               -sealed "$RUNNER_TEMP/ws-dns-token"
       # age-keygen from go.sum's module makes the fleet key. The test pushes e2e/guest's binary into
-      # main and review, where its TestScan seeks the made-up values: 7 minutes in run 50371789475.
+      # main and review, where its TestScan seeks the made-up values: 5 minutes in run 51549554317.
       - name: The secrets key
         run: |
           .tools/build linux amd64 "$RUNNER_TEMP/age-keygen" filippo.io/age/cmd/age-keygen
@@ -284,3 +289,12 @@ jobs:
           "$go" run ./e2e/install/answers "$RUNNER_TEMP/answers"
           "$RUNNER_TEMP/e2e-install" -e2e -test.v -test.run '^TestAnswers$' -test.timeout 2m \
               -answers "$RUNNER_TEMP/answers"
+
+  # metal runs where a run by hand names it, and never after a merge, at night or on a tag.
+  metal:
+    if: ${{ contains(format(' {0} ', inputs.jobs), ' metal ') }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/metal.yml # zizmor: ignore[self-repository] actionlint rejects $/
+    with:
+      release: ${{ inputs.release }}

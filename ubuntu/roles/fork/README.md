@@ -123,6 +123,11 @@ returns the fork.
 
 - A fork with no command running past `WS_FORKS` idle is stopped. A clean one that holds no fork is
   removed instead. A restart of the service gives each fork a full idle again.
+- A fork past its idle waits for the end of its night's
+  [upgrade](../base/README.md#unattended-upgrades), or of any dpkg in it, as a stop could cut a
+  package half installed. The upgrade starts no idle again, so the next sweep takes the fork. A
+  person's `fork stop` or `fork remove` does not wait, nor does a create that removes a clean fork
+  at `WS_FORKS` total.
 - A daily prune removes a clean fork stopped past `WS_FORKS` keep. One with work, or one that ran
   outside the service, stays, and the prune's output names it.
 - A fork holds no autostart, so the host's reboot brings it back to its last state. Start a stopped
@@ -154,7 +159,8 @@ does. So `main` reads `/forks/main-3` and `/forks/main-3-1`.
 ### ws in a fork
 
 - A host run that brings a new `ws` restarts the service at once. That ends each open stream of
-  `fork exec` and `fork run`, and drops every lease of the semaphores; the forks stay.
+  `fork exec` and `fork run`, and drops every lease of the semaphores; the forks stay. So such a run
+  [refuses while work runs](../../work/README.md#a-new-ws).
 - The service then pushes the new `ws` into each running fork, and into a stopped one as it
   starts. A push that fails leaves the fork its old `ws`, and the journal names the step.
 - The host and its guests run one build: the service's protocol holds no promise across versions.
@@ -175,6 +181,9 @@ need neither, and a guest that runs Remote Control keeps a direct login.
 - A `fork exec` or `fork run` whose stdout loses its reader, as at its ssh's end, ends its call and
   CMD with it, so a ProxyCommand's `nc` frees the fork. A process that CMD detached keeps its
   scope.
+- The host's root asks the service what it runs now, by `ws ubuntu host work`
+  ([What counts](../../work/README.md#what-counts)): the open commands, the leases with their line,
+  and the review rounds.
 - A lease is the connection: a client's exit, crash or kill frees its slot, as a fork's stop does.
   A restart of the service frees it too, and CMD then runs on outside the count.
 - A semaphore is not reentrant: a holder of a name of count 1 that asks for it again waits on

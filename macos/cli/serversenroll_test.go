@@ -19,9 +19,10 @@ import (
 
 // The lines that ws macos servers enroll --server lab runs on lab.
 const (
-	bootLine   = "ssh host.lab cloud-init status --wait"
+	bootLine   = "ssh host.lab " + firstBootLine
 	sealLine   = "ssh host.lab /usr/local/bin/ws ubuntu host secrets-key fleet"
 	followRun  = "ssh host.lab " + followLine
+	emptyLine  = "ssh host.lab cat /var/lib/ws/secrets-key/empty-inputs"
 	guestsLine = "ssh host.lab test ! -d /var/lib/ws/keys/guests || ls -1 /var/lib/ws/keys/guests"
 	sealedText = "-----BEGIN AGE ENCRYPTED FILE-----\nthe fleet key\n-----END AGE ENCRYPTED FILE-----\n"
 	// olderDeploy is the deploy key of the host that ws-a named before.
@@ -65,8 +66,8 @@ func fleetSeam(t *testing.T, files map[string]string) (*age.X25519Identity, *int
 }
 
 // enrollFixture is addFixture with fleet.age in the secrets, which the Nano opens to the returned
-// identity, and lab's first boot and run passing. lab's deploy key is no deploy key of the
-// repository yet, and lab has no guest.
+// identity. lab's first boot, its run and the Mac's bootstrap pass. lab's deploy key is no deploy key
+// of the repository yet, and lab has no guest.
 func enrollFixture(t *testing.T, files map[string]string) (enginecli.Env, *secretstest.Mac, *age.X25519Identity, *int) {
 	t.Helper()
 	if files == nil {
@@ -74,9 +75,10 @@ func enrollFixture(t *testing.T, files map[string]string) (enginecli.Env, *secre
 	}
 	fleet, touches := fleetSeam(t, files)
 	p, mac := addFixture(files)
-	for _, line := range []string{bootLine, sealLine, followRun, guestsLine} {
+	for _, line := range []string{sealLine, followRun, guestsLine, emptyLine, strings.TrimPrefix(macBootstrapCall, "run ")} {
 		mac.Results[line] = effecttest.Result{}
 	}
+	mac.Results[bootLine] = effecttest.Result{Out: []byte("this\n" + passedBoot)}
 	return p, mac, fleet, touches
 }
 
@@ -102,7 +104,8 @@ func TestEnrollSendsTheFleetKeyOnStdinAlone(t *testing.T) { //nolint:paralleltes
 }
 
 // The host's key is trusted first, the first boot waited for, the fleet key opened before the
-// deploy key comes and sealed after it, and the run last. A second run changes no deploy key.
+// deploy key comes and sealed after it. The host's run follows, then the reads of the host, and the
+// Mac's bootstrap last. A second run changes no deploy key.
 func TestEnrollRunsItsStepsInOrder(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	p, mac, _, _ := enrollFixture(t, nil)
 	if status, _, stderr := enrollWs(p, ""); status != 0 {
@@ -110,7 +113,7 @@ func TestEnrollRunsItsStepsInOrder(t *testing.T) { //nolint:paralleltest // it s
 	}
 	at := -1
 	for _, part := range []string{findLab, bootLine, hostnameLine, deployLine, " git clone ", secretstest.PullsLine, keysLine,
-		postLine, sealLine, followRun} {
+		postLine, sealLine, followRun, guestsLine, emptyLine, macBootstrapCall} {
 		i := callAt(mac.Calls, part)
 		if i <= at {
 			t.Fatalf("%q comes at %d, after %d, in\n%q", part, i, at, mac.Calls)
@@ -159,7 +162,7 @@ func TestEnrollAsksBeforeItTakesADeployKey(t *testing.T) { //nolint:paralleltest
 	}
 }
 
-// The run's failure is enroll's, and the lines by hand still come last. Its error says that the
+// The run's failure is enroll's, the Mac's bootstrap is left out, and the lines by hand come last. Its error says that the
 // guests' signing keys wait for another enroll.
 func TestEnrollExitsWithTheRunsResult(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	p, mac, _, _ := enrollFixture(t, heldBy(olderKey))
@@ -173,6 +176,9 @@ func TestEnrollExitsWithTheRunsResult(t *testing.T) { //nolint:paralleltest // i
 	stray := "By hand: the secrets hold " + olderKey + " under ws-a, a key of no host in known_hosts"
 	if !strings.HasPrefix(strings.TrimSpace(stdout[strings.LastIndex(strings.TrimSpace(stdout), "\n")+1:]), stray) {
 		t.Errorf("stdout = %q, want the stray's line last", stdout)
+	}
+	if callAt(mac.Calls, macBootstrapCall) >= 0 {
+		t.Errorf("enroll ran the Mac's bootstrap after a failed run: %q", mac.Calls)
 	}
 }
 

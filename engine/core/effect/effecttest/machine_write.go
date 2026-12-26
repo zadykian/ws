@@ -43,6 +43,11 @@ func (m *Machine) Run(_ context.Context, name string, args ...string) ([]byte, e
 	return m.run("run", name, args)
 }
 
+// RunGroup records the command as Run does, and returns its result.
+func (m *Machine) RunGroup(ctx context.Context, name string, args ...string) ([]byte, error) {
+	return m.Run(ctx, name, args...)
+}
+
 // RunInput records the command as Run's, and its input in Inputs, and returns its result.
 func (m *Machine) RunInput(_ context.Context, stdin []byte, name string, args ...string) ([]byte, error) {
 	m.mu.Lock()
@@ -278,7 +283,7 @@ func (m *Machine) Download(_ context.Context, url, path, sum string, a effect.At
 	m.Calls = append(m.Calls, "download "+url)
 	m.mu.Unlock()
 	if !ok {
-		return fmt.Errorf("download %s: 404 Not Found", url)
+		return fmt.Errorf("download %s: %w", url, effect.ErrNotFound)
 	}
 	if got := fmt.Sprintf("%x", sha256.Sum256(body)); got != sum {
 		return fmt.Errorf("download %s: %w is %s, want %s", url, effect.ErrSHA256, got, sum)

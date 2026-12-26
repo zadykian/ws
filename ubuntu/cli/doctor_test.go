@@ -89,8 +89,9 @@ func TestDoctorTimerRunsTheDoctorHourly(t *testing.T) {
 		t.Fatal(err)
 	}
 	for path, wants := range map[string][]string{
-		"/etc/systemd/system/ws-doctor.service": {"\nType=oneshot\n", "\nExecStart=" + selfPath + " ubuntu host notify doctor\n"},
-		"/etc/systemd/system/ws-doctor.timer":   {"\nOnCalendar=*:30\n", "\nPersistent=false\n", "\nWantedBy=timers.target\n"},
+		"/etc/systemd/system/ws-doctor.service": {"\nType=oneshot\n", "\nExecCondition=/usr/bin/awk '{ exit ($$1 < 600) }' /proc/uptime\n",
+			"\nExecStart=" + selfPath + " ubuntu host notify doctor\n", "\nKillMode=process\n"},
+		"/etc/systemd/system/ws-doctor.timer": {"\nOnCalendar=*:30\n", "\nPersistent=false\n", "\nWantedBy=timers.target\n"},
 	} {
 		for _, want := range wants {
 			if !strings.Contains(string(m.Files[path]), want) {

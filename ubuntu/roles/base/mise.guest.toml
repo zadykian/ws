@@ -5,7 +5,7 @@
 ppa = "git-core/ppa"
 fingerprint = "F911 AB18 4317 630C 5997 0973 E363 C90F 8F1B 6217"
 
-# unattended-upgrades installs each release of the PPA's git within a day.
+# unattended-upgrades installs each release of the PPA's git on the next idle night.
 [bootstrap.files."/etc/apt/apt.conf.d/52unattended-upgrades-git-core"]
 source = "files/52unattended-upgrades-git-core"
 owner = "root"
@@ -45,11 +45,12 @@ mode = "0644"
 "apt:xz-utils" = "latest"
 "apt:zip" = "latest"
 "ws:file/base-fd" = "in-sync"
+"ws:file/base-needrestart" = "in-sync"
 "ws:file/base-swappiness" = "in-sync"
 "ws:file/base-upgrades" = "in-sync"
-"ws:service/base-apt-daily" = "in-sync"
-"ws:service/base-apt-daily-upgrade" = "in-sync"
 "ws:service/base-journald" = "in-sync"
 "ws:service/base-unattended-upgrades" = "in-sync"
+"ws:service/base-upgrade" = "in-sync"
+"ws:state/base-apt-timers" = "in-sync"
 "ws:state/base-locale" = "in-sync"
 "ws:state/base-timezone" = "in-sync"

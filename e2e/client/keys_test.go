@@ -14,7 +14,7 @@ import (
 )
 
 // sshConfig checks the files of ssh's units: mise bootstrap keeps a copy of the old ~/.ssh/config
-// as it adds the Include, and /etc/ws/ssh_config is root's.
+// as it adds the Include, and /etc/ws/ssh_config is root's. The sockets' directory is the user's alone.
 func (m *mac) sshConfig(t *testing.T) {
 	ctx := t.Context()
 	copies, err := filepath.Glob(m.home + "/.ssh/config.*~")
@@ -24,6 +24,7 @@ func (m *mac) sshConfig(t *testing.T) {
 		e2e.Error(t, errors.New("mise bootstrap kept no copy of the old ~/.ssh/config"))
 	}
 	e2e.Error(t, stats(ctx, "/etc/ws/ssh_config", "%Su:%Sg %Lp", "root:wheel 644"))
+	e2e.Error(t, stats(ctx, m.home+"/.ssh/ws", "%HT %Lp", "Directory 700"))
 }
 
 // sshG checks what ssh -G gives. host.srv gets its public address and port, user, alias and key
@@ -39,15 +40,20 @@ func (m *mac) sshG(t *testing.T) {
 		{"host.srv", "stricthostkeychecking", "true"},
 		{"host.srv", "proxyjump", ""},
 		{"host.srv", "serveraliveinterval", "30"},
+		{"host.srv", "serveralivecountmax", "5"},
 		{"host.srv", "identitiesonly", "yes"},
+		{"host.srv", "controlmaster", "auto"},
+		{"host.srv", "controlpersist", "1800"},
 		{"srv", "hostname", "main.srv"},
 		{"srv", "proxyjump", "host.srv"},
 		{"srv", "port", "22"},
 		{"srv", "user", "root"},
 		{"srv", "identitiesonly", "yes"},
+		{"srv", "controlmaster", "auto"},
 		{"db.srv", "proxyjump", "host.srv"},
 		{"db.srv", "user", "root"},
 		{"db.srv", "hostname", "db.srv"},
+		{"db.srv", "controlmaster", "auto"},
 	} {
 		got, err := sshSetting(ctx, c.host, c.key)
 		if err != nil {
@@ -110,7 +116,7 @@ func (m *mac) loginKey(t *testing.T) {
 				got = append(got, line)
 			}
 		}
-		want := "identitiesonly yes\nidentityagent ~/.ssh/seward.sock\nidentityfile ~/.ssh/ws-auth.pub"
+		want := "identitiesonly yes\nidentityagent ~/.gnupg/S.gpg-agent.ssh\nidentityfile ~/.ssh/runner.pub"
 		if err := e2e.Equal(strings.Join(got, "\n"), want); err != nil {
 			e2e.Error(t, fmt.Errorf("ssh -G srv: %w", err))
 		}
@@ -125,8 +131,12 @@ func (m *mac) loginKey(t *testing.T) {
 	}
 }
 
-// keygen is the wrapper that gives ssh-keygen seward's agent, which git signs by.
-const keygen = "/etc/ws/agent-ssh-keygen"
+// keygen is the wrapper that gives ssh-keygen gpg's agent, and cardKey the script that prints the key
+// that git signs by.
+const (
+	keygen  = "/etc/ws/agent-ssh-keygen"
+	cardKey = "/etc/ws/card-signing-key"
+)
 
 // git checks mise bootstrap's units of git, in tmp, the case's own directory.
 func (m *mac) git(t *testing.T, tmp string) {
@@ -161,7 +171,7 @@ func (m *mac) git(t *testing.T, tmp string) {
 	e2e.Error(t, m.noSudo(t, "a bootstrap that changes nothing"))
 
 	// git's credential command for GitHub must be the gh in /usr/local/bin. git must sign a commit
-	// with seward's key and verify it.
+	// with the runner's key and verify it.
 	for _, host := range []string{"github.com", "gist.github.com"} {
 		r := e2e.Run(ctx, "git", "config", "--global", "--includes", "--get-all", "credential.https://"+host+".helper")
 		if err := r.Ended(); err != nil {
@@ -170,11 +180,14 @@ func (m *mac) git(t *testing.T, tmp string) {
 			e2e.Error(t, fmt.Errorf("git's credential command for %s is not /usr/local/bin/gh's: %w", host, err))
 		}
 	}
-	if err := stats(ctx, keygen, "%Su:%Sg %Lp", "root:wheel 755"); err != nil {
-		e2e.Error(t, fmt.Errorf("%s is missing, or not root:wheel 755: %w", keygen, err))
+	for _, script := range []string{keygen, cardKey} {
+		if err := stats(ctx, script, "%Su:%Sg %Lp", "root:wheel 755"); err != nil {
+			e2e.Error(t, fmt.Errorf("%s is missing, or not root:wheel 755: %w", script, err))
+		}
 	}
 	signed(t, tmp)
-	// The wrapper gives ssh-keygen seward's agent, so git signs whatever SSH_AUTH_SOCK names.
+	// The scripts name gpg's agent and start a dead one, so git signs whatever SSH_AUTH_SOCK names.
+	e2e.Fatal(t, endGPGAgent(ctx, m.home+"/.gnupg/S.gpg-agent.ssh"))
 	signed(t, tmp, "SSH_AUTH_SOCK="+tmp+"/none")
 
 	// A ~/.gitconfig of the user's own must keep its mode, and the bootstrap a copy of the old file.

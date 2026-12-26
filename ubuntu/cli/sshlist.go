@@ -21,7 +21,7 @@ import (
 )
 
 // The STORE of each key that list shows: a file of root's, or the host's agent, which serves a
-// guest's key that the host holds. The Mac's seward fills the same column.
+// guest's key that the host holds.
 const (
 	sshStore  = "file"
 	hostStore = "host"

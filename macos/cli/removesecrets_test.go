@@ -57,8 +57,9 @@ func TestRemoveDropsTheSecretsKeyFromTheSecretsBeforeTheHost(t *testing.T) { //n
 		}
 		at = i
 	}
-	if !strings.HasPrefix(stdout, "opened "+secretstest.Pull) || !recordAlone(stdout) {
-		t.Errorf("stdout = %q, want the pull request first and the record alone by hand", stdout)
+	if !strings.HasPrefix(stdout, "a card signs the commit on ws/remove-lab-") || !strings.Contains(stdout, "\nopened "+secretstest.Pull) ||
+		!recordAlone(stdout) {
+		t.Errorf("stdout = %q, want the card's signature, the pull request and the record alone by hand", stdout)
 	}
 	if callAt(mac.Calls, findLab) >= 0 {
 		t.Errorf("remove of a host read its key in known_hosts: %q", mac.Calls)
@@ -163,7 +164,7 @@ func TestRemoveSendsTheHostsLeftTheNewKeyBesideTheOldBeforeItLands(t *testing.T)
 		!strings.Contains(mac.Files()[secrets.SharedFile], fleetRecipientOf(t, lines[0])) {
 		t.Errorf("srv took %d lines, want the new key that fnox.toml names, then the old", len(lines))
 	}
-	if sealed := string(mac.Machine.Files[mac.Dir+"/"+secrets.FleetFile]); sealed != "sealed to age1yubikey1qnano age1qbackup\n" {
+	if sealed := string(mac.Machine.Files[mac.Dir+"/"+secrets.FleetFile]); sealed != "sealed to age1tag1qnano age1qbackup\n" {
 		t.Errorf("fleet.age = %q, want it sealed to the Nano and the backup", sealed)
 	}
 	for _, text := range []string{stdout, stderr, strings.Join(mac.Calls, "\n")} {

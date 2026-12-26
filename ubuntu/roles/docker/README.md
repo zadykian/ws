@@ -36,7 +36,9 @@ setup. apt refuses one repository with two keys.
 | `WS_DOCKER_BUILD_CACHE_MAX_USED_SPACE` | 80% of Docker's disk |
 | `WS_DOCKER_BUILD_CACHE_MIN_FREE_SPACE` | 20% of Docker's disk |
 
-A share of the disk is in whole GiB, plus one.
+A share of the disk is in whole GiB, plus one. Where ws grows a host's root
+([The pool](../incus/README.md#the-pool)), the run grows it first. A disk that grows later moves the
+shares, and the next run then restarts Docker.
 
 ## Limits
 
@@ -76,6 +78,28 @@ A guest keeps Docker's data on a volume of its own, its containerd's root includ
 store keeps images there ([the Docker volume](../incus/README.md#the-docker-volume)). A host's
 Docker data stays where Docker puts it.
 
+### An upgrade of Docker
+
+[The night's upgrade](../base/README.md#unattended-upgrades) takes each release of Docker's
+repository, and one of Docker or containerd restarts it. `live-restore` keeps the containers running
+through a patch release alone, so apt's hook stops each running one first and starts the same ones
+after, also where the upgrade fails. An upgrade by hand passes the hook too.
+
+- On a host the containers are SigNoz's, and any you run there. While they are down, the
+  [collectors](../otelcol/README.md) queue the telemetry and send a batch again for five minutes.
+  A batch past that is lost, and so is what comes once the queue is full.
+- A container of `docker run --rm` runs on, as Docker deletes one that stops, and so does a paused
+  one. Docker may lose hold of either past a minor release: restart it then.
+- Where a container does not stop, or a Ctrl-C cuts in, the hook starts them all again and the
+  upgrade waits.
+- Where one does not start, or Docker does not come up, the rest of the upgrade goes on. The list
+  `/var/lib/ws/docker-stopped` keeps each that is down. Mend it, then run
+  `ws ubuntu host docker upgrade after`, or `guest` for a guest's, which starts them or says why.
+  Each later run of apt and each boot tries too, so `docker rm` one that is to stay down.
+- The doctor's check [`reboot`](../doctor/README.md#the-checks) fails while one is left down.
+- A power cut amid an upgrade leaves the list too, and `ws-docker-start.service` starts it at the
+  next boot.
+
 ### The image store and the mirrors
 
 - Docker uses the containerd image store. Images that the older overlay2 store holds stay on disk,
@@ -87,6 +111,6 @@ Docker data stays where Docker puts it.
 
 ## See also
 
-- `ws ubuntu guest docker --help`: the mirrors' command that the role's unit runs.
+- `ws ubuntu guest docker --help`: the commands that the role's units and apt's hook run.
 - [The build cache](../registry/README.md#the-build-cache): a build's cache in the host's registry.
 - [The frame](../frame/README.md): how a role's mise files and units run.

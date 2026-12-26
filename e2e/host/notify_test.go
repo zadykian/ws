@@ -1,7 +1,6 @@
 package host
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -135,34 +134,31 @@ func (w *secretsWork) failures(t *testing.T, b *notifyBot) {
 }
 
 // verdicts holds the cases of the doctor's verdict, by a check of the cases' own that fails while
-// notifyDown stands. The runner's reboot check skips, as in the doctor's cases, and so does units,
-// as the timer stands stopped. The units that the cases failed are reset first.
+// notifyDown stands. The check units skips, as the timer stands stopped. The units that the cases
+// failed are reset first.
 func (w *secretsWork) verdicts(t *testing.T, b *notifyBot) {
 	t.Helper()
 	ctx := t.Context()
 	e2e.Fatal(t, e2e.Run(ctx, "systemctl", "reset-failed", notifyUnit, "ws-notify@*").Exits(0))
-	var local bytes.Buffer
-	local.WriteString("[doctor.checks.ci-notify]\ndescription = \"the cases hold the check up\"\n" +
+	local := []byte("[doctor.checks.ci-notify]\ndescription = \"the cases hold the check up\"\n" +
 		"run = \"test ! -e " + notifyDown + "\"\nhint = \"ci\"\ntimeout = \"5s\"\n" +
 		"[doctor.checks.units]\ndescription = \"skipped while the timer stands stopped\"\nrun = \"true\"\n" +
 		"timeout = \"5s\"\nos = [\"macos\"]\n")
-	if _, err := os.Stat("/run/reboot-required"); err == nil {
-		local.WriteString("[doctor.checks.reboot]\ndescription = \"skipped on the runner\"\nrun = \"true\"\n" +
-			"timeout = \"5s\"\nos = [\"macos\"]\n")
-	}
-	e2e.Fatal(t, os.WriteFile(notifyLocal, local.Bytes(), 0o644)) //nolint:gosec // mise reads it, as the tree's own files
-	e2e.Fatal(t, os.Chmod(notifyLocal, 0o644))                    //nolint:gosec // as install -m 0644 sets it
-	// doctor is a case whose doctor runs and says the verdict, on its standard error.
+	e2e.Fatal(t, os.WriteFile(notifyLocal, local, 0o644)) //nolint:gosec // mise reads it, as the tree's own files
+	e2e.Fatal(t, os.Chmod(notifyLocal, 0o644))            //nolint:gosec // as install -m 0644 sets it
+	// doctor is a case whose doctor runs and says the verdict, on its standard error. On another
+	// verdict it prints the report and the read of each check that fails.
 	doctor := func(verdict string) func(context.Context) error {
 		return func(ctx context.Context) error {
 			r := e2e.Run(ctx, ws, "ubuntu", "host", "notify", "doctor")
-			if err := r.Exits(0); err != nil {
-				return err
+			err := r.Exits(0)
+			if err == nil && !slices.Contains(strings.Split(r.Stderr, "\n"), verdict) {
+				err = fmt.Errorf("no line of the doctor's is %q:\n%s", verdict, r.Stderr)
 			}
-			if !slices.Contains(strings.Split(r.Stderr, "\n"), verdict) {
-				return fmt.Errorf("no line of the doctor's is %q:\n%s", verdict, r.Stderr)
+			if err != nil {
+				sayFailed(ctx, r.Stdout, failedChecks(r.Stderr))
 			}
-			return nil
+			return err
 		}
 	}
 	sentOnce := func(context.Context) error {
