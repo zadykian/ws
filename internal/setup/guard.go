@@ -29,6 +29,9 @@ type Guard struct {
 	Owner int
 	// Holds names a file the tree must hold, as a tree that runs as it stands. Empty asks for none.
 	Holds string
+	// Tag is the release whose tree a run unpacks over Dir. With one, Guard refuses a clone as Tree
+	// does, before a setup writes. Empty takes the tree as it stands.
+	Tag string
 }
 
 // Plan fails at the first path the guard refuses, and names it.
@@ -57,6 +60,11 @@ func (g Guard) Plan(context.Context) ([]resource.Change, error) {
 	}
 	if info.Link != "" {
 		return nil, fmt.Errorf("%s is a link: the tree that runs as root must be root's own", g.Dir)
+	}
+	if g.Tag != "" {
+		if err := refuseClone(g.M, g.Dir, g.Tag); err != nil {
+			return nil, err
+		}
 	}
 	if err := g.walk(g.Dir, info); err != nil {
 		return nil, err

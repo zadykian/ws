@@ -21,14 +21,14 @@ import (
 // that only failed gives its fault, which may last until a new ws mends it.
 func busy(r work.Report) error {
 	if len(r.Items) == 0 && r.Err != nil {
-		return fmt.Errorf("ws cannot tell whether work runs here, which a new ws may cut: %w\n"+
+		return fmt.Errorf("ws cannot tell whether work runs here, which a new ws or its tree may cut: %w\n"+
 			"mend that and run this again, or pass --%s", r.Err, enginecli.CutWorkFlag)
 	}
 	lines := workLines(r)
 	if len(lines) == 0 {
 		return nil
 	}
-	return fmt.Errorf("work runs here, which a new ws may cut:\n%s\nrun this again once that ends, or pass --%s",
+	return fmt.Errorf("work runs here, which a new ws or its tree may cut:\n%s\nrun this again once that ends, or pass --%s",
 		strings.Join(lines, "\n"), enginecli.CutWorkFlag)
 }
 
@@ -52,38 +52,44 @@ func guestBusy(ctx context.Context, m effect.Machine, socket, name string) error
 }
 
 // hostBusy returns busy's error of the host's work, its guests' and its forks', where the setup of
-// tree brings a new ws. The guard passes the tree first, as git runs there as root and its config
-// may name a command. socket is the host's own of the fork service.
-func hostBusy(ctx context.Context, m effect.Machine, guard setup.Guard, tree setup.Checkout, socket string) error {
+// tree brings a new ws. The guard passes the tree first, as root then reads each file of it, and a
+// tree that the setup refuses fails before any question of work. socket is the fork service's.
+func hostBusy(ctx context.Context, m effect.Machine, guard setup.Guard, tree setup.Tree, socket string) error {
 	if _, err := guard.Plan(ctx); err != nil {
 		return err
 	}
-	if !bringsWS(ctx, m, tree) {
-		return nil
+	brings, err := bringsWS(ctx, m, tree)
+	if err != nil || !brings {
+		return err
 	}
 	return busy(work.Host(ctx, m, socket))
 }
 
-// bringsWS reports whether the host's setup brings a new ws to the fork service, the tree or a
-// guest that runs. A read that fails counts as one, as the setup may mend it and go on.
-func bringsWS(ctx context.Context, m effect.Machine, tree setup.Checkout) bool {
-	if serviceRunsOther(ctx, m) || tree.Moves(ctx) {
-		return true
+// bringsWS reports whether the host's setup brings a new ws to the fork service or a guest that
+// runs, or replaces the tree. A tree that the setup refuses is its error. Any other read that
+// fails counts as a new ws, as the setup may mend it and go on.
+func bringsWS(ctx context.Context, m effect.Machine, tree setup.Tree) (bool, error) {
+	moves, err := tree.Moves()
+	if err != nil {
+		return false, err
+	}
+	if moves || serviceRunsOther(ctx, m) {
+		return true, nil
 	}
 	h, err := values.LoadHost(m, hostVars)
 	if err != nil {
-		return true
+		return true, nil //nolint:nilerr // the setup itself reports a file that it cannot load
 	}
 	for _, g := range h.Incus.Guests {
 		other, err := incus.Exec{M: m, Name: g.Name}.HoldsOtherWS(ctx)
 		if errors.Is(err, exec.ErrNotFound) {
-			return false // A host before its first setup has no Incus.
+			return false, nil // A host before its first setup has no Incus.
 		}
 		if err != nil || other {
-			return true
+			return true, nil //nolint:nilerr // a guest that ws cannot ask counts as one of another ws
 		}
 	}
-	return false
+	return false, nil
 }
 
 // serviceRunsOther reports whether the fork service runs another file than the installed ws, as its

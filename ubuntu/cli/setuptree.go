@@ -16,10 +16,10 @@ func treeGuard(m effect.Machine, tag string) setup.Guard {
 	if tag == "" {
 		holds = "mise.toml"
 	}
-	return setup.Guard{M: m, Dir: setup.TreeDir, Above: aboveTree, Holds: holds}
+	return setup.Guard{M: m, Dir: setup.TreeDir, Above: aboveTree, Holds: holds, Tag: tag}
 }
 
-// treeOf is the tree at tag, or as it stands where tag is empty.
-func treeOf(m effect.Machine, cfg setupConfig, tag string) setup.Checkout {
-	return setup.Checkout{M: m, Dir: setup.TreeDir, Repo: cfg.Repo, Tag: tag, InPlace: tag == ""}
+// treeOf is the tree of tag, which the build embeds, or the one that stands where tag is empty.
+func treeOf(m effect.Machine, cfg setupConfig, tag string) setup.Tree {
+	return setup.Tree{M: m, Dir: setup.TreeDir, Archive: cfg.Tree, Tag: tag, InPlace: tag == ""}
 }

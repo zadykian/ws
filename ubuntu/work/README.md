@@ -52,7 +52,8 @@ work. It refuses where the probe fails too, and names the fault. `--cut-work` go
 - `ws update` asks on Ubuntu where it would replace the file, but not before the machine's first
   setup. The Mac's asks nothing.
 - `ws ubuntu host setup` asks where the fork service, the tree or a guest that runs is of another
-  `ws`. It counts the host's work and that of each guest and fork.
+  `ws`. A tree changed by hand counts as another's, as the setup replaces it whole and its units
+  with it. It counts the host's work and that of each guest and fork.
 - `ws ubuntu host guests setup NAME` asks where the guest holds another `ws` than the host. It counts
   that guest's work alone, and none of its forks'.
 

@@ -212,6 +212,20 @@ func TestTreeRefusesAnythingButAReleaseTag(t *testing.T) {
 	}
 }
 
+func TestReleaseTag(t *testing.T) {
+	t.Parallel()
+	for _, version := range []string{"v1.2.3", "v1.2.3-rc.1"} {
+		if tag, err := setup.ReleaseTag(version); err != nil || tag != version {
+			t.Errorf("ReleaseTag(%q) = %q, %v, want the version", version, tag, err)
+		}
+	}
+	for _, version := range []string{"devel", "v1.2.3-0.20250101000000-abcdef123456", "v1.2.3+dirty", ""} {
+		if _, err := setup.ReleaseTag(version); err == nil || !strings.Contains(err.Error(), "--in-place") {
+			t.Errorf("ReleaseTag(%q) = %v, want an error that names --in-place", version, err)
+		}
+	}
+}
+
 // git's own archive holds a header that names the commit, each directory, a link and a file that
 // runs: the tree that the build embeds. Its unpack leaves each as git holds it.
 func TestTreeTakesGitsArchive(t *testing.T) {

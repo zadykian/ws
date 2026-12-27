@@ -2,6 +2,8 @@
 
 A release of ws is one binary per platform and `ws.sha256`, their checksums. It publishes
 `install.sh`, which installs ws alone. `ws update` brings a machine that has ws to another release.
+Each binary holds the tree of its tag, which a side's setup unpacks into `/opt/ws`, so a setup
+fetches no tree. `.tools/build` embeds it at a release's tag alone, and that build fails without it.
 
 ## Install
 
@@ -108,7 +110,7 @@ the branch before it lands on `main`.
 
 1. Install it by its own `install.sh` and `WS_VERSION`, in place of each line that runs
    `install.sh` in [the server's runbook](../../ubuntu/runbook.md) and
-   [the Mac's](../../macos/runbook.md). Then run the side's setup, which checks out the tree of
+   [the Mac's](../../macos/runbook.md). Then run the side's setup, which unpacks the tree of
    that tag:
 
    ```sh

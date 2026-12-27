@@ -89,6 +89,22 @@ func TestGuardRefuses(t *testing.T) {
 	}
 }
 
+// A clone holds commits that no archive brings back. With a release's tag the guard refuses it
+// first, before a setup writes, and a tree that runs as it stands may be one.
+func TestGuardRefusesACloneThatAReleaseWouldReplace(t *testing.T) {
+	t.Parallel()
+	m, guard := guarded()
+	m.Dirs["/opt/ws/.git"] = 0o755
+	if _, err := guard.Plan(t.Context()); err != nil {
+		t.Errorf("Plan() = %v for a clone that runs as it stands, want it passed", err)
+	}
+	guard.Tag = "v1.2.3"
+	_, err := guard.Plan(t.Context())
+	if err == nil || !strings.Contains(err.Error(), "/opt/ws holds a git repository, which the tree of v1.2.3 would replace") {
+		t.Errorf("Plan() = %v, want the clone refused", err)
+	}
+}
+
 func TestGuardPassesALinkToAFileOfRoots(t *testing.T) {
 	t.Parallel()
 	m, g := guarded()

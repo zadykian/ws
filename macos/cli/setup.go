@@ -46,18 +46,18 @@ var aboveTree = []string{"/", "/usr", "/usr/local", "/usr/local/share", "/opt"}
 type setupConfig struct {
 	// Mise is the release of mise that setup installs.
 	Mise setup.MiseRelease
-	// Repo is where the tree's tag is fetched from.
-	Repo string
+	// Tree is the release's tree that the build embeds, as git's tar.gz.
+	Tree []byte
 	// Poll is the wait between two looks for the command line tools.
 	Poll time.Duration
-	// Enter readies the process. It sets umask 022, so that the tree that sudo's git makes is
-	// readable by the user's mise. It changes to /, as mise loads the config of the directory it runs
+	// Enter readies the process. It sets umask 022, so that what sudo makes is readable by the
+	// user's mise. It changes to /, as mise loads the config of the directory it runs
 	// in, and a checkout there is not the tree. Nil does neither.
 	Enter func() error
 }
 
 func liveSetup() setupConfig {
-	return setupConfig{Mise: setup.PinnedMise, Repo: setup.Repo, Poll: 3 * time.Second, Enter: func() error {
+	return setupConfig{Mise: setup.PinnedMise, Tree: setup.Embedded(), Poll: 3 * time.Second, Enter: func() error {
 		syscall.Umask(0o022)
 		return os.Chdir("/")
 	}}
@@ -132,7 +132,7 @@ func macOnARM(ctx context.Context, m effect.Machine) error {
 }
 
 // setupSteps returns the resources of setup, in two parts. The first, the guard and the command line
-// tools, plans and runs before the rest, as the rest runs git, which the tools give. The guard
+// tools, plans and runs before the rest, as mise's bootstrap after it runs their git. The guard
 // comes first, as mise's config trusts the tree, and nothing is written before the tree passes. An
 // empty tag takes the tree as it stands.
 func setupSteps(m effect.Machine, out effect.Out, cfg setupConfig, tag string) (first, rest []resource.Resource) {
@@ -141,7 +141,7 @@ func setupSteps(m effect.Machine, out effect.Out, cfg setupConfig, tag string) (
 		holds = "mise.toml"
 	}
 	first = []resource.Resource{
-		setup.Guard{M: m, Dir: setup.TreeDir, Above: aboveTree, Holds: holds},
+		setup.Guard{M: m, Dir: setup.TreeDir, Above: aboveTree, Holds: holds, Tag: tag},
 		commandLineTools{M: m, Out: out, Poll: cfg.Poll},
 	}
 	for _, dir := range macDirs {
@@ -149,7 +149,7 @@ func setupSteps(m effect.Machine, out effect.Out, cfg setupConfig, tag string) (
 	}
 	rest = append(rest, setup.MiseBinary{M: m, Release: cfg.Mise, Target: miseTarget})
 	rest = append(rest, setup.SystemMise(m, "macos")...)
-	rest = append(rest, setup.Checkout{M: m, Dir: setup.TreeDir, Repo: cfg.Repo, Tag: tag, InPlace: tag == "", AsUser: true})
+	rest = append(rest, setup.Tree{M: m, Dir: setup.TreeDir, Archive: cfg.Tree, Tag: tag, InPlace: tag == "", AsUser: true})
 	return first, append(rest, setup.Plugin(m, setup.TreeDir, macPluginDir, 0)...)
 }
 

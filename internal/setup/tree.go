@@ -22,6 +22,16 @@ import (
 // no release's.
 func Embedded() []byte { return embedded }
 
+// ReleaseTag returns the tag that version names, which ws's build stamps in as its version. A
+// pseudo-version and devel name no tag, so setup refuses them.
+func ReleaseTag(version string) (string, error) {
+	if !check.Release(version) {
+		return "", fmt.Errorf("this ws is %s, which names no release tag: run a release's ws, "+
+			"or pass --in-place to run the tree in %s as it stands", version, TreeDir)
+	}
+	return version, nil
+}
+
 // Tree is ws's tree in Dir, as Archive holds it: the tree of the commit that this ws was built
 // from. A run replaces the whole tree where one path differs, so a file added by hand goes. It
 // refuses a clone, whose commits would go with it. With InPlace it plans nothing.

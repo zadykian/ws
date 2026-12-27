@@ -60,10 +60,10 @@ const cloneDir = "/var/lib/ws/secrets"
 type setupConfig struct {
 	// Mise is the release of mise that setup installs.
 	Mise setup.MiseRelease
-	// Repo is where the tree's tag is fetched from.
-	Repo string
-	// Enter readies the process. It sets umask 022, so that the tree stays root's alone for the
-	// guard of the next run. It changes to /, as mise loads the config of the directory it runs
+	// Tree is the release's tree that the build embeds, as git's tar.gz.
+	Tree []byte
+	// Enter readies the process. It sets umask 022, so that what the run makes stays root's alone
+	// for the guard of the next run. It changes to /, as mise loads the config of the directory it runs
 	// in, and a checkout there is not the tree. Nil does neither.
 	Enter func() error
 	// Forks is the host's own socket of the fork service, which a host's setup asks for work.
@@ -72,7 +72,7 @@ type setupConfig struct {
 
 // liveSetup is the config of a run on the machine.
 func liveSetup() setupConfig {
-	return setupConfig{Mise: setup.PinnedMise, Repo: setup.Repo, Forks: daemon.RootSocket, Enter: func() error {
+	return setupConfig{Mise: setup.PinnedMise, Tree: setup.Embedded(), Forks: daemon.RootSocket, Enter: func() error {
 		syscall.Umask(0o022)
 		return os.Chdir("/")
 	}}
@@ -136,7 +136,8 @@ func newSetupCmd(p enginecli.Env, cfg setupConfig, side setupSide) *cobra.Comman
 			return planSetup(c.Context(), p.Machine, out, side, steps, *secrets)
 		}
 		if side.secretsKey && !*cutWork {
-			if err := hostBusy(c.Context(), p.Machine, treeGuard(p.Machine, tag), treeOf(p.Machine, cfg, tag), cfg.Forks); err != nil {
+			m := p.Machine
+			if err := hostBusy(c.Context(), m, treeGuard(m, tag), treeOf(m, cfg, tag), cfg.Forks); err != nil {
 				return err
 			}
 		}
@@ -159,8 +160,9 @@ func hostHelp(side setupSide) string {
 	if !side.secretsKey {
 		return "."
 	}
-	return ", and one that brings a new ws refuses while work runs on the host, in a guest or in a fork. Its " +
-		"last line is the secrets key's recipient and fingerprint, which ws macos secrets add HOST shows to compare."
+	return ", and one that brings a new ws or replaces the tree refuses while work runs on the host, in a guest or " +
+		"in a fork. Its last line is the secrets key's recipient and fingerprint, which ws macos secrets add HOST " +
+		"shows to compare."
 }
 
 // planFlag is the line of --plan. A host's plan runs the task, which fetches the secrets' clone.

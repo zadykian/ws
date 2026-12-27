@@ -20,7 +20,7 @@ import (
 // osRelease names the machine's system, which the server's units are written for.
 const osRelease = "/etc/os-release"
 
-// unitsDir is the root of the specs, in the checkout that ws ubuntu SIDE setup makes. runDir is
+// unitsDir is the root of the specs, in the tree that ws ubuntu SIDE setup unpacks. runDir is
 // where mise runs for the guest, and hostRunDir for the host: each holds the link to the roles, its
 // lock and its tasks.
 const (
