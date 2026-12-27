@@ -91,6 +91,7 @@ func TestCases(t *testing.T) {
 	e2e.Check(t, "the host's agent signs the request that starts it", m.signsFirst("ws-ssh-agent-host.service", hostSigns))
 	e2e.Check(t, "main's agent signs the request that starts it", m.signsFirst("ws-ssh-agent@main.service", mainSigns))
 	e2e.Must(t, "the host comes back from a reboot", m.reboots)
+	e2e.Check(t, "no stop timed out in the first boot, its reboot included", m.lateStops)
 	e2e.Check(t, "the host's agent signs its first request after the reboot", m.signsFirst("ws-ssh-agent-host.service", hostSigns))
 	e2e.Check(t, "main's agent signs its first request after the reboot", m.signsFirst("ws-ssh-agent@main.service", mainSigns))
 	e2e.Check(t, "a second enroll still reads the first boot as one that passed", m.secondEnroll)
