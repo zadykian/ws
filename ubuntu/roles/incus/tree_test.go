@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -29,6 +30,7 @@ const lsFiles = "git -C /opt/ws ls-files -z -co --exclude-standard --exclude=mis
 func hostTree() *effecttest.Machine {
 	m := effecttest.NewMachine()
 	m.Results[lsFiles] = effecttest.Result{Out: []byte("mise.toml\x00ubuntu/guest/run.sh\x00ubuntu/guest/conf.d\x00gone.txt\x00")}
+	m.Dirs["/opt/ws"], m.Dirs["/opt/ws/.git"] = 0o755, 0o755
 	m.Files["/opt/ws/mise.toml"] = []byte("[settings]\n")
 	m.Files["/opt/ws/ubuntu/guest/run.sh"] = []byte("#!/bin/sh\n")
 	m.Modes["/opt/ws/ubuntu/guest/run.sh"] = 0o755
@@ -170,13 +172,45 @@ func TestAGuestThatHoldsNoTreeOrDoesNotRunIsPushed(t *testing.T) {
 	}
 }
 
-func TestAHostsTreeThatIsNoCheckoutFailsThePlan(t *testing.T) {
+func TestAHostsTreeThatGitCannotListFailsThePlan(t *testing.T) {
 	t.Parallel()
 	m := hostTree()
 	m.Results[lsFiles] = effecttest.Result{Err: errors.New("fatal: not a git repository")}
 	_, err := Tree{M: m, Guest: "lab", Dir: "/opt/ws"}.Plan(t.Context())
-	if err == nil || !strings.Contains(err.Error(), "no checkout") {
-		t.Errorf("err = %v, want the tree named no checkout", err)
+	if err == nil || !strings.Contains(err.Error(), "git cannot list the host's tree /opt/ws") {
+		t.Errorf("err = %v, want git's failure named", err)
+	}
+	m = effecttest.NewMachine()
+	_, err = Tree{M: m, Guest: "lab", Dir: "/opt/ws"}.Plan(t.Context())
+	if err == nil || !strings.Contains(err.Error(), "the host holds no tree in /opt/ws") {
+		t.Errorf("err = %v, want the missing tree named", err)
+	}
+}
+
+// A release's ws unpacked the host's tree, which holds no .git. A build of no release then sets
+// the host up in place, and its guests take that tree whole, less a trial's file and the caches.
+func TestAnUnpackedTreeGoesToTheGuestWithNoGit(t *testing.T) {
+	t.Parallel()
+	m := hostTree()
+	delete(m.Dirs, "/opt/ws/.git")
+	delete(m.Results, lsFiles)
+	m.Files["/opt/ws/mise.local.toml"] = []byte("# a trial\n")
+	m.Files["/opt/ws/ubuntu/guest/mise.local.toml"] = []byte("# a trial\n")
+	m.Dirs["/opt/ws/.cache"], m.Dirs["/opt/ws/ubuntu/__pycache__"] = 0o755, 0o755
+	m.Files["/opt/ws/.cache/tools/go/bin/go"], m.Files["/opt/ws/ubuntu/__pycache__/a.pyc"] = []byte("go"), []byte("pyc")
+	tree, err := Tree{M: m, Guest: "lab", Dir: "/opt/ws"}.host(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := setup.Lines{}
+	for p, e := range tree {
+		got[p] = e.String()
+	}
+	if want := setup.Lines(hostManifest()); want.Differ(got) != 0 {
+		t.Errorf("manifest = %v\nwant %v", got, want)
+	}
+	if i := slices.IndexFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, "run git") || strings.Contains(c, "cache") }); i >= 0 {
+		t.Errorf("the listing ran %q, want no git in a tree with no .git, and no read of a cache", m.Calls[i])
 	}
 }
 

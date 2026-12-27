@@ -20,8 +20,8 @@ import (
 )
 
 // Tree keeps the host's tree of ws in a guest, where the host's ws names no release, so the guest
-// runs it in place. The tree is what git lists in the checkout, less what it ignores and any
-// mise.local.toml, so .git and .cache stay behind. A difference pushes the whole tree again.
+// runs it in place. The tree is what git lists in a checkout, less what it ignores. A tree that a
+// release's ws unpacked holds no .git, and goes whole, less what unpushed names.
 type Tree struct {
 	M     effect.Machine
 	Guest string
@@ -81,9 +81,8 @@ json.dump(out, sys.stdout)
 // pushFlags are tar's in the guest: the entries keep their owner, 0:0, and their modes.
 const pushFlags = "-x -m --numeric-owner --same-owner --same-permissions"
 
-// Plan lists the host's tree, then the guest's, and plans the push where they differ. A host's tree
-// that is no checkout fails, as git lists nothing there. A guest that does not run, or holds no
-// tree, is due.
+// Plan lists the host's tree, then the guest's, and plans the push where they differ. A host with
+// no tree fails. A guest that does not run, or holds no tree, is due.
 func (t Tree) Plan(ctx context.Context) ([]resource.Change, error) {
 	want, err := t.host(ctx)
 	if err != nil {
@@ -109,17 +108,14 @@ func (t Tree) Plan(ctx context.Context) ([]resource.Change, error) {
 	return []resource.Change{pushTree{t, want, n}}, nil
 }
 
-// host lists the host's tree by git, with each directory above a path.
+// host lists the host's tree, with each directory above a path.
 func (t Tree) host(ctx context.Context) (map[string]treeEntry, error) {
-	out, err := t.M.Run(ctx, "git", "-C", t.Dir, "ls-files", "-z", "-co", "--exclude-standard", "--exclude=mise.local.toml")
+	paths, err := t.paths(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("the host's tree %s is no checkout, so the guest %s cannot take it: %w", t.Dir, t.Guest, err)
+		return nil, err
 	}
 	tree := map[string]treeEntry{}
-	for p := range strings.SplitSeq(string(out), "\x00") {
-		if p == "" {
-			continue
-		}
+	for _, p := range paths {
 		e, err := t.entry(p)
 		if errors.Is(err, fs.ErrNotExist) {
 			continue // git still tracks a file that the tree lost
@@ -139,7 +135,63 @@ func (t Tree) host(ctx context.Context) (map[string]treeEntry, error) {
 	return tree, nil
 }
 
-// entry reads one path that git lists: a link, or a regular file with its body.
+// paths lists the tree's files and links: by git in a checkout, and by a walk in a tree with no
+// .git, which a release's ws unpacked.
+func (t Tree) paths(ctx context.Context) ([]string, error) {
+	if _, err := t.M.Stat(path.Join(t.Dir, ".git")); errors.Is(err, fs.ErrNotExist) {
+		paths, err := t.walk("")
+		if err != nil {
+			return nil, fmt.Errorf("the host holds no tree in %s that the guest %s can take: %w", t.Dir, t.Guest, err)
+		}
+		return paths, nil
+	}
+	out, err := t.M.Run(ctx, "git", "-C", t.Dir, "ls-files", "-z", "-co", "--exclude-standard", "--exclude=mise.local.toml")
+	if err != nil {
+		return nil, fmt.Errorf("git cannot list the host's tree %s, so the guest %s cannot take it: %w", t.Dir, t.Guest, err)
+	}
+	var paths []string
+	for p := range strings.SplitSeq(string(out), "\x00") {
+		if p != "" {
+			paths = append(paths, p)
+		}
+	}
+	return paths, nil
+}
+
+// unpushed names what a tree with no .git may hold that git would ignore. That is a trial's
+// config, and the caches that a build in place leaves, Go's toolchain among them.
+var unpushed = []string{"mise.local.toml", ".cache", "__pycache__"}
+
+// walk lists each file and link below rel, less what unpushed names, and follows no link.
+func (t Tree) walk(rel string) ([]string, error) {
+	names, err := t.M.ReadDir(path.Join(t.Dir, rel))
+	if err != nil {
+		return nil, err
+	}
+	var paths []string
+	for _, name := range names {
+		if slices.Contains(unpushed, name) {
+			continue
+		}
+		p := path.Join(rel, name)
+		info, err := t.M.Stat(path.Join(t.Dir, p))
+		switch {
+		case err != nil:
+			return nil, err
+		case info.Link == "" && info.Mode.IsDir():
+			below, err := t.walk(p)
+			if err != nil {
+				return nil, err
+			}
+			paths = append(paths, below...)
+		default:
+			paths = append(paths, p)
+		}
+	}
+	return paths, nil
+}
+
+// entry reads one path of the listing: a link, or a regular file with its body.
 func (t Tree) entry(p string) (treeEntry, error) {
 	full := path.Join(t.Dir, p)
 	info, err := t.M.Stat(full)

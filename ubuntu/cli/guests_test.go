@@ -68,7 +68,7 @@ func TestGuestsSetupOfABuildTakesTheHostsTree(t *testing.T) {
 	c.SetArgs([]string{"setup", "lab"})
 	c.SetOut(&bytes.Buffer{})
 	c.SetErr(&bytes.Buffer{})
-	if err := c.Execute(); err == nil || !strings.Contains(err.Error(), "tree /opt/ws is no checkout") {
+	if err := c.Execute(); err == nil || !strings.Contains(err.Error(), "the host holds no tree in /opt/ws") {
 		t.Errorf("err = %v, want the host's tree read", err)
 	}
 }
