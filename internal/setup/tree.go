@@ -11,6 +11,7 @@ import (
 	"io"
 	"io/fs"
 	"path"
+	"strings"
 
 	"github.com/zadykian/ws/engine/core/check"
 	"github.com/zadykian/ws/engine/core/effect"
@@ -67,8 +68,28 @@ func (c unpack) Apply(ctx context.Context) error {
 	return nil
 }
 
+// sweep removes what a cut run left beside a tree that needs no unpack, which would clear it.
+type sweep struct {
+	t    Tree
+	left []string
+}
+
+func (c sweep) String() string {
+	return fmt.Sprintf("remove what a cut run left beside %s: %s", c.t.Dir, strings.Join(c.left, ", "))
+}
+
+func (c sweep) Apply(ctx context.Context) error {
+	run := c.t.M.Run
+	if c.t.AsUser {
+		run = c.t.M.RunRoot
+	}
+	_, err := run(ctx, "rm", append([]string{"-rf", "--"}, c.left...)...)
+	return err
+}
+
 // Plan plans the unpack where the tree is missing, or where a path of it differs from the
-// archive's: one changed, one missing or one more.
+// archive's: one changed, one missing or one more. A tree that needs none has the sweep due where
+// a cut run left its staging directory or the old tree beside it.
 func (t Tree) Plan(context.Context) ([]resource.Change, error) {
 	if t.InPlace {
 		return nil, nil
@@ -77,10 +98,26 @@ func (t Tree) Plan(context.Context) ([]resource.Change, error) {
 		return nil, fmt.Errorf("%q is no release tag", t.Tag)
 	}
 	n, err := t.differing()
-	if err != nil || n == 0 {
+	if err != nil {
 		return nil, err
 	}
-	return []resource.Change{unpack{t, n}}, nil
+	if n != 0 {
+		return []resource.Change{unpack{t, n}}, nil
+	}
+	var left []string
+	stem := path.Join(path.Dir(t.Dir), "."+path.Base(t.Dir))
+	for _, p := range []string{stem + ".staging", stem + ".old"} { // SwapScript's two names
+		switch _, err := t.M.Stat(p); {
+		case err == nil:
+			left = append(left, p)
+		case !errors.Is(err, fs.ErrNotExist):
+			return nil, err
+		}
+	}
+	if len(left) == 0 {
+		return nil, nil
+	}
+	return []resource.Change{sweep{t, left}}, nil
 }
 
 // Moves reports whether a run replaces a tree that stands: another release's, or one changed by

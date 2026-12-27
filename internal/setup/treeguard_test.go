@@ -124,6 +124,30 @@ func TestTreePutsBackTheOldOneThatACutRunMovedAside(t *testing.T) {
 	}
 }
 
+// A run cut at its last step leaves the old tree beside a new one that needs no unpack. The plan
+// removes it then, and counts it as no move of the tree.
+func TestTreeRemovesWhatACutRunLeftBesideAWholeTree(t *testing.T) {
+	t.Parallel()
+	tree := treeOf(t, older)
+	apply(t, tree)
+	aside := filepath.Join(filepath.Dir(tree.Dir), ".ws.old")
+	if err := os.MkdirAll(filepath.Join(aside, "ubuntu"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if moves(t, tree) {
+		t.Error("Moves() = true for what a cut run left, want false: the tree stays")
+	}
+	if got, want := apply(t, tree), "remove what a cut run left beside "+tree.Dir+": "+aside; len(got) != 1 || got[0] != want {
+		t.Fatalf("the run planned %q, want %q", got, want)
+	}
+	if _, err := os.Lstat(aside); !os.IsNotExist(err) {
+		t.Errorf("the old tree still stands beside the new one: %v", err)
+	}
+	if got := apply(t, tree); len(got) != 0 {
+		t.Errorf("the run after it planned %q, want nothing", got)
+	}
+}
+
 // A run that was cut leaves its two directories beside the tree, and one of them may be a link
 // by now. The next run removes each, and follows no link.
 func TestTreeClearsWhatACutRunLeft(t *testing.T) {
