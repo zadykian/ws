@@ -7,8 +7,8 @@ CI tries ws as far as a runner can, in two workflows:
 - `e2e.yml` runs after the merge: on each push to `main`, each night, on a release's tag and by
   hand. Its `host`, `forks`, `fork-moves`, `fork-review` and `secrets` each set a runner up as a
   host with its guests, `client` sets up a Mac, and `install` tries `install.sh` and `ws update`.
-  They run on no pull request, as each job aims at 20 minutes. `metal` runs by hand alone, by
-  the steps of `metal.yml`, and installs a host by Ubuntu's own installer.
+  `metal` installs a host by Ubuntu's own installer, by `metal.yml`. The jobs run on no pull
+  request, as each aims at 20 minutes, and `metal` takes up to 60.
 
 `e2e-issue.yml` opens an issue where `e2e.yml` ends red on `main`'s push or at night, by
 [e2e-issue](../../.tools/e2e-issue/main.go).
@@ -127,9 +127,10 @@ gives to `fork-moves`, and no `96-night`, whose 6 are run 51647995863's. A first
 
 `client` sets up a Mac on GitHub's macOS runner by `ws macos setup --in-place`, as the
 [runbook](../../macos/runbook.md) runs it, on the tree in `/opt/ws` with ws's build. Its cases are
-`TestCases` of [e2e/client](../../e2e/client), in order. The job builds the test binary and runs
-it as the runner's user, from the checkout's root, with a timeout under the job's. Setup's plan
-must exit 2 before the first run and 0 after it, and a later run must call no sudo.
+`TestCases` of [e2e/client](../../e2e/client), in order. The job builds the test binary and runs it
+as the runner's user, from the checkout's root, with a timeout under the job's. Setup's plan must
+exit 2 before the first run and 0 after it, and a later run must call no sudo. The job runs the
+tree's tests of `internal/setup` too, as its unpack takes the Mac's own `sh` and `tar`.
 
 - Each case takes the runner as the one before left it, so a case that changes state stops the
   rest where it fails. A probe that only reads fails its case, and the rest go on, unless it ran
@@ -164,20 +165,22 @@ tree's build (`16-install` in [runner_test.go](../../e2e/client/runner_test.go))
 
 ## The metal job
 
-`metal` installs a release on a made-up server in QEMU, as [the README](../../README.md#a-new-server)
-installs a real one, and `TestCases` of [e2e/metal](../../e2e/metal) follows it. The installer boots
-from its one stick with Secure Boot on and a TPM of swtpm's, the first boot sets the host up, and the
-host reboots once.
+`metal` installs the commit's own build on a made-up server in QEMU, as
+[the README](../../README.md#a-new-server) installs a real one, and `TestCases` of
+[e2e/metal](../../e2e/metal) follows it. The installer boots from its one stick with Secure Boot on
+and a TPM of swtpm's, the first boot sets the host up, and the host reboots once.
 
-1. Cut a branch `e2e/NAME` at the tag of a published release, a pre-release too, and push it. The
-   answers come from the branch's tree, and a release refuses a value that it does not know.
-1. Run the job there: `gh workflow run e2e.yml --ref e2e/NAME -f jobs=metal -f release=vX.Y.Z-rc.N`.
-1. Read a failure in the groups that the step prints last: each console, and `/var/log/installer`.
-
-- It runs where `jobs` names it, and never after a merge, at night or on a tag. It takes up to 90
-  minutes, as the machine is a guest of the runner. It fails at once on a runner with no `/dev/kvm`.
-- Its answers are ws's own, for the host `metal` and a key made in the job. The one difference is
-  Docker's file for [Docker Hub's mirror](host.md#docker-hubs-limit).
+- It runs in every run of `e2e.yml` that names no jobs, and alone by `-f jobs=metal` ([Use](#use)).
+  The machine is a guest of the runner, so it fails at once where that has no `/dev/kvm`.
+- Read a failure in the groups that the step prints last: each console, and `/var/log/installer`.
+- The job builds ws as a release's `build` does, and
+  [serve-releases](../../.tools/serve-releases/main.go) serves it on the runner. The answers take
+  that address by `WS_RELEASES_URL`, and the machine reaches it at 10.0.2.2, QEMU's gateway.
+- A release's ws holds its tree, and a build at no release's tag holds none
+  ([Releases](release.md)). So the job tags the commit `v0.0.0-rc.1` in its own checkout, and
+  never pushes the tag. A release's run builds at its own tag.
+- Its answers are ws's own, for the host `metal`, a key made in the job and the runner's releases.
+  The one difference is Docker's file for [Docker Hub's mirror](host.md#docker-hubs-limit).
 - The test makes the stick's image from Ubuntu's ISO: an MBR with one FAT32 volume named `CIDATA`,
   as macOS erases a stick. It holds the ISO's files, less the symlinks, which FAT cannot hold, and
   ws's answers at its top. The machine takes it as a USB drive, and has the installer nowhere else.
@@ -278,15 +281,17 @@ server. So the plugin runs them only on a tree that the maintainer vouches for, 
 
 - `host` has no GPU, TPM, Wi-Fi, VPN, Mac or LAN, and never reboots. Its guests are made with
   every device, so no case shows a device added to a running guest. No case tries these.
-- `metal` alone boots the installer, takes Secure Boot and a TPM, and reboots, and no night runs
-  it. It shows neither the two screens by hand nor the pick among several drives. Linux's tools make
-  its stick, not `ws macos servers stick`. It has no GPU module under Secure Boot, Wi-Fi, fan,
-  drive's SMART data or real TPM. It enrolls on no Mac, but waits for the first boot by enroll's own
-  command.
-- `client` drops the role `apps` and desktop's wallpaper: no run needs the casks, and the runner
-  has no screen. It holds no tailnet, no YubiKey and no Touch ID, and cannot approve Tailscale's
+- `metal` alone boots the installer, takes Secure Boot and a TPM, and reboots. It shows neither
+  the two screens by hand nor the pick among several drives. Linux's tools make its stick, not
+  `ws macos servers stick`. It has no GPU module under Secure Boot, Wi-Fi, fan, drive's SMART data
+  or real TPM. It enrolls on no Mac, but waits for the first boot by enroll's own command. It takes
+  ws from the runner by plain HTTP. So no job runs the fetch that a real server's answers hold:
+  GitHub's, by HTTPS and its redirect.
+- `client` drops the role `apps` and desktop's wallpaper: no run needs the casks, and the runner has
+  no screen. It holds no tailnet, no YubiKey and no Touch ID, and cannot approve Tailscale's
   extension: case 62 reads sudo's file alone. No case tries these. With no USB disk either, ws only
-  refuses to erase there, and the case itself runs the `diskutil eraseDisk` that ws would.
+  refuses to erase there, and the case itself runs the `diskutil eraseDisk` that ws would. Its setup
+  runs in place, so no job unpacks a tree through sudo.
 - The fork cases run no claude and no Rex app: their stand-ins prove no real session.
 - `host`'s reviewer guest is `review`, by default, but the host holds no claude token before the
   secrets' step, so no review round runs in its fork cases.

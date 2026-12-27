@@ -1,50 +1,78 @@
 name: metal
 
-# e2e.yml's job metal: a host by Ubuntu's own installer, in QEMU, from a release's download
+# e2e.yml's job metal: a host by Ubuntu's own installer, in QEMU, from the commit's own build
 # (README.md#the-metal-job). It sits here, as e2e.yml has no room for it.
 on:
   workflow_call:
-    inputs:
-      release:
-        description: The tag of the release that the job installs.
-        type: string
-        required: true
 
 permissions: {}
 
 jobs:
+  # A release's ws holds its tree, which its setup unpacks, and a build at no release's tag holds
+  # none. So the job tags the commit as v0.0.0-rc.1 in its own checkout, and never pushes the tag. A
+  # release's run builds at the release's own tag.
   metal:
     runs-on: ubuntu-26.04
-    timeout-minutes: 90
+    timeout-minutes: 60
     permissions:
       contents: read
     env:
-      RELEASE: ${{ inputs.release }}
+      TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.0-rc.1' }}
     steps:
-      - name: KVM and the release
+      - name: KVM
         run: |
           [ -c /dev/kvm ] || {
               echo "::error::The runner has no /dev/kvm, and the install takes hours without it."
-              exit 1
-          }
-          [ -n "$RELEASE" ] || {
-              echo "::error::The input release names no tag: metal installs a release's download."
               exit 1
           }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
         with:
           persist-credentials: false
-      # The sum is of the tag's own install.sh, as .tools/build stamps it into the release's ws. The
-      # installer checks the release's download against it.
-      - name: The installer's answers
+      # .tools/build stamps HEAD's tag into ws version from a clean tree, and embeds that tree, so
+      # the files go outside it. A branch's checkout fetched no tag, so it holds this one alone.
+      - name: Build the commit's release
         run: |
-          git fetch --depth 1 origin "refs/tags/$RELEASE:refs/tags/$RELEASE"
-          git show "refs/tags/$RELEASE:install.sh" >"$RUNNER_TEMP/install.sh"
-          sum=$(sha256sum <"$RUNNER_TEMP/install.sh")
+          git rev-parse -q --verify "refs/tags/$TAG" >/dev/null ||
+              git update-ref "refs/tags/$TAG" HEAD
+          dist=$RUNNER_TEMP/releases/download/$TAG
+          mkdir -p "$dist"
+          .tools/build linux amd64 "$dist/ws-linux-amd64"
+          (cd "$dist" && sha256sum ws-* >ws.sha256)
+          cp install.sh "$dist/install.sh"
+          got=$("$dist/ws-linux-amd64" version)
+          [ "$got" = "$TAG" ] || {
+              echo "ws version printed $got, not $TAG" >&2
+              exit 1
+          }
+      # The machine reaches the runner's loopback at 10.0.2.2, the gateway of QEMU's user network.
+      # The server outlives its step, and ends with the job.
+      - name: Serve it
+        id: serve
+        run: |
+          .tools/build linux amd64 "$RUNNER_TEMP/serve-releases" ./.tools/serve-releases
+          echo "$TAG" >"$RUNNER_TEMP/releases/latest"
+          nohup "$RUNNER_TEMP/serve-releases" "$RUNNER_TEMP/releases" 0 "$RUNNER_TEMP/port" \
+              >"$RUNNER_TEMP/serve-releases.log" 2>&1 &
+          for _ in $(seq 30); do
+              [ ! -s "$RUNNER_TEMP/port" ] || break
+              sleep 1
+          done
+          read -r port <"$RUNNER_TEMP/port" || {
+              cat "$RUNNER_TEMP/serve-releases.log" >&2
+              exit 1
+          }
+          echo "url=http://10.0.2.2:$port" >>"$GITHUB_OUTPUT"
+      # The sum is of the tree's install.sh, which the build stamped into ws and the server serves.
+      # The installer checks its download against it.
+      - name: The installer's answers
+        env:
+          WS_RELEASES_URL: ${{ steps.serve.outputs.url }}
+        run: |
+          sum=$(sha256sum <install.sh)
           ssh-keygen -q -t ed25519 -N '' -C ci@metal -f "$RUNNER_TEMP/metal-key"
           go=$(sh .tools/run -path go)
-          "$go" run ./e2e/install/answers "$RUNNER_TEMP/answers" "$RELEASE" "${sum%% *}" \
+          "$go" run ./e2e/install/answers "$RUNNER_TEMP/answers" "$TAG" "${sum%% *}" \
               "$RUNNER_TEMP/metal-key.pub"
       - name: Build the tests
         run: |
@@ -69,5 +97,9 @@ jobs:
       - name: The cases
         run: |
           sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-metal" -e2e -test.v \
-              -test.run '^TestCases$' -test.timeout 82m -release "$RELEASE" -work /mnt/metal \
+              -test.run '^TestCases$' -test.timeout 52m -release "$TAG" -work /mnt/metal \
               -iso /mnt/metal/ubuntu.iso -seed "$RUNNER_TEMP/answers" -key "$RUNNER_TEMP/metal-key"
+      # Each line is a request's method, path and status, as the server logs it.
+      - name: What the machine fetched
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' }}
+        run: cat "$RUNNER_TEMP/serve-releases.log"

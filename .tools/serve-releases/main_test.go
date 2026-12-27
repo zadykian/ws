@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -35,6 +36,22 @@ func TestOtherPathsServeTheirFile(t *testing.T) {
 	handler(dir).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/download/v1/ws.sha256", nil))
 	if rec.Code != http.StatusOK || rec.Body.String() != "abc\n" {
 		t.Fatalf("got %d %q", rec.Code, rec.Body.String())
+	}
+}
+
+func TestEachRequestIsLoggedWithItsStatus(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "install.sh"), []byte("#!/bin/sh\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var log bytes.Buffer
+	served := logged(&log, handler(dir))
+	for _, target := range []string{"/install.sh", "/download/v1/ws-linux-amd64"} {
+		served.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, target, nil))
+	}
+	if got, want := log.String(), "GET \"/install.sh\" 200\nGET \"/download/v1/ws-linux-amd64\" 404\n"; got != want {
+		t.Errorf("the log is %q, want %q", got, want)
 	}
 }
 

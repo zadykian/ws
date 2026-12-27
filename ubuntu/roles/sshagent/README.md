@@ -41,7 +41,7 @@ and every key in it, and each run says so.
 - A link at a key's path, or at its `.pub`, fails the run.
 - A guest taken off the list keeps its key, so a guest launched anew under its name keeps the key
   that GitHub knows.
-- CI's job `metal` alone runs `ssh-tpm-agent` and its keygen, by hand and on a TPM of software's
+- CI's job `metal` alone runs `ssh-tpm-agent` and its keygen, on a TPM of software's
   ([The metal job](../../../.github/workflows/README.md#the-metal-job)). Only a real host shows a
   chip's lockout.
 - A TPM stops a key's copy and its offline read. It stops neither root's use of a key nor root's

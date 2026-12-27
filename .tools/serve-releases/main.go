@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -31,6 +32,27 @@ func handler(dir string) http.Handler {
 	})
 }
 
+// answered keeps the status that a handler wrote, for logged's line.
+type answered struct {
+	http.ResponseWriter
+	status int
+}
+
+func (a *answered) WriteHeader(status int) {
+	a.status = status
+	a.ResponseWriter.WriteHeader(status)
+}
+
+// logged writes each request's method, path and status to out, so that a job shows what a machine
+// fetched.
+func logged(out io.Writer, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		a := &answered{ResponseWriter: w, status: http.StatusOK}
+		next.ServeHTTP(a, r)
+		_, _ = fmt.Fprintf(out, "%s %q %d\n", r.Method, r.URL.Path, a.status)
+	})
+}
+
 // newCommand returns serve-releases, which serves until it fails.
 func newCommand() *cobra.Command {
 	return &cobra.Command{
@@ -38,7 +60,7 @@ func newCommand() *cobra.Command {
 		Short: "serve a release layout as GitHub does",
 		Long: "DIR holds download/TAG/FILE, and latest, the tag that /latest redirects to: write it to " +
 			"change the latest release. PORT is on loopback, 0 for a free one, and the port goes to PORT_FILE " +
-			"once the server listens.",
+			"once the server listens. Each request's method, path and status goes to the standard error.",
 		Args:          cobra.RangeArgs(2, 3),
 		SilenceErrors: true,
 		SilenceUsage:  true,
@@ -53,7 +75,7 @@ func newCommand() *cobra.Command {
 }
 
 // serve listens on loopback's port, writes the port it got to portFile where one is given, and
-// serves dir.
+// serves dir. It logs each request to its standard error.
 func serve(dir, port, portFile string) error {
 	ln, err := net.Listen("tcp", "127.0.0.1:"+port)
 	if err != nil {
@@ -66,7 +88,7 @@ func serve(dir, port, portFile string) error {
 			return err
 		}
 	}
-	srv := &http.Server{Handler: handler(dir), ReadHeaderTimeout: time.Minute}
+	srv := &http.Server{Handler: logged(os.Stderr, handler(dir)), ReadHeaderTimeout: time.Minute}
 	return srv.Serve(ln)
 }
 
