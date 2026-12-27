@@ -11,7 +11,8 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/signoz/internal/api"
 )
 
-// readyFixture is a SigNoz that answers 503 for the first fails requests.
+// readyFixture is a SigNoz that answers 503 for the first fails requests, asked by its server's own
+// client. Another test's server, as it closes, can break a call on http.DefaultTransport.
 func readyFixture(t *testing.T, fails int32) Ready {
 	var n atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -21,7 +22,7 @@ func readyFixture(t *testing.T, fails int32) Ready {
 	}))
 	t.Cleanup(srv.Close)
 	wait := api.Wait{Tries: 3, Delay: time.Second, Sleep: func(context.Context, time.Duration) error { return nil }}
-	return Ready{API: api.Client{URL: srv.URL}, Wait: wait}
+	return Ready{API: api.Client{URL: srv.URL, HTTP: srv.Client()}, Wait: wait}
 }
 
 func TestReadyHasNoChangeOnceSigNozAnswers(t *testing.T) {

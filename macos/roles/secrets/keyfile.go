@@ -98,10 +98,15 @@ func makeDirs(m effect.Machine, dir string) error {
 	return nil
 }
 
+// AgentSocket is the variable that ws empties for age-plugin-yubikey, which asks the agent there
+// for its keys each time it lets the card go. gpg's agent would open the card for that, which ends
+// the PIN's session.
+const AgentSocket = "SSH_AUTH_SOCK"
+
 // fnoxEnv is the environment that ws sets for fnox: PluginPath, where fnox finds
-// age-plugin-yubikey, and the key file. env sets PATH as given, so ws expands it here.
+// age-plugin-yubikey, no ssh agent, and the key file. env sets PATH as given, so ws expands it here.
 func fnoxEnv(getenv func(string) string, keyFile string) []string {
-	return []string{"PATH=" + PluginPath(getenv("PATH")), "FNOX_AGE_KEY_FILE=" + keyFile}
+	return []string{"PATH=" + PluginPath(getenv("PATH")), AgentSocket + "=", "FNOX_AGE_KEY_FILE=" + keyFile}
 }
 
 // PluginPath is the PATH list with the directory of Plugin first. A program that runs

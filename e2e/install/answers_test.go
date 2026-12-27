@@ -160,8 +160,8 @@ func (a answers) split(ctx context.Context) error {
 		return fmt.Errorf("the first boot does not end with the host's setup: got %q", runcmd)
 	}
 	// A cloud VM's cloud-config: the same keys at the top, and the installer's late commands first
-	// in runcmd. The firewall's ends with a restart of ufw, which loads its rules. So root's keys
-	// come in and install.sh runs before ws update.
+	// in runcmd. The firewall's ends with a restart of ufw, which loads its rules. So
+	// install.sh runs before ws update.
 	for _, key := range []string{"users", "disable_root", "allow_public_ssh_keys", "hostname", "chpasswd", "write_files"} {
 		got, want := keys.CloudConfig[key], keys.UserData.Autoinstall.UserData[key]
 		if !reflect.DeepEqual(got, want) {

@@ -41,7 +41,7 @@ func (m *mac) again(t *testing.T) {
 // fail at once, as it reads the login alone and asks no person.
 func (m *mac) github(t *testing.T) {
 	ctx := t.Context()
-	for _, unit := range []string{"state/gh-login", "state/gh-auth-key", "state/gh-sign-key"} {
+	for _, unit := range []string{"state/gh-login", "state/gh-sign-key"} {
 		e2e.Error(t, off(ctx, unit))
 	}
 	e2e.Error(t, failsWithin(ctx, 40*time.Second, ws, "macos", "git", "login", "--check"))

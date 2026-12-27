@@ -14,10 +14,10 @@ as the server's side does with its own.
    needs root, and opens Apple's dialog for the command line tools where they are missing. Its
    first run logs gh in, in the browser ([GitHub](runbook.md#github)). After it, Touch ID answers
    sudo in Terminal.app ([sudo](roles/sudo/README.md)).
-3. Log Tailscale's app in, then run `ws macos setup` again, so that ssh takes each host's address
-   on the tailnet ([The node](roles/tailscale/README.md#the-node)).
-4. Add each server after setup, as its seward writes the key that the server's answers name
-   ([A new server](../README.md#a-new-server)).
+3. Log out and in, log Tailscale's app in, then run `ws macos setup` again, by
+   [the runbook's order](runbook.md#the-bootstrap). That run installs the apps, and ssh takes each
+   host's address on the tailnet ([The node](roles/tailscale/README.md#the-node)).
+4. Add each server after setup ([A new server](../README.md#a-new-server)).
 
 `--plan` and `--in-place` work as on the server ([The server's runbook](../ubuntu/runbook.md)).
 
@@ -27,8 +27,8 @@ as the server's side does with its own.
 - `ws macos setup --plan` shows what setup and the units would change, the preferences, the Dock,
   the login items and the dotfiles included.
 - `ws macos servers list` shows each server's link on the tailnet.
-- `ws macos servers check` logs in to each server's host by the tailnet and by its public address,
-  and to its guest `main`, with no prompt.
+- `ws macos servers check` signs once by a card, which may ask for its PIN and a touch. It then logs
+  in to each server's host by the tailnet and by its public address, and to its guest `main`.
 
 ### The doctor
 
@@ -41,8 +41,8 @@ out. It changes nothing and asks no sudo. `--json` prints mise's report, as on t
 | --- | --- | --- |
 | `values` | the root's | a server's `values.yml` holds a bad or missing key |
 | `tailnet` | tailscale | the Mac's node is not up within 10 s |
-| `agent` | ssh | seward's agent lists not both keys of `ws-auth.pub` and `ws-sign.pub` |
-| `servers` | ssh | known_hosts lacks a host's key, or ssh with `BatchMode` fails to log in to a host by either path, or to its `main` |
+| `agent` | ssh | gpg's agent lists no card's key of `WS_KEYS`, as with none plugged in |
+| `servers` | ssh | no card signs, known_hosts lacks a host's key, or ssh with `BatchMode` fails to log in to a host by either path, or to its `main` |
 
 `servers` fails by plan for every host while Tailscale is down, and for a new server until its
 enroll. mise shows a check's hint alone, so the hint names the read to run by hand:
@@ -50,11 +50,32 @@ enroll. mise shows a check's hint alone, so the hint names the read to run by ha
 problem. Whether the Mac differs from the tree stays `ws macos setup --plan`'s question, and a step
 by hand, as FileVault, the runbook's.
 
+### The installer's stick
+
+One USB stick installs a bare-metal server: a FAT volume named `CIDATA`, which holds the installer's
+files and the server's answers.
+
+1. Run `ws macos servers stick` in a terminal, with the stick plugged in. It takes the Mac's one
+   external USB disk, and asks before the erase. With several plugged in it lists them, and
+   `--disk diskN` picks one. It refuses any other disk, so the Mac's own too.
+2. Run the `ws macos servers add` that it prints at its end, with the server's name and address. The
+   answers take the place of an earlier server's there, so one stick serves each in turn.
+
+- The first run fetches Ubuntu's ISO, 2.9 GB, into `~/Library/Caches/ws`, and checks it against the
+  SHA-256 that ws pins. A later run takes it from there. Delete it once no stick is left to make.
+  A newer ws may pin a newer ISO, and the older one stays there until you delete it.
+- `--volume /Volumes/CIDATA` takes a volume that you erased yourself as MS-DOS (FAT) named `CIDATA`,
+  and erases nothing. Its other files stay, and so do an earlier server's answers: run
+  `ws macos servers add` before you boot a server from it.
+- The disk may change its number between the question and the erase. ws finds it again by its model,
+  size and volumes, and stops where the disk is gone or has a twin.
+
 ### The servers' values
 
 ws is public and names no server, so each server's values go in a file on the Mac alone
 ([The Mac's values](values/README.md)). `--server NAME` picks the server that a `ws macos` command
-acts on, and may be left out where the Mac has one.
+acts on, and may be left out where the Mac has one. Copy the files off the Mac before you erase it
+([Before the erase](runbook.md#before-the-erase)).
 
 ## Limits
 

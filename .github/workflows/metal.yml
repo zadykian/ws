@@ -1,0 +1,73 @@
+name: metal
+
+# e2e.yml's job metal: a host by Ubuntu's own installer, in QEMU, from a release's download
+# (README.md#the-metal-job). It sits here, as e2e.yml has no room for it.
+on:
+  workflow_call:
+    inputs:
+      release:
+        description: The tag of the release that the job installs.
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  metal:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      RELEASE: ${{ inputs.release }}
+    steps:
+      - name: KVM and the release
+        run: |
+          [ -c /dev/kvm ] || {
+              echo "::error::The runner has no /dev/kvm, and the install takes hours without it."
+              exit 1
+          }
+          [ -n "$RELEASE" ] || {
+              echo "::error::The input release names no tag: metal installs a release's download."
+              exit 1
+          }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
+        with:
+          persist-credentials: false
+      # The sum is of the tag's own install.sh, as .tools/build stamps it into the release's ws. The
+      # installer checks the release's download against it.
+      - name: The installer's answers
+        run: |
+          git fetch --depth 1 origin "refs/tags/$RELEASE:refs/tags/$RELEASE"
+          git show "refs/tags/$RELEASE:install.sh" >"$RUNNER_TEMP/install.sh"
+          sum=$(sha256sum <"$RUNNER_TEMP/install.sh")
+          ssh-keygen -q -t ed25519 -N '' -C ci@metal -f "$RUNNER_TEMP/metal-key"
+          go=$(sh .tools/run -path go)
+          "$go" run ./e2e/install/answers "$RUNNER_TEMP/answers" "$RELEASE" "${sum%% *}" \
+              "$RUNNER_TEMP/metal-key.pub"
+      - name: Build the tests
+        run: |
+          go=$(sh .tools/run -path go)
+          "$go" test -c -o "$RUNNER_TEMP/e2e-metal" ./e2e/metal
+      - name: Install QEMU, its firmware, its TPM and what makes the stick
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+              qemu-system-x86 ovmf-generic swtpm apparmor \
+              libarchive-tools fdisk dosfstools mtools
+      - name: Fetch the ISO
+        run: |
+          pin=$PWD/internal/iso/ubuntu.sha256
+          read -r _ iso <"$pin"
+          sudo install -d -o "$USER" /mnt/metal
+          cd /mnt/metal
+          curl -fsSL --proto =https --retry 3 -o "$iso" "https://releases.ubuntu.com/26.04/$iso"
+          sha256sum -c "$pin"
+          mv "$iso" ubuntu.iso
+      # The test keeps its last 6 minutes to print a failure, and the job 8 for the steps before.
+      - name: The cases
+        run: |
+          sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-metal" -e2e -test.v \
+              -test.run '^TestCases$' -test.timeout 82m -release "$RELEASE" -work /mnt/metal \
+              -iso /mnt/metal/ubuntu.iso -seed "$RUNNER_TEMP/answers" -key "$RUNNER_TEMP/metal-key"

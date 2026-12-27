@@ -2,3 +2,10 @@
 "ws:dkms/fans" = "in-sync"
 "ws:packages/fans" = "in-sync"
 "ws:service/fans" = "in-sync"
+
+# The check has no when, so the command reads the units' facts, and passes on another board.
+[doctor.checks.fans]
+description = "the board's fan driver is loaded, and ws-fans's headers and hwmon sensors read, where the host has the board"
+run = "/usr/local/bin/ws ubuntu host fans check"
+hint = "ws ubuntu host fans check says what does not read; where nct6687 is not loaded, dkms status shows its build, and with Secure Boot on its key is enrolled at the console: ubuntu/roles/fans/README.md#secure-boot"
+timeout = "10s"

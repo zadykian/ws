@@ -2,6 +2,10 @@ package host
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/e2e/probe"
@@ -24,6 +28,28 @@ func containersOTLP(t *testing.T) {
 		e2e.Check(t, "the bridge address has no OTLP/HTTP port", func(ctx context.Context) error {
 			return probe.OTLPHTTPShut(ctx, alpine, bridge)
 		})
+	})
+}
+
+// nodeExporter checks that the host's node_exporter came without its package of scripts. apt takes
+// openipmi with that one, and openipmi's unit fails at each boot of a machine with no BMC.
+func nodeExporter(t *testing.T) {
+	t.Helper()
+	e2e.Check(t, "node_exporter brought neither its scripts nor openipmi", func(ctx context.Context) error {
+		list, err := text(ctx, "dpkg-query", "-W", "-f", "${db:Status-Status} ${Package}\\n")
+		if err != nil {
+			return err
+		}
+		lines := strings.Split(list, "\n")
+		if !slices.Contains(lines, "installed prometheus-node-exporter") {
+			return errors.New("dpkg lists no installed prometheus-node-exporter")
+		}
+		for _, name := range []string{"prometheus-node-exporter-collectors", "openipmi"} {
+			if slices.Contains(lines, "installed "+name) {
+				return fmt.Errorf("%s is installed, want it left out", name)
+			}
+		}
+		return nil
 	})
 }
 

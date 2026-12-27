@@ -12,6 +12,10 @@ import (
 // fetch and not retry it.
 var ErrSHA256 = errors.New("SHA-256")
 
+// ErrNotFound is what a download wraps where the server has no such page, as upstream may take an
+// older release away.
+var ErrNotFound = errors.New("404 Not Found")
+
 // ErrNotRegular is what a read of a home file wraps where the path is no regular file, such as a
 // FIFO or a directory.
 var ErrNotRegular = errors.New("not a regular file")
@@ -104,6 +108,9 @@ type Machine interface {
 	// file is another's.
 	Chmod(path string, perm fs.FileMode) error
 	Run(ctx context.Context, name string, args ...string) ([]byte, error)
+	// RunGroup is Run in a process group of the command's own, which ctx's end ends whole, for a
+	// command whose child would outlive it. Neither may read the terminal, as a background group.
+	RunGroup(ctx context.Context, name string, args ...string) ([]byte, error)
 	// RunRoot runs the command through sudo.
 	RunRoot(ctx context.Context, name string, args ...string) ([]byte, error)
 	// RunInput is Run with the bytes as standard input.

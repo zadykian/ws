@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os/signal"
 	"path"
+	"slices"
 	"strings"
 	"syscall"
 
@@ -14,7 +15,9 @@ import (
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/internal/sshcfg"
 	"github.com/zadykian/ws/macos/roles/secrets"
+	"github.com/zadykian/ws/macos/roles/tailscale"
 	"github.com/zadykian/ws/macos/values"
 )
 
@@ -29,9 +32,6 @@ const (
 		`systemctl start "$u"; s=$?; sleep 2; kill "$j"; exit "$s"`
 )
 
-// firstBootLog is where cloud-init keeps the first boot's output.
-const firstBootLog = "/var/log/cloud-init-output.log"
-
 // guestKeys holds a directory per guest on the host, with its signing key's sign.pub.
 const guestKeys = "/var/lib/ws/keys/guests"
 
@@ -39,9 +39,11 @@ func newServersEnrollCmd(p enginecli.Env, server *string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "enroll",
 		Short: "send a server the fleet key, give GitHub its keys, and run its setup under the secrets",
-		Long: "Run it at a terminal with the Nano at hand, after the server's first boot, which it waits for. " +
+		Long: "Run it at a terminal with the Nano at hand, after the first boot, which it waits for, and " +
+			"with the tailnet's key in the secrets, else it fails. " +
 			"Where known_hosts lacks the host's key, compare its fingerprint at the host's console. " +
-			"The run is systemd's on the host, so a dropped link leaves it going.",
+			"The run is systemd's on the host, so a dropped link leaves it going, and once it passes " +
+			"the Mac's bootstrap asks for sudo's password.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that enroll still removes its clone.
@@ -54,7 +56,8 @@ func newServersEnrollCmd(p enginecli.Env, server *string) *cobra.Command {
 }
 
 // runEnroll gives the server its fleet key and GitHub its deploy key, then runs its setup under the
-// secrets, and exits with that run's result.
+// secrets. It fails where that run does, or where the run held no tailnet key. After a run that
+// passed, the Mac's bootstrap updates ssh's config, and its failure is a line alone.
 func runEnroll(c *cobra.Command, p enginecli.Env, server string) error {
 	if p.Euid == 0 {
 		return errors.New("run it as yourself, not root")
@@ -110,15 +113,48 @@ func runEnroll(c *cobra.Command, p enginecli.Env, server string) error {
 	if err := sealFleet(ctx, m, r, id); err != nil {
 		return err
 	}
-	err = followFetch(c, m, r)
-	if err == nil {
-		err = addSigningKeys(c, m, r)
+	if err := followFetch(c, m, r); err != nil {
+		printLines(c, byHand)
+		return err
 	}
-	// The lines come after the run's long output, so that they stay in sight.
-	for _, line := range byHand {
-		_, _ = fmt.Fprintln(c.OutOrStdout(), line)
+	// Each read of the host comes before the Mac's bootstrap. After it ssh may take the tailnet, a path
+	// with no connection open yet, whose login asks for a touch.
+	err = addSigningKeys(c, m, r)
+	off, readErr := partsOff(ctx, m, r)
+	stayOff, offErr := reportOff(name, off)
+	err = errors.Join(err, readErr, offErr)
+	macErr := bootstrapMac(c, p, "run ws macos setup, which finishes it")
+	// The lines come after both runs' long output, so that they stay in sight.
+	printLines(c, slices.Concat(byHand, stayOff, []string{sshPath(ctx, m, name)}))
+	if macErr != nil {
+		printLines(c, []string{"the Mac's bootstrap failed: " + macErr.Error()})
 	}
 	return err
+}
+
+// sshPath says how the Mac's ssh reaches the host of the server name now. A failed bootstrap leaves
+// ssh's old config, so an address there counts only where the app lists no other for the host.
+func sshPath(ctx context.Context, m effect.Machine, name string) string {
+	host := sshcfg.HostOf(name)
+	config, _ := m.ReadFile(sshcfg.File)
+	tried := sshcfg.TailnetOf(string(config), name)
+	// A Ctrl-C at the bootstrap's sudo ends ctx, under which the app would list no node.
+	node, listed := tailscale.Read(context.WithoutCancel(ctx), m).Host(name)
+	switch {
+	case listed && node.Addr != tried:
+		return fmt.Sprintf("ssh %s has the public path alone, as ssh's config lacks the host's address on the tailnet: "+
+			"run ws macos setup, which writes it", host)
+	case tried.IsValid():
+		return fmt.Sprintf("ssh %s tries the tailnet first, then the public path", host)
+	}
+	return fmt.Sprintf("the Mac's tailnet lists no node %s, so ssh %s has the public path alone: run ws macos setup once "+
+		"Tailscale's app on the Mac lists it", name, host)
+}
+
+func printLines(c *cobra.Command, lines []string) {
+	for _, line := range lines {
+		_, _ = fmt.Fprintln(c.OutOrStdout(), line)
+	}
 }
 
 // addSigningKeys adds each guest's signing key that the maintainer's account lacks, so that its
@@ -149,34 +185,6 @@ func addSigningKeys(c *cobra.Command, m effect.Machine, r reach) error {
 		_, _ = fmt.Fprintf(c.OutOrStdout(), "added the signing key %s\n", title)
 	}
 	return err
-}
-
-// firstBoot waits for the server's first boot to end, as cloud-init runs it. A boot that ended with
-// warnings exits 2, and a host with no cloud-init 127: both go on.
-func firstBoot(c *cobra.Command, m effect.Machine, r reach) error {
-	_, _ = fmt.Fprintf(c.ErrOrStderr(), "waiting for the first boot of %s to end\n", r.name)
-	_, err := m.Run(c.Context(), "ssh", r.command("cloud-init", "status", "--wait")...)
-	var exit interface{ ExitCode() int }
-	switch {
-	case err == nil:
-		return nil
-	case c.Context().Err() != nil:
-		return fmt.Errorf("enroll stopped waiting for the first boot of %s, which goes on there: enroll again once it ends",
-			r.name)
-	case !errors.As(err, &exit) || exit.ExitCode() == 255:
-		// The host is not up yet, or root holds no key, as after a failed import on a cloud VM.
-		// The console reaches a host of the second.
-		return fmt.Errorf("cannot read the first boot of %s by ssh: %w: enroll again once the host answers, else "+
-			"read %s at its console, as root may hold no key", r.name, err, firstBootLog)
-	case exit.ExitCode() == 2:
-		_, _ = fmt.Fprintf(c.ErrOrStderr(), "the first boot of %s ended with warnings: read %s there\n", r.name, firstBootLog)
-		return nil
-	case exit.ExitCode() == 127:
-		return nil
-	}
-	// cloud-init keeps a failed boot's status until the next boot, so a mended host reboots first.
-	return fmt.Errorf("the first boot of %s failed: read %s there, then run ws ubuntu host setup, reboot it and enroll again",
-		r.name, firstBootLog)
 }
 
 // sealFleet sends the host ids, one a line, on the standard input of its fleet command, which seals

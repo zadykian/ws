@@ -21,6 +21,8 @@ const pullBound = 5 * time.Minute
 func firewall(t *testing.T) {
 	t.Helper()
 	e2e.Check(t, "sshd takes keys alone", keysAlone)
+	e2e.Check(t, "sshd takes 32 sessions on one login", holds(regexp.MustCompile(`^maxsessions 32$`),
+		"sshd", "-T", "-C", "user=root,host=h,addr=127.0.0.1"))
 	e2e.Check(t, "ufw is on, denying what comes in and allowing what goes out", matches(2,
 		regexp.MustCompile(`Status: active|Default: deny \(incoming\), allow \(outgoing\)`), "ufw", "status", "verbose"))
 	e2e.Check(t, "ufw lets SSH in", holds(regexp.MustCompile(`^22/tcp +ALLOW`), "ufw", "status"))

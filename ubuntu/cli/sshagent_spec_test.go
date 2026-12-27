@@ -44,7 +44,7 @@ func TestTheFactTPMPicksEachServicesForm(t *testing.T) {
 		applyUnit(t, units, "file/sshagent-service-key")
 		service := string(m.Files["/etc/systemd/system/ws-ssh-agent@.service"])
 		want := map[bool]string{false: "ExecStart=/usr/local/bin/ws ubuntu host sshagent serve sign --comment %i",
-			true: "ExecStart=/usr/bin/ssh-tpm-agent --key-dir /var/lib/ws/keys/guests/%i"}[tpm]
+			true: "ExecStart=/usr/local/bin/ws ubuntu host sshagent serve-tpm /var/lib/ws/keys/guests/%i"}[tpm]
 		if !strings.Contains(service, want+"\n") {
 			t.Errorf("TPM %v: the service\n%s\nwant %q", tpm, service, want)
 		}

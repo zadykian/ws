@@ -27,6 +27,7 @@ const (
 	checksLine = secrets.GH + " pr checks " + pullURL + " --json name,bucket"
 	mergeLine  = secrets.GH + " pr merge " + pullURL + " --merge --delete-branch --match-head-commit abc123"
 	bothGreen  = `[{"name":"values","bucket":"pass"},{"name":"lint","bucket":"fail"},{"name":"gitleaks","bucket":"pass"}]`
+	signsLine  = "a card signs the commit on " + branch + ": type its OpenPGP PIN where asked, and touch it where its light blinks\n"
 	oneRunning = `[{"name":"values","bucket":"pass"},{"name":"gitleaks","bucket":"pending"}]`
 )
 
@@ -122,7 +123,7 @@ func TestLandMergesOnceBothChecksPass(t *testing.T) {
 	if k.slept != 2 {
 		t.Errorf("Land slept %d times, want 2", k.slept)
 	}
-	if want := "opened " + pullURL + "\nwaiting for the checks values and gitleaks of " + pullURL +
+	if want := signsLine + "opened " + pullURL + "\nwaiting for the checks values and gitleaks of " + pullURL +
 		"\nmerged " + pullURL + "\n"; out.String() != want {
 		t.Errorf("Land printed %q, want %q", out.String(), want)
 	}
@@ -142,6 +143,26 @@ func TestLandStopsOnAFailedCheck(t *testing.T) {
 		if slices.Contains(m.Calls, "run "+mergeLine) {
 			t.Errorf("a check of %s merged", bucket)
 		}
+	}
+}
+
+// The card asks for its touch by a light alone, so Land says that a signature is due before git waits
+// for one. A commit that no card signs pushes nothing.
+func TestLandSaysThatACardSignsBeforeItsCommit(t *testing.T) {
+	t.Parallel()
+	m, c, _, _ := landable(t)
+	m.Results[commitLine] = effecttest.Result{Err: errors.New("[git commit]: exit status 128: agent refused operation")}
+	var out strings.Builder
+	url, err := c.Land(context.Background(), &out, landing)
+	if want := "agent refused operation: run the command again, as nothing is pushed"; url != "" || err == nil ||
+		!strings.Contains(err.Error(), want) {
+		t.Errorf("a commit that no card signs gives %q, %v, want an error with %q", url, err, want)
+	}
+	if out.String() != signsLine {
+		t.Errorf("Land printed %q before its commit, want %q", out.String(), signsLine)
+	}
+	if slices.Contains(m.Calls, "run "+pushLine) {
+		t.Errorf("Land pushed a commit that no card signed: %q", m.Calls)
 	}
 }
 

@@ -19,7 +19,7 @@ const (
 
 // tailscaleTask is the env of the secrets task's run, as fnox sets the input.
 func tailscaleTask(key string) map[string]string {
-	return map[string]string{"MISE_TASK_NAME": secretsTask, tailscale.AuthKeyVar: key}
+	return map[string]string{"MISE_TASK_NAME": secretsTask, tailnet.AuthKeyVar: key}
 }
 
 // loggedOutHost is a host whose client reports a node that needs a login.
@@ -44,8 +44,8 @@ func runTailscale(m *effecttest.Machine, env map[string]string, args ...string) 
 // no node.
 func TestTailscaleUpPlansOnlyUnderTheTask(t *testing.T) {
 	t.Parallel()
-	stale := map[string]string{tailscale.AuthKeyVar: tailscaleKey}
-	for name, env := range map[string]map[string]string{"stale shell": stale, "other task": {"MISE_TASK_NAME": "build", tailscale.AuthKeyVar: tailscaleKey},
+	stale := map[string]string{tailnet.AuthKeyVar: tailscaleKey}
+	for name, env := range map[string]map[string]string{"stale shell": stale, "other task": {"MISE_TASK_NAME": "build", tailnet.AuthKeyVar: tailscaleKey},
 		"empty key": tailscaleTask("")} {
 		m := loggedOutHost()
 		status, _, stderr := runTailscale(m, env, "up", "--check")
@@ -94,8 +94,8 @@ func TestTailscaleUpRunsTheClient(t *testing.T) {
 // The OAuth client's secret is the host's input, which tailscale's file declares.
 func TestTailscalesInputIsTheSecretsKeys(t *testing.T) {
 	t.Parallel()
-	if in, has := secretsKeyFiles(t)["tailscale"].Bootstrap.Secrets[tailscale.AuthKeyVar]; !has || !in.AllowEmpty {
-		t.Errorf("tailscale's mise.secrets.toml declares no %s that allows empty", tailscale.AuthKeyVar)
+	if in, has := secretsKeyFiles(t)["tailscale"].Bootstrap.Secrets[tailnet.AuthKeyVar]; !has || !in.AllowEmpty {
+		t.Errorf("tailscale's mise.secrets.toml declares no %s that allows empty", tailnet.AuthKeyVar)
 	}
 }
 

@@ -106,11 +106,11 @@ func TestKeepStubRefusesAStubWithoutItsLine(t *testing.T) {
 	}
 }
 
-func TestFnoxEnvPutsUsrLocalBinFirst(t *testing.T) {
+func TestFnoxEnvPutsUsrLocalBinFirstAndNamesNoAgent(t *testing.T) {
 	t.Parallel()
-	env := map[string]string{"PATH": "/usr/bin:/bin"}
+	env := map[string]string{"PATH": "/usr/bin:/bin", "SSH_AUTH_SOCK": "/h/agent.sock"}
 	got := secrets.FnoxEnv(func(k string) string { return env[k] }, keyFile)
-	want := []string{"PATH=/usr/local/bin:/usr/bin:/bin", "FNOX_AGE_KEY_FILE=" + keyFile}
+	want := []string{"PATH=/usr/local/bin:/usr/bin:/bin", "SSH_AUTH_SOCK=", "FNOX_AGE_KEY_FILE=" + keyFile}
 	if !slices.Equal(got, want) {
 		t.Errorf("FnoxEnv gives %q, want %q", got, want)
 	}

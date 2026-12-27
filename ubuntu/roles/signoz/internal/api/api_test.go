@@ -32,6 +32,8 @@ func TestAPIFailsOnAnotherStatusAndSaysWhatItGot(t *testing.T) {
 	}
 }
 
+// The call goes by the server's own client, as its answer has no body. Another test's server, as it
+// closes, can break such a call on http.DefaultTransport.
 func TestAPISendsTheBodyAsJSON(t *testing.T) {
 	t.Parallel()
 	var got, kind string
@@ -41,7 +43,7 @@ func TestAPISendsTheBodyAsJSON(t *testing.T) {
 		w.WriteHeader(http.StatusCreated)
 	}))
 	defer srv.Close()
-	if err := (Client{URL: srv.URL}).Call(t.Context(), http.MethodPost, "/x", []byte(`{"a":1}`), http.StatusCreated, nil); err != nil {
+	if err := (Client{URL: srv.URL, HTTP: srv.Client()}).Call(t.Context(), http.MethodPost, "/x", []byte(`{"a":1}`), http.StatusCreated, nil); err != nil {
 		t.Fatal(err)
 	}
 	if got != `POST {"a":1}` || kind != "application/json" {

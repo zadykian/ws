@@ -14,7 +14,8 @@ import (
 )
 
 const (
-	// poolForks is how many forks fill the pool, the shell's count by default.
+	// poolForks is how many forks fill the pool: as many as the runner's WS_FORKS lets run, so no
+	// other fork may run beside them.
 	poolForks = 4
 	// poolFillBound bounds a fork's writes till the pool refuses one, as the shell's forkrun did.
 	poolFillBound = 3300 * time.Second

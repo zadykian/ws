@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -21,7 +22,7 @@ const (
 )
 
 // hostProcess is setupProcess for the host: the machine's bootstrap runs in ubuntu/host, and leaves
-// the secrets key's recipient and the task's inputs.
+// the secrets key's recipient and the task's inputs. No fork service runs, and no Incus stands.
 func hostProcess(rel setup.MiseRelease) (enginecli.Env, *effecttest.Machine) {
 	p, m := setupProcess(rel)
 	delete(m.Results, bootstrapLine)
@@ -30,12 +31,14 @@ func hostProcess(rel setup.MiseRelease) (enginecli.Env, *effecttest.Machine) {
 	for _, input := range taskInputs {
 		m.Files[input] = []byte("made by the plain bootstrap")
 	}
+	m.Results[forksPID] = effecttest.Result{Out: []byte("0\n")}
+	m.Results["incus list --format json"] = effecttest.Result{Err: exec.ErrNotFound}
 	return p, m
 }
 
-// runHostSetup runs ws ubuntu host setup with args.
+// runHostSetup runs ws ubuntu host setup with args, on a host with no socket of the fork service.
 func runHostSetup(p enginecli.Env, rel setup.MiseRelease, args ...string) (status int, stdout, stderr string) {
-	cfg := setupConfig{Mise: rel, Repo: treeRepo}
+	cfg := setupConfig{Mise: rel, Repo: treeRepo, Forks: noForks}
 	group := enginecli.Group("ubuntu", "Ubuntu", enginecli.Group("host", "the host", newSetupCmd(p, cfg, hostSetup)))
 	return clitest.Run(p, []*cobra.Command{group}, "", append([]string{"ubuntu", "host", "setup"}, args...)...)
 }

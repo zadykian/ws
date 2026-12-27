@@ -10,17 +10,19 @@ import (
 
 // Stop checks the running fork, stops it and keeps the guard's answer on it, so that a stopped
 // fork's work reads with no boot.
-func (s *Service) Stop(ctx context.Context, f Fork) error { return s.bringDown(ctx, f, true) }
+func (s *Service) Stop(ctx context.Context, f Fork) error {
+	return s.bringDown(ctx, f, func() Guard { return s.answer(ctx, f.Name) })
+}
 
-// bringDown runs the guard's check where keep is set, then incus stop, forced past stopGrace. One write
+// bringDown asks answer, where given, then runs incus stop, forced past stopGrace. One write
 // then sets the answer and the stop's time. A stop or a write that failed sets neither, so an older
 // answer, which predates the fork's last start, reads as unchecked.
-func (s *Service) bringDown(ctx context.Context, f Fork, keep bool) (err error) {
+func (s *Service) bringDown(ctx context.Context, f Fork, answer func() Guard) (err error) {
 	s.events.begin(f.Name, false)
 	defer s.events.end(f.Name, &err)
 	set := []string{"config", "set", f.Name}
-	if keep {
-		text, err := json.Marshal(s.answer(ctx, f.Name))
+	if answer != nil {
+		text, err := json.Marshal(answer())
 		if err != nil {
 			return err
 		}
@@ -56,7 +58,7 @@ func (s *Service) answer(ctx context.Context, name string) Guard {
 func (s *Service) Remove(ctx context.Context, f Fork, running bool) error {
 	var stopErr error
 	if running {
-		stopErr = s.bringDown(ctx, f, false)
+		stopErr = s.bringDown(ctx, f, nil)
 	}
 	if err := s.drop(ctx, s.Parts, f); err != nil {
 		return errors.Join(stopErr, err)

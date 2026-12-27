@@ -13,13 +13,14 @@ age-plugin-yubikey, and `ws macos secrets` sets the repository up and adds each 
    [the runbook](../../runbook.md#the-secrets) says.
 2. Plug the Nano in, and run `ws macos secrets init` as yourself.
 3. Keep the backup's secret line that it prints, on paper or in a password manager, then press
-   Enter. init shows the line once and writes it nowhere. An end of input stops it before the
-   push, and the next run makes a new backup.
+   Enter. init shows the line once and writes it nowhere. An end of input or a commit that no card
+   signs stops it before the push. The next run makes a new backup, so throw the old line away.
 4. Run init again after an update of ws, which may declare a new input. A server's run of that
    release fails at mise until init declares it.
 
 The backup is a plain age key that opens every value where the Nano is lost, as the maintainer owns
-one YubiKey alone.
+one YubiKey alone. By it, a new card takes the Nano's place
+([Give the secrets a new card](../../lost-yubikey.md#give-the-secrets-a-new-card)).
 
 init makes the fleet key, an age identity that opens the shared values of `fnox.toml` on every host.
 Its identity sits in `fleet.age`, armored and sealed to the Nano and the backup alone, outside fnox.
@@ -52,7 +53,8 @@ rights of gh's.
 `ws macos servers enroll --server NAME` gives a server what the secrets need, at a terminal with
 the Nano at hand:
 
-1. It trusts the host's key as add does, and waits for the first boot's cloud-init to end.
+1. It trusts the host's key as add does, and waits for the first boot's cloud-init to end. It fails
+   where that boot did, until the host reboots.
 2. It opens `fleet.age` by the Nano's touch. It refuses while any change of the secrets waits
    ([How a change lands](#how-a-change-lands)), and a fleet key that is not `fnox.toml`'s recipient
    `fleet` ([A new fleet key by hand](#a-new-fleet-key-by-hand)).
@@ -61,10 +63,29 @@ the Nano at hand:
 4. It sends the fleet's identity on the standard input of `ws ubuntu host secrets-key fleet`
    there, which starts the host's hourly fetch. So a no at step 3 changes nothing on the host.
 5. It starts `ws-secrets-fetch.service`, the setup under the secrets, and shows its journal. It
-   exits with the run's result. The run is systemd's, so a dropped ssh leaves it going.
+   fails where the run does. The run is systemd's, so a dropped ssh leaves it going.
 6. After a run that passes, it adds each guest's signing key that the maintainer's account lacks,
-   titled `GUEST@NAME`, by gh's scope `write:ssh_signing_key`. After a run that fails or a lost
-   ssh, an enroll once the run ends adds them.
+   titled `GUEST@NAME`, by gh's scope `write:ssh_signing_key`. Then it reads the host's list of the
+   empty inputs that leave a part off
+   ([The task](../../../ubuntu/roles/secrets/README.md#the-task)). A run that found nothing moved
+   keeps that list, so a second enroll reads it too. After a run that fails or a lost ssh, enroll
+   does neither, and an enroll once the run ends does both.
+7. After a run that passes, it runs the Mac's bootstrap, also where step 6 failed. The host
+   joined the tailnet in that run, and the bootstrap writes its address there to ssh's config, which
+   is root's. So on a new host sudo asks for the password 20 to 40 minutes in. The bootstrap applies
+   every other unit of the Mac too.
+8. It prints what is left to do by hand, then a line for each part of the host that an empty input
+   leaves off, such as the alerts. After them, a line says whether ssh tries the tailnet first or
+   has the public path alone. The Mac's tailnet lists no node of a host that never joined, and none
+   at all while the Mac's own app is off or logged out.
+
+The exit is the result of the host's run, of the signing keys and of the tailnet's key. An empty
+`WS_TAILSCALE_AUTHKEY` fails enroll, as the host then joins no tailnet: set it
+([The tailnet](../../../ubuntu/runbook.md#the-tailnet)) and enroll again. So a host for the public
+path alone cannot be enrolled. Any other part that stays off changes no exit.
+
+Where the Mac's bootstrap alone fails, as at a sudo that nobody answers, enroll exits 0 and its last
+line says so: run `ws macos setup`, which finishes it.
 
 A second run changes nothing but the run.
 
@@ -89,7 +110,8 @@ request takes the host's label out and brings the new key:
    leaves nothing done.
 4. It sends the new key beside the old to each server left, as enroll does. It asks nothing: ssh
    reaches a `host.NAME` that known_hosts holds alone.
-5. It lands the change, then deletes the deploy key and the signing keys.
+5. It lands the change, whose commit takes a card's PIN and a touch. Then it deletes the deploy key
+   and the signing keys.
 
 Each run makes a new fleet key, a rerun too, as nothing records which key the removed host holds.
 
@@ -126,8 +148,10 @@ sealed. Where the host may be lost to another, make each value that it opened an
 4. Where no host takes the hostname again, delete the host's public record, `*.HOSTNAME`, at
    Cloudflare ([The record](../../../ubuntu/roles/caddy/README.md#the-record)). A host that still
    runs may write it again until the old DNS token is revoked, at step 3.
-5. At home, delete the router's rules for the host: its port forward, its masquerade and its
-   static lease ([The router](../../../ubuntu/runbook.md#the-router)).
+5. In Tailscale's console, on the Machines page, delete the host's node. A node under a tag never
+   expires, so a lost host stays on the tailnet until then.
+6. At home, delete the router's rules for the host: its port forward, its masquerade and its
+   static lease ([The router](../../../ubuntu/bare-metal.md#the-router)).
 
 ### The tools
 
@@ -143,14 +167,31 @@ MISE_ENV=macos MISE_LOCKED=0 mise -C macos lock --platform macos-arm64
 
 A bump of fnox locks the server's sides too ([fnox](../../../ubuntu/roles/secrets/README.md#fnox)).
 
+From release 0.6.0 on, age-plugin-yubikey makes the Nano's identity on firmware 5.7 and later too,
+whose default management key is AES-192. ws checks no firmware, as the plugin's own error names the
+cause.
+
+init makes an identity of the plugin's type `tag`, whose recipient starts with `age1tag1`, and skips
+one of the plugin's default, `tagpq`, a hybrid. age refuses a hybrid and a classic recipient in one
+file, and the backup and the fleet key are classic. To seal to `age1tag1`, fnox and ws's own age run
+the plugin as `age-plugin-tag`, a link to its copy.
+
 Both sides run one fnox, as they read one secrets' repository. A unit copies each tool into
 `/usr/local/bin`, as fnox and ws's own age run the plugin from `PATH`, and you run `fnox` by hand
 in a clone. ws puts `/usr/local/bin` first on both's `PATH`, so another copy that yours puts first
 never gets the Nano.
 
+ws runs both with an empty `SSH_AUTH_SOCK`. The plugin asks the agent there for its keys each time
+it lets the card go. gpg's agent would then open the card, which ends the PIN's session. fnox by
+hand takes your shell's `SSH_AUTH_SOCK`. Where that names gpg's agent, each value may ask for the
+PIN.
+
 ## Limits
 
 - Each decrypt asks for the Nano and a touch, and each fnox process for its PIN once.
+- A change's commit is signed by a card, which asks for its OpenPGP PIN, another than the age
+  identity's, and a touch ([The signing key](../git/README.md#the-signing-key)). ws says so before
+  it commits. A refused one pushes nothing: run the command again.
 - Neither tool's publisher lists a checksum, so the lock holds GitHub's digest of each file.
 - fnox's pin names mise's `github` backend. The registry's default asks GitHub's API for the release
   unauthenticated, and a CI runner meets the API's limit there.

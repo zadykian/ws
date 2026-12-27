@@ -8,6 +8,9 @@ open-file limit that the server needs.
 
 ## Use
 
+Log in by `ssh NAME` in a terminal first: Zed drops a login after 17 s, the card's PIN and touch
+included. It rides that connection. With none live, it opens one that no other session shares.
+
 Open each project from Remote Projects, at its root. A project that the agent panel opens starts no
 extension's server, gopls aside (zed#59871).
 
@@ -191,10 +194,13 @@ Keep `terminal.detect_venv` `off`, as the Mac's settings do.
 
 ### When the connection drops
 
-Zed gives up about 50 s after ws's last message, and ssh's `ServerAliveInterval 30` ends an idle
-session after 120 s. A reconnect makes 3 attempts, each up to 30 s. Terminal output is no traffic
-to the heartbeat.
+Zed gives up about 50 s after ws's last message, and ssh ends a connection after 180 s of silence,
+by `ServerAliveInterval 30` and `ServerAliveCountMax 5`. A reconnect makes 3 attempts, each up to
+30 s. Terminal output is no traffic to the heartbeat.
 
+- `ssh -O exit NAME` ends Zed's session too, where Zed rides the connection that it ends.
+- After a path drops, a reconnect may ride the dead connection, as it still answers on the Mac. Run
+  `ssh -O exit NAME` and `ssh -O exit host.NAME`, log in by `ssh NAME`, then Reconnect.
 - An automatic reconnect keeps the language servers, buffers and unsaved edits. Tasks, debug
   sessions, agent threads and terminals are lost (zed#20589, zed#65338).
 - A manual Reconnect, a quit or an update of Zed, about twice a week, starts a new daemon. Unsaved
@@ -205,10 +211,12 @@ to the heartbeat.
 - The daemon exits 10 min after its last proxy detaches, and outlives a dropped ssh. Never set
   logind's `KillUserProcesses`, which would end it.
 - The daemon serves one proxy at a time. A stale proxy, suspected from zed#59394 and never
-  reproduced, holds it until ws next sends: a manual Reconnect gets through.
-- A sleep while ws is silent loses nothing up to 2 h 11 min. With unacknowledged data, ws aborts
-  after about 16 min, and the daemon is gone after about 26: then a manual Reconnect. Those times
-  are read from the source and the kernel's defaults, and untested.
+  reproduced, holds it until ws next sends: a manual Reconnect gets through. Without one, the
+  proxy of a Mac that crashed, or changed networks on the public path, holds it for 8 to 24 hours.
+- A sleep while ws is silent loses nothing up to 24 h 11 min. With unacknowledged data, ws aborts
+  after about 8 h 15 min, and the daemon is gone after about 8 h 25 min: then a manual Reconnect.
+  Those times are read from the source and
+  [the host's timers](../base/README.md#a-sleeping-macs-sessions), and untested.
 
 | Symptom | Remedy |
 | --- | --- |
@@ -220,12 +228,15 @@ to the heartbeat.
 `remote_debug::SimulateDisconnect`, `SimulateTimeout` and `SimulateTimeoutExhausted` reproduce
 each path but the stale proxy. Keep ssh's settings as they are:
 
-- `ServerAliveInterval 30`: a lower value brings forward the reconnect that kills terminals.
+- `ServerAliveInterval 30` and `ServerAliveCountMax 5`: a lower value of either brings forward the
+  reconnect that kills terminals.
 - No `ConnectTimeout` or Zed `connection_timeout`: each attempt would wait less than 17 s.
-- No `ControlMaster` for a server, and no sshd `ClientAlive*`: each probe is data, and a sleeping Mac
-  would lose its session at about 15 min.
-- `MaxSessions` stays 10, shared by every terminal, task, adapter, agent and proxy. Raise it to 32
-  only if the eleventh is refused.
+- `ControlMaster auto`, by which Zed rides
+  [a live connection](../../../macos/roles/ssh/README.md#one-login-to-a-machine).
+- No sshd `ClientAlive*`: sshd ends a session after 3 unanswered probes, so a sleeping Mac would lose
+  its session within minutes.
+- sshd's `MaxSessions` is 32 ([security](../security/README.md#limits)), shared on one connection by
+  every terminal, task, adapter, agent and proxy, and by the Mac's other sessions there.
 
 ## See also
 

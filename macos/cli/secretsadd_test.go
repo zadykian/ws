@@ -43,7 +43,7 @@ if_missing = "error"
 type = "age"
 
 [providers.age.recipients]
-nano = "age1yubikey1qnano"
+nano = "age1tag1qnano"
 backup = "age1qbackup"
 fleet = "age1qfleet"
 
@@ -85,7 +85,7 @@ func heldBy(key string) map[string]string {
 type = "age"
 
 [providers.host.recipients]
-nano = "age1yubikey1qnano"
+nano = "age1tag1qnano"
 backup = "age1qbackup"
 ws-a = "` + key + `"
 

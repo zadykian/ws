@@ -1,0 +1,4 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+Package: prometheus-node-exporter-collectors
+Pin: release *
+Pin-Priority: -1

@@ -1,6 +1,6 @@
 # The project runs on the system's daemon. The chain's first unit names no after: as a root, it
-# sorts after state/docker-routes, so service/docker runs before it, as TestSignozRunsAfterDocker
-# holds.
+# sorts after state/incus-lvm, whose chain holds service/docker, so Docker runs before it, as
+# TestSignozRunsAfterDocker holds.
 
 [state.signoz-password.run]
 user = "root"

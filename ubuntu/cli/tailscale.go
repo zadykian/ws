@@ -20,7 +20,7 @@ func newTailscaleCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("tailscale", "the tailscale role's command, which its unit runs, and the doctor's check",
 		tailscaleCheck(p),
 		procedure("up", "join the host to the tailnet by the OAuth client's secret, and keep its settings",
-			"In the run of the host's secrets task, it joins the host by "+tailscale.AuthKeyVar+" under "+
+			"In the run of the host's secrets task, it joins the host by "+tailnet.AuthKeyVar+" under "+
 				tailnet.HostTag+", and without a key it leaves the node alone. The settings take no netfilter rule, "+
 				"no DNS and no route of the tailnet's, and no auto-update. The host advertises its "+
 				"slot's /24, WS_SLOT's, to the tailnet, WS_VPN_FLOORS where its VPN is on, and itself as an exit node.",

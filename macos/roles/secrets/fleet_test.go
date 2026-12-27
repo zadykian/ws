@@ -57,7 +57,7 @@ func TestFleetFileHoldsNoIdentity(t *testing.T) {
 func TestPluginAgeWithoutAClientTakesX25519Alone(t *testing.T) {
 	t.Parallel()
 	a := secrets.PluginAge{}
-	if _, err := a.Encrypt([]byte("x"), []string{"age1yubikey1qgf6zfmd"}); err == nil {
+	if _, err := a.Encrypt([]byte("x"), []string{"age1tag1qwe0kafsjrar4txm6heqnhpfuggzr0gvznz7fvygxrlq90u5mq2pysxtw6h"}); err == nil {
 		t.Error("PluginAge with no client seals to a plugin's recipient")
 	}
 	id := "AGE-PLUGIN-YUBIKEY-1QQSECRET"

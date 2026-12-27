@@ -63,19 +63,25 @@ func TestTheKeysAfterAFileGoInTheGuestsCopy(t *testing.T) {
 	}
 }
 
-// On a host whose VPN is on, each guest's setup pushes its values with the host's resolver after
-// them, a guest with no file of its own too. On a host whose VPN is off, each pushes them as they
-// are.
+// hostKeys is a host's WS_KEYS, and pushedKeys as each guest's copy takes it.
+const (
+	hostKeys   = "WS_KEYS: [{name: spare, key: " + spareLine + "}]\n"
+	pushedKeys = "WS_KEYS:\n    - name: spare\n      key: " + spareLine + "\n"
+	spareLine  = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4f spare"
+)
+
+// Each guest's setup pushes its values with the host's WS_KEYS after them, a guest with no file of
+// its own too. On a host whose VPN is on, the host's resolver comes before.
 func TestEachGuestsSetupPushesTheResolver(t *testing.T) {
 	t.Parallel()
 	vpn := "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
 	for host, want := range map[string]string{
-		slotGuests + "WS_VPN: true\n" + vpn: "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n",
-		slotGuests + "WS_VPN: true\n":       "",
-		slotGuests + vpn:                    "",
+		slotGuests + "WS_VPN: true\n" + vpn: "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n" + pushedKeys,
+		slotGuests + "WS_VPN: true\n":       pushedKeys,
+		slotGuests + vpn:                    pushedKeys,
 	} {
 		m := effecttest.NewMachine()
-		vpnHostFiles(m, host)
+		vpnHostFiles(m, host+hostKeys)
 		m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_NVIDIA_GPU: true\n")
 		h, err := values.LoadHost(m, "/etc/ws/values.yml")
 		if err != nil {
@@ -91,14 +97,14 @@ func TestEachGuestsSetupPushesTheResolver(t *testing.T) {
 	}
 }
 
-// A guest with no file of its own, whose copy took the VPN's resolver, loses it once the host's VPN
-// is off: the copy is then empty.
+// A guest with no file of its own, whose copy took the VPN's resolver, loses it once the VPN
+// is off. Its copy then holds the host's WS_KEYS alone.
 func TestAGuestWithNoFileLosesTheResolverWithTheVPN(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	m.Files["/etc/ws/values.yml"] = []byte(slotGuests)
+	m.Files["/etc/ws/values.yml"] = []byte(slotGuests + hostKeys)
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
-	was := "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n"
+	was := "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n" + pushedKeys
 	m.Results[key(inLab(sumScript, guestValuesPath))] = effecttest.Result{
 		Out: fmt.Appendf(nil, "%x  %s\n", sha256.Sum256([]byte(was)), guestValuesPath)}
 	got := pushedTo(m, inLab(writeScript, guestValuesPath, "0600"))
@@ -118,8 +124,8 @@ func TestAGuestWithNoFileLosesTheResolverWithTheVPN(t *testing.T) {
 		if err := changes[0].Apply(t.Context()); err != nil {
 			t.Fatal(err)
 		}
-		if !slices.Equal(*got, []string{""}) {
-			t.Errorf("the guest's copy = %q, want it empty", *got)
+		if !slices.Equal(*got, []string{pushedKeys}) {
+			t.Errorf("the guest's copy = %q, want %q", *got, pushedKeys)
 		}
 		return
 	}

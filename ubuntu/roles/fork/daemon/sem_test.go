@@ -6,6 +6,7 @@ import (
 	"slices"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
@@ -227,18 +228,24 @@ func TestSemListShowsHoldersAndWaiters(t *testing.T) {
 // semaphores' back shows in a waiter's note only where a change wakes it.
 func TestSemChangeWakesItsNameAlone(t *testing.T) {
 	t.Parallel()
-	s := semsOf(map[string]int{"itest": 1, "build": 1})
-	h, w := enter(t, s, "itest", "ci"), enter(t, s, "itest", "ci-1")
-	notes := make(chan string, 4)
-	go func() { _ = s.Wait(t.Context(), w, func(line string) { notes <- line }) }()
-	<-notes
-	s.mu.Lock()
-	h.caller = "ci-2"
-	s.mu.Unlock()
-	enter(t, s, "build", "ci").Release()
-	select {
-	case line := <-notes:
-		t.Errorf("a change of build woke a waiter of itest, which noted %q", line)
-	case <-time.After(50 * time.Millisecond):
-	}
+	synctest.Test(t, func(t *testing.T) {
+		s := semsOf(map[string]int{"itest": 1, "build": 1})
+		h, w := enter(t, s, "itest", "ci"), enter(t, s, "itest", "ci-1")
+		var notes []string
+		go func() { _ = s.Wait(t.Context(), w, func(line string) { notes = append(notes, line) }) }()
+		// The waiter notes its place before it looks at the line, so a note does not say that it sleeps.
+		synctest.Wait()
+		h.caller = "ci-2"
+		enter(t, s, "build", "ci").Release()
+		synctest.Wait()
+		want := []string{"waiting for itest: held by ci"}
+		if !slices.Equal(notes, want) {
+			t.Errorf("notes after a change of build = %q, want %q", notes, want)
+		}
+		enter(t, s, "itest", "ci-3")
+		synctest.Wait()
+		if want = append(want, "waiting for itest: held by ci-2"); !slices.Equal(notes, want) {
+			t.Errorf("notes after a change of itest = %q, want %q", notes, want)
+		}
+	})
 }

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -16,9 +17,14 @@ import (
 // The made-up token of the notifier's tests.
 const botToken = "123456:made-up_TOKEN"
 
-// botAPI is a fake Bot API on loopback, and the texts that it took.
+// botAPI is a fake Bot API on loopback, and the texts that it took. It answers with a body, as
+// Telegram does: another test's server, as it closes, can break a call whose answer has none.
 func botAPI(t *testing.T, status int) (*httptest.Server, *[]string) {
 	var texts []string
+	answer := `{"ok":true,"result":{}}`
+	if status != http.StatusOK {
+		answer = fmt.Sprintf(`{"ok":false,"error_code":%d,"description":%q}`, status, http.StatusText(status))
+	}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Text string `json:"text"`
@@ -29,6 +35,7 @@ func botAPI(t *testing.T, status int) (*httptest.Server, *[]string) {
 		}
 		texts = append(texts, body.Text)
 		w.WriteHeader(status)
+		_, _ = io.WriteString(w, answer)
 	}))
 	t.Cleanup(srv.Close)
 	return srv, &texts

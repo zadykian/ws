@@ -1,0 +1,13 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+[Unit]
+Description=Upgrade the guest where nothing works there
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# It succeeds where the upgrade waits, as the next hour tries again. apt's services do the upgrade in
+# units of their own, so an end of this one cuts none.
+ExecStart=/usr/local/bin/ws ubuntu guest upgrades run
+# apt's two services take an hour each at most, and a probe that hangs then frees the timer.
+TimeoutStartSec=3h

@@ -3,6 +3,7 @@ package host
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -67,6 +68,22 @@ func ran(args ...string) func(context.Context) error {
 // booting is a case whose command exits 0 within boot's bound.
 func booting(args ...string) func(context.Context) error {
 	return func(ctx context.Context) error { return booted(ctx, args...).Exits(0) }
+}
+
+// hostNames is a case whose host names a piece of work by a line that want matches whole, and exits 1
+// for it.
+func hostNames(want string) func(context.Context) error {
+	line := regexp.MustCompile("(?m)^" + want + "$")
+	return func(ctx context.Context) error {
+		r := e2e.Run(ctx, ws, "ubuntu", "host", "work")
+		if err := r.Exits(1); err != nil {
+			return err
+		}
+		if !line.MatchString(r.Stdout) {
+			return fmt.Errorf("got the host's work %q, want a line %s", r.Text(), line)
+		}
+		return nil
+	}
 }
 
 // empty is a case whose command exits 0 and prints nothing. A list that fails prints nothing too, so

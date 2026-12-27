@@ -38,10 +38,11 @@ function M.read(bin, pkgs)
     return states
 end
 
--- run runs ws's command line, streaming its lines, and fails where ws fails.
+-- run runs ws's command line on mise's own stdin and output, and fails where ws fails. A unit may
+-- ask a person, as gh's login on the Mac does, and mise's os.execute gives its child /dev/null.
 local function run(line, verb)
-    local code = os.execute(line)
-    if code ~= 0 and code ~= true then
+    local code = cmd.stream(line)
+    if code ~= 0 then
         error("ws unit " .. verb .. " exited " .. tostring(code))
     end
 end

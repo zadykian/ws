@@ -138,6 +138,26 @@ func openCall(t *testing.T, sock, op string, args any) net.Conn {
 	return conn
 }
 
+// pipeCall has the service handle a's request over a net.Pipe, whose two ends the test gives, and
+// returns the frames that came back. A socket's file stays open in a program that another test
+// starts, until its exec. A pipe has none, so the service sees the client's close at once.
+func pipeCall(svc *Service, client, server net.Conn, payload []byte) []wire.Frame {
+	got := make(chan []wire.Frame, 1)
+	go func() {
+		var frames []wire.Frame
+		err := wire.WriteFrame(client, wire.TypeRequest, payload)
+		for err == nil {
+			var f wire.Frame
+			if f, err = wire.ReadFrame(client, wire.MaxReply); err == nil {
+				frames = append(frames, f)
+			}
+		}
+		got <- frames
+	}()
+	svc.handle(server, Caller{Name: "a"})
+	return <-got
+}
+
 // listed calls list on the socket and returns the names it shows, in order.
 func listed(t *testing.T, sock string) []string {
 	t.Helper()

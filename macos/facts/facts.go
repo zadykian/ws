@@ -1,5 +1,5 @@
-// Package facts reads what the Mac's specs are filled with: the user, the home and each server's
-// values, which the Mac's ws unit hands to its units.
+// Package facts reads what the Mac's ws unit fills its units' specs with: the user, the home, the
+// cards and each server's values.
 package facts
 
 import (
@@ -11,7 +11,9 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/internal/fresh"
+	"github.com/zadykian/ws/internal/loginkeys"
 	"github.com/zadykian/ws/internal/sshcfg"
+	"github.com/zadykian/ws/macos/internal/card"
 	"github.com/zadykian/ws/macos/internal/vm"
 	"github.com/zadykian/ws/macos/roles/devtools"
 	"github.com/zadykian/ws/macos/roles/git"
@@ -24,13 +26,17 @@ import (
 type Mac struct {
 	// User is the account that ws runs as, and Home its home.
 	User, Home string
-	// VM is true on a virtual machine, which has no Secure Enclave: seward's keys go in a file there.
+	// VM is true on a virtual machine, which holds no login of gh's or Tailscale's: their units are off.
 	VM bool
+	// Cards are the keys of WS_KEYS that a YubiKey holds, by which the Mac logs in.
+	Cards loginkeys.List
 	// Servers holds each server of servers/, by name.
 	Servers []Server
 	// SSH and Git are the texts of their files in /etc/ws, which their units write.
 	SSH SSH
 	Git Git
+	// Devtools is devtools' tools that mise installed for the tree.
+	Devtools Devtools
 	// Secrets is the secrets' tools that mise installed for the tree.
 	Secrets Secrets
 	// Zsh is the shell's tools that mise installed for the tree.
@@ -47,12 +53,9 @@ type Mac struct {
 // by the same name, so that a template both sides share tells them apart.
 func (Mac) OS() string { return "darwin" }
 
-// SSH is /etc/ws/ssh_config's text, checked as ssh reads it, and the seward that mise installed for
-// the tree, which its unit copies into /usr/local/bin.
+// SSH is /etc/ws/ssh_config's text, checked as ssh reads it.
 type SSH struct {
 	Config string
-	// SewardFrom is mise's seward, or empty where mise has none: seward's unit alone fails then.
-	SewardFrom string
 }
 
 // Git is git's files in /etc/ws, and the gh that mise installed for the tree, which its unit copies
@@ -61,6 +64,12 @@ type Git struct {
 	git.Texts
 	// GhFrom is mise's gh, or empty where mise has none: gh's unit alone fails then.
 	GhFrom string
+}
+
+// Devtools is pinward as mise installed it for the tree, which its unit copies into /usr/local/bin,
+// where gpg's agent runs it. PinwardFrom is empty where mise has none: that unit fails then.
+type Devtools struct {
+	PinwardFrom string
 }
 
 // Secrets is fnox and age-plugin-yubikey as mise installed them for the tree, which their units copy
@@ -96,7 +105,7 @@ type Server struct {
 	values.Conf
 }
 
-// Read reads the facts from the environment and from each server's file. A refusal of one, or a
+// Read reads the facts from the environment and from each server's file. A refusal of either, or a
 // config that ssh refuses, fails the read, and mise stops before a change. A Mac with no server yet
 // reads none.
 func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd string) (Mac, error) {
@@ -105,16 +114,22 @@ func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd
 		return Mac{}, fmt.Errorf("USER %q and HOME %q name no user: run it from the user's own shell", f.User, f.Home)
 	}
 	f.VM = vm.Present(ctx, m)
-	fleet := values.ReadFleet(m, values.ServersDir(getenv, pwd))
 	var err error
+	if f.Cards, err = card.Read(getenv); err != nil {
+		return Mac{}, err
+	}
+	fleet := values.ReadFleet(m, values.ServersDir(getenv, pwd))
 	if f.Servers, err = serversOf(fleet); err != nil {
 		return Mac{}, err
 	}
 	if f.SSH, err = f.readSSH(ctx, m); err != nil {
 		return Mac{}, err
 	}
-	f.SSH.SewardFrom = toolFrom(ctx, m, "seward")
-	f.Git = Git{Texts: git.TextsOf(f.Home), GhFrom: toolFrom(ctx, m, "gh")}
+	if f.Git.Texts, err = git.TextsOf(m, f.Home, f.Cards); err != nil {
+		return Mac{}, err
+	}
+	f.Git.GhFrom = toolFrom(ctx, m, "gh")
+	f.Devtools = Devtools{PinwardFrom: toolFrom(ctx, m, "pinward")}
 	f.Secrets = Secrets{FnoxFrom: toolFrom(ctx, m, "fnox"), PluginFrom: toolFrom(ctx, m, "age-plugin-yubikey")}
 	f.Zsh = Zsh{StarshipFrom: toolFrom(ctx, m, "starship"), AtuinFrom: toolFrom(ctx, m, "atuin")}
 	f.Fresh = Fresh{From: toolFrom(ctx, m, "fresh")}
@@ -149,7 +164,7 @@ func (f Mac) readSSH(ctx context.Context, m effect.Machine) (SSH, error) {
 		}
 		hosts = append(hosts, h)
 	}
-	text, err := ssh.Text(ctx, m, f.Home, hosts)
+	text, err := ssh.Text(ctx, m, f.Home, f.Cards, hosts)
 	return SSH{Config: text}, err
 }
 

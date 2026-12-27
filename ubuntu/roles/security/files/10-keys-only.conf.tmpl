@@ -14,3 +14,6 @@ AuthorizedPrincipalsCommand none
 TrustedUserCAKeys none
 # Root logs in by key alone.
 PermitRootLogin prohibit-password
+# One login of the Mac's carries every session to a machine, its panes and Zed's channels alike. sshd's
+# default of 10 refuses the eleventh, which then logs in anew.
+MaxSessions 32

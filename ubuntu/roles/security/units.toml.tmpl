@@ -1,11 +1,18 @@
 # The guard comes before the unit that could close a login, as a guard fails before a change, never
 # after.
 
-# root must hold a key that sshd takes, in /root, before SSH by key alone. On every side these are
-# the GitHub account's keys, which root took at the machine's creation.
+# root's file holds the keys of WS_KEYS alone, so a key that leaves the list loses its login here.
+[keys.security-root]
+user = "root"
+home = "/root"
+keys = {{ json .Security.KeyLines }}
+
+# root must hold a key that sshd takes, in /root, before SSH by key alone. The guard reads the file
+# again, as the unit above left it.
 [guard.security-keys]
 login_key = "root"
 home = "/root"
+after = "keys/security-root"
 
 # The check is sshd -G, as sshd -t needs a /run/sshd that exists only once ssh.service has started
 # since boot. ssh reloads in this unit, so a later failure leaves no sshd that takes passwords.

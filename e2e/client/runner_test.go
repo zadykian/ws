@@ -34,8 +34,7 @@ func (m *mac) runner(t *testing.T) {
 	for _, path := range []string{
 		"/Applications/Zed.app", m.home + "/Applications/Zed.app", m.home + "/.config/zed",
 		"/Applications/Rex.app", m.home + "/Applications/Rex.app", "/Applications/Tailscale.app",
-		m.home + "/Library/Fonts/" + font, "/Library/Fonts/" + font, m.home + "/.ssh/ws-auth",
-		m.home + "/.ssh/ws-sign",
+		m.home + "/Library/Fonts/" + font, "/Library/Fonts/" + font, m.home + "/.ssh/runner.pub",
 	} {
 		if _, err := os.Stat(path); err == nil {
 			e2e.Error(t, fmt.Errorf("the runner has %s already", path))

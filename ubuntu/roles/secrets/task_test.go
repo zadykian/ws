@@ -28,9 +28,9 @@ func TestTaskClonesAndRunsTheBootstrapUnderFnox(t *testing.T) {
 	fnox := f.log("fnox")
 	for _, want := range []string{
 		"cwd=" + f.clone(),
-		"argv=--if-missing error exec -- true",
-		"argv=-P ws-a --if-missing error exec -- true",
-		"argv=-P ws-a --if-missing error exec -- mise " + bootstrap,
+		"argv=--if-missing error exec --only WS_A -- true",
+		"argv=-P ws-a --if-missing error exec --only WS_A,WS_B -- true",
+		"argv=-P ws-a --if-missing error exec --only WS_A,WS_B -- env -C " + f.side + " mise " + bootstrap,
 		"key=" + f.prefix + hostKeep + "/tmp.",
 		"age_key=\n", "age_identity=\n", "config=\n", "daemon=off",
 	} {
@@ -39,8 +39,8 @@ func TestTaskClonesAndRunsTheBootstrapUnderFnox(t *testing.T) {
 		}
 	}
 	own := regexp.MustCompile(`(?m)^config_dir=` + regexp.QuoteMeta(filepath.Join(f.root, "tmp")) + `/[^/]+/fnox$`)
-	if n := len(own.FindAllString(fnox, -1)); n != 5 {
-		t.Errorf("fnox ran %d times in the task's own config directory, want 5:\n%s", n, fnox)
+	if n := len(own.FindAllString(fnox, -1)); n != 6 {
+		t.Errorf("fnox ran %d times in the task's own config directory, want 6:\n%s", n, fnox)
 	}
 	if got := f.log("mise"); got != bootstrap+"\n" {
 		t.Errorf("mise ran %q, want %q", got, bootstrap)
@@ -129,7 +129,7 @@ func TestTaskRunsTheSharedValuesWithoutAProfile(t *testing.T) {
 	}
 	bootstrap := "-C " + f.side + " -E ws,secrets bootstrap"
 	fnox := f.log("fnox")
-	for _, want := range []string{"argv=--if-missing error exec -- true\n", "argv=--if-missing error exec -- mise " + bootstrap + "\n"} {
+	for _, want := range []string{"argv=--if-missing error exec --only WS_A -- true\n", "argv=--if-missing error exec --only WS_A,WS_B -- env -C " + f.side + " mise " + bootstrap + "\n"} {
 		if !strings.Contains(fnox, want) {
 			t.Errorf("fnox's log lacks %q:\n%s", want, fnox)
 		}

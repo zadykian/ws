@@ -31,9 +31,10 @@ cloud-config ([A new server](../../README.md#a-new-server)). They install the re
 ws that wrote them. First they set ufw to deny what comes in but TCP 22, and to start at boot
 ([The host's firewall](../../ubuntu/roles/security/README.md#the-hosts-firewall)). The installer
 fetches that tag's `install.sh`, or a cloud VM's first boot does, and checks it against the
-SHA-256 that `.tools/build` stamps into each ws. Root takes each of the GitHub account's keys
-([SSH](../../ubuntu/roles/security/README.md#ssh)). Then the first boot runs
-`ws update --version TAG` and `ws ubuntu host setup`.
+SHA-256 that `.tools/build` stamps into each ws. The answers hold root's keys, ws's own list, and the
+first boot writes them before it runs a command, so root's login needs no download. Then the first
+boot runs `ws update --version TAG` and `ws ubuntu host setup`, which writes root the keys of
+`WS_KEYS` ([SSH](../../ubuntu/roles/security/README.md#ssh)).
 
 - A build of no release, such as a pull request's, refuses to write them, as no download names its
   version.
@@ -49,6 +50,11 @@ Run `ws update`, as root on a server and as the user on a Mac, where it asks sud
 - It checks the release's ws as `install.sh` does, and a refusal keeps the ws in place.
 - It refuses the latest release where `/usr/local/bin/ws` is a later one, such as a pre-release:
   name the older one by `--version`. A build that is no release counts as older than any.
+- Before a move to v3.0.0 or older, remove `/etc/apt/apt.conf.d/52unattended-upgrades-docker` on the
+  host and in each guest. That ws lacks [the hook](../../ubuntu/roles/docker/README.md) that the file
+  runs, so apt would refuse every package.
+- On Ubuntu, it refuses another release [while work runs](../../ubuntu/work/README.md#a-new-ws), and
+  names the work. `--cut-work` goes ahead.
 - It then runs the setup of the machine's side. A machine that has run no setup runs none, and
   the update names both of a server's setups.
 
@@ -58,7 +64,8 @@ CI's `install` job runs `TestInstall` and `TestUpdate` of [e2e/install](../../e2
 user with sudo on GitHub's `ubuntu-26.04` runner, against stubs of ws that
 [serve-releases](../../.tools/serve-releases/main.go) serves on loopback. A step writes the answers
 by the step program [answers](../../e2e/install/answers/main.go), and `TestAnswers` checks them
-with the runner's cloud-init, which is the installer's. `client`'s
+with the runner's cloud-init, which is the installer's. The installer itself runs them in `metal`
+alone ([The metal job](README.md#the-metal-job)). `client`'s
 `16-install` ([runner_test.go](../../e2e/client/runner_test.go)) runs `install.sh` on macOS with
 the tree's build.
 

@@ -54,7 +54,12 @@ another SHA-256, which `80-idle` installs as the host's ws before a setup, as an
 - `ws-forks.service`'s journal of each failed group prints after the groups.
 - Checks 19, 24, 26 and 27 of the real machine's forks run among them, each after the case whose
   state it needs. Each of their cases' names starts with its check's number. Check 27 runs inside
-  `80-idle`'s waits, under its values, and 19 and 26 are `95-review`'s.
+  `80-idle`'s waits, under its values, 26 is `81-pool` and 19 is `95-review`.
+- `96-night` upgrades a fork for real, by the night's own run. It stands in `fork-review`, and
+  fills that job: a new case goes to another. The upgrade takes longer as Ubuntu's image ages, so
+  the case prints its seconds and its packages: search the log for `the night's run took`.
+  The fork passes `WS_FORKS` idle meanwhile, so the case shows too that the idle sweep waits for the
+  upgrade's end. It warns where the upgrade took under a minute, as no sweep may have met it.
 - The review rounds' refusals run in `host`, beside its fork of `review`, as they need the reviewer
   guest.
 - Add a group to `forkGroups` after the group whose state it needs, named by the number after that

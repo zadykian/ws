@@ -59,25 +59,26 @@ func TestSendPostsTheTextToTheChat(t *testing.T) {
 	}
 }
 
-// Each error that a send can meet holds no token: an answer that echoes the path, a closed server,
-// and a server slower than the default client's timeout. The test shortens that timeout.
+// Each error that a send can meet holds no token: an answer that echoes the path, a closed port, and
+// a server slower than the default client's timeout. The last case alone shortens that timeout. The
+// closed port is 1, as the port of a server just closed may go to another test's.
 func TestASendsErrorHoldsNoToken(t *testing.T) { //nolint:paralleltest // it sets timeout, which other tests read
-	t.Cleanup(notify.FixTimeout(50 * time.Millisecond))
 	echo, _ := fakeAPI(t, http.StatusUnauthorized, `{"ok":false,"error_code":401,"description":"Unauthorized: /bot`+token+`/sendMessage"}`)
-	closed := httptest.NewServer(http.NotFoundHandler())
-	closed.Close()
 	done := make(chan struct{})
 	slow := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { <-done }))
 	t.Cleanup(slow.Close)
 	t.Cleanup(func() { close(done) })
 	for _, c := range []struct {
 		name, api, want string
+		timeout         time.Duration
 	}{
-		{"a 401", echo.URL, "the bot's API answered 401: Unauthorized: /bot<token>/sendMessage"},
-		{"a closed server", closed.URL, "cannot reach " + strings.TrimPrefix(closed.URL, "http://") + " of WS_NOTIFY_API: "},
-		{"a timeout", slow.URL, "cannot reach " + strings.TrimPrefix(slow.URL, "http://") + " of WS_NOTIFY_API: "},
+		{"a 401", echo.URL, "the bot's API answered 401: Unauthorized: /bot<token>/sendMessage", time.Minute},
+		{"a closed port", "http://127.0.0.1:1", "cannot reach 127.0.0.1:1 of WS_NOTIFY_API: ", time.Minute},
+		{"a timeout", slow.URL, "cannot reach " + strings.TrimPrefix(slow.URL, "http://") + " of WS_NOTIFY_API: ", 50 * time.Millisecond},
 	} {
+		restore := notify.FixTimeout(c.timeout)
 		err := bot(c.api).Send(t.Context(), "text")
+		restore()
 		if err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: Send = %v, want %q", c.name, err, c.want)
 		}

@@ -1,35 +1,21 @@
-# ssh's lines for the Mac: seward's agent, its keys and the hosts.
-[tools]
-# mise's github backend, which installs seward from the lock's URL alone, as fnox's pin does.
-"github:zadykian/seward" = "0.1.0"
-
+# ssh's lines for the Mac: the hosts and the cards' keys.
 [bootstrap.packages]
 "ws:file/ssh-config" = "in-sync"
 "ws:file/ssh-include" = "in-sync"
-"ws:state/seward" = "in-sync"
-"ws:state/ssh-auth-key" = "in-sync"
+"ws:state/ssh-cards" = "in-sync"
 "ws:state/ssh-dir" = "in-sync"
-"ws:state/ssh-sign-key" = "in-sync"
+"ws:state/ssh-sockets" = "in-sync"
 
-# seward's agent, a LaunchAgent in the user's login session, after ws's units, which copy seward.
-# mise restarts it where its job has stopped, and the unit that copies a new seward restarts it,
-# as a new pin leaves the plist unchanged.
-[bootstrap.services.seward]
-scope = "user"
-command = "/usr/local/bin/seward agent"
-requires_tools = true
-
-# ws macos doctor's checks. agent lists the agent's keys alone, as a sign may ask for a touch. awk
-# takes the two .pub files' keys first, then counts each that the agent lists once.
+# ws macos doctor's checks. agent lists the agent's keys alone, as a sign may ask for a touch.
 [doctor.checks.agent]
-description = "seward's agent lists the keys of ws-auth.pub and ws-sign.pub"
-run = '''SSH_AUTH_SOCK="$HOME/.ssh/seward.sock" ssh-add -L | awk 'FNR == 1 { f++ } f <= 2 { want[$2]; next } $2 in want { delete want[$2]; n++ } END { exit (n != 2) }' "$HOME/.ssh/ws-auth.pub" "$HOME/.ssh/ws-sign.pub" -'''
-hint = "seward list lists the keys: log in at the console, and run ws macos setup, which starts the agent"
+description = "gpg's agent lists the key of a card of WS_KEYS"
+run = "/usr/local/bin/ws macos ssh card"
+hint = "plug in a card of WS_KEYS; ws macos ssh card says what fails, and gpgconf --launch gpg-agent starts a dead agent"
 timeout = "10s"
 
-# The app's status has 5 s, then each login 15 s, and all logins run at once.
+# The app's status has 5 s, then the card's signature 60 s, then each login 15 s, all at once.
 [doctor.checks.servers]
-description = "ssh logs in to each server's host by each path and to its guest main with no prompt"
+description = "ssh logs in to each server's host by each path and to its guest main, by a card's key"
 run = "/usr/local/bin/ws macos servers check"
-hint = "ws macos servers check names each path and login that fails; where a host's key is not yet known, run ws macos servers enroll --server NAME, and where main's is not, log in once by ssh NAME"
-timeout = "40s"
+hint = "ws macos servers check names the card, path or login that fails, and says when to touch the card; where a host's key is not yet known, run ws macos servers enroll --server NAME, and where main's is not, log in once by ssh NAME"
+timeout = "100s"

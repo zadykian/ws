@@ -1,0 +1,14 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+[Unit]
+Description=Upgrade the host, and reboot it where due, where nothing works there
+# A fetch of the secrets that runs goes first, as it may run the host's setup and take dpkg's lock.
+After=network-online.target ws-secrets-fetch.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# It succeeds where the upgrade waits, as the next hour tries again. apt's services do the upgrade in
+# units of their own, so an end of this one cuts none.
+ExecStart=/usr/local/bin/ws ubuntu host upgrades run
+# apt's two services take an hour each at most, and a probe that hangs then frees the timer.
+TimeoutStartSec=3h

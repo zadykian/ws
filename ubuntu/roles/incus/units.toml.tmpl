@@ -2,22 +2,23 @@
 # ws's, whose --check fails where a change is due. The profile names the ACLs, the bridge and the
 # pool. A guest launches from the image, and its NIC holds its address before it runs.
 
+# Root's volume grown to 2B and ws-pool made in root's LVM group. Docker's units, SigNoz's image and
+# the chain from state/incus-acl on run after it: daemon.json and the image are sized by root. Off
+# where WS_INCUS_POOL_SOURCE names the pool's device: a cloud VM's volume, CI's loop.
+[state.incus-lvm]
+when = { set = "{{ .Incus.OwnPoolText }}" }
+run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "lvm"], check = ["{{ self }}", "ubuntu", "host", "incus", "lvm", "--check"] }
+
 # The egress ACL: the private ranges, a provider's addresses and the host's own dropped, the rest
 # allowed. On a host whose VPN is on, its floors stay out of the drop, for every guest.
 [state.incus-acl]
+after = "state/incus-lvm"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "acl"], check = ["{{ self }}", "ubuntu", "host", "incus", "acl", "--check"] }
-
-# Root's volume grown to 2B and ws-pool made in root's LVM group, before SigNoz's image takes its B
-# of root. Off where WS_INCUS_POOL_SOURCE names the pool's device: a cloud VM's volume, CI's loop.
-[state.incus-lvm]
-after = "state/incus-acl"
-when = { set = "{{ .Incus.OwnPoolText }}" }
-run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "lvm"], check = ["{{ self }}", "ubuntu", "host", "incus", "lvm", "--check"] }
 
 # ZFS's floor of a new vdev's ashift, 12, before the pool exists: the file from the module's next
 # load, the parameter in the loaded module.
 [file.incus-zfs]
-after = "state/incus-lvm"
+after = "state/incus-acl"
 path = "/etc/modprobe.d/ws-zfs.conf"
 source = "files/zfs.conf"
 

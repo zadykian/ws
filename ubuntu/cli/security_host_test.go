@@ -14,22 +14,22 @@ import (
 func TestHostHoldsSecuritysUnits(t *testing.T) {
 	t.Parallel()
 	host := hostSpecs(t, effecttest.NewMachine())
-	for _, name := range []string{"guard/security-keys", "service/security-sshd"} {
+	for _, name := range []string{"keys/security-root", "guard/security-keys", "service/security-sshd"} {
 		if _, ok := host[name]; !ok {
 			t.Errorf("the host lacks %s", name)
 		}
 	}
 }
 
-// A host's root takes the GitHub account's keys, the Mac's and the iPad's alike. So the guard
-// lets every key in, and fails a file that holds none.
-func TestHostGuardLetsTheAccountsKeysIn(t *testing.T) {
+// WS_KEYS may hold any device's key. So the guard lets every key in, and fails a file that holds
+// none.
+func TestHostGuardLetsEachDevicesKeyIn(t *testing.T) {
 	t.Parallel()
 	for name, c := range map[string]struct{ keys, want string }{
-		"the Mac's key":    {keys: "ssh-ed25519 AAAA mac\n"},
-		"the account's":    {keys: "ssh-ed25519 AAAA mac\necdsa-sha2-nistp256 AAAA ipad\n"},
-		"another device's": {keys: "ecdsa-sha2-nistp256 AAAA ipad\n"},
-		"none":             {keys: "# no key\n", want: keysOfRoot + " holds no key"},
+		"the Mac's key":     {keys: "ssh-ed25519 AAAA mac\n"},
+		"two devices' keys": {keys: "ssh-ed25519 AAAA mac\necdsa-sha2-nistp256 AAAA ipad\n"},
+		"another device's":  {keys: "ecdsa-sha2-nistp256 AAAA ipad\n"},
+		"none":              {keys: "# no key\n", want: keysOfRoot + " holds no key"},
 	} {
 		m := securityMachine()
 		m.Files[keysOfRoot] = []byte(c.keys)

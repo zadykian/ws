@@ -1,5 +1,6 @@
 // Package sshagent is the sshagent role's code. The host holds the keys, and serves each by an ssh
-// agent: a guest's to the guest, and its own to itself. ws's own agent serves a sealed key.
+// agent: a guest's to the guest, and its own to itself. ws's own agent serves each key, and has
+// ssh-tpm-agent sign where the TPM holds it.
 // OpenSSH's ssh-agent would drop a guest's proxy, whose uid is neither 0 nor the agent's own.
 // x/crypto's keyring would take a removal and a lock, which stop a guest's own signing.
 package sshagent

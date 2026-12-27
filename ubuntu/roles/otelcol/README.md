@@ -53,6 +53,9 @@ empty input stops the second pipeline.
   waits for the next good run.
 - The `.deb`'s first start runs the package's own config, which listens on every address, until
   the run replaces it. A host's ufw denies what comes in meanwhile.
+- A pin, `/etc/apt/preferences.d/ws-node-exporter`, keeps `prometheus-node-exporter-collectors` off
+  a host, so apt refuses it by hand too. That package brings `openipmi`, whose unit fails at each
+  boot of a machine with no BMC, and the [doctor](../doctor/README.md) fails on a failed unit.
 - A collector that answers no health check within 60 seconds of its start fails the run.
 
 ### The tokens' shapes

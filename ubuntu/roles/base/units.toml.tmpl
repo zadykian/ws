@@ -12,30 +12,46 @@ timezone = { name = "{{ .Base.Timezone }}", hint = "Set WS_BASE_TIMEZONE to anot
 path = "/usr/local/bin/fd"
 link = "/usr/bin/fdfind"
 
-# Unattended upgrades, as the package sets them where its question is answered yes.
+# What apt's daily services do, which the night's upgrade starts.
 [file.base-upgrades]
 path = "/etc/apt/apt.conf.d/20auto-upgrades"
 source = "files/20auto-upgrades"
 
-# A host reboots at 04:00 where an upgrade asks for it, so a kernel's fix needs no hand. A guest
-# shares its host's kernel, and Rex's server brings its panes back after the host's reboot.
+# ws's night timer alone reboots a host, once nothing works there. unattended-upgrades would schedule
+# its reboot up to a day ahead, which no work recalls.
 [file.base-reboot]
 path = "/etc/apt/apt.conf.d/51unattended-upgrades-reboot"
 source = "files/51unattended-upgrades-reboot"
 when = { side = "host" }
 
-[service.base-apt-daily]
-unit = "apt-daily.timer"
+# needrestart restarts no night's run from within the upgrade that the run waits for.
+[file.base-needrestart]
+path = "/etc/needrestart/conf.d/ws-upgrade.conf"
+source = "files/needrestart-ws-upgrade.conf"
+
+# The night's upgrade, which waits until nothing works on the machine (README.md#unattended-upgrades).
+[service.base-upgrade]
+unit = "ws-upgrade.timer"
 enabled = true
 run = "running"
-after = "file/base-upgrades"
+after = "state/base-timezone"
 
-[service.base-apt-daily-upgrade]
-unit = "apt-daily-upgrade.timer"
-enabled = true
-run = "running"
-after = "file/base-upgrades"
+[[service.base-upgrade.file]]
+path = "/etc/systemd/system/ws-upgrade.service"
+source = "files/ws-upgrade.{{ side }}.service"
 
+[[service.base-upgrade.file]]
+path = "/etc/systemd/system/ws-upgrade.timer"
+source = "files/ws-upgrade.timer"
+
+# Ubuntu's own timers upgrade whatever runs. Masked, they stay off through an upgrade of apt, and
+# the services that they started are the night's to start. They stop first, as mask --now
+# masks and reloads before it stops, and systemd fails a waiting timer that lost its unit's file.
+[state.base-apt-timers]
+run = { user = "root", command = ["sh", "-c", 'systemctl stop "$@" && systemctl mask "$@"', "sh", "apt-daily.timer", "apt-daily-upgrade.timer"], check = ["systemctl", "is-enabled", "apt-daily.timer", "apt-daily-upgrade.timer"], prints = "masked\nmasked" }
+after = "service/base-upgrade"
+
+# Its shutdown waits for an upgrade that runs.
 [service.base-unattended-upgrades]
 unit = "unattended-upgrades.service"
 enabled = true
@@ -111,3 +127,19 @@ live = ["cat", "/proc/sys/fs/suid_dumpable", "/proc/sys/kernel/core_pattern"]
 configured = ["awk", "-F", " *= *", '$1 == "fs.suid_dumpable" || $1 == "kernel.core_pattern" { print $2 }', "/etc/sysctl.d/99-cores.conf"]
 when = { side = "host" }
 after = "state/base-apport"
+
+# A sleeping Mac's ssh session outlives the kernel's default timers. The host's network namespace
+# holds sshd's socket to the Mac, which a guest's session rides by ProxyJump, so a host alone takes
+# them.
+[file.base-tcp]
+path = "/etc/sysctl.d/99-tcp.conf"
+source = "files/99-tcp.conf"
+when = { side = "host" }
+
+[service.base-tcp]
+unit = "systemd-sysctl.service"
+run = "running"
+live = ["cat", "/proc/sys/net/ipv4/tcp_keepalive_time", "/proc/sys/net/ipv4/tcp_retries2"]
+configured = ["awk", "-F", " *= *", '$1 == "net.ipv4.tcp_keepalive_time" || $1 == "net.ipv4.tcp_retries2" { print $2 }', "/etc/sysctl.d/99-tcp.conf"]
+when = { side = "host" }
+after = "file/base-tcp"

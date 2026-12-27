@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
+	"maps"
 	"os"
 	"regexp"
 	"slices"
@@ -17,49 +17,74 @@ import (
 )
 
 const (
-	// doctorLocal is the host tree's mise file of the job's own, which the notifier's cases write too.
-	doctorLocal = "/opt/ws/ubuntu/host/mise.local.toml"
 	// doctorBound bounds a run of the doctor, which runs each check of the host's.
 	doctorBound = 5 * time.Minute
+	// readBound bounds a check's read, as the longest timeout of a check does.
+	readBound = 2 * time.Minute
 	// verdictBound bounds the wait for the doctor's verdict in its unit's journal, which may lag the
 	// unit's end.
 	verdictBound = 10 * time.Second
 )
 
-// rebootSkipped is a mise file that skips the doctor's check of a reboot, on Linux.
-const rebootSkipped = `# The runner asks for a reboot that no job takes: the check skips on Linux.
-[doctor.checks.reboot]
-description = "an upgrade that needs a reboot has one scheduled"
-run = "true"
-timeout = "5s"
-os = ["macos"]
-`
-
 // passes matches the doctor's line of a passing verdict.
 var passes = regexp.MustCompile(`^the doctor passes$`)
 
-// doctorChecks are the checks that the host's doctor lists.
-var doctorChecks = []string{"services", "units", "failed", "reboot", "tailnet", "guests", "ikeward", "caddy",
-	"disks-smart", "disks-pool", "disks-space", "disks-snapshots"}
+// doctorReads are the checks that the host's doctor lists, each with the read that says why it fails,
+// as mise discards a check's own output.
+var doctorReads = map[string]e2e.Cmd{
+	"services":        {Args: []string{"mise", "-C", "/opt/ws/ubuntu/host", "bootstrap", "services", "status", "--missing"}},
+	"units":           {Args: []string{ws, "unit", "active"}, Dir: "/opt/ws/ubuntu/host"},
+	"failed":          {Args: []string{"systemctl", "list-units", "--state=failed", "--no-legend", "--plain"}},
+	"reboot":          {Args: []string{ws, "ubuntu", "host", "upgrades", "check"}},
+	"tailnet":         {Args: []string{ws, "ubuntu", "host", "tailscale", "check"}},
+	"guests":          {Args: []string{ws, "ubuntu", "host", "guests", "check"}},
+	"ikeward":         {Args: []string{ws, "ubuntu", "host", "ikeward", "status"}},
+	"caddy":           {Args: []string{ws, "ubuntu", "host", "caddy", "check"}},
+	"gpu":             {Args: []string{ws, "ubuntu", "host", "nvidia", "check"}},
+	"fans":            {Args: []string{ws, "ubuntu", "host", "fans", "check"}},
+	"disks-smart":     {Args: []string{ws, "ubuntu", "host", "disks", "smart"}},
+	"disks-pool":      {Args: []string{"zpool", "status", "-v", "ws"}},
+	"disks-space":     {Args: []string{ws, "ubuntu", "host", "disks", "space"}},
+	"disks-snapshots": {Args: []string{ws, "ubuntu", "host", "disks", "snapshots"}},
+}
 
-// doctor checks ws ubuntu host doctor after the guests' cases (ubuntu/roles/doctor/README.md). The
-// runner's image may ask for a reboot that no job takes, so a mise file of the job's skips the check
-// reboot there. It goes as the cases end, as the notifier's cases write their own and fail on this
-// one.
+// doctorChecks are the names of doctorReads, sorted.
+var doctorChecks = slices.Sorted(maps.Keys(doctorReads))
+
+// sayFailed prints the report of a doctor that fails, which alone holds mise's own errors and a
+// check's timeout. Then it prints what the read of each named check says, and how the read ended.
+func sayFailed(ctx context.Context, report string, names []string) {
+	fmt.Println(strings.TrimRight(report, "\n"))
+	for _, name := range names {
+		read, ok := doctorReads[name]
+		if !ok {
+			continue
+		}
+		read.Bound, read.Show = readBound, os.Stdout
+		fmt.Printf("the check %s, by %s:\n", name, strings.Join(read.Args, " "))
+		r := read.Run(ctx)
+		if err := r.Ended(); err != nil {
+			fmt.Printf("%s: %v\n", name, err)
+			continue
+		}
+		fmt.Printf("%s: exit code %d\n", name, r.Code)
+	}
+}
+
+// failedChecks gives the names in the line of a failing verdict, as ws ubuntu host notify doctor
+// prints it.
+func failedChecks(printed string) []string {
+	for line := range strings.Lines(printed) {
+		if names, ok := strings.CutPrefix(strings.TrimSuffix(line, "\n"), "the doctor fails: "); ok {
+			return strings.Split(names, ", ")
+		}
+	}
+	return nil
+}
+
+// doctor checks ws ubuntu host doctor after the guests' cases (ubuntu/roles/doctor/README.md).
 func doctor(t *testing.T) {
 	t.Helper()
-	if _, err := os.Stat(doctorLocal); err == nil {
-		e2e.Fatal(t, errors.New(doctorLocal+" stands before the cases"))
-	}
-	defer func() {
-		if err := os.Remove(doctorLocal); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			t.Error(err)
-		}
-	}()
-	if _, err := os.Stat("/run/reboot-required"); err == nil {
-		e2e.Fatal(t, os.WriteFile(doctorLocal, []byte(rebootSkipped), 0o600))
-		e2e.Fatal(t, os.Chmod(doctorLocal, 0o644)) //nolint:gosec // mise's file, which install -m 0644 wrote
-	}
 	e2e.Check(t, "the doctor passes on the set-up host", doctorPasses)
 	e2e.Check(t, "the doctor's JSON lists each check, and none fails", func(ctx context.Context) error {
 		r := e2e.Cmd{Args: []string{ws, "ubuntu", "host", "doctor", "--json"}, Bound: doctorBound}.Run(ctx)
@@ -72,25 +97,13 @@ func doctor(t *testing.T) {
 	e2e.Check(t, "the doctor's unit runs it, and it passes there", doctorUnit)
 }
 
-// doctorPasses runs the doctor. Where it fails, its error says what its checks' reads print, as mise
-// discards a check's own output.
+// doctorPasses runs the doctor. Where it fails, the case prints its report and the read of each
+// check.
 func doctorPasses(ctx context.Context) error {
-	err := e2e.Cmd{Args: []string{ws, "ubuntu", "host", "doctor"}, Bound: doctorBound}.Run(ctx).Exits(0)
-	if err == nil {
-		return nil
-	}
-	reads := [][]string{
-		{"systemctl", "list-units", "--state=failed", "--no-legend", "--plain"},
-		{ws, "ubuntu", "host", "guests", "check"},
-		{ws, "ubuntu", "host", "disks", "smart"},
-		{ws, "ubuntu", "host", "disks", "space"},
-		{ws, "ubuntu", "host", "disks", "snapshots"},
-		{ws, "ubuntu", "host", "caddy", "check"},
-	}
-	_ = loud(ctx, e2e.Bound, reads[0]...)
-	_ = e2e.Cmd{Args: []string{ws, "unit", "active"}, Dir: "/opt/ws/ubuntu/host", Show: os.Stdout}.Run(ctx)
-	for _, read := range reads[1:] {
-		_ = loud(ctx, e2e.Bound, read...)
+	r := e2e.Cmd{Args: []string{ws, "ubuntu", "host", "doctor"}, Bound: doctorBound}.Run(ctx)
+	err := r.Exits(0)
+	if err != nil {
+		sayFailed(ctx, r.Stdout, doctorChecks)
 	}
 	return err
 }
@@ -172,6 +185,22 @@ func TestDoctorVerdict(t *testing.T) {
 	} {
 		if err := doctorVerdict([]byte(c.report)); (err == nil) != c.holds {
 			t.Errorf("%s: got %v, want it to hold: %t", c.name, err, c.holds)
+		}
+	}
+}
+
+func TestFailedChecks(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		printed string
+		want    []string
+	}{
+		{"the doctor fails: guests\nthe verdict is sent to the host's bot\n", []string{"guests"}},
+		{"the doctor fails: guests, reboot\n", []string{"guests", "reboot"}},
+		{"the doctor passes\n", nil},
+	} {
+		if got := failedChecks(c.printed); !slices.Equal(got, c.want) {
+			t.Errorf("failedChecks(%q) = %q, want %q", c.printed, got, c.want)
 		}
 	}
 }

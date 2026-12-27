@@ -1,0 +1,14 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. Docker starts no
+# container that was stopped, so after a power cut amid its upgrade this does.
+[Unit]
+Description=Start the containers that a cut upgrade of Docker left stopped
+Documentation=https://github.com/zadykian/ws/blob/main/ubuntu/roles/docker/README.md#an-upgrade-of-docker
+After=docker.service
+ConditionPathExists=/var/lib/ws/docker-stopped
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ws ubuntu guest docker upgrade after
+
+[Install]
+WantedBy=multi-user.target

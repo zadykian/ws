@@ -34,9 +34,21 @@ func TestASubtreeSharesItsGuestsSlots(t *testing.T) {
 	t.Parallel()
 	h := newHost(t, family(t), "a", "a-1", "b")
 	h.svc.PerListener, h.svc.PerService = 2, 16
+	began := make(chan struct{}, 2)
+	h.svc.ops = append(h.svc.ops, Handle("hold", OnNone, nil, func(c *Call, _ struct{}) (any, error) {
+		began <- struct{}{}
+		<-c.Ctx.Done()
+		return nil, c.Ctx.Err()
+	}))
 	h.run(t)
-	if !opened(t, h.sock("a"), stays) || !opened(t, h.sock("a-1"), stays) {
-		t.Fatal("a connection under the caps was closed")
+	// Two listeners accept apart, so a slot is held once its call runs.
+	for _, name := range []string{"a", "a-1"} {
+		openCall(t, h.sock(name), "hold", nil)
+		select {
+		case <-began:
+		case <-time.After(closes):
+			t.Fatalf("%s's call under the caps did not run", name)
+		}
 	}
 	if opened(t, h.sock("a-1"), closes) || opened(t, h.sock("a"), closes) {
 		t.Error("a third connection of a's subtree, of two slots, stays open")

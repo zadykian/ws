@@ -1,5 +1,5 @@
-// Package vm tells whether the Mac is a virtual machine, which has no Secure Enclave and no
-// system extension of Tailscale's app allowed.
+// Package vm tells whether the Mac is a virtual machine, which allows no system extension,
+// as Tailscale's app needs, and holds no login.
 package vm
 
 import (

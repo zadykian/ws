@@ -111,6 +111,18 @@ func TestSSHAgentServeRefusesWhatSystemdDidNotGive(t *testing.T) {
 	}
 }
 
+func TestSSHAgentServeTPMNeedsTheSocket(t *testing.T) {
+	t.Parallel()
+	c := newSSHAgentCmd(enginecli.Env{Machine: effecttest.NewMachine()}, &effecttest.Units{},
+		func() ([]net.Listener, error) { return nil, nil })
+	c.SetArgs([]string{"serve-tpm", t.TempDir()})
+	c.SetOut(io.Discard)
+	c.SetErr(io.Discard)
+	if err := c.Execute(); err == nil || !strings.Contains(err.Error(), "systemd passed 0 sockets") {
+		t.Errorf("serve-tpm with no socket = %v, want an error that says so", err)
+	}
+}
+
 func TestSSHAgentKeysChecksThenMakesTheValuesGuestsKeys(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()

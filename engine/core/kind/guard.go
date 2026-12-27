@@ -43,13 +43,11 @@ func (s guardSpec) parts(e Env, _ fs.FS) (func(context.Context) ([]resource.Reso
 		}
 		r = commandCheck{m: handTo(e.M, e.Self, e.Hidden, s.Command[0]), out: e.Out, argv: s.Command, said: new(bool)}
 	case s.LoginKey != "" && len(s.Command) == 0:
-		if err := checkUser("login_key", s.LoginKey); err != nil {
+		user, err := loginUser("login_key", s.LoginKey, s.Home)
+		if err != nil {
 			return nil, err
 		}
-		if !path.IsAbs(s.Home) || path.Clean(s.Home) != s.Home || s.Home == "/" {
-			return nil, fmt.Errorf("home %q is not a clean absolute path below /", s.Home)
-		}
-		r = keyCheck{m: e.M, sys: e.System, user: account.User{Name: s.LoginKey, Home: s.Home}}
+		r = keyCheck{m: e.M, sys: e.System, user: user}
 	default:
 		return nil, errors.New("a guard takes one of login_key with home and command")
 	}
@@ -84,21 +82,42 @@ type keyCheck struct {
 	user account.User
 }
 
+// authorizedKeys is sshd's file of a user's keys, below the home.
+const authorizedKeys = ".ssh/authorized_keys"
+
+// loginUser returns the user that field and home of a spec name.
+func loginUser(field, name, home string) (account.User, error) {
+	if err := checkUser(field, name); err != nil {
+		return account.User{}, err
+	}
+	if !path.IsAbs(home) || path.Clean(home) != home || home == "/" {
+		return account.User{}, fmt.Errorf("home %q is not a clean absolute path below /", home)
+	}
+	return account.User{Name: name, Home: home}, nil
+}
+
+// checkHome fails where the user's home is not the one that the system's accounts give.
+func checkHome(ctx context.Context, m effect.Machine, sys System, user account.User) error {
+	home, err := sys.home(ctx, m, user.Name)
+	if err != nil {
+		return err
+	}
+	if home != user.Home {
+		return fmt.Errorf("home %s is not %s's home, %s: name that home, or none", user.Home, user.Name, home)
+	}
+	return nil
+}
+
 // Plan fails, on every machine, where the home is not the user's in the system's accounts. sshd
 // reads the keys there, and the units of the user's files write there. It fails where
 // authorized_keys, or a directory above it, is a link, as the user owns the home and root reads
 // the file.
 func (k keyCheck) Plan(ctx context.Context) ([]resource.Change, error) {
-	home, err := k.sys.home(ctx, k.m, k.user.Name)
-	if err != nil {
+	if err := checkHome(ctx, k.m, k.sys, k.user); err != nil {
 		return nil, err
 	}
-	if home != k.user.Home {
-		return nil, fmt.Errorf("home %s is not %s's home, %s: name that home, or none",
-			k.user.Home, k.user.Name, home)
-	}
-	file := path.Join(k.user.Home, ".ssh/authorized_keys")
-	keys, err := k.user.ReadHome(k.m, ".ssh/authorized_keys")
+	file := path.Join(k.user.Home, authorizedKeys)
+	keys, err := k.user.ReadHome(k.m, authorizedKeys)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
@@ -106,10 +125,10 @@ func (k keyCheck) Plan(ctx context.Context) ([]resource.Change, error) {
 	ok := slices.ContainsFunc(lines, keyLine.login)
 	if !ok && slices.ContainsFunc(lines, func(l keyLine) bool { return l.forced }) {
 		return nil, fmt.Errorf("%s holds only keys behind a forced command, so SSH by key alone would let no one "+
-			"in: delete those lines, then import the account's keys", file)
+			"in: delete those lines, then put a key that you hold there", file)
 	}
 	if !ok {
-		return nil, fmt.Errorf("%s holds no key, so SSH by key alone would let no one in: put the account's keys there first", file)
+		return nil, fmt.Errorf("%s holds no key, so SSH by key alone would let no one in: put a key that you hold there first", file)
 	}
 	return nil, k.usable(file)
 }

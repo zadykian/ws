@@ -1,0 +1,6 @@
+#!/bin/sh
+# Written by github.com/zadykian/ws. gpg-agent runs it as its scdaemon-program: gnupg's own
+# scdaemon, whose prompts for the PIN stay in English, as pinward matches them.
+LC_ALL=C
+export LC_ALL
+exec "$(/opt/homebrew/bin/gpgconf --list-dirs libexecdir)/scdaemon" "$@"

@@ -10,7 +10,9 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
+	"github.com/zadykian/ws/engine/core/step"
 	"github.com/zadykian/ws/macos/facts"
+	"github.com/zadykian/ws/macos/roles/secrets"
 )
 
 // Where mise installs the tree's fnox and age-plugin-yubikey.
@@ -90,5 +92,21 @@ func TestSecretsUnitsCopyEachTool(t *testing.T) {
 		if strings.HasPrefix(call, "root ") {
 			t.Errorf("a plan with each copy in place ran %q, want no copy", call)
 		}
+	}
+}
+
+// fnox and ws's own age run age-plugin-tag for the Nano's recipient, which the plugin's copy serves.
+func TestAgePluginTagIsLinkedToThePlugin(t *testing.T) {
+	t.Parallel()
+	m := effecttest.NewMachine()
+	for name, from := range map[string]string{"fnox": misesFnox, "age-plugin-yubikey": misesPlugin} {
+		check, _ := copyLines(name, from)
+		m.Results[check] = effecttest.Result{}
+	}
+	if _, err := step.Run(t.Context(), kind.Steps(macUnits(t, m)), &effecttest.Out{}, false); err != nil {
+		t.Fatal(err)
+	}
+	if got := m.Links["/usr/local/bin/age-plugin-tag"]; got != secrets.Plugin {
+		t.Errorf("/usr/local/bin/age-plugin-tag -> %q, want %q", got, secrets.Plugin)
 	}
 }

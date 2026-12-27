@@ -63,6 +63,13 @@ detached one included. The service then stops it, or removes it where clean and 
 fork ([Idle forks](ubuntu/roles/fork/README.md#idle-forks)).
 _Avoid_: inactive, unused
 
+**Work**:
+What an upgrade, a reboot or a new ws would cut, as a claude, a login session's command or a
+command of the fork service. A machine that runs any is busy, and a host is busy while any of its
+guests or forks is ([What counts](ubuntu/work/README.md#what-counts)). A fork that "holds work" is
+another matter: its guard finds commits or changed files there, even while nothing runs.
+_Avoid_: load, activity
+
 **Semaphore**:
 A name and a count of the host's `WS_FORKS_SEMAPHORES`, which the fork service holds for every guest
 and fork of the host. A command waits for one of its slots, first come first served

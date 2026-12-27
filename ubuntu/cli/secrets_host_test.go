@@ -86,7 +86,7 @@ func TestSecretsKeyFetchRunsTheHostsSetupByTheCollectorsFilter(t *testing.T) {
 		t.Errorf("the service denies %q, want the collector's %q", got, want)
 	}
 	for prefix, want := range map[string]string{
-		"ExecStart=":           "ExecStart=/usr/local/bin/ws ubuntu host setup --in-place --secrets",
+		"ExecStart=":           "ExecStart=/usr/local/bin/ws ubuntu host setup --in-place --secrets --cut-work",
 		"Environment=":         "Environment=WS_SECRETS_IF_MOVED=1",
 		"ConditionPathExists=": "ConditionPathExists=" + secrets.FleetCred,
 	} {

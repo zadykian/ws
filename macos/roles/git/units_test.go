@@ -9,7 +9,6 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/engine/core/resource/file"
 	"github.com/zadykian/ws/macos/facts"
 	"github.com/zadykian/ws/macos/roles/git"
 )
@@ -28,14 +27,13 @@ const (
 )
 
 // ghChecks are the checks of the units that ask GitHub, which pass unless a test sets them.
-var ghChecks = []string{runPath + " /ws macos git login --check", runPath + " /ws macos git auth-key --check",
-	runPath + " /ws macos git sign-key --check"}
+var ghChecks = []string{runPath + " /ws macos git login --check", runPath + " /ws macos git sign-key --check"}
 
 // runPath is the env and PATH that a run state's lines start with.
 const runPath = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
 // macUnits loads the role's units on a Mac of the user v, whose ws is /ws, with git's texts. A
-// stand-in holds state/ssh-sign-key, which ssh's role has.
+// stand-in holds state/ssh-cards, which ssh's role has and state/gh-login waits on.
 func macUnits(t *testing.T, m *effecttest.Machine, texts git.Texts) []kind.Unit {
 	return loadUnits(t, m, facts.Mac{User: "v", Home: "/Users/v", Git: facts.Git{Texts: texts, GhFrom: misesGh}},
 		&effecttest.Out{})
@@ -49,9 +47,9 @@ func loadUnits(t *testing.T, m *effecttest.Machine, f facts.Mac, out *effecttest
 		}
 	}
 	fsys := fstest.MapFS{"ssh/units.toml.tmpl": &fstest.MapFile{Data: []byte(
-		"[state.ssh-sign-key.run]\nuser = \"v\"\ncreates = [\"/\"]\ncommand = [\"true\"]\n")}}
+		"[state.ssh-cards.run]\nuser = \"v\"\ncreates = [\"/\"]\ncommand = [\"true\"]\n")}}
 	for _, name := range []string{"units.toml.tmpl", "files/gitconfig.tmpl", "files/allowed_signers.tmpl",
-		"files/agent-ssh-keygen.tmpl"} {
+		"files/agent-ssh-keygen.tmpl", "files/card-signing-key.tmpl"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
 		if err != nil {
 			t.Fatal(err)
@@ -88,27 +86,17 @@ func exitOne() error {
 	return exec.Command("sh", "-c", "exit 1").Run()
 }
 
-// signingKey is the .pub that seward made for git, and the line that trusts it.
-const signingKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGit"
-
-// keyMade puts the signing key's .pub where seward's unit leaves it, in the user's own ~/.ssh.
-func keyMade(m *effecttest.Machine) {
-	m.Dirs["/Users/v/.ssh"], m.Owners["/Users/v/.ssh"] = 0o700, [2]int{501, 20}
-	m.Files["/Users/v/.ssh/ws-sign.pub"], m.Owners["/Users/v/.ssh/ws-sign.pub"] = []byte(signingKey+" ws-sign\n"), [2]int{501, 20}
-}
-
 func TestGitUnitsWriteTheFilesAndTheInclude(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["/ws macos git included"] = effecttest.Result{Err: exitOne()}
 	m.Results[ghCheck] = effecttest.Result{}
-	keyMade(m)
-	texts := git.Texts{Config: "[user]\n\tname = me\n", Keygen: "#!/bin/sh\nexec ssh-keygen \"$@\"\n"}
+	texts := git.Texts{Config: "[user]\n\tname = me\n", Keygen: "#!/bin/sh\nexec ssh-keygen \"$@\"\n",
+		CardKey: "#!/bin/sh\necho key::ssh-ed25519 AAAA\n", Signers: "me@zadykian.dev ssh-ed25519 AAAA nano\n"}
 	units := macUnits(t, m, texts)
 	apply(t, units)
-	signers := file.Header("#") + "\nme@zadykian.dev " + signingKey + "\n"
-	for path, want := range map[string]string{"/etc/ws/gitconfig": texts.Config, "/etc/ws/allowed_signers": signers,
-		"/etc/ws/agent-ssh-keygen": texts.Keygen, "/Users/v/.gitconfig": "[include]\n\tpath = /etc/ws/gitconfig\n"} {
+	for path, want := range map[string]string{"/etc/ws/gitconfig": texts.Config, "/etc/ws/allowed_signers": texts.Signers,
+		"/etc/ws/agent-ssh-keygen": texts.Keygen, "/etc/ws/card-signing-key": texts.CardKey, "/Users/v/.gitconfig": "[include]\n\tpath = /etc/ws/gitconfig\n"} {
 		if got := string(m.Files[path]); got != want {
 			t.Errorf("%s = %q, want %q", path, got, want)
 		}
@@ -121,36 +109,17 @@ func TestGitUnitsWriteTheFilesAndTheInclude(t *testing.T) {
 	}
 }
 
-// TestGitSignersFollowTheSigningKey: the file names the key that seward's unit makes, so it runs
-// after that unit, and before the key's .pub exists it holds the header alone.
-func TestGitSignersFollowTheSigningKey(t *testing.T) {
+func TestGitsScriptsAreExecutable(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["/ws macos git included"] = effecttest.Result{}
 	m.Results[ghCheck] = effecttest.Result{}
-	m.Dirs["/Users/v/.ssh"], m.Owners["/Users/v/.ssh"] = 0o700, [2]int{501, 20}
-	units := macUnits(t, m, git.Texts{Config: "[gpg]\n"})
-	var names []string
-	for _, u := range units {
-		names = append(names, u.Name)
-	}
-	if key, signers := slices.Index(names, "state/ssh-sign-key"), slices.Index(names, "file/git-signers"); key < 0 || signers < key {
-		t.Errorf("units run in the order %q, want state/ssh-sign-key before file/git-signers", names)
-	}
-	apply(t, units)
-	if got, want := string(m.Files["/etc/ws/allowed_signers"]), file.Header("#")+"\n"; got != want {
-		t.Errorf("allowed_signers with no key = %q, want the header alone", got)
-	}
-}
-
-func TestGitKeygenIsExecutable(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Results["/ws macos git included"] = effecttest.Result{}
-	m.Results[ghCheck] = effecttest.Result{}
-	apply(t, macUnits(t, m, git.Texts{Config: "[gpg]\n", Keygen: "#!/bin/sh\nexec ssh-keygen \"$@\"\n"}))
-	if m.Modes["/etc/ws/agent-ssh-keygen"]&0o777 != 0o755 {
-		t.Errorf("the script's mode = %v, want 0755", m.Modes["/etc/ws/agent-ssh-keygen"])
+	apply(t, macUnits(t, m, git.Texts{Config: "[gpg]\n", Keygen: "#!/bin/sh\nexec ssh-keygen \"$@\"\n",
+		CardKey: "#!/bin/sh\nexit 1\n"}))
+	for _, script := range []string{"/etc/ws/agent-ssh-keygen", "/etc/ws/card-signing-key"} {
+		if m.Modes[script]&0o777 != 0o755 {
+			t.Errorf("the mode of %s = %v, want 0755", script, m.Modes[script])
+		}
 	}
 }
 

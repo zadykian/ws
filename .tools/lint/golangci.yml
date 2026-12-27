@@ -169,7 +169,7 @@ linters:
     rules:
       # The rule is for the packages that a job of e2e.yml runs, as an error annotation names the
       # failed step in the job's summary. Every other test stops by testing's own calls.
-      - path-except: ^e2e/(host|guest|client|install)/[^/]+_test\.go$
+      - path-except: ^e2e/(host|guest|client|install|metal)/[^/]+_test\.go$
         linters:
           - forbidigo
 

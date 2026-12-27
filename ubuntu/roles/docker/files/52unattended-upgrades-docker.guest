@@ -1,0 +1,12 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+# The pattern takes the suite, as Docker's index gives no codename.
+Unattended-Upgrade::Origins-Pattern {
+	"origin=Docker,label=Docker CE,suite=${distro_codename}";
+};
+
+# Each run of dpkg passes both, a run by hand too. apt runs the second after a dpkg that failed, and
+# neither after a first that failed.
+DPkg::Pre-Install-Pkgs { "/usr/local/bin/ws ubuntu guest docker upgrade before"; };
+DPkg::Post-Invoke { "/usr/local/bin/ws ubuntu guest docker upgrade after"; };
+# Version 3 of what the first reads gives apt's settings, by which it knows a dry run.
+DPkg::Tools::Options::/usr/local/bin/ws::Version "3";

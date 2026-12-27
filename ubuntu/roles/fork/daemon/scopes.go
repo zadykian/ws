@@ -8,12 +8,9 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
-
-// scopePrefix names the scope of each exec in a fork, ws-run-TOKEN.scope, which holds what the
-// command leaves running, a detached process too.
-const scopePrefix = "ws-run-"
 
 // execs counts the execs that clients hold open, by fork.
 type execs struct {
@@ -49,13 +46,13 @@ func (s *Service) OpenExecs(fork string) int {
 // of it does, and goes once none is left.
 func (s *Service) ActiveScopes(ctx context.Context, fork string) (int, error) {
 	out, err := s.in(fork).Run(ctx, incusrole.Probe, "systemctl", "list-units", "--type=scope",
-		"--state=active", "--plain", "--no-legend", "--no-pager", scopePrefix+"*")
+		"--state=active", "--plain", "--no-legend", "--no-pager", wire.ScopePrefix+"*")
 	if err != nil {
 		return 0, fmt.Errorf("systemctl list-units: %w", err)
 	}
 	n := 0
 	for line := range strings.Lines(string(out)) {
-		if strings.HasPrefix(strings.TrimSpace(line), scopePrefix) {
+		if strings.HasPrefix(strings.TrimSpace(line), wire.ScopePrefix) {
 			n++
 		}
 	}
@@ -80,5 +77,5 @@ func scopeUnit() (string, error) {
 	if _, err := rand.Read(token); err != nil {
 		return "", err
 	}
-	return scopePrefix + hex.EncodeToString(token), nil
+	return wire.ScopePrefix + hex.EncodeToString(token), nil
 }

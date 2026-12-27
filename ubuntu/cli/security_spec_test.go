@@ -10,6 +10,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
+	"github.com/zadykian/ws/internal/loginkeys"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -55,27 +56,49 @@ func TestSecurityUnitsOrder(t *testing.T) {
 	for _, u := range securityUnits(t, securityMachine(), &effecttest.Units{}) {
 		names = append(names, u.Name)
 	}
-	want := []string{"guard/security-keys", "service/security-sshd"}
+	want := []string{"keys/security-root", "guard/security-keys", "service/security-sshd"}
 	if !slices.Equal(names[:len(want)], want) {
-		t.Errorf("order = %q, want the keys' guard, then sshd", names)
+		t.Errorf("order = %q, want root's keys, their guard, then sshd", names)
 	}
 }
 
-func TestSecurityMissingKeyStopsBeforeSshd(t *testing.T) {
+// A run leaves root the keys of WS_KEYS alone, whatever the file held, and a second run changes
+// nothing.
+func TestSecurityWritesRootsKeysThenSshd(t *testing.T) {
+	t.Parallel()
+	want := strings.Join(loginkeys.Default().Lines(), "\n") + "\n"
+	for name, held := range map[string]string{
+		"a key that ws's list lacks": "ssh-ed25519 AAAA me\n",
+		"a forced command":           "command=\"echo no\" ssh-ed25519 AAAA me\n",
+		"no key":                     "",
+	} {
+		m := securityMachine()
+		m.Files[keysOfRoot] = []byte(held)
+		units := securityUnits(t, m, &effecttest.Units{States: map[string]effect.UnitState{"ssh.service": {Active: true}}})
+		if err := runUnits(t, units); err != nil || string(m.Files[keysOfRoot]) != want || m.Files[sshdDropIn] == nil {
+			t.Errorf("%s: run = %v, root's keys\n%swant\n%sand sshd's file", name, err, m.Files[keysOfRoot], want)
+		}
+		if got := applyUnit(t, units, "keys/security-root"); got != nil {
+			t.Errorf("%s: second plan = %q, want none", name, got)
+		}
+	}
+}
+
+func TestSecurityKeysFailureStopsBeforeSshd(t *testing.T) {
 	t.Parallel()
 	m := securityMachine()
 	delete(m.Files, keysOfRoot)
-	if err := runUnits(t, securityUnits(t, m, &effecttest.Units{})); err == nil || !strings.Contains(err.Error(), "holds no key") {
-		t.Fatalf("run = %v, want the guard's refusal", err)
+	m.Links[keysOfRoot] = "/srv/keys"
+	if err := runUnits(t, securityUnits(t, m, &effecttest.Units{})); err == nil || !strings.Contains(err.Error(), keysOfRoot+" is a link") {
+		t.Fatalf("run = %v, want the link refused", err)
 	}
 	if _, ok := m.Files[sshdDropIn]; ok {
-		t.Errorf("%s was written past the guard", sshdDropIn)
+		t.Errorf("%s was written past the failure", sshdDropIn)
 	}
 }
 
 func TestSecuritySshdFileLetsRootInByKeyAlone(t *testing.T) {
 	t.Parallel()
-	const want = "PermitRootLogin prohibit-password\n"
 	m := securityMachine()
 	u := &effecttest.Units{States: map[string]effect.UnitState{"ssh.service": {Active: true}}}
 	units := securityUnits(t, m, u)
@@ -84,8 +107,21 @@ func TestSecuritySshdFileLetsRootInByKeyAlone(t *testing.T) {
 	if !strings.Contains(got, "PasswordAuthentication no\nKbdInteractiveAuthentication no\n") ||
 		!strings.Contains(got, "\nAuthorizedKeysFile .ssh/authorized_keys\n") ||
 		!strings.Contains(got, "\nAuthorizedKeysCommand none\nAuthorizedPrincipalsCommand none\nTrustedUserCAKeys none\n") ||
-		!strings.HasSuffix(got, want) || m.Modes[sshdDropIn] != 0o644 {
-		t.Errorf("the drop-in at %o:\n%s\nwant no password, one source of keys, and it to end %q", m.Modes[sshdDropIn], got, want)
+		!strings.Contains(got, "\nPermitRootLogin prohibit-password\n") || m.Modes[sshdDropIn] != 0o644 {
+		t.Errorf("the drop-in at %o:\n%s\nwant no password, one source of keys, and root by key alone", m.Modes[sshdDropIn], got)
+	}
+}
+
+// The Mac's sessions of a host or a guest share one login, so both take more of them than sshd's 10.
+func TestSecuritySshdTakesTheMacsSessionsOnOneLogin(t *testing.T) {
+	t.Parallel()
+	for _, side := range []string{"host", "guest"} {
+		m := securityMachine()
+		units := sideUnits(t, m, &effecttest.Units{}, side)
+		applyUnit(t, units, "service/security-sshd")
+		if got := string(m.Files[sshdDropIn]); !strings.Contains(got, "\nMaxSessions 32\n") {
+			t.Errorf("the drop-in of a %s:\n%s\nwant MaxSessions 32", side, got)
+		}
 	}
 }
 

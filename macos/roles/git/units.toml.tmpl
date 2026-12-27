@@ -1,8 +1,8 @@
-# git's units. ~/.gitconfig includes ws's settings, in /etc/ws/gitconfig, at its top. The signing
-# key, seward's, has a file that trusts it, and git's credential command runs gh, which mise
+# git's units. ~/.gitconfig includes ws's settings, in /etc/ws/gitconfig, at its top. git signs by a
+# YubiKey's key, a file trusts each card's, and git's credential command runs gh, which mise
 # installs for the tree. README.md says why each stands.
 
-# ws's settings, root's and readable by all (facts.Git): git's identity, the signing key, and gh as
+# ws's settings, root's and readable by all (facts.Git): git's identity, how it signs, and gh as
 # GitHub's credential command.
 [file.git-config]
 path = "/etc/ws/gitconfig"
@@ -18,17 +18,22 @@ owner = "{{ .User }}"
 line = "[include]\n\tpath = /etc/ws/gitconfig"
 has = ["{{ self }}", "macos", "git", "included"]
 
-# git's gpg.ssh.program: ssh-keygen with seward's agent, which holds the signing key. A terminal and
-# an IDE then sign alike, whatever agent the app that runs git has.
+# git's gpg.ssh.defaultKeyCommand, which prints the key of the card that is plugged in, and its
+# gpg.ssh.program, ssh-keygen with gpg's agent. A terminal and an IDE then sign alike, whatever agent
+# the app that runs git has.
+[file.git-card-key]
+path = "/etc/ws/card-signing-key"
+mode = 0o755
+template = "files/card-signing-key.tmpl"
+
 [file.git-keygen]
 path = "/etc/ws/agent-ssh-keygen"
 mode = 0o755
 template = "files/agent-ssh-keygen.tmpl"
 
-# The file that trusts the signing key for git's email, in git verify-commit. It reads the key's
-# .pub once the user's unit has made it.
+# The file that trusts each card's key for git's email, in git verify-commit. Its text holds each line
+# of the file as it stands whose key is no card's of WS_KEYS (facts.Git).
 [file.git-signers]
-after = "state/ssh-sign-key"
 path = "/etc/ws/allowed_signers"
 template = "files/allowed_signers.tmpl"
 
@@ -53,11 +58,11 @@ check = [
 ]
 
 # gh's login at GitHub with ws's scopes, which waits on a person in the browser, as the runbook's
-# GitHub section says. It follows both of seward's keys, whose uploads follow it, and the units
-# that make gh git's credential command, so gh asks no question of git. CI holds no login and no
-# browser, so `.VM` turns it off there, as Tailscale's.
+# GitHub section says. A run with no person stops here, so it follows the cards' .pub, behind most of
+# the units that need none. gh's copy and git's files come before those, by name. CI holds no login
+# and no browser, so `.VM` turns it off there, as Tailscale's.
 [state.gh-login]
-after = "state/ssh-sign-key"
+after = "state/ssh-cards"
 when = { set = "{{ if not .VM }}yes{{ end }}" }
 
 [state.gh-login.run]
@@ -65,18 +70,8 @@ user = "{{ .User }}"
 command = ["{{ self }}", "macos", "git", "login"]
 check = ["{{ self }}", "macos", "git", "login", "--check"]
 
-# seward's two keys on the account at GitHub, after the login. Root on a server takes ws-auth.pub,
-# an authentication key, at its first boot, and GitHub verifies the Mac's commits by ws-sign.pub, a
-# signing key. A new key of seward's replaces the old of the Mac's title.
-[state.gh-auth-key]
-after = "state/gh-login"
-when = { set = "{{ if not .VM }}yes{{ end }}" }
-
-[state.gh-auth-key.run]
-user = "{{ .User }}"
-command = ["{{ self }}", "macos", "git", "auth-key"]
-check = ["{{ self }}", "macos", "git", "auth-key", "--check"]
-
+# Each card's key as a signing key of the account at GitHub, after the login, by which GitHub verifies
+# the Mac's commits. It deletes none, as a retired card's commit may not be pushed yet.
 [state.gh-sign-key]
 after = "state/gh-login"
 when = { set = "{{ if not .VM }}yes{{ end }}" }

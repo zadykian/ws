@@ -78,6 +78,7 @@ func TestCases(t *testing.T) {
 // setup.
 func (r *runner) osCases(t *testing.T) {
 	t.Helper()
+	rootKeys(t)
 	priorities(t)
 	hardware(t, r.log)
 	base(t)
@@ -85,6 +86,7 @@ func (r *runner) osCases(t *testing.T) {
 	firewall(t)
 	containers(t)
 	containersOTLP(t)
+	nodeExporter(t)
 	r.pool(t)
 	avahi(t)
 	bridge(t)
@@ -114,8 +116,8 @@ func TestPickReadsTheParts(t *testing.T) {
 	}{
 		{text: "", on: []string{"second", "os", "services", "10-list", "95-review"}},
 		{text: "second,os,services", on: []string{"second", "os", "services"}, off: []string{"10-list", "80-idle"}},
-		{text: "10-list,80-idle", on: []string{"10-list", "80-idle"}, off: []string{"second", "95-review"}},
-		{text: "10-list,95-review", on: []string{"10-list", "95-review"}, off: []string{"80-idle", "20-create"}},
+		{text: "10-list,80-idle,81-pool", on: []string{"10-list", "80-idle", "81-pool"}, off: []string{"second", "95-review"}},
+		{text: "10-list,95-review,96-night", on: []string{"10-list", "95-review", "96-night"}, off: []string{"80-idle", "20-create"}},
 		{text: "10-list,81-idle-session", refused: true},
 		{text: "second,oss", refused: true},
 		{text: "os,", refused: true},

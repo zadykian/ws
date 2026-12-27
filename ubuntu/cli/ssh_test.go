@@ -48,7 +48,7 @@ func touched(m *effecttest.Machine) []string {
 func TestSSHRefusesABadNameAsAWrongCallBeforeAnyPath(t *testing.T) {
 	t.Parallel()
 	// "--" ends the flags, so that a name such as -a reaches the rule.
-	for _, name := range []string{"../../etc/ssh/ssh_host_ed25519_key", "a/b", "-a", "a.pub", "seward.sock", "x.lock", " "} {
+	for _, name := range []string{"../../etc/ssh/ssh_host_ed25519_key", "a/b", "-a", "a.pub", "known_hosts", " "} {
 		for _, verb := range []string{"keygen", "remove"} {
 			p, m := sshProcess()
 			status, _, stderr := runWs(p, "", "ubuntu", "ssh", verb, "--", name)

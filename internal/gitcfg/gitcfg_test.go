@@ -80,6 +80,14 @@ func TestSettingsHoldNoAuthorWhereTheCommitterIsIt(t *testing.T) {
 	}
 }
 
+func TestSettingsWithAKeyCommandNameNoKey(t *testing.T) {
+	t.Parallel()
+	got := gitcfg.Settings(gitcfg.Mac(), gitcfg.Inputs{KeyCommand: "/h/key"})
+	if want := "\tdefaultKeyCommand = \"/h/key\"\n"; !strings.Contains(got, want) || strings.Contains(got, "signingkey =") {
+		t.Errorf("Settings = %q, want %q and no user.signingkey", got, want)
+	}
+}
+
 func TestSettingsQuotesTheKeyAndNamesNoProgramWithoutOne(t *testing.T) {
 	t.Parallel()
 	got := gitcfg.Settings(gitcfg.Mac(), gitcfg.Inputs{Key: `/h/"k".pub`})

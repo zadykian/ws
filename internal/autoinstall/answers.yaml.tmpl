@@ -11,7 +11,7 @@ autoinstall:
   version: 1
   # The storage asks, as no file can know the disk: the ws drive goes whole to an LVM group, whose
   # free rest the first boot gives the pool. The network asks, as a host on Wi-Fi joins there by a
-  # password that these answers may not hold (ubuntu/runbook.md).
+  # password that these answers may not hold (ubuntu/bare-metal.md).
   interactive-sections: [storage, network]
   # The screen hides a Wi-Fi card while the installer installs wpasupplicant (LP #2170423), so it
   # comes first, from the ISO's pool. A failing early command stops the install: || true leaves
@@ -47,14 +47,6 @@ autoinstall:
       - sh
       - -ec
       - |
-{{ include "import" . | indent 8 }}
-    - - curtin
-      - in-target
-      - --target=/target
-      - --
-      - sh
-      - -ec
-      - |
 {{ include "fetch" . | indent 8 }}
   user-data:
 {{ include "machine" . | indent 4 }}
@@ -68,13 +60,6 @@ ufw default deny incoming
 ufw allow proto tcp from any to any port 22 comment 'mise:ssh'
 sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
 grep -qx ENABLED=yes /etc/ufw/ufw.conf
-{{- end }}
-
-{{- /* Root's keys are each of the GitHub account's, the Mac's and the iPad's alike, as a guest's
-are. A run that got none fails here, as root could not log in. */ -}}
-{{- define "import" -}}
-HOME=/root ssh-import-id gh:zadykian
-test -s /root/.ssh/authorized_keys
 {{- end }}
 
 {{- /* The release's install.sh, checked against the SHA-256 that this ws holds. -L follows the
@@ -93,7 +78,7 @@ rm -rf "$dir"
 users: []
 disable_root: false
 # A cloud's metadata may serve a key that its form made, which cloud-init would give root with no
-# forced command. Root keeps the GitHub account's keys alone.
+# forced command. Root takes the keys of write_files alone.
 allow_public_ssh_keys: false
 hostname: {{ quote .Hostname }}
 {{- if .Cloud }}
@@ -107,7 +92,13 @@ chpasswd:
     - name: root
       type: hash
       password: {{ quote .PasswordHash }}
+# cloud-init writes the files before runcmd runs. So root's keys need no download, and a first boot
+# that fails on one leaves root's login.
 write_files:
+  - path: /root/.ssh/authorized_keys
+    owner: root:root
+    permissions: "0600"
+    content: {{ quote .Keys.AuthorizedKeys }}
   - path: /etc/ws/values.yml
     owner: root:root
     permissions: "0600"
@@ -126,10 +117,6 @@ runcmd:
     - |
 {{ include "firewall" . | indent 6 }}
       systemctl restart ufw
-  - - sh
-    - -ec
-    - |
-{{ include "import" . | indent 6 }}
   - - sh
     - -ec
     - |

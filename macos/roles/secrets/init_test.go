@@ -17,7 +17,7 @@ import (
 
 // The lines of init that the fixture's Mac runs: fnox set of an input, and the first run's change.
 const (
-	fnoxSet = "env -u FNOX_AGE_KEY -u FNOX_PROFILE PATH=/usr/local/bin:/usr/bin FNOX_AGE_KEY_FILE=" + keyFile +
+	fnoxSet = "env -u FNOX_AGE_KEY -u FNOX_PROFILE PATH=/usr/local/bin:/usr/bin SSH_AUTH_SOCK= FNOX_AGE_KEY_FILE=" + keyFile +
 		` sh -c cd "$1" && shift && exec "$@" sh ` + cloneDir + " fnox set "
 	startTitle = "chore: set up the recipients and the inputs"
 	startBody  = "The recipients nano, backup and fleet, and the inputs, each empty."
@@ -57,6 +57,7 @@ func initMac(title, body string, inputs ...string) *effecttest.Machine {
 	}
 	m.Files[roles+"/devtools/"+secrets.InputsFile] = []byte(declared.String())
 	m.Files["/usr/local/bin/fnox"], m.Files[secrets.Plugin] = []byte("fnox"), []byte("plugin")
+	m.Links["/usr/local/bin/age-plugin-tag"] = secrets.Plugin
 	m.Results[listLine] = effecttest.Result{Out: []byte(twoSlots)}
 	m.Results[identityLine] = effecttest.Result{Out: []byte(stubText)}
 	commit := "git -C " + cloneDir + " commit -q -S -m " + title + " -m " + body
@@ -215,14 +216,17 @@ func TestInitStopsWhereTheBackupIsNotKept(t *testing.T) {
 
 func TestInitNeedsTheTools(t *testing.T) {
 	t.Parallel()
-	m := initMac(startTitle, startBody, "WS_GITHUB_APP_PRIVATE_KEY")
-	delete(m.Files, "/usr/local/bin/fnox")
-	i, _ := initOn(m, strings.NewReader("\n"), newBackup(t))
-	err := i.Run(context.Background())
-	if err == nil || !strings.Contains(err.Error(), "run ws macos setup first") {
-		t.Errorf("init without fnox gives %v, want an error naming ws macos setup", err)
-	}
-	if count(m.Calls, "run "+secrets.GH) != 0 {
-		t.Errorf("init without fnox ran gh: %q", m.Calls)
+	for _, tool := range []string{"/usr/local/bin/fnox", secrets.Plugin, "/usr/local/bin/age-plugin-tag"} {
+		m := initMac(startTitle, startBody, "WS_GITHUB_APP_PRIVATE_KEY")
+		delete(m.Files, tool)
+		delete(m.Links, tool)
+		i, _ := initOn(m, strings.NewReader("\n"), newBackup(t))
+		err := i.Run(context.Background())
+		if want := "no " + tool + ": run ws macos setup first"; err == nil || err.Error() != want {
+			t.Errorf("init without %s gives %v, want %q", tool, err, want)
+		}
+		if count(m.Calls, "run "+secrets.GH) != 0 {
+			t.Errorf("init without %s ran gh: %q", tool, m.Calls)
+		}
 	}
 }

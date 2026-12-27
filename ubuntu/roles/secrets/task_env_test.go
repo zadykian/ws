@@ -23,3 +23,16 @@ func TestTaskLeavesTheBootstrapTheCallersUmaskAndNoGitSettings(t *testing.T) {
 		t.Errorf("mise ran with %q, want %q", got, want)
 	}
 }
+
+// mise loads a .miserc.toml of the directory it starts in, which can hide a config file of ws's. So
+// the inputs' state and the bootstrap start in the run directory, and never in the clone.
+func TestTaskStartsMiseOutsideTheClone(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	if code, out := f.run(); code != 0 {
+		t.Fatalf("the task exits %d, want 0:\n%s", code, out)
+	}
+	if got, want := f.log("mise-cwd"), strings.Repeat(f.side+"\n", 2); got != want {
+		t.Errorf("mise started in %q, want %q", got, want)
+	}
+}

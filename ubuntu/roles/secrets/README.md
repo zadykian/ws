@@ -21,10 +21,20 @@ ws ubuntu host setup --secrets --plan
   socket, the deploy key or the secrets key is missing, the bare bootstrap runs first, as the task
   refuses to run without them. Its plan is then the bare bootstrap's alone.
 - A timer runs the task hourly, once `ws macos servers enroll` has sealed the fleet key, so a value
-  merged lands within the hour. It runs on the tree in place, and fetches no release.
+  merged lands within the hour. It runs on the tree in place, and fetches no release. It
+  [asks for no work](../../work/README.md#a-new-ws).
 - The task refuses a run where an input has no value, before it changes anything but the clone. It
   names the input, and the page of its value where the input gives one
   ([Secret inputs](../frame/README.md#secret-inputs)).
+- The task runs its commands under the declared inputs alone, from files that ws checked
+  ([The fetch](#the-fetch)). It names each other secret on a line, and hands its value to no command.
+- A full run that passes lists the empty inputs that leave a part of the host off, in
+  `/var/lib/ws/secrets-key/empty-inputs`. Each stands with its part, and no value. An empty
+  `WS_VPN_PASSWORD` leaves nothing off, so the list has no line for it. `ws macos servers enroll`
+  reads the list ([ws macos servers
+  enroll](../../../macos/roles/secrets/README.md#ws-macos-servers-enroll)). A plan, a failed run and
+  a timer's run that finds nothing moved keep the list of the last full run. The VPN's inputs are in
+  it only where the host's `WS_VPN` is true.
 - Before the bootstrap, the task runs `ws ubuntu host ikeward values` under the same values, as
   the bootstrap's templates read the file that it writes
   ([The VPN's values](../ikeward/README.md#the-vpns-values)). A plan writes nothing, and exits 2
@@ -53,8 +63,9 @@ names, and the Mac changes it ([The secrets on the Mac](../../../macos/roles/sec
   and that host's secrets key alone. A host with no profile runs on the shared values. fnox merges
   providers by name, so a second `age` would replace the shared one, and a re-encryption would hand
   the shared values to one server.
-- No provider sets `key_file`, `identity` or `default_identity`, as each would beat the key that
-  the reader names.
+- Each provider is of `type = "age"` with its table of recipients alone. A `key_file`, an `identity`
+  or a `default_identity` would beat the key that the reader names. A host refuses any other key
+  ([The fetch](#the-fetch)).
 
 #### The recipients
 
@@ -97,9 +108,12 @@ NAME = { default = "${OTHER}" }
 
 - In `fnox.HOSTNAME.toml`, the line gives one server another input's value.
 - OTHER is an input too, never a secret of its own, as the run hides the inputs alone from a
-  command that is not ws's.
+  command that is not ws's. A host refuses a file whose input refers to any other name.
 - A shared value never refers to a profile's: under any other profile, fnox would fail as it loads.
-  A name that no file holds fails the run, and so does a loop.
+  A host refuses such a file, a reference to a name that no file holds, and a loop.
+- `fnox set` over a reference keeps its `default` beside the new value, and in a profile it copies the
+  `default` of `fnox.toml` too. A host refuses the pair, as fnox falls back to the `default` where the
+  value does not open, though the check `values` passes it. So take the `default` out after the set.
 
 #### Changes
 
@@ -123,6 +137,9 @@ more than `${NAME}` references.
 
 ### fnox
 
+`ReadInputs` in [inputs.go](inputs.go) lists the files that fnox loads. On a bump, compare the list
+with `all_config_filenames` in fnox's `crates/fnox-core/src/config.rs`.
+
 The role's `mise.toml` links [`tools.toml`](../../../internal/fnox/tools.toml), the one pin of
 fnox, which the Mac's role links too, as both sides read one repository. `make pins` bumps it with
 each side's lock ([The pins](../../../.tools/README.md#the-pins)). To bump it by hand:
@@ -144,6 +161,10 @@ each side's lock ([The pins](../../../.tools/README.md#the-pins)). To bump it by
   key. `ws macos servers enroll` mends a deploy key that GitHub refuses, and a fleet key that is
   missing, does not open, or opens no shared value. `ws macos secrets add HOST` mends a secrets key
   that opens no value of the profile.
+- Whoever merges into the repository still sets the inputs' values on every host. A commit there
+  sets no other variable of a command, and runs no command of its own.
+- An input that is newer than a host's ws is left out there, with a line that names it, until
+  `ws update`. A default that refers to one is refused.
 - journald drops a line of a token's shape from the timer's runs, but a key's later lines would
   stay. The run prints no value: a plan leaves a secret file's content out.
 - git keeps every encrypted version of `fnox.toml` and the profiles, and a new recipient list
@@ -179,9 +200,26 @@ naming the keys' reset.
 
 The task clones the repository that `WS_SECRETS_REPO` names, in the root `mise.toml`, by the host's
 read-only deploy key, titled with the hostname. GitHub's ed25519 key alone proves github.com, as
-[github_known_hosts](github_known_hosts) pins it, and ssh reads nothing of root's own. fnox reads
-every file of the clone, so the task refuses a clone that differs from origin's `main` in any way.
-Remove the clone, and the next run clones it again.
+[github_known_hosts](github_known_hosts) pins it, and ssh reads nothing of root's own. The task
+refuses a clone that differs from origin's `main` in any way. Remove the clone, and the next run
+clones it again.
+
+fnox runs what its files configure as root, such as a lease's command. So the task has
+`ws ubuntu host secrets inputs` check the files before a key opens:
+
+- A host reads `fnox.toml` and its own profile, each a regular file. Any other file that fnox would
+  load for it, such as `fnox.local.toml` or `.fnox.toml`, is refused. Another host's profile is left
+  alone.
+- `fnox.toml` holds `root = true`, as fnox would load the files above the clone without it.
+- A file holds `root`, `if_missing`, providers and secrets alone. A secret is a value of an age
+  provider that the files hold, or a `default` of [references](#references) that fnox can follow.
+
+A refusal names the file and the key, and never a value: mend the file by a pull request there. fnox
+then takes the inputs alone, by `--only`. The flag is no check of the files, as a provider's command
+would still run under it.
+
+mise starts in ws's own directory, as a `.miserc.toml` of the clone could hide a config file of ws's
+from the bootstrap.
 
 ## See also
 

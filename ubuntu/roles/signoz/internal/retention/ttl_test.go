@@ -41,11 +41,13 @@ func (f *fakeTTL) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(map[string]any{signal + "_ttl_duration_hrs": f.hours[signal], "status": f.status[signal]})
 }
 
+// newRetention calls f by its server's own client. Another test's server, as it closes, closes idle
+// connections of http.DefaultTransport, and can break a POST there whose answer is on its way.
 func newRetention(t *testing.T, f *fakeTTL) Retention {
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
 	w := api.Wait{Tries: 5, Delay: time.Second, Sleep: func(context.Context, time.Duration) error { return nil }}
-	return Retention{API: api.Client{URL: srv.URL}, Days: 90, Altered: w}
+	return Retention{API: api.Client{URL: srv.URL, HTTP: srv.Client()}, Days: 90, Altered: w}
 }
 
 func TestSetSignalsSetsThenWaitsForTheTables(t *testing.T) {

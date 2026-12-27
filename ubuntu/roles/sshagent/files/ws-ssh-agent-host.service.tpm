@@ -1,13 +1,19 @@
-# Written by github.com/zadykian/ws, whose next run replaces any change made here. ssh-tpm-agent
-# serves the host's deploy key, made in the TPM, and sees that one directory of the keys alone.
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. ws's agent serves
+# the host's deploy key, made in the TPM, and has ssh-tpm-agent sign behind it. Both see that one
+# directory of the keys alone.
 [Unit]
 Description=The ssh agent of the host's deploy key, in the TPM
 # A restart of the socket stops it, as systemd refuses to listen while its service runs.
 Requires=ws-ssh-agent-host.socket
 After=ws-ssh-agent-host.socket
+# A start that gets no key fails after 10 s, and the client that waits starts the next. After five,
+# systemd closes the socket, so the client gets an error.
+StartLimitIntervalSec=2min
 
 [Service]
-ExecStart=/usr/bin/ssh-tpm-agent --key-dir /var/lib/ws/keys/host
+ExecStart=/usr/local/bin/ws ubuntu host sshagent serve-tpm /var/lib/ws/keys/host
+# SIGTERM goes to ws alone, which ends ssh-tpm-agent: an end of its own fails the service.
+KillMode=mixed
 OOMScoreAdjust=-500
 DynamicUser=yes
 SupplementaryGroups=tss

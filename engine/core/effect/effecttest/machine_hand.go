@@ -34,6 +34,11 @@ func (h handing) Run(ctx context.Context, name string, args ...string) ([]byte, 
 	return h.Machine.Run(ctx, name, args...)
 }
 
+func (h handing) RunGroup(ctx context.Context, name string, args ...string) ([]byte, error) {
+	h.note(name, args)
+	return h.Machine.RunGroup(ctx, name, args...)
+}
+
 func (h handing) RunInput(ctx context.Context, stdin []byte, name string, args ...string) ([]byte, error) {
 	h.note(name, args)
 	return h.Machine.RunInput(ctx, stdin, name, args...)

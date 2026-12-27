@@ -213,7 +213,7 @@ func TestUpdateOfAWrongSumRunsNoSetup(t *testing.T) {
 
 // sideOf picks the setup that its miserc names, as a side does.
 func sideOf(envs map[string][]string, names ...string) cli.Setups {
-	return cli.Setups{Names: names, Pick: func(m effect.Machine) ([]string, error) {
+	return cli.Setups{Names: names, Pick: func(m effect.Machine, _ bool) ([]string, error) {
 		text, err := m.ReadFile("/etc/mise/miserc.toml")
 		if errors.Is(err, fs.ErrNotExist) {
 			return nil, nil

@@ -63,7 +63,7 @@ func (f *fakeForks) Remove(_ context.Context, req wire.RemoveRequest) (wire.Remo
 
 // removeOldForks runs guests remove old over the fork service, with the answer.
 func removeOldForks(m *effecttest.Machine, u effect.Units, forks guestremoval.Forks, answer string) (string, string, error) {
-	c := newGuestsCmd(enginecli.Env{Machine: m}, u, forks)
+	c := newGuestsCmd(enginecli.Env{Machine: m}, u, forks, noForks)
 	var out, errs bytes.Buffer
 	c.SetArgs([]string{"remove", "old"})
 	c.SetIn(strings.NewReader(answer))

@@ -85,9 +85,10 @@ func TestPassLinesPassesWhereAProcessHoldsThePipe(t *testing.T) {
 
 func TestPassLinesEndsWithItsContext(t *testing.T) {
 	t.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	_, _, err := passLines(ctx, "", `exec sleep 8`)
+	left := func(string) bool { return false }
+	err := local.OSMachine{Stderr: onWrite(cancel)}.PassLines(ctx, nil, left, "sh", "-c", "echo up; exec sleep 8")
 	if err == nil {
 		t.Error("a command cut by its context passed")
 	}

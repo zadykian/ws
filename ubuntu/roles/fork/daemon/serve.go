@@ -69,6 +69,8 @@ type Service struct {
 	reader   *Reader
 	inFlight inFlight
 	execs    execs
+	// commands counts execs less the jumps and the rounds, which work names.
+	commands execs
 	events   follow
 	later    later
 
@@ -275,7 +277,7 @@ func (s *Service) release(a *attachment) {
 // label names a caller for the journal.
 func (c Caller) label() string {
 	if c.Root {
-		return "root"
+		return wire.RootCaller
 	}
 	return c.Name
 }

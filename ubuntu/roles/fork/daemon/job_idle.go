@@ -8,6 +8,8 @@ import (
 	"slices"
 	"sync"
 	"time"
+
+	"github.com/zadykian/ws/ubuntu/work"
 )
 
 // idleClock holds when each fork that runs last started or ended a command. A fork that it lacks
@@ -70,8 +72,8 @@ func (s *Service) watchIdle(ctx context.Context) {
 }
 
 // sweep stops each fork that ran no command for WS_FORKS idle, the deepest first. A clean fork
-// with no forks of its own goes, as its stop would keep nothing. A fork that fails leaves the rest
-// to it.
+// with no forks of its own goes, as its stop would keep nothing. A fork amid upkeep, as the night's
+// upgrade, waits for its end. A fork that fails leaves the rest to it.
 func (s *Service) sweep(ctx context.Context) {
 	idle := s.Limits().Idle
 	if idle <= 0 {
@@ -102,6 +104,11 @@ func (s *Service) sweep(ctx context.Context) {
 		if !s.idle.past(name, s.Now(), idle) {
 			continue
 		}
+		// Upkeep starts no idle again, so the first sweep after it takes the fork. A failed read is left
+		// to idleOut too.
+		if held, err := s.upkeep(n); err == nil && held {
+			continue
+		}
 		if err := s.idleOut(ctx, name, idle); err != nil && !errors.Is(err, errNotFound) {
 			s.Log(fmt.Sprintf("fork: %s sat idle, and its stop failed: %v", name, err))
 		}
@@ -111,9 +118,9 @@ func (s *Service) sweep(ctx context.Context) {
 // idleActBound bounds an idle fork's stop or removal, which outlives the service's end.
 const idleActBound = 15 * time.Minute
 
-// idleOut stops or removes the idle fork, where it still sits idle and runs no command. It holds
-// the fork's own locks alone, as a fork with forks of its own is only stopped: their execs and
-// creates go on. Its lock of children keeps a child from being made before its removal.
+// idleOut stops or removes the idle fork, where it still sits idle and runs neither a command nor
+// upkeep. It holds the fork's own locks alone, as a fork with forks of its own is only stopped: their
+// execs and creates go on. Its lock of children keeps a child from being made before its removal.
 func (s *Service) idleOut(ctx context.Context, name string, idle time.Duration) error {
 	for _, unlock := range []func(){s.childLocks.Lock(name), s.forkLocks.Lock(name)} {
 		defer unlock()
@@ -131,16 +138,17 @@ func (s *Service) idleOut(ctx context.Context, name string, idle time.Duration) 
 		s.idle.touch(name, s.Now())
 		return nil
 	}
-	clean := len(tree.Subtree(name)) == 0 && s.holds(ctx, s.Clean, n, false)
-	// An exec that came during the guard's check, which may take minutes, waits on the fork's
-	// lock, and would find its fork gone or stopped.
-	if s.OpenExecs(name) > 0 {
-		s.idle.touch(name, s.Now())
-		return nil
-	}
 	// A stop or a removal cut by a restart would keep no answer, or leave the fork's share.
 	act, cancel := context.WithTimeout(context.WithoutCancel(ctx), idleActBound)
 	defer cancel()
+	clean := len(tree.Subtree(name)) == 0 && s.holds(ctx, s.Clean, n, false)
+	var answer Guard
+	if !clean {
+		answer = s.answer(act, name)
+	}
+	if s.spared(n) {
+		return nil
+	}
 	if clean {
 		if _, err := s.removeAll(act, []string{name}); err != nil {
 			return err
@@ -148,11 +156,32 @@ func (s *Service) idleOut(ctx context.Context, name string, idle time.Duration) 
 		s.Log(fmt.Sprintf("fork: removed %s, clean and idle past WS_FORKS idle", name))
 		return nil
 	}
-	if err := s.Stop(act, nodeFork(n)); err != nil {
+	if err := s.bringDown(act, nodeFork(n), func() Guard { return answer }); err != nil {
 		return err
 	}
 	s.Log(fmt.Sprintf("fork: stopped %s, idle past WS_FORKS idle", name))
 	return nil
+}
+
+// spared reports whether the idle fork stays for what came during the guard's checks, which may take
+// minutes. An exec waits on the fork's lock, and would find its fork gone or stopped. Upkeep would end
+// amid a package. A read of it that fails counts as a command, so that it logs once an idle.
+func (s *Service) spared(n Node) bool {
+	held, err := s.upkeep(n)
+	if err != nil {
+		s.Log(fmt.Sprintf("fork: a check of %s failed: %v", n.Name, err))
+	}
+	if err != nil || s.OpenExecs(n.Name) > 0 {
+		s.idle.touch(n.Name, s.Now())
+		return true
+	}
+	return held
+}
+
+// upkeep reports whether a process of the running fork changes its packages, or keeps it up otherwise.
+func (s *Service) upkeep(n Node) (bool, error) {
+	r := work.UpkeepOnHost(s.M, n.Name, n.Init)
+	return len(r.Items) > 0, r.Err
 }
 
 // idlePart starts a fork's idle as it starts, so that a start gives it a full one.

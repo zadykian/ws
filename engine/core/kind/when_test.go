@@ -212,6 +212,7 @@ func TestWhenOnEveryKind(t *testing.T) {
 		"dkms": "[dkms.a]\nmodule = \"m\"\nversion = \"1\"\nurl = \"https://x/m.tar.gz\"\nsha256 = \"" + sum + "\"\n" +
 			"load = \"m\"\n" + off,
 		"guard":      "[guard.a]\ncommand = [\"/bin/true\"]\n" + off,
+		"keys":       "[keys.a]\nuser = \"u\"\nhome = \"/home/u\"\nkeys = [\"" + deskKey + "\"]\n" + off,
 		"state":      "[state.a]\npurged = \"p\"\n" + off,
 		"service":    "[service.a]\nunit = \"a.service\"\nenabled = true\nrun = \"running\"\n" + off,
 		"compose":    "[compose.a]\ndir = \"/srv/a\"\nproject = \"a\"\n" + off,

@@ -6,10 +6,12 @@ import (
 )
 
 // keyLine is a line of authorized_keys that is neither blank nor a comment: its key where the guard
-// reads one, the type, the base64 and any comment. forced is a key behind a forced command.
+// reads one, the type, the base64 and any comment. options is a key behind any option, and forced
+// one behind a forced command.
 type keyLine struct {
-	key    string
-	forced bool
+	key     string
+	options bool
+	forced  bool
 }
 
 // login reports whether the line lets a login in: it holds a key that no forced command takes over.
@@ -24,7 +26,7 @@ func readKeys(keys []byte) []keyLine {
 		}
 		var l keyLine
 		if opts, key, valid := keyOptions(line); valid {
-			l.key, l.forced = key, slices.ContainsFunc(opts, isCommand)
+			l.key, l.options, l.forced = key, len(opts) > 0, slices.ContainsFunc(opts, isCommand)
 		}
 		lines = append(lines, l)
 	}

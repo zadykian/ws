@@ -28,7 +28,9 @@ To add a unit to a role:
 4. Where the unit needs another first, give `after = "KIND/NAME"` ([Limits](#limits)).
 5. Where the unit suits some machines alone, give `when = { FACT = "WANT" }`, or `"!WANT"` where
    the fact must not give it. The facts are `whenFacts` in [when.go](when.go). A unit whose `when`
-   fails plans nothing and says why, so an empty value of the side's turns its unit off.
+   fails plans nothing and says why, so an empty value of the side's turns its unit off. A command
+   that a check of the doctor runs decides by the same facts, with `kind.Off`. It takes a `reboot`
+   state's module, package and `when` from the loaded spec, with `kind.RebootOf`.
 6. Add `"ws:KIND/NAME" = "in-sync"` to the role's `mise.guest.toml` or `mise.host.toml`, whichever
    side runs the unit. A unit of one side alone holds `when = { side = "host" }` too.
 7. Check it with `ws unit list` and `ws unit write --dry-run KIND/NAME`, below.
@@ -61,8 +63,17 @@ Mac:
   run side by side: the second waits for the whole chain of the first.
 - **A plan reads what the units before it left.** A unit's template and its facts are read as it
   plans. In a dry run, a unit behind one with changes reads `after UNIT` and plans nothing more.
+  So a unit that reads what another changes, as the size of a disk that grows, waits on that one:
+  else the next run plans it again.
 - **macOS takes `file`, `state` and `tree` alone.** The other kinds read apt, systemd, sysfs or
   `/proc`, and would read in sync there having done nothing, so the load refuses them.
+- **A unit's command may meet a terminal.** A run of mise on a terminal passes it to each unit's
+  command, as gh's login on the Mac needs. A tool that asks a question there holds the run until a
+  person answers, so give each other tool its flag that asks none. `ws ubuntu host setup` and
+  `ws ubuntu guest setup` give mise an empty input.
+- **`keys` writes the whole file.** A key that its list lacks leaves the user's `authorized_keys`,
+  one added by hand too. mise has no part for that file, and a `file` or `state` unit's headline
+  names no key that leaves. A list that would let no one in fails the load.
 - **Secrets.** A spec never names a secret's file with `root_file`, as a file's diff would show it.
   `envvar` takes an input from the run's env in the run of the side's task alone, so that a plan
   shows what the run changes. A command that is not ws's own gets no input in its env.
