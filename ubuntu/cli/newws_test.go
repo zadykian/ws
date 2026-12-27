@@ -14,7 +14,6 @@ import (
 
 const (
 	forksPID = "systemctl show -P MainPID ws-forks.service"
-	treeHead = "git -C /opt/ws rev-parse --verify -q HEAD^{commit}"
 	mainsSum = `incus exec main -- sh -c test -e "$1" || exit 3; sha256sum -- "$1" sh /usr/local/bin/ws`
 	// noForks is the socket of a host whose fork service does not run.
 	noForks = "/nonexistent/forks-root.sock"
@@ -46,7 +45,7 @@ func setUpHost(rel setup.MiseRelease, cgroup string) (enginecli.Env, *effecttest
 var bringing = map[string]func(*effecttest.Machine){
 	"the fork service runs the file before": func(m *effecttest.Machine) { m.Links["/proc/77/exe"] = installedWs + " (deleted)" },
 	"the fork service does not read":        func(m *effecttest.Machine) { delete(m.Results, forksPID) },
-	"the tree is another release's":         func(m *effecttest.Machine) { m.Results[treeHead] = effecttest.Result{Out: []byte("def456\n")} },
+	"the tree differs from this ws's":       func(m *effecttest.Machine) { m.Files["/opt/ws/mise.toml"] = []byte("# another's\n") },
 	"main holds another ws":                 func(m *effecttest.Machine) { m.Results[mainsSum] = sumOf("another ws") },
 	"main does not answer":                  func(m *effecttest.Machine) { m.Results[mainsSum] = effecttest.Result{Err: errors.New("hangs")} },
 }
@@ -63,7 +62,7 @@ func TestHostSetupRefusesANewWSWhileWorkRuns(t *testing.T) {
 		if status != 1 || !strings.Contains(stderr, "main-1: make, pid 50, in a command of fork exec\n") || !strings.Contains(stderr, "pass --cut-work") {
 			t.Errorf("%s: status = %d, stderr = %q; want the work named", name, status, stderr)
 		}
-		if ran(m, hostBootstrapLine) || indexOf(m, "run git -C /opt/ws fetch") >= 0 || indexOf(m, "atomic ") >= 0 {
+		if ran(m, hostBootstrapLine) || indexOf(m, "run "+unpack) >= 0 || indexOf(m, "atomic ") >= 0 {
 			t.Errorf("%s: calls = %q, want no write", name, m.Calls)
 		}
 
@@ -88,7 +87,7 @@ func TestHostSetupAsksNothingWhereItBringsNoNewWS(t *testing.T) {
 	for name, mend := range map[string]func(*effecttest.Machine) []string{
 		"this ws everywhere": func(*effecttest.Machine) []string { return nil },
 		"a tree in place": func(m *effecttest.Machine) []string {
-			m.Results[treeHead] = effecttest.Result{Out: []byte("def456\n")}
+			m.Files["/opt/ws/mise.toml"] = []byte("# another's\n")
 			return []string{"--in-place"}
 		},
 		"no tree yet": func(m *effecttest.Machine) []string {
@@ -124,19 +123,34 @@ func TestHostSetupAsksNothingWhereItBringsNoNewWS(t *testing.T) {
 	}
 }
 
-// git runs in the tree as root to tell a new ws, so a tree that the guard refuses runs none.
+// Root reads each file of the tree to tell a new one, so a tree that the guard refuses is read by
+// none. Its refusal comes before any word of work, which --cut-work would not mend.
 func TestHostSetupGuardsTheTreeBeforeItAsksForWork(t *testing.T) {
 	t.Parallel()
 	rel := setupRelease(miseBody)
-	p, m := setUpHost(rel, "")
-	m.Files["/opt/ws/.git/config"] = nil
-	m.Modes["/opt/ws/.git/config"] = 0o666
+	p, m := setUpHost(rel, aCommand)
+	m.Modes["/opt/ws/mise.toml"] = 0o666
 	status, _, stderr := runHostSetup(p, rel)
-	if status != 1 || !strings.Contains(stderr, "/opt/ws/.git/config is of uid 0, with mode 666") {
-		t.Errorf("status = %d, stderr = %q; want the tree refused", status, stderr)
+	if status != 1 || !strings.Contains(stderr, "/opt/ws/mise.toml is of uid 0, with mode 666") || strings.Contains(stderr, "work runs here") {
+		t.Errorf("status = %d, stderr = %q; want the tree refused, and no word of work", status, stderr)
 	}
-	if indexOf(m, "run git") >= 0 {
-		t.Errorf("calls = %q, want no git", m.Calls)
+	if indexOf(m, "read root /opt/ws/") >= 0 {
+		t.Errorf("calls = %q, want no read of the tree's files", m.Calls)
+	}
+}
+
+// A clone in the tree's place is refused before any word of work too, as no flag replaces it.
+func TestHostSetupRefusesACloneBeforeItAsksForWork(t *testing.T) {
+	t.Parallel()
+	rel := setupRelease(miseBody)
+	p, m := setUpHost(rel, aCommand)
+	m.Dirs["/opt/ws/.git"] = 0o755
+	status, _, stderr := runHostSetup(p, rel)
+	if status != 1 || !strings.Contains(stderr, "/opt/ws holds a git repository") || strings.Contains(stderr, "work runs here") {
+		t.Errorf("status = %d, stderr = %q; want the clone refused, and no word of work", status, stderr)
+	}
+	if indexOf(m, "stat /proc/self") >= 0 || indexOf(m, "atomic ") >= 0 {
+		t.Errorf("calls = %q, want no probe and no write", m.Calls)
 	}
 }
 
@@ -175,7 +189,7 @@ func TestGuestsSetupRefusesANewWSWhileTheGuestWorks(t *testing.T) {
 		{"its work", "lab", "/lxc.payload.lab" + command, "", other, up, asked},
 		{"its work under a name with a number", "lab-1", "/lxc.payload.lab-1" + command, "", other, up, asked},
 		{"a guest that does not answer", "lab", "/lxc.payload.lab" + command, "", effecttest.Result{Err: errors.New("hangs")}, up, asked},
-		{"no init", "", "", "", other, up, "cannot tell whether work runs here, which a new ws may cut: find the processes of lab"},
+		{"no init", "", "", "", other, up, "cannot tell whether work runs here, which a new ws or its tree may cut: find the processes of lab"},
 		{"a list of Incus that fails", "lab", "/lxc.payload.lab" + command, "", other, effecttest.Result{Err: errors.New("incusd is down")}, "incusd is down"},
 		{"its fork's work", "lab", "/lxc.payload.lab-1" + command, "", other, up, ""},
 		{"the host's ws", "lab", "/lxc.payload.lab" + command, "", sumOf("binary"), up, ""},

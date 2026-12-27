@@ -84,7 +84,8 @@ acts on, and may be left out where the Mac has one. Copy the files off the Mac b
 - A run that changes nothing asks no password. A file in the home that the user may not change
   stops the run, as sudo would leave root's files where the user's go.
 - A `mise.local.toml` in `/opt/ws/macos` replaces a check of its name. CI's job writes one. On a
-  Mac, setup's checkout of a tag removes it, as it keeps the tag's tree clean.
+  Mac, a release's setup removes it, as it replaces a tree that differs from the release's. It
+  refuses a clone in `/opt/ws`, whose commits would go with it.
 - Failed logins ban the Mac's address on a server for an hour.
   `ssh -o HostName=ADDRESS -o Port=PORT host.NAME` from another address reaches the host, and
   `fail2ban-client set sshd unbanip BANNED` there lifts the ban of the Mac's address BANNED. At

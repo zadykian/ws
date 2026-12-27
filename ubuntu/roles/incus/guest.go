@@ -234,9 +234,10 @@ const (
 // host's setup put mise at ws's pin, so the guest's setup downloads none. The guest's copy of its
 // values is its own file, where the host holds one, then the host's keys (Guest.PushedKeys). Every
 // guest gets the file that names the registry mirrors, and the host's file of git's servers where
-// the host holds one. Where version, the host's ws's, names no release, the
-// guest has no tag to check out. So the host's tree goes too, and the guest runs it in place. The setup is due where the guest's own plan is, or
-// always with force. What the setup prints goes to out.
+// the host holds one. A release's ws holds its tree, which the guest's setup unpacks. Where
+// version, the host's ws's, names no release, the host's tree goes too, and the guest runs it in
+// place. The setup is due where the guest's own plan is, or always with force. What the setup
+// prints goes to out.
 func SetUp(m effect.Machine, g values.Guest, version string, force bool, out effect.Out) []resource.Resource {
 	steps := []resource.Resource{
 		Pushed{M: m, Guest: g.Name, From: wsInGuest, To: wsInGuest, Mode: "0755"},

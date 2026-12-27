@@ -94,19 +94,24 @@ func TestSetupRefusesAMiseOfAnotherSHA256(t *testing.T) {
 
 func TestSetupGuardsTheTreeBeforeAnyWrite(t *testing.T) {
 	t.Parallel()
-	rel := setupRelease(miseBody)
-	p, m := setupProcess(rel)
-	standing(m, rel)
-	m.Dirs["/opt/ws"] = 0o777
-	for _, path := range []string{setup.MisePath, setup.MisercPath, setup.ConfigPath} {
-		delete(m.Files, path)
+	for want, change := range map[string]func(m *effecttest.Machine){
+		"/opt/ws is not root's alone":    func(m *effecttest.Machine) { m.Dirs["/opt/ws"] = 0o777 },
+		"/opt/ws holds a git repository": func(m *effecttest.Machine) { m.Dirs["/opt/ws/.git"] = 0o755 },
+	} {
+		rel := setupRelease(miseBody)
+		p, m := setupProcess(rel)
+		standing(m, rel)
+		change(m)
+		for _, path := range []string{setup.MisePath, setup.MisercPath, setup.ConfigPath} {
+			delete(m.Files, path)
+		}
+		delete(m.Results, setup.MisePath+" --version")
+		status, stderr := runSetup(p, rel)
+		if status != 1 || !strings.Contains(stderr, want) {
+			t.Errorf("status = %d, stderr = %q, want %q", status, stderr, want)
+		}
+		leftNothing(t, m)
 	}
-	delete(m.Results, setup.MisePath+" --version")
-	status, stderr := runSetup(p, rel)
-	if status != 1 || !strings.Contains(stderr, "/opt/ws is not root's alone") {
-		t.Errorf("status = %d, stderr = %q", status, stderr)
-	}
-	leftNothing(t, m)
 }
 
 func TestSetupInPlaceWantsATreeBeforeAnyWrite(t *testing.T) {

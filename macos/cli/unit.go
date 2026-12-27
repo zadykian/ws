@@ -12,7 +12,7 @@ import (
 	"github.com/zadykian/ws/macos/facts"
 )
 
-// unitsDir is the root of the Mac's specs, in the checkout that mise's bootstrap runs in.
+// unitsDir is the root of the Mac's specs, in the tree that mise's bootstrap runs in.
 const unitsDir = "/opt/ws/macos/roles"
 
 // UnitCmd returns ws unit with the Mac's specs and facts. It runs as the user, as mise does on the

@@ -8,6 +8,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/internal/setup"
+	"github.com/zadykian/ws/internal/setup/setuptest"
 )
 
 const (
@@ -26,37 +27,32 @@ func (e miseExit) Error() string { return "exit status" }
 func (e miseExit) ExitCode() int { return int(e) }
 
 // standing makes the tree, mise, mise's files and the plugin stand as a run leaves them, with the
-// tree's checkout at the tag and clean.
+// tree as the ws of the tests holds it.
 func standing(m *effecttest.Machine, rel setup.MiseRelease) {
 	m.Files[setup.MisePath] = []byte(miseBody)
 	m.Results[setup.MisePath+" --version"] = effecttest.Result{Out: []byte(rel.Version + " linux-x64 (2026-01-01)\n")}
 	m.Files[setup.MisercPath] = setup.Miserc("guest")
 	m.Files[setup.ConfigPath] = setup.Config()
 	m.Dirs["/etc/mise"] = 0o755
-	for _, dir := range []string{"/opt/ws", "/opt/ws/.git", "/usr/share/mise", setup.PluginDir} {
+	for _, dir := range []string{"/usr/share/mise", setup.PluginDir} {
 		m.Dirs[dir] = 0o755
 	}
-	m.Files["/opt/ws/mise.toml"] = nil
+	setuptest.Stand(m, "/opt/ws", treeFiles)
 	m.Links[setup.PluginDir+"/ws"] = "/opt/ws/plugins/ws"
-	for _, line := range []string{"HEAD^{commit}", "refs/tags/v1.2.3^{commit}"} {
-		m.Results["git -C /opt/ws rev-parse --verify -q "+line] = effecttest.Result{Out: []byte("abc123\n")}
-	}
-	m.Results["git -C /opt/ws --no-optional-locks status --porcelain --ignored"] = effecttest.Result{}
 }
 
 func indexOf(m *effecttest.Machine, call string) int {
 	return slices.IndexFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, call) })
 }
 
-func TestSetupChecksTheTagOutAndRunsTheBootstrapAfterTheSteps(t *testing.T) {
+func TestSetupUnpacksTheTreeAndRunsTheBootstrapAfterTheSteps(t *testing.T) {
 	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	if status, stderr := runSetup(p, rel); status != 0 {
 		t.Fatalf("status = %d, stderr = %q", status, stderr)
 	}
-	order := []string{"atomic /etc/mise/config.toml", "run git -c init.defaultBranch=ws init", "run git -C /opt/ws fetch",
-		"run git -C /opt/ws -c advice.detachedHead=false checkout", "run git -C /opt/ws clean",
+	order := []string{"atomic /etc/mise/config.toml", "run " + unpack,
 		"symlink /opt/ws/plugins/ws " + setup.PluginDir + "/ws", "run " + bootstrapLine}
 	last := -1
 	for _, call := range order {
@@ -77,8 +73,7 @@ func TestSetupRunsTheBootstrapAfterEachRunAndWritesNothingTwice(t *testing.T) {
 		t.Fatalf("status = %d, stderr = %q", status, stderr)
 	}
 	for _, call := range m.Calls {
-		for _, write := range []string{"atomic ", "mkdir ", "symlink ", "download ", "run git -c ", "run git -C /opt/ws fetch",
-			"run git -C /opt/ws clean"} {
+		for _, write := range []string{"atomic ", "mkdir ", "symlink ", "download ", "run " + unpack} {
 			if strings.HasPrefix(call, write) {
 				t.Errorf("the second run wrote: %s", call)
 			}
@@ -116,7 +111,7 @@ func TestSetupInPlaceRunsTheTreeThatStandsOfAnyVersion(t *testing.T) {
 		t.Fatalf("status = %d, stderr = %q", status, stderr)
 	}
 	for _, call := range m.Calls {
-		if strings.HasPrefix(call, "run git -C /opt/ws fetch") || strings.HasPrefix(call, "run git -C /opt/ws clean") {
+		if strings.HasPrefix(call, "run "+unpack) {
 			t.Errorf("the tree was touched: %s", call)
 		}
 	}
@@ -145,7 +140,8 @@ func TestSetupGuardsTheTreeBeforeAnyWrite(t *testing.T) {
 			delete(m.Dirs, "/opt/ws")
 			m.Links["/opt/ws"] = "/srv/ws"
 		},
-		"an /opt a group writes": func(m *effecttest.Machine) { m.Dirs["/opt"] = 0o775 },
+		"an /opt a group writes":       func(m *effecttest.Machine) { m.Dirs["/opt"] = 0o775 },
+		"a clone, which is root's own": func(m *effecttest.Machine) { m.Dirs["/opt/ws/.git"] = 0o755 },
 	} {
 		t.Run(name, func(t *testing.T) {
 			rel := setupRelease(miseBody)
@@ -157,7 +153,7 @@ func TestSetupGuardsTheTreeBeforeAnyWrite(t *testing.T) {
 			delete(m.Results, setup.MisePath+" --version")
 			change(m)
 			status, stderr := runSetup(p, rel)
-			if status != 1 || !strings.Contains(stderr, "root's") {
+			if status != 1 || !strings.Contains(stderr, "root's") && !strings.Contains(stderr, "holds a git repository") {
 				t.Errorf("status = %d, stderr = %q", status, stderr)
 			}
 			leftNothing(t, m, false)
@@ -170,7 +166,7 @@ func TestSetupEntersBeforeItsSteps(t *testing.T) {
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	entered := false
-	cfg := setupConfig{Mise: rel, Repo: treeRepo, Enter: func() error {
+	cfg := setupConfig{Mise: rel, Tree: setuptest.Tree(treeFiles), Enter: func() error {
 		entered = indexOf(m, "stat") < 0 && indexOf(m, "run ") < 0
 		return nil
 	}}
@@ -196,7 +192,7 @@ func TestSetupPlanSaysWhatItWouldDoAndChangesNothing(t *testing.T) {
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	status, stderr := runSetup(p, rel, "--plan")
-	if status != 2 || !strings.Contains(stderr, "would check out v1.2.3 of "+treeRepo+" in /opt/ws") {
+	if status != 2 || !strings.Contains(stderr, "would unpack the tree of v1.2.3 into /opt/ws") {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}
 	leftNothing(t, m, false)
@@ -235,9 +231,9 @@ func TestSetupPlanLeavesMisesPlanOutWhereAStepIsDue(t *testing.T) {
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	standing(m, rel)
-	m.Results["git -C /opt/ws rev-parse --verify -q HEAD^{commit}"] = effecttest.Result{Out: []byte("old\n")}
+	m.Files["/opt/ws/mise.local.toml"] = []byte("# a trial\n")
 	status, stderr := runSetup(p, rel, "--plan")
-	if status != 2 || !strings.Contains(stderr, "would check out v1.2.3") {
+	if status != 2 || !strings.Contains(stderr, "would replace /opt/ws by the tree of v1.2.3, where 1 of its paths differ") {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}
 	if indexOf(m, "run "+bootstrapLine) >= 0 {

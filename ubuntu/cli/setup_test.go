@@ -23,8 +23,11 @@ func setupRelease(body string) setup.MiseRelease {
 		Sums: map[string]string{"linux-x64": fmt.Sprintf("%x", sha256.Sum256(setuptest.MiseArchive(body)))}}
 }
 
-// treeRepo is where the tests' setup fetches the tree from.
-const treeRepo = "https://example.org/ws"
+// treeFiles is the tree that the tests' ws holds, as a release's build embeds it.
+var treeFiles = map[string]string{"mise.toml": "", "ubuntu/guest/mise.toml": ""}
+
+// unpack is how the tree's unpack starts, which the fake answers whatever the script.
+const unpack = "sh -c set -e\nstaging="
 
 // setupProcess returns a root process on an Ubuntu 26.04 container on amd64 that serves miseBody
 // and has no tree yet. The process is of ws v1.2.3, as is the installed ws.
@@ -35,16 +38,8 @@ func setupProcess(rel setup.MiseRelease) (enginecli.Env, *effecttest.Machine) {
 	for _, dir := range aboveTree {
 		m.Dirs[dir] = 0o755
 	}
-	m.Results["git --version"] = effecttest.Result{Out: []byte("git version 2.50.0\n")}
-	for _, line := range []string{
-		"git -c init.defaultBranch=ws init -q /opt/ws",
-		"git -C /opt/ws fetch -q --depth 1 --force " + treeRepo + " refs/tags/v1.2.3:refs/tags/v1.2.3",
-		"git -C /opt/ws -c advice.detachedHead=false checkout -q --force --detach refs/tags/v1.2.3",
-		"git -C /opt/ws clean -q -ffdx",
-		bootstrapLine,
-	} {
-		m.Results[line] = effecttest.Result{}
-	}
+	m.Starts[unpack] = effecttest.Result{}
+	m.Results[bootstrapLine] = effecttest.Result{}
 	m.Files[osRelease] = []byte("ID=ubuntu\nVERSION_ID=\"26.04\"\n")
 	m.Files["/run/systemd/container"] = []byte("lxc\n")
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
@@ -53,9 +48,9 @@ func setupProcess(rel setup.MiseRelease) (enginecli.Env, *effecttest.Machine) {
 	return p, m
 }
 
-// runSetup runs ws ubuntu guest setup with args, as a run that fetches the tree from treeRepo.
+// runSetup runs ws ubuntu guest setup with args, by a ws that holds the tree of treeFiles.
 func runSetup(p enginecli.Env, rel setup.MiseRelease, args ...string) (status int, stderr string) {
-	return runSetupWith(p, setupConfig{Mise: rel, Repo: treeRepo}, args...)
+	return runSetupWith(p, setupConfig{Mise: rel, Tree: setuptest.Tree(treeFiles)}, args...)
 }
 
 func runSetupWith(p enginecli.Env, cfg setupConfig, args ...string) (status int, stderr string) {
@@ -74,8 +69,7 @@ func leftNothing(t *testing.T, m *effecttest.Machine, tried bool) {
 		}
 	}
 	for _, call := range m.Calls {
-		for _, write := range []string{"atomic ", "mkdir ", "symlink ", "chown ", "run git -c ", "run git -C /opt/ws fetch",
-			"run git -C /opt/ws clean", "run " + bootstrapLine} {
+		for _, write := range []string{"atomic ", "mkdir ", "symlink ", "chown ", "run " + unpack, "run " + bootstrapLine} {
 			if strings.HasPrefix(call, write) {
 				t.Errorf("a write: %s", call)
 			}
@@ -218,7 +212,7 @@ func TestSetupAgainWritesNothing(t *testing.T) {
 	if status, stderr := runSetup(p, rel); status != 0 {
 		t.Fatalf("first run: status = %d, stderr = %q", status, stderr)
 	}
-	// The fake's git writes leave no checkout, so the tree stands as a first run leaves it.
+	// The fake unpacks nothing, so the tree stands as a first run leaves it.
 	standing(m, rel)
 	m.Calls = nil
 	if status, stderr := runSetup(p, rel); status != 0 || strings.Contains(stderr, "write") {
@@ -226,9 +220,7 @@ func TestSetupAgainWritesNothing(t *testing.T) {
 	}
 	// The bootstrap runs on each run by design, and no check counts it.
 	for _, call := range m.Calls {
-		for _, write := range []string{"download ", "atomic ", "run git -c ", "run git -C /opt/ws fetch",
-			"run git -C /opt/ws checkout", "run git -C /opt/ws -c advice.detachedHead=false checkout",
-			"run git -C /opt/ws clean", "run git -C /opt/ws remote"} {
+		for _, write := range []string{"download ", "atomic ", "run " + unpack} {
 			if strings.HasPrefix(call, write) {
 				t.Errorf("the second run wrote: %s", call)
 			}

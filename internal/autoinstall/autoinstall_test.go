@@ -19,6 +19,9 @@ var stubSum = func() string { s := sha256.Sum256([]byte(served)); return hex.Enc
 
 const tag = "v0.13.0-rc.1"
 
+// github is the release from GitHub's releases.
+var github = Release{Tag: tag, InstallSum: stubSum}
+
 func answersOf(values string) Answers {
 	return Answers{Hostname: "lab", PasswordHash: "$6$saltstring$made-up", Keys: oneKey, Values: values} //nolint:gosec // a made-up hash
 }
@@ -122,7 +125,7 @@ func checkFirewall(t *testing.T, script string, cloud bool) {
 
 func TestUserDataFillsTheAnswers(t *testing.T) {
 	t.Parallel()
-	text, err := UserData(Release{tag, stubSum}, answersOf(hostValues))
+	text, err := UserData(github, answersOf(hostValues))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +178,7 @@ func TestUserDataFillsTheAnswers(t *testing.T) {
 
 func TestCloudConfigTakesTheAnswersAtTheTop(t *testing.T) {
 	t.Parallel()
-	text, err := CloudConfig(Release{tag, stubSum}, answersOf(hostValues))
+	text, err := CloudConfig(github, answersOf(hostValues))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -207,15 +210,15 @@ func TestReleaseOfRefusesABuildOfNoRelease(t *testing.T) {
 		{"v0.13.0", stubSum[1:]},
 		{"v0.13.0", strings.ToUpper(stubSum)},
 	} {
-		_, err := ReleaseOf(c.version, c.sum)
+		_, err := ReleaseOf(c.version, c.sum, "")
 		if err == nil || !strings.Contains(err.Error(), "this ws is "+c.version+", no release's build") {
 			t.Errorf("ReleaseOf(%q, %q) = %v; want the refusal", c.version, c.sum, err)
 		}
-		if _, err := UserData(Release{c.version, c.sum}, answersOf(hostValues)); err == nil {
+		if _, err := UserData(Release{Tag: c.version, InstallSum: c.sum}, answersOf(hostValues)); err == nil {
 			t.Errorf("UserData took the build %q, %q", c.version, c.sum)
 		}
 	}
-	if r, err := ReleaseOf(tag, stubSum); err != nil || r != (Release{tag, stubSum}) {
+	if r, err := ReleaseOf(tag, stubSum, ""); err != nil || r != github {
 		t.Errorf("ReleaseOf(%s) = %v, %v", tag, r, err)
 	}
 }
@@ -225,7 +228,7 @@ func TestAnswersRefuseAnEmptyField(t *testing.T) {
 	for _, a := range []Answers{
 		{"", "h", oneKey, "v"}, {"n", "", oneKey, "v"}, {"n", "h", nil, "v"}, {"n", "h", oneKey, ""},
 	} {
-		if _, err := CloudConfig(Release{tag, stubSum}, a); err == nil {
+		if _, err := CloudConfig(github, a); err == nil {
 			t.Errorf("CloudConfig took %+v", a)
 		}
 	}
@@ -235,7 +238,7 @@ func TestValuesStayOneScalar(t *testing.T) {
 	t.Parallel()
 	values := "WS_PUBLIC_ADDRESS: a:b # not a comment\n\"quoted\" \\ back\n\ttab\n- item\nkey: {x: y}\n"
 	for _, write := range []func(Release, Answers) ([]byte, error){UserData, CloudConfig} {
-		text, err := write(Release{tag, stubSum}, answersOf(values))
+		text, err := write(github, answersOf(values))
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -12,6 +12,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/internal/agekey"
 	"github.com/zadykian/ws/internal/setup"
+	"github.com/zadykian/ws/internal/setup/setuptest"
 )
 
 const (
@@ -38,7 +39,7 @@ func hostProcess(rel setup.MiseRelease) (enginecli.Env, *effecttest.Machine) {
 
 // runHostSetup runs ws ubuntu host setup with args, on a host with no socket of the fork service.
 func runHostSetup(p enginecli.Env, rel setup.MiseRelease, args ...string) (status int, stdout, stderr string) {
-	cfg := setupConfig{Mise: rel, Repo: treeRepo, Forks: noForks}
+	cfg := setupConfig{Mise: rel, Tree: setuptest.Tree(treeFiles), Forks: noForks}
 	group := enginecli.Group("ubuntu", "Ubuntu", enginecli.Group("host", "the host", newSetupCmd(p, cfg, hostSetup)))
 	return clitest.Run(p, []*cobra.Command{group}, "", append([]string{"ubuntu", "host", "setup"}, args...)...)
 }

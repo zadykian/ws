@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"runtime/debug"
 
+	"github.com/zadykian/ws/engine/core/check"
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/local"
 )
@@ -71,7 +72,7 @@ func NewEnv() Env {
 
 // releasesURL defaults as install.sh does, so that both take the same releases.
 func releasesURL(getenv func(string) string) string {
-	return cmp.Or(getenv("WS_RELEASES_URL"), "https://github.com/zadykian/ws/releases")
+	return cmp.Or(getenv("WS_RELEASES_URL"), check.DefaultReleases)
 }
 
 // TaskEnv returns LookupEnv in the run of the mise task named task, and else a lookup that finds

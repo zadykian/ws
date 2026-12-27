@@ -13,6 +13,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/internal/setup"
 )
 
 // hanging is a machine whose commands never end by themselves.
@@ -177,7 +178,7 @@ func TestAPushThatFailsNamesItsPath(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files["/from"] = nil
 	m.Results[key(inLab(writeScript, "/to", "0644"))] = effecttest.Result{Err: effecttest.ExitError(1)}
-	m.Results[key(inLab(replaceScript, "/opt/ws"))] = effecttest.Result{Err: effecttest.ExitError(1)}
+	m.Results[key(inLab(setup.SwapScript, "/opt/ws", pushFlags))] = effecttest.Result{Err: effecttest.ExitError(1)}
 	for path, c := range map[string]resource.Change{
 		"/to":     push{Pushed{M: m, Guest: "lab", From: "/from", To: "/to", Mode: "0644", After: "WS_X: 1\n"}},
 		"/opt/ws": pushTree{t: Tree{M: m, Guest: "lab", Dir: "/opt/ws"}},

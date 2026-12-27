@@ -2,6 +2,8 @@
 
 A release of ws is one binary per platform and `ws.sha256`, their checksums. It publishes
 `install.sh`, which installs ws alone. `ws update` brings a machine that has ws to another release.
+Each binary holds the tree of its tag, which a side's setup unpacks into `/opt/ws`, so a setup
+fetches no tree. `.tools/build` embeds it at a release's tag alone, and that build fails without it.
 
 ## Install
 
@@ -36,6 +38,11 @@ first boot writes them before it runs a command, so root's login needs no downlo
 boot runs `ws update --version TAG` and `ws ubuntu host setup`, which writes root the keys of
 `WS_KEYS` ([SSH](../../ubuntu/roles/security/README.md#ssh)).
 
+- `servers add` takes `WS_RELEASES_URL` as `install.sh` does, and the new server installs
+  `install.sh` and ws from that address. Over `http://` nothing checks that ws: the answers pin
+  `install.sh` alone, and ws's sum comes from the same address. So name one on a network that you
+  trust alone, as CI's `metal` does. `ws update` takes plain HTTP from 127.0.0.1 alone, so the
+  first boot's update gets no address, and a host's later one takes GitHub's.
 - A build of no release, such as a pull request's, refuses to write them, as no download names its
   version.
 - The release publishes no file of answers. The build checks that each ws holds the sum of the
@@ -103,7 +110,7 @@ the branch before it lands on `main`.
 
 1. Install it by its own `install.sh` and `WS_VERSION`, in place of each line that runs
    `install.sh` in [the server's runbook](../../ubuntu/runbook.md) and
-   [the Mac's](../../macos/runbook.md). Then run the side's setup, which checks out the tree of
+   [the Mac's](../../macos/runbook.md). Then run the side's setup, which unpacks the tree of
    that tag:
 
    ```sh

@@ -9,6 +9,7 @@ import (
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/cli/clitest"
+	"github.com/zadykian/ws/engine/core/check"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/internal/loginkeys"
 	"github.com/zadykian/ws/macos/values"
@@ -61,6 +62,7 @@ func serverAddFixture(t *testing.T) (enginecli.Env, *effecttest.Machine) {
 	p := withEnv(fakeProcess(), map[string]string{"HOME": "/h", "WS_KEYS": "[{name: mac, key: made-up}]"})
 	p.Machine = m
 	p.Version, p.InstallSum = "v0.13.0", addSum
+	p.Releases = check.DefaultReleases
 	p.Console = &clitest.Console{Terminal: true, Passwords: [][]byte{[]byte(addPassword), []byte(addPassword)}}
 	return p, m
 }

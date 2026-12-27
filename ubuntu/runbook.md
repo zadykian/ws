@@ -279,6 +279,8 @@ Take each step as root, on the host.
 - Setup runs the ws of a release alone, and the same version as `/usr/local/bin/ws`, which the
   units run. `--in-place` runs the tree in `/opt/ws` as it stands, and
   `ws update --version X.Y.Z` installs another release.
+- Setup replaces a tree in `/opt/ws` that differs from the release's, whole. It refuses a clone
+  there, whose commits would go with it: move the clone away, or pass `--in-place`.
 - A guest takes no `--secrets`, as its host keeps them. A host's setup without `--secrets` runs
   the task `secrets` once a first run under them has cloned the secrets
   ([The task](roles/secrets/README.md#the-task)).

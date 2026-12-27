@@ -53,8 +53,8 @@ func TestHostSetupSecretsRunsTheTaskInPlaceOfTheBootstrapAfterTheSteps(t *testin
 	if !ran(m, hostTaskLine) || ran(m, hostBootstrapLine) {
 		t.Errorf("calls = %q", m.Calls)
 	}
-	if task, steps := indexOf(m, "run "+hostTaskLine), indexOf(m, "run git -C /opt/ws clean"); task < steps {
-		t.Errorf("the task ran at %d, before the tree's checkout at %d", task, steps)
+	if task, steps := indexOf(m, "run "+hostTaskLine), indexOf(m, "run "+unpack); task < steps {
+		t.Errorf("the task ran at %d, before the tree's unpack at %d", task, steps)
 	}
 }
 
@@ -108,8 +108,8 @@ func TestHostSetupPlanLeavesTheTaskOutWhereAStepIsDue(t *testing.T) {
 	p, m := hostProcess(rel)
 	standing(m, rel)
 	m.Files[setup.MisercPath] = setup.Miserc("host")
-	m.Results["git -C /opt/ws rev-parse --verify -q HEAD^{commit}"] = effecttest.Result{Out: []byte("old\n")}
-	if status, _, stderr := runHostSetup(p, rel, "--plan", "--secrets"); status != 2 || !strings.Contains(stderr, "would check out v1.2.3") {
+	m.Files["/opt/ws/mise.toml"] = []byte("# another release's\n")
+	if status, _, stderr := runHostSetup(p, rel, "--plan", "--secrets"); status != 2 || !strings.Contains(stderr, "would replace /opt/ws by the tree of v1.2.3") {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}
 	if ran(m, hostTaskPlanLine) || ran(m, hostTaskLine) {

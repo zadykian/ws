@@ -8,7 +8,8 @@
 //
 // For metal, whose host the real installer sets up, it writes user-data and meta-data. They install
 // the release TAG, whose install.sh has the SHA-256 SUM, and let in the public key of the file KEY
-// alone. root's console password, made here, goes into the file password.
+// alone. root's console password, made here, goes into the file password. They download install.sh
+// from WS_RELEASES_URL, if set, as ws macos servers add's do.
 //
 //	go run ./e2e/install/answers DIR TAG SUM KEY
 package main
@@ -23,6 +24,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/internal/autoinstall"
 	"github.com/zadykian/ws/internal/loginkeys"
 )
@@ -40,9 +42,9 @@ func main() {
 	case 2:
 		files, err = madeUp()
 	case 5:
-		files, err = metal(os.Args[2], os.Args[3], os.Args[4])
+		files, err = metal(enginecli.NewEnv().Releases, os.Args[2], os.Args[3], os.Args[4])
 	default:
-		_, _ = fmt.Fprintln(os.Stderr, "usage: answers DIR [TAG SUM KEY]")
+		_, _ = fmt.Fprintln(os.Stderr, "usage: answers DIR [TAG SUM KEY], with TAG from WS_RELEASES_URL, or from GitHub where it is unset")
 		os.Exit(2)
 	}
 	if err == nil {
@@ -77,9 +79,9 @@ func madeUp() (map[string][]byte, error) {
 	}, nil
 }
 
-// metal gives the answers of the host metal, for the release tag, its install.sh's sum and the public
-// key of the file.
-func metal(tag, sum, file string) (map[string][]byte, error) {
+// metal gives the answers of the host metal, for the release tag from releases, its install.sh's sum
+// and the public key of the file.
+func metal(releases, tag, sum, file string) (map[string][]byte, error) {
 	text, err := os.ReadFile(file) //nolint:gosec // the job names the file
 	if err != nil {
 		return nil, err
@@ -91,7 +93,7 @@ func metal(tag, sum, file string) (map[string][]byte, error) {
 		return nil, err
 	}
 	// The first setup writes root's keys from the values, so the list goes there too.
-	user, err := autoinstall.UserData(autoinstall.Release{Tag: tag, InstallSum: sum}, autoinstall.Answers{
+	user, err := autoinstall.UserData(autoinstall.Release{Tag: tag, InstallSum: sum, Releases: releases}, autoinstall.Answers{
 		Hostname:     "metal",
 		PasswordHash: hash,
 		Keys:         loginkeys.List{{Name: "ci", Line: line}},

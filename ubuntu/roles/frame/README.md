@@ -1,7 +1,7 @@
 # The frame
 
 The frame is what each role of mise's config leans on. One `mise bootstrap` sets up a side, from its
-run directory, `ubuntu/guest` or `ubuntu/host` of the checkout at `/opt/ws`. mise runs its own
+run directory, `ubuntu/guest` or `ubuntu/host` of the tree at `/opt/ws`. mise runs its own
 parts first, then hands ws's units to `ws unit` through the plugin `ws`. So a role is mise's config
 and a spec of units, and adds no file that another role shares.
 
@@ -136,7 +136,8 @@ systemd nor a person can name. `/usr/local/bin/ws` is the machine's one ws, whic
 
 A trial installs the tree's build there by [`.tools/install-build`](../../../.tools/install-build),
 runs `ws ubuntu guest setup --in-place`, and ends by `ws update`. That takes a build that is no
-release as older than any release.
+release as older than any release. Move a clone in `/opt/ws` away before it, as the setup that
+`ws update` starts refuses one.
 
 ws embeds no binary. mise comes as its pinned `.tar.zst`, which ws unpacks by klauspost/compress,
 as Go's standard library has no zstd. A host pushes its own mise into its guests after ws. fnox

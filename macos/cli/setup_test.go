@@ -18,9 +18,13 @@ import (
 	"github.com/zadykian/ws/internal/setup/setuptest"
 )
 
+// treeFiles is the tree that the tests' ws holds, as a release's build embeds it.
+var treeFiles = map[string]string{"mise.toml": "", "macos/mise.toml": ""}
+
 const (
 	miseBody = "a mise that a test serves"
-	treeRepo = "https://example.org/ws"
+	// unpack is how the tree's unpack starts, which the fake answers whatever the script.
+	unpack   = "sh -c set -e\nstaging="
 	miseBase = "/usr/local/bin/mise -C /opt/ws/macos bootstrap"
 	miseLine = miseBase + " --yes"
 	// appsBase is the bootstrap of both envs, which the run of the apps, the plan and the status use.
@@ -56,43 +60,29 @@ func setupProcess(rel setup.MiseRelease) (enginecli.Env, *effecttest.Machine) {
 	writeWsValues(m, slotted("0"))
 	m.Results["uname -sm"] = effecttest.Result{Out: []byte("Darwin arm64\n")}
 	m.Results[toolsLine] = effecttest.Result{Out: []byte("/Library/Developer/CommandLineTools\n")}
-	m.Results["git --version"] = effecttest.Result{Out: []byte("git version 2.50.0\n")}
-	for _, line := range []string{
-		"git -c init.defaultBranch=ws init -q /opt/ws",
-		"git -C /opt/ws fetch -q --depth 1 --force " + treeRepo + " refs/tags/v1.2.3:refs/tags/v1.2.3",
-		"git -C /opt/ws -c advice.detachedHead=false checkout -q --force --detach refs/tags/v1.2.3",
-		"git -C /opt/ws clean -q -ffdx",
-		miseLine,
-		appsLine,
-	} {
-		m.Results[line] = effecttest.Result{}
-	}
+	m.Starts[unpack] = effecttest.Result{}
+	m.Results[miseLine], m.Results[appsLine] = effecttest.Result{}, effecttest.Result{}
 	m.Results[installedWs+" version"] = effecttest.Result{Out: []byte(p.Version + "\n")}
 	m.Pages[rel.URL("macos-arm64")] = setuptest.MiseArchive(miseBody)
 	return p, m
 }
 
 // standing makes the tree, mise, mise's files and the plugin stand as a run leaves them, with the
-// tree's checkout at the tag and clean.
+// tree as the ws of the tests holds it.
 func standing(m *effecttest.Machine, rel setup.MiseRelease) {
 	m.Files[setup.MisePath] = []byte(miseBody)
 	m.Results[setup.MisePath+" --version"] = effecttest.Result{Out: []byte(rel.Version + " macos-arm64 (2026-01-01)\n")}
 	m.Files[setup.MisercPath] = setup.Miserc("macos")
 	m.Files[setup.ConfigPath] = setup.Config()
-	for _, dir := range []string{"/etc/mise", "/opt/ws", "/opt/ws/.git", "/usr/local/share/mise", macPluginDir} {
+	for _, dir := range []string{"/etc/mise", "/usr/local/share/mise", macPluginDir} {
 		m.Dirs[dir] = 0o755
 	}
-	m.Files["/opt/ws/mise.toml"] = nil
+	setuptest.Stand(m, "/opt/ws", treeFiles)
 	m.Links[macPluginDir+"/ws"] = "/opt/ws/plugins/ws"
-	read := "git -c safe.directory=/opt/ws -C /opt/ws "
-	for _, line := range []string{"HEAD^{commit}", "refs/tags/v1.2.3^{commit}"} {
-		m.Results[read+"rev-parse --verify -q "+line] = effecttest.Result{Out: []byte("abc123\n")}
-	}
-	m.Results[read+"--no-optional-locks status --porcelain --ignored"] = effecttest.Result{}
 }
 
 func runSetup(p enginecli.Env, rel setup.MiseRelease, args ...string) (status int, stderr string) {
-	return runSetupWith(p, setupConfig{Mise: rel, Repo: treeRepo, Poll: time.Millisecond}, args...)
+	return runSetupWith(p, setupConfig{Mise: rel, Tree: setuptest.Tree(treeFiles), Poll: time.Millisecond}, args...)
 }
 
 func runSetupWith(p enginecli.Env, cfg setupConfig, args ...string) (status int, stderr string) {
@@ -145,8 +135,7 @@ func TestSetupInstallsMiseWritesItsFilesAndRunsTheBootstrapLast(t *testing.T) {
 	if got := string(m.Files[setup.MisercPath]); got != string(setup.Miserc("macos")) {
 		t.Errorf("miserc = %q", got)
 	}
-	order := []string{"download " + rel.URL("macos-arm64"), "atomic /etc/mise/config.toml", "root git -c init.defaultBranch=ws init",
-		"root git -C /opt/ws fetch", "root git -C /opt/ws -c advice.detachedHead=false checkout", "root git -C /opt/ws clean",
+	order := []string{"download " + rel.URL("macos-arm64"), "atomic /etc/mise/config.toml", "root " + unpack,
 		"symlink /opt/ws/plugins/ws " + macPluginDir + "/ws", "run " + miseLine, "run " + appsLine}
 	last := -1
 	for _, call := range order {
@@ -207,8 +196,8 @@ func TestSetupEntersBeforeItsSteps(t *testing.T) {
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	entered := false
-	cfg := setupConfig{Mise: rel, Repo: treeRepo, Enter: func() error {
-		entered = indexOf(m, "stat") < 0 && indexOf(m, "run git") < 0
+	cfg := setupConfig{Mise: rel, Tree: setuptest.Tree(treeFiles), Enter: func() error {
+		entered = indexOf(m, "stat") < 0 && indexOf(m, "download ") < 0
 		return nil
 	}}
 	runSetupWith(p, cfg)
@@ -250,7 +239,7 @@ func TestSetupPlanSaysWhatItWouldDoAndChangesNothing(t *testing.T) {
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
 	status, stderr := runSetup(p, rel, "--plan")
-	if status != 2 || !strings.Contains(stderr, "would check out v1.2.3 of "+treeRepo+" in /opt/ws") {
+	if status != 2 || !strings.Contains(stderr, "would unpack the tree of v1.2.3 into /opt/ws") {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}
 	leftNothing(t, m)

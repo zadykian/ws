@@ -68,7 +68,7 @@ func withoutTools(m *effecttest.Machine) {
 	m.After[toolsLine] = map[string]effecttest.Result{toolsLine: {Out: []byte("/Library/Developer/CommandLineTools\n")}}
 }
 
-func TestSetupInstallsTheCommandLineToolsBeforeAnyGit(t *testing.T) {
+func TestSetupInstallsTheCommandLineToolsBeforeTheRest(t *testing.T) {
 	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := setupProcess(rel)
@@ -78,9 +78,9 @@ func TestSetupInstallsTheCommandLineToolsBeforeAnyGit(t *testing.T) {
 	if status != 0 || !strings.Contains(stderr, "waiting for the command line tools") {
 		t.Fatalf("status = %d, stderr = %q", status, stderr)
 	}
-	ask, git := indexOf(m, "run xcode-select --install"), indexOf(m, "run git")
-	if ask < 0 || git < ask {
-		t.Errorf("the install is at %d, git at %d: %q", ask, git, m.Calls)
+	ask, tree := indexOf(m, "run xcode-select --install"), indexOf(m, "root "+unpack)
+	if ask < 0 || tree < ask {
+		t.Errorf("the install is at %d, the tree's unpack at %d: %q", ask, tree, m.Calls)
 	}
 	if slices.Index(m.Calls[ask:], "run "+toolsLine) < 0 {
 		t.Errorf("setup did not look for the tools after it asked: %q", m.Calls)
@@ -108,8 +108,8 @@ func TestSetupPlanSaysTheCommandLineToolsAreDueAndGoesNoFurther(t *testing.T) {
 	if status != 2 || !strings.Contains(stderr, "would install the command line tools") {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}
-	if indexOf(m, "run git") >= 0 || indexOf(m, "run xcode-select --install") >= 0 {
-		t.Errorf("the plan ran git or asked for the tools: %q", m.Calls)
+	if indexOf(m, "download ") >= 0 || indexOf(m, "run xcode-select --install") >= 0 {
+		t.Errorf("the plan went on to mise or asked for the tools: %q", m.Calls)
 	}
 	leftNothing(t, m)
 }

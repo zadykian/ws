@@ -27,8 +27,7 @@ settled it. The harness's [package comment](../../internal/e2e/e2e.go) says how 
   port or a package. An e2e case stands only where no unit test can prove its claim, as #2503's
   audit dropped each case that one proved.
 - A check that no CI runner can reproduce is not written, as of a GPU, a real TPM, the LAN or
-  the Mac's display. No test is run by hand. The job `metal` alone is started by hand, and its
-  TPM is swtpm's.
+  the Mac's display. No test is run by hand. `metal`'s TPM is swtpm's.
 - An e2e package is one job's: `e2e/host` serves the host's five jobs, `e2e/guest` runs inside
   `main`, and `e2e/client`, `e2e/install` and `e2e/metal` serve their own. They share probes by
   `e2e/probe`.
@@ -50,7 +49,7 @@ settled it. The harness's [package comment](../../internal/e2e/e2e.go) says how 
   group with effecttest's `Units` instead.
 - An agent never runs an e2e test with `-e2e`, as it changes the machine that runs it. A failure
   is reproduced by a run of its job on an `e2e/*` branch ([CLAUDE.md](../CLAUDE.md)).
-- A new e2e case pays its minutes from its job's 20, and `metal`'s from its 90. Each job repeats
+- A new e2e case pays its minutes from its job's 20, and `metal`'s from its 60. Each job repeats
   a first setup of 6 to 11 minutes ([The host job](../../.github/workflows/README.md#the-host-job)).
   So a slow case of little value goes before a job is split.
 - A setup or plan that changes nothing still costs about 20 s, 10 of them silent before mise's

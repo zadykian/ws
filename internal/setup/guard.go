@@ -29,6 +29,9 @@ type Guard struct {
 	Owner int
 	// Holds names a file the tree must hold, as a tree that runs as it stands. Empty asks for none.
 	Holds string
+	// Tag is the release whose tree a run unpacks over Dir. With one, Guard refuses a clone as Tree
+	// does, before a setup writes. Empty takes the tree as it stands.
+	Tag string
 }
 
 // Plan fails at the first path the guard refuses, and names it.
@@ -57,6 +60,11 @@ func (g Guard) Plan(context.Context) ([]resource.Change, error) {
 	}
 	if info.Link != "" {
 		return nil, fmt.Errorf("%s is a link: the tree that runs as root must be root's own", g.Dir)
+	}
+	if g.Tag != "" {
+		if err := refuseClone(g.M, g.Dir, g.Tag); err != nil {
+			return nil, err
+		}
 	}
 	if err := g.walk(g.Dir, info); err != nil {
 		return nil, err
@@ -93,13 +101,13 @@ func (g Guard) walk(p string, info effect.Info) error {
 	}
 	names, err := g.M.ReadDir(p)
 	if err != nil {
-		return err
+		return g.closed(p, err)
 	}
 	for _, name := range names {
 		child := path.Join(p, name)
 		found, err := g.M.Stat(child)
 		if err != nil {
-			return err
+			return g.closed(p, err)
 		}
 		if found.Link != "" {
 			if err := g.target(child, found); err != nil {
@@ -112,6 +120,16 @@ func (g Guard) walk(p string, info effect.Info) error {
 		}
 	}
 	return nil
+}
+
+// closed names the directory that ws's user may not read, as on a Mac, where the walk is the
+// user's. Any other error passes unchanged.
+func (g Guard) closed(dir string, err error) error {
+	if !errors.Is(err, fs.ErrPermission) {
+		return err
+	}
+	return fmt.Errorf("ws may not read %s, so it cannot tell whether %s is root's alone: "+
+		"remove it as root, or open it to this user", dir, g.Dir)
 }
 
 // target refuses a link whose target is missing, as another user could make it, or is not the
