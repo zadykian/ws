@@ -101,13 +101,13 @@ func (g Guard) walk(p string, info effect.Info) error {
 	}
 	names, err := g.M.ReadDir(p)
 	if err != nil {
-		return err
+		return g.closed(p, err)
 	}
 	for _, name := range names {
 		child := path.Join(p, name)
 		found, err := g.M.Stat(child)
 		if err != nil {
-			return err
+			return g.closed(p, err)
 		}
 		if found.Link != "" {
 			if err := g.target(child, found); err != nil {
@@ -120,6 +120,16 @@ func (g Guard) walk(p string, info effect.Info) error {
 		}
 	}
 	return nil
+}
+
+// closed names the directory that ws's user may not read, as on a Mac, where the walk is the
+// user's. Any other error passes unchanged.
+func (g Guard) closed(dir string, err error) error {
+	if !errors.Is(err, fs.ErrPermission) {
+		return err
+	}
+	return fmt.Errorf("ws may not read %s, so it cannot tell whether %s is root's alone: "+
+		"remove it as root, or open it to this user", dir, g.Dir)
 }
 
 // target refuses a link whose target is missing, as another user could make it, or is not the

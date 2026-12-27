@@ -1,10 +1,13 @@
 package setup_test
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/effect/local"
 	"github.com/zadykian/ws/internal/setup"
 )
 
@@ -102,6 +105,24 @@ func TestGuardRefusesACloneThatAReleaseWouldReplace(t *testing.T) {
 	_, err := guard.Plan(t.Context())
 	if err == nil || !strings.Contains(err.Error(), "/opt/ws holds a git repository, which the tree of v1.2.3 would replace") {
 		t.Errorf("Plan() = %v, want the clone refused", err)
+	}
+}
+
+// On a Mac the walk is the user's, and a directory that root closed hides what it holds.
+func TestGuardNamesADirectoryThatItsUserMayNotRead(t *testing.T) {
+	t.Parallel()
+	if os.Geteuid() == 0 {
+		t.Skip("root reads every directory")
+	}
+	dir := t.TempDir()
+	closed := filepath.Join(dir, "roles")
+	if err := os.Mkdir(closed, 0); err != nil {
+		t.Fatal(err)
+	}
+	_, err := setup.Guard{M: local.OSMachine{Sudo: []string{}}, Dir: dir, Owner: os.Geteuid()}.Plan(t.Context())
+	want := "ws may not read " + closed + ", so it cannot tell whether " + dir + " is root's alone: remove it as root"
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("Plan() = %v, want %q", err, want)
 	}
 }
 
