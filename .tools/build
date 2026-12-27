@@ -6,9 +6,11 @@
 # The targets are darwin arm64, linux amd64 and linux arm64. It uses the Go that .tools/run pins,
 # with its caches in .cache, and stamps the commit's release tag, as a release does. It stamps the
 # SHA-256 of the tree's install.sh too, which the installer's answers check the release's against.
-# It writes FILE.new and moves it over FILE, so that no one runs a half-written binary. Run it from anywhere. PACKAGE,
-# a path from the tree's root, is ws's command, ./cmd/ws, where none is given. Another builds a
-# command of the tree in ws's place, such as a tool that CI runs beside ws.
+# At a release's tag it archives the commit's tree for ws to embed, by the build tag release, as a
+# setup unpacks that tree. The archive goes as the build ends, so one tree takes one build at a time.
+# It writes FILE.new and moves it over FILE, so that no one runs a half-written binary. Run it from
+# anywhere. PACKAGE, a path from the tree's root, is ws's command, ./cmd/ws, where none is given.
+# Another builds a command of the tree in ws's place, such as a tool that CI runs beside ws.
 
 set -eu
 
@@ -26,6 +28,15 @@ release_tag() {
         head -n 1
 }
 
+# tree is where ws embeds the commit's tree in a build with the tag release, which fails without it.
+tree=internal/setup/embedded/tree.tar.gz
+
+# embed_tree writes the tree of the tag $1. The modes are 0644 and 0755, as setup's guard refuses a
+# path that a group may write.
+embed_tree() {
+    git -c tar.umask=0022 archive --format=tar.gz -o "$tree" HEAD || die "cannot archive the tree of $1"
+}
+
 main() {
     [ $# -eq 3 ] || [ $# -eq 4 ] || die "usage: .tools/build GOOS GOARCH FILE [PACKAGE]"
     case $1-$2 in
@@ -35,6 +46,9 @@ main() {
     goos=$1 goarch=$2 file=$3 package=${4:-./cmd/ws}
     root=$(cd "$(dirname "$0")/.." && pwd)
     cd "$root"
+    # No later go build or test embeds this build's tree, or what a build that was cut left of one.
+    trap 'rm -f "$tree"' EXIT
+    trap 'exit 1' HUP INT TERM
     go=$(sh .tools/run -path go) || die "cannot get the pinned Go"
     mkdir -p "$(dirname "$file")"
     # A Mac has shasum where it lacks sha256sum, as install.sh reads.
@@ -44,10 +58,16 @@ main() {
         sum=$(shasum -a 256 <install.sh) || die "cannot sum install.sh"
     fi
     tag=$(release_tag)
+    tags=
+    if [ -n "$tag" ] && [ "$package" = ./cmd/ws ]; then
+        embed_tree "$tag"
+        tags=release
+    fi
     cli=github.com/zadykian/ws/engine/cli
     GOOS=$goos GOARCH=$goarch GOPATH=$root/.cache/go GOMODCACHE=$root/.cache/go/pkg/mod \
         GOCACHE=$root/.cache/go-build GOTOOLCHAIN=local GOWORK=off CGO_ENABLED=0 \
-        "$go" build -trimpath -ldflags "-X $cli.installSum=${sum%% *} -X $cli.releaseTag=$tag" \
+        "$go" build -trimpath -tags "$tags" \
+        -ldflags "-X $cli.installSum=${sum%% *} -X $cli.releaseTag=$tag" \
         -o "$file.new" "$package" || die "cannot build ${4:-ws}"
     mv -f "$file.new" "$file"
 }

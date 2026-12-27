@@ -18,6 +18,10 @@ import (
 	"github.com/zadykian/ws/engine/core/resource"
 )
 
+// Embedded returns the tree that this ws was built from, as git's tar.gz, or nil in a build that is
+// no release's.
+func Embedded() []byte { return embedded }
+
 // Tree is ws's tree in Dir, as Archive holds it: the tree of the commit that this ws was built
 // from. A run replaces the whole tree where one path differs, so a file added by hand goes. It
 // refuses a clone, whose commits would go with it. With InPlace it plans nothing.
