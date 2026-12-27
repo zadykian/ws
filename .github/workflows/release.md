@@ -36,6 +36,11 @@ first boot writes them before it runs a command, so root's login needs no downlo
 boot runs `ws update --version TAG` and `ws ubuntu host setup`, which writes root the keys of
 `WS_KEYS` ([SSH](../../ubuntu/roles/security/README.md#ssh)).
 
+- `servers add` takes `WS_RELEASES_URL` as `install.sh` does, and the new server installs
+  `install.sh` and ws from that address. Over `http://` nothing checks that ws: the answers pin
+  `install.sh` alone, and ws's sum comes from the same address. So name one on a network that you
+  trust alone, as CI's `metal` does. `ws update` takes plain HTTP from 127.0.0.1 alone, so the
+  first boot's update gets no address, and a host's later one takes GitHub's.
 - A build of no release, such as a pull request's, refuses to write them, as no download names its
   version.
 - The release publishes no file of answers. The build checks that each ws holds the sum of the

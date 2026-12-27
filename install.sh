@@ -14,7 +14,8 @@
 # file behind. Its last line names the next command, which sets the machine up.
 # It runs in any POSIX sh, and needs curl and sha256sum, or shasum on a Mac.
 #
-# WS_RELEASES_URL stands in for https://github.com/zadykian/ws/releases, for the tests.
+# WS_RELEASES_URL names another address than https://github.com/zadykian/ws/releases: CI's
+# stand-in, or the one that `ws macos servers add` wrote into a host's answers.
 #
 # Everything is in functions that the last line calls, so that a download cut short runs nothing.
 
@@ -97,11 +98,13 @@ release() {
 }
 
 # fetch runs curl over HTTPS alone, TLS 1.2 or later, with the options $@. A reply with an HTTP
-# error fails it, rather than its page taking the place of a file. Where WS_RELEASES_URL is set,
-# for a test, plain HTTP is allowed too.
+# error fails it, rather than its page taking the place of a file. Plain HTTP is allowed too where
+# WS_RELEASES_URL is an http:// address.
 fetch() {
     proto='=https'
-    [ -z "${WS_RELEASES_URL:-}" ] || proto='=http,https'
+    case ${WS_RELEASES_URL:-} in
+    http://*) proto='=http,https' ;;
+    esac
     curl -fsS --proto "$proto" --tlsv1.2 "$@"
 }
 
