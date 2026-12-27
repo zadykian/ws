@@ -41,14 +41,40 @@ func TestMetal(t *testing.T) {
 	}
 	user = string(files["user-data"])
 	for _, part := range []string{
-		"    " + address + "/download/v1.2.3/install.sh\n", "WS_RELEASES_URL=" + address + ` WS_VERSION=v1.2.3 sh "$dir/install.sh"`,
+		"curl -fsSL --proto =http,https --tlsv1.2 ", "    " + address + "/download/v1.2.3/install.sh\n",
+		" WS_RELEASES_URL=" + address + ` WS_VERSION=v1.2.3 sh "$dir/install.sh"` + "\n",
 	} {
 		if !strings.Contains(user, part) {
 			t.Errorf("from %s, the answers hold no %q:\n%s", address, part, user)
 		}
 	}
-	if _, err := metal("http://127.0.0.1:8000", "v1.2.3", sum, file); err == nil {
-		t.Error("metal took a loopback address")
+	if strings.Contains(user, "github.com/zadykian/ws/releases") || strings.Contains(user, "--proto =https ") {
+		t.Errorf("from %s, the answers still fetch from GitHub's:\n%s", address, user)
+	}
+	for _, unsafe := range []string{address + "/$(id)", "https://releases.example", "10.0.2.2:8000", address + "/"} {
+		if _, err := metal(unsafe, "v1.2.3", sum, file); err == nil {
+			t.Errorf("metal took the address %q", unsafe)
+		}
+	}
+}
+
+// TestFromRunnerFailsOnAnswersItCannotRead wants a change of ws's answers to fail the program, where
+// a text that it swaps stands no more, or twice.
+func TestFromRunnerFailsOnAnswersItCannotRead(t *testing.T) {
+	t.Parallel()
+	const fetch = `curl -fsSL --proto =https --tlsv1.2 -o "$dir/install.sh" \
+    https://github.com/zadykian/ws/releases/download/v1.2.3/install.sh
+WS_VERSION=v1.2.3 sh "$dir/install.sh"
+`
+	if _, err := fromRunner([]byte("a: |\n"+fetch), "http://10.0.2.2:8000", "v1.2.3"); err != nil {
+		t.Fatal(err)
+	}
+	for name, text := range map[string]string{
+		"twice": "a: |\n" + fetch + fetch, "another tag": strings.ReplaceAll("a: |\n"+fetch, "v1.2.3", "v1.2.4"), "none": "a: 1\n",
+	} {
+		if _, err := fromRunner([]byte(text), "http://10.0.2.2:8000", "v1.2.3"); err == nil || !strings.Contains(err.Error(), "not once") {
+			t.Errorf("%s: fromRunner = %v, want the refusal", name, err)
+		}
 	}
 }
 

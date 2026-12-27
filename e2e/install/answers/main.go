@@ -8,13 +8,14 @@
 //
 // For metal, whose host the real installer sets up, it writes user-data and meta-data. They install
 // the release TAG, whose install.sh has the SHA-256 SUM, and let in the public key of the file KEY
-// alone. root's console password, made here, goes into the file password. They download install.sh
-// from WS_RELEASES_URL, if set, as ws macos servers add's do.
+// alone. root's console password, made here, goes into the file password. Where WS_RELEASES_URL is
+// set, to the runner's address, the release comes from there, and from GitHub's with none set.
 //
 //	go run ./e2e/install/answers DIR TAG SUM KEY
 package main
 
 import (
+	"bytes"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
@@ -22,9 +23,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
-	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/internal/autoinstall"
 	"github.com/zadykian/ws/internal/loginkeys"
 )
@@ -42,7 +43,7 @@ func main() {
 	case 2:
 		files, err = madeUp()
 	case 5:
-		files, err = metal(enginecli.NewEnv().Releases, os.Args[2], os.Args[3], os.Args[4])
+		files, err = metal(os.Getenv("WS_RELEASES_URL"), os.Args[2], os.Args[3], os.Args[4])
 	default:
 		_, _ = fmt.Fprintln(os.Stderr, "usage: answers DIR [TAG SUM KEY], with TAG from WS_RELEASES_URL, or from GitHub where it is unset")
 		os.Exit(2)
@@ -79,8 +80,8 @@ func madeUp() (map[string][]byte, error) {
 	}, nil
 }
 
-// metal gives the answers of the host metal, for the release tag from releases, its install.sh's sum
-// and the public key of the file.
+// metal gives the answers of the host metal, for the release tag, its install.sh's sum and the
+// public key of the file. The release comes from releases, or from GitHub's where that is empty.
 func metal(releases, tag, sum, file string) (map[string][]byte, error) {
 	text, err := os.ReadFile(file) //nolint:gosec // the job names the file
 	if err != nil {
@@ -93,7 +94,7 @@ func metal(releases, tag, sum, file string) (map[string][]byte, error) {
 		return nil, err
 	}
 	// The first setup writes root's keys from the values, so the list goes there too.
-	user, err := autoinstall.UserData(autoinstall.Release{Tag: tag, InstallSum: sum, Releases: releases}, autoinstall.Answers{
+	user, err := autoinstall.UserData(autoinstall.Release{Tag: tag, InstallSum: sum}, autoinstall.Answers{
 		Hostname:     "metal",
 		PasswordHash: hash,
 		Keys:         loginkeys.List{{Name: "ci", Line: line}},
@@ -102,10 +103,41 @@ func metal(releases, tag, sum, file string) (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	if user, err = fromRunner(user, releases, tag); err != nil {
+		return nil, err
+	}
 	if user, err = hubMirror(user); err != nil {
 		return nil, err
 	}
 	return map[string][]byte{"user-data": user, "meta-data": nil, "password": []byte(password)}, nil
+}
+
+// runnerAddress is the runner's server as QEMU's guest reaches it, which metal.yml's step writes.
+var runnerAddress = regexp.MustCompile(`^http://[0-9.]+:[0-9]+$`)
+
+// fromRunner has the answers install the release from releases, the runner's address over plain
+// HTTP, where ws's own name GitHub's. Each text must stand once, so that a change of ws's answers
+// fails here. The update after takes no address: install.sh left ws at this tag.
+func fromRunner(user []byte, releases, tag string) ([]byte, error) {
+	if releases == "" {
+		return user, nil
+	}
+	if !runnerAddress.MatchString(releases) {
+		return nil, fmt.Errorf("WS_RELEASES_URL is %q, not the runner's http://ADDRESS:PORT", releases)
+	}
+	file := "/download/" + tag + "/install.sh\n"
+	install := "WS_VERSION=" + tag + ` sh "$dir/install.sh"` + "\n"
+	for _, swap := range [][2]string{
+		{"curl -fsSL --proto =https --tlsv1.2 -o \"$dir/install.sh\"", "curl -fsSL --proto =http,https --tlsv1.2 -o \"$dir/install.sh\""},
+		{" https://github.com/zadykian/ws/releases" + file, " " + releases + file},
+		{install, "WS_RELEASES_URL=" + releases + " " + install},
+	} {
+		if n := bytes.Count(user, []byte(swap[0])); n != 1 {
+			return nil, fmt.Errorf("the answers hold %q %d times, not once", swap[0], n)
+		}
+		user = bytes.Replace(user, []byte(swap[0]), []byte(swap[1]), 1)
+	}
+	return user, nil
 }
 
 // hubHosts has Docker pull Docker Hub's images from Google's mirror first, as e2e/host's runner does
@@ -116,8 +148,8 @@ const hubHosts = `server = "https://registry-1.docker.io"
   capabilities = ["pull", "referrers"]
 `
 
-// hubMirror adds the file of hubHosts to the first boot's files, the one difference from ws's
-// answers. The first boot pulls before anyone can log in, so no later step may write it.
+// hubMirror adds the file of hubHosts to the first boot's files, which ws's answers hold none of.
+// The first boot pulls before anyone can log in, so no later step may write it.
 func hubMirror(user []byte) ([]byte, error) {
 	const list = "\n    write_files:\n"
 	head, tail, found := strings.Cut(string(user), list)

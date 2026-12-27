@@ -1,10 +1,9 @@
 {{- /*
 The installer's answers for Ubuntu Server 26.04, which make a host from which root alone logs in,
 and a cloud VM's cloud-config, which takes the same keys at the top. ws macos servers add fills
-them: the tag, install.sh's SHA-256 and another releases address raw, as ReleaseOf checked each,
-and the rest by quote, a JSON string, which YAML reads as a double-quoted scalar. They hold no
-secret: the installer copies the user-data into the host's files, and a cloud VM's metadata serves
-it to every process.
+them: the tag and install.sh's SHA-256 raw, as ReleaseOf checked both, and the rest by quote, a
+JSON string, which YAML reads as a double-quoted scalar. They hold no secret: the installer copies
+the user-data into the host's files, and a cloud VM's metadata serves it to every process.
 */ -}}
 
 {{- define "autoinstall" -}}
@@ -64,14 +63,13 @@ grep -qx ENABLED=yes /etc/ufw/ufw.conf
 {{- end }}
 
 {{- /* The release's install.sh, checked against the SHA-256 that this ws holds. -L follows the
-redirect that GitHub answers a release's address with. An http:// address alone takes plain HTTP,
-as install.sh does with it. */ -}}
+redirect that GitHub answers a release's address with. */ -}}
 {{- define "fetch" -}}
 dir=$(mktemp -d)
-curl -fsSL --proto {{ if .PlainHTTP }}=http,https{{ else }}=https{{ end }} --tlsv1.2 -o "$dir/install.sh" \
-    {{ .Address }}/download/{{ .Tag }}/install.sh
+curl -fsSL --proto =https --tlsv1.2 -o "$dir/install.sh" \
+    https://github.com/zadykian/ws/releases/download/{{ .Tag }}/install.sh
 echo "{{ .InstallSum }}  $dir/install.sh" | sha256sum -c -
-{{ if .Releases }}WS_RELEASES_URL={{ .Releases }} {{ end }}WS_VERSION={{ .Tag }} sh "$dir/install.sh"
+WS_VERSION={{ .Tag }} sh "$dir/install.sh"
 rm -rf "$dir"
 {{- end }}
 
@@ -105,8 +103,6 @@ write_files:
     owner: root:root
     permissions: "0600"
     content: {{ quote .Values }}
-{{- /* The update takes no releases address: install.sh left ws at this tag, so it downloads
-nothing. */}}
 # runcmd runs in a service that sets no HOME, and Go refuses to build devtools' tools without one.
 # ws update installs the release that these answers name, never the latest, which is no
 # pre-release. It runs no setup where the machine has none yet, so the next command runs the
