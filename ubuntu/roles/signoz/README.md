@@ -113,6 +113,8 @@ between runs.
 
 - It never drops today. Where today's data and the tables kept whole pass the mark, the unit shows
   as failed until midnight UTC, and the inserts stop at the volume's edge.
+- A run does nothing while ClickHouse is down or still starts, as at a boot. One that Docker reports
+  unhealthy fails the unit.
 - `ws ubuntu host signoz trim --check` plans the drops and applies none, and `--mark-bytes N` takes
   a mark of your own, for a trial.
 
