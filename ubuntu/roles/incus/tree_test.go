@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/setup"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -125,7 +126,7 @@ func TestAChangedOrExtraPathPushesTheWholeTreeAsRoots(t *testing.T) {
 	have["mise.toml"] = "f 644 00"
 	have["mise.local.toml"] = "f 644 00"
 	m.Results[listKey()] = listed(t, have)
-	sent := pushedTo(m, inLab(replaceScript, "/opt/ws"))
+	sent := pushedTo(m, inLab(setup.SwapScript, "/opt/ws", pushFlags))
 	changes, err := Tree{M: m, Guest: "lab", Dir: "/opt/ws"}.Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
