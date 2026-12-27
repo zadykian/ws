@@ -99,6 +99,10 @@ func (t Tree) Plan(ctx context.Context) ([]resource.Change, error) {
 		if err := json.Unmarshal(out, &have); err != nil {
 			return false, fmt.Errorf("the guest %s listed %s in a form ws does not read: %w", t.Guest, t.Dir, err)
 		}
+		if _, clone := have[".git"]; clone {
+			return false, fmt.Errorf("the guest %s holds a git repository in %s, which the host's tree "+
+				"would replace with its commits: move it away there", t.Guest, t.Dir)
+		}
 		n = differing(want, have)
 		return n == 0, nil
 	}, listScript, listProgram, t.Dir)
