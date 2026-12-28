@@ -70,6 +70,12 @@ with the casting.
 - A token that the collector's mask missed rests in SigNoz until the retention ends it
   ([otelcol](../otelcol/README.md#the-tokens-shapes)). ws scrubs nothing that SigNoz stored.
 - ClickHouse may use 4 GB of memory.
+- A stop kills SigNoz's collector with no flush: a shutdown, a `docker stop` or an
+  [upgrade of Docker](../docker/README.md#an-upgrade-of-docker). What it holds unsent is lost: 5 s
+  of telemetry, a minute of the metrics made from spans, the hour's meter, and more while
+  ClickHouse does not answer.
+- A shutdown stops ClickHouse with the collector, so a wait there would save nothing. At the other
+  stops the loss is the price of a container that ends at SIGTERM.
 - A dashboard taken off the list stays in SigNoz. A run leaves a dashboard locked in the UI, and
   says so where it differs.
 
@@ -107,6 +113,8 @@ between runs.
 
 - It never drops today. Where today's data and the tables kept whole pass the mark, the unit shows
   as failed until midnight UTC, and the inserts stop at the volume's edge.
+- A run does nothing while ClickHouse is down or still starts, as at a boot. One that Docker reports
+  unhealthy fails the unit.
 - `ws ubuntu host signoz trim --check` plans the drops and applies none, and `--mark-bytes N` takes
   a mark of your own, for a trial.
 

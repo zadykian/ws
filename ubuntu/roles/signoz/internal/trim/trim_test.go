@@ -33,6 +33,7 @@ func volume(m *effecttest.Machine, size, used int64) {
 func clickhouse() *effecttest.Machine {
 	m := effecttest.NewMachine()
 	m.Results["docker "+queryRunning] = effecttest.Result{Out: []byte(container + "\n")}
+	m.Results["docker "+queryStarting] = effecttest.Result{}
 	volume(m, 100<<30, 2<<30)
 	m.Results[exec(queryPending)] = effecttest.Result{Out: []byte("0\n")}
 	m.Results[exec(queryMerging)] = effecttest.Result{Out: []byte("0\n")}
@@ -143,6 +144,17 @@ func TestTrimPlansNothingWhereClickHouseIsDown(t *testing.T) {
 	p, err := (Trim{M: m, Mount: mount, MarkBytes: 1}).Plan(t.Context())
 	if err != nil || len(p.Changes) != 0 || len(m.Calls) != 1 {
 		t.Errorf("Plan = %v, %v after %v, want nothing, asked of Docker alone", p, err, m.Calls)
+	}
+}
+
+func TestTrimPlansNothingWhileClickHouseStarts(t *testing.T) {
+	t.Parallel()
+	m := effecttest.NewMachine()
+	m.Results["docker "+queryRunning] = effecttest.Result{Out: []byte(container + "\n")}
+	m.Results["docker "+queryStarting] = effecttest.Result{Out: []byte(container + "\n")}
+	p, err := (Trim{M: m, Mount: mount, MarkBytes: 1}).Plan(t.Context())
+	if err != nil || len(p.Changes) != 0 || len(m.Calls) != 2 {
+		t.Errorf("Plan = %v, %v after %v, want nothing, and no query of a ClickHouse that starts", p, err, m.Calls)
 	}
 }
 

@@ -98,6 +98,14 @@ spec:
         - op: add
           path: /services/signoz-telemetrystore-clickhouse-0-0/oom_score_adj
           value: -500
+    # Under Docker's init the shell ends at SIGTERM, and the kernel then kills the collector with no
+    # flush (the page's Limits). As the first process the shell takes none, and systemd, which
+    # live-restore leaves each stop to, waits 90 s for a collector that retries its last export.
+    - target: deployment/compose.yaml
+      operations:
+        - op: add
+          path: /services/ingester/init
+          value: true
     # ClickHouse's data sits on the volume that ws makes, a bind of its data directory. The long
     # form with create_host_path off never makes the source: with the volume unmounted, the source
     # is missing, and the container fails to start rather than write to the root. The named volume

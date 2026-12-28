@@ -22,11 +22,12 @@ const container = "signoz-telemetrystore-clickhouse-0-0"
 // of the parts awaiting removal is a plain text output, and a string for the same reason. So is
 // what the merges and mutations in flight have written: each one's progress of its parts' size.
 const (
-	queryRunning = "container ls --filter name=^" + container + "$ --filter status=running --format {{.Names}}"
-	queryPending = "SELECT toString(sum(bytes_on_disk)) FROM system.parts WHERE NOT active"
-	queryMerging = "SELECT toString(toUInt64(sum(progress * total_size_bytes_compressed))) FROM system.merges"
-	queryToday   = "SELECT toString(today())"
-	queryParts   = "SELECT database, table, partition_id, " +
+	queryRunning  = "container ls --filter name=^" + container + "$ --filter status=running --format {{.Names}}"
+	queryStarting = "container ls --filter name=^" + container + "$ --filter health=starting --format {{.Names}}"
+	queryPending  = "SELECT toString(sum(bytes_on_disk)) FROM system.parts WHERE NOT active"
+	queryMerging  = "SELECT toString(toUInt64(sum(progress * total_size_bytes_compressed))) FROM system.merges"
+	queryToday    = "SELECT toString(today())"
+	queryParts    = "SELECT database, table, partition_id, " +
 		"toDateOrNull(extract(partition, '[0-9]{4}-[0-9]{2}-[0-9]{2}')) AS day, " +
 		"toString(sum(bytes_on_disk)) AS bytes " +
 		"FROM system.parts WHERE active AND startsWith(database, 'signoz_') " +
@@ -77,15 +78,21 @@ func (t Trim) transient(ctx context.Context) (int64, error) {
 	return total, nil
 }
 
+// listed reports whether Docker lists ClickHouse's container under the query's filters.
+func (t Trim) listed(ctx context.Context, query string) (bool, error) {
+	out, err := t.M.RunRoot(ctx, "docker", strings.Fields(query)...)
+	return len(bytes.TrimSpace(out)) > 0, err
+}
+
 // Plan reads the sizes and takes the days to drop. It plans nothing where ClickHouse does not run,
-// as SigNoz may be down.
+// as SigNoz may be down. Nor does it while Docker's health check awaits a first answer, as a boot
+// runs the trim before ClickHouse takes a query. An unhealthy ClickHouse still fails the run.
 func (t Trim) Plan(ctx context.Context) (step.Plan, error) {
-	running, err := t.M.RunRoot(ctx, "docker", strings.Fields(queryRunning)...)
-	if err != nil {
+	if running, err := t.listed(ctx, queryRunning); err != nil || !running {
 		return step.Plan{}, err
 	}
-	if len(bytes.TrimSpace(running)) == 0 {
-		return step.Plan{}, nil
+	if starting, err := t.listed(ctx, queryStarting); err != nil || starting {
+		return step.Plan{}, err
 	}
 	// These bytes come first, as a removal between the two reads then lowers used and leaves them
 	// whole: the plan drops less. A merge that ends between them counts once, as its new part.

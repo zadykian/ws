@@ -415,6 +415,11 @@ spec:
       value: -500
     target: deployment/compose.yaml
   - operations:
+    - op: add
+      path: /services/ingester/init
+      value: true
+    target: deployment/compose.yaml
+  - operations:
     - op: test
       path: /services/signoz-telemetrystore-clickhouse-0-0/volumes/0
       value: signoz-telemetrystore-0-0-data:/var/lib/clickhouse

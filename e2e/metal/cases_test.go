@@ -91,6 +91,7 @@ func TestCases(t *testing.T) {
 	e2e.Check(t, "the host's agent signs the request that starts it", m.signsFirst("ws-ssh-agent-host.service", hostSigns))
 	e2e.Check(t, "main's agent signs the request that starts it", m.signsFirst("ws-ssh-agent@main.service", mainSigns))
 	e2e.Must(t, "the host comes back from a reboot", m.reboots)
+	e2e.Check(t, "no stop timed out in the first boot, its reboot included", m.lateStops)
 	e2e.Check(t, "the host's agent signs its first request after the reboot", m.signsFirst("ws-ssh-agent-host.service", hostSigns))
 	e2e.Check(t, "main's agent signs its first request after the reboot", m.signsFirst("ws-ssh-agent@main.service", mainSigns))
 	e2e.Check(t, "a second enroll still reads the first boot as one that passed", m.secondEnroll)
@@ -98,13 +99,41 @@ func TestCases(t *testing.T) {
 		return planLeft(m.on(ctx, m.left(readBound), "ws ubuntu host setup --plan"))
 	})
 	e2e.Check(t, "the doctor passes", func(ctx context.Context) error {
-		return m.wait(ctx, 2*readBound, 15*time.Second, m.does("ws ubuntu host doctor"))
+		return m.wait(ctx, 2*readBound, 15*time.Second, m.doctor(time.Now()))
 	})
 	// The last, as a login that hits its bound ends the test.
 	e2e.Check(t, "root's password logs in on the console", func(ctx context.Context) error {
 		return m.consoleLogin(ctx, string(password))
 	})
 }
+
+// doctor runs the doctor once. A run whose report is new prints it with failedUnits, as the doctor
+// drops a check's output. A wait that passes late thus still names what it waited for.
+func (m *machine) doctor(began time.Time) func(context.Context) error {
+	var last string
+	return func(ctx context.Context) error {
+		r := m.on(ctx, m.left(readBound), "ws ubuntu host doctor")
+		err := r.Exits(0)
+		since := time.Since(began).Round(time.Second)
+		switch {
+		case err == nil:
+		case r.Stdout == last:
+			fmt.Printf("the doctor failed %s into its case, with the report above\n", since)
+		default:
+			last = r.Stdout
+			units := m.on(ctx, m.left(e2e.Bound), failedUnits)
+			fmt.Printf("the doctor failed %s into its case:\n%s%s%s%s\n", since, r.Stdout, r.Stderr, units.Stdout, units.Stderr)
+		}
+		return err
+	}
+}
+
+// failedUnits prints the host's uptime, and the last lines of each unit that systemd lists failed.
+const failedUnits = `uptime
+for unit in $(systemctl list-units --state=failed --no-legend --plain | cut -d ' ' -f 1); do
+    echo "== $unit failed, its last lines"
+    journalctl -q -b --no-pager -n 20 -u "$unit"
+done`
 
 // rootSize prints the size of root's volume in bytes, and whether its ext4 takes all but the 5% that
 // ext4 keeps for itself.
