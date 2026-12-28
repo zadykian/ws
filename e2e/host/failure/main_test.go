@@ -22,6 +22,19 @@ func TestTail(t *testing.T) {
 	}
 }
 
+func TestAmong(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ name, list, want string }{
+		{"both guests", "main\nreview\n", "main review"},
+		{"main alone, beside its forks", "main\nmain-1a2b\n", "main"},
+		{"a list that failed", "", ""},
+	} {
+		if got := strings.Join(among(c.list, "main", "review"), " "); got != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
 func TestPrintGroup(t *testing.T) {
 	t.Parallel()
 	var b strings.Builder

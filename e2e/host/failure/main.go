@@ -1,6 +1,6 @@
 // Command failure prints what a failed host job leaves to read: the host's swap, its guest main,
-// and each guest's failed units and sshd. Each command prints in a group of its own. Root runs it
-// on the runner. A command may fail, as a guest may not exist, so it goes on past one and exits 0.
+// and each guest's plan, upgrade, failed units and sshd. Each command prints in a group of its
+// own. Root runs it on the runner. It exits 0 past a command that fails, as a guest may not exist.
 //
 //	sudo failure
 package main
@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"time"
 )
@@ -55,11 +56,20 @@ func main() {
 	// Each socket that listens, with its process: a unit whose start finds its port held names
 	// the port alone.
 	show("ss", "-Hlntup")
-	// The host holds the guest due where the guest's plan does, and prints none of it.
-	show("incus", "exec", "main", "--", "sh", "-c",
-		`/usr/local/bin/ws ubuntu guest setup --plan --in-place 2>&1 | grep -v "^unchanged "`)
-	// Each failed unit of a guest says why it failed, as the doctor's check guests names it alone.
-	for _, guest := range []string{"main", "review"} {
+	for _, guest := range among(listed(ctx), "main", "review") {
+		// The host holds the guest due where the guest's plan does, and prints none of it.
+		show("incus", "exec", guest, "--", "sh", "-c",
+			`/usr/local/bin/ws ubuntu guest setup --plan --in-place 2>&1 | grep -v "^unchanged "`)
+		// An upgrade amid the job leaves the guest due only while it runs. So the clock, the timer,
+		// the units' journal and apt's history show whether one ran.
+		show("incus", "exec", guest, "--", "sh", "-c", "date; systemctl list-timers --all --no-pager ws-upgrade.timer")
+		show("incus", "exec", guest, "--", "journalctl", "--no-pager", "-o", "short-precise", "-n", "120",
+			"-u", "ws-upgrade.service", "-u", "apt-daily.service", "-u", "apt-daily-upgrade.service")
+		show("incus", "exec", guest, "--", "grep", "-E", "^(Start-Date|Install|Upgrade|Remove|End-Date):",
+			"/var/log/apt/history.log")
+		// systemd's own lines name each unit that needrestart stopped and started, and when.
+		show("incus", "exec", guest, "--", "journalctl", "--no-pager", "-o", "short-precise", "-n", "300", "_PID=1")
+		// Each failed unit of a guest says why it failed, as the doctor's check guests names it alone.
 		show("incus", "exec", guest, "--", "systemctl", "--failed", "--no-pager")
 		show("incus", "exec", guest, "--", "sh", "-c",
 			`for unit in $(systemctl list-units --state=failed --no-legend --plain | cut -d " " -f 1); do
@@ -69,6 +79,20 @@ func main() {
 		show("incus", "exec", guest, "--", "journalctl", "--no-pager", "-o", "short-precise", "-n", "120",
 			"-u", "ssh.service", "-u", "ssh.socket")
 	}
+}
+
+// listed gives Incus's list of the host's instances, a name a line, or nothing where it fails.
+func listed(ctx context.Context) string {
+	ctx, cancel := context.WithTimeout(ctx, bound)
+	defer cancel()
+	out, _ := exec.CommandContext(ctx, "incus", "list", "--format", "csv", "--columns", "n").Output()
+	return string(out)
+}
+
+// among gives those of names that the list holds, as a host of main alone holds no review.
+func among(list string, names ...string) []string {
+	lines := strings.Fields(list)
+	return slices.DeleteFunc(names, func(name string) bool { return !slices.Contains(lines, name) })
 }
 
 // run writes the last lines of the command's output, its stdout and stderr joined, to w in a group
