@@ -15,7 +15,7 @@
 # It runs in any POSIX sh, and needs curl and sha256sum, or shasum on a Mac.
 #
 # WS_RELEASES_URL names another address than https://github.com/zadykian/ws/releases: CI's
-# stand-in, or the one that `ws macos servers add` wrote into a host's answers.
+# stand-in, which the answers of its job metal name too.
 #
 # Everything is in functions that the last line calls, so that a download cut short runs nothing.
 

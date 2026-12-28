@@ -179,8 +179,8 @@ and a TPM of swtpm's, the first boot sets the host up, and the host reboots once
 - A release's ws holds its tree, and a build at no release's tag holds none
   ([Releases](release.md)). So the job tags the commit `v0.0.0-rc.1` in its own checkout, and
   never pushes the tag. A release's run builds at its own tag.
-- Its answers are ws's own, for the host `metal`, a key made in the job and the runner's releases.
-  The one difference is Docker's file for [Docker Hub's mirror](host.md#docker-hubs-limit).
+- Its answers are ws's own, for the host `metal` and a key made in the job. The differences are
+  the runner's releases and Docker's file for [Docker Hub's mirror](host.md#docker-hubs-limit).
 - The test makes the stick's image from Ubuntu's ISO: an MBR with one FAT32 volume named `CIDATA`,
   as macOS erases a stick. It holds the ISO's files, less the symlinks, which FAT cannot hold, and
   ws's answers at its top. The machine takes it as a USB drive, and has the installer nowhere else.

@@ -34,6 +34,9 @@ func refusedAdd(t *testing.T, want string, change func(*effecttest.Machine), arg
 	if stdout != "" {
 		t.Errorf("add %q printed %q", args, stdout)
 	}
+	if left := len(p.Console.(*clitest.Console).Passwords); left != 2 {
+		t.Errorf("add %q asked for a password before it refused: %d of 2 left", args, left)
+	}
 }
 
 func TestServersAddRefusesFlagsOfTheOtherTarget(t *testing.T) {

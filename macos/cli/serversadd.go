@@ -60,7 +60,7 @@ func runAdd(c *cobra.Command, p enginecli.Env, server, name string, f serverFlag
 			return err
 		}
 	}
-	release, err := autoinstall.ReleaseOf(p.Version, p.InstallSum, p.Releases)
+	release, err := autoinstall.ReleaseOf(p.Version, p.InstallSum)
 	if err != nil {
 		return err
 	}
@@ -100,26 +100,7 @@ func runAdd(c *cobra.Command, p enginecli.Env, server, name string, f serverFlag
 		name, f.volume, s, f.port, name); err != nil {
 		return err
 	}
-	if err := noteReleases(c, release); err != nil {
-		return err
-	}
 	return bootstrapMac(c, p, "run it again to write ssh's config for "+name)
-}
-
-// noteReleases names an address that is not GitHub's on stderr, once the answers stand, so that a
-// WS_RELEASES_URL set by mistake shows. The answers pin install.sh alone: ws and its sum come from
-// the one address, so over plain HTTP nothing vouches for them.
-func noteReleases(c *cobra.Command, r autoinstall.Release) error {
-	if r.Releases == "" {
-		return nil
-	}
-	note := "the new host installs install.sh and ws from %s, as WS_RELEASES_URL is set\n"
-	if r.PlainHTTP() {
-		note = "the new host installs install.sh and ws from %s, as WS_RELEASES_URL is set, and over http:// " +
-			"nothing checks that ws: boot the host on a network that you trust alone\n"
-	}
-	_, err := fmt.Fprintf(c.ErrOrStderr(), note, r.Releases)
-	return err
 }
 
 // addCloud writes the Mac's file of a cloud VM, and its cloud-config on stdout alone. The
@@ -138,9 +119,6 @@ func addCloud(c *cobra.Command, p enginecli.Env, dir, name, mac string, r autoin
 	}
 	if _, err := fmt.Fprintf(c.ErrOrStderr(), "wrote %s's cloud-config to stdout: paste it into the provider's "+
 		"form, then run ws macos servers enroll --server %s once the VM has booted\n", name, name); err != nil {
-		return err
-	}
-	if err := noteReleases(c, r); err != nil {
 		return err
 	}
 	return bootstrapMac(c, p, "run it again to write ssh's config for "+name)

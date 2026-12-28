@@ -38,11 +38,10 @@ first boot writes them before it runs a command, so root's login needs no downlo
 boot runs `ws update --version TAG` and `ws ubuntu host setup`, which writes root the keys of
 `WS_KEYS` ([SSH](../../ubuntu/roles/security/README.md#ssh)).
 
-- `servers add` takes `WS_RELEASES_URL` as `install.sh` does, and the new server installs
-  `install.sh` and ws from that address. Over `http://` nothing checks that ws: the answers pin
-  `install.sh` alone, and ws's sum comes from the same address. So name one on a network that you
-  trust alone, as CI's `metal` does. `ws update` takes plain HTTP from 127.0.0.1 alone, so the
-  first boot's update gets no address, and a host's later one takes GitHub's.
+- The answers name GitHub's releases, whatever `WS_RELEASES_URL` is: the variable is `install.sh`'s
+  and `ws update`'s. CI's `metal` puts the runner's `http://` address into its own answers. Nothing
+  vouches for the ws from there, as its sum comes from the same address
+  ([The metal job](README.md#the-metal-job)).
 - A build of no release, such as a pull request's, refuses to write them, as no download names its
   version.
 - The release publishes no file of answers. The build checks that each ws holds the sum of the
@@ -52,7 +51,7 @@ boot runs `ws update --version TAG` and `ws ubuntu host setup`, which writes roo
 
 Run `ws update`, as root on a server and as the user on a Mac, where it asks sudo for the write.
 `--version X.Y.Z` or `X.Y.Z-rc.N` names a release, and `WS_RELEASES_URL` the releases, as for
-`install.sh`.
+`install.sh`. `ws update` takes plain HTTP from 127.0.0.1 alone.
 
 - It checks the release's ws as `install.sh` does, and a refusal keeps the ws in place.
 - It refuses the latest release where `/usr/local/bin/ws` is a later one, such as a pre-release:
