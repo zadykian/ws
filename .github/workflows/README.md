@@ -103,9 +103,9 @@ gives to `fork-moves`, and no `96-night`, whose 6 are run 51647995863's. A first
   runner's failed units before ws's setup, so its check `failed` counts ws's alone. The timer's
   service must run it and pass there too, as the verdict's line in that run's journal says
   ([The timer](../../ubuntu/roles/doctor/README.md#the-timer)).
-- The runner and each guest take a zone whose day lasts as long as the job, so ws's
-  [night upgrade](../../ubuntu/roles/base/README.md#unattended-upgrades) never meets a case there.
-  A guest takes no zone of the host's, so each holds a file of its own with the zone alone.
+- The runner's values and `metal`'s answers turn ws's
+  [night upgrade](../../ubuntu/roles/base/README.md#unattended-upgrades) off, so that none meets
+  a case. Each guest takes its host's `WS_NIGHTLY_UPGRADES_ENABLED`.
 - The last of `host`'s `TestCases` load `review`, which holds the runner's cores, on each CPU. The
   host's services must keep up ([pressure_load_test.go](../../e2e/host/pressure_load_test.go)). No
   case fills the RAM, as on a runner the fill ends the job.

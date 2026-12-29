@@ -50,9 +50,9 @@ func base(t *testing.T) {
 	e2e.Check(t, "unattended-upgrades reboots no host of its own accord", holds(
 		regexp.MustCompile(regexp.QuoteMeta(`Unattended-Upgrade::Automatic-Reboot "false";`)), "apt-config", "dump"))
 	for _, on := range []struct {
-		name string
-		in   []string
-	}{{"the host", nil}, {"main", inMain()}} {
+		name, tree string
+		in         []string
+	}{{"the host", "/opt/ws/ubuntu/host", nil}, {"main", "/opt/ws/ubuntu/guest", inMain()}} {
 		e2e.Check(t, "Ubuntu's own upgrade timers are masked on "+on.name, func(ctx context.Context) error {
 			got, err := said(ctx, append(slices.Clone(on.in), "systemctl", "is-enabled", "apt-daily.timer", "apt-daily-upgrade.timer")...)
 			if err != nil {
@@ -69,8 +69,23 @@ func base(t *testing.T) {
 			}
 			return e2e.Equal(got, "inactive\ninactive")
 		})
-		e2e.Check(t, "ws's upgrade timer waits for its night on "+on.name,
-			ran(append(slices.Clone(on.in), "systemctl", "is-active", "--quiet", "ws-upgrade.timer")...))
+		// The job's values turn the timer off, which a fresh machine's never was. So the case enables it
+		// first, and never starts it: a start across a quarter past would upgrade the runner.
+		e2e.Check(t, "ws turns its upgrade timer off on "+on.name, func(ctx context.Context) error {
+			// ws unit picks its side by the directory mise runs in.
+			if err := e2e.Run(ctx, append(slices.Clone(on.in), "sh", "-c",
+				"systemctl enable ws-upgrade.timer && cd "+on.tree+" && exec "+ws+" unit write service/base-upgrade")...).Exits(0); err != nil {
+				return err
+			}
+			// is-enabled exits 1 on a disabled unit, and is-active 3 on one that is not.
+			got, err := said(ctx, append(slices.Clone(on.in), "sh", "-c",
+				"systemctl is-enabled ws-upgrade.timer; systemctl is-active ws-upgrade.timer; "+
+					"systemctl show -P TimersCalendar ws-upgrade.timer | sed 's/ ;.*//'")...)
+			if err != nil {
+				return err
+			}
+			return e2e.Equal(got, "disabled\ninactive\n{ OnCalendar=*-*-* 00..04:15:00 UTC")
+		})
 		e2e.Check(t, "apt gives Docker's hook its settings on "+on.name, holds(
 			regexp.MustCompile(regexp.QuoteMeta(`DPkg::Tools::Options::/usr/local/bin/ws::Version "3";`)),
 			append(slices.Clone(on.in), "apt-config", "dump")...))
