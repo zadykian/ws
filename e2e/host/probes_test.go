@@ -64,6 +64,41 @@ func holds(re *regexp.Regexp, args ...string) func(context.Context) error {
 	}
 }
 
+// settled is a case whose unit has no job queued and no run under way.
+func settled(unit string) func(context.Context) error {
+	return func(ctx context.Context) error {
+		if err := empty("systemctl", "list-jobs", "--no-legend", unit)(ctx); err != nil {
+			return err
+		}
+		state, err := text(ctx, "systemctl", "show", "-P", "ActiveState", unit)
+		if err != nil {
+			return err
+		}
+		if state != "inactive" && state != "failed" {
+			return fmt.Errorf("%s is %s", unit, state)
+		}
+		return nil
+	}
+}
+
+// timerOff stops a timer, and waits within bound for the run of its oneshot service under way. A
+// stop of the service kills that run, and systemd leaves a oneshot unit failed by a signal. It
+// fails on a unit left failed, by the run's result, as the doctor's cases would far from it.
+func timerOff(ctx context.Context, bound time.Duration, timer, service string) error {
+	if err := e2e.Run(ctx, "systemctl", "stop", timer).Exits(0); err != nil {
+		return err
+	}
+	if err := e2e.Poll(ctx, bound, e2e.Step, settled(service)); err != nil {
+		return err
+	}
+	state, err := text(ctx, "systemctl", "show", "-P", "ActiveState", service)
+	if err != nil || state != "failed" {
+		return err
+	}
+	result, _ := said(ctx, "systemctl", "show", "-P", "Result", service)
+	return fmt.Errorf("%s stands failed, with the result %q", service, result)
+}
+
 // lacks is a case whose command exits 0 and prints no line that matches re.
 func lacks(re *regexp.Regexp, args ...string) func(context.Context) error {
 	return matches(0, re, args...)

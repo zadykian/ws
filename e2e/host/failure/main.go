@@ -1,6 +1,6 @@
-// Command failure prints what a failed host job leaves to read: the host's swap, its guest main,
-// and each guest's plan, upgrade, failed units and sshd. Each command prints in a group of its
-// own. Root runs it on the runner. It exits 0 past a command that fails, as a guest may not exist.
+// Command failure prints what a failed host job leaves to read, a group a command: the host's
+// swap and failed units, and its guest main. Each guest's plan, upgrade, failed units and sshd
+// follow. Root runs it on the runner. It exits 0 past a failed command, as a guest may not exist.
 //
 //	sudo failure
 package main
@@ -22,6 +22,11 @@ const bound = 2 * time.Minute
 // kept is how many of a command's last lines print.
 const kept = 400
 
+// failedUnits prints the status of each failed unit, with the last lines of its journal.
+const failedUnits = `for unit in $(systemctl --failed --no-legend --plain | cut -d " " -f 1); do
+    systemctl status --no-pager --full -n 40 "$unit"
+done`
+
 func main() {
 	ctx := context.Background()
 	show := func(args ...string) { run(ctx, os.Stdout, args...) }
@@ -33,6 +38,9 @@ func main() {
 	show("systemctl", "status", "--no-pager", "--full", "systemd-zram-setup@zram0.service", "dev-zram0.swap")
 	show("journalctl", "--no-pager", "-o", "short-precise", "-n", "120", "-u", "systemd-zram-setup@zram0.service",
 		"-u", "dev-zram0.swap", "-u", "ws-notify@*")
+	// Each failed unit of the host says why it failed, as the doctor's check failed names it alone.
+	show("systemctl", "--failed", "--no-pager")
+	show("sh", "-c", failedUnits)
 	// The shares of root and the pool beside their floors, as the doctor's check disks-space reads them.
 	show("/usr/local/bin/ws", "ubuntu", "host", "disks", "space")
 	show("df", "-h", "/")
@@ -71,10 +79,7 @@ func main() {
 		show("incus", "exec", guest, "--", "journalctl", "--no-pager", "-o", "short-precise", "-n", "300", "_PID=1")
 		// Each failed unit of a guest says why it failed, as the doctor's check guests names it alone.
 		show("incus", "exec", guest, "--", "systemctl", "--failed", "--no-pager")
-		show("incus", "exec", guest, "--", "sh", "-c",
-			`for unit in $(systemctl list-units --state=failed --no-legend --plain | cut -d " " -f 1); do
-        systemctl status --no-pager --full -n 40 "$unit"
-    done`)
+		show("incus", "exec", guest, "--", "sh", "-c", failedUnits)
 		// sshd's starts and reloads, as a setup that fails at ssh.service may leave no unit failed.
 		show("incus", "exec", guest, "--", "journalctl", "--no-pager", "-o", "short-precise", "-n", "120",
 			"-u", "ssh.service", "-u", "ssh.socket")
