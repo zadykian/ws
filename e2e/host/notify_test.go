@@ -47,7 +47,7 @@ func (w *secretsWork) notify(t *testing.T) {
 		}
 	}()
 	ctx := t.Context()
-	e2e.Fatal(t, e2e.Run(ctx, "systemctl", "stop", "ws-doctor.timer", "ws-doctor.service").Exits(0))
+	e2e.Fatal(t, timerOff(ctx, doctorRun, "ws-doctor.timer", "ws-doctor.service"))
 	b = notifyStart()
 	e2e.Must(t, "the fake Bot API listens", func(ctx context.Context) error {
 		if b.listen != nil {
@@ -100,24 +100,11 @@ func (w *secretsWork) failures(t *testing.T, b *notifyBot) {
 	unit := "[Unit]\nStartLimitIntervalSec=0\n[Service]\nType=oneshot\nExecStart=/bin/false\n"
 	e2e.Fatal(t, os.WriteFile("/run/systemd/system/"+notifyUnit, []byte(unit), 0o644)) //nolint:gosec // systemd reads it, as each unit
 	e2e.Fatal(t, e2e.Run(ctx, "systemctl", "daemon-reload").Exits(0))
-	settled := func(ctx context.Context) error {
-		if err := empty("systemctl", "list-jobs", "--no-legend", notifyInstance)(ctx); err != nil {
-			return err
-		}
-		state, err := text(ctx, "systemctl", "show", "-P", "ActiveState", notifyInstance)
-		if err != nil {
-			return err
-		}
-		if state != "inactive" && state != "failed" {
-			return fmt.Errorf("%s is %s", notifyInstance, state)
-		}
-		return nil
-	}
 	failsOnce := func(ctx context.Context) error {
 		if err := e2e.Run(ctx, "systemctl", "start", notifyUnit).Refused(); err != nil {
 			return err
 		}
-		return e2e.Poll(ctx, 30*time.Second, e2e.Step, settled)
+		return e2e.Poll(ctx, 30*time.Second, e2e.Step, settled(notifyInstance))
 	}
 	failure := w.host + ": " + notifyUnit + " failed (exit-code)"
 	e2e.Must(t, "a failed unit starts the notifier", failsOnce)

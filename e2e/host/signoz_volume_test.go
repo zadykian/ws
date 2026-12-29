@@ -75,12 +75,12 @@ func signozVolume(t *testing.T) {
 		})
 
 		// The timer's trim would meet the filler, fail its unit and may drop the probe, so the timer
-		// stops for the case and starts after it.
-		e2e.Fatal(t, e2e.Run(ctx, "systemctl", "stop", "ws-signoz-trim.timer", "ws-signoz-trim.service").Exits(0))
+		// stops for the case and starts after it. A trim under way ends first.
 		e2e.Cleanup(t, e2e.Bound, func(ctx context.Context) {
 			_ = os.Remove(filler)
 			_ = loud(ctx, e2e.Bound, "systemctl", "start", "ws-signoz-trim.timer")
 		})
+		e2e.Fatal(t, timerOff(ctx, trimBound, "ws-signoz-trim.timer", "ws-signoz-trim.service"))
 		e2e.Must(t, "an insert succeeds on a volume with room", ran(volumeInsert...))
 		rootBefore, err := availBytes(ctx, "/")
 		e2e.Fatal(t, err)
