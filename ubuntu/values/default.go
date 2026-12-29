@@ -3,7 +3,7 @@ package values
 // Default returns each key's default value, with the values that follow the machine's size empty.
 func Default() Values {
 	return Values{
-		Base: Base{Locale: "en_US.UTF-8", Timezone: "Etc/UTC", Swappiness: 10, NightlyUpgrades: true},
+		Base: Base{Locale: "en_US.UTF-8", Swappiness: 10, NightlyUpgrades: true},
 		Claude: Claude{
 			// Each OTEL_LOG_ key adds content that claude leaves out by default, so that SigNoz holds a
 			// session whole. ENABLE_BETA_TRACING_DETAILED stays off: claude calls it a debugging mode,

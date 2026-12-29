@@ -22,7 +22,7 @@ func TestKeysHoldEachKindAndNoTable(t *testing.T) {
 		kinds[k.Name] = k.Kind
 	}
 	for name, want := range map[string]Kind{
-		"WS_BASE_TIMEZONE": Text, "WS_BASE_SWAPPINESS": Number, "WS_BASE_SWAP_SIZE_MIB": Number, "WS_NIGHTLY_UPGRADES_ENABLED": Switch,
+		"WS_BASE_LOCALE": Text, "WS_BASE_SWAPPINESS": Number, "WS_BASE_SWAP_SIZE_MIB": Number, "WS_NIGHTLY_UPGRADES_ENABLED": Switch,
 		"WS_VPN_DOMAINS": List, "WS_ZED_NOFILE": Number, "WS_NVIDIA_GPU": Switch,
 	} {
 		if got, ok := kinds[name]; !ok || got != want {
@@ -43,11 +43,11 @@ func TestCheckRefusesWhatTheKindCantTake(t *testing.T) {
 	}{
 		{"WS_BASE_SWAPPINESS", "ten", "a whole number"},
 		{"WS_BASE_SWAPPINESS", "1.5", "a whole number"},
-		{"WS_BASE_TIMEZONE", "a\nb", "one line"},
+		{"WS_BASE_LOCALE", "a\nb", "one line"},
 		{"WS_VPN_DOMAINS", "a\rb", "one line"},
 		{"WS_BASE_SWAPPINESS", "20", ""},
 		{"WS_BASE_SWAPPINESS", "", ""},
-		{"WS_BASE_TIMEZONE", "Asia/Tbilisi", ""},
+		{"WS_BASE_LOCALE", "C.UTF-8", ""},
 	} {
 		err := keyOf(t, tc.key).Check(tc.value)
 		if tc.want == "" && err != nil {
@@ -86,7 +86,7 @@ func TestLineQuotesWhatReadsAsAnotherType(t *testing.T) {
 		key, value, want string
 	}{
 		{"WS_DOCKER_MEMORY_SWAP_MAX", "0", "WS_DOCKER_MEMORY_SWAP_MAX: \"0\"\n"},
-		{"WS_BASE_TIMEZONE", "a #b", "WS_BASE_TIMEZONE: 'a #b'\n"},
+		{"WS_BASE_LOCALE", "a #b", "WS_BASE_LOCALE: 'a #b'\n"},
 		{"WS_VPN_DOMAINS", ",", "WS_VPN_DOMAINS: []\n"},
 		{"WS_VPN_DOMAINS", "a.example , b.example", "WS_VPN_DOMAINS: [a.example, b.example]\n"},
 		{"WS_BASE_SWAPPINESS", "20", "WS_BASE_SWAPPINESS: 20\n"},
@@ -99,13 +99,13 @@ func TestLineQuotesWhatReadsAsAnotherType(t *testing.T) {
 
 func TestLineKeepsALongValueOnOneLine(t *testing.T) {
 	t.Parallel()
-	long := "Etc/" + strings.Repeat("word ", 60) + "end"
-	line, err := keyOf(t, "WS_BASE_TIMEZONE").line(long)
+	long := "C." + strings.Repeat("word ", 60) + "end"
+	line, err := keyOf(t, "WS_BASE_LOCALE").line(long)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v, err := Parse([]byte(line)); err != nil || v.Base.Timezone != long {
-		t.Errorf("reads %q, %v", v.Base.Timezone, err)
+	if v, err := Parse([]byte(line)); err != nil || v.Base.Locale != long {
+		t.Errorf("reads %q, %v", v.Base.Locale, err)
 	}
 }
 

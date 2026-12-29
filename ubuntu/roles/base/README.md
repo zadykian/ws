@@ -7,13 +7,13 @@ the host's TCP timers too, for a Mac that sleeps.
 
 ## Use
 
-1. Set `WS_BASE_LOCALE`, `WS_BASE_TIMEZONE`, `WS_BASE_SWAP_SIZE_MIB` or `WS_BASE_SWAPPINESS` in
-   the machine's [values file](../frame/README.md#the-values-file). They are `en_US.UTF-8`,
-   `Etc/UTC`, the RAM rounded up to a whole GiB, and 10 by default. A swap size of 0 turns the
-   swap off. `WS_NIGHTLY_UPGRADES_ENABLED`, true by default, is a host's: it writes its own
-   into each guest's values.
-2. Run `ws ubuntu host setup`, or `ws ubuntu guest setup` in a guest. A locale that glibc lacks,
-   or a zone with no file, fails the plan.
+1. Set `WS_BASE_LOCALE`, `WS_BASE_SWAP_SIZE_MIB` or `WS_BASE_SWAPPINESS` in the machine's
+   [values file](../frame/README.md#the-values-file). They are `en_US.UTF-8`, the RAM rounded up
+   to a whole GiB, and 10 by default. A swap size of 0 turns the swap off.
+   `WS_NIGHTLY_UPGRADES_ENABLED`, true by default, is a host's: it writes its own into each
+   guest's values. The time zone is UTC on every machine, and no value names another.
+2. Run `ws ubuntu host setup`, or `ws ubuntu guest setup` in a guest. A locale that glibc lacks
+   fails the plan.
 
 The packages are mise's lines: another list is a change to `mise.guest.toml` and `mise.host.toml`.
 
@@ -35,11 +35,10 @@ unattended-upgrades installs each of its releases.
 
 ### Unattended upgrades
 
-`ws-upgrade.timer` runs at a quarter past each hour from 00:15 to 04:15, in UTC whatever the
-machine's zone, on a host and in each guest and fork. A run changes nothing where
-[the probe](../../work/README.md) finds work. On an idle machine it starts Ubuntu's own
-`apt-daily.service` and `apt-daily-upgrade.service`, once a day. Ubuntu's timers for them are
-masked.
+`ws-upgrade.timer` runs at a quarter past each hour from 00:15 to 04:15 UTC, on a host and in each
+guest and fork. A run changes nothing where [the probe](../../work/README.md) finds work. On an
+idle machine it starts Ubuntu's own `apt-daily.service` and `apt-daily-upgrade.service`, once a
+day. Ubuntu's timers for them are masked.
 
 - A host probes again after its upgrade, and reboots at once where `/run/reboot-required` stands, as
   after a kernel's fix. A guest or a fork that changes its packages holds the reboot too, and so does
