@@ -97,8 +97,9 @@ it at the console, before the host holds any work:
    ([Reading a fail](roles/doctor/README.md#reading-a-fail)).
 6. On a host with an NVIDIA card, `nvidia-smi` must print the card. Where it fails,
    `journalctl -k` says why the driver did not load ([The check](roles/nvidia/README.md#the-check)).
-7. To give a guest the card, which none takes by default, set `WS_NVIDIA_GPU: true` in the guest's
-   values now, and run `ws ubuntu host setup` ([A guest's card](roles/nvidia/README.md#a-guests-card)).
+7. To give a guest the card, which none takes by default, set `WS_NVIDIA_GPU_ENABLED: true` in the
+   guest's values now, and run `ws ubuntu host setup`
+   ([A guest's card](roles/nvidia/README.md#a-guests-card)).
    A guest that has it on takes `ws ubuntu host guests setup GUEST` after each reboot into a new
    driver, as its userspace follows the host's module.
 8. Pull the plug once, and put it back. The machine must start with no hand on it, and

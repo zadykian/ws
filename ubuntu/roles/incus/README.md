@@ -219,7 +219,7 @@ VPN too. Incus waits for the table, so a failed load keeps every guest down.
 - An edit keeps the keys that Incus adds, as `volatile.*`. An instance of another profile fails the
   run: ws never turns it into a guest. A guest that is stopping fails the run too: run it again.
 - A guest of ws's that the list lacks gets a warning, and no deletion.
-- A guest with `WS_NVIDIA_GPU` shares the card with any other, with no memory isolation
+- A guest with `WS_NVIDIA_GPU_ENABLED` shares the card with any other, with no memory isolation
   ([nvidia](../nvidia/README.md#a-guests-card)).
 
 ### A guest's id

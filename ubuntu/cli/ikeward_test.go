@@ -19,7 +19,7 @@ import (
 const (
 	ikewardBin = "/usr/local/sbin/ikeward"
 	// vpnOn is the host's switch of the VPN, on.
-	vpnOn = "WS_VPN: true\n"
+	vpnOn = "WS_VPN_ENABLED: true\n"
 	// ikewardValues are the switch and the VPN's values, which vpnHostFiles puts in the VPN's file,
 	// so the VPN is on. ikewardNoSwitch holds the values alone, so the VPN is off.
 	ikewardValues   = ikewardNoSwitch + vpnOn
@@ -87,7 +87,7 @@ func hostParsed(t *testing.T, yml string) values.Host {
 
 func splitVPN(yml string) (own, vpn string) {
 	for _, line := range strings.SplitAfter(yml, "\n") {
-		if strings.HasPrefix(line, "WS_VPN_") {
+		if strings.HasPrefix(line, "WS_VPN_") && !strings.HasPrefix(line, "WS_VPN_ENABLED") {
 			vpn += line
 		} else {
 			own += line
@@ -151,8 +151,8 @@ func TestIkewardInstallNeedsTheProfile(t *testing.T) {
 		t.Errorf("calls %q; want no run of ikeward", m.Calls)
 	}
 	for name, files := range map[string]func(){
-		"no VPN's file": func() { delete(m.Files, values.VPNFile) },
-		"no WS_VPN":     func() { vpnHostFiles(m, ikewardNoSwitch) },
+		"no VPN's file":     func() { delete(m.Files, values.VPNFile) },
+		"no WS_VPN_ENABLED": func() { vpnHostFiles(m, ikewardNoSwitch) },
 	} {
 		m = ikewardMachine()
 		files()

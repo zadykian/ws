@@ -50,7 +50,7 @@ func TestParseReadsZedNofile(t *testing.T) {
 
 func TestParseReadsTheGPUSwitch(t *testing.T) {
 	t.Parallel()
-	for in, want := range map[string]bool{"": false, "WS_NVIDIA_GPU: true\n": true, "WS_NVIDIA_GPU: false\n": false} {
+	for in, want := range map[string]bool{"": false, "WS_NVIDIA_GPU_ENABLED: true\n": true, "WS_NVIDIA_GPU_ENABLED: false\n": false} {
 		got, err := Parse([]byte(in))
 		if err != nil || got.Nvidia.GPU != want {
 			t.Errorf("Parse(%q) = %t, %v; want %t", in, got.Nvidia.GPU, err, want)

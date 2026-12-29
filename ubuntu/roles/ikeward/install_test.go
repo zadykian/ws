@@ -156,6 +156,6 @@ func TestReadyWithTheVPNOff(t *testing.T) {
 	i := installOf(effecttest.NewMachine())
 	i.Profile, i.Values.VPN = Profile{}, false
 	if err := i.Ready(); err != nil {
-		t.Errorf("ready = %v, want nil with WS_VPN false", err)
+		t.Errorf("ready = %v, want nil with WS_VPN_ENABLED false", err)
 	}
 }

@@ -23,7 +23,7 @@ func TestKeysHoldEachKindAndNoTable(t *testing.T) {
 	}
 	for name, want := range map[string]Kind{
 		"WS_LOCALE": Text, "WS_SWAPPINESS": Number, "WS_SWAP_SIZE_MIB": Number, "WS_NIGHTLY_UPGRADES_ENABLED": Switch,
-		"WS_VPN_DOMAINS": List, "WS_ZED_NOFILE": Number, "WS_NVIDIA_GPU": Switch,
+		"WS_VPN_DOMAINS": List, "WS_ZED_NOFILE": Number, "WS_NVIDIA_GPU_ENABLED": Switch,
 	} {
 		if got, ok := kinds[name]; !ok || got != want {
 			t.Errorf("%s: kind = %v, %t, want %v", name, got, ok, want)

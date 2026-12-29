@@ -115,7 +115,7 @@ own error.
    - A host with a profile, `fnox.NAME.toml`: run `ws macos secrets add NAME` before enroll, once
      the first boot has ended, as step 2 shows it
      ([ws macos secrets add](macos/roles/secrets/README.md#ws-macos-secrets-add)).
-   - The one host that runs the VPN: add `WS_VPN: true` to its `/etc/ws/values.yml` by
+   - The one host that runs the VPN: add `WS_VPN_ENABLED: true` to its `/etc/ws/values.yml` by
      `ssh host.NAME` before enroll, as one client serves the fleet
      ([The fleet's VPN](ubuntu/roles/ikeward/README.md#the-fleets-vpn)). ssh refuses the host until
      you trust its key by hand ([A host's key](macos/runbook.md#a-hosts-key)).

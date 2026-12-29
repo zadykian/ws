@@ -92,14 +92,14 @@ func (w *secretsWork) refusals(t *testing.T) {
 }
 
 // vpn holds the cases of the VPN's values, shared and made up. The task writes their file where
-// WS_VPN is true and WS_VPN_SSWAN is set, and removes it otherwise. The two turn the VPN on, which
-// this runner cannot bring up, so no task runs while the file stands under WS_VPN: true.
+// WS_VPN_ENABLED is true and WS_VPN_SSWAN is set, and removes it otherwise. The two turn the VPN
+// on, which this runner cannot bring up, so no task runs while the file stands under the switch.
 func (w *secretsWork) vpn(t *testing.T) {
 	t.Helper()
 	ctx := t.Context()
 	kept := filepath.Join(w.dir, "host-values.yml")
 	e2e.Fatal(t, e2e.Run(ctx, "cp", "-p", secretsValues, kept).Exits(0))
-	// A case that stops the test leaves no WS_VPN: true for the tests after it.
+	// A case that stops the test leaves no WS_VPN_ENABLED: true for the tests after it.
 	e2e.Cleanup(t, e2e.Bound, func(ctx context.Context) {
 		if err := e2e.Run(ctx, "cp", "-p", kept, secretsValues).Exits(0); err != nil {
 			t.Error(err)
@@ -107,27 +107,27 @@ func (w *secretsWork) vpn(t *testing.T) {
 	})
 	values, err := os.OpenFile(secretsValues, os.O_APPEND|os.O_WRONLY, 0)
 	e2e.Fatal(t, err)
-	_, err = values.WriteString("WS_VPN: true\n")
+	_, err = values.WriteString("WS_VPN_ENABLED: true\n")
 	e2e.Fatal(t, errors.Join(err, values.Close()))
 	e2e.Fatal(t, w.vpnValues(ctx, "198.51.100.53", "example.internal", "198.51.100.0/24", ""))
 	e2e.Must(t, "a run with the values and no .sswan runs", w.task())
 	e2e.Check(t, "no .sswan writes no file of the VPN's values", secretsGone(secretsVPN))
-	e2e.Check(t, "the run lists the empty .sswan under WS_VPN", secretsEmpty("WS_TAILSCALE_AUTHKEY\tthe host's place on the tailnet",
+	e2e.Check(t, "the run lists the empty .sswan under WS_VPN_ENABLED", secretsEmpty("WS_TAILSCALE_AUTHKEY\tthe host's place on the tailnet",
 		"WS_VPN_SSWAN\tthe VPN"))
 	e2e.Check(t, "a plan of the write exits 2", w.vpnWrite(2, "--plan"))
 	e2e.Check(t, "the plan writes no file of the VPN's values", secretsGone(secretsVPN))
 	e2e.Must(t, "a .sswan with the values writes their file", w.vpnWrite(0))
 	e2e.Check(t, "the VPN's file is root's 600", printing("root 600", "stat", "-c", "%U %a", secretsVPN))
 	e2e.Check(t, "a plan of the write after it leaves nothing to do", w.vpnWrite(0, "--plan"))
-	// No WS_VPN turns the VPN off: the task removes the file, with a .sswan in the secrets.
+	// No WS_VPN_ENABLED turns the VPN off: the task removes the file, with a .sswan in the secrets.
 	e2e.Fatal(t, e2e.Run(ctx, "cp", "-p", kept, secretsValues).Exits(0))
 	e2e.Fatal(t, w.vpnValues(ctx, "198.51.100.53", "example.internal", "198.51.100.0/24", "sswan"))
-	e2e.Must(t, "a run with no WS_VPN runs", w.task())
-	e2e.Check(t, "no WS_VPN removes the VPN's file", secretsGone(secretsVPN))
+	e2e.Must(t, "a run with no WS_VPN_ENABLED runs", w.task())
+	e2e.Check(t, "no WS_VPN_ENABLED removes the VPN's file", secretsGone(secretsVPN))
 	e2e.Fatal(t, w.vpnValues(ctx, "", "", "", ""))
 	e2e.Must(t, "a run with empty values runs", w.task())
 	e2e.Check(t, "empty values leave no VPN's file", secretsGone(secretsVPN))
-	e2e.Check(t, "the run lists no input of the VPN without WS_VPN", secretsEmpty("WS_TAILSCALE_AUTHKEY\tthe host's place on the tailnet"))
+	e2e.Check(t, "the run lists no input of the VPN without WS_VPN_ENABLED", secretsEmpty("WS_TAILSCALE_AUTHKEY\tthe host's place on the tailnet"))
 	// Each run's checks read the file it leaves, so one plan at the end holds the second-run rule.
 	e2e.Check(t, "a plan after the VPN's cases leaves nothing to do", w.task("--plan"))
 }

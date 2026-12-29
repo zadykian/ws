@@ -73,7 +73,8 @@ func runEmpty(yml string, env map[string]string) (int, string, string) {
 	return runWs(p, "", "ubuntu", "host", "secrets", "empty")
 }
 
-// The host's own WS_VPN decides whether the VPN's inputs count, as one host of the fleet runs it.
+// The host's own WS_VPN_ENABLED decides whether the VPN's inputs count, as one host of the fleet
+// runs it.
 func TestSecretsEmptyNamesTheEmptyInputs(t *testing.T) {
 	t.Parallel()
 	noVPN := map[string]string{ikeward.SswanVar: "", ikeward.DNSVar: ""}

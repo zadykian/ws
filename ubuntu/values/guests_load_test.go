@@ -23,12 +23,12 @@ func guestMachine(files map[string]string) *effecttest.Machine {
 }
 
 // hostMachine is guestMachine with the host's file. The file's lines of the VPN's keys go to
-// VPNFile, where the secrets task writes them.
+// VPNFile, where the secrets task writes them. The switch is the host's own, and stays.
 func hostMachine(hostFile string, files map[string]string) *effecttest.Machine {
 	m := guestMachine(files)
 	var own, vpn string
 	for _, line := range strings.SplitAfter(hostFile, "\n") {
-		if strings.HasPrefix(line, "WS_VPN_") {
+		if strings.HasPrefix(line, "WS_VPN_") && !strings.HasPrefix(line, "WS_VPN_ENABLED") {
 			vpn += line
 		} else {
 			own += line

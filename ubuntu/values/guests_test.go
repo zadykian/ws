@@ -141,9 +141,9 @@ func TestReadGuestValuesParsesAGuestsFile(t *testing.T) {
 	if err != nil || data != nil || v.Nvidia.GPU {
 		t.Errorf("a missing file: data = %q, gpu = %t, err = %v, want no data and the defaults", data, v.Nvidia.GPU, err)
 	}
-	m.Files[g.File()] = []byte("WS_NVIDIA_GPU: true\n")
+	m.Files[g.File()] = []byte("WS_NVIDIA_GPU_ENABLED: true\n")
 	data, v, err = g.Read(m)
-	if err != nil || string(data) != "WS_NVIDIA_GPU: true\n" || !v.Nvidia.GPU {
+	if err != nil || string(data) != "WS_NVIDIA_GPU_ENABLED: true\n" || !v.Nvidia.GPU {
 		t.Errorf("a file: data = %q, gpu = %t, err = %v", data, v.Nvidia.GPU, err)
 	}
 	m.Files[g.File()] = []byte("WS_NOPE: 1\n")

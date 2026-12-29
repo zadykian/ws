@@ -67,7 +67,8 @@ func TestIkewardValuesPlansKeepsAndRemoves(t *testing.T) {
 	}
 }
 
-// A host's file with no WS_VPN removes the VPN's file in the task's run, with the secrets' values whole.
+// A host's file with no WS_VPN_ENABLED removes the VPN's file in the task's run, with the secrets'
+// values whole.
 func TestIkewardValuesRemovesTheFileWithTheVPNOff(t *testing.T) {
 	t.Parallel()
 	m := ikewardMachine()
@@ -76,7 +77,7 @@ func TestIkewardValuesRemovesTheFileWithTheVPNOff(t *testing.T) {
 		t.Fatalf("status %d, stderr %q", status, stderr)
 	}
 	if _, held := m.Files[values.VPNFile]; held {
-		t.Error("no WS_VPN kept the file")
+		t.Error("no WS_VPN_ENABLED kept the file")
 	}
 }
 
