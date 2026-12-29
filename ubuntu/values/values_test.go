@@ -50,7 +50,7 @@ func TestParseReadsZedNofile(t *testing.T) {
 
 func TestParseReadsTheGPUSwitch(t *testing.T) {
 	t.Parallel()
-	for in, want := range map[string]bool{"": false, "WS_NVIDIA_GPU: true\n": true, "WS_NVIDIA_GPU: false\n": false} {
+	for in, want := range map[string]bool{"": false, "WS_NVIDIA_GPU_ENABLED: true\n": true, "WS_NVIDIA_GPU_ENABLED: false\n": false} {
 		got, err := Parse([]byte(in))
 		if err != nil || got.Nvidia.GPU != want {
 			t.Errorf("Parse(%q) = %t, %v; want %t", in, got.Nvidia.GPU, err, want)
@@ -60,7 +60,7 @@ func TestParseReadsTheGPUSwitch(t *testing.T) {
 
 func TestParseKeepsDefaultsBesideAGivenKey(t *testing.T) {
 	t.Parallel()
-	got, err := Parse([]byte("WS_BASE_SWAP_SIZE_MIB: 64\nWS_BASE_SWAPPINESS: 20\n"))
+	got, err := Parse([]byte("WS_SWAP_SIZE_MIB: 64\nWS_SWAPPINESS: 20\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,8 +92,8 @@ func TestParseRefuses(t *testing.T) {
 		"a dropped key":    "shell_git_signing: false\n",
 		"a dropped name":   "shell_git_name: a\n",
 		"a dropped path":   "shell_git_allowed_signers: /etc/ws/allowed_signers\n",
-		"duplicate key":    "WS_BASE_LOCALE: a\nWS_BASE_LOCALE: b\n",
-		"wrong type":       "WS_BASE_SWAPPINESS: lots\n",
+		"duplicate key":    "WS_LOCALE: a\nWS_LOCALE: b\n",
+		"wrong type":       "WS_SWAPPINESS: lots\n",
 		"a dropped tunnel": "WS_TUNNEL_PEERS:\n  - name: a\n    key: b\n",
 		"not a mapping":    "- a\n",
 		"a secret key":     "shell_secret_env:\n  TOKEN: hunter2\n",

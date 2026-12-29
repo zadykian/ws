@@ -19,7 +19,7 @@ const (
 	FloorsVar  = "WS_VPN_FLOORS"
 )
 
-// Inputs are the VPN's secret inputs, which serve a host whose WS_VPN is true alone.
+// Inputs are the VPN's secret inputs, which serve a host whose WS_VPN_ENABLED is true alone.
 var Inputs = []string{SswanVar, PasswordVar, DNSVar, DomainsVar, FloorsVar}
 
 // Args are install's arguments, for the .sswan's path and the remote network's values. --probe

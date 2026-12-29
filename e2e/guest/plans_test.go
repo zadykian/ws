@@ -48,15 +48,15 @@ func failingPlans(ctx context.Context) (err error) {
 		return err
 	}
 	defer func() { err = errors.Join(err, restoreValues()) }()
-	if err := appendTo(values, "WS_BASE_SWAPPINESS: 400\n"); err != nil {
+	if err := appendTo(values, "WS_SWAPPINESS: 400\n"); err != nil {
 		return err
 	}
 	r = guestPlan(ctx, io.Discard)
 	if err := restoreValues(); err != nil {
 		return err
 	}
-	if err := failsNaming(r, regexp.MustCompile(`ws (unit read|ubuntu guest values check): .*WS_BASE_SWAPPINESS is 400`),
-		"the plan with a bad value must exit 1 by ws naming WS_BASE_SWAPPINESS"); err != nil {
+	if err := failsNaming(r, regexp.MustCompile(`ws (unit read|ubuntu guest values check): .*WS_SWAPPINESS is 400`),
+		"the plan with a bad value must exit 1 by ws naming WS_SWAPPINESS"); err != nil {
 		return err
 	}
 	restoreFrame, err := keep(frame)

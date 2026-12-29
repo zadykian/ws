@@ -17,7 +17,7 @@ import (
 // sums to sum.
 func keysPush(sum string) (Pushed, *effecttest.Machine) {
 	m := effecttest.NewMachine()
-	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_NVIDIA_GPU: true")
+	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_NVIDIA_GPU_ENABLED: true")
 	m.Results[guestList] = effecttest.Result{Out: []byte(runningLab)}
 	m.Results[key(inLab(sumScript, "/etc/ws/values.yml"))] = effecttest.Result{Out: []byte(sum + "  /etc/ws/values.yml\n")}
 	return Pushed{M: m, Guest: "lab", From: "/etc/ws/guests/lab/values.yml", To: "/etc/ws/values.yml", Mode: "0600",
@@ -39,7 +39,7 @@ func pushedTo(m *effecttest.Machine, args []string) *[]string {
 	return &inputs
 }
 
-const withKeys = "WS_NVIDIA_GPU: true\nWS_VPN_DNS: 10.20.0.53\n"
+const withKeys = "WS_NVIDIA_GPU_ENABLED: true\nWS_VPN_DNS: 10.20.0.53\n"
 
 // The guest's copy is the file with the keys after it, which the guest compares and the push
 // writes whole through incus exec.
@@ -49,7 +49,7 @@ func TestTheKeysAfterAFileGoInTheGuestsCopy(t *testing.T) {
 	if changes, err := p.Plan(t.Context()); err != nil || len(changes) != 0 {
 		t.Errorf("a copy that holds the keys: changes = %v, err = %v, want none", changes, err)
 	}
-	p, m := keysPush(fmt.Sprintf("%x", sha256.Sum256([]byte("WS_NVIDIA_GPU: true"))))
+	p, m := keysPush(fmt.Sprintf("%x", sha256.Sum256([]byte("WS_NVIDIA_GPU_ENABLED: true"))))
 	got := pushedTo(m, inLab(writeScript, "/etc/ws/values.yml", "0600"))
 	changes, err := p.Plan(t.Context())
 	if err != nil || len(changes) != 1 {
@@ -77,13 +77,13 @@ func TestEachGuestsSetupPushesTheResolver(t *testing.T) {
 	t.Parallel()
 	vpn := "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
 	for host, want := range map[string]string{
-		slotGuests + "WS_VPN: true\n" + vpn: "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n" + pushedKeys,
-		slotGuests + "WS_VPN: true\n":       pushedKeys,
-		slotGuests + vpn:                    pushedKeys,
+		slotGuests + "WS_VPN_ENABLED: true\n" + vpn: "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n" + pushedKeys,
+		slotGuests + "WS_VPN_ENABLED: true\n":       pushedKeys,
+		slotGuests + vpn:                            pushedKeys,
 	} {
 		m := effecttest.NewMachine()
 		vpnHostFiles(m, host+hostKeys)
-		m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_NVIDIA_GPU: true\n")
+		m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_NVIDIA_GPU_ENABLED: true\n")
 		h, err := values.LoadHost(m, "/etc/ws/values.yml")
 		if err != nil {
 			t.Fatal(err)
@@ -137,7 +137,7 @@ func TestAGuestWithNoFileLosesTheResolverWithTheVPN(t *testing.T) {
 // review's WS_REVIEW does. One with no keys empties the copy.
 func TestPushedWritesTheKeysWhereTheHostHoldsNoFile(t *testing.T) {
 	t.Parallel()
-	p, m := keysPush(fmt.Sprintf("%x", sha256.Sum256([]byte("WS_NVIDIA_GPU: true"))))
+	p, m := keysPush(fmt.Sprintf("%x", sha256.Sum256([]byte("WS_NVIDIA_GPU_ENABLED: true"))))
 	delete(m.Files, p.From)
 	p.After = "WS_REVIEW: {}\n"
 	got := pushedTo(m, inLab(writeScript, "/etc/ws/values.yml", "0600"))

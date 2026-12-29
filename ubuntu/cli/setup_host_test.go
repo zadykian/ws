@@ -121,7 +121,7 @@ func TestHostSetupPlansTheHostsBootstrap(t *testing.T) {
 
 func TestHostSetupChecksTheHostsValuesBeforeAnyWrite(t *testing.T) {
 	t.Parallel()
-	for _, file := range []string{"---\nWS_BASE_SWAPPINESS: 400\n", "---\nWS_ZED_NOFILE: 1\n"} {
+	for _, file := range []string{"---\nWS_SWAPPINESS: 400\n", "---\nWS_ZED_NOFILE: 1\n"} {
 		rel := setupRelease(miseBody)
 		p, m := hostProcess(rel)
 		m.Files[hostVars] = []byte(file)

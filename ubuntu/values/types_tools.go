@@ -12,14 +12,14 @@ type Nvidia struct {
 	// GPU is a guest's switch for the host's NVIDIA card. The host reads it from the guest's own
 	// file and gives the guest the card. In a container, the role then installs the userspace
 	// alone. A host's own file takes no such key.
-	GPU bool `yaml:"WS_NVIDIA_GPU"`
+	GPU bool `yaml:"WS_NVIDIA_GPU_ENABLED"`
 }
 
 // Ikeward is roles/ikeward's keys, a host's own: no guest runs the VPN.
 type Ikeward struct {
 	// VPN is the host's switch of the VPN, off by default. On, the secrets' WS_VPN_SSWAN turns
 	// the VPN on (On). One host of the fleet sets it, as one client gives one address.
-	VPN bool `yaml:"WS_VPN"`
+	VPN bool `yaml:"WS_VPN_ENABLED"`
 	// DNS is the remote network's resolver, and Domains the domains whose names go to it alone.
 	// Floors are the ranges kept off the uplink from boot on. LoadHost reads the three from
 	// VPNFile where VPN is true, and the host's own file holds none.

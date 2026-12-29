@@ -9,28 +9,28 @@ tailnet's members, reach its networks through the host.
 
 ### The profile
 
-1. Set `WS_VPN: true` in the `/etc/ws/values.yml` of the one host that runs the VPN.
+1. Set `WS_VPN_ENABLED: true` in the `/etc/ws/values.yml` of the one host that runs the VPN.
 2. Put the profile's inputs and the VPN's values in the shared values of the secrets, below.
 3. Remove the profile's plain files, which hold the client's key.
 4. On that host, run `ws ubuntu host setup --secrets`.
 
 ### The switch
 
-`WS_VPN`, a key of the host's `/etc/ws/values.yml`
+`WS_VPN_ENABLED`, a key of the host's `/etc/ws/values.yml`
 ([Values](../../../README.md#running-it-again)), switches the VPN, and is `false` by default. The
 fleet's one host that runs the VPN sets it, and runs the VPN where the secrets hold `WS_VPN_SSWAN`.
 Any other host with the same secrets sets up nothing and says no error, as does one that sets it
 where they hold no `WS_VPN_SSWAN`. Of the second, `ws macos servers enroll` says that the VPN is off.
 
 ```yaml
-WS_VPN: true    # this host runs the fleet's VPN
+WS_VPN_ENABLED: true    # this host runs the fleet's VPN
 ```
 
 The secrets task carries the switch to the runs without it: it writes `/etc/ws/vpn.yml`
-([The VPN's values](#the-vpns-values)) only where `WS_VPN` is true and `WS_VPN_SSWAN` is set, and
-removes it otherwise. A run turns the VPN on where `WS_VPN` is true and the file stands. Without
-`WS_VPN: true`, the next run drops the relay, the ACL's opening of the floors and the guests'
-resolver, and leaves a running VPN alone ([Limits](#limits)).
+([The VPN's values](#the-vpns-values)) only where `WS_VPN_ENABLED` is true and `WS_VPN_SSWAN` is
+set, and removes it otherwise. A run turns the VPN on where `WS_VPN_ENABLED` is true and the file
+stands. Without `WS_VPN_ENABLED: true`, the next run drops the relay, the ACL's opening of the
+floors and the guests' resolver, and leaves a running VPN alone ([Limits](#limits)).
 
 ### The profile's inputs
 
@@ -50,7 +50,8 @@ land the change on its `main` by a pull request. A host's profile may override o
 A repository that holds the profile under the inputs' `WS_IKEWARD_` names takes each but the
 `.p12` again under its `WS_VPN_` name, by hand, once, as ws never writes there. So does a host's
 file that holds `WS_IKEWARD_DNS`, `WS_IKEWARD_DOMAINS` or `WS_IKEWARD_FLOORS`: the host refuses
-those keys there, and `WS_VPN_`'s, and names the input that takes each.
+those keys there, and `WS_VPN_DNS`, `WS_VPN_DOMAINS` and `WS_VPN_FLOORS`, and names the input that
+takes each.
 
 Remove the older names from the secrets' repository before the host's next run, the `.p12`'s too.
 The task sets every secret in the run's env, and the run hides its inputs alone from the commands
@@ -86,8 +87,8 @@ has three costs:
 - A removed host keeps what it opened. After `ws macos servers remove NAME`, make a new client at
   the VPN's server, revoke the old one, and set the inputs again
   ([After remove](../../../macos/roles/secrets/README.md#after-remove)).
-- A client takes one address of the VPN's pool, so one host alone sets `WS_VPN: true`. Nothing
-  keeps a second host that sets it from bringing the same client up.
+- A client takes one address of the VPN's pool, so one host alone sets `WS_VPN_ENABLED: true`.
+  Nothing keeps a second host that sets it from bringing the same client up.
 
 ### The guests
 

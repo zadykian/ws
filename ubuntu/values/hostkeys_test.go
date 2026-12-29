@@ -82,8 +82,8 @@ func TestHostYAMLReadsBackAndSetFindsEachLine(t *testing.T) {
 
 func TestSetHostEditsOneLineAndRefusesAGuestsKey(t *testing.T) {
 	t.Parallel()
-	got, err := SetHost([]byte("---\nWS_BASE_LOCALE: C\n"), "WS_BASE_SWAPPINESS", "20")
-	if want := "---\nWS_BASE_LOCALE: C\nWS_BASE_SWAPPINESS: 20\n"; err != nil || string(got) != want {
+	got, err := SetHost([]byte("---\nWS_LOCALE: C\n"), "WS_SWAPPINESS", "20")
+	if want := "---\nWS_LOCALE: C\nWS_SWAPPINESS: 20\n"; err != nil || string(got) != want {
 		t.Errorf("SetHost = %q, %v, want %q", got, err, want)
 	}
 	if _, err := SetHost([]byte("---\n"), "WS_ZED_NOFILE", "1"); err == nil || !strings.Contains(err.Error(), "no line holds WS_ZED_NOFILE") {

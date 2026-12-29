@@ -16,7 +16,7 @@ a GPU it takes the driver too.
    on the host ([incus](../incus/README.md#the-guests)):
 
    ```yaml
-   WS_NVIDIA_GPU: true
+   WS_NVIDIA_GPU_ENABLED: true
    ```
 
 2. Run `ws ubuntu host setup`. The host gives the guest the card

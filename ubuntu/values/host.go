@@ -118,9 +118,9 @@ func (e *FileError) Error() string { return e.Err.Error() }
 // Unwrap returns the refusal.
 func (e *FileError) Unwrap() error { return e.Err }
 
-// LoadHost reads the host's values at path on m, with the VPN's of VPNFile where WS_VPN is true,
-// and resolves each guest from its own values. A file that does not exist gives DefaultHost. A
-// VPN's file without a resolver, a domain or a floor fails the load. A guest's file that does not
+// LoadHost reads the host's values at path on m, with the VPN's of VPNFile where WS_VPN_ENABLED is
+// true, and resolves each guest from its own values. A file that does not exist gives DefaultHost.
+// A VPN's file without a resolver, a domain or a floor fails the load. A guest's file that does not
 // read fails nothing here: the guest holds the reason, and Own gives it. A guest's file that holds
 // WS_KEYS, the upgrades' switch or the VPN's keys, which the host writes, fails the load, as does
 // WS_REVIEW in two guests. Each guest's copy takes the host's WS_KEYS and switch, after the VPN's

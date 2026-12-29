@@ -22,8 +22,8 @@ func TestKeysHoldEachKindAndNoTable(t *testing.T) {
 		kinds[k.Name] = k.Kind
 	}
 	for name, want := range map[string]Kind{
-		"WS_BASE_LOCALE": Text, "WS_BASE_SWAPPINESS": Number, "WS_BASE_SWAP_SIZE_MIB": Number, "WS_NIGHTLY_UPGRADES_ENABLED": Switch,
-		"WS_VPN_DOMAINS": List, "WS_ZED_NOFILE": Number, "WS_NVIDIA_GPU": Switch,
+		"WS_LOCALE": Text, "WS_SWAPPINESS": Number, "WS_SWAP_SIZE_MIB": Number, "WS_NIGHTLY_UPGRADES_ENABLED": Switch,
+		"WS_VPN_DOMAINS": List, "WS_ZED_NOFILE": Number, "WS_NVIDIA_GPU_ENABLED": Switch,
 	} {
 		if got, ok := kinds[name]; !ok || got != want {
 			t.Errorf("%s: kind = %v, %t, want %v", name, got, ok, want)
@@ -41,13 +41,13 @@ func TestCheckRefusesWhatTheKindCantTake(t *testing.T) {
 	for _, tc := range []struct {
 		key, value, want string
 	}{
-		{"WS_BASE_SWAPPINESS", "ten", "a whole number"},
-		{"WS_BASE_SWAPPINESS", "1.5", "a whole number"},
-		{"WS_BASE_LOCALE", "a\nb", "one line"},
+		{"WS_SWAPPINESS", "ten", "a whole number"},
+		{"WS_SWAPPINESS", "1.5", "a whole number"},
+		{"WS_LOCALE", "a\nb", "one line"},
 		{"WS_VPN_DOMAINS", "a\rb", "one line"},
-		{"WS_BASE_SWAPPINESS", "20", ""},
-		{"WS_BASE_SWAPPINESS", "", ""},
-		{"WS_BASE_LOCALE", "C.UTF-8", ""},
+		{"WS_SWAPPINESS", "20", ""},
+		{"WS_SWAPPINESS", "", ""},
+		{"WS_LOCALE", "C.UTF-8", ""},
 	} {
 		err := keyOf(t, tc.key).Check(tc.value)
 		if tc.want == "" && err != nil {
@@ -66,8 +66,8 @@ func TestTextGivesTheValueAsALine(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, want := range map[string]string{
-		"WS_VPN_DOMAINS":     "a.example, b.example",
-		"WS_BASE_SWAPPINESS": "10", "WS_BASE_SWAP_SIZE_MIB": "", "WS_DOCKER_CPU_QUOTA": "",
+		"WS_VPN_DOMAINS": "a.example, b.example",
+		"WS_SWAPPINESS":  "10", "WS_SWAP_SIZE_MIB": "", "WS_DOCKER_CPU_QUOTA": "",
 	} {
 		if got := v.Text(keyOf(t, name)); got != want {
 			t.Errorf("%s = %q, want %q", name, got, want)
@@ -75,7 +75,7 @@ func TestTextGivesTheValueAsALine(t *testing.T) {
 	}
 	size := 0
 	v.Base.SwapSizeMiB = &size
-	if got := v.Text(keyOf(t, "WS_BASE_SWAP_SIZE_MIB")); got != "0" {
+	if got := v.Text(keyOf(t, "WS_SWAP_SIZE_MIB")); got != "0" {
 		t.Errorf("a swap of 0 reads %q", got)
 	}
 }
@@ -86,10 +86,10 @@ func TestLineQuotesWhatReadsAsAnotherType(t *testing.T) {
 		key, value, want string
 	}{
 		{"WS_DOCKER_MEMORY_SWAP_MAX", "0", "WS_DOCKER_MEMORY_SWAP_MAX: \"0\"\n"},
-		{"WS_BASE_LOCALE", "a #b", "WS_BASE_LOCALE: 'a #b'\n"},
+		{"WS_LOCALE", "a #b", "WS_LOCALE: 'a #b'\n"},
 		{"WS_VPN_DOMAINS", ",", "WS_VPN_DOMAINS: []\n"},
 		{"WS_VPN_DOMAINS", "a.example , b.example", "WS_VPN_DOMAINS: [a.example, b.example]\n"},
-		{"WS_BASE_SWAPPINESS", "20", "WS_BASE_SWAPPINESS: 20\n"},
+		{"WS_SWAPPINESS", "20", "WS_SWAPPINESS: 20\n"},
 	} {
 		if got, err := keyOf(t, tc.key).line(tc.value); err != nil || got != tc.want {
 			t.Errorf("%s %q = %q, %v, want %q", tc.key, tc.value, got, err, tc.want)
@@ -100,7 +100,7 @@ func TestLineQuotesWhatReadsAsAnotherType(t *testing.T) {
 func TestLineKeepsALongValueOnOneLine(t *testing.T) {
 	t.Parallel()
 	long := "C." + strings.Repeat("word ", 60) + "end"
-	line, err := keyOf(t, "WS_BASE_LOCALE").line(long)
+	line, err := keyOf(t, "WS_LOCALE").line(long)
 	if err != nil {
 		t.Fatal(err)
 	}

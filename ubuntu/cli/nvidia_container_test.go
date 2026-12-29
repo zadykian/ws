@@ -68,7 +68,7 @@ func TestNvidiaContainerWithTheSwitchOffInstallsNothing(t *testing.T) {
 func TestNvidiaContainerWithTheSwitchOnInstallsTheUserspaceAtTheHostsModule(t *testing.T) {
 	t.Parallel()
 	m := containerWithCard()
-	units, out := guestUnits(t, m, "---\nWS_NVIDIA_GPU: true\n")
+	units, out := guestUnits(t, m, "---\nWS_NVIDIA_GPU_ENABLED: true\n")
 	steps := unitSteps(units)
 	userspace := userspaceAt("595.91.07")
 	if got, err := planned(t, steps, "packages/nvidia-userspace"); err != nil || !slices.Equal(got, []string{userspace}) {
@@ -94,7 +94,7 @@ func TestNvidiaContainerFollowsTheHostsNewModule(t *testing.T) {
 	t.Parallel()
 	m := containerWithCard()
 	userspaceInstalled(m, "595.91.07")
-	units, _ := guestUnits(t, m, "---\nWS_NVIDIA_GPU: true\n")
+	units, _ := guestUnits(t, m, "---\nWS_NVIDIA_GPU_ENABLED: true\n")
 	if got, err := planned(t, unitSteps(units), "packages/nvidia-userspace"); err != nil || got != nil {
 		t.Errorf("plan at the host's module = %q, %v; want none", got, err)
 	}
@@ -102,7 +102,7 @@ func TestNvidiaContainerFollowsTheHostsNewModule(t *testing.T) {
 		t.Fatalf("plan = %q, want the pin written", got)
 	}
 	m.Files[moduleVersion] = []byte("595.100.01\n")
-	units, _ = guestUnits(t, m, "---\nWS_NVIDIA_GPU: true\n")
+	units, _ = guestUnits(t, m, "---\nWS_NVIDIA_GPU_ENABLED: true\n")
 	steps := unitSteps(units)
 	if got, err := planned(t, steps, "packages/nvidia-userspace"); err != nil || !slices.Equal(got, []string{userspaceAt("595.100.01")}) {
 		t.Errorf("plan after the host's reboot = %q, %v; want the userspace pinned again", got, err)
@@ -116,7 +116,7 @@ func TestNvidiaContainerFailsWhereTheHostLoadsNoModule(t *testing.T) {
 	t.Parallel()
 	m := containerWithCard()
 	delete(m.Files, moduleVersion)
-	units, _ := guestUnits(t, m, "---\nWS_NVIDIA_GPU: true\n")
+	units, _ := guestUnits(t, m, "---\nWS_NVIDIA_GPU_ENABLED: true\n")
 	for _, u := range units {
 		if u.Name != "packages/nvidia-userspace" && u.Name != "file/nvidia-userspace-pin" {
 			continue

@@ -47,7 +47,7 @@ func newSecretsEmptyCmd(p enginecli.Env) *cobra.Command {
 		Use:   "empty",
 		Short: "print the name of each secret input that the run holds empty",
 		Long: "The host's secrets task runs it under the inputs, and it prints no value. It leaves the VPN's " +
-			"inputs out where the host's WS_VPN is not true, as nothing of the host waits for them.",
+			"inputs out where the host's WS_VPN_ENABLED is not true, as nothing of the host waits for them.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			h, err := values.ReadHost(p.Machine, hostVars)

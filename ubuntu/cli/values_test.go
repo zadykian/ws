@@ -28,7 +28,7 @@ func TestWriteVarsKeepsTheModeOfAFile(t *testing.T) {
 	m.Dirs["/etc/ws"] = 0o700
 	m.Files[guestVars] = []byte("---\n")
 	m.Modes[guestVars] = 0o640
-	if err := writeVars(m, guestVars, []byte("---\nWS_BASE_LOCALE: C\n")); err != nil {
+	if err := writeVars(m, guestVars, []byte("---\nWS_LOCALE: C\n")); err != nil {
 		t.Fatal(err)
 	}
 	if m.Dirs["/etc/ws"] != 0o700 || m.Modes[guestVars] != 0o640 {
@@ -48,20 +48,20 @@ func valuesProcess(file string) (enginecli.Env, *effecttest.Machine) {
 
 func TestValuesSetWritesOneKey(t *testing.T) {
 	t.Parallel()
-	p, m := valuesProcess("---\n# the machine\nWS_BASE_LOCALE: C\n")
-	status, stdout, stderr := runWs(p, "", "ubuntu", "guest", "values", "set", "WS_BASE_SWAPPINESS", "20")
+	p, m := valuesProcess("---\n# the machine\nWS_LOCALE: C\n")
+	status, stdout, stderr := runWs(p, "", "ubuntu", "guest", "values", "set", "WS_SWAPPINESS", "20")
 	if status != 0 || stdout != "" || !strings.Contains(stderr, "wrote "+guestVars) {
 		t.Fatalf("status = %d, stdout %q, stderr %q", status, stdout, stderr)
 	}
-	if got := string(m.Files[guestVars]); got != "---\n# the machine\nWS_BASE_LOCALE: C\nWS_BASE_SWAPPINESS: 20\n" {
+	if got := string(m.Files[guestVars]); got != "---\n# the machine\nWS_LOCALE: C\nWS_SWAPPINESS: 20\n" {
 		t.Errorf("file = %q", got)
 	}
 }
 
 func TestValuesSetAgainWritesNothing(t *testing.T) {
 	t.Parallel()
-	p, m := valuesProcess("---\nWS_BASE_LOCALE: C\n")
-	status, _, stderr := runWs(p, "", "ubuntu", "guest", "values", "set", "WS_BASE_LOCALE", "C")
+	p, m := valuesProcess("---\nWS_LOCALE: C\n")
+	status, _, stderr := runWs(p, "", "ubuntu", "guest", "values", "set", "WS_LOCALE", "C")
 	if status != 0 || strings.Contains(stderr, "wrote") {
 		t.Fatalf("status = %d, stderr %q", status, stderr)
 	}
@@ -74,11 +74,11 @@ func TestValuesSetAgainWritesNothing(t *testing.T) {
 
 func TestValuesSetTakesAKeyOut(t *testing.T) {
 	t.Parallel()
-	p, m := valuesProcess("---\nWS_BASE_LOCALE: C\nWS_BASE_SWAPPINESS: 20\n")
-	if status, _, stderr := runWs(p, "", "ubuntu", "guest", "values", "set", "WS_BASE_SWAPPINESS", ""); status != 0 {
+	p, m := valuesProcess("---\nWS_LOCALE: C\nWS_SWAPPINESS: 20\n")
+	if status, _, stderr := runWs(p, "", "ubuntu", "guest", "values", "set", "WS_SWAPPINESS", ""); status != 0 {
 		t.Fatalf("status = %d: %s", status, stderr)
 	}
-	if got := string(m.Files[guestVars]); got != "---\nWS_BASE_LOCALE: C\n" {
+	if got := string(m.Files[guestVars]); got != "---\nWS_LOCALE: C\n" {
 		t.Errorf("file = %q", got)
 	}
 }
@@ -86,7 +86,7 @@ func TestValuesSetTakesAKeyOut(t *testing.T) {
 // A guest's ws refuses a key that the host writes into the guest's file.
 func TestValuesSetRefusesTheHostsKeyInAGuest(t *testing.T) {
 	t.Parallel()
-	const file = "---\nWS_BASE_LOCALE: C\n"
+	const file = "---\nWS_LOCALE: C\n"
 	p, m := valuesProcess(file)
 	status, _, stderr := runWs(p, "", "ubuntu", "guest", "values", "set", "WS_NIGHTLY_UPGRADES_ENABLED", "false")
 	if status != 1 || !strings.Contains(stderr, "WS_NIGHTLY_UPGRADES_ENABLED is the host's") || string(m.Files[guestVars]) != file {
@@ -97,10 +97,10 @@ func TestValuesSetRefusesTheHostsKeyInAGuest(t *testing.T) {
 func TestValuesSetTakesAValueWithADash(t *testing.T) {
 	t.Parallel()
 	p, m := valuesProcess("---\n")
-	if status, _, stderr := runWs(p, "", "ubuntu", "guest", "values", "set", "--", "WS_BASE_LOCALE", "-x"); status != 0 {
+	if status, _, stderr := runWs(p, "", "ubuntu", "guest", "values", "set", "--", "WS_LOCALE", "-x"); status != 0 {
 		t.Fatalf("status = %d: %s", status, stderr)
 	}
-	if got := string(m.Files[guestVars]); got != "---\nWS_BASE_LOCALE: -x\n" {
+	if got := string(m.Files[guestVars]); got != "---\nWS_LOCALE: -x\n" {
 		t.Errorf("file = %q", got)
 	}
 }
@@ -118,11 +118,11 @@ func TestValuesSetRefuses(t *testing.T) {
 		args []string
 		want string
 	}{
-		{"not root", notRoot, []string{"WS_BASE_LOCALE", "C"}, "run it as root"},
-		{"a link", linked, []string{"WS_BASE_LOCALE", "C"}, "is a link to /srv/vars.yml"},
+		{"not root", notRoot, []string{"WS_LOCALE", "C"}, "run it as root"},
+		{"a link", linked, []string{"WS_LOCALE", "C"}, "is a link to /srv/vars.yml"},
 		{"a table", plain, []string{"WS_CLAUDE_TELEMETRY_ENV", "1"}, "no line holds WS_CLAUDE_TELEMETRY_ENV"},
-		{"a wrong kind", plain, []string{"WS_BASE_SWAPPINESS", "ten"}, "a whole number"},
-		{"no value", plain, []string{"WS_BASE_LOCALE"}, "accepts 2 arg"},
+		{"a wrong kind", plain, []string{"WS_SWAPPINESS", "ten"}, "a whole number"},
+		{"no value", plain, []string{"WS_LOCALE"}, "accepts 2 arg"},
 	} {
 		args := append([]string{"ubuntu", "guest", "values", "set"}, tc.args...)
 		if status, _, stderr := runWs(tc.p, "", args...); status == 0 || !strings.Contains(stderr, tc.want) {

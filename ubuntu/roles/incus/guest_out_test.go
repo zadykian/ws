@@ -20,11 +20,11 @@ const slotGuests = "WS_SLOT: 9\nWS_INCUS_GUESTS:\n" +
 const vpnResolver = "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n"
 
 // vpnHostFiles puts yml in the host's values file, but its lines of the VPN's keys, which go to the
-// VPN's file, where the secrets task writes them.
+// VPN's file, where the secrets task writes them. The switch is the host's own, and stays.
 func vpnHostFiles(m *effecttest.Machine, yml string) {
 	var own, vpn string
 	for _, line := range strings.SplitAfter(yml, "\n") {
-		if strings.HasPrefix(line, "WS_VPN_") {
+		if strings.HasPrefix(line, "WS_VPN_") && !strings.HasPrefix(line, "WS_VPN_ENABLED") {
 			vpn += line
 		} else {
 			own += line
@@ -64,7 +64,7 @@ const (
 // and no drop of it. It reads no guest, and with floors the bridge reaches one by ikeward0 alone.
 func TestGuestOutDropsDockersBridgesAndGuardsTheFloors(t *testing.T) {
 	t.Parallel()
-	const on, floors = "WS_VPN: true\n", "WS_VPN_FLOORS: [10.20.0.0/16, 198.51.100.0/24]\n"
+	const on, floors = "WS_VPN_ENABLED: true\n", "WS_VPN_FLOORS: [10.20.0.0/16, 198.51.100.0/24]\n"
 	for _, tc := range []struct {
 		name, yml string
 		want      []string
@@ -72,8 +72,8 @@ func TestGuestOutDropsDockersBridgesAndGuardsTheFloors(t *testing.T) {
 		{"no guest", "WS_INCUS_GUESTS: []\n", nil},
 		{"no VPN", slotGuests, nil},
 		{"floors", slotGuests + on + vpnResolver + floors, []string{floorGuard}},
-		{"floors with no WS_VPN", slotGuests + vpnResolver + floors, nil},
-		{"WS_VPN with no floors", slotGuests + on, nil},
+		{"floors with no WS_VPN_ENABLED", slotGuests + vpnResolver + floors, nil},
+		{"WS_VPN_ENABLED with no floors", slotGuests + on, nil},
 	} {
 		_, chain, _ := strings.Cut(guestOut(t, tc.yml), "table ip ws_guest_out {\n    chain forward {\n")
 		chain, after, _ := strings.Cut(chain, "\n    }\n")

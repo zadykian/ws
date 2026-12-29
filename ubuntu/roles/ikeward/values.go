@@ -14,8 +14,8 @@ import (
 
 // Values is values.VPNFile from the VPN's inputs, by lookup, in the run of the secrets task, which
 // sets each. The file carries the switch to a run without the task, which keeps it. The task writes
-// it where host's WS_VPN is true and WS_VPN_SSWAN is set, and removes it otherwise. host is the host's
-// own file. The file shows no diff, as the secrets give it.
+// it where host's WS_VPN_ENABLED is true and WS_VPN_SSWAN is set, and removes it otherwise. host is
+// the host's own file. The file shows no diff, as the secrets give it.
 func Values(m effect.Machine, host values.Host, lookup func(string) (string, bool)) ([]resource.Resource, error) {
 	sswan, sswanSet := lookup(SswanVar)
 	dns, dnsSet := lookup(DNSVar)

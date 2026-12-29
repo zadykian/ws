@@ -23,12 +23,12 @@ func guestMachine(files map[string]string) *effecttest.Machine {
 }
 
 // hostMachine is guestMachine with the host's file. The file's lines of the VPN's keys go to
-// VPNFile, where the secrets task writes them.
+// VPNFile, where the secrets task writes them. The switch is the host's own, and stays.
 func hostMachine(hostFile string, files map[string]string) *effecttest.Machine {
 	m := guestMachine(files)
 	var own, vpn string
 	for _, line := range strings.SplitAfter(hostFile, "\n") {
-		if strings.HasPrefix(line, "WS_VPN_") {
+		if strings.HasPrefix(line, "WS_VPN_") && !strings.HasPrefix(line, "WS_VPN_ENABLED") {
 			vpn += line
 		} else {
 			own += line
@@ -82,7 +82,7 @@ func TestACableKeyIsAnUnknownKeyOnEachSide(t *testing.T) {
 // the guest's run with it. Own names the file, and another guest keeps its own values.
 func TestTheLoadKeepsAGuestWithABadFileAndOwnNamesIt(t *testing.T) {
 	t.Parallel()
-	h := loadedHost(t, labAndBuild, map[string]string{"lab": "WS_NO_SUCH_KEY: x\n", "build": "WS_BASE_LOCALE: C\n"})
+	h := loadedHost(t, labAndBuild, map[string]string{"lab": "WS_NO_SUCH_KEY: x\n", "build": "WS_LOCALE: C\n"})
 	if len(h.Incus.Guests) != 2 {
 		t.Fatalf("guests = %+v, want both", h.Incus.Guests)
 	}

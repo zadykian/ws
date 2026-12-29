@@ -9,13 +9,13 @@ import (
 
 // vpnHost is a host's file with the guests lab and build, and the VPN's file, whose floor holds its
 // resolver (hostMachine).
-const vpnHost = labAndBuild + "WS_VPN: true\nWS_VPN_DNS: 10.20.0.53\n" +
+const vpnHost = labAndBuild + "WS_VPN_ENABLED: true\nWS_VPN_DNS: 10.20.0.53\n" +
 	"WS_VPN_DOMAINS: [example.internal]\nWS_VPN_FLOORS: [10.20.0.0/16]\n"
 
 // gpuLab is lab's own file.
-const gpuLab = "WS_NVIDIA_GPU: true\n"
+const gpuLab = "WS_NVIDIA_GPU_ENABLED: true\n"
 
-const plainBuild = "WS_BASE_LOCALE: C\n"
+const plainBuild = "WS_LOCALE: C\n"
 
 // loadErr loads the host's file with the guests' own files, and returns the load's error.
 func loadErr(hostFile string, files map[string]string) error {
@@ -145,7 +145,7 @@ func TestTheHostsFileRefusesTheVPNsValues(t *testing.T) {
 		}
 	}
 	m := effecttest.NewMachine()
-	m.Files["/etc/ws/values.yml"] = []byte("WS_VPN: true\n")
+	m.Files["/etc/ws/values.yml"] = []byte("WS_VPN_ENABLED: true\n")
 	m.Files[VPNFile] = []byte("WS_VPN_FLOORS: [10.20.0.0/16]\n")
 	if _, err := LoadHost(m, "/etc/ws/values.yml"); err == nil || !strings.Contains(err.Error(), VPNFile+": the VPN needs WS_VPN_DNS") {
 		t.Errorf("LoadHost with the floors alone = %v, want the resolver asked", err)
@@ -188,9 +188,9 @@ func TestEveryGuestsCopyTakesTheHostsResolver(t *testing.T) {
 func TestTheKeysReachTheGuestWhateverTheFilesForm(t *testing.T) {
 	t.Parallel()
 	for name, own := range map[string]string{
-		"a block mapping":  "WS_NVIDIA_GPU: true\n",
-		"a flow mapping":   "{WS_NVIDIA_GPU: true}\n",
-		"a document's end": "---\n# lab\nWS_NVIDIA_GPU: true\n...\n",
+		"a block mapping":  "WS_NVIDIA_GPU_ENABLED: true\n",
+		"a flow mapping":   "{WS_NVIDIA_GPU_ENABLED: true}\n",
+		"a document's end": "---\n# lab\nWS_NVIDIA_GPU_ENABLED: true\n...\n",
 	} {
 		lab := loadedHost(t, vpnHost, map[string]string{"lab": own, "build": plainBuild}).Incus.Guests[0]
 		v, err := Parse(Pushed([]byte(own), lab.PushedKeys()))
@@ -207,7 +207,7 @@ func TestAValuesFileIsOneDocument(t *testing.T) {
 	t.Parallel()
 	for name, own := range map[string]string{
 		"an empty second document": gpuLab + "---\n",
-		"a second document":        gpuLab + "---\nWS_BASE_LOCALE: C\n",
+		"a second document":        gpuLab + "---\nWS_LOCALE: C\n",
 	} {
 		lab := loadedHost(t, vpnHost, map[string]string{"lab": own, "build": plainBuild}).Incus.Guests[0]
 		if _, err := lab.Own(); err == nil || !strings.Contains(err.Error(), "/etc/ws/guests/lab/values.yml: ") ||
