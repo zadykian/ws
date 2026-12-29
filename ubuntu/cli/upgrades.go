@@ -33,14 +33,18 @@ func newHostUpgradesCmd(p enginecli.Env, u effect.Units, socket string) *cobra.C
 			}), upgradesCheck(p))
 }
 
+// upgradesOff is the check's note of a host whose value turns the night's timer off. It names the
+// value, and no timer's state: a guest or a fork may run its timer until its next setup.
+const upgradesOff = "WS_NIGHTLY_UPGRADES_ENABLED is false: a setup turns the night's upgrades off on this host and in its guests"
+
 func upgradesCheck(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "check",
 		Short: "fail where an upgrade or a reboot has waited three nights, or left a container down",
 		Long: "It prints a line, with the nights and the reason, for each wait of the host and of each guest of the " +
 			"list. It exits 1 where one is of three nights, where the probe for work has failed for three, and where " +
-			"a container did not start after Docker's upgrade. A guest that is down or gives no answer gets a note, " +
-			"as ws ubuntu host guests check fails on it.",
+			"a container did not start after Docker's upgrade. A guest with no answer gets a note, as ws ubuntu host " +
+			"guests check fails on it, and so does a false WS_NIGHTLY_UPGRADES_ENABLED, under which no wait fails.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if p.Euid != 0 {
@@ -54,8 +58,20 @@ func upgradesCheck(p enginecli.Env) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			var faults, notes []string
+			if !v.Base.NightlyUpgrades {
+				notes = append(notes, upgradesOff)
+			}
+			// With the switch off no night's run ends a wait, so an old one is a note and no fault.
 			now := time.Now()
-			faults, notes := waits.Overdue("this host", now)
+			held := func(machine string, w base.Waits) {
+				late, young := w.Overdue(machine, now)
+				if !v.Base.NightlyUpgrades {
+					late, young = nil, append(late, young...)
+				}
+				faults, notes = append(faults, late...), append(notes, young...)
+			}
+			held("this host", waits)
 			list, err := p.Machine.ReadFile(docker.StoppedFile)
 			if err != nil && !errors.Is(err, fs.ErrNotExist) {
 				return err
@@ -67,8 +83,7 @@ func upgradesCheck(p enginecli.Env) *cobra.Command {
 					notes = append(notes, fmt.Sprintf("the guest %s: no read of its nights: %v", name, err))
 					continue
 				}
-				late, young := waits.Overdue("the guest "+name, now)
-				faults, notes = append(faults, late...), append(notes, young...)
+				held("the guest "+name, waits)
 				faults = append(faults, leftDown("the guest "+name, "guest", list)...)
 			}
 			return report(c.OutOrStdout(), faults, notes, "upgrades: none has waited three nights")

@@ -96,6 +96,38 @@ func TestUpgradesCheckReadsTheHostAndItsGuests(t *testing.T) {
 	}
 }
 
+// A host whose switch is off says so in a note. No night's run ends a wait there, so one of three
+// nights, the host's or a guest's, is a note too. A container left down still fails.
+func TestUpgradesCheckWithTheSwitchOffFailsNoWait(t *testing.T) {
+	t.Parallel()
+	const (
+		three = `{"upgrade":{"nights":3,"last":"2026-12-20T04:15:00Z","why":"this machine: make, pid 9"}}`
+		read  = "incus exec lab -- sh -c test ! -e \"$1\" || cat \"$1\" sh "
+		notes = "WS_NIGHTLY_UPGRADES_ENABLED is false: a setup turns the night's upgrades off on this host and in its guests\n" +
+			"this host: an upgrade has waited 3 nights: this machine: make, pid 9\n" +
+			"the guest lab: an upgrade has waited 3 nights: this machine: make, pid 9\n"
+	)
+	for name, c := range map[string]struct {
+		stopped string
+		status  int
+		out     string
+	}{
+		"waits alone":           {"", 0, notes + "upgrades: none has waited three nights\n"},
+		"a container left down": {"aaa store left-down\n", 1, notes + "this host: Docker's upgrade left down store: "},
+	} {
+		m := effecttest.NewMachine()
+		m.Files[hostVars], m.Files[bootIDFile] = []byte(guestsFile+"WS_NIGHTLY_UPGRADES_ENABLED: false\n"), []byte("one\n")
+		m.Files[base.WaitsFile], m.Files[docker.StoppedFile] = []byte(three), []byte(c.stopped)
+		m.Results[read+base.WaitsFile], m.Results[read+docker.StoppedFile] = effecttest.Result{Out: []byte(three)}, effecttest.Result{}
+		p := fakeProcess()
+		p.Machine, p.Euid = m, 0
+		status, out, errs := runWs(p, "", "ubuntu", "host", "upgrades", "check")
+		if status != c.status || !strings.HasPrefix(out, c.out) || (c.status == 0 && (out != c.out || errs != "")) {
+			t.Errorf("%s: status %d, out %q, errs %q; want %d and %q", name, status, out, errs, c.status, c.out)
+		}
+	}
+}
+
 // A container that did not start after Docker's upgrade fails the check until it does, as nothing else
 // reports it. One that an upgrade stopped a moment ago is no fault.
 func TestUpgradesCheckNamesAContainerLeftDown(t *testing.T) {

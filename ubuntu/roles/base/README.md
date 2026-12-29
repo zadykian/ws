@@ -10,7 +10,8 @@ the host's TCP timers too, for a Mac that sleeps.
 1. Set `WS_BASE_LOCALE`, `WS_BASE_TIMEZONE`, `WS_BASE_SWAP_SIZE_MIB` or `WS_BASE_SWAPPINESS` in
    the machine's [values file](../frame/README.md#the-values-file). They are `en_US.UTF-8`,
    `Etc/UTC`, the RAM rounded up to a whole GiB, and 10 by default. A swap size of 0 turns the
-   swap off.
+   swap off. `WS_NIGHTLY_UPGRADES_ENABLED`, true by default, is a host's: it writes its own
+   into each guest's values.
 2. Run `ws ubuntu host setup`, or `ws ubuntu guest setup` in a guest. A locale that glibc lacks,
    or a zone with no file, fails the plan.
 
@@ -50,6 +51,12 @@ masked.
   `ws ubuntu host upgrades check` names them. A night that the machine is off through does not count.
 - A person's setup or `apt` upgrades at any hour. `ws ubuntu host upgrades run`, or
   `ws ubuntu guest upgrades run` in a guest, is a night's run by hand, whose reboot comes at once.
+- `WS_NIGHTLY_UPGRADES_ENABLED: false` in the host's values turns the timer off on the host
+  and in each guest, as for a job of CI. Nothing then upgrades or reboots a machine of its own
+  accord. `ws ubuntu host upgrades check` notes it, and counts a wait of the nights before as a
+  note too. The doctor then shows nothing, as mise discards a passing check's output: a host left
+  so takes no security fix, and no check reports it. A run by hand still upgrades. A fork runs no
+  setup, so its timer stays as its parent's was at the fork.
 - A machine that is off through the night upgrades none that day. One that is off each night never
   upgrades, and no check reports it: run a night's run by hand there.
 - A night in which no package list comes in, as with no network, is a wait. Where some lists fail, the

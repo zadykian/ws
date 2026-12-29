@@ -30,10 +30,12 @@ path = "/etc/needrestart/conf.d/ws-upgrade.conf"
 source = "files/needrestart-ws-upgrade.conf"
 
 # The night's upgrade, which waits until nothing works on the machine (README.md#unattended-upgrades).
+# WS_NIGHTLY_UPGRADES_ENABLED turns the timer off, and the files stay for a run by hand.
 [service.base-upgrade]
 unit = "ws-upgrade.timer"
-enabled = true
-run = "running"
+enabled = {{ .Base.NightlyUpgrades }}
+disabled = {{ not .Base.NightlyUpgrades }}
+run = "{{ if .Base.NightlyUpgrades }}running{{ else }}stopped{{ end }}"
 
 [[service.base-upgrade.file]]
 path = "/etc/systemd/system/ws-upgrade.service"
