@@ -94,7 +94,7 @@ func TestGuestsSetupRunsTheGuestsSetupWhateverItsPlanSays(t *testing.T) {
 	m.Files["/usr/local/bin/ws"] = []byte("binary")
 	m.Files["/usr/local/bin/mise"] = []byte("mise")
 	// lab runs and is in sync: it holds the host's ws and mise, its values, which are the
-	// host's WS_KEYS alone, and its own plan finds no change. So only a forced setup runs its setup.
+	// host's keys alone, and its own plan finds no change. So only a forced setup runs its setup.
 	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running","profiles":["ws"]}]`)}
 	m.Results[`incus exec lab -- sh -c test -e "$1" || exit 3; sha256sum -- "$1" sh /usr/local/bin/ws`] = effecttest.Result{
 		Out: fmt.Appendf(nil, "%x  /usr/local/bin/ws\n", sha256.Sum256([]byte("binary"))),
@@ -103,7 +103,7 @@ func TestGuestsSetupRunsTheGuestsSetupWhateverItsPlanSays(t *testing.T) {
 		Out: fmt.Appendf(nil, "%x  /usr/local/bin/mise\n", sha256.Sum256([]byte("mise"))),
 	}
 	m.Results[`incus exec lab -- sh -c test -e "$1" || exit 3; sha256sum -- "$1" sh /etc/ws/values.yml`] = effecttest.Result{
-		Out: fmt.Appendf(nil, "%x  /etc/ws/values.yml\n", sha256.Sum256([]byte("WS_KEYS:\n    - name: spare\n      key: "+spareKey+"\n"))),
+		Out: fmt.Appendf(nil, "%x  /etc/ws/values.yml\n", sha256.Sum256([]byte("WS_KEYS:\n    - name: spare\n      key: "+spareKey+"\nWS_NIGHTLY_UPGRADES_ENABLED: true\n"))),
 	}
 	m.Files[labPub] = []byte("ssh-ed25519 AAAA lab\n")
 	m.Files[values.MirrorsFile] = []byte("# the mirrors\n")

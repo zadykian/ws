@@ -3,8 +3,9 @@
 [state.base-locale]
 locale = { name = "{{ .Base.Locale }}", hint = "Set WS_BASE_LOCALE to one it lists, such as en_US.UTF-8" }
 
+# Every machine keeps UTC, wherever it stands, so a host, its guests and their logs share one clock.
 [state.base-timezone]
-timezone = { name = "{{ .Base.Timezone }}", hint = "Set WS_BASE_TIMEZONE to another" }
+timezone = { name = "Etc/UTC", hint = "Install tzdata, which holds it" }
 
 # Ubuntu names fd's program fdfind. The link gives it fd's name, as on the Mac, from /usr/local/bin,
 # which each PATH of Ubuntu's puts before /usr/bin. The zshrc's fzf lists by fd on every side.
@@ -30,11 +31,12 @@ path = "/etc/needrestart/conf.d/ws-upgrade.conf"
 source = "files/needrestart-ws-upgrade.conf"
 
 # The night's upgrade, which waits until nothing works on the machine (README.md#unattended-upgrades).
+# WS_NIGHTLY_UPGRADES_ENABLED turns the timer off, and the files stay for a run by hand.
 [service.base-upgrade]
 unit = "ws-upgrade.timer"
-enabled = true
-run = "running"
-after = "state/base-timezone"
+enabled = {{ .Base.NightlyUpgrades }}
+disabled = {{ not .Base.NightlyUpgrades }}
+run = "{{ if .Base.NightlyUpgrades }}running{{ else }}stopped{{ end }}"
 
 [[service.base-upgrade.file]]
 path = "/etc/systemd/system/ws-upgrade.service"

@@ -4,13 +4,14 @@ package values
 type Base struct {
 	// Locale is the system locale, as en_US.UTF-8.
 	Locale string `yaml:"WS_BASE_LOCALE"`
-	// Timezone is the system's time zone, as Etc/UTC.
-	Timezone string `yaml:"WS_BASE_TIMEZONE"`
 	// SwapSizeMiB is the zram device's size in MiB, and 0 is none. Nil, unset, is the RAM rounded up
 	// to a whole GiB.
 	SwapSizeMiB *int `yaml:"WS_BASE_SWAP_SIZE_MIB,omitempty"`
 	// Swappiness is vm.swappiness.
 	Swappiness int `yaml:"WS_BASE_SWAPPINESS"`
+	// NightlyUpgrades turns on the timer of the night's upgrades. The host writes its own into each
+	// guest's copy, so that one key turns a host and its guests off, as for a job of CI.
+	NightlyUpgrades bool `yaml:"WS_NIGHTLY_UPGRADES_ENABLED"`
 }
 
 // Claude is roles/claude's keys.

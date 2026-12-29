@@ -26,6 +26,10 @@ type serviceSpec struct {
 	Unit string `toml:"unit"`
 	// Enabled makes Unit start at boot.
 	Enabled bool `toml:"enabled"`
+	// Disabled keeps Unit from starting at boot, where a spec turns it off by a value. With neither of
+	// the two, a run leaves that as found. It suits a unit with an [Install] section alone: a disable
+	// changes no other, and each run would plan it again.
+	Disabled bool `toml:"disabled"`
 	// Run is "running", "stopped" or "triggered", or "" to leave the unit as found.
 	Run string `toml:"run"`
 	// Reload reloads Unit in place of a restart.
@@ -53,6 +57,9 @@ func (s serviceSpec) parts(e Env, dir fs.FS) (func(context.Context) ([]resource.
 	run, ok := runs[s.Run]
 	if !ok {
 		return nil, fmt.Errorf(`run %q is none of "running", "stopped", "triggered" and ""`, s.Run)
+	}
+	if s.Enabled && s.Disabled {
+		return nil, errors.New("a service is enabled or disabled, and never both")
 	}
 	if (len(s.Live) == 0) != (len(s.Configured) == 0) {
 		return nil, errors.New("live goes with configured")
@@ -101,7 +108,7 @@ func (s serviceSpec) parts(e Env, dir fs.FS) (func(context.Context) ([]resource.
 			d := drift{m: e.M, live: s.Live, configured: s.Configured, files: paths}
 			all, watch = append(all, d), append(watch, d)
 		}
-		return append(all, systemd.Unit{M: e.M, U: e.U, Name: s.Unit, Enabled: s.Enabled, Run: run,
+		return append(all, systemd.Unit{M: e.M, U: e.U, Name: s.Unit, Enabled: s.Enabled, Disabled: s.Disabled, Run: run,
 			Reload: s.Reload, Watch: watch}), nil
 	}, nil
 }

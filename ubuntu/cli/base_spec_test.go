@@ -54,6 +54,21 @@ func TestBaseUpgradesFileIsTodays(t *testing.T) {
 	}
 }
 
+// Each side keeps UTC, whatever zone the machine came with.
+func TestBaseKeepsEachSideInUTC(t *testing.T) {
+	t.Parallel()
+	for _, side := range []string{"host", "guest"} {
+		m, u := effecttest.NewMachine(), &effecttest.Units{}
+		m.Links["/etc/localtime"] = "/usr/share/zoneinfo/Europe/Paris"
+		m.Files["/usr/share/zoneinfo/Etc/UTC"] = []byte("tz")
+		units, _ := baseUnits(t, side, m, u)
+		applyUnit(t, units, "state/base-timezone")
+		if got := m.Links["/etc/localtime"]; got != "/usr/share/zoneinfo/Etc/UTC" {
+			t.Errorf("the %s's /etc/localtime links to %s, want Etc/UTC's file", side, got)
+		}
+	}
+}
+
 // ws's own night timer upgrades each side, by that side's command. Ubuntu's two timers stop before
 // their mask, as a mask of a running timer fails it, and the doctor counts a failed unit.
 func TestBaseUpgradesByWssTimerAlone(t *testing.T) {
@@ -75,7 +90,7 @@ func TestBaseUpgradesByWssTimerAlone(t *testing.T) {
 			t.Errorf("the %s's service:\n%s\nwant %q", side, service, want)
 		}
 		timer := string(m.Files["/etc/systemd/system/ws-upgrade.timer"])
-		if want := "\nOnCalendar=*-*-* 02..06:15\nPersistent=false\n"; !strings.Contains(timer, want) {
+		if want := "\nOnCalendar=*-*-* 00..04:15 UTC\nPersistent=false\n"; !strings.Contains(timer, want) {
 			t.Errorf("the %s's timer:\n%s\nwant %q", side, timer, want)
 		}
 		m.Results[check] = effecttest.Result{Out: []byte("masked\nenabled\n")}

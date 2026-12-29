@@ -146,48 +146,22 @@ var hostValues = []string{
 	"WS_ACME_DIRECTORY: https://acme-staging-v02.api.letsencrypt.org/directory",
 }
 
-// dayZone names a zone whose clock shows 9:00 to 24:00 at now. ws's upgrade timer runs from 02:15
-// to 06:15, so in that zone it starts nothing while the job runs.
-func dayZone(now time.Time) string {
-	if now.UTC().Hour() < 12 {
-		return "Asia/Tokyo"
-	}
-	return "UTC"
-}
-
-func TestDayZone(t *testing.T) {
-	t.Parallel()
-	for hour := range 24 {
-		now := time.Date(2026, 1, 1, hour, 40, 0, 0, time.UTC)
-		zone, err := time.LoadLocation(dayZone(now))
-		e2e.Fatal(t, err)
-		if got := now.In(zone).Hour(); got < 9 {
-			t.Errorf("at %d UTC, %s has %d o'clock, want 9 or later", hour, zone, got)
-		}
-	}
-}
-
-// writeValues writes the host's values, on the pool's device and with root's key, and each guest's
-// own file, which holds the zone alone. review takes WS_REVIEW by default still. With -main-alone,
-// the values list main alone, which takes its default sizes still.
+// writeValues writes the host's values, on the pool's device and with root's key, and main's own
+// file. The switch keeps ws's night upgrade off the job, on the runner and in each guest, which
+// takes the host's. With -main-alone, the values list main alone, which takes its default sizes still.
 func writeValues(t *testing.T, loop, key string) {
 	t.Helper()
 	ctx := t.Context()
 	e2e.Fatal(t, e2e.Run(ctx, "install", "-d", "-m", "755", "/etc/ws").Exits(0))
-	zone := "WS_BASE_TIMEZONE: " + dayZone(time.Now())
-	lines, guests := append(slices.Clone(hostValues), zone), []string{"main", "review"}
+	e2e.Fatal(t, e2e.Run(ctx, "install", "-d", "-m", "700", "/etc/ws/guests/main").Exits(0))
+	lines := append(slices.Clone(hostValues), "WS_NIGHTLY_UPGRADES_ENABLED: false")
 	if *mainAlone {
-		lines, guests = append(lines, "WS_INCUS_GUESTS: [{name: main}]"), guests[:1]
+		lines = append(lines, "WS_INCUS_GUESTS: [{name: main}]")
 	}
 	values := strings.NewReplacer("%LOOP%", loop, "%KEY%", key).Replace(strings.Join(lines, "\n") + "\n")
-	files := map[string]string{valuesFile: values}
-	// A guest takes no zone of the host's, and one with no file keeps UTC. Its timer may then start
-	// an upgrade amid the job, which leaves the host's plan due for those minutes.
-	for _, guest := range guests {
-		e2e.Fatal(t, e2e.Run(ctx, "install", "-d", "-m", "700", "/etc/ws/guests/"+guest).Exits(0))
-		files["/etc/ws/guests/"+guest+"/values.yml"] = "---\n" + zone + "\n"
-	}
-	for file, body := range files {
+	// main's file names the default locale, so that its copy joins a file with the host's keys.
+	// review holds none, so it takes WS_REVIEW by default.
+	for file, body := range map[string]string{valuesFile: values, "/etc/ws/guests/main/values.yml": "---\nWS_BASE_LOCALE: en_US.UTF-8\n"} {
 		install := e2e.Cmd{Args: []string{"install", "-m", "600", "/dev/stdin", file}, Stdin: strings.NewReader(body)}
 		e2e.Fatal(t, install.Run(ctx).Exits(0))
 	}

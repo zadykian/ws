@@ -15,7 +15,7 @@ const vpnHost = labAndBuild + "WS_VPN: true\nWS_VPN_DNS: 10.20.0.53\n" +
 // gpuLab is lab's own file.
 const gpuLab = "WS_NVIDIA_GPU: true\n"
 
-const plainBuild = "WS_BASE_TIMEZONE: UTC\n"
+const plainBuild = "WS_BASE_LOCALE: C\n"
 
 // loadErr loads the host's file with the guests' own files, and returns the load's error.
 func loadErr(hostFile string, files map[string]string) error {
@@ -175,7 +175,7 @@ func TestEveryGuestsCopyTakesTheHostsResolver(t *testing.T) {
 	}
 	for _, g := range loadedHost(t, labAndBuild+oneKey, map[string]string{"build": plainBuild}).Incus.Guests {
 		if keys := g.PushedKeys(); keys != pushedKey {
-			t.Errorf("%s's keys on a host whose VPN is off = %q, want WS_KEYS alone", g.Name, keys)
+			t.Errorf("%s's keys on a host whose VPN is off = %q, want the host's alone", g.Name, keys)
 		}
 	}
 	if got := string(Pushed([]byte("A: 1"), "")); got != "A: 1" {
@@ -207,7 +207,7 @@ func TestAValuesFileIsOneDocument(t *testing.T) {
 	t.Parallel()
 	for name, own := range map[string]string{
 		"an empty second document": gpuLab + "---\n",
-		"a second document":        gpuLab + "---\nWS_BASE_TIMEZONE: UTC\n",
+		"a second document":        gpuLab + "---\nWS_BASE_LOCALE: C\n",
 	} {
 		lab := loadedHost(t, vpnHost, map[string]string{"lab": own, "build": plainBuild}).Incus.Guests[0]
 		if _, err := lab.Own(); err == nil || !strings.Contains(err.Error(), "/etc/ws/guests/lab/values.yml: ") ||

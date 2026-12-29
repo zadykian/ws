@@ -46,12 +46,25 @@ func TestRunRefusesABrokenState(t *testing.T) {
 	}
 }
 
+// A night's runs count once by their date in UTC, where a clock to the east shows two dates.
+func TestNextCountsANightByItsDateInUTC(t *testing.T) {
+	t.Parallel()
+	first := time.Date(2026, 12, 24, 22, 15, 0, 0, time.FixedZone("east", 5*60*60))
+	w := wait{}.next(first, "x").next(first.Add(2*time.Hour), "x")
+	if w.Nights != 1 {
+		t.Errorf("two runs of one date in UTC count %d nights, want 1", w.Nights)
+	}
+	if w = w.next(first.AddDate(0, 0, 1), "x"); w.Nights != 2 {
+		t.Errorf("a run of the next date counts %d nights, want 2", w.Nights)
+	}
+}
+
 // A wait of three whole nights is a fault, and a younger one a note. The night that lasts counts
-// once its last hour has had its turn, in the zone of the machine that waits.
+// once its last hour has had its turn, in UTC: the clock that kept last shows the date before.
 func TestOverdueFailsAfterThreeWholeNights(t *testing.T) {
 	t.Parallel()
-	east := time.FixedZone("east", 5*60*60)
-	last := time.Date(2026, 12, 24, 2, 15, 0, 0, east)
+	west := time.FixedZone("west", -5*60*60)
+	last := time.Date(2026, 12, 24, 22, 15, 0, 0, west)
 	for _, c := range []struct {
 		name          string
 		waits         Waits
@@ -60,8 +73,8 @@ func TestOverdueFailsAfterThreeWholeNights(t *testing.T) {
 	}{
 		{name: "nothing waits", now: last},
 		{"two nights", Waits{Upgrade: wait{2, last, "x"}}, last.AddDate(0, 0, 9), nil, []string{"main: an upgrade has waited 2 nights: x"}},
-		{"the third lasts", Waits{Upgrade: wait{3, last, "x"}}, last.Add(time.Hour).UTC(), nil, []string{"main: an upgrade has waited 3 nights: x"}},
-		{"the third is over", Waits{Upgrade: wait{3, last, "x"}}, last.Add(5 * time.Hour).UTC(), []string{"main: an upgrade has waited 3 nights: x"}, nil},
+		{"the third lasts", Waits{Upgrade: wait{3, last, "x"}}, last.Add(time.Hour), nil, []string{"main: an upgrade has waited 3 nights: x"}},
+		{"the third is over", Waits{Upgrade: wait{3, last, "x"}}, last.Add(2 * time.Hour), []string{"main: an upgrade has waited 3 nights: x"}, nil},
 		{"the fourth lasts", Waits{Reboot: wait{4, last, "x"}}, last.Add(time.Hour), []string{"main: a reboot has waited 4 nights: x"}, nil},
 		{"each kind", Waits{Upgrade: wait{3, last, "a"}, Reboot: wait{1, last, "b"}, Probe: wait{3, last, "c\x1b[2J"}}, last.AddDate(0, 0, 1),
 			[]string{"main: an upgrade has waited 3 nights: a", "main: the probe has failed for 3 nights: c?[2J"},

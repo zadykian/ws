@@ -1,11 +1,11 @@
-# Written by github.com/zadykian/ws, whose next run replaces any change made here. A quarter past
-# keeps clear of a host's fetch of the secrets on the hour and of its doctor at half past. A boot
-# runs no missed hour, as a day's upgrade could meet a person at work.
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. The hours are
+# UTC's on every machine. A quarter past keeps clear of a host's fetch of the secrets on the hour
+# and of its doctor at half past. A boot runs no missed hour, as a day's upgrade could meet work.
 [Unit]
 Description=Upgrade the machine at night where nothing works there
 
 [Timer]
-OnCalendar=*-*-* 02..06:15
+OnCalendar=*-*-* 00..04:15 UTC
 Persistent=false
 
 [Install]

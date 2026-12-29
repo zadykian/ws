@@ -93,12 +93,13 @@ func metal(releases, tag, sum, file string) (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	// The first setup writes root's keys from the values, so the list goes there too.
+	// The first setup writes root's keys from the values, so the list goes there too. The switch
+	// keeps ws's night upgrade off the job, in the host and in each guest, which takes the host's.
 	user, err := autoinstall.UserData(autoinstall.Release{Tag: tag, InstallSum: sum}, autoinstall.Answers{
 		Hostname:     "metal",
 		PasswordHash: hash,
 		Keys:         loginkeys.List{{Name: "ci", Line: line}},
-		Values:       "WS_SLOT: 0\nWS_KEYS: [{name: ci, key: " + line + "}]\n",
+		Values:       "WS_SLOT: 0\nWS_KEYS: [{name: ci, key: " + line + "}]\nWS_NIGHTLY_UPGRADES_ENABLED: false\n",
 	})
 	if err != nil {
 		return nil, err

@@ -31,7 +31,7 @@ type valuesSide struct {
 var guestValues = valuesSide{
 	file: guestVars,
 	load: func(m effect.Machine) error { _, err := values.Load(m, guestVars); return err },
-	set:  values.Set,
+	set:  values.SetGuest,
 }
 
 // hostValues is the host's values, with its own keys.

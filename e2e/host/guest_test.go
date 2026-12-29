@@ -125,13 +125,14 @@ const vpnFiles = "test -e /etc/systemd/resolved.conf.d/ws-vpn.conf || " +
 // values checks the guests' values as the host pushed them.
 func values(t *testing.T) {
 	t.Helper()
-	// main's copy is its own file, which names its zone, less the document's start, and then the
-	// host's WS_KEYS.
+	// main's copy is its own file, less the document's start, and then the host's WS_KEYS and its
+	// switch of the upgrades.
 	own, err := os.ReadFile("/etc/ws/guests/main/values.yml")
 	e2e.Fatal(t, err)
 	key, err := os.ReadFile(rootKeysFile)
 	e2e.Fatal(t, err)
-	want := strings.TrimPrefix(string(own), "---\n") + "WS_KEYS:\n  - name: ci\n    key: " + strings.TrimSpace(string(key))
+	want := strings.TrimPrefix(string(own), "---\n") + "WS_KEYS:\n  - name: ci\n    key: " + strings.TrimSpace(string(key)) +
+		"\nWS_NIGHTLY_UPGRADES_ENABLED: false"
 	e2e.Check(t, "the guest holds its values, as the host pushed them", printing(want, inMain("cat", valuesFile)...))
 	e2e.Check(t, "review's copy of its values takes WS_REVIEW", holds(
 		regexp.MustCompile(`^WS_REVIEW: \{\}$`), "incus", "exec", "review", "--", "cat", valuesFile))

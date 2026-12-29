@@ -74,12 +74,23 @@ func TestValuesSetAgainWritesNothing(t *testing.T) {
 
 func TestValuesSetTakesAKeyOut(t *testing.T) {
 	t.Parallel()
-	p, m := valuesProcess("---\nWS_BASE_LOCALE: C\nWS_BASE_TIMEZONE: UTC\n")
-	if status, _, stderr := runWs(p, "", "ubuntu", "guest", "values", "set", "WS_BASE_TIMEZONE", ""); status != 0 {
+	p, m := valuesProcess("---\nWS_BASE_LOCALE: C\nWS_BASE_SWAPPINESS: 20\n")
+	if status, _, stderr := runWs(p, "", "ubuntu", "guest", "values", "set", "WS_BASE_SWAPPINESS", ""); status != 0 {
 		t.Fatalf("status = %d: %s", status, stderr)
 	}
 	if got := string(m.Files[guestVars]); got != "---\nWS_BASE_LOCALE: C\n" {
 		t.Errorf("file = %q", got)
+	}
+}
+
+// A guest's ws refuses a key that the host writes into the guest's file.
+func TestValuesSetRefusesTheHostsKeyInAGuest(t *testing.T) {
+	t.Parallel()
+	const file = "---\nWS_BASE_LOCALE: C\n"
+	p, m := valuesProcess(file)
+	status, _, stderr := runWs(p, "", "ubuntu", "guest", "values", "set", "WS_NIGHTLY_UPGRADES_ENABLED", "false")
+	if status != 1 || !strings.Contains(stderr, "WS_NIGHTLY_UPGRADES_ENABLED is the host's") || string(m.Files[guestVars]) != file {
+		t.Errorf("status = %d, stderr %q, file %q; want a refusal and the file kept", status, stderr, m.Files[guestVars])
 	}
 }
 

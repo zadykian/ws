@@ -121,10 +121,10 @@ func (n Night) upgrade(ctx context.Context, held string) string {
 	return ""
 }
 
-// stamped reports whether the stamp moved on the run's date, so that a service works once a day. A run
-// by hand may pass midnight, so the next date counts too. A later one is of a clock that was wrong.
+// stamped reports whether the stamp moved on the run's date in UTC, so that a service works once a day.
+// A run by hand may pass midnight, so the next date counts too. A later one is of a clock that was wrong.
 func (n Night) stamped(ctx context.Context, stamp string) bool {
-	out, err := n.M.Run(ctx, "date", "-r", stamp, "+%F")
+	out, err := n.M.Run(ctx, "date", "-u", "-r", stamp, "+%F")
 	day := strings.TrimSpace(string(out))
 	return err == nil && (day == date(n.Now) || day == date(n.Now.AddDate(0, 0, 1)))
 }
