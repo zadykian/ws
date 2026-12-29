@@ -11,6 +11,9 @@ type Base struct {
 	SwapSizeMiB *int `yaml:"WS_BASE_SWAP_SIZE_MIB,omitempty"`
 	// Swappiness is vm.swappiness.
 	Swappiness int `yaml:"WS_BASE_SWAPPINESS"`
+	// NightlyUpgrades turns on the timer of the night's upgrades. The host writes its own into each
+	// guest's copy, so that one key turns a host and its guests off, as for a job of CI.
+	NightlyUpgrades bool `yaml:"WS_NIGHTLY_UPGRADES_ENABLED"`
 }
 
 // Claude is roles/claude's keys.

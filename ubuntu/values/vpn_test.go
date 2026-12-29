@@ -175,7 +175,7 @@ func TestEveryGuestsCopyTakesTheHostsResolver(t *testing.T) {
 	}
 	for _, g := range loadedHost(t, labAndBuild+oneKey, map[string]string{"build": plainBuild}).Incus.Guests {
 		if keys := g.PushedKeys(); keys != pushedKey {
-			t.Errorf("%s's keys on a host whose VPN is off = %q, want WS_KEYS alone", g.Name, keys)
+			t.Errorf("%s's keys on a host whose VPN is off = %q, want the host's alone", g.Name, keys)
 		}
 	}
 	if got := string(Pushed([]byte("A: 1"), "")); got != "A: 1" {

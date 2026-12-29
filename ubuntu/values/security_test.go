@@ -8,11 +8,11 @@ import (
 	"github.com/zadykian/ws/internal/loginkeys"
 )
 
-// oneKey is a host's WS_KEYS of a key that ws's own list lacks, and pushedKey the line that each
-// guest's copy takes of it.
+// oneKey is a host's WS_KEYS of a key that ws's own list lacks. pushedKey is the lines that each
+// guest's copy takes of it, with the host's switch of the upgrades, here the default.
 const (
 	oneKey    = "WS_KEYS: [{name: spare, key: " + spareLine + "}]\n"
-	pushedKey = "WS_KEYS:\n    - name: spare\n      key: " + spareLine + "\n"
+	pushedKey = "WS_KEYS:\n    - name: spare\n      key: " + spareLine + "\nWS_NIGHTLY_UPGRADES_ENABLED: true\n"
 	spareLine = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4f spare"
 )
 
@@ -61,7 +61,7 @@ func TestEachGuestTakesTheHostsKeys(t *testing.T) {
 // not read in the guest.
 func TestAGuestsFileRefusesTheKeys(t *testing.T) {
 	t.Parallel()
-	const want = "/etc/ws/guests/lab/values.yml holds WS_KEYS, which the host writes: take it out, and set it in the host's file"
+	const want = "/etc/ws/guests/lab/values.yml holds WS_KEYS, which the host writes: take each out, and set it in the host's file"
 	for _, key := range []string{oneKey, "WS_KEYS:\n", "WS_KEYS: null\n", "<<: {" + strings.TrimSpace(oneKey) + "}\n"} {
 		if err := loadErr(labAndBuild, map[string]string{"lab": gpuLab + key}); err == nil || err.Error() != want {
 			t.Errorf("%q in lab's file: LoadHost = %v, want %q", key, err, want)

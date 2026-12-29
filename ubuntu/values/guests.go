@@ -60,9 +60,10 @@ type Guest struct {
 	pushesReview bool
 	// rootKeys is the host's WS_KEYS as the text of an authorized_keys.
 	rootKeys string
-	// namesVPN is whether the guest's own file names a key of the VPN's that the host pushes, and
-	// namesKeys whether it names WS_KEYS.
-	namesVPN, namesKeys bool
+	// namesVPN is whether the guest's own file names a key of the VPN's that the host pushes.
+	// namesHosts is the keys of hostKeys that it names, as a refusal lists them.
+	namesVPN   bool
+	namesHosts string
 	// picked is set where Place gave the guest a new address, which Incus holds for no NIC yet.
 	picked bool
 }
@@ -98,13 +99,14 @@ func (g Guest) withDefaults() Guest {
 // reason, not an error, so that a host runs with one bad guest file where a role does not need it.
 func (g Guest) Load(m effect.Machine) Guest {
 	data, own, err := g.Read(m)
+	// A host's key is refused whatever its value, so a value that fails the read hides none.
+	g.namesHosts = named(data, hostKeys)
 	if err != nil {
 		g.own, g.loadErr = nil, err
 		return g
 	}
 	g.pushesReview = takesReviewKey(own, data)
 	g.namesVPN = namesKey(data, "WS_VPN_DNS", "WS_VPN_DOMAINS")
-	g.namesKeys = namesKey(data, "WS_KEYS")
 	return g.WithOwn(own)
 }
 
@@ -134,7 +136,7 @@ func (g Guest) Port() string { return handles.PortPrefix + g.Name }
 
 // Read returns the guest's own values, as its file holds them on the host over the guest's
 // defaults, and the file's bytes. A missing file gives no bytes and the defaults. A file that does
-// not parse fails, naming it.
+// not parse fails, naming it, and still gives its bytes.
 func (g Guest) Read(m effect.Machine) ([]byte, Values, error) {
 	data, err := m.ReadFile(g.File())
 	if errors.Is(err, fs.ErrNotExist) {
@@ -145,12 +147,12 @@ func (g Guest) Read(m effect.Machine) ([]byte, Values, error) {
 	}
 	v, err := parseOver(g.ownDefault(), data)
 	if err != nil {
-		return nil, Values{}, fmt.Errorf("%s: %w", g.File(), err)
+		return data, Values{}, fmt.Errorf("%s: %w", g.File(), err)
 	}
 	return data, v, nil
 }
 
-// namesKey reports whether data, a guest's file that reads, names one of keys, by a merge too. An
+// namesKey reports whether data, a guest's file that is YAML, names one of keys, by a merge too. An
 // empty value counts, as the copy that repeats the key fails the guest's load.
 func namesKey(data []byte, keys ...string) bool {
 	var set map[string]yaml.Node
@@ -159,6 +161,17 @@ func namesKey(data []byte, keys ...string) bool {
 		_, ok := set[key]
 		return ok
 	})
+}
+
+// named lists the keys of keys that data names, as a refusal names them.
+func named(data []byte, keys []string) string {
+	var held []string
+	for _, key := range keys {
+		if namesKey(data, key) {
+			held = append(held, key)
+		}
+	}
+	return strings.Join(held, " and ")
 }
 
 // guestsCheck refuses a list that no guest could run by: a guest's bad field, or a name, an address

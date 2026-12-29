@@ -122,10 +122,11 @@ func (e *FileError) Unwrap() error { return e.Err }
 // and resolves each guest from its own values. A file that does not exist gives DefaultHost. A
 // VPN's file without a resolver, a domain or a floor fails the load. A guest's file that does not
 // read fails nothing here: the guest holds the reason, and Own gives it. A guest's file that holds
-// WS_KEYS or the VPN's keys, which the host writes, fails the load, as does WS_REVIEW in two guests.
-// Each guest's copy takes the host's WS_KEYS, after the VPN's resolver and domains on a host whose
-// VPN is on. The guest named review takes WS_REVIEW where its file sets none, and its copy takes
-// that key last. A refusal over another file than the host's is a FileError.
+// WS_KEYS, the upgrades' switch or the VPN's keys, which the host writes, fails the load, as does
+// WS_REVIEW in two guests. Each guest's copy takes the host's WS_KEYS and switch, after the VPN's
+// resolver and domains on a host whose VPN is on. The guest named review takes WS_REVIEW where its
+// file sets none, and its copy takes that key last. A refusal over another file than the host's is
+// a FileError.
 func LoadHost(m effect.Machine, path string) (Host, error) {
 	h, err := ReadHost(m, path)
 	if err != nil {
@@ -160,7 +161,7 @@ func LoadHost(m effect.Machine, path string) (Host, error) {
 		return Host{}, err
 	}
 	for i, g := range h.Incus.Guests {
-		h.Incus.Guests[i].pushed = keys + logins
+		h.Incus.Guests[i].pushed = keys + logins + h.nightlyUpgrades()
 		h.Incus.Guests[i].rootKeys = h.Security.LoginKeys().AuthorizedKeys()
 		if g.pushesReview {
 			h.Incus.Guests[i].pushed += reviewKey

@@ -125,7 +125,7 @@ func TestAnotherGuestTakesNoWSReview(t *testing.T) {
 	}
 	for _, g := range h.Incus.Guests {
 		if g.PushedKeys() != pushedKey {
-			t.Errorf("%s pushes %q, want the host's WS_KEYS alone", g.Name, g.PushedKeys())
+			t.Errorf("%s pushes %q, want the host's keys alone", g.Name, g.PushedKeys())
 		}
 	}
 	if v, err := Parse(nil); err != nil || v.Review != nil {

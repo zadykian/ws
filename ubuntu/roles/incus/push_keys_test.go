@@ -63,14 +63,15 @@ func TestTheKeysAfterAFileGoInTheGuestsCopy(t *testing.T) {
 	}
 }
 
-// hostKeys is a host's WS_KEYS, and pushedKeys as each guest's copy takes it.
+// hostKeys is a host's WS_KEYS, and pushedKeys as each guest's copy takes it, with the host's switch
+// of the night's upgrades.
 const (
 	hostKeys   = "WS_KEYS: [{name: spare, key: " + spareLine + "}]\n"
-	pushedKeys = "WS_KEYS:\n    - name: spare\n      key: " + spareLine + "\n"
+	pushedKeys = "WS_KEYS:\n    - name: spare\n      key: " + spareLine + "\nWS_NIGHTLY_UPGRADES_ENABLED: true\n"
 	spareLine  = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4f spare"
 )
 
-// Each guest's setup pushes its values with the host's WS_KEYS after them, a guest with no file of
+// Each guest's setup pushes its values with the host's keys after them, a guest with no file of
 // its own too. On a host whose VPN is on, the host's resolver comes before.
 func TestEachGuestsSetupPushesTheResolver(t *testing.T) {
 	t.Parallel()
@@ -98,7 +99,7 @@ func TestEachGuestsSetupPushesTheResolver(t *testing.T) {
 }
 
 // A guest with no file of its own, whose copy took the VPN's resolver, loses it once the VPN
-// is off. Its copy then holds the host's WS_KEYS alone.
+// is off. Its copy then holds the host's keys alone.
 func TestAGuestWithNoFileLosesTheResolverWithTheVPN(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
