@@ -13,8 +13,8 @@ import (
 
 // The commands that read apt's stamps, as the fake keys them.
 const (
-	updateStamp  = "date -r /var/lib/apt/periodic/update-success-stamp +%F"
-	upgradeStamp = "date -r /var/lib/apt/periodic/upgrade-stamp +%F"
+	updateStamp  = "date -u -r /var/lib/apt/periodic/update-success-stamp +%F"
+	upgradeStamp = "date -u -r /var/lib/apt/periodic/upgrade-stamp +%F"
 	rebootCall   = "run systemctl reboot"
 )
 

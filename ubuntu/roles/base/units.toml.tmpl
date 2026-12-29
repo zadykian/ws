@@ -34,7 +34,6 @@ source = "files/needrestart-ws-upgrade.conf"
 unit = "ws-upgrade.timer"
 enabled = true
 run = "running"
-after = "state/base-timezone"
 
 [[service.base-upgrade.file]]
 path = "/etc/systemd/system/ws-upgrade.service"

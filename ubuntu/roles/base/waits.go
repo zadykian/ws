@@ -18,8 +18,8 @@ const (
 	WaitsFile = "/var/lib/ws/upgrades.json"
 	// maxNights is how many nights in a row may leave the same undone.
 	maxNights = 3
-	// nightEnds is the hour by which a night's last run, of 06:15, has had its turn.
-	nightEnds = 7
+	// nightEnds is the hour, in UTC, by which a night's last run, of 04:15, has had its turn.
+	nightEnds = 5
 	// bootID names the boot that the machine runs.
 	bootID = "/proc/sys/kernel/random/boot_id"
 )
@@ -33,7 +33,8 @@ type wait struct {
 	Why    string    `json:"why"`
 }
 
-// next returns the wait after a run at now. A night's hours share its date, so they count once.
+// next returns the wait after a run at now. A night's hours share its date in UTC, so they count
+// once.
 func (w wait) next(now time.Time, why string) wait {
 	if why == "" {
 		return wait{}
@@ -45,8 +46,8 @@ func (w wait) next(now time.Time, why string) wait {
 	return w
 }
 
-// date returns the day of t in t's own zone.
-func date(t time.Time) string { return t.Format(time.DateOnly) }
+// date returns the day of t in UTC, the zone of the timer's hours.
+func date(t time.Time) string { return t.UTC().Format(time.DateOnly) }
 
 // Waits is what a machine has waited for.
 type Waits struct {
@@ -101,8 +102,8 @@ func (w Waits) Overdue(machine string, now time.Time) (faults, notes []string) {
 // whole returns the count of the nights without the newest while that one lasts, as a later hour of
 // it may still do the work.
 func (w wait) whole(now time.Time) int {
-	y, m, d := w.Last.Date()
-	if now.Before(time.Date(y, m, d, nightEnds, 0, 0, 0, w.Last.Location())) {
+	y, m, d := w.Last.UTC().Date()
+	if now.Before(time.Date(y, m, d, nightEnds, 0, 0, 0, time.UTC)) {
 		return w.Nights - 1
 	}
 	return w.Nights

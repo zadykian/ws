@@ -102,8 +102,8 @@ func testUpgradesAllowThePPAsOrigin(t *testing.T, file string) {
 	}
 }
 
-// apt's services work whenever the night starts one: an interval of a day skips the day after the clocks
-// go forward. The hook moves the stamp that upgrades.go reads.
+// apt's services work whenever the night starts one: an interval of a day skips a night whose run
+// starts less than a day after the last upgrade. The hook moves the stamp that upgrades.go reads.
 func TestAptWorksWheneverItStarts(t *testing.T) {
 	t.Parallel()
 	conf, err := os.ReadFile("files/20auto-upgrades")

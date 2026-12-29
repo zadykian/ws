@@ -34,8 +34,8 @@ unattended-upgrades installs each of its releases.
 
 ### Unattended upgrades
 
-`ws-upgrade.timer` runs at a quarter past each hour from 02:15 to 06:15, in the machine's own time
-zone, on a host and in each guest and fork. A run changes nothing where
+`ws-upgrade.timer` runs at a quarter past each hour from 00:15 to 04:15, in UTC whatever the
+machine's zone, on a host and in each guest and fork. A run changes nothing where
 [the probe](../../work/README.md) finds work. On an idle machine it starts Ubuntu's own
 `apt-daily.service` and `apt-daily-upgrade.service`, once a day. Ubuntu's timers for them are
 masked.

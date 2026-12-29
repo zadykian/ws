@@ -75,7 +75,7 @@ func TestBaseUpgradesByWssTimerAlone(t *testing.T) {
 			t.Errorf("the %s's service:\n%s\nwant %q", side, service, want)
 		}
 		timer := string(m.Files["/etc/systemd/system/ws-upgrade.timer"])
-		if want := "\nOnCalendar=*-*-* 02..06:15\nPersistent=false\n"; !strings.Contains(timer, want) {
+		if want := "\nOnCalendar=*-*-* 00..04:15 UTC\nPersistent=false\n"; !strings.Contains(timer, want) {
 			t.Errorf("the %s's timer:\n%s\nwant %q", side, timer, want)
 		}
 		m.Results[check] = effecttest.Result{Out: []byte("masked\nenabled\n")}
