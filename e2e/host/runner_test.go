@@ -167,21 +167,27 @@ func TestDayZone(t *testing.T) {
 	}
 }
 
-// writeValues writes the host's values, on the pool's device and with root's key, and main's own
-// file, which holds the zone alone. review holds none, so it takes WS_REVIEW by default. With -main-alone, the
-// values list main alone, which takes its default sizes still.
+// writeValues writes the host's values, on the pool's device and with root's key, and each guest's
+// own file, which holds the zone alone. review takes WS_REVIEW by default still. With -main-alone,
+// the values list main alone, which takes its default sizes still.
 func writeValues(t *testing.T, loop, key string) {
 	t.Helper()
 	ctx := t.Context()
 	e2e.Fatal(t, e2e.Run(ctx, "install", "-d", "-m", "755", "/etc/ws").Exits(0))
-	e2e.Fatal(t, e2e.Run(ctx, "install", "-d", "-m", "700", "/etc/ws/guests/main").Exits(0))
 	zone := "WS_BASE_TIMEZONE: " + dayZone(time.Now())
-	lines := append(slices.Clone(hostValues), zone)
+	lines, guests := append(slices.Clone(hostValues), zone), []string{"main", "review"}
 	if *mainAlone {
-		lines = append(lines, "WS_INCUS_GUESTS: [{name: main}]")
+		lines, guests = append(lines, "WS_INCUS_GUESTS: [{name: main}]"), guests[:1]
 	}
 	values := strings.NewReplacer("%LOOP%", loop, "%KEY%", key).Replace(strings.Join(lines, "\n") + "\n")
-	for file, body := range map[string]string{valuesFile: values, "/etc/ws/guests/main/values.yml": "---\n" + zone + "\n"} {
+	files := map[string]string{valuesFile: values}
+	// A guest takes no zone of the host's, and one with no file keeps UTC. Its timer may then start
+	// an upgrade amid the job, which leaves the host's plan due for those minutes.
+	for _, guest := range guests {
+		e2e.Fatal(t, e2e.Run(ctx, "install", "-d", "-m", "700", "/etc/ws/guests/"+guest).Exits(0))
+		files["/etc/ws/guests/"+guest+"/values.yml"] = "---\n" + zone + "\n"
+	}
+	for file, body := range files {
 		install := e2e.Cmd{Args: []string{"install", "-m", "600", "/dev/stdin", file}, Stdin: strings.NewReader(body)}
 		e2e.Fatal(t, install.Run(ctx).Exits(0))
 	}
