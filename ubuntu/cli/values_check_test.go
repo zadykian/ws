@@ -7,7 +7,7 @@ import (
 
 func TestValuesCheckPassesAGoodFileAndNone(t *testing.T) {
 	t.Parallel()
-	for name, file := range map[string]string{"a good file": "---\nWS_BASE_LOCALE: C\n", "an empty file": ""} {
+	for name, file := range map[string]string{"a good file": "---\nWS_LOCALE: C\n", "an empty file": ""} {
 		t.Run(name, func(t *testing.T) {
 			p, _ := valuesProcess(file)
 			status, stdout, stderr := runWs(p, "", "ubuntu", "guest", "values", "check")
@@ -25,12 +25,12 @@ func TestValuesCheckPassesAGoodFileAndNone(t *testing.T) {
 
 func TestValuesCheckNamesTheKeyItsRuleAndTheFile(t *testing.T) {
 	t.Parallel()
-	p, m := valuesProcess("---\nWS_BASE_LOCALE: C\nWS_BASE_SWAPPINESS: 400\n")
+	p, m := valuesProcess("---\nWS_LOCALE: C\nWS_SWAPPINESS: 400\n")
 	status, stdout, stderr := runWs(p, "", "ubuntu", "guest", "values", "check")
 	if status != 1 || stdout != "" {
 		t.Fatalf("status = %d, stdout %q, stderr %q", status, stdout, stderr)
 	}
-	for _, want := range []string{"WS_BASE_SWAPPINESS is 400: it takes", ": edit " + guestVars + " by hand\n"} {
+	for _, want := range []string{"WS_SWAPPINESS is 400: it takes", ": edit " + guestVars + " by hand\n"} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("stderr %q lacks %q", stderr, want)
 		}

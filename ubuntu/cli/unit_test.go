@@ -14,7 +14,7 @@ import (
 func TestUnitValuesLoadTheFile(t *testing.T) {
 	t.Parallel()
 	vars := filepath.Join(t.TempDir(), "values.yml")
-	if err := os.WriteFile(vars, []byte("WS_BASE_LOCALE: C\n"), 0o600); err != nil {
+	if err := os.WriteFile(vars, []byte("WS_LOCALE: C\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	side := unitSide(vars)
@@ -92,7 +92,7 @@ func TestHostSideLoadsTheHostsValues(t *testing.T) {
 		t.Errorf("side = %+v, want root's, at /opt/ws, run in ubuntu/host", side)
 	}
 	fake := effecttest.NewMachine()
-	fake.Files["/v.yml"] = []byte("WS_BASE_LOCALE: C\n")
+	fake.Files["/v.yml"] = []byte("WS_LOCALE: C\n")
 	data, err := side.Values(t.Context(), fake)
 	if v, ok := data.(values.Host); err != nil || !ok || v.Base.Locale != "C" {
 		t.Errorf("values = %+v, %v, want the host's, with the file's locale", data, err)

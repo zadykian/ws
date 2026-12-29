@@ -34,7 +34,7 @@ func theValuesCheckRunsTheFramesWs(t *testing.T, side string) {
 		status                   int
 	}{
 		{"a pass", stand("passes", "echo \"$*\"\n"), "ubuntu " + side + " values check\n", "", 0},
-		{"a refusal", stand("fails", "echo 'WS_BASE_SWAPPINESS is 400' >&2\nexit 1\n"), "", "WS_BASE_SWAPPINESS is 400", 1},
+		{"a refusal", stand("fails", "echo 'WS_SWAPPINESS is 400' >&2\nexit 1\n"), "", "WS_SWAPPINESS is 400", 1},
 		{"no ws", filepath.Join(dir, "missing"), "", "is missing: install.sh writes it", 1},
 	} {
 		t.Run(c.name, func(t *testing.T) {

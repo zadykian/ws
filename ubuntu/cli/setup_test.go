@@ -98,9 +98,9 @@ func TestSetupRefusesABadValueBeforeAnyWrite(t *testing.T) {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			rel := setupRelease(miseBody)
 			p, m := setupProcess(rel)
-			m.Files[guestVars] = []byte("---\nWS_BASE_SWAPPINESS: 400\n")
+			m.Files[guestVars] = []byte("---\nWS_SWAPPINESS: 400\n")
 			status, stderr := runSetup(p, rel, args...)
-			if status != 1 || !strings.Contains(stderr, "WS_BASE_SWAPPINESS is 400") || !strings.Contains(stderr, "edit "+guestVars+" by hand") {
+			if status != 1 || !strings.Contains(stderr, "WS_SWAPPINESS is 400") || !strings.Contains(stderr, "edit "+guestVars+" by hand") {
 				t.Errorf("status = %d, stderr = %q", status, stderr)
 			}
 			leftNothing(t, m, false)

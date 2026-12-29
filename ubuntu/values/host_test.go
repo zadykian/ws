@@ -43,7 +43,7 @@ func TestParseHostRefusesAGuestsKey(t *testing.T) {
 func TestParseHostChecksTheSectionsItHolds(t *testing.T) {
 	t.Parallel()
 	for in, want := range map[string]string{
-		"WS_BASE_SWAPPINESS: 400\n":               "WS_BASE_SWAPPINESS is 400",
+		"WS_SWAPPINESS: 400\n":                    "WS_SWAPPINESS is 400",
 		"WS_DOCKER_BUILD_CACHE_KEEP_DAYS: -1\n":   "WS_DOCKER_BUILD_CACHE_KEEP_DAYS is -1",
 		"WS_DOCKER_BUILD_CACHE_MAX_USED_SPACE: x": "WS_DOCKER_BUILD_CACHE_MAX_USED_SPACE",
 	} {

@@ -53,7 +53,7 @@ func fileOf(t *testing.T, in string) (Values, string) {
 
 func TestYAMLReadsBackAsTheValues(t *testing.T) {
 	t.Parallel()
-	for _, in := range []string{"", "WS_BASE_LOCALE: C.UTF-8\n", "WS_BASE_SWAPPINESS: 20\n", "WS_BASE_SWAP_SIZE_MIB: 64\n"} {
+	for _, in := range []string{"", "WS_LOCALE: C.UTF-8\n", "WS_SWAPPINESS: 20\n", "WS_SWAP_SIZE_MIB: 64\n"} {
 		want, text := fileOf(t, in)
 		got, err := Parse([]byte(text))
 		if err != nil {
@@ -83,7 +83,7 @@ func TestYAMLNamesEveryKey(t *testing.T) {
 	if strings.Join(got, " ") != strings.Join(want, " ") {
 		t.Errorf("the file names %q, want %q", got, want)
 	}
-	if !strings.HasPrefix(text, "---\n") || !strings.Contains(text, "\nWS_BASE_SWAP_SIZE_MIB: null\n") || !strings.Contains(text, "\nWS_REVIEW: null\n") || !strings.Contains(text, "\nWS_KEYS: null\n") {
+	if !strings.HasPrefix(text, "---\n") || !strings.Contains(text, "\nWS_SWAP_SIZE_MIB: null\n") || !strings.Contains(text, "\nWS_REVIEW: null\n") || !strings.Contains(text, "\nWS_KEYS: null\n") {
 		t.Errorf("the file lacks its start, an unset swap size, an unset review or unset keys:\n%s", text)
 	}
 }

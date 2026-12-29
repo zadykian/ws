@@ -7,7 +7,7 @@ the host's TCP timers too, for a Mac that sleeps.
 
 ## Use
 
-1. Set `WS_BASE_LOCALE`, `WS_BASE_SWAP_SIZE_MIB` or `WS_BASE_SWAPPINESS` in the machine's
+1. Set `WS_LOCALE`, `WS_SWAP_SIZE_MIB` or `WS_SWAPPINESS` in the machine's
    [values file](../frame/README.md#the-values-file). They are `en_US.UTF-8`, the RAM rounded up
    to a whole GiB, and 10 by default. A swap size of 0 turns the swap off.
    `WS_NIGHTLY_UPGRADES_ENABLED`, true by default, is a host's: it writes its own into each

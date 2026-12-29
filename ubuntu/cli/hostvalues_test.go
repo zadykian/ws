@@ -9,12 +9,12 @@ import (
 
 func TestHostValuesSetWritesOneKey(t *testing.T) {
 	t.Parallel()
-	p, m := valuesProcess("---\n# the machine\nWS_BASE_LOCALE: C\n")
-	status, _, stderr := runWs(p, "", "ubuntu", "host", "values", "set", "WS_BASE_SWAPPINESS", "20")
+	p, m := valuesProcess("---\n# the machine\nWS_LOCALE: C\n")
+	status, _, stderr := runWs(p, "", "ubuntu", "host", "values", "set", "WS_SWAPPINESS", "20")
 	if status != 0 || !strings.Contains(stderr, "wrote "+hostVars) {
 		t.Fatalf("status = %d, stderr %q", status, stderr)
 	}
-	if got := string(m.Files[hostVars]); got != "---\n# the machine\nWS_BASE_LOCALE: C\nWS_BASE_SWAPPINESS: 20\n" {
+	if got := string(m.Files[hostVars]); got != "---\n# the machine\nWS_LOCALE: C\nWS_SWAPPINESS: 20\n" {
 		t.Errorf("file = %q", got)
 	}
 }
@@ -49,8 +49,8 @@ func TestHostValuesCheck(t *testing.T) {
 		name, file, stdout, stderr string
 		status                     int
 	}{
-		{"a pass", "---\nWS_BASE_LOCALE: C\n", valuesChecked + "\n", "", 0},
-		{"a bad value", "WS_BASE_SWAPPINESS: 400\n", "", "WS_BASE_SWAPPINESS is 400", 1},
+		{"a pass", "---\nWS_LOCALE: C\n", valuesChecked + "\n", "", 0},
+		{"a bad value", "WS_SWAPPINESS: 400\n", "", "WS_SWAPPINESS is 400", 1},
 		{"a fans' step of 0", "WS_FANS_STEP: {up: 0, down: 0}\n", "", "WS_FANS_STEP: step: up and down", 1},
 		{"a guest's key", "WS_ZED_NOFILE: 1\n", "", "edit " + hostVars + " by hand", 1},
 		{"the bot's API in the clear", "WS_NOTIFY_API: http://api.example\n", "", "WS_NOTIFY_API", 1},
@@ -73,7 +73,7 @@ func TestHostValuesCheckNamesTheFileToMend(t *testing.T) {
 		files map[string]string
 		want  string
 	}{
-		"the host's file":   {map[string]string{hostVars: "WS_BASE_SWAPPINESS: 400\n"}, "edit " + hostVars + " by hand"},
+		"the host's file":   {map[string]string{hostVars: "WS_SWAPPINESS: 400\n"}, "edit " + hostVars + " by hand"},
 		"a guest's file":    {map[string]string{hostVars: guests, build: "WS_VPN_DNS: 10.20.0.53\n"}, "edit " + build + " by hand"},
 		"a guest's WS_KEYS": {map[string]string{hostVars: guests, lab: "WS_KEYS:\n"}, "edit " + lab + " by hand"},
 		"two reviewers":     {map[string]string{hostVars: guests, lab: "WS_REVIEW: {}\n", build: "WS_REVIEW: {}\n"}, "edit " + lab + " or " + build + " by hand"},

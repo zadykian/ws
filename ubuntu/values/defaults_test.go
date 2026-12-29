@@ -8,7 +8,7 @@ import (
 // unsetByDefault is each key whose default is empty, and why. The machine sizes it, or empty turns
 // its part off, or only the machine knows it, and its page tells where to read it.
 var unsetByDefault = map[string]string{
-	"WS_BASE_SWAP_SIZE_MIB":                "the RAM, rounded up to a whole GiB",
+	"WS_SWAP_SIZE_MIB":                     "the RAM, rounded up to a whole GiB",
 	"WS_CLAUDE_MARKETPLACES":               "none but the toolkit's",
 	"WS_DOCKER_MEMORY_MAX":                 "a share of the machine's memory",
 	"WS_DOCKER_CPU_QUOTA":                  "a share of the machine's CPUs",

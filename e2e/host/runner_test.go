@@ -132,7 +132,7 @@ func poolDevice(t *testing.T) string {
 // value read. Let's Encrypt's staging signs Caddy's certificate, as its limits stand each run.
 var hostValues = []string{
 	"---",
-	"WS_BASE_SWAP_SIZE_MIB: 64",
+	"WS_SWAP_SIZE_MIB: 64",
 	"WS_SLOT: 2",
 	"WS_KEYS: [{name: ci, key: %KEY%}]",
 	"WS_INCUS_POOL_SOURCE: %LOOP%",
@@ -161,7 +161,7 @@ func writeValues(t *testing.T, loop, key string) {
 	values := strings.NewReplacer("%LOOP%", loop, "%KEY%", key).Replace(strings.Join(lines, "\n") + "\n")
 	// main's file names the default locale, so that its copy joins a file with the host's keys.
 	// review holds none, so it takes WS_REVIEW by default.
-	for file, body := range map[string]string{valuesFile: values, "/etc/ws/guests/main/values.yml": "---\nWS_BASE_LOCALE: en_US.UTF-8\n"} {
+	for file, body := range map[string]string{valuesFile: values, "/etc/ws/guests/main/values.yml": "---\nWS_LOCALE: en_US.UTF-8\n"} {
 		install := e2e.Cmd{Args: []string{"install", "-m", "600", "/dev/stdin", file}, Stdin: strings.NewReader(body)}
 		e2e.Fatal(t, install.Run(ctx).Exits(0))
 	}
