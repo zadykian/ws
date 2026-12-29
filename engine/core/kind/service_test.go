@@ -30,6 +30,28 @@ func TestServiceEnablesAndRuns(t *testing.T) {
 	}
 }
 
+// A spec that turns a timer off by a value disables and stops the one that an earlier run started.
+func TestServiceDisablesAndStops(t *testing.T) {
+	t.Parallel()
+	const spec = "[service.a]\nunit = \"a.timer\"\ndisabled = true\nrun = \"stopped\"\n"
+	e, _, u, _ := testEnv()
+	u.States = map[string]effect.UnitState{"a.timer": {Enabled: true, Active: true}}
+	units := loadOne(t, e, spec, nil)
+	if err := run(t, e, units); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"disable a.timer", "stop a.timer"}; !slices.Equal(u.Calls, want) {
+		t.Errorf("calls = %q, want %q", u.Calls, want)
+	}
+	if got := headlines(t, units[0].Step); got != nil {
+		t.Errorf("a second plan = %q, want none", got)
+	}
+	_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": spec + "enabled = true\n"}))
+	if err == nil || !strings.Contains(err.Error(), "enabled or disabled, and never both") {
+		t.Errorf("enabled with disabled: Load = %v, want a refusal", err)
+	}
+}
+
 func TestServiceFilesGiveOneRestart(t *testing.T) {
 	t.Parallel()
 	e, m, u, _ := testEnv()
