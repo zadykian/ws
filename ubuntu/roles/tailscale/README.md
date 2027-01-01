@@ -113,6 +113,9 @@ until DERP returns, even with the policy's `cache-network-maps`, as v1.104.1 sho
 a path that came up after the outage began. So ssh falls back to the public address that the
 router forwards ([ssh on the Mac](../../../macos/roles/ssh/README.md)).
 
+A run that joins the node waits 5 minutes at most for it to be `Running`, and then fails. The timer's
+next run tries again ([secrets](../secrets/README.md#use)), and asks Tailscale for another auth key.
+
 ## See also
 
 - [incus](../incus/README.md#the-hosts-slot), for the slots and the guests' addresses.

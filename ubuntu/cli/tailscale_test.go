@@ -76,7 +76,7 @@ func TestTailscaleUpCheckFindsALoggedOutNodeDue(t *testing.T) {
 func TestTailscaleUpRunsTheClient(t *testing.T) {
 	t.Parallel()
 	m := loggedOutHost()
-	m.Results[tailscaleBin+" up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags="+tailnet.HostTag+" --reset "+
+	m.Results[tailscaleBin+" up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags="+tailnet.HostTag+" --reset --timeout=5m "+
 		"--netfilter-mode=off --accept-dns=false --accept-routes=false --snat-subnet-routes=true --advertise-exit-node --advertise-routes=10.99.0.0/24"] = effecttest.Result{}
 	m.Results[tailscaleBin+" set --auto-update=false"] = effecttest.Result{}
 	status, stdout, stderr := runTailscale(m, tailscaleTask(tailscaleKey), "up")
@@ -104,7 +104,7 @@ func TestTailscaleUpAdvertisesTheHostsSlot(t *testing.T) {
 	t.Parallel()
 	m := loggedOutHost()
 	m.Files[hostVars] = []byte("WS_SLOT: 2\n")
-	m.Results[tailscaleBin+" up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags="+tailnet.HostTag+" --reset "+
+	m.Results[tailscaleBin+" up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags="+tailnet.HostTag+" --reset --timeout=5m "+
 		"--netfilter-mode=off --accept-dns=false --accept-routes=false --snat-subnet-routes=true "+
 		"--advertise-exit-node --advertise-routes=10.99.2.0/24"] = effecttest.Result{}
 	m.Results[tailscaleBin+" set --auto-update=false"] = effecttest.Result{}
@@ -125,7 +125,7 @@ func TestTailscaleAdvertisesTheVPNsFloors(t *testing.T) {
 	} {
 		m := loggedOutHost()
 		vpnHostFiles(m, yml)
-		m.Results[tailscaleBin+" up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags="+tailnet.HostTag+" --reset "+
+		m.Results[tailscaleBin+" up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags="+tailnet.HostTag+" --reset --timeout=5m "+
 			"--netfilter-mode=off --accept-dns=false --accept-routes=false --snat-subnet-routes=true "+
 			"--advertise-exit-node --advertise-routes="+routes] = effecttest.Result{}
 		m.Results[tailscaleBin+" set --auto-update=false"] = effecttest.Result{}
