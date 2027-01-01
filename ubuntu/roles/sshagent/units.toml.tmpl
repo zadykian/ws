@@ -12,23 +12,7 @@ path = "/etc/systemd/system/ws-ssh-agent@.service"
 source = "files/ws-ssh-agent@.service"
 when = { side = "host" }
 
-# A change of a file restarts the socket, which stops the service with it.
-[service.sshagent-host]
-after = "file/sshagent-service"
-unit = "ws-ssh-agent-host.socket"
-enabled = true
-run = "running"
-when = { side = "host" }
-
-[[service.sshagent-host.file]]
-path = "/etc/systemd/system/ws-ssh-agent-host.socket"
-source = "files/ws-ssh-agent-host.socket"
-
-[[service.sshagent-host.file]]
-path = "/etc/systemd/system/ws-ssh-agent-host.service"
-source = "files/ws-ssh-agent-host.service"
-
 [state.sshagent-keys]
-after = "service/sshagent-host"
+after = "file/sshagent-service"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "sshagent", "keys"], check = ["{{ self }}", "ubuntu", "host", "sshagent", "keys", "--check"] }
 when = { side = "host" }

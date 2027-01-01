@@ -3,8 +3,9 @@
 The `sshagent` role keeps each guest's SSH key on its host, which serves it to the guest by an ssh
 agent. A guest's root signs while the guest runs, but holds no copy to take elsewhere. The host
 holds one key of its own too, the deploy key that fetches the secrets. `systemd-creds` seals each
-key by the host's key, and by the TPM's too where the host has one. systemd opens the seal as it
-starts the key's agent.
+key by the host's key, and by the TPM's too where the host has one. systemd opens a guest's seal as
+it starts the guest's agent. No agent serves the deploy key:
+[the secrets' task](../secrets/README.md#the-fetch) opens it for each fetch.
 
 ## Use
 
@@ -15,10 +16,10 @@ and the host pushes each guest its key's `.pub`.
 
 The host makes each key once, as P-256, with its `.pub` beside it:
 
-| Key | Its agent |
+| Key | Its use |
 | --- | --- |
-| `/var/lib/ws/keys/guests/GUEST/sign.cred` | A guest's, for each guest of `WS_INCUS_GUESTS`. |
-| `/var/lib/ws/keys/host/deploy.cred` | The host's own, the deploy key of the secrets. |
+| `/var/lib/ws/keys/guests/GUEST/sign.cred` | A guest's agent, for each guest of `WS_INCUS_GUESTS`. |
+| `/var/lib/ws/keys/host/deploy.cred` | The host's own fetch of the secrets. |
 
 ## Limits
 

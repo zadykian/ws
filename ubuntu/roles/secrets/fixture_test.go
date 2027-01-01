@@ -2,7 +2,6 @@ package secrets_test
 
 import (
 	"errors"
-	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -21,7 +20,7 @@ const (
 
 // The host's paths under the fixture's prefix.
 const (
-	hostAgent  = "/run/ws/ssh-agent-host.sock"
+	hostSeal   = "/var/lib/ws/keys/host/deploy.cred"
 	hostDeploy = "/var/lib/ws/keys/host/deploy.pub"
 	hostFleet  = "/var/lib/ws/secrets-key/fleet.cred"
 	hostKeep   = "/run/ws/secretskey"
@@ -34,6 +33,7 @@ const (
 // fakes stand in for the commands of the task that would reach the machine, GitHub or a key: each
 // logs how the task called it under FAKE_LOG. fnox runs what follows its --, as fnox exec does.
 // The task's exec of true exits FAKE_DECRYPT. mise prints FAKE_INPUTS as the state of the inputs.
+// systemd-creds logs the deploy key's opens apart, as they come before ws judges the files.
 var fakes = map[string]string{ //nolint:gosec // the fakes of commands, as systemd-creds, hold no secret
 	"id": `echo "${FAKE_UID:-0}"`,
 	"mise": `if [ "$*" = "-C $FAKE_SIDE -E ws,secrets settings get locked" ]; then
@@ -50,6 +50,7 @@ echo "$PWD" >>"$FAKE_LOG/mise-cwd"
 echo "umask=$(umask) git=${GIT_SSH_COMMAND+s}${GIT_CONFIG_GLOBAL+g}${GIT_CONFIG_NOSYSTEM+n}${GIT_TERMINAL_PROMPT+p}" >>"$FAKE_LOG/mise-env"
 exit "${FAKE_STATUS:-0}"`,
 	"ssh": `echo "$*" >>"$FAKE_LOG/ssh"
+echo "$(stat -c %a -- "$4") $(cat -- "$4")" >>"$FAKE_LOG/ssh-key"
 echo 'git@github.com: Permission denied (publickey).' >&2
 exit 255`,
 	"fnox": `{
@@ -69,19 +70,25 @@ while [ "$1" != -- ]; do shift; done
 shift
 [ "$1" != true ] || exit "${FAKE_DECRYPT:-0}"
 exec "$@"`,
-	"systemd-creds": `echo "$*" >>"$FAKE_LOG/systemd-creds"
+	"systemd-creds": `if [ "$2" = --name=deploy ]; then
+	echo "$*" >>"$FAKE_LOG/deploy-creds"
+	echo THE-FAKE-DEPLOY-KEY
+	exit "${FAKE_DEPLOY:-0}"
+fi
+echo "$*" >>"$FAKE_LOG/systemd-creds"
 [ -z "${FAKE_OPEN:-}" ] || exit "$FAKE_OPEN"
 echo IDENTITY-OF-THE-FAKE-FLEET-KEY`,
 	"findmnt": `echo "$*" >>"$FAKE_LOG/findmnt"
 echo "${FAKE_FSTYPE-tmpfs}"`,
 }
 
-// fakeWs stands in for /usr/local/bin/ws under the prefix. Its check of fnox.toml logs whether a key
-// opened before it, prints FAKE_NAMES and exits FAKE_CHECK. By default the file holds two inputs, and
+// fakeWs stands in for /usr/local/bin/ws under the prefix. Its check of fnox.toml logs whether the
+// fleet key opened before it, and how many files the tmpfs at FAKE_KEEP holds. It prints FAKE_NAMES
+// and exits FAKE_CHECK. By default the file holds two inputs, and
 // lacks none. Its list of the empty inputs prints FAKE_EMPTY and exits FAKE_EMPTY_STATUS. Any other
 // call logs its arguments, and whether the bootstrap ran before it, and exits FAKE_WS.
 const fakeWs = `if [ "$1 $2 $3 $4" = "ubuntu host secrets inputs" ]; then
-	echo "${*:5} key=$([ -e "$FAKE_LOG/systemd-creds" ] && echo open || echo none)" >>"$FAKE_LOG/check"
+	echo "${*:5} key=$([ -e "$FAKE_LOG/systemd-creds" ] && echo open || echo none) held=$(ls -A -- "$FAKE_KEEP" | wc -l)" >>"$FAKE_LOG/check"
 	printf '%b' "${FAKE_NAMES-WS_A,WS_B\\n\\n}"
 	exit "${FAKE_CHECK:-0}"
 fi
@@ -94,8 +101,8 @@ exit "${FAKE_WS:-0}"`
 
 // fixture is a host for the task under a temporary directory. A prefix stands for /, a bare
 // repository of secrets is on main, a work tree pushes to it, and the fakes come first in PATH.
-// The host's agent socket, deploy key and tmpfs are in place, as setup makes them, and the fleet key, as
-// enroll seals it.
+// The host's deploy key and tmpfs are in place, as setup makes them, and the fleet key, as enroll
+// seals it.
 type fixture struct {
 	t      *testing.T
 	root   string
@@ -142,19 +149,22 @@ func newFixture(t *testing.T) *fixture {
 	f.env = map[string]string{
 		"PATH": bin + ":/usr/bin:/bin", "HOME": filepath.Join(root, "home"), "TMPDIR": filepath.Join(root, "tmp"),
 		"WS_SECRETS_REPO": f.origin, "WS_SECRETS_TEST_ROOT": f.prefix, "FAKE_LOG": f.logs, "FAKE_SIDE": side,
+		"FAKE_KEEP": f.prefix + hostKeep,
 	}
 	return f
 }
 
 // hostParts makes the host's parts that setup and the fleet key's command make before the task. They
-// are its agent's socket, its deploy key, the fleet key and the tmpfs, which findmnt's fake tells.
+// are its deploy key, sealed, and its .pub, the fleet key and the tmpfs, which findmnt's fake tells.
 func (f *fixture) hostParts() {
 	for _, d := range []string{"/run/ws", hostKeep, filepath.Dir(hostDeploy), filepath.Dir(hostFleet)} {
 		if err := os.MkdirAll(f.prefix+d, 0o700); err != nil {
 			f.t.Fatal(err)
 		}
 	}
-	for p, text := range map[string]string{hostDeploy: "ecdsa-sha2-nistp256 AAAA deploy\n", hostFleet: "fleet\n"} {
+	for p, text := range map[string]string{
+		hostSeal: "sealed\n", hostDeploy: "ecdsa-sha2-nistp256 AAAA deploy\n", hostFleet: "fleet\n",
+	} {
 		if err := os.WriteFile(f.prefix+p, []byte(text), 0o600); err != nil {
 			f.t.Fatal(err)
 		}
@@ -163,19 +173,13 @@ func (f *fixture) hostParts() {
 		f.t.Fatal(err)
 	}
 	effecttest.WriteProgram(f.t, f.prefix+hostWs, "#!/bin/bash\n"+fakeWs+"\n")
-	// A socket's path has a cap of 108 bytes, so the socket starts short and moves in.
-	short, err := os.MkdirTemp("", "s")
-	if err != nil {
-		f.t.Fatal(err)
-	}
-	f.t.Cleanup(func() { _ = os.RemoveAll(short) })
-	l, err := (&net.ListenConfig{}).Listen(f.t.Context(), "unix", filepath.Join(short, "a"))
-	if err != nil {
-		f.t.Fatal(err)
-	}
-	f.t.Cleanup(func() { _ = l.Close() })
-	if err := os.Rename(filepath.Join(short, "a"), f.prefix+hostAgent); err != nil {
-		f.t.Fatal(err)
+}
+
+// keepsNoKey fails the test where the tmpfs still holds a file, as a key that stands open.
+func (f *fixture) keepsNoKey() {
+	f.t.Helper()
+	if left, err := os.ReadDir(f.prefix + hostKeep); err != nil || len(left) != 0 {
+		f.t.Errorf("the tmpfs holds %d files after the task, %v; want each key gone", len(left), err)
 	}
 }
 

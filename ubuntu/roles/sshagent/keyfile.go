@@ -82,15 +82,18 @@ func (r keyFile) open(ctx context.Context) (string, error) {
 	return r.pubLine(signer.PublicKey()), nil
 }
 
-// makeKey makes the key, and its .pub after it, in place of a lone one. An agent loads its key once,
-// so one that runs stops first, and its socket starts it again on the new key.
+// makeKey makes the key, and its .pub after it, in place of a lone one.
 type makeKey struct {
 	r  keyFile
 	by string
 }
 
 func (c makeKey) String() string {
-	return "make the key " + c.r.k.cred() + ", sealed by the key " + c.by + ", and stop " + c.r.k.Service + " first where it runs"
+	text := "make the key " + c.r.k.cred() + ", sealed by the key " + c.by
+	if c.r.k.Service == "" {
+		return text
+	}
+	return text + ", and stop " + c.r.k.Service + " first where it runs"
 }
 
 // Apply makes a P-256 key in memory and seals it. systemd-creds reads it on stdin, so no clear copy
@@ -112,14 +115,8 @@ func (c makeKey) Apply(ctx context.Context) error {
 		return err
 	}
 	// A stop that fails leaves no seal, so the next run makes the key again.
-	st, err := r.u.State(ctx, r.k.Service)
-	if err != nil {
+	if err := r.stopAgent(ctx); err != nil {
 		return err
-	}
-	if st.Active {
-		if err := r.u.Stop(ctx, r.k.Service); err != nil {
-			return err
-		}
 	}
 	if err := r.m.WriteAtomic(r.k.cred(), cred, effect.Attrs{Mode: credMode}); err != nil {
 		return err
@@ -129,6 +126,19 @@ func (c makeKey) Apply(ctx context.Context) error {
 		return err
 	}
 	return writePub{r: r, line: r.pubLine(pub)}.Apply(ctx)
+}
+
+// stopAgent stops the key's agent where one runs. An agent loads its key once, and its socket starts
+// it again on the new key.
+func (r keyFile) stopAgent(ctx context.Context) error {
+	if r.k.Service == "" {
+		return nil
+	}
+	st, err := r.u.State(ctx, r.k.Service)
+	if err != nil || !st.Active {
+		return err
+	}
+	return r.u.Stop(ctx, r.k.Service)
 }
 
 // pubLine is the .pub's line of pub, with the key's comment.

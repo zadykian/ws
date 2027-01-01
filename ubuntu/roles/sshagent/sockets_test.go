@@ -19,7 +19,7 @@ func TestKeysStartsTheAgentsSockets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"enable ws-ssh-agent-host.socket", "start ws-ssh-agent-host.socket", "enable ws-ssh-agent@ci.socket", "start ws-ssh-agent@ci.socket"} {
+	for _, want := range []string{"enable ws-ssh-agent@ci.socket", "start ws-ssh-agent@ci.socket"} {
 		if !slices.Contains(got, want) {
 			t.Errorf("plan %q lacks %q", got, want)
 		}

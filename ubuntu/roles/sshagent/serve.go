@@ -1,5 +1,5 @@
-// Package sshagent is the sshagent role's code. The host holds the keys, and serves each by an ssh
-// agent of ws's own: a guest's to the guest, and its own to itself.
+// Package sshagent is the sshagent role's code. The host holds the keys, and serves each guest its
+// own by an ssh agent of ws's.
 // OpenSSH's ssh-agent would drop a guest's proxy, whose uid is neither 0 nor the agent's own.
 // x/crypto's keyring would take a removal and a lock, which stop a guest's own signing.
 package sshagent

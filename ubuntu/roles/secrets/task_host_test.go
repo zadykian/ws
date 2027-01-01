@@ -8,8 +8,8 @@ import (
 	"time"
 )
 
-// The host fetches by its agent's deploy key. It opens by the fleet key, whose identity lives in the
-// tmpfs for the run alone. A good run records its commit.
+// The host opens its deploy key for the fetch, and its values by the fleet key, whose identity lives
+// in the tmpfs for the run alone. A good run records its commit.
 func TestHostTaskRunsTheBootstrapUnderTheFleetKey(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
@@ -25,14 +25,16 @@ func TestHostTaskRunsTheBootstrapUnderTheFleetKey(t *testing.T) {
 	if got := f.log("systemd-creds"); got != want {
 		t.Errorf("systemd-creds ran %q, want %q", got, want)
 	}
+	want = "decrypt --name=deploy " + f.prefix + hostSeal + " -\n"
+	if got := f.log("deploy-creds"); got != want {
+		t.Errorf("systemd-creds ran %q for the deploy key, want %q", got, want)
+	}
 	fnox := f.log("fnox")
 	if !strings.Contains(fnox, "key="+f.prefix+hostKeep+"/tmp.") ||
 		!strings.Contains(fnox, "key_text=IDENTITY-OF-THE-FAKE-FLEET-KEY\n") {
 		t.Errorf("fnox read no identity of the fleet key in the tmpfs:\n%s", fnox)
 	}
-	if left, _ := os.ReadDir(f.prefix + hostKeep); len(left) != 0 {
-		t.Errorf("the tmpfs holds %d files after the task, want the identity gone", len(left))
-	}
+	f.keepsNoKey()
 	ran, err := os.ReadFile(f.prefix + hostRan)
 	if want := f.git(f.origin, "rev-parse", "main") + "\n"; err != nil || string(ran) != want {
 		t.Errorf("ran holds %q, %v; want %q", ran, err, want)
@@ -58,6 +60,7 @@ func TestHostTaskStopsWhereNothingMoved(t *testing.T) {
 	if code, out := f.run(); code != 0 || !strings.Contains(out, "nothing moved") || f.log("mise") != before {
 		t.Errorf("the timer's run exits %d and ran mise %q, want 0 and no bootstrap:\n%s", code, f.log("mise"), out)
 	}
+	f.keepsNoKey()
 	if n := strings.Count(f.log("systemd-creds"), "--name=ws-fleet-key"); n != 2 {
 		t.Errorf("the fleet key opened %d times, want 2, none for the stop", n)
 	}
@@ -122,6 +125,9 @@ func TestHostTaskWaitsForTheLock(t *testing.T) {
 	if _, err := os.Stat(f.clone()); err == nil {
 		t.Error("the task fetched while another held the lock")
 	}
+	if got := f.log("deploy-creds"); got != "" {
+		t.Errorf("systemd-creds ran %q while another held the lock, want the deploy key shut", got)
+	}
 	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_UN); err != nil {
 		t.Fatal(err)
 	}
@@ -152,9 +158,9 @@ func TestHostTaskClearsAKilledRunsIdentity(t *testing.T) {
 func TestHostTaskRefusesAHostWithoutItsParts(t *testing.T) {
 	t.Parallel()
 	for name, mend := range map[string]func(f *fixture){
-		"no agent":  func(f *fixture) { _ = os.Remove(f.prefix + hostAgent) },
-		"no deploy": func(f *fixture) { _ = os.Remove(f.prefix + hostDeploy) },
-		"no tmpfs":  func(f *fixture) { f.env["FAKE_FSTYPE"] = "ext4" },
+		"no seal":  func(f *fixture) { _ = os.Remove(f.prefix + hostSeal) },
+		"no .pub":  func(f *fixture) { _ = os.Remove(f.prefix + hostDeploy) },
+		"no tmpfs": func(f *fixture) { f.env["FAKE_FSTYPE"] = "ext4" },
 	} {
 		f := newFixture(t)
 		mend(f)
