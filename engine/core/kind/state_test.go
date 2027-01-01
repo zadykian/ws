@@ -48,12 +48,11 @@ func TestEveryStateFieldIsAState(t *testing.T) {
 func TestStateTakesExactlyOne(t *testing.T) {
 	t.Parallel()
 	e, _, _, _ := testEnv()
-	const keys = "exactly one of linger, purged, http, ufw, routes, addr, run, reboot, locale, timezone, swap"
+	const keys = "exactly one of linger, http, ufw, routes, addr, run, reboot, locale, swap"
 	stateRefused(t, e, "after = \"\"\n", keys+", and this one sets 0")
-	stateRefused(t, e, "linger = \"u\"\npurged = \"p\"\n", keys+", and this one sets 2")
+	stateRefused(t, e, "linger = \"u\"\nhttp = \"u\"\n", keys+", and this one sets 2")
 	stateRefused(t, e, "ufw = {}\nlinger = \"u\"\n", "this one sets 2")
 	stateRefused(t, e, "linger = \"-u\"\n", `linger: linger "-u" is no user's name`)
-	stateRefused(t, e, "purged = \"-y\"\n", `purged: "-y" is no package's name`)
 }
 
 func TestStateLinger(t *testing.T) {
@@ -68,20 +67,6 @@ func TestStateLinger(t *testing.T) {
 	u.States = map[string]effect.UnitState{"user@1001.service": {Active: true}}
 	if got := headlines(t, units[0].Step); got != nil {
 		t.Errorf("plan with u lingering and its manager up = %q, want none", got)
-	}
-}
-
-func TestStatePurged(t *testing.T) {
-	t.Parallel()
-	e, m, _, _ := testEnv()
-	m.Packages = effecttest.Packages{"p": {Version: "1", Status: "ii"}}
-	units := loadState(t, e, "purged = \"p\"\n")
-	if got := headlines(t, units[0].Step); !slices.Equal(got, []string{"purge p"}) {
-		t.Errorf("plan = %q, want p purged", got)
-	}
-	m.Packages = effecttest.Packages{}
-	if got := headlines(t, units[0].Step); got != nil {
-		t.Errorf("plan without p = %q, want none", got)
 	}
 }
 

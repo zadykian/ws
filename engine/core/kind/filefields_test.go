@@ -20,7 +20,6 @@ var partFields = map[string]struct {
 	"path":              {"path = \"/root/.rc\"\n", "line link seed service"},
 	"mode":              {"mode = 0o600\n", "line seed service"},
 	"owner":             {"owner = \"root\"\n", "line link seed service"},
-	"group":             {"group = \"g\"\n", "seed service"},
 	"template":          {"template = \"f.tmpl\"\n", "seed service"},
 	"source":            {"source = \"f\"\n", "seed service"},
 	"check":             {"check = [\"/bin/true\"]\n", "line service"},

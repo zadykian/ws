@@ -24,13 +24,8 @@ type binarySpec struct {
 	// SHA256 is the file's SHA-256 by dpkg's architecture, or under "all" for one file that every
 	// architecture shares.
 	SHA256 map[string]string `toml:"sha256"`
-	// ArchNames spells an architecture as the release's assets do, dpkg's name to theirs, where
-	// they differ: amd64 = "x86_64". An architecture left out keeps dpkg's name.
-	ArchNames map[string]string `toml:"arch_names"`
-	// Path is the file, root's, at a clean absolute path.
+	// Path is the file, root's at 0o755, at a clean absolute path.
 	Path string `toml:"path"`
-	// Mode is the file's permission bits, 0o755 where unset.
-	Mode uint32 `toml:"mode"`
 }
 
 func (s binarySpec) parts(e Env, _ fs.FS) (func(context.Context) ([]resource.Resource, error), error) {
@@ -39,8 +34,6 @@ func (s binarySpec) parts(e Env, _ fs.FS) (func(context.Context) ([]resource.Res
 		return nil, errors.New("a binary takes a version, a url and a sha256 for each architecture")
 	case !path.IsAbs(s.Path) || path.Clean(s.Path) != s.Path || s.Path == "/":
 		return nil, errors.New("path " + s.Path + " is not a clean absolute path of a file")
-	case s.Mode > 0o777:
-		return nil, errors.New("mode is not a file's permission bits")
 	}
 	if err := checkURL(s.URL); err != nil {
 		return nil, err
@@ -48,17 +41,10 @@ func (s binarySpec) parts(e Env, _ fs.FS) (func(context.Context) ([]resource.Res
 	if err := checkSums(s.SHA256); err != nil {
 		return nil, err
 	}
-	mode := fs.FileMode(s.Mode)
-	if s.Mode == 0 {
-		mode = 0o755
-	}
 	url := func(version, arch string) string {
-		if name, ok := s.ArchNames[arch]; ok {
-			arch = name
-		}
 		return strings.NewReplacer("{version}", version, "{arch}", arch).Replace(s.URL)
 	}
 	return func(context.Context) ([]resource.Resource, error) {
-		return []resource.Resource{fetch.PinnedFile{M: e.M, Version: s.Version, URL: url, SHA256: s.SHA256, Path: s.Path, Mode: mode}}, nil
+		return []resource.Resource{fetch.PinnedFile{M: e.M, Version: s.Version, URL: url, SHA256: s.SHA256, Path: s.Path, Mode: 0o755}}, nil
 	}, nil
 }

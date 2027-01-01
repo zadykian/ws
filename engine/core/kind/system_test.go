@@ -26,7 +26,6 @@ func TestMacRefusesLinuxKinds(t *testing.T) {
 		{"[binary.a]\n", "the kind binary does not run on macOS"},
 		{"[compose.a]\n", "the kind compose does not run on macOS"},
 		{"[state.a]\nlinger = \"u\"\n", "linger: on macOS a state takes run alone"},
-		{"[state.a]\npurged = \"p\"\n", "purged: on macOS a state takes run alone"},
 	} {
 		e, _, _, _ := testEnv()
 		e.System = MacOS

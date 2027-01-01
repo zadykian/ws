@@ -91,7 +91,6 @@ func TestFileLinkTakesNoContent(t *testing.T) {
 		"secret = true\n":            alone,
 		"check = [\"/bin/true\"]\n":  alone,
 		"mode = 0o755\n":             alone,
-		"group = \"g\"\n":            alone,
 		"require_mark = true\n":      alone,
 		"backup = true\n":            alone,
 		"absent_when_empty = true\n": alone,

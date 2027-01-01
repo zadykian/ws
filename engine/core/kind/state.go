@@ -10,12 +10,10 @@ import (
 
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/account"
-	"github.com/zadykian/ws/engine/core/resource/apt"
 	"github.com/zadykian/ws/engine/core/resource/systemd"
 )
 
-// userName is a user's or a group's name as a state takes it: no option for the command it goes
-// to, and no path.
+// userName is a user's name as a unit takes it: no option for the command it goes to, and no path.
 var userName = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]*\$?$`)
 
 // checkUser refuses a name that is no user's, field naming it in the error.
@@ -38,8 +36,6 @@ type stateSpec struct {
 	base
 	// Linger is a user whose systemd starts at boot, and runs.
 	Linger lingerState `toml:"linger"`
-	// Purged is a package removed with its settings.
-	Purged purgedState `toml:"purged"`
 	// HTTP is a URL that must answer 200, waited for as its service comes up.
 	HTTP httpState `toml:"http"`
 	// UFW is ufw's rules of one comment.
@@ -54,8 +50,6 @@ type stateSpec struct {
 	Reboot *rebootState `toml:"reboot"`
 	// Locale is the system's locale.
 	Locale *localeState `toml:"locale"`
-	// Timezone is the system's time zone.
-	Timezone *timezoneState `toml:"timezone"`
 	// Swap is the system's one swap.
 	Swap *swapState `toml:"swap"`
 }
@@ -136,14 +130,4 @@ func (l lingered) Plan(ctx context.Context) ([]resource.Change, error) {
 	}
 	more, err := u.Plan(ctx)
 	return append(cs, more...), err
-}
-
-// purgedState is a package removed with its settings, where dpkg holds anything of it.
-type purgedState string
-
-func (s purgedState) resource(e Env) (resource.Resource, error) {
-	if strings.HasPrefix(string(s), "-") || strings.ContainsAny(string(s), " \t/") {
-		return nil, fmt.Errorf("%q is no package's name", string(s))
-	}
-	return apt.Purged{M: e.M, Names: []string{string(s)}}, nil
 }
