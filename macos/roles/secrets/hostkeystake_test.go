@@ -74,7 +74,7 @@ func deployAnswering(t *testing.T, mac *secretstest.Mac, answer error) ([]secret
 		asked = append(asked, taking)
 		return answer
 	}
-	_, err := deploy(t, h, mac, "ws-a")
+	err := deploy(t, h, mac, "ws-a")
 	return asked, err
 }
 

@@ -162,20 +162,16 @@ func TestEnrollAsksBeforeItTakesADeployKey(t *testing.T) { //nolint:paralleltest
 	}
 }
 
-// The run's failure is enroll's, the Mac's bootstrap is left out, and the lines by hand come last. Its error says that the
-// guests' signing keys wait for another enroll.
+// The run's failure is enroll's, and the Mac's bootstrap is left out. Its error says that the guests'
+// signing keys wait for another enroll.
 func TestEnrollExitsWithTheRunsResult(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac, _, _ := enrollFixture(t, heldBy(olderKey))
+	p, mac, _, _ := enrollFixture(t, nil)
 	mac.Results[followRun] = effecttest.Result{Err: effecttest.ExitError(1)}
-	status, stdout, stderr := enrollWs(p, "")
+	status, _, stderr := enrollWs(p, "")
 	want := "the setup of lab under the secrets failed: exit status 1: read journalctl -u ws-secrets-fetch.service " +
 		"there, and an enroll once you mend it adds the guests' signing keys"
 	if status != 1 || !strings.Contains(stderr, want) {
 		t.Errorf("status = %d, stderr = %q; want 1 and %q", status, stderr, want)
-	}
-	stray := "By hand: the secrets hold " + olderKey + " under ws-a, a key of no host in known_hosts"
-	if !strings.HasPrefix(strings.TrimSpace(stdout[strings.LastIndex(strings.TrimSpace(stdout), "\n")+1:]), stray) {
-		t.Errorf("stdout = %q, want the stray's line last", stdout)
 	}
 	if callAt(mac.Calls, macBootstrapCall) >= 0 {
 		t.Errorf("enroll ran the Mac's bootstrap after a failed run: %q", mac.Calls)

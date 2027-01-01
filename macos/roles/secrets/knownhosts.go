@@ -59,26 +59,6 @@ func checkAlias(host string) error {
 	return nil
 }
 
-// knownKeys are the ed25519 keys that home's known_hosts gives any host, as "ssh-ed25519 BASE64". A
-// missing file gives none. A line that is not of ssh's form gives none, as ssh trusts no key there.
-func knownKeys(m effect.Machine, home string) (map[string]bool, error) {
-	file := KnownHosts(home)
-	text, err := m.ReadFile(file)
-	if errors.Is(err, fs.ErrNotExist) {
-		return map[string]bool{}, nil
-	}
-	if err != nil {
-		return nil, fmt.Errorf("cannot read %s: %w", file, err)
-	}
-	keys := map[string]bool{}
-	for line := range strings.Lines(string(text)) {
-		if k := lineKey(line); hostKeyForm.MatchString(k) {
-			keys[k] = true
-		}
-	}
-	return keys, nil
-}
-
 // lineKey is the ed25519 key of a known_hosts line, HOST TYPE KEY, or "". A comment and a line that
 // a marker such as @revoked starts give "".
 func lineKey(line string) string {

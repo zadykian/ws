@@ -3,7 +3,6 @@ package secrets_test
 import (
 	"bytes"
 	"context"
-	"io"
 	"reflect"
 	"slices"
 	"strings"
@@ -90,23 +89,5 @@ func TestRemoveRefusesALabelOfNoHost(t *testing.T) {
 			t.Errorf("Remove of %q = %v, landed %v, calls %q: want a refusal and no change", hostname, err,
 				mac.Landed(), mac.Calls)
 		}
-	}
-}
-
-// lab comes back as ws-b, whose profile add made. ws-a's older secrets key, whose agent's key went,
-// is a stray; ws-b's new pair is none.
-func TestDeployListsAKeyOfNoDeployKey(t *testing.T) {
-	t.Parallel()
-	files := holding(olderRecipient)
-	files[secrets.ProfileFile("ws-b")] = sprintf(profileText, "ws-b = \""+hostRecipient+"\"\n")
-	mac := addMac(files, "")
-	byHand, err := deploy(t, hostKeysOn(mac, io.Discard), mac, "ws-b")
-	if err != nil {
-		t.Fatalf("Deploy: %v", err)
-	}
-	want := "By hand: the secrets hold " + olderRecipient + " under ws-a, a secrets key whose label titles no deploy " +
-		"key: where no server holds it now, as after a rebuild, drop it from the secrets' recipients and deploy keys"
-	if len(byHand) != 1 || byHand[0] != want {
-		t.Errorf("Deploy lists %q, want the one line %q", byHand, want)
 	}
 }

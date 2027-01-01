@@ -13,17 +13,17 @@ import (
 // apart in it.
 const labOff = "WS_TELEGRAM_TOKEN\tthe alerts\nWS_REVIEW_CLAUDE_TOKEN\tthe reviewer\nWS_TELEGRAM_CHAT\tthe alerts\nWS_VPN_SSWAN\tthe VPN\n"
 
-// Each part has one line, with its inputs, between the lines by hand and ssh's. None changes the exit.
+// Each part has one line, with its inputs, before ssh's. None changes the exit.
 func TestEnrollNamesEachPartThatStaysOff(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac, _, _ := enrollFixture(t, heldBy(olderKey))
+	p, mac, _, _ := enrollFixture(t, nil)
 	mac.Results[emptyLine] = effecttest.Result{Out: []byte(labOff)}
 	p.Machine = bootstrapping{mac}
 	status, stdout, stderr := enrollWs(p, "")
 	if status != 0 {
 		t.Errorf("status = %d, stderr = %q; want 0", status, stderr)
 	}
-	inOrder(t, stdout, strayLine,
-		"\noff on lab: the alerts, as the secrets hold no value of WS_TELEGRAM_TOKEN, WS_TELEGRAM_CHAT\n",
+	inOrder(t, stdout,
+		"off on lab: the alerts, as the secrets hold no value of WS_TELEGRAM_TOKEN, WS_TELEGRAM_CHAT\n",
 		"off on lab: the reviewer, as the secrets hold no value of WS_REVIEW_CLAUDE_TOKEN\n",
 		"off on lab: the VPN, as the secrets hold no value of WS_VPN_SSWAN\n", tailnetFirst)
 	if n := strings.Count(stdout, "off on lab: "); n != 3 {

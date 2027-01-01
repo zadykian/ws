@@ -93,9 +93,8 @@ func add(mac *secretstest.Mac, hostname string) (out string, err error) {
 	return buf.String(), err
 }
 
-// deploy runs Deploy of labDeploy as hostname in a change of mac's repository, and gives what it
-// said and its lines by hand.
-func deploy(t *testing.T, h secrets.HostKeys, mac *secretstest.Mac, hostname string) (byHand []string, err error) {
+// deploy runs Deploy of labDeploy as hostname in a change of mac's repository.
+func deploy(t *testing.T, h secrets.HostKeys, mac *secretstest.Mac, hostname string) error {
 	t.Helper()
 	ctx := context.Background()
 	c, err := secrets.OpenChange(ctx, mac, h.Getenv, h.KeyFile, "")
@@ -173,7 +172,7 @@ func TestDeployReplacesARebuiltHostsDeployKey(t *testing.T) {
 	t.Parallel()
 	mac := addMac(holding(hostRecipient), labKnown)
 	mac.Keys = []secrets.DeployKey{{ID: 7, Title: "ws-a", Key: olderDeploy, ReadOnly: true}}
-	if _, err := deploy(t, hostKeysOn(mac, io.Discard), mac, "ws-a"); err != nil {
+	if err := deploy(t, hostKeysOn(mac, io.Discard), mac, "ws-a"); err != nil {
 		t.Fatalf("Deploy of a rebuilt server: %v", err)
 	}
 	deleted, posted := callAt(mac.Calls, secrets.GH+" api -X DELETE repos/o/n/keys/7"), callAt(mac.Calls, postKey)
@@ -189,7 +188,7 @@ func TestDeployChangesNothingWhereTheKeyStands(t *testing.T) {
 	t.Parallel()
 	mac := addMac(holding(hostRecipient), labKnown)
 	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
-	if _, err := deploy(t, hostKeysOn(mac, io.Discard), mac, "ws-a"); err != nil || callAt(mac.Calls, " -X ") >= 0 {
+	if err := deploy(t, hostKeysOn(mac, io.Discard), mac, "ws-a"); err != nil || callAt(mac.Calls, " -X ") >= 0 {
 		t.Errorf("Deploy of the key in place: %v, calls %q", err, mac.Calls)
 	}
 }
@@ -212,25 +211,5 @@ func TestAddAsksBeforeANewSecretsKeyGoesIn(t *testing.T) {
 	mac := addMac(holding(hostRecipient), labKnown)
 	if asked, err := addAnswering(t, mac, errNo); err != nil || len(asked) != 0 {
 		t.Errorf("Add of a secrets key in place asks %+v: %v", asked, err)
-	}
-}
-
-// lab comes back as ws-b with labKey, whose profile add made. ws-a's olderKey stays in the secrets, which known_hosts
-// lacks, and the other key is in known_hosts, so that it stays out of the list.
-func TestDeployListsTheKeysThatKnownHostsLacks(t *testing.T) {
-	t.Parallel()
-	files := holding(olderKey, "ws-c = \""+otherKey+"\"")
-	files[secrets.ProfileFile("ws-b")] = sprintf(profileText, "ws-b = \""+hostRecipient+"\"\n")
-	mac := addMac(files, "ws "+otherKey+"\n"+labKnown)
-	mac.Keys = []secrets.DeployKey{{ID: 7, Title: "ws-a", Key: olderKey, ReadOnly: true},
-		{ID: 8, Title: "ws-c", Key: otherKey, ReadOnly: true}}
-	byHand, err := deploy(t, hostKeysOn(mac, io.Discard), mac, "ws-b")
-	if err != nil {
-		t.Fatalf("Deploy: %v", err)
-	}
-	want := "By hand: the secrets hold " + olderKey + " under ws-a, a key of no host in known_hosts: where no " +
-		"server holds it now, as after a rebuild, drop it from the secrets' recipients and deploy keys"
-	if len(byHand) != 1 || byHand[0] != want {
-		t.Errorf("Deploy lists %q, want the one line %q", byHand, want)
 	}
 }

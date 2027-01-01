@@ -59,7 +59,7 @@ the Nano at hand:
    ([How a change lands](#how-a-change-lands)), and a fleet key that is not `fnox.toml`'s recipient
    `fleet` ([A new fleet key by hand](#a-new-fleet-key-by-hand)).
 3. It registers the host's deploy key, read-only, by gh's admin rights. It asks first where the
-   hostname's title holds another key, and lists each key tied to no host, to drop by hand.
+   hostname's title holds another key.
 4. It sends the fleet's identity on the standard input of `ws ubuntu host secrets-key fleet`
    there, which starts the host's hourly fetch. So a no at step 3 changes nothing on the host.
 5. It starts `ws-secrets-fetch.service`, the setup under the secrets, and shows its journal. It
@@ -74,10 +74,10 @@ the Nano at hand:
    joined the tailnet in that run, and the bootstrap writes its address there to ssh's config, which
    is root's. So on a new host sudo asks for the password 20 to 40 minutes in. The bootstrap applies
    every other unit of the Mac too.
-8. It prints what is left to do by hand, then a line for each part of the host that an empty input
-   leaves off, such as the alerts. After them, a line says whether ssh tries the tailnet first or
-   has the public path alone. The Mac's tailnet lists no node of a host that never joined, and none
-   at all while the Mac's own app is off or logged out.
+8. It prints a line for each part of the host that an empty input leaves off, such as the alerts.
+   After them, a line says whether ssh tries the tailnet first or has the public path alone. The
+   Mac's tailnet lists no node of a host that never joined, and none at all while the Mac's own app
+   is off or logged out.
 
 The exit is the result of the host's run, of the signing keys and of the tailnet's key. An empty
 `WS_TAILSCALE_AUTHKEY` fails enroll, as the host then joins no tailnet: set it
@@ -96,8 +96,7 @@ and its guests' signing keys, titled `GUEST@NAME`, before it touches the Mac's f
 scope `admin:ssh_signing_key`, it names each signing key to delete by hand. A failure stops it with
 the Mac's files of the server whole: run it again. Where it cannot reach the host, or known_hosts
 lacks the host's key, its label and its deploy key stay, and it prints what to drop by hand. `--skip-secrets`
-leaves the secrets where the network, gh's login or the Nano cannot serve. enroll lists such a key
-at its next run. Each removal ends by naming the host's public record, which no command deletes.
+leaves the secrets where the network, gh's login or the Nano cannot serve. Each removal ends by naming the host's public record, which no command deletes.
 
 The removed host keeps the fleet key, so remove gives the fleet a new one, reached or not. One pull
 request takes the host's label out and brings the new key:

@@ -7,12 +7,7 @@ var (
 	DeployKeys      = deployKeys
 	FnoxEnv         = fnoxEnv
 	HasSecrets      = hasSecrets
-	KnownKeys       = knownKeys
 	NewFleet        = newFleet
 	PlanDeployKeys  = planDeployKeys
 	SetHostKey      = setHostKey
-	Strays          = strays
 )
-
-// Stray is stray, for the same tests.
-type Stray = stray

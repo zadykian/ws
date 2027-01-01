@@ -15,7 +15,11 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-const strayLine = "By hand: the secrets hold " + olderKey + " under ws-a, a key of no host in known_hosts"
+// offList is a run's list of one input left empty, and offLine the line that enroll prints of it.
+const (
+	offList = "WS_TELEGRAM_TOKEN\tthe Telegram bot\n"
+	offLine = "off on lab: the Telegram bot, as the secrets hold no value of WS_TELEGRAM_TOKEN\n"
+)
 
 // inOrder fails the test where text lacks a part, or holds it before the part that precedes it.
 func inOrder(t *testing.T, text string, parts ...string) {
@@ -54,16 +58,17 @@ func (m bootstrapping) Pass(ctx context.Context, root bool, name string, args ..
 
 const tailnetFirst = "ssh host.lab tries the tailnet first, then the public path\n"
 
-// ssh's line is read after the bootstrap, and comes after the lines by hand.
+// ssh's line is read after the bootstrap, and comes after the parts that stay off.
 func TestEnrollEndsInTheLinesInOrder(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac, _, _ := enrollFixture(t, heldBy(olderKey))
+	p, mac, _, _ := enrollFixture(t, nil)
 	signingGuests(mac)
+	mac.Results[emptyLine] = effecttest.Result{Out: []byte(offList)}
 	p.Machine = bootstrapping{mac}
 	status, stdout, stderr := enrollWs(p, "")
 	if status != 0 {
 		t.Errorf("status = %d, stderr = %q; want 0", status, stderr)
 	}
-	inOrder(t, stdout, "added the signing key dev@lab\n", strayLine, tailnetFirst)
+	inOrder(t, stdout, "added the signing key dev@lab\n", offLine, tailnetFirst)
 	if !strings.HasSuffix(stdout, tailnetFirst) {
 		t.Errorf("stdout = %q, want %q last", stdout, tailnetFirst)
 	}
@@ -140,14 +145,15 @@ func TestEnrollRunsTheMacsBootstrapAfterAFailedUpload(t *testing.T) { //nolint:p
 // The Mac's bootstrap may fail at a sudo that nobody answers. The host is enrolled all the same, so
 // enroll exits 0, and its last line gives the way on.
 func TestEnrollKeepsTheHostsExitWhereTheMacsBootstrapFails(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac, _, _ := enrollFixture(t, heldBy(olderKey))
+	p, mac, _, _ := enrollFixture(t, nil)
+	mac.Results[emptyLine] = effecttest.Result{Out: []byte(offList)}
 	mac.Results[strings.TrimPrefix(macBootstrapCall, "run ")] = effecttest.Result{Err: effecttest.ExitError(1)}
 	status, stdout, stderr := enrollWs(p, "")
 	if status != 0 {
 		t.Errorf("status = %d, stderr = %q; want the host's 0", status, stderr)
 	}
 	failed := "the Mac's bootstrap failed: mise -C /opt/ws/macos bootstrap: exit status 1: run ws macos setup, which finishes it\n"
-	inOrder(t, stdout, strayLine, "ssh host.lab has the public path alone", failed)
+	inOrder(t, stdout, offLine, "ssh host.lab has the public path alone", failed)
 	if !strings.HasSuffix(stdout, failed) {
 		t.Errorf("stdout = %q, want %q last", stdout, failed)
 	}

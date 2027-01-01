@@ -97,12 +97,17 @@ func TestConfigOfAMissingFile(t *testing.T) {
 	}
 }
 
-func TestConfigRefusesRecipientsAsAList(t *testing.T) {
+func TestConfigRefusesRecipientsOfAnotherForm(t *testing.T) {
 	t.Parallel()
-	text := "[providers.age]\ntype = \"age\"\nrecipients = [\"" + backupKey + "\"]\n"
-	_, _, err := secrets.Files{secrets.SharedFile: []byte(text)}.Config(secrets.SharedFile)
-	if err == nil || !strings.Contains(err.Error(), secrets.SharedFile) || !strings.Contains(err.Error(), "list") {
-		t.Errorf("a list of recipients gives %v, want an error naming the file and the list", err)
+	for text, want := range map[string]string{
+		"[providers.age]\ntype = \"age\"\nrecipients = [\"" + backupKey + "\"]\n": "list",
+		"[providers.age]\ntype = \"age\"\n\n[providers.age.recipients]\nbackup = \"" + backupKey +
+			"\"\n\n[providers.age.recipients.more]\n": "its recipient more is no string",
+	} {
+		_, _, err := secrets.Files{secrets.SharedFile: []byte(text)}.Config(secrets.SharedFile)
+		if err == nil || !strings.Contains(err.Error(), want) || !strings.Contains(err.Error(), secrets.SharedFile) {
+			t.Errorf("%q gives %v, want an error naming %q", text, err, want)
+		}
 	}
 }
 
