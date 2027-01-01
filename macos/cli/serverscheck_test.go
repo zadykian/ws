@@ -189,7 +189,7 @@ func TestServersCheckFailsARefusedServer(t *testing.T) {
 	})
 	lines := strings.Split(strings.TrimSuffix(stdout, "\n"), "\n")
 	if status != 1 || len(lines) != 1 || !strings.HasPrefix(lines[0], "fail lab: ") ||
-		!strings.Contains(lines[0], "WS_SLOT=moon") {
+		!strings.Contains(lines[0], `WS_SLOT="moon"`) {
 		t.Errorf("status = %d, stdout = %q; want 1, lab's refusal on one line, and srv's logins passed", status, stdout)
 	}
 }

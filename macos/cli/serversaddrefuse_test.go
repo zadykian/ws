@@ -117,11 +117,14 @@ func TestServersAddRefusesToRewriteASlotThatDoesNotRead(t *testing.T) {
 			"--address", "203.0.113.7", "--port", "22022")
 	}
 	for text, want := range map[string]string{
-		slotted("16"):               "line 1: WS_SLOT=16 is not a number from 0 to 15",
-		slotted("5") + slotted("6"): "line 4: WS_SLOT is set already, on line 1",
-		"WS_SLOT: [5\n":             "line 1: not YAML: did not find expected ',' or ']'",
+		slotted("16"):                        `: WS_SLOT="16" is not a number from 0 to 15`,
+		"WS_SLOT: 5\n" + slotted("6"):        ", line 2: WS_SLOT is set already, on line 1",
+		"WS_SLOT: [5\n":                      ": not YAML: did not find expected ',' or ']': write one KEY: value a line",
+		"\u00a0" + slotted("5"):              `, line 1: unknown key "\u00a0WS_SLOT"`,
+		"<<: {WS_SLOT: [5]}\n":               ", line 1: the key is no text: write one KEY: value a line",
+		"WS_PUBLIC_ADDRESS:\n  WS_SLOT: 5\n": ", line 1: WS_PUBLIC_ADDRESS takes one value, not a list or a table",
 	} {
-		refused("server lab: "+file+", "+want, labAlone(text))
+		refused("server lab: "+file+want, labAlone(text))
 	}
 	refused("server lab: open "+file+": permission denied", func(m *effecttest.Machine) {
 		labAlone(slotted("5"))(m)

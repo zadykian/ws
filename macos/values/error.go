@@ -2,11 +2,11 @@ package values
 
 import "fmt"
 
-// Error is a refusal of values.yml: of the line Line, or of the file as a whole where Line is 0.
+// Error is a refusal of values.yml, with the line where yaml names one, else 0.
 type Error struct {
 	Line int
-	// Key is the refused line's key. A line that is no pair has none, and leaves its whole file
-	// unread. Keys that do not go together have none either.
+	// Key is the key refused or missing. A refusal that leaves the file's slot unknown has none or
+	// WS_SLOT, and a clash has none.
 	Key string
 	Msg string
 }

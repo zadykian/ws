@@ -82,9 +82,10 @@ so no value that the VM opened is made anew. VM is the VM's name:
 
 ## Limits
 
-- ws reads one form of YAML: `KEY: value` on a line. A quoted key, a space before the colon, a flow
-  map, a value wrapped over lines and a `---` marker are refused. A key with an empty value counts
-  as missing.
+- ws reads the file as one YAML document that holds the keys above alone, each once and with one
+  value. A key with an empty value counts as missing.
+- No line starts with a tab, a blank line and a comment included: YAML refuses the whole file, and
+  ws names no line.
 - Two servers may not share:
   - `WS_SLOT`, as each host's guests are the subnet of its slot;
   - `WS_PUBLIC_SSH_PORT` behind one `WS_PUBLIC_ADDRESS`, as the router forwards a port to one

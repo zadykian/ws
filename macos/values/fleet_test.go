@@ -39,7 +39,7 @@ func TestFleetGivesEachServerItsRefusalAlone(t *testing.T) {
 		!strings.HasPrefix(db.Err.Error(), db.File+": ") {
 		t.Errorf("db's refusal = %v, want %q in db's file's words", db.Err, want)
 	}
-	// Each line of hub passes, and the address with no port refuses it.
+	// Each key of hub passes, and the address with no port refuses it.
 	for _, name := range []string{"bad", "hub"} {
 		if s, _ := f.Server(name); s.Err == nil || s.Conf != (Conf{}) {
 			t.Errorf("%s = %+v, want a refusal and no values", name, s)
@@ -63,7 +63,7 @@ func TestFleetRefusesEachRefusedServerInTheSiblingsWords(t *testing.T) {
 	t.Parallel()
 	f := fleetOf(map[string]string{"srv": Text("WS_SLOT", "999")})
 	err := f.Refused()
-	if want := "server srv: " + ServerPath(dirPath, "srv") + ", line 1: WS_SLOT=999"; err == nil ||
+	if want := "server srv: " + ServerPath(dirPath, "srv") + `: WS_SLOT="999"`; err == nil ||
 		!strings.HasPrefix(err.Error(), want) || !strings.HasSuffix(err.Error(), ": fix its file") {
 		t.Errorf("Refused = %v, want %q first and the hint last", err, want)
 	}
@@ -177,6 +177,7 @@ func TestServerSlotIsItsFiles(t *testing.T) {
 		"a bad port":          {Text("WS_SLOT", "2", "WS_PUBLIC_SSH_PORT", "x"), 2},
 		"a bad address first": {Text("WS_PUBLIC_ADDRESS", "a_b", "WS_SLOT", "4"), 4},
 		"an unknown key":      {Text("WS_NOPE", "1", "WS_SLOT", "5"), 5},
+		"a list first":        {"WS_PUBLIC_ADDRESS: [a]\nWS_SLOT: 6\n", 6},
 	} {
 		s, _ := fleetOf(map[string]string{"srv": tc.text}).Server("srv")
 		if got, err := s.Slot(); err != nil || got != tc.want {
@@ -197,12 +198,16 @@ func TestServerSlotTakesAClash(t *testing.T) {
 func TestServerSlotRefusesASlotThatDoesNotRead(t *testing.T) {
 	t.Parallel()
 	for text, want := range map[string]string{
-		"WS_PUBLIC_SSH_PORT: x\nWS_SLOT: 16\n": ", line 2: WS_SLOT=16 is not a number from 0 to 15",
-		"WS_SLOT: 1\nWS_SLOT: 2\n":             ", line 2: WS_SLOT is set already, on line 1",
-		"WS_SLOT:\nWS_SLOT: 2\n":               ", line 2: WS_SLOT is set already, on line 1",
-		"WS_SLOT: [3]\n":                       ", line 1: WS_SLOT takes one value, not a list or a table",
-		"WS_SLOT: 3\nWS_PUBLIC_ADDRESS: [a\n":  ", line 2: not YAML: did not find expected ',' or ']'",
-		"WS_SLOT: 3\nno pair\n":                ", line 2: " + oneLine,
+		"WS_PUBLIC_SSH_PORT: x\nWS_SLOT: 16\n":                     `: WS_SLOT="16" is not a number from 0 to 15`,
+		"WS_SLOT: 1\nWS_SLOT: 2\n":                                 ", line 2: WS_SLOT is set already, on line 1",
+		"WS_SLOT:\nWS_SLOT: 2\n":                                   ", line 2: WS_SLOT is set already, on line 1",
+		"WS_SLOT: 1\n" + way("a", "1") + "WS_PUBLIC_SSH_PORT: 2\n": ", line 4: WS_PUBLIC_SSH_PORT is set already, on line 3",
+		"WS_SLOT: [3]\n":                                           ", line 1: WS_SLOT takes one value, not a list or a table",
+		"WS_SLOT: 3\nWS_PUBLIC_ADDRESS: [a\n":                      ": not YAML: did not find expected ',' or ']'" + keyForm,
+		"ws_slot: 3\n" + way("a", "1"):                             `, line 1: unknown key "ws_slot"`,
+		"WS_PUBLIC_ADDRESS:\n  WS_SLOT: 3\n":                       ", line 1: WS_PUBLIC_ADDRESS takes one value, not a list or a table",
+		"WS_SLOT: 3\n---\nWS_SLOT: 4\n":                            ": the file holds a second YAML document: keep the keys in one",
+		"WS_SLOT=3\n":                                              ": " + noKeys,
 	} {
 		s, _ := fleetOf(map[string]string{"srv": text}).Server("srv")
 		if got, err := s.Slot(); err == nil || err.Error() != s.File+want {

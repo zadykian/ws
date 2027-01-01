@@ -111,7 +111,7 @@ func TestServersNamesTheFileItRefuses(t *testing.T) {
 	if status != 1 || !strings.Contains(stdout, "lab   -     offline\n") || !strings.Contains(stdout, "srv   0     direct") {
 		t.Errorf("status = %d, stdout = %q; want 1 with every row, lab as -", status, stdout)
 	}
-	if !strings.Contains(stderr, "/e/servers/lab/values.yml") || !strings.Contains(stderr, "WS_SLOT=moon") {
+	if !strings.Contains(stderr, "/e/servers/lab/values.yml") || !strings.Contains(stderr, `WS_SLOT="moon"`) {
 		t.Errorf("stderr = %q, want lab's errors", stderr)
 	}
 }

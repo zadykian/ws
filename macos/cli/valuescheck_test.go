@@ -31,7 +31,7 @@ func TestValuesCheckNamesTheBadKeyWithItsFile(t *testing.T) {
 		t.Errorf("status = %d, want 1", status)
 	}
 	for _, want := range []string{
-		"/bad/servers/srv/values.yml, line 1: WS_SLOT=999 is not a number from 0 to",
+		`/bad/servers/srv/values.yml: WS_SLOT="999" is not a number from 0 to`,
 	} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("stderr = %q, want it to contain %q", stderr, want)
