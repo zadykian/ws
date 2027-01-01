@@ -2,6 +2,8 @@ package guest
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/e2e/probe"
@@ -10,9 +12,6 @@ import (
 
 // tree is the checkout that the host pushed into main, whose files the probes compare with.
 const tree = "/opt/ws"
-
-// collectorUnit is main's collector, whose lines with a token's shape journald drops.
-const collectorUnit = "otelcol-contrib.service"
 
 // fresh checks ws's Fresh, which takes the host's wrapper and config template
 // (ubuntu/roles/fresh/README.md).
@@ -51,9 +50,9 @@ func claude(t *testing.T) {
 	})
 }
 
-// containersOTLP checks that main's Docker containers send OTLP/gRPC to the bridge's address, where
-// the collector takes it (ubuntu/roles/otelcol/README.md#dockers-containers). The host's cases read
-// in SigNoz that the guest's collector masks a token's shape, as SigNoz runs on the host.
+// containersOTLP checks that main's Docker containers send OTLP/gRPC to the bridge's address. A
+// socket there leads to the host's collector (ubuntu/roles/otelcol/README.md#dockers-containers).
+// The host's cases read in SigNoz what main sent, as SigNoz runs on the host.
 func containersOTLP(t *testing.T) {
 	t.Helper()
 	e2e.Script(t, "a container's OTLP reaches the collector on the bridge address", func(t *testing.T) {
@@ -66,15 +65,20 @@ func containersOTLP(t *testing.T) {
 			return probe.OTLPHTTPShut(ctx, alpine, bridge)
 		})
 	})
-	collectorSocket(t)
+	e2e.Check(t, "9 nothing in this guest listens on SigNoz's port 14317", noIntake)
 }
 
-// journalKept checks that journald forwards nothing to rsyslog, and drops the collector's lines with
-// a token's shape. kept runs it last in its case, after claude's history service.
-func journalKept(t *testing.T) {
-	t.Helper()
-	e2e.Check(t, "journald forwards nothing to rsyslog", probe.SyslogKeptOut)
-	e2e.Check(t, "journald drops "+collectorUnit+"'s lines with a token's shape", func(ctx context.Context) error {
-		return probe.JournalFilters(ctx, collectorUnit)
-	})
+// noIntake holds where no socket of main's listens on the port of SigNoz's intake, which the host's
+// collector alone sends to.
+func noIntake(ctx context.Context) error {
+	listed, err := text(ctx, "ss", "-Hltn")
+	if err != nil {
+		return err
+	}
+	for line := range strings.Lines(listed) {
+		if fields := strings.Fields(line); len(fields) > 3 && strings.HasSuffix(fields[3], ":14317") {
+			return fmt.Errorf("%s listens", fields[3])
+		}
+	}
+	return nil
 }

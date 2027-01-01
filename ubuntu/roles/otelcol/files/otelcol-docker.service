@@ -1,6 +1,7 @@
 # Written by github.com/zadykian/ws, whose next run replaces any change made here. The socket
-# starts it at the first connection, and it passes each connection on to the collector's receiver
-# on loopback, which no container can reach.
+# starts it at the first connection, and it passes each connection on to loopback, which no
+# container can reach. There the collector listens on a host. In a guest Incus's device does, which
+# leads to the host's collector.
 [Unit]
 Description=OTLP from Docker's containers, to the collector
 # A restart of the socket stops it, as systemd refuses to listen while its service runs.

@@ -67,6 +67,8 @@ func forkCreate(t *testing.T) {
 		}
 		return nil
 	})
+	// Last, as its container's image goes into the fork's Docker. The fork's own device otlp carries it.
+	containerLog(t, name)
 }
 
 // ofMain holds where the fork is main-N, main's, and holds the label c1.

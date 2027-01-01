@@ -52,7 +52,7 @@ shares, and the next run then restarts Docker.
 - The build cache's size of another format, as `50Gi`, is refused by ws's check of the values, as
   `dockerd --validate` skips that section.
 - Cache that an image shares frees no space until the image goes.
-- A container sends OTLP to the machine's collector by gRPC alone
+- A container sends OTLP to the host's collector by gRPC alone
   ([otelcol](../otelcol/README.md#dockers-containers)).
 
 ### Published ports
@@ -86,7 +86,7 @@ through a patch release alone, so apt's hook stops each running one first and st
 after, also where the upgrade fails. An upgrade by hand passes the hook too.
 
 - On a host the containers are SigNoz's, and any you run there. While they are down, the
-  [collectors](../otelcol/README.md) queue the telemetry and send a batch again for five minutes.
+  [collector](../otelcol/README.md) queues the telemetry and sends a batch again for five minutes.
   A batch past that is lost, and so is what comes once the queue is full.
 - A container of `docker run --rm` runs on, as Docker deletes one that stops, and so does a paused
   one. Docker may lose hold of either past a minor release: restart it then.

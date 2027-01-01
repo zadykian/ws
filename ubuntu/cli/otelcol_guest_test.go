@@ -5,15 +5,11 @@ import (
 	"testing"
 
 	"github.com/pelletier/go-toml/v2"
-
-	"github.com/zadykian/ws/ubuntu/handles"
 )
 
 // miseFile is the part of a role's mise file that these tests read.
 type miseFile struct {
 	Bootstrap struct {
-		Users    map[string]struct{ UID int }
-		Groups   map[string]struct{ GID int }
 		Packages map[string]any
 		Services map[string]any
 		Files    map[string]any
@@ -31,18 +27,6 @@ func readMise(t *testing.T, name string) miseFile {
 		t.Fatalf("%s: %v", name, err)
 	}
 	return f
-}
-
-// A guest's device names the collector's account by number, for the socket's owner. So ws makes the
-// account with those ids before the .deb, which keeps an account that it finds.
-func TestTheGuestMakesTheCollectorsAccountAtTheDevicesIds(t *testing.T) {
-	t.Parallel()
-	f := readMise(t, "otelcol/mise.guest.toml")
-	user, group := f.Bootstrap.Users["otelcol-contrib"], f.Bootstrap.Groups["otelcol-contrib"]
-	if user.UID != handles.OtelcolID || group.GID != handles.OtelcolID {
-		t.Errorf("otelcol-contrib is made with uid %d and gid %d, want %d for both, as a guest's device names them",
-			user.UID, group.GID, handles.OtelcolID)
-	}
 }
 
 // A guest's sysfs shows the host's hwmon, so node_exporter, its service and its arguments are the

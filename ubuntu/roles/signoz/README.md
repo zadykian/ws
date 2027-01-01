@@ -2,7 +2,8 @@
 
 The `signoz` role runs [SigNoz](https://signoz.io) in Docker on a host, to keep its telemetry and
 its guests' for 90 days. It has a dashboard of the host and one of claude's usage. A guest runs no
-SigNoz: its collector sends to the host's ([the link](../incus/README.md#the-link-to-signoz)).
+SigNoz: its programs send to the host's collector
+([the link](../incus/README.md#the-link-to-signoz)).
 
 ## Use
 

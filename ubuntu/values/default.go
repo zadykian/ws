@@ -7,7 +7,8 @@ func Default() Values {
 		Claude: Claude{
 			// Each OTEL_LOG_ key adds content that claude leaves out by default, so that SigNoz holds a
 			// session whole. ENABLE_BETA_TRACING_DETAILED stays off: claude calls it a debugging mode,
-			// outside its spans' schema.
+			// outside its spans' schema. OTEL_RESOURCE_INCLUDE_HOST has claude name its machine as it
+			// starts: a fixed OTEL_RESOURCE_ATTRIBUTES would give a fork its parent's name.
 			TelemetryEnv: map[string]string{
 				"CLAUDE_CODE_ENABLE_TELEMETRY":        "1",
 				"OTEL_METRICS_EXPORTER":               "otlp",
@@ -25,6 +26,7 @@ func Default() Values {
 				"OTEL_METRICS_INCLUDE_VERSION":        "true",
 				"OTEL_METRICS_INCLUDE_ENTRYPOINT":     "true",
 				"OTEL_METRICS_INCLUDE_REPOSITORY":     "true",
+				"OTEL_RESOURCE_INCLUDE_HOST":          "1",
 			},
 		},
 		Docker: Docker{

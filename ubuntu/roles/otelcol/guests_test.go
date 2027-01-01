@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/ubuntu/handles"
-	"github.com/zadykian/ws/ubuntu/values"
 )
 
 func pipelines(parsed map[string]any) map[string]map[string]any {
@@ -19,29 +18,16 @@ func pipelines(parsed map[string]any) map[string]map[string]any {
 	return got
 }
 
-// The host's collector takes the guests' data by gRPC alone, on the port that their devices connect
-// to (TestADeviceToSigNozsIntakeIsEditedToTheCollector). A guest's takes none.
+// The collector takes the guests' data by gRPC alone, on the port that their devices connect to
+// (TestADeviceToSigNozsIntakeIsEditedToTheCollector).
 func TestTheHostReceivesTheGuestsOnTheirDevicesPort(t *testing.T) {
 	t.Parallel()
-	guest, _ := values.Parse(nil)
-	host, _ := values.ParseHost(nil)
-	for name, c := range map[string]struct {
-		data any
-		want bool
-	}{"a guest": {guest, false}, "the host": {host, true}} {
-		receivers, _ := rendered(t, c.data, "")["receivers"].(map[string]any)
-		guests, has := receivers["otlp/guests"].(map[string]any)
-		if has != c.want {
-			t.Fatalf("%s: the receiver otlp/guests is there %v, want %v", name, has, c.want)
-		}
-		if !has {
-			continue
-		}
-		protocols, _ := guests["protocols"].(map[string]any)
-		grpc, _ := protocols["grpc"].(map[string]any)
-		if _, http := protocols["http"]; http || grpc["endpoint"] != handles.GuestsIntake {
-			t.Errorf("%s: otlp/guests takes %v, want gRPC alone on %s", name, protocols, handles.GuestsIntake)
-		}
+	receivers, _ := rendered(t, "")["receivers"].(map[string]any)
+	guests, _ := receivers["otlp/guests"].(map[string]any)
+	protocols, _ := guests["protocols"].(map[string]any)
+	grpc, _ := protocols["grpc"].(map[string]any)
+	if _, http := protocols["http"]; http || grpc["endpoint"] != handles.GuestsIntake {
+		t.Errorf("otlp/guests takes %v, want gRPC alone on %s", protocols, handles.GuestsIntake)
 	}
 }
 
@@ -49,8 +35,7 @@ func TestTheHostReceivesTheGuestsOnTheirDevicesPort(t *testing.T) {
 // runs no resource_detection, which would put the host's in its place.
 func TestTheGuestsDataKeepsItsName(t *testing.T) {
 	t.Parallel()
-	host, _ := values.ParseHost(nil)
-	all := pipelines(rendered(t, host, ""))
+	all := pipelines(rendered(t, ""))
 	for _, signal := range []string{"traces", "metrics", "logs"} {
 		p := all[signal+"/guests"]
 		processors, _ := p["processors"].([]any)
@@ -75,20 +60,17 @@ func TestTheGuestsDataKeepsItsName(t *testing.T) {
 // each resource ws.source=guest over what the guest sent: one without the mark is the host's own.
 func TestTheGuestsDataIsMarkedAsTheirs(t *testing.T) {
 	t.Parallel()
-	for side, parsed := range sides(t) {
-		all, _ := parsed["processors"].(map[string]any)
-		mark, has := all["resource/guests"].(map[string]any)
-		guests := side == "the host"
-		want := []any{map[string]any{"key": "ws.source", "value": "guest", "action": "upsert"}}
-		if has != guests || has && !reflect.DeepEqual(mark["attributes"], want) {
-			t.Errorf("%s: resource/guests = %v, want it on a host alone, upserting ws.source=guest", side, mark)
-		}
-		for name, p := range pipelines(parsed) {
-			processors, _ := p["processors"].([]any)
-			at := slices.Index(processors, any("resource/guests"))
-			if ours := strings.HasSuffix(name, "/guests"); ours != (at >= 0) || ours && at != len(processors)-2 {
-				t.Errorf("%s: pipeline %s runs %v, want resource/guests before batch in the guests' alone", side, name, processors)
-			}
+	parsed := withRemote(t)
+	all, _ := parsed["processors"].(map[string]any)
+	mark, _ := all["resource/guests"].(map[string]any)
+	if want := []any{map[string]any{"key": "ws.source", "value": "guest", "action": "upsert"}}; !reflect.DeepEqual(mark["attributes"], want) {
+		t.Errorf("resource/guests = %v, want it to upsert ws.source=guest", mark)
+	}
+	for name, p := range pipelines(parsed) {
+		processors, _ := p["processors"].([]any)
+		at := slices.Index(processors, any("resource/guests"))
+		if ours := strings.HasSuffix(name, "/guests"); ours != (at >= 0) || ours && at != len(processors)-2 {
+			t.Errorf("pipeline %s runs %v, want resource/guests before batch in the guests' alone", name, processors)
 		}
 	}
 }

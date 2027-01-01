@@ -81,7 +81,7 @@ or a port alone:
 
 | Handle | Its service on the host |
 | --- | --- |
-| `otlp.sock` | The host's collector, which sends to SigNoz. |
+| `127.0.0.1:4317` | The host's collector, by OTLP/gRPC, which sends to SigNoz. |
 | `ssh-agent.sock` | The agent that holds the guest's signing key. |
 | `git-proxy-gh.sock`, `127.0.0.1:14380` | The git proxy, for gh and git, which adds the token. |
 | `fork.sock` | The fork service. |
@@ -243,7 +243,7 @@ the agent's and the cache's, then takes the directory away, which stays where on
 
 The host's receiver of the guests is TCP on its loopback, which no id gates. So a guest picks the
 name that its data carries, another guest's too ([otelcol](../otelcol/README.md#the-guests-data)).
-In the guest the socket is `otelcol-contrib`'s alone, so no sender but root's opens it.
+The port is open to any process of the guest, as the port of a collector there would be.
 
 ### The link to the agent
 

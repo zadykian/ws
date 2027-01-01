@@ -1,12 +1,9 @@
-{{- $endpoint := "" -}}
-{{- if .ReceivesGuests -}}
-{{- $endpoint = envvar "/etc/otelcol-contrib/claude.env" "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT" -}}
-{{- end -}}
+{{- $endpoint := envvar "/etc/otelcol-contrib/claude.env" "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT" -}}
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
 #
-# It starts from SigNoz's config for a collector on a VM, with every port on loopback. Where a
-# host's claude.env sets OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT, claude's metrics, its own and its
-# guests', go there too.
+# It starts from SigNoz's config for a collector on a VM, with every port on loopback. Where
+# claude.env sets OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT, claude's metrics, the host's and its guests',
+# go there too.
 
 extensions:
   health_check:
@@ -19,13 +16,12 @@ receivers:
         endpoint: 127.0.0.1:4317
       http:
         endpoint: 127.0.0.1:4318
-{{- if .ReceivesGuests }}
-  # The guests' collectors, by gRPC alone, which each one's device carries from its socket.
+  # The guests' programs and containers, by gRPC alone, which each guest's device carries from
+  # 127.0.0.1:4317 there.
   otlp/guests:
     protocols:
       grpc:
         endpoint: 127.0.0.1:4319
-{{- end }}
   # Through the host's journalctl, from the journal's end at each start. base's drop-in turns
   # journald's forward to rsyslog off, so its files under /var/log repeat none of it.
   journald:
@@ -48,10 +44,8 @@ receivers:
       filesystem: {}
       network: {}
       processes: {}
-{{- if .Sensors }}
   # Temperatures and fans, which host_metrics doesn't read, from node_exporter on loopback, which
-  # serves only its hwmon and thermal_zone collectors. A guest's sysfs shows the host's, so a
-  # guest sends none.
+  # serves only its hwmon and thermal_zone collectors.
   prometheus:
     config:
       scrape_configs:
@@ -59,7 +53,6 @@ receivers:
           scrape_interval: 60s
           static_configs:
             - targets: [127.0.0.1:9100]
-{{- end }}
 
 processors:
   # Past 384 MiB (512 less the spike), the collector refuses new data rather than grow until the
@@ -95,7 +88,6 @@ processors:
         action: delete
       - key: process.executable.name
         action: delete
-{{- if .ReceivesGuests }}
   # A guest names its data as it likes, the host's names too. The mark overrides what it sent, so
   # a resource without it came from the host itself.
   resource/guests:
@@ -103,7 +95,6 @@ processors:
       - key: ws.source
         value: guest
         action: upsert
-{{- end }}
   # host.name, which SigNoz's Host dashboard filters on, from the kernel's hostname rather than DNS.
   resource_detection:
     detectors: [system]
@@ -117,10 +108,13 @@ processors:
   filter/claude:
     metric_conditions:
       - resource.attributes["service.name"] != "claude-code"
-  # A guest's collector names its machine in each metric, which the remote collector does not get.
+  # claude names its machine, by host.name and the machine-id as host.id. The remote collector gets
+  # neither.
   resource/claude:
     attributes:
       - key: host.name
+        action: delete
+      - key: host.id
         action: delete
       - pattern: ^vcs\.
         action: delete
@@ -133,8 +127,7 @@ processors:
 {{- end }}
 
 exporters:
-  # SigNoz's intake by gRPC, with no TLS. A host's is on its loopback. A guest's is the socket that
-  # its device makes to the host's collector, which sends the data on.
+  # SigNoz's intake by gRPC on loopback, with no TLS.
   otlp_grpc/signoz:
     endpoint: {{ .OTLPEndpoint }}
     tls:
@@ -163,7 +156,7 @@ service:
       processors: [memory_limiter, redaction/tokens, resource_detection, batch]
       exporters: [otlp_grpc/signoz]
     metrics:
-      receivers: [otlp, host_metrics{{ if .Sensors }}, prometheus{{ end }}]
+      receivers: [otlp, host_metrics, prometheus]
       processors: [memory_limiter, resource_detection, batch]
       exporters: [otlp_grpc/signoz]
     logs:
@@ -174,7 +167,6 @@ service:
       receivers: [journald]
       processors: [memory_limiter, redaction/tokens, resource/journald, resource_detection, batch]
       exporters: [otlp_grpc/signoz]
-{{- if .ReceivesGuests }}
     # The guests' data keeps the name that each guest gave it: resource_detection would put the
     # host's in its place.
     traces/guests:
@@ -189,7 +181,6 @@ service:
       receivers: [otlp/guests]
       processors: [memory_limiter, redaction/tokens, resource/guests, batch]
       exporters: [otlp_grpc/signoz]
-{{- end }}
 {{- if $endpoint }}
     # claude's metrics, the host's and its guests', as claude sends them: resource_detection adds
     # host.name to a copy of the host's own, in the metrics pipeline above.

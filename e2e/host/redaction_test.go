@@ -1,6 +1,7 @@
 package host
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -27,19 +28,22 @@ const (
 // personal token, a user's and a refresh token. Each side's lines carry its mark.
 type shapes struct {
 	mark, token, user, refresh string
-	now                        int64
+	now                        time.Time
+}
+
+// randomBytes gives n random bytes.
+func randomBytes(n int) []byte {
+	b := make([]byte, n)
+	_, _ = rand.Read(b)
+	return b
 }
 
 // randomHex gives 32 random hex digits, as a UUID less its dashes.
-func randomHex() string {
-	b := make([]byte, 16)
-	_, _ = rand.Read(b)
-	return hex.EncodeToString(b)
-}
+func randomHex() string { return hex.EncodeToString(randomBytes(16)) }
 
-// redaction checks that the collectors, a guest's and the host's own, mask a token's shape
+// redaction checks that the host's collector masks a token's shape in its own data and in a guest's
 // (ubuntu/roles/otelcol/README.md#the-tokens-shapes). main and the host send tokens' shapes in a
-// span, logs and journal lines, and each reaches the host's SigNoz as ****.
+// span and logs, and the host in journal lines too. Each reaches SigNoz as ****.
 func redaction(t *testing.T) {
 	t.Helper()
 	e2e.Script(t, "a token from main or the host reaches SigNoz masked", func(t *testing.T) {
@@ -48,16 +52,20 @@ func redaction(t *testing.T) {
 			token:   "ghp_" + randomHex() + "abcd",
 			user:    "ghu_" + randomHex() + "abcd",
 			refresh: "ghr_" + randomHex() + randomHex() + "abcdefghijkl",
-			now:     time.Now().UnixNano(),
+			now:     time.Now(),
 		}
 		e2e.Fatal(t, s.send(t.Context(), "main"))
 		e2e.Fatal(t, s.send(t.Context(), "host"))
-		e2e.Check(t, "a token in a span, a log, a list and a journal line reaches SigNoz masked, from main and the host",
+		e2e.Fatal(t, s.journal(t.Context()))
+		e2e.Check(t, "a token in a span, a log and a list from main and the host, and in the host's journal, reaches SigNoz masked",
 			func(ctx context.Context) error {
 				if err := s.masked(ctx, "main", "guest"); err != nil {
 					return err
 				}
 				if err := s.masked(ctx, "host", "host"); err != nil {
+					return err
+				}
+				if err := s.journalMasked(ctx); err != nil {
 					return err
 				}
 				// No token reached SigNoz in a body or an attribute either.
@@ -82,39 +90,42 @@ func on(where string, args ...string) []string {
 	return append([]string{"incus", "exec", where, "--"}, args...)
 }
 
-// post sends body to the collector's OTLP/HTTP receiver of kind, from where.
-func post(ctx context.Context, where, kind, body string) error {
-	return e2e.Cmd{Args: on(where, "curl", "--silent", "--show-error", "--fail", "--max-time", "10",
-		"-H", "Content-Type: application/json", "--data-binary", "@-", "http://127.0.0.1:4318/v1/"+kind),
-		Stdin: strings.NewReader(body)}.Run(ctx).Exits(0)
+// post sends the request of the signal to the collector from where: by gRPC from a guest, and by
+// HTTP on the host.
+func post(ctx context.Context, where string, signal otlpSignal, request []byte) error {
+	if where != "host" {
+		return exportTaken(ctx, e2e.Cmd{Args: on(where, grpcExport("127.0.0.1:4317", signal)...)}, request)
+	}
+	return e2e.Cmd{Args: []string{"curl", "--silent", "--show-error", "--fail", "--max-time", "10",
+		"-H", "Content-Type: application/x-protobuf", "--data-binary", "@-", "http://127.0.0.1:4318" + signal.path},
+		Stdin: bytes.NewReader(request)}.Run(ctx).Exits(0)
 }
 
 // send sends each shape from where. The logs name the host as their source, which a guest's must not
 // keep, and one holds the token inside a list.
 func (s shapes) send(ctx context.Context, where string) error {
 	m := s.mark + "-" + where
-	logs := fmt.Sprintf(`{"resourceLogs":[{"resource":{"attributes":[{"key":"ws.source","value":{"stringValue":"host"}}]},
- "scopeLogs":[{"logRecords":[{"timeUnixNano":"%[2]d","body":{"stringValue":"%[1]s-log %[3]s"}},
- {"timeUnixNano":"%[2]d","body":{"stringValue":"%[1]s-shapes %[4]s %[5]s"}},
- {"timeUnixNano":"%[2]d","body":{"stringValue":"%[1]s-list"},"attributes":[{"key":"ws.list",
-  "value":{"arrayValue":{"values":[{"stringValue":"token %[3]s"}]}}}]}]}]}]}
-`, m, s.now, s.token, s.user, s.refresh)
-	if err := post(ctx, where, "logs", logs); err != nil {
+	logs := otlpRequest(attribute("ws.source", textValue("host")),
+		logRecord(m+"-log "+s.token, s.now),
+		logRecord(m+"-shapes "+s.user+" "+s.refresh, s.now),
+		logRecord(m+"-list", s.now, attribute("ws.list", listValue("token "+s.token))))
+	if err := post(ctx, where, otlpLogs, logs); err != nil {
 		return err
 	}
-	traces := fmt.Sprintf(`{"resourceSpans":[{"scopeSpans":[{"spans":[{"traceId":"%s","spanId":"%s",
- "name":"%s-span","kind":1,"startTimeUnixNano":"%d","endTimeUnixNano":"%d",
- "attributes":[{"key":"ws.check","value":{"stringValue":"token %s"}}]}]}]}]}
-`, randomHex(), randomHex()[:16], m, s.now, s.now+1000000, s.token)
-	if err := post(ctx, where, "traces", traces); err != nil {
-		return err
-	}
-	if err := e2e.Run(ctx, on(where, "logger", "-p", "user.info", "-t", "ws-redact", m+"-journal "+s.token)...).Exits(0); err != nil {
+	traces := otlpRequest(nil, span(m+"-span", randomBytes(16), randomBytes(8), s.now,
+		attribute("ws.check", textValue("token "+s.token))))
+	return post(ctx, where, otlpTraces, traces)
+}
+
+// journal writes two lines with the token to the host's journal, which its collector reads. A guest's
+// journal stays in the guest.
+func (s shapes) journal(ctx context.Context) error {
+	if err := e2e.Run(ctx, "logger", "-p", "user.info", "-t", "ws-redact", s.mark+"-journal "+s.token).Exits(0); err != nil {
 		return err
 	}
 	// journalctl gives a line with a non-printable byte as numbers, which the receiver makes text.
-	escaped := m + "-escape \x1b[1m" + s.token + "\x1b[0m\n"
-	return e2e.Cmd{Args: on(where, "systemd-cat", "-t", "ws-redact", "-p", "info"), Stdin: strings.NewReader(escaped)}.Run(ctx).Exits(0)
+	escaped := s.mark + "-escape \x1b[1m" + s.token + "\x1b[0m\n"
+	return e2e.Cmd{Args: []string{"systemd-cat", "-t", "ws-redact", "-p", "info"}, Stdin: strings.NewReader(escaped)}.Run(ctx).Exits(0)
 }
 
 // masked reads what where sent back from ClickHouse, each with **** in place of a token. source is
@@ -126,8 +137,6 @@ func (s shapes) masked(ctx context.Context, where, source string) error {
 		{where + "'s user and refresh tokens", "SELECT body FROM " + signozLogs + " WHERE body LIKE '" + m + "-shapes %'", m + "-shapes **** ****"},
 		{where + "'s list", "SELECT position(attributes_string['ws.list'], '****') > 0 FROM " + signozLogs + " WHERE body = '" + m + "-list'", "1"},
 		{where + "'s source", "SELECT resources_string['ws.source'] FROM " + signozLogs + " WHERE body = '" + m + "-list'", source},
-		{where + "'s journal line", "SELECT body FROM " + signozLogs + " WHERE body LIKE '" + m + "-journal %'", m + "-journal ****"},
-		{where + "'s line with an escape", "SELECT position(body, '****') > 0 FROM " + signozLogs + " WHERE startsWith(body, '" + m + "-escape ')", "1"},
 		{where + "'s span", "SELECT attributes_string['ws.check'] FROM " + signozSpans + " WHERE name = '" + m + "-span'", "token ****"},
 	} {
 		if err := stored(ctx, c[0], c[1], c[2]); err != nil {
@@ -135,6 +144,16 @@ func (s shapes) masked(ctx context.Context, where, source string) error {
 		}
 	}
 	return nil
+}
+
+// journalMasked reads the journal's two lines back from ClickHouse, with **** in place of the token.
+func (s shapes) journalMasked(ctx context.Context) error {
+	if err := stored(ctx, "the journal's line", "SELECT body FROM "+signozLogs+" WHERE body LIKE '"+s.mark+"-journal %'",
+		s.mark+"-journal ****"); err != nil {
+		return err
+	}
+	return stored(ctx, "the journal's line with an escape", "SELECT position(body, '****') > 0 FROM "+signozLogs+
+		" WHERE startsWith(body, '"+s.mark+"-escape ')", "1")
 }
 
 // stored waits up to a minute for ClickHouse to answer the query with want, its stderr in the answer.

@@ -8,40 +8,36 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// machine is a machine with the collector's directories and claude.env holding env, and the
+// hostMachine is a host with the collector's directories and claude.env holding env, and the
 // environment that loads the role's units over it.
-func machine(t *testing.T, env string) (*effecttest.Machine, kind.Env) {
-	v, err := values.Parse(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return machineOf(t, env, v)
-}
-
-// hostMachine is machine for the host's values, whose collector alone sends claude's metrics on.
 func hostMachine(t *testing.T, env string) (*effecttest.Machine, kind.Env) {
 	v, err := values.ParseHost(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return machineOf(t, env, v)
-}
-
-// machineOf is machine for a side's own values, such as the host's.
-func machineOf(t *testing.T, env string, data any) (*effecttest.Machine, kind.Env) {
-	m := effecttest.NewMachine()
-	for _, d := range []string{"/etc", "/etc/systemd", "/etc/systemd/system", "/etc/otelcol-contrib"} {
-		m.Dirs[d] = 0o755
-	}
+	m, e := machineOf(v, "host")
 	if env != "" {
 		m.Files[envFile] = []byte(env)
 	}
 	for _, p := range []string{envFile, config} {
 		m.Results[checkLine(t, p)] = effecttest.Result{}
 	}
-	side := "guest"
-	if _, ok := data.(values.Host); ok {
-		side = "host"
+	return m, e
+}
+
+// guestMachine is a guest, which holds nothing of the collector's.
+func guestMachine(t *testing.T) (*effecttest.Machine, kind.Env) {
+	v, err := values.Parse(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return machineOf(v, "guest")
+}
+
+func machineOf(data any, side string) (*effecttest.Machine, kind.Env) {
+	m := effecttest.NewMachine()
+	for _, d := range []string{"/etc", "/etc/systemd", "/etc/systemd/system", "/etc/otelcol-contrib"} {
+		m.Dirs[d] = 0o755
 	}
 	return m, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: data, Side: side}
 }
