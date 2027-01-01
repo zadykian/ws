@@ -64,7 +64,7 @@ func TestHostTaskStopsWhereNothingMoved(t *testing.T) {
 	if n := strings.Count(f.log("systemd-creds"), "--name=ws-fleet-key"); n != 2 {
 		t.Errorf("the fleet key opened %d times, want 2, none for the stop", n)
 	}
-	f.push("fnox.toml", "root = true\nif_missing = \"error\"\n")
+	f.push("root = true\nif_missing = \"error\"\n")
 	if code, out := f.run(); code != 0 || f.log("mise") == before {
 		t.Errorf("the timer's run after a push exits %d, want 0 and the bootstrap:\n%s", code, out)
 	}

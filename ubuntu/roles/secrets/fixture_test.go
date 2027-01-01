@@ -145,7 +145,7 @@ func newFixture(t *testing.T) *fixture {
 	f.git(root, "init", "-q", "--bare", "-b", "main", f.origin)
 	f.git(root, "init", "-q", "-b", "main", f.seed)
 	f.git(f.seed, "remote", "add", "origin", f.origin)
-	f.push("fnox.toml", "root = true\n")
+	f.push("root = true\n")
 	f.env = map[string]string{
 		"PATH": bin + ":/usr/bin:/bin", "HOME": filepath.Join(root, "home"), "TMPDIR": filepath.Join(root, "tmp"),
 		"WS_SECRETS_REPO": f.origin, "WS_SECRETS_TEST_ROOT": f.prefix, "FAKE_LOG": f.logs, "FAKE_SIDE": side,
@@ -196,8 +196,9 @@ func (f *fixture) git(dir string, args ...string) string {
 	return strings.TrimSpace(string(out))
 }
 
-// push commits a file to origin's main.
-func (f *fixture) push(name, text string) {
+// push commits fnox.toml to origin's main.
+func (f *fixture) push(text string) {
+	const name = "fnox.toml"
 	if err := os.WriteFile(filepath.Join(f.seed, name), []byte(text), 0o600); err != nil {
 		f.t.Fatal(err)
 	}

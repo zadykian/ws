@@ -1,6 +1,7 @@
 package secrets_test
 
 import (
+	"encoding/binary"
 	"os"
 	"path/filepath"
 	"testing"
@@ -68,16 +69,59 @@ func TestTaskRefusesAChangeOfTheClones(t *testing.T) {
 	}
 }
 
-// A fetch without + refuses a main that origin rewrote, so a forced push reaches no server.
+// A fetch without + refuses a main that origin rewrote, so a forced push reaches no server. The
+// task tells it by git's words, which git translates under a host's locale.
 func TestTaskRefusesARewrittenOrigin(t *testing.T) {
 	t.Parallel()
-	f := newFixture(t)
-	f.fetched()
-	f.git(f.seed, "checkout", "-q", "--orphan", "other")
-	f.git(f.seed, "commit", "-q", "-m", "other")
-	f.git(f.seed, "push", "-q", "-f", "origin", "other:main")
-	code, out := f.run()
-	f.refused(code, out, "has a main that origin no longer holds")
+	for _, c := range []struct {
+		name   string
+		change func(f *fixture)
+	}{
+		{"under no locale", func(*fixture) {}},
+		{"under a locale that git translates", (*fixture).german},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			f := newFixture(t)
+			f.fetched()
+			f.git(f.seed, "checkout", "-q", "--orphan", "other")
+			f.git(f.seed, "commit", "-q", "-m", "other")
+			f.git(f.seed, "push", "-q", "-f", "origin", "other:main")
+			c.change(f)
+			code, out := f.run()
+			f.refused(code, out, "has a main that origin")
+		})
+	}
+}
+
+// german gives the task a German locale and git's one message in it, both of the test's own, so that
+// the machine needs no language pack. The locale is libc's C.utf8 under another name.
+func (f *fixture) german() {
+	const text, translated = "non-fast-forward", "kein Vorspulen"
+	dir := filepath.Join(f.root, "locale")
+	messages := filepath.Join(dir, "de/LC_MESSAGES")
+	if err := os.MkdirAll(messages, 0o700); err != nil {
+		f.t.Fatal(err)
+	}
+	locale := filepath.Join(dir, "de_DE.utf8")
+	if err := os.Symlink("/usr/lib/locale/C.utf8", locale); err != nil {
+		f.t.Fatal(err)
+	}
+	if _, err := os.Stat(locale); err != nil {
+		f.t.Fatal(err)
+	}
+	// gettext's binary catalogue: its magic number, its version, the count of messages, the offsets
+	// of both tables, no hash table, then the length and the offset of each text.
+	var b []byte
+	for _, n := range []uint32{0x950412de, 0, 1, 28, 36, 0, 44, uint32(len(text)), 44,
+		uint32(len(translated)), 44 + uint32(len(text)) + 1} {
+		b = binary.LittleEndian.AppendUint32(b, n)
+	}
+	b = append(b, text+"\x00"+translated+"\x00"...)
+	if err := os.WriteFile(filepath.Join(messages, "git.mo"), b, 0o600); err != nil {
+		f.t.Fatal(err)
+	}
+	f.env["LC_ALL"], f.env["LOCPATH"], f.env["GIT_TEXTDOMAINDIR"] = "de_DE.UTF-8", dir, dir
 }
 
 func TestTaskRefusesAnotherOrigin(t *testing.T) {
