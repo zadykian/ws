@@ -11,7 +11,7 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets"
 )
 
-// gh's calls on the deploy keys of o/n, and ws-a's agent's deploy key.
+// gh's calls on the deploy keys of o/n, and ws-a's deploy key.
 const (
 	deployKey  = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYDeployA"
 	keysLine   = secrets.GH + " api --paginate repos/o/n/keys --jq .[] | [.id, .title, .key, .read_only] | @tsv"

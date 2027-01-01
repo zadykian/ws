@@ -6,7 +6,7 @@ package secrets
 type Taking struct {
 	// Label is the hostname, which titles the deploy key.
 	Label string
-	// DeployKey is the host agent's deploy key.
+	// DeployKey is the host's deploy key.
 	DeployKey string
 	// DeployKeys are the deploy keys that go and that are not the host's own under its title:
 	// another key titled Label, or the host's key under another title.

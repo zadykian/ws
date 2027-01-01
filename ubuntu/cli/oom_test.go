@@ -93,8 +93,8 @@ func TestEveryHostDaemonTakesAnOOMScore(t *testing.T) {
 			}
 		}
 	}
-	if len(files["/etc/systemd/system/ws-forks.service"]) == 0 || daemons < 8 {
-		t.Errorf("the specs gave %d daemons and ws-forks.service %d times, want ws's 8 and it once",
+	if len(files["/etc/systemd/system/ws-forks.service"]) == 0 || daemons < 7 {
+		t.Errorf("the specs gave %d daemons and ws-forks.service %d times, want ws's 7 and it once",
 			daemons, len(files["/etc/systemd/system/ws-forks.service"]))
 	}
 }

@@ -9,7 +9,7 @@ import (
 )
 
 // sshAgentUnits are the sshagent role's units, in their order.
-var sshAgentUnits = []string{"file/sshagent-socket", "file/sshagent-service", "service/sshagent-host", "state/sshagent-keys"}
+var sshAgentUnits = []string{"file/sshagent-socket", "file/sshagent-service", "state/sshagent-keys"}
 
 // agentUnits loads the host's specs on m and returns their units in the order they run.
 func agentUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {

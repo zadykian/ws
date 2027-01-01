@@ -54,25 +54,19 @@ func statIs(file, want string) func(context.Context) error {
 	return printing(want, "stat", "-c", "%a %u %g", file)
 }
 
-// agentLists is a case whose agent at the socket lists the key of the .pub alone.
-func agentLists(sock, pub string) func(context.Context) error {
-	return same(pub, "env", "SSH_AUTH_SOCK="+sock, "ssh-add", "-L")
-}
-
 // guestsList matches a line of ws's list of guests that names main or review at its address,
 // running.
 var guestsList = regexp.MustCompile(`^(main[[:space:]]+10.99.2.10|review[[:space:]]+10.99.2.11)[[:space:]]+Running`)
 
-// keys checks the agents' keys: with no TPM, each is sealed by the host's key and ws's agent serves
-// it. Each agent lists the key of its .pub. main reaches its agent by its device ssh-agent, as its
+// keys checks the host's keys: with no TPM, each is sealed by the host's key, and ws's agent serves
+// main its own. The agent lists the key of its .pub. main reaches its agent by its device ssh-agent, as its
 // id, and holds the .pub that the host pushed (ubuntu/roles/incus/README.md#the-link-to-the-agent).
 func keys(t *testing.T) {
 	t.Helper()
 	sign := keyDir + "/guests/main/sign.pub"
 	e2e.Check(t, "tpm2-tools is installed", ran("dpkg", "-s", "tpm2-tools"))
-	e2e.Check(t, "the host's agent lists its deploy key", agentLists("/run/ws/ssh-agent-host.sock", keyDir+"/host/deploy.pub"))
 	keySeals(t)
-	e2e.Check(t, "main's agent lists its signing key", agentLists(guestDir+"/ssh-agent.sock", sign))
+	e2e.Check(t, "main's agent lists its signing key", same(sign, "env", "SSH_AUTH_SOCK="+guestDir+"/ssh-agent.sock", "ssh-add", "-L"))
 	e2e.Check(t, "each sealed key is 0600", func(ctx context.Context) error {
 		if err := e2e.Run(ctx, "find", keyDir, "-name", "*.cred", "!", "-perm", "0600").Empty(); err != nil {
 			return err

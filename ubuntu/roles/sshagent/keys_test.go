@@ -2,6 +2,7 @@ package sshagent
 
 import (
 	"context"
+	"errors"
 	"path"
 	"slices"
 	"strings"
@@ -48,6 +49,16 @@ func openSeals(m *effecttest.Machine) {
 			m.Results[opens(cred)] = effecttest.Result{Out: []byte(m.Inputs[i])}
 		}
 	}
+}
+
+// namedUnits refuses a unit with no name, as systemd does.
+type namedUnits struct{ *effecttest.Units }
+
+func (u namedUnits) State(ctx context.Context, name string) (effect.UnitState, error) {
+	if name == "" {
+		return effect.UnitState{}, errors.New("no unit is named")
+	}
+	return u.Units.State(ctx, name)
 }
 
 // settle is a run that opens each seal.
@@ -101,13 +112,13 @@ func TestKeysMakesSealedKeysOnce(t *testing.T) {
 // nothing to do.
 func sealedOnce(t *testing.T, m *effecttest.Machine, by string) {
 	t.Helper()
-	u := &effecttest.Units{}
+	u := namedUnits{&effecttest.Units{}}
 	got, err := settle(m, u, "ci")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"make the key " + hostDir + "/deploy.cred, sealed by the key " + by + ", and stop ws-ssh-agent-host.service first where it runs",
+		"make the key " + hostDir + "/deploy.cred, sealed by the key " + by,
 		"make the key " + ciDir + "/sign.cred, sealed by the key " + by + ", and stop ws-ssh-agent@ci.service first where it runs",
 	} {
 		if !slices.Contains(got, want) {

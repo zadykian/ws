@@ -55,7 +55,7 @@ func hostnameOf(ctx context.Context, m effect.Machine, r reach) (string, error) 
 	return hostname, nil
 }
 
-// deployKeyOf reads the host agent's deploy key by ssh, over the link that known_hosts trusts.
+// deployKeyOf reads the host's deploy key by ssh, over the link that known_hosts trusts.
 func deployKeyOf(ctx context.Context, m effect.Machine, r reach) (string, error) {
 	text, err := hostFile(ctx, m, r, secrets.DeployPub)
 	if err != nil {

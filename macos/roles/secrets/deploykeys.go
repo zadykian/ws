@@ -11,7 +11,7 @@ import (
 )
 
 // DeployKey is a deploy key of a GitHub repository. A host fetches the secrets repository by its
-// agent's key, which is a read-only deploy key titled with its hostname.
+// own key, which is a read-only deploy key titled with its hostname.
 type DeployKey struct {
 	ID       int64
 	Title    string
@@ -19,10 +19,10 @@ type DeployKey struct {
 	ReadOnly bool
 }
 
-// DeployPub is a host agent's deploy key, which the host's setup writes, 0644.
+// DeployPub is a host's deploy key, which the host's setup writes, 0644.
 const DeployPub = "/var/lib/ws/keys/host/deploy.pub"
 
-// deployKeyForm is a host agent's deploy key, the .pub's first two fields. The host makes each key
+// deployKeyForm is a host's deploy key, the .pub's first two fields. The host makes each key
 // P-256.
 var deployKeyForm = regexp.MustCompile(`^ecdsa-sha2-nistp256 [A-Za-z0-9+/]+={0,2}$`)
 

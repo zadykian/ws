@@ -11,11 +11,10 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/file"
-	"github.com/zadykian/ws/engine/core/resource/systemd"
 	"github.com/zadykian/ws/ubuntu/guestsockets"
 )
 
-// WS is the ws that serves each key, as its service names it.
+// WS is the ws that serves each guest's key, as its service names it.
 const WS = "/usr/local/bin/ws"
 
 // Sockets are each guest's socket, whose service is the guest's agent.
@@ -28,22 +27,21 @@ const (
 	guestsRunDir = runDir + "/guests"
 )
 
-// sockets are the directories above the sockets, then the host's agent's socket and each guest's,
-// enabled and running. A guest gone from guests has its socket and its agent stopped, its key kept.
-// Last, an agent of keys whose ws was replaced restarts.
-func sockets(m effect.Machine, u effect.Units, keys []Key, guests []string) ([]resource.Resource, error) {
+// sockets are the directories above the sockets, then each guest's socket, enabled and running. A guest
+// gone from guests has its socket and its agent stopped, its key kept. Last, an agent whose ws was
+// replaced restarts.
+func sockets(m effect.Machine, u effect.Units, guests []string) ([]resource.Resource, error) {
 	rs := []resource.Resource{
 		file.Dir{M: m, Path: runDir, Mode: 0o755},
 		file.Dir{M: m, Path: guestsRunDir, Mode: 0o755},
-		systemd.Unit{M: m, U: u, Name: "ws-ssh-agent-host.socket", Enabled: true, Run: systemd.Running},
 	}
 	units, err := Sockets.Units(m, u, guests)
 	if err != nil {
 		return nil, err
 	}
 	rs = append(rs, units...)
-	for _, k := range keys {
-		rs = append(rs, staleAgent{m: m, u: u, service: k.Service})
+	for _, g := range guests {
+		rs = append(rs, staleAgent{m: m, u: u, service: Sockets.Service(g)})
 	}
 	return rs, nil
 }

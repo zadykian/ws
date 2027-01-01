@@ -25,7 +25,7 @@ var credentialName = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 // newSSHAgentCmd returns ws ubuntu host sshagent: the sshagent role's commands. listeners gives
 // the sockets that systemd passes, by activation's in a real run.
 func newSSHAgentCmd(p enginecli.Env, u effect.Units, listeners func() ([]net.Listener, error)) *cobra.Command {
-	return enginecli.Group("sshagent", "the sshagent role's commands: the ssh agents of the host's keys",
+	return enginecli.Group("sshagent", "the sshagent role's commands: the host's ssh keys, and the guests' agents",
 		sshAgentKeys(p, u), sshAgentServe(p, listeners))
 }
 
