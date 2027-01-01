@@ -23,7 +23,6 @@ const (
 const (
 	hostAgent  = "/run/ws/ssh-agent-host.sock"
 	hostDeploy = "/var/lib/ws/keys/host/deploy.pub"
-	hostSealed = "/var/lib/ws/secrets-key/secrets-key.cred"
 	hostFleet  = "/var/lib/ws/secrets-key/fleet.cred"
 	hostKeep   = "/run/ws/secretskey"
 	hostLock   = "/run/ws/secrets.lock"
@@ -34,11 +33,9 @@ const (
 
 // fakes stand in for the commands of the task that would reach the machine, GitHub or a key: each
 // logs how the task called it under FAKE_LOG. fnox runs what follows its --, as fnox exec does.
-// The task's exec of true exits FAKE_DECRYPT on the shared values, and FAKE_DECRYPT_PROFILE under
-// a profile. mise prints FAKE_INPUTS as the state of the inputs.
+// The task's exec of true exits FAKE_DECRYPT. mise prints FAKE_INPUTS as the state of the inputs.
 var fakes = map[string]string{ //nolint:gosec // the fakes of commands, as systemd-creds, hold no secret
-	"id":       `echo "${FAKE_UID:-0}"`,
-	"hostname": `echo "${FAKE_HOST-ws-a}"`,
+	"id": `echo "${FAKE_UID:-0}"`,
 	"mise": `if [ "$*" = "-C $FAKE_SIDE -E ws,secrets settings get locked" ]; then
 	echo "${FAKE_LOCKED-true}"
 	exit 0
@@ -62,35 +59,29 @@ exit 255`,
 	echo "key_text=$(cat -- "$FNOX_AGE_KEY_FILE")"
 	echo "age_key=${FNOX_AGE_KEY+set}"
 	echo "age_identity=${FNOX_AGE_IDENTITY+set}"
+	echo "profile=${FNOX_PROFILE+set}"
 	echo "config_dir=${FNOX_CONFIG_DIR-}"
 	echo "config=$(ls -A -- "$FNOX_CONFIG_DIR")"
 	echo "daemon=${FNOX_DAEMON-}"
 } >>"$FAKE_LOG/fnox"
-probe=FAKE_DECRYPT
-[ "$1" != -P ] || probe=FAKE_DECRYPT_PROFILE
 while [ "$1" != -- ]; do shift; done
 shift
-[ "$1" != true ] || exit "${!probe:-0}"
+[ "$1" != true ] || exit "${FAKE_DECRYPT:-0}"
 exec "$@"`,
 	"systemd-creds": `echo "$*" >>"$FAKE_LOG/systemd-creds"
-if [ "$2" = --name=ws-fleet-key ]; then
-	[ -z "${FAKE_OPEN_FLEET:-}" ] || exit "$FAKE_OPEN_FLEET"
-	echo IDENTITY-OF-THE-FAKE-FLEET-KEY
-	exit 0
-fi
 [ -z "${FAKE_OPEN:-}" ] || exit "$FAKE_OPEN"
-echo IDENTITY-OF-THE-FAKE-SECRETS-KEY`,
+echo IDENTITY-OF-THE-FAKE-FLEET-KEY`,
 	"findmnt": `echo "$*" >>"$FAKE_LOG/findmnt"
 echo "${FAKE_FSTYPE-tmpfs}"`,
 }
 
-// fakeWs stands in for /usr/local/bin/ws under the prefix. Its check of the files logs whether a key
+// fakeWs stands in for /usr/local/bin/ws under the prefix. Its check of fnox.toml logs whether a key
 // opened before it, prints FAKE_NAMES and exits FAKE_CHECK. Its list of the empty inputs prints
 // FAKE_EMPTY and exits FAKE_EMPTY_STATUS. Any other call logs its arguments, and whether the
 // bootstrap ran before it, and exits FAKE_WS.
 const fakeWs = `if [ "$1 $2 $3 $4" = "ubuntu host secrets inputs" ]; then
-	echo "$5 $6 key=$([ -e "$FAKE_LOG/systemd-creds" ] && echo open || echo none)" >>"$FAKE_LOG/check"
-	printf '%b' "${FAKE_NAMES-WS_A\\nWS_A,WS_B\\n}"
+	echo "${*:5} key=$([ -e "$FAKE_LOG/systemd-creds" ] && echo open || echo none)" >>"$FAKE_LOG/check"
+	printf '%b' "${FAKE_NAMES-WS_A,WS_B\\n}"
 	exit "${FAKE_CHECK:-0}"
 fi
 if [ "$*" = "ubuntu host secrets empty" ]; then
@@ -102,8 +93,8 @@ exit "${FAKE_WS:-0}"`
 
 // fixture is a host for the task under a temporary directory. A prefix stands for /, a bare
 // repository of secrets is on main, a work tree pushes to it, and the fakes come first in PATH.
-// The host's agent socket, deploy key, secrets key and tmpfs are in place, as setup makes them, and
-// the fleet key, as enroll seals it.
+// The host's agent socket, deploy key and tmpfs are in place, as setup makes them, and the fleet key, as
+// enroll seals it.
 type fixture struct {
 	t      *testing.T
 	root   string
@@ -147,7 +138,6 @@ func newFixture(t *testing.T) *fixture {
 	f.git(root, "init", "-q", "-b", "main", f.seed)
 	f.git(f.seed, "remote", "add", "origin", f.origin)
 	f.push("fnox.toml", "root = true\n")
-	f.push("fnox.ws-a.toml", "[providers.host]\ntype = \"age\"\n")
 	f.env = map[string]string{
 		"PATH": bin + ":/usr/bin:/bin", "HOME": filepath.Join(root, "home"), "TMPDIR": filepath.Join(root, "tmp"),
 		"WS_SECRETS_REPO": f.origin, "WS_SECRETS_TEST_ROOT": f.prefix, "FAKE_LOG": f.logs, "FAKE_SIDE": side,
@@ -156,14 +146,14 @@ func newFixture(t *testing.T) *fixture {
 }
 
 // hostParts makes the host's parts that setup and the fleet key's command make before the task. They
-// are its agent's socket, its deploy key, its two keys and the tmpfs, which findmnt's fake tells.
+// are its agent's socket, its deploy key, the fleet key and the tmpfs, which findmnt's fake tells.
 func (f *fixture) hostParts() {
-	for _, d := range []string{"/run/ws", hostKeep, filepath.Dir(hostDeploy), filepath.Dir(hostSealed)} {
+	for _, d := range []string{"/run/ws", hostKeep, filepath.Dir(hostDeploy), filepath.Dir(hostFleet)} {
 		if err := os.MkdirAll(f.prefix+d, 0o700); err != nil {
 			f.t.Fatal(err)
 		}
 	}
-	for p, text := range map[string]string{hostDeploy: "ecdsa-sha2-nistp256 AAAA deploy\n", hostSealed: "sealed\n", hostFleet: "fleet\n"} {
+	for p, text := range map[string]string{hostDeploy: "ecdsa-sha2-nistp256 AAAA deploy\n", hostFleet: "fleet\n"} {
 		if err := os.WriteFile(f.prefix+p, []byte(text), 0o600); err != nil {
 			f.t.Fatal(err)
 		}

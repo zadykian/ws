@@ -14,29 +14,29 @@ import (
 )
 
 func newSecretsCmd(p enginecli.Env) *cobra.Command {
-	return enginecli.Group("secrets", "the secrets role's check of the secrets' files and its list of the empty inputs, "+
+	return enginecli.Group("secrets", "the secrets role's check of the secrets' file and its list of the empty inputs, "+
 		"which the secrets task runs", newSecretsEmptyCmd(p), newSecretsInputsCmd(p))
 }
 
 func newSecretsInputsCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
-		Use:   "inputs DIR HOSTNAME",
-		Short: "check the secrets' files before fnox reads one, and print the inputs they hold",
+		Use:   "inputs DIR",
+		Short: "check the secrets' fnox.toml before fnox reads it, and print the inputs it holds",
 		Long: "The host's secrets task runs it on the clone DIR before a key opens. It refuses a key that is no " +
-			"value's, such as a lease, and any other file that fnox would load for HOSTNAME. It prints the inputs " +
-			"of fnox.toml on a line, then those of the profile too, and names each other secret on standard error.",
-		Args: cobra.ExactArgs(2),
+			"value's, such as a lease, and any other file that fnox would load. It prints the inputs on a " +
+			"line, and names each other secret on standard error.",
+		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
-			in, err := secrets.ReadInputs(p.Machine, args[0], args[1], secretInputs)
+			in, err := secrets.ReadInputs(p.Machine, args[0], secretInputs)
 			if err != nil {
 				return err
 			}
 			for _, name := range in.Undeclared {
-				if _, err := fmt.Fprintf(c.ErrOrStderr(), "%s is no input of this ws, so no command gets it\n", name); err != nil {
+				if _, err := fmt.Fprintf(c.ErrOrStderr(), "fnox.toml: %q is no input of this ws, so no command gets it\n", name); err != nil {
 					return err
 				}
 			}
-			_, err = fmt.Fprintf(c.OutOrStdout(), "%s\n%s\n", strings.Join(in.Shared, ","), strings.Join(in.All, ","))
+			_, err = fmt.Fprintln(c.OutOrStdout(), strings.Join(in.Declared, ","))
 			return err
 		},
 	}

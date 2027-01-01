@@ -162,8 +162,7 @@ line for each fault. The doctor's check `caddy` runs it ([doctor](../doctor/READ
 
 - HOST must be one DNS label of lower case: letters, digits and dashes, with no dash at either
   end. The plan fails another name, and an empty one. Rename such a host by
-  `hostnamectl hostname NAME`. The host's secrets' profile, `fnox.HOSTNAME.toml`, goes by the name
-  too, so rename it in the secrets' repository.
+  `hostnamectl hostname NAME`.
 - A port below 1024 stays the host's, as sshd's 22, so a guest's service takes one from 1024 up.
 - A browser refuses some ports itself, 6000 and 10080 among them.
 - Cookies ignore the port, so the services of one guest share theirs.

@@ -63,11 +63,11 @@ func keySeals(t *testing.T) {
 		holds(regexp.MustCompile(`^256 SHA256:.*\(ECDSA\)$`), "ssh-keygen", "-lf", keyDir+"/host/deploy.pub"))
 }
 
-// secretsSeals checks that the host's key sealed the secrets key and each input that the task
+// secretsSeals checks that the host's key sealed the fleet key and each input that the task
 // sealed. An empty input has no credential, so one that is missing is no case.
 func secretsSeals(t *testing.T) {
 	t.Helper()
-	e2e.Check(t, "13 the secrets key is sealed by host", sealedByHost("/var/lib/ws/secrets-key/secrets-key.cred"))
+	e2e.Check(t, "13 the fleet key is sealed by host", sealedByHost("/var/lib/ws/secrets-key/fleet.cred"))
 	for _, name := range []string{"ws-github-app-private-key", "ws-git-tokens", "ws-github-review-app-private-key",
 		"ws-review-claude-token", "ws-dns-token"} {
 		file := filepath.Join(secretsCreds, name)

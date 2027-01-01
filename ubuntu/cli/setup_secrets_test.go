@@ -62,9 +62,9 @@ func TestHostSetupSecretsStopsWhereTheTaskFails(t *testing.T) {
 	t.Parallel()
 	rel := setupRelease(miseBody)
 	p, m := hostProcess(rel)
-	m.Results[hostTaskLine] = effecttest.Result{Err: errors.New("secrets: no secrets key")}
+	m.Results[hostTaskLine] = effecttest.Result{Err: errors.New("secrets: no fleet key")}
 	status, _, stderr := runHostSetup(p, rel, "--secrets")
-	if status != 1 || !strings.Contains(stderr, "no secrets key") {
+	if status != 1 || !strings.Contains(stderr, "no fleet key") {
 		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}
 }

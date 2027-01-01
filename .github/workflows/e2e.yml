@@ -178,7 +178,7 @@ jobs:
         if: failure()
         uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/
 
-  # The secrets key, after the second setup, which starts Caddy, as the secrets' cases swap its
+  # The secrets task, after the second setup, which starts Caddy, as the secrets' cases swap its
   # token. review stays, as the leak scan reads it.
   secrets:
     if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' secrets ') }}
@@ -210,7 +210,7 @@ jobs:
               -sealed "$RUNNER_TEMP/ws-dns-token"
       # age-keygen from go.sum's module makes the fleet key. The test pushes e2e/guest's binary into
       # main and review, where its TestScan seeks the made-up values: 5 minutes in run 51549554317.
-      - name: The secrets key
+      - name: The fleet key and the secrets task
         run: |
           .tools/build linux amd64 "$RUNNER_TEMP/age-keygen" filippo.io/age/cmd/age-keygen
           sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \

@@ -129,16 +129,11 @@ BuildKit's cache there, and any guest reads them. It proxies nothing, so no mirr
 ([registry](ubuntu/roles/registry/README.md#the-build-cache)).
 _Avoid_: mirror
 
-**Secrets key**:
-A host's age identity, sealed by `systemd-creds`, which opens its profile
-([The secrets key](ubuntu/roles/secrets/README.md#the-secrets-key)).
-_Avoid_: keeper, vault key, master key
-
 **Fleet key**:
-The age identity that every host holds, beside its secrets key, which opens the shared values of
-`fnox.toml`. The Mac keeps it in the secrets' repository, sealed to the Nano and the backup alone
+The age identity that every enrolled host holds, sealed by `systemd-creds`, which opens every value
+of `fnox.toml`. The Mac keeps it in the secrets' repository, sealed to the Nano and the backup alone
 ([The fleet key](ubuntu/roles/secrets/README.md#the-fleet-key)).
-_Avoid_: shared key, group key
+_Avoid_: shared key, group key, secrets key, vault key, master key
 
 **Maintainer**:
 `zadykian <me@zadykian.dev>`, the owner of `@zadykian`: each commit's author and committer on the
@@ -178,16 +173,9 @@ dpkg names it. ws checks it against a SHA-256 that the role pins or the unit fin
 binary is the pinned file at its destination; a package and a tree take one as their source.
 _Avoid_: download, release asset, artifact
 
-**Profile**:
-One server's values in the repository of ws's secrets, `fnox.HOSTNAME.toml`, by its hostname
-([The files](ubuntu/roles/secrets/README.md#the-files)). ikeward's VPN profile differs: its
-file goes in the shared values.
-_Avoid_: host file
-
 **Recipient**:
 A public key that fnox's age provider encrypts each value to. The provider `age` of `fnox.toml`
-names each: `nano` the Nano's, `backup` the backup key's and `fleet` the fleet key's. A host's
-hostname names its secrets key in its profile's provider `host` alone
+names each: `nano` the Nano's, `backup` the backup key's and `fleet` the fleet key's
 ([The recipients](ubuntu/roles/secrets/README.md#the-recipients)).
 _Avoid_: reader
 
@@ -197,9 +185,8 @@ kind and a key a unit.
 _Avoid_: manifest
 
 **Secrets repository**:
-The private repository that `WS_SECRETS_REPO` names: `fnox.toml`, the values that every server
-shares, and a profile per server, its own
-([The repository](ubuntu/roles/secrets/README.md#the-repository)). A change lands on its
+The private repository that `WS_SECRETS_REPO` names. Its `fnox.toml` holds the values that every
+server shares ([The repository](ubuntu/roles/secrets/README.md#the-repository)). A change lands on its
 `main` by a pull request ([How a change lands](macos/roles/secrets/README.md#how-a-change-lands)).
 _Avoid_: vault, store
 

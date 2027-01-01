@@ -19,7 +19,7 @@ VM's at its provider, log in as root by the password that `ws macos servers add 
    failed. `cloud-init status` says `disabled` on a host that Ubuntu's installer made, even while the
    setup runs. A power cut or a reboot in the setup leaves no `result.json` on that host. A cloud VM
    writes one with no error at its next boot, as it skips the steps that were cut. Its log then holds
-   no line `secrets key: …`: go on at step 2.
+   no line `the host is set up`: go on at step 2.
 2. Where `ws` is missing, as where GitHub did not answer, run
    `sh /var/lib/cloud/instance/scripts/runcmd`, which cloud-init wrote. It runs the first boot's
    steps again: the firewall, the fetch of ws, `ws update` and the setup.
@@ -221,7 +221,7 @@ open, and setup fails on them. Then make every key anew:
 
 1. Remove `/var/lib/ws/keys`, `/var/lib/ws/secrets-key`, `/var/lib/ws/secrets`
    and `/etc/credstore.encrypted/ws-*`. Caddy stays up on the token it holds until it restarts.
-2. Run `ws ubuntu host setup`, which makes each key and the secrets key again.
+2. Run `ws ubuntu host setup`, which makes each key of `/var/lib/ws/keys` again.
 3. On the Mac, run `ws macos servers enroll --server NAME`, which sends the fleet key that
    `/var/lib/ws/secrets-key` held, takes the new deploy key, and runs the setup with the secrets.
 4. Step 3's enroll added each guest's new signing key beside the old one: delete each old

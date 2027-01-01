@@ -15,8 +15,8 @@ import (
 	"github.com/zadykian/ws/internal/e2e"
 )
 
-// secretsSeed points the task at a new bare repository. It seeds the host's profile, the shared
-// values, and an empty declaration of each other input of the task's.
+// secretsSeed points the task at a new bare repository. It seeds fnox.toml
+// with values, and with an empty declaration of each other input of the task's.
 func secretsSeed(t *testing.T) *secretsWork {
 	t.Helper()
 	ctx := t.Context()
@@ -37,10 +37,7 @@ func secretsSeed(t *testing.T) *secretsWork {
 	var err error
 	w.host, err = os.Hostname()
 	e2e.Fatal(t, err)
-	recipient, err := os.ReadFile(secretsPub)
-	e2e.Fatal(t, err)
-	// The fleet key opens fnox.toml, and the secrets key the host's profile alone, as the Mac keeps
-	// them.
+	// The fleet key is the one recipient here, so each value that the host gets opened by it.
 	identity := filepath.Join(w.dir, "fleet")
 	e2e.Fatal(t, e2e.Run(ctx, *secretsKeygen, "-o", identity).Exits(0))
 	data, err := os.ReadFile(identity) //nolint:gosec // the test's own file
@@ -65,9 +62,6 @@ func secretsSeed(t *testing.T) *secretsWork {
 	e2e.Fatal(t, w.git(ctx, "remote", "add", "origin", filepath.Join(w.dir, "secrets.git")))
 	e2e.Fatal(t, w.write("fnox.toml", fmt.Sprintf("root = true\nif_missing = \"error\"\n\n[providers.age]\ntype = \"age\"\n\n"+
 		"[providers.age.recipients]\nfleet = %q\n", fleetRecipient)))
-	e2e.Fatal(t, w.write("fnox."+w.host+".toml", fmt.Sprintf("[providers.host]\ntype = \"age\"\n\n[providers.host.recipients]\n%s = %q\n",
-		w.host, strings.TrimRight(string(recipient), "\n"))))
-	// The host's values sit in its profile, as the Mac's add keeps them.
 	other := secretsHex(16)
 	e2e.Mask(other)
 	gitTokens := fmt.Sprintf("[\"https://git.ws.invalid\"]\ntoken = %q", other)
@@ -77,28 +71,26 @@ func secretsSeed(t *testing.T) *secretsWork {
 	e2e.Fatal(t, err)
 	w.start = time.Now()
 	w.values = append(append([]string{other}, body...), fleet)
-	e2e.Fatal(t, w.fx(ctx, key, "-P", w.host, "set", "WS_GITHUB_APP_PRIVATE_KEY", "--provider", "host"))
-	e2e.Fatal(t, w.fx(ctx, gitTokens, "-P", w.host, "set", "WS_GIT_TOKENS", "--provider", "host"))
+	e2e.Fatal(t, w.fx(ctx, key, "set", "WS_GITHUB_APP_PRIVATE_KEY", "--provider", "age"))
+	e2e.Fatal(t, w.fx(ctx, gitTokens, "set", "WS_GIT_TOKENS", "--provider", "age"))
 	// otelcol's check takes the endpoint as a remote. claude.env holds it, so no leak case of the
 	// host's files reads it.
 	w.endpoint = "https://ci-" + secretsHex(8) + ".invalid:4317"
 	e2e.Mask(w.endpoint)
-	e2e.Fatal(t, w.fx(ctx, w.endpoint, "-P", w.host, "set", "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "--provider", "host"))
+	e2e.Fatal(t, w.fx(ctx, w.endpoint, "set", "OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT", "--provider", "age"))
 	// The bot's token, of BotFather's form and made up, and a chat. notify.env holds the token on
 	// the host, as claude.env holds the endpoint.
 	w.bot = fmt.Sprintf("%d:ci%s", 100000000+secretsBelow(900000000), secretsHex(16))
 	e2e.Mask(w.bot)
 	w.chat = fmt.Sprintf("-100%d", 1000000000+secretsBelow(1000000000))
-	e2e.Fatal(t, w.fx(ctx, w.bot, "-P", w.host, "set", "WS_TELEGRAM_TOKEN", "--provider", "host"))
-	e2e.Fatal(t, w.fx(ctx, w.chat, "-P", w.host, "set", "WS_TELEGRAM_CHAT", "--provider", "host"))
+	e2e.Fatal(t, w.fx(ctx, w.bot, "set", "WS_TELEGRAM_TOKEN", "--provider", "age"))
+	e2e.Fatal(t, w.fx(ctx, w.chat, "set", "WS_TELEGRAM_CHAT", "--provider", "age"))
 	e2e.Fatal(t, w.declare(ctx))
-	// The reviewer's token is shared, as every host's is, so the fleet key alone opens it.
 	token := secretsHex(16)
 	e2e.Mask(token)
 	w.values = append(w.values, token)
 	e2e.Fatal(t, w.fx(ctx, token, "set", "WS_REVIEW_CLAUDE_TOKEN", "--provider", "age"))
-	// The reviewer App's key, shared too and made up as the author's, which review's git proxy
-	// loads.
+	// The reviewer App's key, made up as the author's, which review's git proxy loads.
 	reviewKey, reviewBody, err := secretsKey()
 	e2e.Fatal(t, err)
 	w.values = append(w.values, reviewBody...)
@@ -113,8 +105,7 @@ func (w *secretsWork) write(name, text string) error {
 	return os.WriteFile(filepath.Join(w.seed, name), []byte(text), 0o600) //nolint:gosec // a file of the clone, by a name of the test's
 }
 
-// declare declares each input of the task's empty in fnox.toml, as the Mac's init declares each.
-// The cases then prove that the profile's value wins under -P.
+// declare declares each input of the task's that fnox.toml lacks, empty, as the Mac's init does.
 func (w *secretsWork) declare(ctx context.Context) error {
 	r := e2e.Run(ctx, "mise", "-C", "/opt/ws/ubuntu/host", "-E", "ws,secrets", "bootstrap", "secrets", "status", "--json")
 	if err := r.Exits(0); err != nil {

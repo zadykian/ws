@@ -45,7 +45,7 @@ The profile reaches the run as two of mise's secret inputs
 
 They are shared values of `fnox.toml`, which the fleet key opens on every host. In a clone of the
 secrets' repository, run `fnox set NAME --provider age` for each, the value on standard input, and
-land the change on its `main` by a pull request. A host's profile may override one.
+land the change on its `main` by a pull request.
 
 ### The VPN's values
 
