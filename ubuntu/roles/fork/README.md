@@ -86,14 +86,23 @@ runs, the deepest first.
 ### The guard
 
 A fork's work leaves it by its own push alone, so the guard asks what a fork holds that its birth
-did not. It reads each repository that a command of the fork started in. A commit that no
-remote-tracking ref holds guards the fork, and so does a path that `git status` names, changed
-since the birth.
+did not. One search of the fork's root disk finds each `.git`, wherever a command made it. A commit
+that no remote-tracking ref holds guards the fork, where its object was written since the birth. So
+does a path that `git status` names, changed since the birth.
 
-- The guard sees no repository that no command started in, no file outside git, and no file that
-  git ignores. A ctime set back, as by a clock moved back, hides a path.
-- A parent's commit that a tag alone holds, or a branch whose reflog expired, guards each of its
-  forks.
+- The guard sees no file outside git, no file that git ignores, no bare repository but one in a
+  `.git`, and no other mount, such as Docker's volume. A repository deleted in the fork is clean. A
+  ctime set back, as by a clock moved back, hides work.
+- Some forks that hold nothing to keep stay until `--force`:
+  - one with build output in a clone that git does not ignore;
+  - one with a commit that no remote-tracking ref of its clone holds, as after
+    `git clone --depth 1 --branch TAG`, or after a push from a shallow clone;
+  - one whose parent has unpushed commits, where `git gc` or a local `git clone PATH` in the fork
+    wrote their objects again.
+- A repository that git cannot read, whole or in part, is none, until something in its worktree or
+  its git directory changes. Then the fork is unchecked.
+- A stop or a removal of a running fork waits for the search, and so does a create at the total, for
+  one idle fork after another. Past 5 minutes, or 4 MiB of changed paths, the fork is unchecked.
 - A fork that ran or stopped outside the service, or whose check failed, is unchecked, which is
   not clean. A stopped one is started to be checked.
 - `fork run --rm` asks no guard.

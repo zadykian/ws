@@ -107,10 +107,9 @@ func TestUpkeepDuringTheCheckHolds(t *testing.T) {
 		return clean(ctx, n)
 	}
 	a2 := forkNode("a-2", "a", "Running", 900003, 1, "")
-	a2.Config[KeyDirs] = `["/src"]`
 	h.m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""), a2)}
 	h.m.Streamers = map[string]effecttest.Streamer{
-		gitLine("/src", "rev-parse", "--show-toplevel"): func(context.Context, effect.StreamSpec) (int, error) {
+		searchLine("a-2", time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)): func(context.Context, effect.StreamSpec) (int, error) {
 			process(h.m.Machine, 41, "/usr/bin/apt-get", aptUpgrade("a-2"))
 			return 1, nil
 		},

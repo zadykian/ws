@@ -27,7 +27,7 @@ func forkNode(name, parent, status string, id, day int, label string) Instance {
 }
 
 // createHost is a service whose forks take no part, so that a test sees the create alone, over the
-// instances listed and the limits.
+// instances listed and the limits. The guard's search finds no repository in them.
 func createHost(t *testing.T, l Limits, all ...Instance) (*Service, *copying) {
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = nil
@@ -35,6 +35,7 @@ func createHost(t *testing.T, l Limits, all ...Instance) (*Service, *copying) {
 	svc.Now = func() time.Time { return forkOf.Born }
 	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, all...)}
 	for _, i := range all {
+		m.Results[searchLine(i.Name, ParseState(i.Config).Born)] = effecttest.Result{}
 		for n := 1; n < 9; n++ {
 			m.Results["incus config set "+i.Name+" user.ws.seq="+strconv.Itoa(n)] = effecttest.Result{}
 			m.Results["incus config set "+i.Name+"-"+strconv.Itoa(n)+" user.ws.born=2026-12-05T10:00:00Z"] = effecttest.Result{}

@@ -2,6 +2,7 @@ package daemon
 
 import (
 	"context"
+	_ "embed"
 	"errors"
 	"fmt"
 	"path"
@@ -18,8 +19,8 @@ import (
 // most.
 const (
 	guardLimit = 5 * time.Minute
-	// guardOutput bounds what the check reads of one call of git or stat: an answer past it leaves
-	// the fork unchecked.
+	// guardOutput bounds what the check reads of one stat: an answer past it leaves the fork
+	// unchecked.
 	guardOutput = 4 << 20
 	// keptPaths is how many changed paths a repository's answer names, and statBatch how many
 	// paths one stat reads.
@@ -27,56 +28,110 @@ const (
 	statBatch = 512
 )
 
-// check reads each repository that a directory of the running fork sits in, against the fork's
-// birth. Work is a commit that no remote holds and no reflog held at the birth, or a path changed
-// since. So a parent's work guards nothing, save a commit that only a tag holds, or a branch whose
-// reflog gc expired: no reflog names it at the birth.
+// guardSearch finds the fork's repositories, and reads each.
+//
+//go:embed guard.sh
+var guardSearch string
+
+// check reads each repository of the running fork against the fork's birth. Work is a commit that
+// no remote holds and whose object was written since, or a path changed since. So a parent's work
+// guards nothing, unless the fork wrote its objects again, as git gc does.
 func (s *Service) check(ctx context.Context, n Node) Guard {
-	ctx, cancel := context.WithTimeout(ctx, guardLimit)
+	ctx, cancel := context.WithTimeoutCause(ctx, guardLimit, errSlowSearch)
 	defer cancel()
 	g := Guard{At: s.Now().UTC(), Clean: true}
-	seen := map[string]bool{}
-	for _, dir := range n.State.Dirs {
-		top, moved, err := s.repoOf(ctx, n.Name, dir)
-		// A repository's top that a command renamed leaves no repository above its gone dirs: one
-		// reads clean only where its record found it outside any.
-		if in, noted := n.State.InRepo[dir]; err == nil && moved && top == "" && (in || !noted) {
-			err = fmt.Errorf("%w: %s", errGone, dir)
-		}
-		if err != nil {
-			return unchecked(g.At, err.Error())
-		}
-		if top == "" || seen[top] {
-			continue
-		}
-		seen[top] = true
-		r, err := s.work(ctx, n.Name, top, n.State.Born)
-		if err != nil {
-			return unchecked(g.At, fmt.Sprintf("%s: %v", top, err))
-		}
-		if r.Commits > 0 || len(r.Changed) > 0 {
-			g.Clean = false
-			g.Repos = append(g.Repos, r)
-		}
+	err := s.search(ctx, n, &g)
+	switch {
+	case err == nil:
+		return fitGuard(g)
+	case errors.Is(context.Cause(ctx), errSlowSearch):
+		err = errSlowSearch
 	}
-	return fitGuard(g)
+	return unchecked(g.At, err.Error())
 }
 
-// git runs git in the fork, on the repository at dir, and returns its exit code and its output.
-// Optional locks stay off, so that a check writes no index; safe.directory lets root read a
-// repository of another owner, which git would refuse as no repository. LC_ALL keeps the messages
-// that tell no repository from a fault in one language.
+// errSlowSearch is the fault of a check that took guardLimit.
+var errSlowSearch = fmt.Errorf("the search for its repositories did not end in %s", guardLimit)
+
+// search adds each worktree that holds work to g. One exec reads them all, so that a fork with
+// many repositories costs no more starts of incus.
+func (s *Service) search(ctx context.Context, n Node, g *Guard) error {
+	born := strconv.FormatInt(n.State.Born.Unix(), 10)
+	out, err := s.in(n.Name).Run(ctx, incusrole.Search, "bash", "-c", guardSearch, "bash", "/", born)
+	if err != nil {
+		return err
+	}
+	trees, err := worktrees(string(out))
+	if err != nil {
+		return err
+	}
+	for _, t := range trees {
+		changed, err := s.changedSince(ctx, n.Name, t.top, statusPaths(t.status), n.State.Born)
+		if err != nil {
+			return fmt.Errorf("%s: %w", t.top, err)
+		}
+		if t.commits == 0 && len(changed) == 0 {
+			continue
+		}
+		r := wire.Repo{Path: wire.Printable(t.top), Commits: t.commits}
+		for _, p := range changed {
+			r.Changed = append(r.Changed, wire.Printable(p))
+		}
+		g.Clean, g.Repos = false, append(g.Repos, r)
+	}
+	return nil
+}
+
+// worktree is one of the search's answer. Its repository's commits count on the worktree that holds
+// the repository, or else on the first one by path.
+type worktree struct {
+	top     string
+	commits int
+	// status holds the records of git status --porcelain=v1 -z.
+	status []string
+}
+
+// worktrees reads the search's answer. A worktree is its path, its count and its status, whose
+// records hold no empty one, so an empty field ends it.
+func worktrees(out string) ([]worktree, error) {
+	if out == "" {
+		return nil, nil
+	}
+	out, ended := strings.CutSuffix(out, "\x00")
+	if !ended {
+		return nil, errCutSearch
+	}
+	var all []worktree
+	for fields := strings.Split(out, "\x00"); len(fields) > 0; {
+		end := slices.Index(fields, "")
+		if end < 2 {
+			return nil, errCutSearch
+		}
+		commits, err := strconv.Atoi(fields[1])
+		if err != nil {
+			return nil, fmt.Errorf("%s: its count of commits does not read: %w", fields[0], err)
+		}
+		all = append(all, worktree{top: fields[0], commits: commits, status: fields[2:end]})
+		fields = fields[end+1:]
+	}
+	return all, nil
+}
+
+// errCutSearch is an answer of the search that does not read.
+var errCutSearch = errors.New("the search's answer ends amid a repository")
+
+// git runs git in the fork, on the repository at dir, for the record of directories alone, and
+// returns its exit code and its output. LC_ALL keeps git's message of no repository in one
+// language, and safe.directory lets root read a repository of another owner.
 func (s *Service) git(ctx context.Context, name, dir string, args ...string) (int, []byte, error) {
 	argv := append([]string{"env", "LC_ALL=C", "git", "-c", "safe.directory=*", "-c", "core.fsmonitor=false", "--no-optional-locks", "-C", dir}, args...)
-	out, err := s.in(name).Run(ctx, incusrole.Probe.UpTo(guardOutput), argv...)
+	out, err := s.in(name).Run(ctx, incusrole.Probe, argv...)
 	var exit *incusrole.Exit
 	switch {
 	case err == nil:
 		return 0, out, nil
 	case errors.As(err, &exit) && exit.Code == gitNoRepo && strings.Contains(exit.Stderr, "fatal: not a git repository (or any"):
 		return exit.Code, out, nil
-	case errors.As(err, &exit) && exit.Code == gitNoRepo && strings.Contains(exit.Stderr, "fatal: cannot change to"):
-		return exit.Code, nil, fmt.Errorf("%w: %s", errGone, dir)
 	}
 	return -1, nil, fmt.Errorf("git %s: %w", args[0], err)
 }
@@ -85,98 +140,10 @@ func (s *Service) git(ctx context.Context, name, dir string, args ...string) (in
 // a broken repository exit so too, which only git's message tells apart.
 const gitNoRepo = 128
 
-// errGone is git's answer where the directory it should start in is gone.
-var errGone = errors.New("the directory is gone")
-
-// repoOf returns the top of the repository that dir sits in, or "" for none. A directory that is
-// gone reads by the nearest one above it, as a command in the fork may move the one it started in,
-// and moved says so.
-func (s *Service) repoOf(ctx context.Context, name, dir string) (top string, moved bool, err error) {
-	exit, out, err := s.git(ctx, name, dir, "rev-parse", "--show-toplevel")
-	if errors.Is(err, errGone) && path.Dir(dir) != dir {
-		top, _, err = s.repoOf(ctx, name, path.Dir(dir))
-		return top, true, err
-	}
-	if err != nil || exit != 0 {
-		return "", false, err
-	}
-	return strings.TrimSuffix(string(out), "\n"), false, nil
-}
-
-// work reads the repository at top for what the fork did since born.
-func (s *Service) work(ctx context.Context, name, top string, born time.Time) (wire.Repo, error) {
-	r := wire.Repo{Path: wire.Printable(top)}
-	tips, err := s.tipsAt(ctx, name, top, born)
-	if err != nil {
-		return r, err
-	}
-	exit, out, err := s.git(ctx, name, top, append([]string{"rev-list", "--count", "--all", "--not", "--remotes"}, tips...)...)
-	if err != nil {
-		return r, err
-	}
-	if exit != 0 {
-		return r, fmt.Errorf("git rev-list: exit %d", exit)
-	}
-	if r.Commits, err = strconv.Atoi(strings.TrimSpace(string(out))); err != nil {
-		return r, fmt.Errorf("git rev-list's count %q does not read", out)
-	}
-	if exit, out, err = s.git(ctx, name, top, "status", "--porcelain=v1", "-z", "--untracked-files=all"); err != nil {
-		return r, err
-	}
-	if exit != 0 {
-		return r, fmt.Errorf("git status: exit %d", exit)
-	}
-	changed, err := s.changedSince(ctx, name, top, statusPaths(out), born)
-	if err != nil {
-		return r, err
-	}
-	for _, p := range changed {
-		r.Changed = append(r.Changed, wire.Printable(p))
-	}
-	return r, nil
-}
-
-// tipsAt returns the commits that the repository's refs held at born, as each reflog's last entry
-// at or before it says. A ref made since has none, so its commits are the fork's.
-func (s *Service) tipsAt(ctx context.Context, name, top string, born time.Time) ([]string, error) {
-	exit, out, err := s.git(ctx, name, top, "log", "--walk-reflogs", "--all", "--date=unix", "--format=%gD%x09%H")
-	if err != nil || exit != 0 {
-		return nil, err
-	}
-	return reflogTips(string(out), born), nil
-}
-
-// reflogTips reads git log -g's lines, REF@{TIME} and a commit, each ref's newest entry first, and
-// keeps each ref's newest commit at or before born.
-func reflogTips(out string, born time.Time) []string {
-	var tips []string
-	done := map[string]bool{}
-	held := map[string]bool{}
-	for line := range strings.Lines(out) {
-		selector, commit, ok := strings.Cut(strings.TrimSuffix(line, "\n"), "\t")
-		at := strings.LastIndex(selector, "@{")
-		if !ok || at < 0 || !strings.HasSuffix(selector, "}") {
-			continue
-		}
-		ref := selector[:at]
-		unix, err := strconv.ParseInt(selector[at+2:len(selector)-1], 10, 64)
-		if err != nil || done[ref] || time.Unix(unix, 0).After(born) {
-			continue
-		}
-		done[ref] = true
-		if !held[commit] {
-			held[commit] = true
-			tips = append(tips, commit)
-		}
-	}
-	return tips
-}
-
-// statusPaths reads git status --porcelain=v1 -z: XY and a path, NUL-ended. A rename or a copy, in
-// the index or in the worktree, has its first path after it.
-func statusPaths(out []byte) []string {
+// statusPaths reads the records of git status --porcelain=v1 -z: XY and a path. A rename or a copy,
+// in the index or in the worktree, has its first path after it.
+func statusPaths(fields []string) []string {
 	var paths []string
-	fields := strings.Split(string(out), "\x00")
 	for i := 0; i < len(fields); i++ {
 		f := fields[i]
 		if len(f) < 4 {
