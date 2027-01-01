@@ -38,19 +38,11 @@ func unitRead(p Env, ss sides) *cobra.Command {
 			"line: " + InSync + ", or each unit that is due or that fails, by name.",
 		Args: unitArgs,
 	}
-	wholePlan := c.Flags().Bool("whole-plan", false, "fail each UNIT where they lack a unit of the specs with a change")
 	c.RunE = func(c *cobra.Command, names []string) error {
 		if names[0] == everyUnit {
 			return readEvery(c, p, ss)
 		}
-		if p.Getenv(NamesOnly) == "1" {
-			return unreadEach(c, names)
-		}
 		s, err := ss.pick(p.Pwd)
-		if err != nil && *wholePlan {
-			// mise runs in no side's run directory, which loads none of the specs' lines.
-			return failEach(c, names, err)
-		}
 		if err != nil {
 			return err
 		}
@@ -62,20 +54,7 @@ func unitRead(p Env, ss sides) *cobra.Command {
 		if err != nil {
 			return err
 		}
-		if why := r.outsideRun(p.Pwd); *wholePlan && why != "" {
-			// Such a run would skip every role, so the read fails each line, in sync or not.
-			var sb strings.Builder
-			for _, name := range names {
-				sb.WriteString(name + "\tfails: " + why + "\n")
-			}
-			_, err = fmt.Fprint(c.OutOrStdout(), sb.String())
-			return err
-		}
-		var missing []string
-		if *wholePlan {
-			missing = lacking(r.all, names)
-		}
-		units, err := r.closure(append(slices.Clone(names), missing...))
+		units, err := r.closure(names)
 		if err != nil {
 			return err
 		}
@@ -86,20 +65,6 @@ func unitRead(p Env, ss sides) *cobra.Command {
 		state := map[string]string{}
 		for _, rep := range reports {
 			state[rep.Step] = unitState(rep)
-		}
-		var due []string
-		// mise reads the lines again before it installs, without those in sync, so a lacking unit
-		// in sync passes.
-		for _, u := range missing {
-			if state[u] != InSync {
-				due = append(due, manager+":"+u)
-			}
-		}
-		if len(due) > 0 {
-			for _, name := range names {
-				state[name] = "fails: mise's plan lacks " + strings.Join(due, ", ") +
-					": add each to [bootstrap.packages], or run mise in " + r.runDir()
-			}
 		}
 		var sb strings.Builder
 		for _, name := range names {
@@ -164,26 +129,6 @@ func sideState(reports []step.Report) string {
 	return InSync
 }
 
-// unreadEach prints each unit as unread, not in sync, so that a plan that meets it shows a change
-// on each unit and never exits 0.
-func unreadEach(c *cobra.Command, names []string) error {
-	var sb strings.Builder
-	for _, name := range names {
-		sb.WriteString(name + "\tunread: " + NamesOnly + "=1\n")
-	}
-	_, err := fmt.Fprint(c.OutOrStdout(), sb.String())
-	return err
-}
-
-func failEach(c *cobra.Command, names []string, why error) error {
-	var sb strings.Builder
-	for _, name := range names {
-		sb.WriteString(name + "\tfails: " + why.Error() + "\n")
-	}
-	_, err := fmt.Fprint(c.OutOrStdout(), sb.String())
-	return err
-}
-
 // sameDir reports whether a and b name one directory, through any link. A path that does not
 // resolve is compared as written.
 func sameDir(a, b string) bool {
@@ -194,19 +139,6 @@ func sameDir(a, b string) bool {
 		return filepath.Clean(p)
 	}
 	return resolve(a) == resolve(b)
-}
-
-// lacking returns each unit of all that names lacks. With names every line of mise's plan, such a
-// unit is one that no run sets up, as mise plans the lines alone. The check sits in the read, as a
-// call of mise from within mise's read would call the hook again.
-func lacking(all []kind.Unit, names []string) []string {
-	var missing []string
-	for _, u := range kind.Names(all) {
-		if !slices.Contains(names, u) {
-			missing = append(missing, u)
-		}
-	}
-	return missing
 }
 
 // unitState is a unit's report as one line: what it waits on, why its plan failed, the first
@@ -233,9 +165,9 @@ func unitWrite(p Env, ss sides) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "write {" + everyUnit + " | UNIT...}",
 		Short: "apply the units, in the order they run",
-		Long: "\"" + everyUnit + "\" is every unit of the side. The UNITs run in the order of the specs, whatever the order given. A unit that a UNIT waits " +
-			"on is left out unless named, and each UNIT behind a unit that still has changes is skipped " +
-			"and fails the write.",
+		Long: "\"" + everyUnit + "\" is every unit of the side. The UNITs run in the order of the specs, " +
+			"whatever the order given. A unit that a UNIT waits on is left out unless named, and each " +
+			"UNIT behind a unit that still has changes is skipped and fails the write.",
 		Args: unitArgs,
 	}
 	dry := c.Flags().Bool("dry-run", false, "plan the units and apply none")

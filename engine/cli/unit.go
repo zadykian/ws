@@ -10,7 +10,6 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -20,8 +19,8 @@ import (
 	"github.com/zadykian/ws/engine/core/kind"
 )
 
-// InSync is the state that ws unit read prints for a unit with nothing to change: the version that
-// mise's plan pins each unit to.
+// InSync is the state that ws unit read prints where nothing would change: the version that mise's
+// config pins ws's units to.
 const InSync = "in-sync"
 
 // UnitSide is what a side gives ws unit: where its specs sit, the values that fill them, and the
@@ -71,8 +70,8 @@ type unitRun struct {
 	run  string
 }
 
-// runDir is the directory mise runs in for the side, whose mise/conf.d links the specs. A run
-// elsewhere loads none of their lines, so a failure for a line names it.
+// runDir is the directory mise runs in for the side, whose mise/conf.d links the roles. A run
+// elsewhere loads none of them, so its failure names this one.
 func (r unitRun) runDir() string {
 	return r.run
 }
@@ -119,39 +118,34 @@ func (ss sides) pick(pwd string) (UnitSide, error) {
 func Unit(p Env, first UnitSide, more ...UnitSide) *cobra.Command {
 	ss := append(sides{first}, more...)
 	return Group("unit", "plan and apply the units of ws's kinds, KIND/NAME, for mise",
-		unitList(p, ss), unitRead(p, ss), unitWrite(p, ss), unitVerify(p, ss), unitActive(p, ss))
+		unitList(p, ss), unitRead(p, ss), unitWrite(p, ss), unitActive(p, ss))
 }
 
 func unitList(p Env, ss sides) *cobra.Command {
-	c := &cobra.Command{
+	return &cobra.Command{
 		Use:   "list",
 		Short: "print each unit, KIND/NAME, in the order the units run",
 		Long: "The specs are each units.toml.tmpl one level below WS_ROLES, or below " + ss[0].Dir +
 			" without it.",
 		Args: cobra.NoArgs,
-	}
-	asTOML := c.Flags().Bool("toml", false, "print the units as lines of mise's [bootstrap.packages]")
-	c.RunE = func(c *cobra.Command, _ []string) error {
-		s, err := ss.pick(p.Pwd)
-		if err != nil {
-			return err
-		}
-		r, err := loadUnits(c, p, s)
-		defer r.term.Flush()
-		if err != nil {
-			return err
-		}
-		var sb strings.Builder
-		for _, name := range kind.Names(r.all) {
-			if *asTOML {
-				name = strconv.Quote("ws:"+name) + " = " + strconv.Quote(InSync)
+		RunE: func(c *cobra.Command, _ []string) error {
+			s, err := ss.pick(p.Pwd)
+			if err != nil {
+				return err
 			}
-			sb.WriteString(name + "\n")
-		}
-		_, err = fmt.Fprint(c.OutOrStdout(), sb.String())
-		return err
+			r, err := loadUnits(c, p, s)
+			defer r.term.Flush()
+			if err != nil {
+				return err
+			}
+			var sb strings.Builder
+			for _, name := range kind.Names(r.all) {
+				sb.WriteString(name + "\n")
+			}
+			_, err = fmt.Fprint(c.OutOrStdout(), sb.String())
+			return err
+		},
 	}
-	return c
 }
 
 // loadUnits loads the side's values and the units of its specs. A spec that fails to load exits 1,

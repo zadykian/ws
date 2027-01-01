@@ -1,14 +1,18 @@
 package cli_test
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/spf13/cobra"
+
 	"github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/cli/clitest"
+	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
@@ -40,6 +44,20 @@ func runUnit(e cli.Env, args ...string) (status int, stdout, stderr string) {
 	return runUnitAt(e, "", args...)
 }
 
+// runUnitAt runs ws unit with args on a side of fixed values, whose run directory is runDir, or
+// the specs' parent where that is empty.
+func runUnitAt(e cli.Env, runDir string, args ...string) (status int, stdout, stderr string) {
+	side := cli.UnitSide{
+		Dir: "/nowhere", RunDir: runDir,
+		Values: func(context.Context, effect.Machine) (any, error) {
+			return unitValues{User: "u"}, nil
+		},
+		Units: &effecttest.Units{},
+		Root:  true,
+	}
+	return clitest.Run(e, []*cobra.Command{cli.Unit(e, side)}, "", append([]string{"unit"}, args...)...)
+}
+
 // fileUnit is the spec of a file unit at path with the source name, after the unit after where
 // that is not empty.
 func fileUnit(name, path, after string) string {
@@ -60,14 +78,6 @@ func TestUnitListRunOrder(t *testing.T) {
 	e.Euid = 1000
 	if status, stdout, stderr := runUnit(e, "list"); status != 0 || stdout != "file/b\nfile/a\nfile/c\n" {
 		t.Errorf("status = %d, stdout = %q, stderr = %q", status, stdout, stderr)
-	}
-}
-
-func TestUnitListTOML(t *testing.T) {
-	t.Parallel()
-	e, _ := unitEnv(t, map[string]string{"r/units.toml.tmpl": fileUnit("a", "/etc/a", ""), "r/a": "1\n"})
-	if status, stdout, _ := runUnit(e, "list", "--toml"); status != 0 || stdout != "\"ws:file/a\" = \"in-sync\"\n" {
-		t.Errorf("status = %d, stdout = %q", status, stdout)
 	}
 }
 
@@ -249,43 +259,5 @@ func TestUnitSetsSelf(t *testing.T) {
 	e.Self = func() (string, error) { return "", errors.New("no such file") }
 	if status, _, stderr := runUnit(e, "list"); status != 1 || !strings.Contains(stderr, "finding the file ws runs from") {
 		t.Errorf("without the path: status = %d, stderr = %q", status, stderr)
-	}
-}
-
-func TestUnitReadWholePlanNamesALackingLine(t *testing.T) {
-	t.Parallel()
-	e, m := unitEnv(t, map[string]string{
-		"r/units.toml.tmpl": fileUnit("a", "/etc/a", "") + fileUnit("b", "/etc/b", "") + fileUnit("c", "/etc/c", ""),
-		"r/a":               "1\n", "r/b": "2\n", "r/c": "3\n",
-	})
-	// The run directory is the specs' parent, which the failure names too.
-	hint := ", or run mise in " + filepath.Dir(e.Getenv("WS_ROLES")) + "\n"
-	status, stdout, stderr := runUnit(e, "read", "--whole-plan", "file/a")
-	want := "file/a\tfails: mise's plan lacks ws:file/b, ws:file/c: add each to [bootstrap.packages]" + hint
-	if status != 0 || stdout != want {
-		t.Errorf("status = %d, stdout = %q, stderr = %q; want %q", status, stdout, stderr, want)
-	}
-	// mise reads again before it installs, without the lines in sync: b, once written, fails no read.
-	if status, _, stderr := runUnit(e, "write", "file/b"); status != 0 || string(m.Files["/etc/b"]) != "2\n" {
-		t.Fatalf("write b: status = %d, stderr = %q", status, stderr)
-	}
-	status, stdout, _ = runUnit(e, "read", "--whole-plan", "file/a")
-	if want := "file/a\tfails: mise's plan lacks ws:file/c: add each to [bootstrap.packages]" + hint; status != 0 || stdout != want {
-		t.Errorf("with b in sync: status = %d, stdout = %q; want %q", status, stdout, want)
-	}
-	if status, stdout, _ := runUnit(e, "read", "--whole-plan", "file/c", "file/b", "file/a"); status != 0 ||
-		strings.Contains(stdout, "fails") || strings.Count(stdout, "\n") != 3 {
-		t.Errorf("every line: status = %d, stdout = %q; want three states, none failed", status, stdout)
-	}
-	if status, stdout, _ := runUnit(e, "read", "file/a"); status != 0 || strings.Contains(stdout, "fails") {
-		t.Errorf("without --whole-plan: status = %d, stdout = %q; want the unit read alone", status, stdout)
-	}
-	// Outside the run directory mise loads none of the specs' lines, so each line fails, in sync too.
-	runDir := e.Pwd
-	e.Pwd = e.Getenv("WS_ROLES")
-	want = "file/c\tfails: mise runs in " + e.Pwd + ", which loads none of the roles: run mise in " + runDir + "\n" +
-		"file/b\tfails: mise runs in " + e.Pwd + ", which loads none of the roles: run mise in " + runDir + "\n"
-	if status, stdout, _ := runUnit(e, "read", "--whole-plan", "file/c", "file/b"); status != 0 || stdout != want {
-		t.Errorf("outside the run directory: status = %d, stdout = %q; want %q", status, stdout, want)
 	}
 }
