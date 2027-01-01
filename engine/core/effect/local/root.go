@@ -14,13 +14,9 @@ import (
 // is set. Then it gives the file its owner and mode and renames it over the target.
 const rootWrite = `umask 077 && cat >"$1" && chown "$2" "$1" && chmod "$3" "$1" && mv -f "$1" "$4"`
 
-// WriteRootFile writes a new file beside path, through sudo, then renames it over path.
+// WriteRootFile writes a new file of root's beside path, through sudo, then renames it over path.
 func (m OSMachine) WriteRootFile(path string, data []byte, perm fs.FileMode) error {
-	owner := m.Owner
-	if owner == "" {
-		owner = "0:0"
-	}
-	return m.sudoWrite(path, data, owner, perm)
+	return m.sudoWrite(path, data, "0:0", perm)
 }
 
 // ReadRootFile reads the file in process, as ws's own user, once RootAttrs finds it.
