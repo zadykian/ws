@@ -96,7 +96,14 @@ func (w *secretsWork) key(t *testing.T) {
 	e2e.Fatal(t, w.fx(ctx, dnsToken, "set", "WS_DNS_TOKEN", "--provider", "age"))
 	e2e.Fatal(t, w.git(ctx, "commit", "-q", "-a", "-m", "ci: set the DNS token"))
 	e2e.Fatal(t, w.git(ctx, "push", "-q", "origin", "main"))
+	first := w.out.Len()
 	e2e.Must(t, "the first run under the fleet key runs", w.task())
+	e2e.Check(t, "the run names the optional input that the repository lacks", func(context.Context) error {
+		if want := "the repository lacks the input " + secretsMissing + ": it counts as empty"; !strings.Contains(w.out.String()[first:], want) {
+			return fmt.Errorf("the run never says %q", want)
+		}
+		return nil
+	})
 	e2e.Check(t, "the DNS token opens by the fleet key", secretsOpens("ws-dns-token", dnsToken))
 	e2e.Check(t, "Caddy runs with the new DNS token", func(context.Context) error {
 		data, err := os.ReadFile("/run/credentials/caddy.service/ws-dns-token")

@@ -23,7 +23,8 @@ const (
 )
 
 // refusals holds the cases of the task's plan and of its refusals, on this seed. The refusals are
-// locked off and a lease in fnox.toml. A run on an input that turned empty follows them.
+// locked off, a lease in fnox.toml, and no line of WS_DNS_TOKEN there. A run on an input that turned
+// empty follows them.
 func (w *secretsWork) refusals(t *testing.T) {
 	t.Helper()
 	ctx := t.Context()
@@ -65,6 +66,15 @@ func (w *secretsWork) refusals(t *testing.T) {
 	e2e.Fatal(t, w.publish(ctx, "ci: configure a lease"))
 	e2e.Must(t, "a lease in the secrets' file is refused", w.refusal(`fnox.toml: the key "leases"`))
 	e2e.Check(t, "the refused lease's command never ran", secretsGone(leased))
+	e2e.Fatal(t, w.revert(ctx))
+	// A required input whose line is lost counts as empty too. Its role sets no allow_empty, so mise
+	// refuses it.
+	kept, err := secretsSums()
+	e2e.Fatal(t, err)
+	e2e.Fatal(t, w.drop("WS_DNS_TOKEN"))
+	e2e.Fatal(t, w.publish(ctx, "ci: lose the DNS token's line"))
+	e2e.Must(t, "a repository that lacks WS_DNS_TOKEN is refused", w.refusal("the input WS_DNS_TOKEN is empty"))
+	e2e.Check(t, "the refused run keeps the fleet key and the credentials", secretsKept(kept))
 	e2e.Fatal(t, w.revert(ctx))
 	e2e.Fatal(t, w.fx(ctx, "", "set", "WS_GIT_TOKENS", "--provider", "age"))
 	e2e.Fatal(t, w.publish(ctx, "ci: empty git's tokens"))
@@ -117,7 +127,8 @@ func (w *secretsWork) vpn(t *testing.T) {
 }
 
 // secretsEmpty is a probe that holds where the last full run's list of the empty inputs has lines alone,
-// in any order. The seed gives each other optional input a value, and the .p12's password is never listed.
+// in any order. fnox.toml lacks the tailnet's key, and the seed gives each other optional input but the
+// VPN's a value. The .p12's password is never listed.
 func secretsEmpty(lines ...string) func(context.Context) error {
 	return func(context.Context) error {
 		data, err := os.ReadFile("/var/lib/ws/secrets-key/empty-inputs")
