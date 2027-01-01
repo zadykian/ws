@@ -171,8 +171,7 @@ PIN.
 - Neither tool's publisher lists a checksum, so the lock holds GitHub's digest of each file.
 - fnox's pin names mise's `github` backend. The registry's default asks GitHub's API for the release
   unauthenticated, and a CI runner meets the API's limit there.
-- A host's hostname serves as its deploy key's title, so it must be one DNS label. `nano`, `backup`,
-  `fleet`, `local` and `default` are refused, as fnox or ws takes each.
+- A host's hostname serves as its deploy key's title, so it must be one DNS label.
 - gh's login adds the deploy keys, and needs admin on the repository. Where that login is revoked,
   GitHub deletes every deploy key it added, and each host's fetch fails until enroll runs again.
 - Each command looks for an open pull request once, as it starts, so two that start together both go

@@ -61,7 +61,7 @@ func TestRemoveLandsANewFleetKeyAndDeletesTheDeployKey(t *testing.T) {
 // A hostname that ws refuses titles no host's deploy key.
 func TestRemoveRefusesAHostnameOfNoHost(t *testing.T) {
 	t.Parallel()
-	for _, hostname := range []string{"nano", "backup", "ws.lan"} {
+	for _, hostname := range []string{"ws-", "ws.lan"} {
 		mac, err := removeLab(t, hostname)
 		if err == nil || len(mac.Landed()) != 0 || callAt(mac.Calls, " -X DELETE ") >= 0 {
 			t.Errorf("Remove of %q = %v, landed %v, calls %q: want a refusal and no change", hostname, err,

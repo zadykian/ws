@@ -22,7 +22,8 @@ func TestIsName(t *testing.T) {
 	t.Parallel()
 	for s, want := range map[string]bool{
 		"srv": true, "a": true, "hub-2": true, "abcdefghijkl": true,
-		"direct": false, "first": false, "key": false, "local": false, "first2": true, "locale": true,
+		"first": true, "key": true, "nano": true, "backup": true, "fleet": true, "default": true,
+		"direct": false, "local": false, "locale": true, "lab-": false, "a-": false, "a--b": true,
 		"": false, "Lab": false, "1hub": false, "-hub": false, "hub_2": false, "abcdefghijklm": false,
 		"dev": false, "app": false, "net": false, "ws": false, "ck": false, "xn--p1ai": false,
 		"lab": true, "home": true, "lan": true, "corp": true, "internal": true, "github": true, "dev-2": true,

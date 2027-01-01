@@ -2,19 +2,16 @@ package secrets
 
 import (
 	"fmt"
-	"regexp"
-	"slices"
+
+	"github.com/zadykian/ws/engine/core/kind"
 )
 
-// hostnameForm is one DNS label, which serves unchanged as a deploy key's title.
-var hostnameForm = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
-
-// CheckHostname refuses a hostname that is not a DNS label, or that a recipient's label or fnox
-// itself takes. The host's secrets task refuses the same, so each refusal here comes before its.
+// CheckHostname refuses a hostname that is not one DNS label, which titles the host's deploy key.
+// Each server's name that values.IsName takes passes, as servers add gives it to the host.
 func CheckHostname(h string) error {
-	if !hostnameForm.MatchString(h) || slices.Contains([]string{NanoLabel, BackupLabel, FleetLabel, "local", "default"}, h) {
-		return fmt.Errorf("the hostname %q is refused: set a hostname of one label at ws, "+
-			"lowercase letters, digits and -, other than %s, %s, %s, local and default", h, NanoLabel, BackupLabel, FleetLabel)
+	if !kind.IsDNSLabel(h) {
+		return fmt.Errorf("the hostname %q is refused: run hostnamectl hostname NAME on that host, "+
+			"NAME one label of up to 63 lowercase letters, digits and -, with no - at either end", h)
 	}
 	return nil
 }

@@ -19,7 +19,7 @@ const newFleetLine = "Then give the fleet a new key, which lab keeps: see " +
 func TestRemoveOfAHostThatGivesNoHostnameLeavesTheSecretsByHand(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	for _, res := range []effecttest.Result{
 		{Err: exec.Command("sh", "-c", "exit 255").Run()},
-		{Out: []byte("backup\n")},
+		{Out: []byte("lab-\n")},
 		{Out: []byte("a.b\n")},
 	} {
 		p, mac, _ := removeSecretsFixture(t, nil)
