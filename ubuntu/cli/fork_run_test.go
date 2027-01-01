@@ -62,13 +62,41 @@ func TestForkRunCreatesThenExecs(t *testing.T) {
 	s := &runService{}
 	sock := s.listen(t)
 	e := clitest.WithEnv(clitest.Env(), map[string]string{"TERM": "xterm-256color", "HOME": "/root"})
-	status, out, errs := clitest.Run(e, []*cobra.Command{newForkCmd(e, sock)}, "", "fork", "run", "--label", "fix", "--dir", "src", "--rm", "--", "make", "--label", "x")
+	status, out, errs := clitest.Run(e, []*cobra.Command{newForkCmd(e, sock)}, "", "fork", "run", "--label", "fix", "--dir", "src", "--", "make", "--label", "x")
 	if status != 0 || out != `["make","--label","x"]` || errs != "fork: made lab-1\n" {
 		t.Fatalf("status %d, out %q, errs %q", status, out, errs)
 	}
-	want := wire.ExecRequest{Name: "lab-1", Argv: []string{"make", "--label", "x"}, Dir: "/p/src", Term: "xterm-256color", Remove: true}
+	want := wire.ExecRequest{Name: "lab-1", Argv: []string{"make", "--label", "x"}, Dir: "/p/src", Term: "xterm-256color"}
 	if len(s.creates) != 1 || s.creates[0] != (wire.CreateRequest{Label: "fix", Dir: "/p/src"}) || len(s.execs) != 1 || !reflect.DeepEqual(s.execs[0], want) {
 		t.Errorf("creates %+v, execs %+v", s.creates, s.execs)
+	}
+}
+
+// --rm asks the service to remove the new fork, which takes no label.
+func TestForkRunRemovesANewFork(t *testing.T) {
+	t.Parallel()
+	s := &runService{}
+	sock := s.listen(t)
+	e := clitest.Env()
+	status, _, errs := clitest.Run(e, []*cobra.Command{newForkCmd(e, sock)}, "", "fork", "run", "--rm", "--", "true")
+	if status != 0 || errs != "fork: made lab-1\n" || len(s.creates) != 1 || s.creates[0].Label != "" || len(s.execs) != 1 || !s.execs[0].Remove {
+		t.Errorf("status %d, errs %q, creates %+v, execs %+v, want an exec that removes its fork", status, errs, s.creates, s.execs)
+	}
+}
+
+// A label may find a fork that another session made, so --rm with one is a usage error, before the
+// service hears of it.
+func TestForkRunRefusesToRemoveALabelledFork(t *testing.T) {
+	t.Parallel()
+	s := &runService{existing: true}
+	sock := s.listen(t)
+	e := clitest.Env()
+	status, _, errs := clitest.Run(e, []*cobra.Command{newForkCmd(e, sock)}, "", "fork", "run", "--label", "x", "--rm", "--", "true")
+	if status != 2 || !strings.Contains(errs, "a fork with a label stays") || !strings.Contains(errs, "fork run --help") {
+		t.Errorf("status %d, errs %q, want exit 2 with the cause and a line on the help", status, errs)
+	}
+	if len(s.creates) != 0 || len(s.execs) != 0 {
+		t.Errorf("creates %+v, execs %+v, want no request", s.creates, s.execs)
 	}
 }
 

@@ -13,7 +13,7 @@ once.
 1. In a guest, run `fork --label N -- CMD`. It makes a fork of the guest for the directory, or
    takes the fork labelled N, and runs CMD there as root. With no CMD, it runs a login shell.
 2. Run `fork --rm -- CMD` for a command that may break the machine: the fork goes once CMD ends,
-   with no question.
+   with no question. It takes no `--label`, as a fork with a label stays.
 3. Run `ws ubuntu guest fork list` to see the guest's forks, and `ws ubuntu guest fork exec NAME`
    to run a command in one, by its name or its label.
 4. Run `ws ubuntu guest fork remove NAME` once the fork's work is pushed. The
