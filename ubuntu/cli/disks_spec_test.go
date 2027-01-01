@@ -52,6 +52,16 @@ func TestHostRunsSmartdOnWsFiles(t *testing.T) {
 	}
 }
 
+// disks-pool sees what a scrub finds, and zfsutils-linux starts its scrub by cron without asking for
+// the package.
+func TestDisksInstallsCronForTheScrub(t *testing.T) {
+	t.Parallel()
+	f := readDisksLines(t)
+	if f.Bootstrap.Packages["apt:cron"] != "latest" {
+		t.Errorf("packages = %v, want cron, which starts the pool's scrub", f.Bootstrap.Packages)
+	}
+}
+
 // smartd warns of each problem once, by the role's hook alone: <nomailer> sends no mail.
 func TestSmartdWarnsByTheBot(t *testing.T) {
 	t.Parallel()

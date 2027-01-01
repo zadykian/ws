@@ -26,8 +26,9 @@ read to run by hand, as root:
   prints each drive that fails. A drive with no status, as one in standby, is a note, as is a host
   where smartd's unit skipped itself, which passes.
 - `disks-pool` passes where `zpool status -x ws` reads the pool healthy: no device lost and no
-  data error. zfsutils-linux scrubs each pool on a month's second Sunday, so it sees what a scrub
-  finds within a month, and ws adds no scrub of its own. `zpool status -v ws` shows the errors.
+  data error. zfsutils-linux scrubs each pool on a month's second Sunday by cron, which the role
+  installs, as that package asks for none. So the check sees what a scrub finds within a month, and
+  ws adds no scrub of its own. `zpool status -v ws` shows the errors.
 - `disks-space` runs `ws ubuntu host disks space`, which prints the share that root and the pool
   keep free, each beside its floor ([The floors](#the-floors)).
 - `disks-snapshots` runs `ws ubuntu host disks snapshots`, which names each guest of

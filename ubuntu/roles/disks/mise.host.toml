@@ -3,6 +3,9 @@
 # holds smartd, as one held running would read as a change where its unit skips.
 [bootstrap.packages]
 "apt:smartmontools" = "latest"
+# cron runs the pool's monthly scrub, which disks-pool rests on. zfsutils-linux starts it from a file
+# of /etc/cron.d, but neither depends on cron nor recommends it.
+"apt:cron" = "latest"
 
 [bootstrap.files."/etc/smartd.conf"]
 source = "files/smartd.conf"
