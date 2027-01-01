@@ -104,27 +104,18 @@ func (p composeProject) Plan(ctx context.Context) ([]resource.Change, error) {
 	if err != nil {
 		return nil, err
 	}
-	kept, err := p.m.ReadRootFile(p.sumPath())
+	old, err := p.m.ReadRootFile(p.sumPath())
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
-	if err != nil || strings.TrimSpace(string(kept)) != sum {
+	if err != nil || strings.TrimSpace(string(old)) != sum {
 		return []resource.Change{composeUp{p, true}}, nil
 	}
-	compose, err := p.m.ReadRootFile(path.Join(p.dir, composeFile))
+	kept, err := p.kept(ctx)
 	if err != nil {
 		return nil, err
 	}
-	want, err := keepRunning(ctx, p.project, compose)
-	if err != nil {
-		return nil, err
-	}
-	out, err := p.m.RunRoot(ctx, "docker", "compose", "--project-name", p.project, "ps", "--status", "running", "--services")
-	if err != nil {
-		return nil, err
-	}
-	running := strings.Fields(string(out))
-	if slices.ContainsFunc(want, func(s string) bool { return !slices.Contains(running, s) }) {
+	if slices.ContainsFunc(kept, func(s keptService) bool { return len(s.containers) == 0 }) {
 		return []resource.Change{composeUp{p, false}}, nil
 	}
 	return nil, nil
