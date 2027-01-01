@@ -15,14 +15,14 @@ import (
 
 const imageList = "incus image list --format json"
 
-// imageMachine returns a machine of amd64 whose page is body, with Image's sums set to its own.
-func imageMachine(t *testing.T, body string, listed string) (*effecttest.Machine, Image, string) {
+// imageMachine returns a machine of amd64 that holds no image, and whose page is body.
+func imageMachine(t *testing.T, body string) (*effecttest.Machine, Image, string) {
 	t.Helper()
 	m := effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
-	m.Results[imageList] = effecttest.Result{Out: []byte(listed)}
+	m.Results[imageList] = effecttest.Result{Out: []byte("[]")}
 	m.Pages[imageURL(imageRelease, "amd64")] = []byte(body)
-	image := Image{M: m, sums: map[string]string{"amd64": fmt.Sprintf("%x", sha256.Sum256([]byte(body)))}}
+	image := Image{M: m}
 	alias, err := image.Alias(t.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -61,9 +61,11 @@ func TestAnImageUnderTheAliasIsLeftAlone(t *testing.T) {
 
 func TestAMissingImageIsDownloadedImportedAndDropped(t *testing.T) {
 	t.Parallel()
-	m, image, alias := imageMachine(t, "rootfs", "[]")
+	const body = "rootfs"
+	m, image, alias := imageMachine(t, body)
 	m.Results["incus image import /var/cache/ws/"+alias+"-metadata.tar.gz /var/cache/ws/"+path.Base(imageURL(imageRelease, "amd64"))+" --alias "+alias] = effecttest.Result{}
-	changes, err := image.Plan(t.Context())
+	sums := map[string]string{"amd64": fmt.Sprintf("%x", sha256.Sum256([]byte(body)))}
+	changes, err := image.plan(t.Context(), sums)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,8 +95,7 @@ func TestAMissingImageIsDownloadedImportedAndDropped(t *testing.T) {
 
 func TestAnImageWhoseDownloadFailsItsSumIsNeverImported(t *testing.T) {
 	t.Parallel()
-	m, image, _ := imageMachine(t, "rootfs", "[]")
-	m.Pages[imageURL(imageRelease, "amd64")] = []byte("another body")
+	m, image, _ := imageMachine(t, "not the release")
 	changes, err := image.Plan(t.Context())
 	if err != nil {
 		t.Fatal(err)

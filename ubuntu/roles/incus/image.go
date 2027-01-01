@@ -40,8 +40,6 @@ func ImageAlias(id string) string {
 // SHA-256, writes the metadata, imports both and drops the files.
 type Image struct {
 	M effect.Machine
-	// sums replaces imageSHA256 where set, for a test whose page is not the release.
-	sums map[string]string
 }
 
 // Alias returns the image's alias for this machine, which the architecture and the metadata give.
@@ -62,6 +60,11 @@ func (i Image) metadata(ctx context.Context) (tarball []byte, alias string, err 
 
 // Plan plans the import where Incus holds no image of the alias.
 func (i Image) Plan(ctx context.Context) ([]resource.Change, error) {
+	return i.plan(ctx, imageSHA256)
+}
+
+// plan is Plan with the SHA-256 of the root tarball for each architecture.
+func (i Image) plan(ctx context.Context, sums map[string]string) ([]resource.Change, error) {
 	tarball, alias, err := i.metadata(ctx)
 	if err != nil {
 		return nil, err
@@ -69,10 +72,6 @@ func (i Image) Plan(ctx context.Context) ([]resource.Change, error) {
 	held, err := i.held(ctx, alias)
 	if err != nil || held {
 		return nil, err
-	}
-	sums := i.sums
-	if sums == nil {
-		sums = imageSHA256
 	}
 	root, err := fetch.PinnedFile{M: i.M, Version: imageRelease, URL: imageURL, SHA256: sums}.Cached(ctx)
 	if err != nil {
