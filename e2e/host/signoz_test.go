@@ -17,6 +17,10 @@ import (
 const (
 	// clickhouseName is SigNoz's ClickHouse, whose client the cases query.
 	clickhouseName = "signoz-telemetrystore-clickhouse-0-0"
+	// ingesterName is SigNoz's collector, which takes the telemetry over OTLP.
+	ingesterName = "signoz-ingester-1"
+	// ingesterBound bounds the wait for the collector's healthcheck, which runs every 30 s.
+	ingesterBound = 3 * time.Minute
 	// trimBound bounds a run of ws's trim, which drops whole partitions.
 	trimBound = 5 * time.Minute
 )
@@ -70,6 +74,16 @@ func partsAre(where string, many bool) func(context.Context) error {
 		}
 		return nil
 	}
+}
+
+// signozIngester waits until Docker reads SigNoz's collector as healthy, which its check does once the
+// OTLP port takes a connection (ubuntu/roles/signoz/casting.yaml).
+func signozIngester(t *testing.T) {
+	t.Helper()
+	e2e.Check(t, "Docker reads SigNoz's collector as healthy", func(ctx context.Context) error {
+		return e2e.Poll(ctx, ingesterBound, 5*time.Second,
+			printing("healthy", "docker", "inspect", "-f", "{{.State.Health.Status}}", ingesterName))
+	})
 }
 
 // signozTrim checks that ws's trim keeps SigNoz's telemetry under its mark, oldest days first

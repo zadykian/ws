@@ -102,6 +102,19 @@ spec:
         - op: add
           path: /services/ingester/init
           value: true
+    # Until its migrations end and SigNoz gives it a config, the collector takes no telemetry, and
+    # Docker would read it as running. The check asks the OTLP port, as the health port 13133
+    # answers 200 while that config is awaited. bash opens it: the image has no curl, wget or nc.
+    - target: deployment/compose.yaml
+      operations:
+        - op: add
+          path: /services/ingester/healthcheck
+          value:
+            test: [CMD, bash, -c, "</dev/tcp/127.0.0.1/4317"]
+            interval: 30s
+            timeout: 10s
+            retries: 3
+            start_period: 60s
     # ClickHouse's data sits on the volume that ws makes, a bind of its data directory. The long
     # form with create_host_path off never makes the source: with the volume unmounted, the source
     # is missing, and the container fails to start rather than write to the root. The named volume

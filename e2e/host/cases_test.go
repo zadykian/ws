@@ -94,6 +94,7 @@ func (r *runner) osCases(t *testing.T) {
 	slot(t)
 	egress(t)
 	reaches(t)
+	signozIngester(t)
 	signozTrim(t)
 	signozVolume(t)
 	redaction(t)
