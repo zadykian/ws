@@ -198,8 +198,10 @@ Telegram bot ([notify](roles/notify/README.md)). A host with no token sends noth
 
 ### The keys' reset
 
-After a TPM is turned on, off or cleared, or the host has a new board, the host's keys fail to
-open, and setup fails on them. Then make every key anew:
+Setup fails on a key whose seal does not open, and its error names the file. Where that key alone
+does not open, as of a damaged file, remove it and its `.pub`, run `ws ubuntu host setup`, and enroll
+again by steps 3 and 4. Where none opens, as after a TPM is turned off or cleared, or on a new board,
+make every key anew:
 
 1. Remove `/var/lib/ws/keys`, `/var/lib/ws/secrets-key`, `/var/lib/ws/secrets`
    and `/etc/credstore.encrypted/ws-*`. Caddy stays up on the token it holds until it restarts.

@@ -29,6 +29,10 @@ The host makes each key once, as P-256, with its `.pub` beside it:
   [the keys' reset](../../runbook.md#the-keys-reset) makes the old ones anew.
 - An agent refuses to add, remove, lock or unlock a key, so `ssh-add -D` or a lock in a guest stops
   none of that guest's own signing.
+- Each run opens each seal, and its plan too. One that does not open fails the run and stays, as a
+  new key would not match GitHub's copy. The error names both mends: of that one key, and
+  [the keys' reset](../../runbook.md#the-keys-reset).
+- A `.pub` that differs from its key is written again.
 - A link at a key's path, or at its `.pub`, fails the run.
 - A guest taken off the list keeps its key, so a guest launched anew under its name keeps the key
   that GitHub knows.

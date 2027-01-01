@@ -9,6 +9,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"path"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -136,6 +137,9 @@ func TestSSHAgentKeysChecksThenMakesTheValuesGuestsKeys(t *testing.T) {
 	}
 	if err := run(); err != nil {
 		t.Fatal(err)
+	}
+	for i, key := range []string{"host/deploy", "guests/lab/sign"} {
+		m.Results["systemd-creds decrypt --name="+path.Base(key)+" /var/lib/ws/keys/"+key+".cred -"] = effecttest.Result{Out: []byte(m.Inputs[i])}
 	}
 	if err := run("--check"); err != nil {
 		t.Errorf("keys --check after a run = %v, want nothing due", err)

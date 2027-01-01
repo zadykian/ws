@@ -2,6 +2,7 @@ package sshagent
 
 import (
 	"context"
+	"path"
 	"slices"
 	"strings"
 	"testing"
@@ -35,9 +36,30 @@ func keysMachine(tpm bool) *effecttest.Machine {
 	return m
 }
 
-// settle plans each resource of Keys for guests, and applies its changes, as a run does. It returns
-// the headlines, or the first error.
+// opens gives the command that opens the seal at cred.
+func opens(cred string) string {
+	return "systemd-creds decrypt --name=" + strings.TrimSuffix(path.Base(cred), ".cred") + " " + cred + " -"
+}
+
+// openSeals lets each seal of an earlier run open once, as ws clears what it read: the host's key was
+// sealed first, and ci's next.
+func openSeals(m *effecttest.Machine) {
+	for i, cred := range []string{hostDir + "/deploy.cred", ciDir + "/sign.cred"} {
+		if i < len(m.Inputs) {
+			m.Results[opens(cred)] = effecttest.Result{Out: []byte(m.Inputs[i])}
+		}
+	}
+}
+
+// settle is a run that opens each seal.
 func settle(m *effecttest.Machine, u effect.Units, guests ...string) ([]string, error) {
+	openSeals(m)
+	return run(m, u, guests...)
+}
+
+// run plans each resource of Keys for guests, and applies its changes, as a run does. It returns the
+// headlines, or the first error.
+func run(m *effecttest.Machine, u effect.Units, guests ...string) ([]string, error) {
 	rs, err := Keys(m, u, guests)
 	if err != nil {
 		return nil, err
