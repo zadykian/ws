@@ -48,8 +48,8 @@ NAME is the server's name, which is the host's hostname, and GUEST a guest's.
    `ws ubuntu host guests remove GUEST`. Where it fails or is cut off, run it again to finish. It
    keeps the guest's keys in `/var/lib/ws/keys/guests/GUEST`, and its values in
    `/etc/ws/guests/GUEST`, for a guest launched anew under its name. For a guest gone for good,
-   remove both directories, and delete its signing key `GUEST@NAME` at
-   <https://github.com/settings/keys>. On the Mac, drop its host key by `ssh-keygen -R GUEST.NAME`.
+   remove both directories. On the Mac, drop its host key by `ssh-keygen -R GUEST.NAME`. The next
+   `ws macos servers enroll NAME` asks before it deletes the guest's signing key at GitHub.
 
 ### The tailnet
 
@@ -208,8 +208,8 @@ make every key anew:
 2. Run `ws ubuntu host setup`, which makes each key of `/var/lib/ws/keys` again.
 3. On the Mac, run `ws macos servers enroll NAME`, which sends the fleet key that
    `/var/lib/ws/secrets-key` held, takes the new deploy key, and runs the setup with the secrets.
-4. Step 3's enroll added each guest's new signing key beside the old one: delete each old
-   `GUEST@NAME` at <https://github.com/settings/keys>.
+4. At its end, step 3's enroll asks before it deletes each guest's old signing key at GitHub. Push the
+   commits of each guest and its forks, then answer `yes`.
 
 ### SigNoz's volume
 

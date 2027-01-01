@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strings"
 
+	"golang.org/x/crypto/ssh"
+
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/macos/internal/ghcli"
 )
@@ -69,60 +71,80 @@ func AddSigningKeys(ctx context.Context, m effect.Machine, server string, guests
 // keysPage is where a person deletes a signing key by hand.
 const keysPage = "https://github.com/settings/keys"
 
-// DropSigningKeys deletes the keys titled GUEST@SERVER, GUEST a guest's name, so one titled by hand
-// stays. Without the scope admin:ssh_signing_key, or where gh lists none, byHand names each to
-// delete, as the removal goes on all the same.
-func DropSigningKeys(ctx context.Context, m effect.Machine, out io.Writer, server string) (byHand []string, err error) {
+// DropSigningKeys deletes the keys titled GUEST@SERVER, GUEST a guest's name, but those of keep, each
+// guest's sign.pub by its name. confirm asks about them first, and a nil one asks nothing. byHand names
+// the keys to delete by hand, where confirm refuses, or gh shows no list or no scope to delete them.
+func DropSigningKeys(ctx context.Context, m effect.Machine, out io.Writer, server string, keep map[string]string,
+	confirm func(old []string) error) (byHand []string, err error) {
 	keys, err := signingKeys(ctx, m)
 	if err != nil {
 		_, _ = fmt.Fprintf(out, "%v\n", err)
-		return []string{fmt.Sprintf("By hand: delete each signing key titled GUEST@%s at %s", server, keysPage)}, nil
-	}
-	var titled []ghcli.Key
-	for _, k := range keys {
-		if guest, ok := strings.CutSuffix(k.Title, "@"+server); ok && GuestName.MatchString(guest) {
-			titled = append(titled, k)
+		which := "GUEST@" + server
+		if len(keep) > 0 {
+			which += " but " + strings.Join(keptNames(server, keep), " and ")
 		}
+		return []string{fmt.Sprintf("By hand: delete each signing key titled %s at %s", which, keysPage)}, nil
 	}
-	if len(titled) == 0 {
+	old := titledKeys(keys, server, keep)
+	if len(old) == 0 {
 		return nil, nil
 	}
-	if admin, err := hasScope(ctx, m, "admin:ssh_signing_key"); err != nil || !admin {
-		_, _ = fmt.Fprintf(out, "gh's login lacks admin:ssh_signing_key, which %s gives\n", scopeHint)
-		for _, k := range titled {
-			byHand = append(byHand, fmt.Sprintf("By hand: delete the signing key %s at %s", k.Title, keysPage))
-		}
+	var names []string
+	for _, k := range old {
+		names = append(names, keyName(k))
+		byHand = append(byHand, fmt.Sprintf("By hand: delete the signing key %s at %s", keyName(k), keysPage))
+	}
+	login, err := ghcli.ReadLogin(ctx, m)
+	if err != nil {
+		_, _ = fmt.Fprintf(out, "%v\n", err)
 		return byHand, nil
 	}
-	for _, k := range titled {
-		if err := ghcli.DeleteKey(ctx, m, k.ID); err != nil {
-			return nil, fmt.Errorf("cannot delete the signing key %s by gh: %w", k.Title, err)
+	if !slices.Contains(login.Scopes, "admin:ssh_signing_key") {
+		_, _ = fmt.Fprintf(out, "gh's login lacks admin:ssh_signing_key, which %s gives\n", scopeHint)
+		return byHand, nil
+	}
+	if confirm != nil {
+		if err := confirm(names); err != nil {
+			_, _ = fmt.Fprintf(out, "%v\n", err)
+			return byHand, nil
 		}
-		_, _ = fmt.Fprintf(out, "deleted the signing key %s\n", k.Title)
+	}
+	for i, k := range old {
+		if err := ghcli.DeleteKey(ctx, m, k.ID); err != nil {
+			return nil, fmt.Errorf("cannot delete the signing key %s by gh: %w", names[i], err)
+		}
+		_, _ = fmt.Fprintf(out, "deleted the signing key %s\n", names[i])
 	}
 	return nil, nil
 }
 
-// hasScope says whether gh's login holds the OAuth scope, as GitHub's header X-Oauth-Scopes lists
-// them. A token of another kind sends no such header, and holds none.
-func hasScope(ctx context.Context, m effect.Machine, scope string) (bool, error) {
-	text, err := m.Run(ctx, GH, "api", "--include", "user")
+// titledKeys are those of keys titled GUEST@SERVER, GUEST a guest's name, whose bytes keep lacks.
+func titledKeys(keys []ghcli.Key, server string, keep map[string]string) []ghcli.Key {
+	kept := map[string]bool{}
+	for _, pub := range keep {
+		kept[ghcli.FirstTwo(pub)] = true
+	}
+	return slices.DeleteFunc(keys, func(k ghcli.Key) bool {
+		guest, ok := strings.CutSuffix(k.Title, "@"+server)
+		return !ok || !GuestName.MatchString(guest) || kept[k.Key]
+	})
+}
+
+// keptNames names each key of keep, sorted by its guest.
+func keptNames(server string, keep map[string]string) []string {
+	var names []string
+	for _, guest := range slices.Sorted(maps.Keys(keep)) {
+		names = append(names, keyName(ghcli.Key{Title: guest + "@" + server, Key: ghcli.FirstTwo(keep[guest])}))
+	}
+	return names
+}
+
+// keyName is k's title and the fingerprint that GitHub's page shows, as a guest's old key and its
+// present one share the title.
+func keyName(k ghcli.Key) string {
+	pub, _, _, _, err := ssh.ParseAuthorizedKey([]byte(k.Key))
 	if err != nil {
-		return false, err
+		return k.Title
 	}
-	for line := range strings.Lines(string(text)) {
-		line = strings.TrimSpace(line)
-		if line == "" {
-			break
-		}
-		name, value, ok := strings.Cut(line, ":")
-		if ok && strings.EqualFold(name, "X-Oauth-Scopes") {
-			for s := range strings.SplitSeq(value, ",") {
-				if strings.TrimSpace(s) == scope {
-					return true, nil
-				}
-			}
-		}
-	}
-	return false, nil
+	return k.Title + " " + ssh.FingerprintSHA256(pub)
 }

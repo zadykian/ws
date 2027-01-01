@@ -5,8 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os/signal"
-	"path"
-	"strings"
+	"slices"
 	"syscall"
 
 	"filippo.io/age"
@@ -31,9 +30,6 @@ const (
 		`systemctl start "$u"; s=$?; sleep 2; kill "$j"; exit "$s"`
 )
 
-// guestKeys holds a directory per guest on the host, with its signing key's sign.pub.
-const guestKeys = "/var/lib/ws/keys/guests"
-
 func newServersEnrollCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "enroll NAME",
@@ -42,8 +38,8 @@ func newServersEnrollCmd(p enginecli.Env) *cobra.Command {
 			"with the tailnet's key in the secrets, else it fails. " +
 			"Where known_hosts lacks the host's key or holds another, as after a reinstall, it asks you to compare " +
 			"the fingerprint at the host's console. " +
-			"The run is systemd's on the host, so a dropped link leaves it going, and once it passes " +
-			"the Mac's bootstrap asks for sudo's password.",
+			"The run is systemd's, so a dropped link leaves it going, and after it come sudo's password and the " +
+			"question on old signing keys at GitHub.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that enroll still removes its clone.
@@ -115,17 +111,21 @@ func runEnroll(c *cobra.Command, p enginecli.Env, name string) error {
 	}
 	// Each read of the host comes before the Mac's bootstrap. After it ssh may take the tailnet, a path
 	// with no connection open yet, whose login asks for a touch.
-	err = addSigningKeys(c, m, r)
+	guests, signErr := addSigningKeys(c, m, r)
 	off, readErr := partsOff(ctx, m, r)
 	stayOff, offErr := reportOff(name, off)
-	err = errors.Join(err, readErr, offErr)
 	macErr := bootstrapMac(c, p, "run ws macos setup, which finishes it")
+	// The old keys go last, as GitHub then holds each present one. An error may leave guests partial.
+	var byHand []string
+	if signErr == nil {
+		byHand, signErr = dropOldSigningKeys(c, p, name, guests)
+	}
 	// The lines come after both runs' long output, so that they stay in sight.
-	printLines(c, append(stayOff, sshPath(ctx, m, name)))
+	printLines(c, slices.Concat(stayOff, byHand, []string{sshPath(ctx, m, name)}))
 	if macErr != nil {
 		printLines(c, []string{"the Mac's bootstrap failed: " + macErr.Error()})
 	}
-	return err
+	return errors.Join(signErr, readErr, offErr)
 }
 
 // sshPath says how the Mac's ssh reaches the host of the server name now. A failed bootstrap leaves
@@ -151,36 +151,6 @@ func printLines(c *cobra.Command, lines []string) {
 	for _, line := range lines {
 		_, _ = fmt.Fprintln(c.OutOrStdout(), line)
 	}
-}
-
-// addSigningKeys adds each guest's signing key that the maintainer's account lacks, so that its
-// commits show verified. A guest with no key yet waits for the next enroll.
-func addSigningKeys(c *cobra.Command, m effect.Machine, r reach) error {
-	ctx := c.Context()
-	out, err := m.Run(ctx, "ssh", r.command("test ! -d "+guestKeys+" || ls -1 "+guestKeys)...)
-	if err != nil {
-		return fmt.Errorf("cannot list the guests' keys of %s by ssh: %w", r.name, err)
-	}
-	guests := map[string]string{}
-	for _, guest := range strings.Fields(string(out)) {
-		if !secrets.GuestName.MatchString(guest) {
-			continue
-		}
-		key, err := m.Run(ctx, "ssh", r.command("cat", path.Join(guestKeys, guest, "sign.pub"))...)
-		var exit interface{ ExitCode() int }
-		switch {
-		case errors.As(err, &exit) && exit.ExitCode() == 1:
-			continue
-		case err != nil:
-			return fmt.Errorf("cannot read the signing key of %s on %s by ssh: %w", guest, r.name, err)
-		}
-		guests[guest] = string(key)
-	}
-	added, err := secrets.AddSigningKeys(ctx, m, r.name, guests)
-	for _, title := range added {
-		_, _ = fmt.Fprintf(c.OutOrStdout(), "added the signing key %s\n", title)
-	}
-	return err
 }
 
 // sealFleet sends the host ids, one a line, on the standard input of its fleet command, which seals

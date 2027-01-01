@@ -46,8 +46,8 @@ Two units ask GitHub through gh, after ssh's files and before Tailscale's unit:
 1. `state/gh-login` logs gh in, in the browser, where it holds no login, as
    [the runbook](../../runbook.md#github) says. Where the login lacks one of ws's scopes, it runs
    `gh auth refresh`, which keeps the others. ws asks for `workflow`, as a push that changes a
-   workflow needs it, and for `admin:ssh_signing_key`, by which setup adds a card's key and
-   `ws macos servers remove` deletes a guest's.
+   workflow needs it, and for `admin:ssh_signing_key`, by which setup adds a card's key, and
+   `ws macos servers enroll` and `ws macos servers remove` delete a guest's.
 2. `state/gh-sign-key` adds each card's key as a signing key, titled by the card's name in
    `WS_KEYS`. It needs no card plugged in.
 
