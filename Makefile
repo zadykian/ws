@@ -28,10 +28,10 @@ export CGO_ENABLED = 0
 TOOLS_GO := $(patsubst %/,./%,$(sort $(dir \
 	$(shell find .tools -name '*.go' ! -path '*/testdata/*'))))
 
-.PHONY: lint shell yamllint tombi stylua sizecheck vale lychee rumdl actionlint zizmor \
+.PHONY: lint shell yamllint tombi stylua sizecheck vale rumdl actionlint zizmor \
 	gitleaks gofmt govet golangci-lint deadcode govulncheck test lint-file lint-tree pins
 
-lint: shell yamllint tombi stylua sizecheck vale lychee rumdl actionlint zizmor gitleaks \
+lint: shell yamllint tombi stylua sizecheck vale rumdl actionlint zizmor gitleaks \
 	gofmt govet golangci-lint deadcode govulncheck
 
 # Nothing here runs uv, which writes lint-requirements.txt from lint-requirements.in. So the install
@@ -89,13 +89,11 @@ vale:
 		go=$$(.tools/run -path go); "$$go" run ./.tools/vale-comments $(FILES); \
 		[ -n "$(strip $(FILES))" ] && [ -z "$$(.tools/files go $(FILES))" ] || "$$go" run ./.tools/vale-help
 
-lychee:
-	@set -ef; files=$$(.tools/files md $(FILES)); [ -z "$$files" ] || \
-		.tools/run lychee --offline --include-fragments --no-progress $$files
-
+# rumdl checks a fragment in another page only where it reads that page too. So a page in FILES has
+# it read every page.
 rumdl:
-	@set -ef; files=$$(.tools/files md $(FILES)); [ -z "$$files" ] || \
-		.tools/run rumdl check --config .tools/lint/rumdl.toml $$files
+	@set -ef; files=$$(.tools/files md $(FILES)); [ -z "$$files" ] || { all=$$(.tools/files md); \
+		.tools/run rumdl check --config .tools/lint/rumdl.toml $$all $$files; }
 
 # The workflows' shell scripts go through the pinned ShellCheck.
 actionlint:
@@ -116,8 +114,10 @@ gofmt:
 	@set -ef; go=$$(.tools/run -path go); out=$$(git ls-files -z "*.go" | xargs -0 "$${go%/go}/gofmt" -l); \
 		[ -z "$$out" ] || { echo "$$out"; echo "gofmt lists these files"; exit 1; }
 
+# The Mac's build, wherever it runs: golangci-lint vets Linux's build in CI, and no other gate vets
+# the Mac's.
 govet:
-	@set -ef; go=$$(.tools/run -path go); "$$go" vet ./... $(TOOLS_GO)
+	@set -ef; go=$$(.tools/run -path go); GOOS=darwin "$$go" vet ./... $(TOOLS_GO)
 
 golangci-lint:
 	@set -ef; go=$$(.tools/run -path go); lint=$$(.tools/run -path golangci-lint); \
@@ -149,7 +149,7 @@ pins:
 lint-file:
 	@status=0; for file in $(FILES); do \
 		case $$file in \
-		*.md) gates='vale lychee rumdl sizecheck' ;; \
+		*.md) gates='vale rumdl sizecheck' ;; \
 		.github/workflows/*.yml | .github/workflows/*.yaml) \
 			gates='yamllint actionlint zizmor vale sizecheck' ;; \
 		*.yml | *.yaml) gates='yamllint vale sizecheck' ;; \

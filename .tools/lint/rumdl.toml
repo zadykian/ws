@@ -2,3 +2,6 @@
 line-length = 100
 code-blocks = false
 tables = false
+
+[MD057]
+absolute-links = "warn"
