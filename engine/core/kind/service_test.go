@@ -166,13 +166,39 @@ func TestServiceRemovesAFileAfterThoseItWrites(t *testing.T) {
 	m.Results["refuse /etc/b.conf.ws-check"] = effecttest.Result{Err: errors.New("exit 1")}
 	u.States = map[string]effect.UnitState{"a.service": {Enabled: true, Active: true}}
 	units := loadOne(t, e, "[service.a]\nunit = \"a.service\"\nenabled = true\nrun = \"running\"\n"+
-		"[[service.a.file]]\npath = \"/etc/a.env\"\nabsent = true\n"+
+		"[[service.a.file]]\npath = \"/etc/a.env\"\ntemplate = \"a.tmpl\"\nabsent_when_empty = true\n"+
 		"[[service.a.file]]\npath = \"/etc/b.conf\"\nsource = \"b\"\ncheck = [\"refuse\", \"{}\"]\n",
-		map[string]string{"b": "new"})
+		map[string]string{"a.tmpl": "", "b": "new"})
 	if err := run(t, e, units); err == nil {
 		t.Fatal("a file its check refuses was written")
 	}
 	if _, ok := m.Files["/etc/a.env"]; !ok || string(m.Files["/etc/b.conf"]) != "old" {
 		t.Errorf("a.env there = %v, b.conf = %q; want both as they were", ok, m.Files["/etc/b.conf"])
+	}
+}
+
+// Without systemd's reload, the restart would still run the unit with the drop-in that went.
+func TestServiceReloadsAndRestartsAfterARemovedDropIn(t *testing.T) {
+	t.Parallel()
+	const dropIn = "/etc/systemd/system/a.service.d/b.conf"
+	e, m, u, _ := testEnv()
+	m.Dirs["/etc"], m.Dirs["/etc/systemd/system/a.service.d"] = 0o755, 0o755
+	m.Files["/etc/a.conf"], m.Files[dropIn] = []byte("a"), []byte("[Service]\n")
+	u.States = map[string]effect.UnitState{"a.service": {Enabled: true, Active: true}}
+	units := loadOne(t, e, "[service.a]\nunit = \"a.service\"\nenabled = true\nrun = \"running\"\n"+
+		"[[service.a.file]]\npath = \""+dropIn+"\"\ntemplate = \"b.tmpl\"\nabsent_when_empty = true\n"+
+		"[[service.a.file]]\npath = \"/etc/a.conf\"\nsource = \"a\"\n", map[string]string{"a": "a", "b.tmpl": ""})
+	want := []string{"note the owed restart of a.service", "remove " + dropIn, "reload systemd's unit files", "restart a.service"}
+	if got := headlines(t, units[0].Step); !slices.Equal(got, want) {
+		t.Errorf("plan = %q, want %q", got, want)
+	}
+	if err := run(t, e, units); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := m.Files[dropIn]; ok || !slices.Equal(u.Calls, []string{"daemon-reload", "restart a.service"}) {
+		t.Errorf("drop-in there = %v, calls %q; want it gone, then the reload and the restart", ok, u.Calls)
+	}
+	if got := headlines(t, units[0].Step); got != nil {
+		t.Errorf("a second plan = %q, want none", got)
 	}
 }

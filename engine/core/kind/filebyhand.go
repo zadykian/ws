@@ -30,7 +30,7 @@ type fileByHand struct {
 	KeepForeign bool `toml:"keep_foreign"`
 	// Seed writes the file where nothing is at its path, a link included, and never reads it
 	// after. Its owner's tool writes it from then on, as Zed writes its settings.json from its UI.
-	// It takes no line, absent, absent_when_empty, backup, require_mark or check.
+	// It takes no line, absent_when_empty, backup, require_mark or check.
 	Seed bool `toml:"seed"`
 }
 
@@ -45,8 +45,8 @@ func (f filePart) checkByHand() error {
 		return errors.New("comment_sign and keep_foreign go with require_mark")
 	case f.CommentSign != "" && strings.ContainsAny(f.CommentSign, " \t\r\n"):
 		return fmt.Errorf("comment_sign %q takes no white space", f.CommentSign)
-	case f.Seed && (f.Line != "" || f.Absent || f.AbsentWhenEmpty || f.Backup || f.RequireMark || len(f.Check) > 0):
-		return errors.New("seed takes a file that ws writes once: no line, absent, absent_when_empty, backup, require_mark or check")
+	case f.Seed && (f.Line != "" || f.AbsentWhenEmpty || f.Backup || f.RequireMark || len(f.Check) > 0):
+		return errors.New("seed takes a file that ws writes once: no line, absent_when_empty, backup, require_mark or check")
 	}
 	return nil
 }

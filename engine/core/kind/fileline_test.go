@@ -212,7 +212,6 @@ func TestLineRefusesTheFieldsItCannotTake(t *testing.T) {
 	for extra, want := range map[string]string{
 		"template = \"f\"\n":        "a line takes owner, mode, line_at, check, has, after and when alone",
 		"source = \"f\"\n":          "a line takes owner, mode, line_at, check, has, after and when alone",
-		"absent = true\n":           "a line takes owner, mode, line_at, check, has, after and when alone",
 		"secret = true\n":           "a line takes owner, mode, line_at, check, has, after and when alone",
 		"service = \"a.service\"\n": "a line takes no service",
 		"enabled = true\n":          "go with service",

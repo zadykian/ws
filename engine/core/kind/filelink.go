@@ -16,7 +16,7 @@ import (
 // it, as an account could point a link of its own anywhere.
 func (f filePart) checkLink() error {
 	switch {
-	case f.Template != "" || f.Source != "" || f.Absent || f.Line != "" || len(f.Has) > 0 ||
+	case f.Template != "" || f.Source != "" || f.Line != "" || len(f.Has) > 0 ||
 		f.Secret || len(f.Check) > 0 || f.Mode != 0 || f.Group != "" ||
 		f.RequireMark || f.Backup || f.AbsentWhenEmpty || f.Seed:
 		return errors.New("a link takes a path, a target, after and when alone")

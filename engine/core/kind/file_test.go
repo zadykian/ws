@@ -183,27 +183,10 @@ func TestFileOfAnotherOwnerOnMacOS(t *testing.T) {
 	}
 }
 
-func TestFileAbsentRemoves(t *testing.T) {
-	t.Parallel()
-	e, m, _, _ := testEnv()
-	m.Files["/etc/a.conf"] = []byte("x")
-	units := loadOne(t, e, "[file.a]\npath = \"/etc/a.conf\"\nabsent = true\n", nil)
-	if got := headlines(t, units[0].Step); !slices.Equal(got, []string{"remove /etc/a.conf"}) {
-		t.Errorf("plan = %q, want the removal alone", got)
-	}
-	if err := run(t, e, units); err != nil {
-		t.Fatal(err)
-	}
-	if _, ok := m.Files["/etc/a.conf"]; ok {
-		t.Error("the file stayed")
-	}
-}
-
 func TestFileRefusesFieldsNoPlanTakes(t *testing.T) {
 	t.Parallel()
 	e, _, _, _ := testEnv()
 	for spec, want := range map[string]string{
-		"path = \"/a\"\nabsent = true\ntemplate = \"f\"\n":  "an absent file takes a path, an owner and require_mark alone",
 		"path = \"a\"\nsource = \"f\"\n":                    "not a clean absolute path",
 		"path = \"/a/../b\"\nsource = \"f\"\n":              "not a clean absolute path",
 		"path = \"/a\"\n":                                   "a template or a source",
