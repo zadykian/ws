@@ -9,7 +9,7 @@ stick, the drive to erase, its network and its first reboot.
 ### Before the install
 
 1. In the firmware's settings, turn the TPM on, which a board may call fTPM, PTT or a security
-   device. A later change of it loses the host's keys
+   device. Turned off or cleared later, it loses the host's keys
    ([The keys' reset](runbook.md#the-keys-reset)).
 2. There too, set the machine to power on after a power cut. A board may call it Restore on AC Power
    Loss, whose value is then Power On.
