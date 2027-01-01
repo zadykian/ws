@@ -7,11 +7,11 @@ pulls through its host's mirrors.
 
 ## Use
 
-1. Set the `WS_DOCKER_` keys of the machine's [values file](../frame/README.md#the-values-file),
-   or set one by `ws ubuntu guest values set KEY VALUE`. [The defaults](#the-defaults) names
-   each key's. Limits take systemd's syntax, as `16G` or `400%`, and the build cache's sizes
-   that of `daemon.json`, as `50G`, `50GB` or `50GiB`.
-2. Run `ws ubuntu guest setup`, or `ws ubuntu host setup` on a host.
+1. On the host, set the `WS_DOCKER_` keys in the machine's
+   [values file](../frame/README.md#the-values-file). [The defaults](#the-defaults) names each
+   key's. Limits take systemd's syntax, as `16G` or `400%`, and the build cache's sizes that of
+   `daemon.json`, as `50G`, `50GB` or `50GiB`.
+2. Run `ws ubuntu host setup`, which sets the guests up too.
 3. After a change of `WS_DOCKER_BRIDGE_IP` or `WS_DOCKER_BRIDGE_PREFIX_LENGTH`, the run stops once
    it restarts Docker. Reboot, or stop every container and restart Docker, as
    [the runbook](../../runbook.md) writes it. Then run the setup again.

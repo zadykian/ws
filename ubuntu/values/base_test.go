@@ -52,17 +52,3 @@ func TestEachGuestTakesTheHostsNightlyUpgrades(t *testing.T) {
 		}
 	}
 }
-
-// A guest's values set refuses the host's keys, which the host's next setup would write over.
-func TestSetGuestRefusesTheHostsKeys(t *testing.T) {
-	t.Parallel()
-	for _, key := range hostKeys {
-		const want = " is the host's: set it in the host's file, as the host writes it into this one"
-		if _, err := SetGuest([]byte("---\n"), key, "5"); err == nil || err.Error() != key+want {
-			t.Errorf("%s: SetGuest = %v, want %q", key, err, key+want)
-		}
-	}
-	if got, err := SetGuest([]byte("---\n"), "WS_SWAPPINESS", "20"); err != nil || string(got) != "---\nWS_SWAPPINESS: 20\n" {
-		t.Errorf("a key of the guest's own: SetGuest = %q, %v", got, err)
-	}
-}

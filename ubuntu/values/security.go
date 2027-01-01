@@ -2,7 +2,6 @@ package values
 
 import (
 	"fmt"
-	"slices"
 
 	"go.yaml.in/yaml/v3"
 
@@ -40,15 +39,6 @@ func (h Host) keysCheck() error {
 		}
 	}
 	return nil
-}
-
-// SetGuest is Set in a guest, which refuses a key of hostKeys: the host's next setup would write
-// its own over the guest's.
-func SetGuest(data []byte, name, value string) ([]byte, error) {
-	if slices.Contains(hostKeys, name) {
-		return nil, fmt.Errorf("%s is the host's: set it in the host's file, as the host writes it into this one", name)
-	}
-	return Set(data, name, value)
 }
 
 // loginKeys is the host's WS_KEYS as each guest's copy takes it, ws's own list whole where the host

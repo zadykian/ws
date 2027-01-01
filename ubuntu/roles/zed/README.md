@@ -19,7 +19,8 @@ ws's settings stand above the Mac's `settings.json`, which Zed forwards, and bel
 that the Mac's `settings.json` sets would run on ws too (zed#65548), and fail there where ws lacks
 it.
 
-`WS_ZED_NOFILE` of `/etc/ws/values.yml` sets the open-file limit, 65536 by default.
+`WS_ZED_NOFILE` of the guest's own [values file](../frame/README.md#the-values-file) on the host sets
+the open-file limit, 65536 by default.
 
 ### Trust each project
 

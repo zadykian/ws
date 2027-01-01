@@ -155,7 +155,7 @@ func TestPageCommandFailsOnWhatTheTreeLacks(t *testing.T) {
 		"macos servers enroll NAME":                                 false,
 		"ubuntu host setup --secrets --plan":                        false,
 		"update --version X.Y.Z":                                    false,
-		"ubuntu host values set KEY VALUE":                          false,
+		"ubuntu host guests setup NAME":                             false,
 		"macos servers add NAME --rewrite --volume=/Volumes/CIDATA": false,
 		"macos servers join NAME":                                   true,
 		"macos servers add NAME --pool PATH":                        true,

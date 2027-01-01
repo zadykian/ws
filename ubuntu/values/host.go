@@ -65,8 +65,11 @@ func defaultSignoz() Signoz {
 // a value that its role cannot set up.
 // Empty data gives DefaultHost.
 func ParseHost(data []byte) (Host, error) {
-	h, err := decodeHost(data)
-	if err != nil {
+	if err := vpnKeysCheck(data); err != nil {
+		return Host{}, err
+	}
+	h := DefaultHost()
+	if err := decodeOne(data, &h); err != nil {
 		return Host{}, err
 	}
 	for i, g := range h.Incus.Guests {
@@ -76,18 +79,6 @@ func ParseHost(data []byte) (Host, error) {
 		if err := check(); err != nil {
 			return Host{}, err
 		}
-	}
-	return h, nil
-}
-
-// decodeHost is ParseHost without the checks, for a part of a file.
-func decodeHost(data []byte) (Host, error) {
-	if err := vpnKeysCheck(data); err != nil {
-		return Host{}, err
-	}
-	h := DefaultHost()
-	if err := decodeOne(data, &h); err != nil {
-		return Host{}, err
 	}
 	return h, nil
 }

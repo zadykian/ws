@@ -23,8 +23,9 @@ own settings win:
 
 ### Clones
 
-1. List the repositories to clone once in the machine's `values.yml`, none by default, each a
-   `repo` with no token and a `dest`, absolute or under `/root`:
+1. On the host, list the repositories to clone once in `/etc/ws/guests/GUEST/values.yml`
+   ([The values file](../frame/README.md#the-values-file)), none by default, each a `repo` with no
+   token and a `dest`, absolute or under `/root`:
 
    ```yaml
    WS_GIT_CLONES:
@@ -32,7 +33,8 @@ own settings win:
        dest: src/ws
    ```
 
-2. Run `ws ubuntu guest setup`. `ws ubuntu guest git clones --check` names each missing `dest`.
+2. Run `ws ubuntu host setup` there. In the guest, `ws ubuntu guest git clones --check` names each
+   missing `dest`.
 
 A run never pulls, resets or removes a clone, and leaves alone a `dest` that exists, clone or not.
 A clone that fails, as from a server out of the guest's reach, fails its unit, and the next run
