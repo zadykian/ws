@@ -63,7 +63,7 @@ func madeUp() (map[string][]byte, error) {
 	release := autoinstall.Release{Tag: labTag, InstallSum: hex.EncodeToString(sum[:])}
 	answers := autoinstall.Answers{ //nolint:gosec // a made-up hash
 		Hostname:     "lab",
-		PasswordHash: "$6$saltstring$made-up",
+		PasswordHash: "$2a$12$made-up",
 		Keys:         loginkeys.Default(),
 		Values:       "WS_SLOT: 2\n",
 	}
