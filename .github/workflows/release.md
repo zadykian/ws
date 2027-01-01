@@ -89,7 +89,8 @@ a change that breaks a caller, marked `!`, bumps X, a `feat` bumps Y, and any ot
 
 1. Watch `release.yml`, which checks the tag, runs `ci.yml` and `e2e.yml` on it, builds, and
    publishes. A tag that fails a job publishes nothing, and the ruleset keeps the tag: fix the
-   branch, and tag the next patch version.
+   branch, and tag the next patch version. `publish` refuses a tag that is not above the latest
+   release, so never rerun the run of an older tag.
 
 `publish` checks the release's files and notes for the words of the secret `FORBIDDEN_WORDS`, as
 ws is public, by `.tools/words`. It fails where one holds a word, and on an empty secret.

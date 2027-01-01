@@ -121,6 +121,18 @@ jobs:
         env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
         with:
           persist-credentials: false
+      # install.sh and ws update take the latest release. "Re-run failed jobs" skips check, which
+      # passed, so the order of the tags is checked here.
+      - name: The tag is above the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case $TAG in *-rc.*) exit 0 ;; esac
+          latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+          printf '%s\n' "$latest" "$TAG" | sort -C -u -V || {
+              echo "$TAG is not above the latest release, $latest: tag the next patch" >&2
+              exit 1
+          }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release
