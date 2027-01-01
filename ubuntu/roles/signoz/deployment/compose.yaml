@@ -29,27 +29,6 @@ services:
     volumes:
     - ./ingester/ingester.yaml:/etc/otel-collector-config.yaml:ro
     - ./ingester/opamp.yaml:/etc/opamp-config.yaml:ro
-  signoz-metastore-postgres-0:
-    container_name: signoz-metastore-postgres-0
-    environment:
-    - POSTGRES_DB=signoz
-    - POSTGRES_PASSWORD=signoz
-    - POSTGRES_USER=signoz
-    healthcheck:
-      interval: 30s
-      retries: 3
-      start_period: 30s
-      test:
-      - CMD-SHELL
-      - pg_isready -U signoz -d signoz
-      timeout: 10s
-    image: postgres:16.15@sha256:1a6ab3f5345eb6dbe04a1349529caabdb0ab09293a09590fad07b2246bfa4b54
-    networks:
-    - signoz-network
-    oom_score_adj: -500
-    restart: unless-stopped
-    volumes:
-    - signoz-metastore-postgres-0-data:/var/lib/postgresql/data
   signoz-signoz-0:
     container_name: signoz-signoz-0
     env_file:
@@ -58,8 +37,8 @@ services:
     - SIGNOZ_IDENTN_APIKEY_ENABLED=false
     - SIGNOZ_IDENTN_IMPERSONATION_ENABLED=true
     - SIGNOZ_IDENTN_TOKENIZER_ENABLED=false
-    - SIGNOZ_SQLSTORE_POSTGRES_DSN=postgres://signoz:signoz@signoz-metastore-postgres-0:5432/signoz?sslmode=disable
-    - SIGNOZ_SQLSTORE_PROVIDER=postgres
+    - SIGNOZ_SQLSTORE_PROVIDER=sqlite
+    - SIGNOZ_SQLSTORE_SQLITE_PATH=/var/lib/signoz/signoz.db
     - SIGNOZ_STATSREPORTER_ENABLED=false
     - SIGNOZ_TELEMETRYSTORE_CLICKHOUSE_DSN=tcp://signoz-telemetrystore-clickhouse-0-0:9000
     - SIGNOZ_TELEMETRYSTORE_PROVIDER=clickhouse
@@ -83,6 +62,8 @@ services:
     ports:
     - 127.0.0.1:3301:8080
     restart: unless-stopped
+    volumes:
+    - signoz-metastore-sqlite-0-data:/var/lib/signoz
   signoz-telemetrykeeper-clickhousekeeper-0:
     container_name: signoz-telemetrykeeper-clickhousekeeper-0
     entrypoint:
@@ -192,8 +173,8 @@ services:
     - signoz-network
     restart: on-failure
 volumes:
-  signoz-metastore-postgres-0-data:
-    name: signoz-metastore-postgres-0-data
+  signoz-metastore-sqlite-0-data:
+    name: signoz-metastore-sqlite-0-data
   signoz-telemetrykeeper-0-data:
     name: signoz-telemetrykeeper-0-data
   signoz-telemetrystore-user-scripts:
