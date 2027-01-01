@@ -156,7 +156,7 @@ _Avoid_: service account
 
 **Reviewer guest**:
 The guest whose own values on the host take `WS_REVIEW`, one of a host at most: `review` by default.
-Its git proxy mints the tokens of the reviewer App `ws-review`, from the secret input
+The git proxy gives its calls the tokens of the reviewer App `ws-review`, from the secret input
 `WS_GITHUB_REVIEW_APP_PRIVATE_KEY`
 ([gitproxy](ubuntu/roles/gitproxy/README.md#the-reviewers-token)).
 _Avoid_: review VM

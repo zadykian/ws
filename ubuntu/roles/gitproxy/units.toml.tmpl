@@ -1,28 +1,72 @@
-# Before incus's guests, whose setup clones through the git proxy. The socket makes the guest's
-# directory, as the agent's does, and incus's line sets its owner.
-[file.gitproxy-socket]
-after = "credential/ws-git-tokens"
-path = "/etc/systemd/system/ws-git-proxy@.socket"
-source = "files/ws-git-proxy@.socket"
+# Before incus's guests, whose setup clones through the git proxy. The socket makes each guest's
+# directory, as the agent's does, and incus's line sets its owner. It owns the service's file too, as
+# its restart restarts the service, by Requires=. A socket whose file went, as with its directory,
+# listens on no path, so it restarts too. A list with no guest leaves neither file.
+[service.gitproxy]
+after = "credential/ws-github-review-app-private-key"
+unit = "ws-git-proxy.socket"
+{{- if .Incus.Guests }}
+enabled = true
+run = "running"
+live = ["sh", "-c", 'for s; do [ -S "$s" ] || echo "$s is missing"; done', "sh"
+  {{- range .Incus.Guests }}, "/run/ws/guests/{{ .Name }}/git-proxy-gh.sock", "/run/ws/guests/{{ .Name }}/git-proxy-git.sock"{{ end }}]
+configured = ["true"]
+{{- else }}
+run = "stopped"
+{{- end }}
 when = { side = "host" }
 
-[file.gitproxy-service]
-after = "file/gitproxy-socket"
-path = "/etc/systemd/system/ws-git-proxy@.service"
-source = "files/ws-git-proxy@.service"
+[[service.gitproxy.file]]
+path = "/etc/systemd/system/ws-git-proxy.socket"
+template = "files/ws-git-proxy.socket.tmpl"
+absent_when_empty = true
+
+[[service.gitproxy.file]]
+path = "/etc/systemd/system/ws-git-proxy.service"
+template = "files/ws-git-proxy.service.tmpl"
+absent_when_empty = true
+
+# It runs from boot, so that no guest's first call waits for its start. It restarts where it runs a
+# replaced ws, and where a credential differs from the store's: newer there, new there, or gone.
+[service.gitproxy-daemon]
+after = "service/gitproxy"
+unit = "ws-git-proxy.service"
+{{- if .Incus.Guests }}
+enabled = true
+run = "running"
+live = ["sh", "-c", '''
+readlink "/proc/$(systemctl show -P MainPID ws-git-proxy.service)/exe"
+held=$1 store=$2
+shift 2
+for n; do
+  if [ ! -e "$store/$n" ]; then
+    [ ! -e "$held/$n" ] || echo "$n left the store"
+  elif [ ! -e "$held/$n" ]; then
+    echo "$n is not loaded"
+  elif [ "$store/$n" -nt "$held/$n" ]; then
+    echo "$n is newer in the store"
+  fi
+done
+''', "sh", "/run/credentials/ws-git-proxy.service", "/etc/credstore.encrypted",
+  "ws-github-app-private-key", "ws-github-review-app-private-key", "ws-git-tokens"]
+configured = ["readlink", "-f", "/usr/local/bin/ws"]
+{{- else }}
+run = "stopped"
+{{- end }}
 when = { side = "host" }
 
-[state.gitproxy-guests]
-after = "file/gitproxy-service"
-run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "gitproxy", "guests"], check = ["{{ self }}", "ubuntu", "host", "gitproxy", "guests", "--check"] }
-when = { side = "host" }
+# The links of [Install] outlive the files of a list with no guest, as systemd disables no unit
+# whose file is gone.
+[state.gitproxy-links]
+after = "service/gitproxy-daemon"
+when = { side = "host", set = "{{ if not .Incus.Guests }}yes{{ end }}" }
 
-[state.gitproxy-credentials]
-after = "state/gitproxy-guests"
-run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "gitproxy", "credentials"], check = ["{{ self }}", "ubuntu", "host", "gitproxy", "credentials", "--check"] }
-when = { side = "host" }
+[state.gitproxy-links.run]
+user = "root"
+command = ["rm", "-f", "--", "/etc/systemd/system/sockets.target.wants/ws-git-proxy.socket", "/etc/systemd/system/multi-user.target.wants/ws-git-proxy.service"]
+check = ["sh", "-c", 'for l; do [ ! -L "$l" ] || exit 1; done', "sh", "/etc/systemd/system/sockets.target.wants/ws-git-proxy.socket", "/etc/systemd/system/multi-user.target.wants/ws-git-proxy.service"]
 
 [state.gitproxy-servers]
-after = "state/gitproxy-credentials"
+after = "state/gitproxy-links"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "gitproxy", "servers"], check = ["{{ self }}", "ubuntu", "host", "gitproxy", "servers", "--check"] }
 when = { side = "host" }

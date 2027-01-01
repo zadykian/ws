@@ -62,6 +62,18 @@ func (i Incus) ReviewGuest() (Guest, bool) {
 	return i.Guests[at], true
 }
 
+// ReviewerName is the name of the guest that takes WS_REVIEW, or empty where none does. A guest whose
+// own values did not read fails it, as that guest may be the reviewer.
+func (i Incus) ReviewerName() (string, error) {
+	for _, g := range i.Guests {
+		if _, err := g.Own(); err != nil {
+			return "", err
+		}
+	}
+	g, _ := i.ReviewGuest()
+	return g.Name, nil
+}
+
 // ownDefault is the guest's own values where its file sets none: Default's, with WS_REVIEW's
 // defaults for the guest named review. A host's reviewer then needs no file, and WS_REVIEW: null
 // there turns it off.

@@ -37,7 +37,7 @@ fork ([Review rounds](../fork/README.md#review-rounds)), with the claude token o
 
 1. Refuses a call outside a fork of the guest that takes `WS_REVIEW`, and a fork that took
    another pull request.
-2. Reads the pull request through gh, which the guest's git proxy answers as `ws-review[bot]`.
+2. Reads the pull request through gh, which the host's git proxy answers as `ws-review[bot]`.
 3. Refuses a pull request that GitHub does not show [R], one that is not open, and one by another
    author than `ws-author[bot]` and `@zadykian`.
 4. Answers at once where [R] reviewed the head, or where its rounds reached `WS_REVIEW`'s

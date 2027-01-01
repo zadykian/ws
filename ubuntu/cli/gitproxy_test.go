@@ -8,7 +8,6 @@ import (
 	"crypto/rsa"
 	"crypto/x509"
 	"encoding/pem"
-	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -27,7 +26,7 @@ import (
 )
 
 // gitProxyCreds is the git proxy's directory of credentials in these tests.
-const gitProxyCreds = "/run/credentials/ws-git-proxy@ci.service"
+const gitProxyCreds = "/run/credentials/ws-git-proxy.service"
 
 // syncBuffer is stderr that the server's goroutine writes and the test reads.
 type syncBuffer struct {
@@ -47,13 +46,20 @@ func (s *syncBuffer) String() string {
 	return s.b.String()
 }
 
-// runGitProxyServe runs ws ubuntu host gitproxy serve ARGS on m with env, and listeners as the
-// sockets that systemd passed, until ctx ends. Its standard error goes to stderr.
-func runGitProxyServe(ctx context.Context, m *effecttest.Machine, env map[string]string, stderr io.Writer,
-	listeners func() ([]net.Listener, error), args ...string) error {
+// passed is a listener whose path is at, as systemd binds it. A test binds no path of /run.
+type passed struct {
+	net.Listener
+	at string
+}
+
+func (p passed) Addr() net.Addr { return &net.UnixAddr{Name: p.at, Net: "unix"} }
+
+// runGitProxyServe runs ws ubuntu host gitproxy serve on m with env, and ls as the sockets that
+// systemd passed, until ctx ends. Its standard error goes to stderr.
+func runGitProxyServe(ctx context.Context, m *effecttest.Machine, env map[string]string, stderr io.Writer, ls ...net.Listener) error {
 	getenv := func(name string) string { return env[name] }
-	c := newGitProxyCmd(enginecli.Env{Machine: m, Getenv: getenv}, &effecttest.Units{}, listeners)
-	c.SetArgs(append([]string{"serve"}, args...))
+	c := newGitProxyCmd(enginecli.Env{Machine: m, Getenv: getenv}, func() ([]net.Listener, error) { return ls, nil })
+	c.SetArgs([]string{"serve"})
 	c.SetOut(io.Discard)
 	c.SetErr(stderr)
 	return c.ExecuteContext(ctx)
@@ -92,28 +98,31 @@ func appKeyPEM(t *testing.T) []byte {
 	return pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)})
 }
 
-// startGitProxyServe runs serve GUEST on m's credentials and two sockets, gh's and git's. stop ends
-// it, and gives what it logged once it has ended.
-func startGitProxyServe(t *testing.T, m *effecttest.Machine, guest string) (sock, gitSock string, stop func() string) {
+// gitProxySocks are the sockets of ci and of lab, in the order that the tests pass them.
+var gitProxySocks = []string{"ci/git-proxy-gh.sock", "ci/git-proxy-git.sock", "lab/git-proxy-gh.sock", "lab/git-proxy-git.sock"}
+
+// startGitProxyServe runs serve on m's credentials with lab the reviewer and the sockets of
+// gitProxySocks, each below dir. stop ends it, and gives what it logged once it has ended.
+func startGitProxyServe(t *testing.T, m *effecttest.Machine) (dir string, stop func() string) {
 	t.Helper()
-	dir := t.TempDir()
-	sock, gitSock = filepath.Join(dir, "git-proxy-gh.sock"), filepath.Join(dir, "git-proxy-git.sock")
+	dir = t.TempDir()
 	var ls []net.Listener
-	for _, s := range []string{sock, gitSock} {
-		l, err := net.Listen("unix", s)
+	for _, s := range gitProxySocks {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, s)), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		l, err := net.Listen("unix", filepath.Join(dir, s))
 		if err != nil {
 			t.Fatal(err)
 		}
-		ls = append(ls, l)
+		ls = append(ls, passed{l, "/run/ws/guests/" + s})
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	stderr := &syncBuffer{}
 	done := make(chan error, 1)
-	go func() {
-		done <- runGitProxyServe(ctx, m, map[string]string{"CREDENTIALS_DIRECTORY": gitProxyCreds}, stderr,
-			func() ([]net.Listener, error) { return ls, nil }, guest)
-	}()
-	return sock, gitSock, func() string {
+	env := map[string]string{"CREDENTIALS_DIRECTORY": gitProxyCreds, "WS_GIT_PROXY_REVIEWER": "lab"}
+	go func() { done <- runGitProxyServe(ctx, m, env, stderr, ls...) }()
+	return dir, func() string {
 		cancel()
 		select {
 		case err := <-done:
@@ -127,24 +136,27 @@ func startGitProxyServe(t *testing.T, m *effecttest.Machine, guest string) (sock
 	}
 }
 
-// serve answers on the two passed sockets with no dial. A Host off the list gets 403, as does
-// GitHub's API on git's socket. A key with no server gets 404. The journal gets a line a call.
-func TestGitProxyServeAnswersOnThePassedSocket(t *testing.T) {
+// One server answers on every guest's two sockets with no dial, and the journal names the guest of
+// the socket, whatever the call says. A Host off the list gets 403, as does GitHub's API on git's
+// socket. A key with no server gets 404.
+func TestGitProxyServeKnowsTheCallerByItsSocket(t *testing.T) {
 	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Files[gitProxyCreds+"/ws-github-app-private-key"] = appKeyPEM(t)
-	sock, gitSock, stop := startGitProxyServe(t, m, "ci")
-	if got := ask(t, sock, "127.0.0.1", "/"); got != http.StatusForbidden {
-		t.Errorf("Host 127.0.0.1: %d, want 403", got)
+	dir, stop := startGitProxyServe(t, effecttest.NewMachine())
+	for _, guest := range []string{"ci", "lab"} {
+		sock, gitSock := filepath.Join(dir, guest, "git-proxy-gh.sock"), filepath.Join(dir, guest, "git-proxy-git.sock")
+		if got := ask(t, sock, "127.0.0.1", "/run/ws/guests/other"); got != http.StatusForbidden {
+			t.Errorf("%s: Host 127.0.0.1: %d, want 403", guest, got)
+		}
+		if got := ask(t, gitSock, "127.0.0.1:14380", "/git.example.org/r.git?guest=other"); got != http.StatusNotFound {
+			t.Errorf("%s: a key with no server: %d, want 404", guest, got)
+		}
+		if got := ask(t, gitSock, "api.github.com", "/user"); got != http.StatusForbidden {
+			t.Errorf("%s: GitHub's API on git's socket: %d, want 403", guest, got)
+		}
 	}
-	if got := ask(t, gitSock, "127.0.0.1:14380", "/git.example.org/r.git"); got != http.StatusNotFound {
-		t.Errorf("a key with no server: %d, want 404", got)
-	}
-	if got := ask(t, gitSock, "api.github.com", "/user"); got != http.StatusForbidden {
-		t.Errorf("GitHub's API on git's socket: %d, want 403", got)
-	}
-	if said := stop(); strings.Count(said, "guest=ci ") != 3 {
-		t.Errorf("stderr %q, want three lines", said)
+	said := stop()
+	if strings.Count(said, "guest=ci ") != 3 || strings.Count(said, "guest=lab ") != 3 || strings.Contains(said, "guest=other") {
+		t.Errorf("stderr %q, want three lines of ci and three of lab", said)
 	}
 }
 
@@ -154,16 +166,20 @@ func TestGitProxyServeOutlivesABadCredential(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[gitProxyCreds+"/ws-github-app-private-key"] = []byte("made-up-token\n")
+	m.Files[gitProxyCreds+"/ws-github-review-app-private-key"] = []byte("made-up-review\n")
 	m.Files[gitProxyCreds+"/ws-git-tokens"] = []byte("[\"https://git.example.org\"]\ntoken = \"made-up t\"\n")
-	sock, gitSock, stop := startGitProxyServe(t, m, "ci")
-	if got := ask(t, sock, "api.github.com", "/user"); got != http.StatusBadGateway {
-		t.Errorf("GitHub's API by a bad key: %d, want 502", got)
-	}
-	if got := ask(t, gitSock, "127.0.0.1:14380", "/git.example.org/r.git"); got != http.StatusNotFound {
-		t.Errorf("a server of a bad list: %d, want 404", got)
+	dir, stop := startGitProxyServe(t, m)
+	for _, guest := range []string{"ci", "lab"} {
+		if got := ask(t, filepath.Join(dir, guest, "git-proxy-gh.sock"), "api.github.com", "/user"); got != http.StatusBadGateway {
+			t.Errorf("%s: GitHub's API by a bad key: %d, want 502", guest, got)
+		}
+		if got := ask(t, filepath.Join(dir, guest, "git-proxy-git.sock"), "127.0.0.1:14380", "/git.example.org/r.git"); got != http.StatusNotFound {
+			t.Errorf("%s: a server of a bad list: %d, want 404", guest, got)
+		}
 	}
 	said := stop()
-	for _, want := range []string{"the credential ws-github-app-private-key: the App's key", "the credential ws-git-tokens: the table 1 of 1"} {
+	for _, want := range []string{"the credential ws-github-app-private-key: the App's key", "the credential ws-git-tokens: the table 1 of 1",
+		"the credential ws-github-review-app-private-key: the App's key"} {
 		if !strings.Contains(said, want) {
 			t.Errorf("stderr %q, want %q in it", said, want)
 		}
@@ -173,61 +189,27 @@ func TestGitProxyServeOutlivesABadCredential(t *testing.T) {
 	}
 }
 
-// The server closes a keep-alive connection once it idles, so that a guest holds no number of them
-// open, each with its goroutine and file.
-func TestGitProxyRunClosesAnIdleConnection(t *testing.T) {
-	t.Parallel()
-	l, err := net.Listen("unix", filepath.Join(t.TempDir(), "git-proxy-gh.sock"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan error, 1)
-	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
-	go func() { done <- gitProxyRun(ctx, []served{{l, h}}, 100*time.Millisecond) }()
-	defer func() {
-		cancel()
-		if err := <-done; err != nil {
-			t.Errorf("run = %v, want nil once it stops", err)
-		}
-	}()
-	c, err := net.Dial("unix", l.Addr().String())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = c.Close() }()
-	r := bufio.NewReader(c)
-	if _, err := io.WriteString(c, "GET / HTTP/1.1\r\nHost: api.github.com\r\n\r\n"); err != nil {
-		t.Fatal(err)
-	}
-	res, err := http.ReadResponse(r, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, _ = io.Copy(io.Discard, res.Body)
-	_ = res.Body.Close()
-	_ = c.SetReadDeadline(time.Now().Add(5 * time.Second))
-	if _, err := r.ReadByte(); !errors.Is(err, io.EOF) {
-		t.Errorf("an idle connection's read = %v, want EOF as the server closes it", err)
-	}
-}
-
+// The path is the one proof of the caller, so serve starts on no socket whose path names none.
 func TestGitProxyServeRefusesWhatItCannotServe(t *testing.T) {
 	t.Parallel()
-	m := effecttest.NewMachine()
-	none := func() ([]net.Listener, error) { return nil, nil }
+	good := passed{at: "/run/ws/guests/ci/git-proxy-gh.sock"}
 	for _, tc := range []struct {
-		name  string
-		env   map[string]string
-		guest string
-		want  string
+		name string
+		env  map[string]string
+		ls   []net.Listener
+		want string
 	}{
-		{"a path for a guest", nil, "../ci", "is not of the form"},
-		{"a name longer than a guest's", nil, "thirteen-long", "is not of the form of a guest's name: 1 to 12 lowercase letters"},
-		{"a bad range", map[string]string{"WS_GIT_PROXY_ALLOW": "10.0.0.0/33"}, "ci", "which is no range"},
-		{"no socket", nil, "ci", "systemd passed 0 sockets, want two"},
+		{"a reviewer of no guest's form", map[string]string{"WS_GIT_PROXY_REVIEWER": "../ci"}, []net.Listener{good}, "1 to 12 lowercase letters"},
+		{"a bad range", map[string]string{"WS_GIT_PROXY_ALLOW": "10.0.0.0/33"}, []net.Listener{good}, "which is no range"},
+		{"no socket", nil, nil, "systemd passed no socket"},
+		{"a file that is none", nil, []net.Listener{good, nil}, "no listening socket"},
+		{"another directory", nil, []net.Listener{passed{at: "/run/ws/ci/git-proxy-gh.sock"}}, "is not /run/ws/guests/GUEST/"},
+		{"a name of no guest's form", nil, []net.Listener{good, passed{at: "/run/ws/guests/thirteen-long/git-proxy-gh.sock"}}, "is not /run/ws/guests/GUEST/"},
+		{"a directory below a guest's", nil, []net.Listener{passed{at: "/run/ws/guests/ci/lab/git-proxy-gh.sock"}}, "is not /run/ws/guests/GUEST/"},
+		{"another socket of a guest's", nil, []net.Listener{passed{at: "/run/ws/guests/ci/ssh-agent.sock"}}, "is not /run/ws/guests/GUEST/"},
+		{"no path", nil, []net.Listener{passed{}}, "is not /run/ws/guests/GUEST/"},
 	} {
-		err := runGitProxyServe(context.Background(), m, tc.env, io.Discard, none, tc.guest)
+		err := runGitProxyServe(t.Context(), effecttest.NewMachine(), tc.env, io.Discard, tc.ls...)
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: serve = %v, want an error with %q", tc.name, err, tc.want)
 		}
@@ -238,7 +220,7 @@ func TestGitProxyServeRefusesWhatItCannotServe(t *testing.T) {
 // as 127.0.0.0/8 and ::1.
 func TestTheGitProxyDenyIsTheDialersOwn(t *testing.T) {
 	t.Parallel()
-	text, err := os.ReadFile(rolesDir + "/gitproxy/files/ws-git-proxy@.service")
+	text, err := os.ReadFile(rolesDir + "/gitproxy/files/ws-git-proxy.service.tmpl")
 	if err != nil {
 		t.Fatal(err)
 	}

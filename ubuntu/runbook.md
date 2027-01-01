@@ -134,8 +134,9 @@ its account's rights, not the App's token's. To remove one:
 
 ### The author
 
-A guest's git proxy acts on GitHub as the App `ws-author`: its pushes, its pull requests and its gh
-([The App's token](roles/gitproxy/README.md#the-apps-token)). The maintainer takes these steps once:
+For a guest, the git proxy acts on GitHub as the App `ws-author`: its pushes, its pull requests and
+its gh ([The App's token](roles/gitproxy/README.md#the-apps-token)). The maintainer takes these
+steps once:
 
 1. Register the GitHub App `ws-author` under `@zadykian`'s account, with no webhook. Give it these
    repository permissions, and no other:
@@ -154,7 +155,7 @@ A guest's git proxy acts on GitHub as the App `ws-author`: its pushes, its pull 
 
 ### The reviewer
 
-The reviewer guest's git proxy acts on GitHub as the App `ws-review`, apart from
+The reviewer guest's calls act on GitHub as the App `ws-review`, apart from
 [the author's](#the-author), whose approval GitHub refuses on its own pull request
 ([The reviewer's token](roles/gitproxy/README.md#the-reviewers-token)). The maintainer takes these
 steps once:

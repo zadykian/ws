@@ -102,9 +102,9 @@ var (
 	OTLP = Handle{Device: "otlp", Socket: Dir + "/otlp.sock", HostAddr: GuestsIntake, Owner: OtelcolID, Mode: "0600"}
 	// SSHAgent leads a guest's ssh to the host's agent of its key, by a socket that root alone opens.
 	SSHAgent = Handle{Device: "ssh-agent", Socket: Dir + "/ssh-agent.sock", HostFile: "ssh-agent.sock", Mode: "0600"}
-	// GitProxyGH leads a guest's gh to its git proxy on the host, by a socket that root alone opens.
+	// GitProxyGH leads a guest's gh to the host's git proxy, by a socket that root alone opens.
 	GitProxyGH = Handle{Device: "git-proxy-gh", Socket: Dir + "/git-proxy-gh.sock", HostFile: "git-proxy-gh.sock", Mode: "0600"}
-	// GitProxyGit leads a guest's git to its git proxy, on the guest's loopback, as git takes no
+	// GitProxyGit leads a guest's git to the host's git proxy, on the guest's loopback, as git takes no
 	// socket. The git proxy routes a call by this Host and the path's first part.
 	GitProxyGit = Handle{Device: "git-proxy-git", Port: "127.0.0.1:14380", HostFile: "git-proxy-git.sock"}
 	// AptCache leads a guest's apt to the host's apt-cacher-ng, on the guest's loopback, as apt's

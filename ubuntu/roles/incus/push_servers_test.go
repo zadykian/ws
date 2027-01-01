@@ -8,7 +8,7 @@ import (
 )
 
 // Every guest gets the host's file of git's servers before its setup, which writes git's routes
-// from it. Every guest's git proxy holds the servers' tokens.
+// from it. The host's git proxy holds the servers' tokens.
 func TestEveryGuestGetsGitsServers(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()

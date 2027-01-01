@@ -90,8 +90,8 @@ VPN's names. The host writes its `WS_VPN_DNS` and `WS_VPN_DOMAINS` into the copy
 guest's file that it pushes, and refuses both keys in a guest's own file, whatever their values.
 The guest sends the domains' names to the VPN's resolver, and every other name out eth0. A fork
 keeps its guest's.
-Each guest's git proxy dials the floors, so its git reaches a server of `WS_GIT_TOKENS` behind the
-VPN ([Git's other servers](../gitproxy/README.md#gits-other-servers)).
+The host's git proxy dials the floors, so a guest's git reaches a server of `WS_GIT_TOKENS` behind
+the VPN ([Git's other servers](../gitproxy/README.md#gits-other-servers)).
 
 No rule of ws's keeps a guest, a fork or a member from a service of the VPN's. The tailnet's
 membership and each service's own token guard them. A guest still starts nothing on the tailnet, as

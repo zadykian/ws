@@ -23,7 +23,7 @@ import (
 )
 
 // TokensVar is the secret input of git's tokens for servers besides GitHub. The host's secrets task
-// seals it for every guest's git proxy, which adds each server's token.
+// seals it for its git proxy, which adds each server's token.
 const TokensVar = "WS_GIT_TOKENS" //nolint:gosec // G101: a variable's name, no credential
 
 // gitFiles is the template of the routes' include.

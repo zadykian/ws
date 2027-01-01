@@ -15,8 +15,8 @@ const (
 	// gitProxySock is main's socket of gh's git proxy, and gitProxyGitSock git's.
 	gitProxySock    = "/run/ws/guests/main/git-proxy-gh.sock"
 	gitProxyGitSock = "/run/ws/guests/main/git-proxy-git.sock"
-	// gitProxyUnit is main's git proxy.
-	gitProxyUnit = "ws-git-proxy@main"
+	// gitProxyUnit is the git proxy of every guest.
+	gitProxyUnit = "ws-git-proxy"
 	// gitProxyReadme is a public file of GitHub's, which no token reads.
 	gitProxyReadme = "http://raw.githubusercontent.com/zadykian/ws/main/README.md"
 	// gitProxyServers is git's servers file.
@@ -29,15 +29,16 @@ const (
 var gitProxyDenied = []string{"127.0.0.0/8", "::/96", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16",
 	"fc00::/7", "fe80::/10", "64:ff9b::/104", "64:ff9b::7f00:0/104", "64:ff9b:1::7f00:0/104", "2002::/16"}
 
-// gitProxy holds the cases of main's git proxy, by the key that the secrets task sealed. CI holds no
-// real key: GitHub refuses the made-up key's JWT, so the cases with GitHub read public files alone.
+// gitProxy holds the cases of the git proxy at main's sockets, by the key that the secrets task
+// sealed. CI holds no real key: GitHub refuses the made-up key's JWT, so the cases with GitHub read
+// public files alone.
 func (w *secretsWork) gitProxy(t *testing.T) {
 	t.Helper()
 	// No GitHub: the socket, its gate, the sandbox and a server's route.
-	e2e.Check(t, "main's git proxy's socket is on", ran("systemctl", "is-active", "--quiet", gitProxyUnit+".socket"))
+	e2e.Check(t, "the git proxy's socket is on", ran("systemctl", "is-active", "--quiet", gitProxyUnit+".socket"))
 	e2e.Check(t, "the sockets are root's and 0666", printing("666 root\n666 root", "stat", "-c", "%a %U", gitProxySock,
 		gitProxyGitSock))
-	e2e.Check(t, "the guest's id connects to its git proxy", exits(0, gitProxyConnects("900001")...))
+	e2e.Check(t, "main's id connects to its socket", exits(0, gitProxyConnects("900001")...))
 	e2e.Check(t, "another id cannot reach it", exits(1, gitProxyConnects("900002")...))
 	denied, err := text(t.Context(), "systemctl", "show", "-P", "IPAddressDeny", gitProxyUnit+".service")
 	e2e.Fatal(t, err)
@@ -52,10 +53,10 @@ func (w *secretsWork) gitProxy(t *testing.T) {
 	e2e.Check(t, "the service allows resolved's stub", gitProxyShows([]string{"systemctl", "show", "-P", "IPAddressAllow",
 		gitProxyUnit + ".service"}, " ", "127.0.0.53/32"))
 	unitText := []string{"systemctl", "cat", gitProxyUnit + ".service"}
-	e2e.Check(t, "every git proxy loads the App's key", gitProxyShows(unitText, "\n",
+	e2e.Check(t, "the service loads the App's key", gitProxyShows(unitText, "\n",
 		"LoadCredentialEncrypted=ws-github-app-private-key"))
-	e2e.Check(t, "every git proxy loads git's tokens", gitProxyShows(unitText, "\n", "LoadCredentialEncrypted=ws-git-tokens"))
-	e2e.Check(t, "main's git proxy allows no floor, as this runner's VPN is off", func(ctx context.Context) error {
+	e2e.Check(t, "the service loads git's tokens", gitProxyShows(unitText, "\n", "LoadCredentialEncrypted=ws-git-tokens"))
+	e2e.Check(t, "the service allows no floor, as this runner's VPN is off", func(ctx context.Context) error {
 		unit, err := text(ctx, unitText...)
 		if err != nil {
 			return err
@@ -65,7 +66,7 @@ func (w *secretsWork) gitProxy(t *testing.T) {
 		}
 		return nil
 	})
-	// main's git proxy holds the server of git.ws.invalid, whose name resolves nowhere, so its route
+	// The service holds the server of git.ws.invalid, whose name resolves nowhere, so its route
 	// gets 502.
 	e2e.Check(t, "a server's route on git's socket gets 502 on main", gitProxyStatus(gitProxyGitSock,
 		"http://127.0.0.1:14380/git.ws.invalid/r.git/info/refs", "502"))
