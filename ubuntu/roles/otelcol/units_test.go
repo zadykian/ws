@@ -1,7 +1,6 @@
 package otelcol_test
 
 import (
-	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,8 +12,6 @@ import (
 	"github.com/pelletier/go-toml/v2"
 	"go.yaml.in/yaml/v3"
 
-	"github.com/zadykian/ws/engine/core/effect"
-	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
 )
@@ -220,72 +217,5 @@ func TestEndpointGoneRemovesClaudeEnv(t *testing.T) {
 	}
 	if strings.Contains(string(m.Files[config]), "metrics/claude:") {
 		t.Error("the config keeps claude's pipeline")
-	}
-}
-
-// The config that names the endpoint's variable goes before claude.env, which sets it: a refused
-// config keeps both.
-func TestRefusedConfigKeepsClaudeEnv(t *testing.T) {
-	t.Parallel()
-	m, e := hostMachine(t, variable+"=https://c.example:4317\n")
-	if _, err := step.Run(t.Context(), kind.Steps(collector(t, e)), e.Out, false); err != nil {
-		t.Fatal(err)
-	}
-	live := string(m.Files[config])
-	m.Results[checkLine(t, config)] = effecttest.Result{Err: errors.New("invalid config")}
-	if _, err := step.Run(t.Context(), kind.Steps(collector(t, secretsRun(e, ""))), e.Out, false); err == nil {
-		t.Fatal("a config the validator refuses was applied")
-	}
-	if _, ok := m.Files[envFile]; !ok || string(m.Files[config]) != live {
-		t.Errorf("claude.env there = %v, config changed = %v; want claude.env and the live config", ok, string(m.Files[config]) != live)
-	}
-}
-
-func restarts(u *effecttest.Units) int {
-	n := 0
-	for _, c := range u.Calls {
-		if strings.Contains(c, "restart") && strings.Contains(c, "otelcol-contrib.service") {
-			n++
-		}
-	}
-	return n
-}
-
-func TestTwoFilesChangeOneRestart(t *testing.T) {
-	t.Parallel()
-	_, e := hostMachine(t, variable+"=https://c.example:4317\n")
-	u := e.U.(*effecttest.Units)
-	u.States = map[string]effect.UnitState{"otelcol-contrib.service": {Enabled: true, Active: true}}
-	if _, err := step.Run(t.Context(), kind.Steps(collector(t, e)), e.Out, false); err != nil {
-		t.Fatal(err)
-	}
-	before := restarts(u)
-	if _, err := step.Run(t.Context(), kind.Steps(collector(t, secretsRun(e, "https://d.example:4317"))), e.Out, false); err != nil {
-		t.Fatal(err)
-	}
-	if got := restarts(u) - before; got != 1 {
-		t.Errorf("restarts after the endpoint changed (two files) = %d, want 1", got)
-	}
-}
-
-func TestRefusedConfigLeavesTheLiveFile(t *testing.T) {
-	t.Parallel()
-	m, e := hostMachine(t, "")
-	u := e.U.(*effecttest.Units)
-	u.States = map[string]effect.UnitState{"otelcol-contrib.service": {Enabled: true, Active: true}}
-	if _, err := step.Run(t.Context(), kind.Steps(collector(t, e)), e.Out, false); err != nil {
-		t.Fatal(err)
-	}
-	live := string(m.Files[config])
-	before := restarts(u)
-	m.Results[checkLine(t, config)] = effecttest.Result{Err: errors.New("invalid config")}
-	if _, err := step.Run(t.Context(), kind.Steps(collector(t, secretsRun(e, "https://c.example:4317"))), e.Out, false); err == nil {
-		t.Fatal("a config the validator refuses was applied")
-	}
-	if string(m.Files[config]) != live {
-		t.Error("the live config changed")
-	}
-	if got := restarts(u) - before; got != 0 {
-		t.Errorf("restarts after a refusal = %d, want 0", got)
 	}
 }

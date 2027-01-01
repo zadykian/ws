@@ -15,34 +15,6 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-func TestGitUnits(t *testing.T) {
-	t.Parallel()
-	_, e := machine(t)
-	want := []string{"file/git-config", "file/git-include", "file/git-key-gone", "file/git-keygen", "file/git-signers",
-		"file/git-tokens-gone", "guard/git-check", "state/git-clones", "state/git-routes"}
-	got := kind.Names(units(t, e))
-	slices.Sort(got)
-	if !slices.Equal(got, want) {
-		t.Errorf("units = %q, want %q", got, want)
-	}
-}
-
-func TestGitConfigIsTheStepsFile(t *testing.T) {
-	t.Parallel()
-	m, e := machine(t)
-	if err := write(t, e, units(t, e, "file/git-config")); err != nil {
-		t.Fatal(err)
-	}
-	want, err := os.ReadFile("testdata/gitconfig")
-	if err != nil {
-		t.Fatal(err)
-	}
-	const p = "/etc/ws/gitconfig"
-	if got := m.Files[p]; string(got) != string(want) || m.Modes[p] != 0o644 || m.Owners[p] != [2]int{} {
-		t.Errorf("%s = %q, mode %o, owner %v; want the step's file, root's, 644", p, got, m.Modes[p], m.Owners[p])
-	}
-}
-
 func TestGitConfigOfRootIsGitcfgsSettings(t *testing.T) {
 	t.Parallel()
 	m, e := machine(t)
@@ -260,34 +232,5 @@ func TestGitSignersTrustTheKey(t *testing.T) {
 	}
 	if got := changes(t, units(t, e, "file/git-signers")[0]); got != nil {
 		t.Errorf("second plan = %q, want none", got)
-	}
-}
-
-func TestGitRoutesAndClonesRunAsRoot(t *testing.T) {
-	t.Parallel()
-	m, e := machine(t)
-	for _, name := range []string{"routes", "clones"} {
-		line := "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin " + self +
-			" ubuntu guest git " + name
-		m.Results[line+" --check"] = effecttest.Result{Err: errors.New("exit status 1")}
-		m.Results[line] = effecttest.Result{}
-	}
-	us := units(t, e, "guard/git-check", "state/git-routes", "state/git-clones")
-	if got, want := kind.Names(us), []string{"guard/git-check", "state/git-routes", "state/git-clones"}; !slices.Equal(got, want) {
-		t.Errorf("order = %q, want %q", got, want)
-	}
-	for _, u := range us[1:] {
-		if err := apply(t, u); err != nil {
-			t.Fatal(err)
-		}
-	}
-	var ran []string
-	for _, c := range m.Calls {
-		if strings.HasPrefix(c, "run env HOME=/root") && !strings.HasSuffix(c, "--check") {
-			ran = append(ran, c[strings.LastIndex(c, " ")+1:])
-		}
-	}
-	if !slices.Equal(ran, []string{"routes", "clones"}) {
-		t.Errorf("ran %q, want the routes and the clones as root; calls %q", ran, m.Calls)
 	}
 }

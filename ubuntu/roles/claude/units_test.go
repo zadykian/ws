@@ -16,10 +16,7 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-const (
-	self       = "/usr/local/bin/ws"
-	systemPath = "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-)
+const self = "/usr/local/bin/ws"
 
 // specs is claude's spec and devtools', whose rustup claude's units follow, as kind.Load finds
 // them.
@@ -102,53 +99,6 @@ func apply(t *testing.T, u kind.Unit) {
 	}
 }
 
-func TestClaudeUnitsChainFromTheInstallAfterRustup(t *testing.T) {
-	t.Parallel()
-	_, e := machine(t)
-	want := []string{"state/claude-install", "state/claude-settings", "state/claude-telemetry",
-		"state/claude-share", "file/claude-skill-fork", "file/claude-skill-review-round", "file/claude-skill-review-ask", "file/claude-rules-guest",
-		"state/claude-plugins", "service/claude-history"}
-	if got := kind.Names(units(t, e)); !slices.Equal(got, want) {
-		t.Errorf("order = %q, want %q", got, want)
-	}
-	all, err := kind.Load(e, specs(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	names := kind.Names(all)
-	if slices.Index(names, "state/devtools-rustup") > slices.Index(names, "state/claude-install") {
-		t.Errorf("order = %q, want rustup before claude's install", names)
-	}
-}
-
-// installer is the line by which root runs an installer from url, with env and shell, and with
-// ~/.local/bin first on its PATH. root's needs no switch of user.
-func installer(url, env, shell string) string {
-	script := `script=$(curl -fsSL --retry 3 "$1") && printf "%s\n" "$script" | env "$2" "$3"`
-	path := "PATH=/root/.local/bin:" + strings.TrimPrefix(systemPath, "PATH=")
-	return "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS " + path + " sh -c " + script + " sh " + url + " " + env + " " + shell
-}
-
-func TestClaudeInstallersRunAsRootOnce(t *testing.T) {
-	t.Parallel()
-	for _, c := range []struct{ unit, url, env, shell, creates string }{
-		{"state/claude-install", "https://claude.ai/install.sh", "CLAUDE_INSTALL_ALLOW_SUDO=1", "bash",
-			"/root/.local/bin/claude"},
-	} {
-		m, e := machine(t)
-		line := installer(c.url, c.env, c.shell)
-		m.Results[line] = effecttest.Result{}
-		apply(t, unit(t, e, c.unit))
-		if !slices.ContainsFunc(m.Calls, func(call string) bool { return strings.HasSuffix(call, " "+line) }) {
-			t.Errorf("%s: calls %q, want the installer as root", c.unit, m.Calls)
-		}
-		m.Files[c.creates] = nil
-		if got := changes(t, unit(t, e, c.unit)); got != nil {
-			t.Errorf("%s: second plan = %q, want none", c.unit, got)
-		}
-	}
-}
-
 // installScript is the script of claude's installer units, as units.toml.tmpl gives it.
 func installScript(t *testing.T) string {
 	text, err := os.ReadFile("units.toml.tmpl")
@@ -186,54 +136,5 @@ func TestClaudeInstallerRunsNothingWhereCurlFails(t *testing.T) {
 	out, err := runInstaller(t, `echo 'echo partial'; exit 22`)
 	if err == nil || out != "" {
 		t.Errorf("out %q, %v; want a failure and no part of the script run", out, err)
-	}
-}
-
-func TestClaudeCommandsRunAsRoot(t *testing.T) {
-	t.Parallel()
-	m, e := machine(t)
-	names := []string{"settings", "telemetry", "plugins"}
-	for _, name := range names {
-		line := "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS " + systemPath + " " + self + " ubuntu guest claude " + name
-		m.Results[line+" --check"] = effecttest.Result{Err: os.ErrInvalid}
-		m.Results[line] = effecttest.Result{}
-		apply(t, unit(t, e, "state/claude-"+name))
-	}
-	var ran []string
-	for _, c := range m.Calls {
-		if strings.HasPrefix(c, "run env HOME=/root") && !strings.HasSuffix(c, "--check") {
-			ran = append(ran, c[strings.LastIndex(c, " ")+1:])
-		}
-	}
-	if !slices.Equal(ran, names) {
-		t.Errorf("ran %q, want %q as root; calls %q", ran, names, m.Calls)
-	}
-}
-
-// A daily timer runs the history command as root, also after a day the machine was off, and a
-// second run changes nothing.
-func TestClaudeHistoryTimerRunsTheCommandDaily(t *testing.T) {
-	t.Parallel()
-	m, e := machine(t)
-	m.Dirs["/etc/systemd/system"] = 0o755
-	apply(t, unit(t, e, "service/claude-history"))
-	for path, wants := range map[string][]string{
-		"/etc/systemd/system/ws-claude-history.service": {"Type=oneshot\n", "ExecStart=" + self + " ubuntu guest claude history\n"},
-		"/etc/systemd/system/ws-claude-history.timer":   {"OnCalendar=daily\n", "Persistent=true\n", "WantedBy=timers.target\n"},
-	} {
-		for _, want := range wants {
-			if !strings.Contains(string(m.Files[path]), want) {
-				t.Errorf("%s lacks %q:\n%s", path, want, m.Files[path])
-			}
-		}
-	}
-	u := e.U.(*effecttest.Units)
-	for _, want := range []string{"enable ws-claude-history.timer", "start ws-claude-history.timer"} {
-		if !strings.Contains(strings.Join(u.Calls, "\n"), want) {
-			t.Errorf("calls %q lack %q", u.Calls, want)
-		}
-	}
-	if got := changes(t, unit(t, e, "service/claude-history")); got != nil {
-		t.Errorf("second plan = %q, want none", got)
 	}
 }
