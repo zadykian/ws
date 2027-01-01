@@ -65,15 +65,21 @@ the Nano at hand:
    joined the tailnet in that run, and the bootstrap writes its address there to ssh's config, which
    is root's. So on a new host sudo asks for the password 20 to 40 minutes in. The bootstrap applies
    every other unit of the Mac too.
-9. It prints a line for each part of the host that an empty input leaves off, such as the alerts.
-   After them, a line says whether ssh tries the tailnet first or has the public path alone. The
-   Mac's tailnet lists no node of a host that never joined, and none at all while the Mac's own app
-   is off or logged out.
+9. Where step 7 read and added every key, it lists each key titled `GUEST@NAME` that no guest's
+   `sign.pub` on the host holds, as of a guest that a reinstall made anew. On `yes` it deletes them
+   by gh's scope `admin:ssh_signing_key`. Push the commits of each guest and its forks first: GitHub
+   verifies a commit at its push, so an unpushed one of an old key would count as unverified. On any
+   other answer, or with no terminal or scope, it prints each key to delete by hand.
+10. It prints a line for each part of the host that an empty input leaves off, such as the alerts.
+    After them, a line says whether ssh tries the tailnet first or has the public path alone. The
+    Mac's tailnet lists no node of a host that never joined, and none at all while the Mac's own app
+    is off or logged out.
 
 The exit is the result of the host's run, of the signing keys and of the tailnet's key. An empty
 `WS_TAILSCALE_AUTHKEY` fails enroll, as the host then joins no tailnet: set it
 ([The tailnet](../../../ubuntu/runbook.md#the-tailnet)) and enroll again. So a host for the public
-path alone cannot be enrolled. Any other part that stays off changes no exit.
+path alone cannot be enrolled. Any other part that stays off changes no exit, and neither does an old
+signing key that stays.
 
 Where the Mac's bootstrap alone fails, as at a sudo that nobody answers, enroll exits 0 and its last
 line says so: run `ws macos setup`, which finishes it.

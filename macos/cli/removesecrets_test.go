@@ -200,11 +200,11 @@ func TestRemoveKeepsTheValuesOutOfItsOutput(t *testing.T) { //nolint:paralleltes
 	}
 }
 
-// The scopes that gh's login holds, by the header of GitHub's answer.
-const scopesLine = secrets.GH + " api --include user"
+// The scopes that gh's login holds, as auth status lists them.
+const scopesLine = secrets.GH + " auth status --hostname github.com --active --json hosts"
 
 func scopes(list string) effecttest.Result {
-	return effecttest.Result{Out: []byte("HTTP/2.0 200 OK\nX-Oauth-Scopes: " + list + "\n\n{}")}
+	return effecttest.Result{Out: []byte(`{"hosts":{"github.com":[{"state":"success","scopes":"` + list + `"}]}}`)}
 }
 
 // The keys titled GUEST@lab go, and those of another server stay, as do those whose title before
@@ -228,7 +228,7 @@ func TestRemoveDeletesTheSigningKeysOfTheServer(t *testing.T) { //nolint:paralle
 
 // Without the scope that deletes a key, each goes by hand, and the removal goes on.
 func TestDropSigningKeysWithoutTheScopeNamesEachByHand(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	for _, held := range []effecttest.Result{scopes("repo, write:ssh_signing_key"), {Out: []byte("HTTP/2.0 200 OK\n\n{}")}} {
+	for _, held := range []effecttest.Result{scopes("repo, write:ssh_signing_key"), scopes("")} {
 		p, mac, _ := removeSecretsFixture(t, nil)
 		mac.Results[signingList] = effecttest.Result{Out: []byte("3\tmain@lab\t" + mainSign + "\n")}
 		mac.Results[scopesLine] = held

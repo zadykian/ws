@@ -57,7 +57,7 @@ func dropSecrets(c *cobra.Command, p enginecli.Env, name string, skip bool, stay
 	if err != nil {
 		return enroll, fmt.Errorf("%w: mend it, or %s", err, skipByHand)
 	}
-	signingByHand, err := secrets.DropSigningKeys(ctx, m, c.OutOrStdout(), name)
+	signingByHand, err := secrets.DropSigningKeys(ctx, m, c.OutOrStdout(), name, nil, nil)
 	if err != nil {
 		return enroll, fmt.Errorf("%w: mend it, or %s", err, skipByHand)
 	}

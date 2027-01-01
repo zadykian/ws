@@ -144,12 +144,10 @@ the old VM.
 
 At step 4, enroll says that the host's key changed, and asks you to compare the new one with the host's
 console. On `yes` it drops the old keys of the host and its guests from `~/.ssh/known_hosts`
-([ws macos servers enroll](macos/roles/secrets/README.md#ws-macos-servers-enroll)). After it:
-
-- Delete each old `GUEST@NAME` at <https://github.com/settings/keys>. A
-  `ws macos servers remove NAME` before the add deletes them, or names a key to delete by hand.
-- Delete the older node of that name on the Machines page of Tailscale's console. The reinstalled
-  host joined as a new node, and a node under a tag never expires.
+([ws macos servers enroll](macos/roles/secrets/README.md#ws-macos-servers-enroll)). At its end, it
+asks before it deletes the old guests' signing keys at GitHub. After it, delete the older node of that
+name on the Machines page of Tailscale's console. The reinstalled host joined as a new node, and a
+node under a tag never expires.
 
 Where the first boot fails, enroll names its log. A host that is not up yet stops enroll at the scan
 of its host key or at the first boot's wait: run it again once the host answers. Where ssh still

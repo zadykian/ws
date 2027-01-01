@@ -24,7 +24,9 @@ const (
 	sealLine   = "ssh host.lab /usr/local/bin/ws ubuntu host secrets-key fleet"
 	followRun  = "ssh host.lab " + followLine
 	emptyLine  = "ssh host.lab cat /var/lib/ws/secrets-key/empty-inputs"
-	guestsLine = "ssh host.lab test ! -d /var/lib/ws/keys/guests || ls -1 /var/lib/ws/keys/guests"
+	guestsLine = "ssh host.lab test ! -d /var/lib/ws/keys/guests || find /var/lib/ws/keys/guests " +
+		"-mindepth 2 -maxdepth 2 -name sign.pub"
+	guestDirs  = "/var/lib/ws/keys/guests/"
 	sealedText = "-----BEGIN AGE ENCRYPTED FILE-----\nthe fleet key\n-----END AGE ENCRYPTED FILE-----\n"
 	// olderDeploy is the deploy key of the host that ws-a named before.
 	olderDeploy = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYOld"
@@ -78,6 +80,7 @@ func enrollFixture(t *testing.T) (enginecli.Env, *secretstest.Mac, *age.X25519Id
 		mac.Results[line] = effecttest.Result{}
 	}
 	mac.Results[bootLine] = effecttest.Result{Out: []byte("this\n" + passedBoot)}
+	mac.Results[signingList] = effecttest.Result{}
 	offers(mac, labKey)
 	return p, mac, fleet, touches
 }
@@ -243,10 +246,9 @@ const (
 )
 
 func signingGuests(mac *secretstest.Mac) {
-	mac.Results[guestsLine] = effecttest.Result{Out: []byte("dev\nmain\nnew\n")}
-	mac.Results["ssh host.lab cat /var/lib/ws/keys/guests/main/sign.pub"] = effecttest.Result{Out: []byte(mainSign + " main\n")}
-	mac.Results["ssh host.lab cat /var/lib/ws/keys/guests/dev/sign.pub"] = effecttest.Result{Out: []byte(devSign + " dev\n")}
-	mac.Results["ssh host.lab cat /var/lib/ws/keys/guests/new/sign.pub"] = effecttest.Result{Err: effecttest.ExitError(1)}
+	mac.Results[guestsLine] = effecttest.Result{Out: []byte(guestDirs + "dev/sign.pub\n" + guestDirs + "main/sign.pub\n")}
+	mac.Results["ssh host.lab cat "+guestDirs+"main/sign.pub"] = effecttest.Result{Out: []byte(mainSign + " main\n")}
+	mac.Results["ssh host.lab cat "+guestDirs+"dev/sign.pub"] = effecttest.Result{Out: []byte(devSign + " dev\n")}
 	mac.Results[signingList] = effecttest.Result{Out: []byte("3\tmain@lab\t" + mainSign + "\n")}
 	mac.Results[devPost] = effecttest.Result{}
 }
@@ -259,8 +261,7 @@ func TestEnrollAddsTheSigningKeysAfterTheRun(t *testing.T) { //nolint:parallelte
 	if status != 0 || callAt(mac.Calls, devPost) <= callAt(mac.Calls, followRun) {
 		t.Fatalf("status = %d, stderr = %q, calls %q: want dev's key added after the run", status, stderr, mac.Calls)
 	}
-	if !strings.Contains(stdout, "added the signing key dev@lab\n") || strings.Contains(stdout, "main@lab") ||
-		strings.Contains(strings.Join(mac.Calls, "\n"), "title=new@lab") {
+	if !strings.Contains(stdout, "added the signing key dev@lab\n") || strings.Contains(stdout, "main@lab") {
 		t.Errorf("stdout = %q, calls %q: want dev's key alone added", stdout, mac.Calls)
 	}
 	p, mac, _, _ = enrollFixture(t)
