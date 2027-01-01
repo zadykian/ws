@@ -67,9 +67,9 @@ func (m *mirror) source(line, col int) (origin, bool) {
 var (
 	// goDirective matches a Go directive's body, such as //nolint's, as go/ast tells one.
 	goDirective = regexp.MustCompile(`^(?:[a-z0-9]+:[a-z0-9]|line |extern |export |\s*\+build)`)
-	// hashDirective matches the body of ShellCheck's, yamllint's and zizmor's directives, and not
-	// a comment's sentence that starts with the linter's name.
-	hashDirective = regexp.MustCompile(`^\s*(?:shellcheck\s+[a-z-]+=|yamllint\s+(?:disable|enable)|zizmor:)`)
+	// hashDirective matches the body of ShellCheck's and zizmor's directives, and not a comment's
+	// sentence that starts with ShellCheck's name.
+	hashDirective = regexp.MustCompile(`^\s*(?:shellcheck\s+[a-z-]+=|zizmor:)`)
 )
 
 // text returns the text that a comment's body, after its marker, gives Vale, and the runes of the
@@ -204,7 +204,7 @@ func lineMirror(src []byte, marker string, directive *regexp.Regexp) *mirror {
 // unchecked matches Markdown, which Vale reads itself, property lists, and the files not written
 // here.
 var unchecked = regexp.MustCompile(`^(?:\.tools/lint/vale/styles/|ubuntu/roles/signoz/(?:deployment/|casting\.yaml\.lock$)|` +
-	`\.github/(?:ISSUE_TEMPLATE/|lint-requirements\.txt$)|go\.sum$)|(?:^|/)(?:LICENSE|package-lock\.json)$|\.(?:md|plist)$`)
+	`\.github/ISSUE_TEMPLATE/|go\.sum$)|(?:^|/)(?:LICENSE|package-lock\.json)$|\.(?:md|plist)$`)
 
 // mirrorOf mirrors the file's comments by its kind: Go's, JSONC's, go.mod's and Lua's, else those
 // of #. A Go file but a test's gives its errors' texts too.
