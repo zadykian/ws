@@ -48,14 +48,14 @@ func (w *writing) show() {
 	w.Results[listCommand] = effecttest.Result{Out: instanceList(w.t, guestA(), w.fork)}
 }
 
-// writingHost is a service over guest a and its fork a-2, born at born, which runs since, and
-// whose commands started in /src. The clock stands at now.
+// writingHost is a service over guest a and its fork a-2, born at born, which runs since and holds
+// the clean repository /src. The clock stands at now.
 func writingHost(t *testing.T, now *time.Time) (*Service, *writing) {
 	t.Helper()
 	fork := forkNode("a-2", "a", "Running", 900007, 1, "")
-	fork.Config[KeyBorn], fork.Config[KeyDirs], fork.LastUsed = born.Format(time.RFC3339), `["/src"]`, born
+	fork.Config[KeyBorn], fork.LastUsed = born.Format(time.RFC3339), born
 	svc, m := removeHost(t, fork)
-	repoAt(m.Machine, []string{"/src"}, "0", "")
+	repoAt(m.Machine, "0", "")
 	w := &writing{copying: m, t: t, fork: fork}
 	svc.M, svc.Now = w, func() time.Time { return *now }
 	return svc, w
@@ -82,7 +82,7 @@ func TestStopKeepsItsAnswer(t *testing.T) {
 	if err := svc.Stop(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
 	}
-	check, stop, write := called(w.Calls, "stream "+gitLine("/src", "status")), called(w.Calls, "run incus stop"), called(w.Calls, "run "+stopWrite("a-2", now))
+	check, stop, write := called(w.Calls, "stream "+searchLine("a-2", born)), called(w.Calls, "run incus stop"), called(w.Calls, "run "+stopWrite("a-2", now))
 	if check < 0 || stop < check || write < stop {
 		t.Errorf("calls = %q, want the check, the stop, then %q", w.Calls, stopWrite("a-2", now))
 	}
@@ -107,7 +107,7 @@ func TestRemoveTrustsNoAnswerOfAFailedStop(t *testing.T) {
 		t.Errorf("writes = %q, want none of a stop that failed", sets)
 	}
 	now = born.Add(2 * time.Hour)
-	repoAt(w.Machine, []string{"/src"}, "2", "")
+	repoAt(w.Machine, "2", "")
 	w.refuse, w.Results["incus stop --timeout 30 a-2"] = true, effecttest.Result{}
 	if err := svc.Stop(t.Context(), forkOf); err != nil {
 		t.Fatal(err)

@@ -52,8 +52,8 @@ A Rex session whose shell runs claude in a fork of its own, which goes as claude
 _Avoid_: remote session
 
 **Guard**:
-What a fork holds that its birth did not, in the repositories that its commands started in:
-commits that no remote holds, and paths changed since its birth. A fork whose guard finds none is
+What a fork holds that its birth did not: commits that no remote holds, and paths changed since its
+birth. A search of its root disk finds the repositories to read. A fork whose guard finds none is
 clean ([The guard](ubuntu/roles/fork/README.md#the-guard)).
 _Avoid_: lock, dirty
 

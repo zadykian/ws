@@ -56,6 +56,7 @@ func TestEachCommandInAGuestThatHangsEndsAtItsLimit(t *testing.T) {
 		"a probe":         {script(Probe), time.Minute},
 		"a plan":          {script(Plan), 15 * time.Minute},
 		"a read":          {script(Read), 10 * time.Second},
+		"a search":        {script(Search), 5 * time.Minute},
 		"a file's push":   {push{file}.Apply, 2 * time.Minute},
 		"a push of lines": {push{lines}.Apply, 2 * time.Minute},
 		"the tree's push": {pushTree{t: Tree{M: m, Guest: "lab", Dir: "/opt/ws"}}.Apply, 2 * time.Minute},

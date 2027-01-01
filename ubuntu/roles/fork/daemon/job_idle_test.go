@@ -17,6 +17,9 @@ import (
 // idleT0 is the time of an idle host's first sweep.
 var idleT0 = time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
 
+// idleBorn is the birth of each running fork of an idleHost.
+var idleBorn = time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+
 // idleHost is a service over guest a and its running forks, with an idle of 10 minutes. a-1 is
 // clean, a-2 holds work, and a-3 is clean but the parent of a-3-1. Busy reports the names in busy.
 type idleHost struct {
@@ -40,7 +43,7 @@ func newIdleHost(t *testing.T) *idleHost {
 		err, ok := h.busy[n.Name]
 		return ok, err
 	}
-	svc.Clean = func(_ context.Context, n Node) (bool, error) { return n.Name != "a-2", nil }
+	m.Results[searchLine("a-2", idleBorn)] = effecttest.Result{Out: []byte("/src\x001\x00\x00")}
 	for _, name := range []string{"a-1", "a-2", "a-3"} {
 		m.Results["incus stop --timeout 30 "+name] = effecttest.Result{}
 	}
@@ -230,24 +233,6 @@ func TestNoIdleNoSweep(t *testing.T) {
 	h.sweepAt(t, 24*time.Hour)
 	if len(h.m.Calls) != 0 {
 		t.Errorf("calls = %q, want none", h.m.Calls)
-	}
-}
-
-// An exec that comes during the guard's check, which may take minutes, keeps its fork running and
-// whole.
-func TestExecDuringTheCheckKeepsIt(t *testing.T) {
-	t.Parallel()
-	h := newIdleHost(t)
-	h.busy["a-3"] = nil
-	clean := h.svc.Clean
-	h.svc.Clean = func(ctx context.Context, n Node) (bool, error) {
-		t.Cleanup(h.svc.execs.enter(n.Name))
-		return clean(ctx, n)
-	}
-	h.sweepAt(t, 0)
-	h.sweepAt(t, time.Hour)
-	if got := slices.Concat(deletes(h.m.Calls), stops(h.m.Calls)); len(got) != 0 {
-		t.Errorf("deletes and stops = %q, want a-1 and a-2 kept for their execs", got)
 	}
 }
 

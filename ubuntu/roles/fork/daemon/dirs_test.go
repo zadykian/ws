@@ -1,11 +1,14 @@
 package daemon
 
 import (
+	"context"
 	"fmt"
+	"io"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
@@ -59,5 +62,24 @@ func TestRecordDirNotesWhereADirectorySits(t *testing.T) {
 		held{name: "a-2", id: 900004, parent: "a", dirs: []string{"/src"}, inRepo: map[string]bool{"/src": true}})}
 	if err := svc.recordDir(t.Context(), "a-2", "/src"); err != nil || len(m.Calls) != 1 {
 		t.Errorf("a noted directory: %v, calls %q, want the list alone", err, m.Calls)
+	}
+}
+
+// gitLine is the command line of git in the fork a-2, on the repository at dir.
+func gitLine(dir string, args ...string) string { return gitIn("a-2", dir, args...) }
+
+// gitIn is the command line of git in the fork name, on the repository at dir.
+func gitIn(name, dir string, args ...string) string {
+	return "incus exec " + name + " -- env LC_ALL=C git -c safe.directory=* -c core.fsmonitor=false --no-optional-locks -C " + dir + " " + strings.Join(args, " ")
+}
+
+// gitExits answers a-2's git rev-parse at dir with exit, and with msg on its standard error.
+func gitExits(m *effecttest.Machine, dir string, exit int, msg string) {
+	if m.Streamers == nil {
+		m.Streamers = map[string]effecttest.Streamer{}
+	}
+	m.Streamers[gitLine(dir, "rev-parse", "--show-toplevel")] = func(_ context.Context, spec effect.StreamSpec) (int, error) {
+		_, err := io.WriteString(spec.Stderr, msg)
+		return exit, err
 	}
 }

@@ -141,15 +141,11 @@ func (s *Service) idleOut(ctx context.Context, name string, idle time.Duration) 
 	// A stop or a removal cut by a restart would keep no answer, or leave the fork's share.
 	act, cancel := context.WithTimeout(context.WithoutCancel(ctx), idleActBound)
 	defer cancel()
-	clean := len(tree.Subtree(name)) == 0 && s.holds(ctx, s.Clean, n, false)
-	var answer Guard
-	if !clean {
-		answer = s.answer(act, name)
-	}
+	answer := s.check(act, n)
 	if s.spared(n) {
 		return nil
 	}
-	if clean {
+	if answer.Clean && len(tree.Subtree(name)) == 0 {
 		if _, err := s.removeAll(act, []string{name}); err != nil {
 			return err
 		}
@@ -163,7 +159,7 @@ func (s *Service) idleOut(ctx context.Context, name string, idle time.Duration) 
 	return nil
 }
 
-// spared reports whether the idle fork stays for what came during the guard's checks, which may take
+// spared reports whether the idle fork stays for what came during the guard's check, which may take
 // minutes. An exec waits on the fork's lock, and would find its fork gone or stopped. Upkeep would end
 // amid a package. A read of it that fails counts as a command, so that it logs once an idle.
 func (s *Service) spared(n Node) bool {

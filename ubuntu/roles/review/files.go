@@ -43,7 +43,9 @@ func (r *round) checkout(ctx context.Context, p pull) error {
 	if _, err := r.m.Run(ctx, "git", "-C", dir, "config", "remote.origin.url", url); err != nil {
 		return err
 	}
-	refs := []string{fmt.Sprintf("+refs/pull/%d/head:refs/ws/head", r.pr.Number), "+refs/heads/" + p.BaseRefName + ":refs/ws/base"}
+	// The fork's guard leaves out the commits below refs/remotes alone, so a clean fork goes at idle.
+	// Two fixed names, as a base "feat" cannot stand beside the "feat/x" of an older round.
+	refs := []string{fmt.Sprintf("+refs/pull/%d/head:refs/remotes/ws/head", r.pr.Number), "+refs/heads/" + p.BaseRefName + ":refs/remotes/ws/base"}
 	if _, err := r.m.Run(ctx, "git", append([]string{"-C", dir, "fetch", "-q", "origin"}, refs...)...); err != nil {
 		return fmt.Errorf("fetch %s: %w", r.pr, err)
 	}

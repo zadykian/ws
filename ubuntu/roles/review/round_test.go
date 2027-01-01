@@ -48,7 +48,7 @@ func TestRoundRunsClaudeAndPrintsItsRound(t *testing.T) {
 		t.Errorf("claude's argv is %q", argv)
 	}
 	for _, want := range []string{"run git init -q /root/review/acme/ws/7",
-		"run git -C /root/review/acme/ws/7 fetch -q origin +refs/pull/7/head:refs/ws/head +refs/heads/main:refs/ws/base",
+		"run git -C /root/review/acme/ws/7 fetch -q origin +refs/pull/7/head:refs/remotes/ws/head +refs/heads/main:refs/remotes/ws/base",
 		"run git -C /root/review/acme/ws/7 checkout -q --force --detach " + head} {
 		if !slices.Contains(m.Calls, want) {
 			t.Errorf("no call %q in %v", want, m.Calls)

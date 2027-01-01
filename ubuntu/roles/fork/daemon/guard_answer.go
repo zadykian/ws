@@ -8,7 +8,7 @@ import (
 )
 
 // Guard is the answer of a fork's guard: whether the fork holds work past what its birth gave it,
-// in the repositories that its commands started in. An unchecked answer is not clean.
+// in each repository that the search finds. An unchecked answer is not clean.
 type Guard struct {
 	At        time.Time   `json:"at"`
 	Clean     bool        `json:"clean"`

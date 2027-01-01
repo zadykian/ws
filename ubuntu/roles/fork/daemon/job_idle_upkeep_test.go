@@ -1,7 +1,6 @@
 package daemon
 
 import (
-	"context"
 	"fmt"
 	"io/fs"
 	"maps"
@@ -12,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
@@ -62,11 +60,6 @@ func (h *idleHost) taken() []string { return slices.Concat(stops(h.m.Calls), del
 func TestUpkeepHoldsTheSweep(t *testing.T) {
 	t.Parallel()
 	h := newIdleHost(t)
-	clean, checked := h.svc.Clean, []string{}
-	h.svc.Clean = func(ctx context.Context, n Node) (bool, error) {
-		checked = append(checked, n.Name)
-		return clean(ctx, n)
-	}
 	process(h.m.Machine, 40, "/usr/bin/python3.14", aptUpgrade("a-1"))
 	process(h.m.Machine, 41, "/usr/bin/dpkg", aptUpgrade("a-2"))
 	h.sweepAt(t, 0)
@@ -78,8 +71,8 @@ func TestUpkeepHoldsTheSweep(t *testing.T) {
 	if len(h.logs) == 0 || slices.ContainsFunc(h.logs, func(l string) bool { return !strings.Contains(l, "a-3") }) {
 		t.Errorf("logs = %q, want a-3's stop alone", h.logs)
 	}
-	if len(checked) != 0 {
-		t.Errorf("checked %q amid their upgrades, want none", checked)
+	if n := h.searches("a-1") + h.searches("a-2"); n != 0 {
+		t.Errorf("%d searches of a-1 and a-2 amid their upgrades, want none", n)
 	}
 	ends(h.m.Machine, 40)
 	ends(h.m.Machine, 41)
@@ -92,29 +85,14 @@ func TestUpkeepHoldsTheSweep(t *testing.T) {
 	}
 }
 
-// An upgrade that begins during the guard's checks, which may take minutes, holds the fork too. a-1's
-// begins in the check of its removal, and a-2's in the one whose answer its stop would keep. It starts
-// no idle again either, so the first sweep after it takes both.
+// An upgrade that begins during the guard's check, which may take minutes, holds the fork too, a clean
+// one and one with work. It starts no idle again either, so the first sweep after it takes both.
 func TestUpkeepDuringTheCheckHolds(t *testing.T) {
 	t.Parallel()
 	h := newIdleHost(t)
 	h.busy["a-3"] = nil
-	clean := h.svc.Clean
-	h.svc.Clean = func(ctx context.Context, n Node) (bool, error) {
-		if n.Name == "a-1" {
-			process(h.m.Machine, 40, "/usr/bin/apt-get", aptUpgrade("a-1"))
-		}
-		return clean(ctx, n)
-	}
-	a2 := forkNode("a-2", "a", "Running", 900003, 1, "")
-	a2.Config[KeyDirs] = `["/src"]`
-	h.m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), forkNode("a-1", "a", "Running", 900002, 1, ""), a2)}
-	h.m.Streamers = map[string]effecttest.Streamer{
-		gitLine("/src", "rev-parse", "--show-toplevel"): func(context.Context, effect.StreamSpec) (int, error) {
-			process(h.m.Machine, 41, "/usr/bin/apt-get", aptUpgrade("a-2"))
-			return 1, nil
-		},
-	}
+	h.duringSearch("a-1", func() { process(h.m.Machine, 40, "/usr/bin/apt-get", aptUpgrade("a-1")) })
+	h.duringSearch("a-2", func() { process(h.m.Machine, 41, "/usr/bin/apt-get", aptUpgrade("a-2")) })
 	h.sweepAt(t, 0)
 	h.sweepAt(t, time.Hour)
 	if h.m.Files["/proc/40/stat"] == nil || h.m.Files["/proc/41/stat"] == nil {
@@ -123,7 +101,7 @@ func TestUpkeepDuringTheCheckHolds(t *testing.T) {
 	if got := h.taken(); len(got) != 0 {
 		t.Errorf("stopped and deleted %q, want none amid the upgrades", got)
 	}
-	h.svc.Clean, h.m.Streamers = clean, nil
+	h.m.Streamers = nil
 	ends(h.m.Machine, 40)
 	ends(h.m.Machine, 41)
 	h.sweepAt(t, time.Hour+time.Second)

@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
@@ -55,10 +56,12 @@ func TestReviewDuringTheIdleGuardKeepsTheFork(t *testing.T) {
 	h, _ := reviewHost(t, Review{Guest: "b", Parallel: 1}, played("posted\n", "", 0))
 	checking, proceed, swept := make(chan struct{}), make(chan struct{}), make(chan error, 1)
 	h.svc.Busy = func(context.Context, Node) (bool, error) { return false, nil }
-	h.svc.Clean = func(context.Context, Node) (bool, error) {
-		close(checking)
-		<-proceed
-		return true, nil
+	h.m.Streamers = map[string]effecttest.Streamer{
+		searchLine("b-1", idleBorn): func(context.Context, effect.StreamSpec) (int, error) {
+			close(checking)
+			<-proceed
+			return 0, nil
+		},
 	}
 	h.svc.idle.touch("b-1", time.Now().Add(-time.Hour))
 	go func() { swept <- h.svc.idleOut(t.Context(), "b-1", time.Minute) }()

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -18,58 +19,35 @@ import (
 // print.
 var born = time.Unix(1796400000, 0).UTC()
 
-// gitLine is the command line of git in the fork a-2, on the repository at dir.
-func gitLine(dir string, args ...string) string { return gitIn("a-2", dir, args...) }
-
-// gitIn is the command line of git in the fork name, on the repository at dir.
-func gitIn(name, dir string, args ...string) string {
-	return "incus exec " + name + " -- env LC_ALL=C git -c safe.directory=* -c core.fsmonitor=false --no-optional-locks -C " + dir + " " + strings.Join(args, " ")
-}
-
 // statLine is the command line of stat in a-2 over the paths, and / after them.
 func statLine(paths ...string) string {
 	return `incus exec a-2 -- stat --printf=%Z\t%n\0 -- ` + strings.Join(paths, " ") + " /"
 }
 
-// repoAt answers a-2's git as a repository at /src, for each directory given. Its reflog held c1
-// at the birth, its rev-list counts commits, and its status prints status.
-func repoAt(m *effecttest.Machine, dirs []string, commits, status string) {
-	const before = "c1"
-	for _, d := range dirs {
-		m.Results[gitLine(d, "rev-parse", "--show-toplevel")] = effecttest.Result{Out: []byte("/src\n")}
-	}
-	reflog := "HEAD@{1796400500}\tnew\nHEAD@{1796399000}\t" + before + "\nmain@{1796399000}\t" + before + "\n"
-	m.Results[gitLine("/src", "log", "--walk-reflogs", "--all", "--date=unix", "--format=%gD%x09%H")] = effecttest.Result{Out: []byte(reflog)}
-	m.Results[gitLine("/src", "rev-list", "--count", "--all", "--not", "--remotes", before)] = effecttest.Result{Out: []byte(commits + "\n")}
-	m.Results[gitLine("/src", "status", "--porcelain=v1", "-z", "--untracked-files=all")] = effecttest.Result{Out: []byte(status)}
+// searchLine is the command line of the guard's search in the fork name, born at at.
+func searchLine(name string, at time.Time) string {
+	return fmt.Sprintf("incus exec %s -- bash -c %s bash / %d", name, guardSearch, at.Unix())
 }
 
-// gitExits answers a-2's git rev-parse at dir with exit, and with msg on its standard error.
-func gitExits(m *effecttest.Machine, dir string, exit int, msg string) {
-	if m.Streamers == nil {
-		m.Streamers = map[string]effecttest.Streamer{}
-	}
-	m.Streamers[gitLine(dir, "rev-parse", "--show-toplevel")] = func(_ context.Context, spec effect.StreamSpec) (int, error) {
-		_, err := io.WriteString(spec.Stderr, msg)
-		return exit, err
-	}
+// repoAt answers a-2's search with the one repository /src, of commits and the records of status.
+func repoAt(m *effecttest.Machine, commits, status string) {
+	m.Results[searchLine("a-2", born)] = effecttest.Result{Out: []byte("/src\x00" + commits + "\x00" + status + "\x00")}
 }
 
-// guardHost is a service whose fork a-2 runs and started in dirs.
-func guardHost(t *testing.T, dirs ...string) (*Service, *effecttest.Machine, Node) {
+// guardHost is a service whose fork a-2 runs.
+func guardHost(t *testing.T) (*Service, *effecttest.Machine, Node) {
 	t.Helper()
 	m := effecttest.NewMachine()
 	svc := service(t, m, &fakeListen{})
 	svc.Now = func() time.Time { return stampAt }
-	return svc, m, Node{Name: "a-2", Status: "Running", State: State{ID: 900007, Parent: "a", Born: born, Dirs: dirs}}
+	return svc, m, Node{Name: "a-2", Status: "Running", State: State{ID: 900007, Parent: "a", Born: born}}
 }
 
-// A parent's dirty tree, whose paths changed before the birth or in its second, and its commits,
-// which a reflog held at the birth, guard no fork.
+// A parent's dirty tree, whose paths changed before the birth or in its second, guards no fork.
 func TestGuardParentsDirtGuardsNothing(t *testing.T) {
 	t.Parallel()
-	svc, m, n := guardHost(t, "/src")
-	repoAt(m, []string{"/src"}, "0", " M a\x00?? b\x00?? c\x00")
+	svc, m, n := guardHost(t)
+	repoAt(m, "0", " M a\x00?? b\x00?? c\x00")
 	m.Results[statLine("/src/a", "/src/b", "/src/c")] = effecttest.Result{Out: []byte("1796399000\t/src/a\x001796399999\t/src/b\x001796400000\t/src/c\x00")}
 	if g := svc.check(t.Context(), n); !g.Clean || g.Unchecked || len(g.Repos) != 0 || !g.At.Equal(stampAt) {
 		t.Errorf("check = %+v, want clean", g)
@@ -80,8 +58,8 @@ func TestGuardParentsDirtGuardsNothing(t *testing.T) {
 // in the index or in the worktree, is its source, which names no path of its own.
 func TestGuardChangedPathGuards(t *testing.T) {
 	t.Parallel()
-	svc, m, n := guardHost(t, "/src")
-	repoAt(m, []string{"/src"}, "0", " M a\x00R  new\x00old\x00 R moved\x00old.go\x00")
+	svc, m, n := guardHost(t)
+	repoAt(m, "0", " M a\x00R  new\x00old\x00 R moved\x00old.go\x00")
 	m.Results[statLine("/src/a", "/src/new", "/src/moved")] = effecttest.Result{Out: []byte("1796399000\t/src/a\x001796400001\t/src/new\x001796400001\t/src/moved\x00")}
 	g := svc.check(t.Context(), n)
 	if want := []wire.Repo{{Path: "/src", Changed: []string{"new", "moved"}}}; g.Clean || !slices.EqualFunc(g.Repos, want, sameRepo) {
@@ -92,8 +70,8 @@ func TestGuardChangedPathGuards(t *testing.T) {
 // A path that is gone reads by the nearest directory that stands, whose ctime its removal set.
 func TestGuardDeletedPathByItsDirectory(t *testing.T) {
 	t.Parallel()
-	svc, m, n := guardHost(t, "/src")
-	repoAt(m, []string{"/src"}, "0", " D d/e/x\x00")
+	svc, m, n := guardHost(t)
+	repoAt(m, "0", " D d/e/x\x00")
 	for _, gone := range []string{"/src/d/e/x", "/src/d/e"} {
 		m.Results[statLine(gone)] = effecttest.Result{Out: []byte("1796390000\t/\x00"), Err: effecttest.ExitError(1)}
 	}
@@ -103,53 +81,14 @@ func TestGuardDeletedPathByItsDirectory(t *testing.T) {
 	}
 }
 
-// A commit that no remote holds and no reflog held at the birth guards the fork, by its count.
+// The search's count of commits guards the fork.
 func TestGuardUnpushedCommitGuards(t *testing.T) {
 	t.Parallel()
-	svc, m, n := guardHost(t, "/src")
-	repoAt(m, []string{"/src"}, "2", "")
+	svc, m, n := guardHost(t)
+	repoAt(m, "2", "")
 	g := svc.check(t.Context(), n)
 	if want := []wire.Repo{{Path: "/src", Commits: 2}}; g.Clean || !slices.EqualFunc(g.Repos, want, sameRepo) {
 		t.Errorf("check = %+v, want 2 commits", g)
-	}
-}
-
-// The commits that the refs held at the birth are each reflog's newest entry at or before it. A
-// ref made since holds none, and a commit two refs held counts once.
-func TestGuardSnapshotsCommitsGuardNothing(t *testing.T) {
-	t.Parallel()
-	out := "HEAD@{1796400001}\tc3\nHEAD@{1796400000}\tc2\nHEAD@{1796399000}\tc1\n" +
-		"refs/heads/main@{1796399500}\tc2\nrefs/heads/new@{1796400200}\tc3\nrefs/heads/x@y@{1796300000}\tc0\nno selector\n"
-	if got := reflogTips(out, born); !slices.Equal(got, []string{"c2", "c0"}) {
-		t.Errorf("tips = %q, want c2 and c0", got)
-	}
-}
-
-// Two directories of one repository read it once.
-func TestGuardOneRepositoryForTwoDirectories(t *testing.T) {
-	t.Parallel()
-	svc, m, n := guardHost(t, "/src", "/src/sub")
-	repoAt(m, []string{"/src", "/src/sub"}, "1", "")
-	g := svc.check(t.Context(), n)
-	if len(g.Repos) != 1 || strings.Count(strings.Join(m.Calls, "\n"), "rev-list") != 1 {
-		t.Errorf("check = %+v, calls %q, want /src read once", g, m.Calls)
-	}
-}
-
-// A directory outside git guards nothing. A git that fails otherwise, by a broken config too,
-// leaves the fork unchecked, which is not clean.
-func TestGuardOutsideGitGuardsNothing(t *testing.T) {
-	t.Parallel()
-	svc, m, n := guardHost(t, "/tmp")
-	gitExits(m, "/tmp", gitNoRepo, "fatal: not a git repository (or any of the parent directories): .git\n")
-	if g := svc.check(t.Context(), n); !g.Clean {
-		t.Errorf("check = %+v, want clean", g)
-	}
-	for exit, msg := range map[int]string{127: "env: 'git': No such file or directory\n", gitNoRepo: "fatal: bad config line 6 in file .git/config\n"} {
-		gitExits(m, "/tmp", exit, msg)
-		if g := svc.check(t.Context(), n); g.Clean || !g.Unchecked || !strings.Contains(g.Fault, fmt.Sprintf("exit status %d", exit)) {
-			t.Errorf("check = %+v, want unchecked by %q", g, msg)
-		}
 	}
 }
 
@@ -162,8 +101,8 @@ func TestGuardAnswerPastTheCapIsUnchecked(t *testing.T) {
 		"a status": {strings.Repeat("x", filler) + "\x00 M a\x00", changed},
 		"a stat":   {" M a\x00", strings.Repeat("x", filler) + "\x00" + changed},
 	} {
-		svc, m, n := guardHost(t, "/src")
-		repoAt(m, []string{"/src"}, "0", c.status)
+		svc, m, n := guardHost(t)
+		repoAt(m, "0", c.status)
 		m.Results[statLine("/src/a")] = effecttest.Result{Out: []byte(c.stat)}
 		m.Results[statLine("/src")] = effecttest.Result{Out: []byte("1796399000\t/src\x00")}
 		if g := svc.check(t.Context(), n); g.Clean || !g.Unchecked || !strings.Contains(g.Fault, "printed past 4194304 bytes") {
@@ -184,8 +123,8 @@ func TestGuardStatThatIncusFailsIsUnchecked(t *testing.T) {
 		"each stat":      {statLine("/src/a", "/src/new.go"), statLine("/src")},
 		"the first stat": {statLine("/src/a", "/src/new.go")},
 	} {
-		svc, m, n := guardHost(t, "/src")
-		repoAt(m, []string{"/src"}, "0", " M a\x00?? new.go\x00")
+		svc, m, n := guardHost(t)
+		repoAt(m, "0", " M a\x00?? new.go\x00")
 		m.Results[statLine("/src")] = effecttest.Result{Out: []byte("1796399000\t/src\x00")}
 		m.Streamers = map[string]effecttest.Streamer{}
 		for _, line := range failed {
@@ -197,41 +136,66 @@ func TestGuardStatThatIncusFailsIsUnchecked(t *testing.T) {
 	}
 }
 
-// A directory that is gone reads by the nearest one above it that stands, so the repository that
-// held it still guards the fork.
-func TestGuardGoneDirectoryReadsItsRepository(t *testing.T) {
+// A search that fails, or whose answer does not read, leaves the fork unchecked, which is not clean.
+// So does one that hangs, whose answer names the bound.
+func TestGuardSearchThatFailsIsUnchecked(t *testing.T) {
 	t.Parallel()
-	svc, m, n := guardHost(t, "/src/pkg/sub")
-	repoAt(m, []string{"/src"}, "2", "")
-	gitExits(m, "/src/pkg/sub", gitNoRepo, "fatal: cannot change to '/src/pkg/sub': No such file or directory\n")
-	gitExits(m, "/src/pkg", gitNoRepo, "fatal: cannot change to '/src/pkg': No such file or directory\n")
-	g := svc.check(t.Context(), n)
-	if want := []wire.Repo{{Path: "/src", Commits: 2}}; g.Clean || !slices.EqualFunc(g.Repos, want, sameRepo) {
-		t.Errorf("check = %+v, want 2 commits in /src", g)
+	whole := "/a\x001\x00\x00"
+	for name, c := range map[string]struct {
+		play effecttest.Streamer
+		want string
+	}{
+		"a failure": {func(_ context.Context, spec effect.StreamSpec) (int, error) {
+			_, err := io.WriteString(spec.Stderr, "find: '/x': Input/output error\n")
+			return 1, err
+		}, "Input/output error"},
+		"an answer cut in a status":  {printing(whole + "/b\x000\x00 M a\x00"), errCutSearch.Error()},
+		"an answer cut in a path":    {printing(whole + "/b"), errCutSearch.Error()},
+		"an answer with no count":    {printing("/b\x00\x00"), errCutSearch.Error()},
+		"an answer with a bad count": {printing("/b\x00x\x00\x00"), "count of commits"},
+		"a hang": {func(ctx context.Context, _ effect.StreamSpec) (int, error) {
+			<-ctx.Done()
+			return -1, ctx.Err()
+		}, "did not end in 5m0s"},
+	} {
+		synctest.Test(t, func(t *testing.T) {
+			svc, m, n := guardHost(t)
+			m.Streamers = map[string]effecttest.Streamer{searchLine("a-2", born): c.play}
+			if g := svc.check(t.Context(), n); g.Clean || !g.Unchecked || !strings.Contains(g.Fault, c.want) {
+				t.Errorf("%s: check = %+v, want unchecked by %q", name, g, c.want)
+			}
+		})
 	}
 }
 
-// A gone dir whose walk up meets no repository reads clean where its record found it outside git.
-// It reads unchecked where the record found it in a repository, or never read it.
-func TestGuardGoneDirectoryOutsideGitByItsRecord(t *testing.T) {
+// printing plays a command that prints out.
+func printing(out string) effecttest.Streamer {
+	return func(_ context.Context, spec effect.StreamSpec) (int, error) {
+		_, err := io.WriteString(spec.Stdout, out)
+		return 0, err
+	}
+}
+
+// One search answers for every repository of the fork, and those with no work are left out.
+func TestGuardReadsEachRepositoryOfOneSearch(t *testing.T) {
 	t.Parallel()
-	svc, m, n := guardHost(t, "/app")
-	gitExits(m, "/app", gitNoRepo, "fatal: cannot change to '/app': No such file or directory\n")
-	gitExits(m, "/", gitNoRepo, "fatal: not a git repository (or any of the parent directories): .git\n")
-	for _, inRepo := range []map[string]bool{nil, {"/app": true}, {"/app": false}} {
-		n.State.InRepo = inRepo
-		g := svc.check(t.Context(), n)
-		if plain := inRepo["/app"] == false && inRepo != nil; g.Clean != plain || g.Unchecked == plain {
-			t.Errorf("record %v: check = %+v, want clean %v", inRepo, g, plain)
-		}
+	svc, m, n := guardHost(t)
+	m.Results[searchLine("a-2", born)] = effecttest.Result{Out: []byte("/a\x001\x00\x00/b\x000\x00\x00/c\x000\x00?? n\x00\x00")}
+	m.Results[statLine("/c/n")] = effecttest.Result{Out: []byte("1796400001\t/c/n\x00")}
+	g := svc.check(t.Context(), n)
+	if want := []wire.Repo{{Path: "/a", Commits: 1}, {Path: "/c", Changed: []string{"n"}}}; g.Clean || !slices.EqualFunc(g.Repos, want, sameRepo) {
+		t.Errorf("check = %+v, want the work of /a and of /c", g)
+	}
+	if len(m.Calls) != 2 {
+		t.Errorf("%d calls, want one search and one stat", len(m.Calls))
 	}
 }
 
 // A fork's own paths reach the host's root with no control character.
 func TestGuardTextIsPrintable(t *testing.T) {
 	t.Parallel()
-	svc, m, n := guardHost(t, "/src")
-	repoAt(m, []string{"/src"}, "0", "?? \x1b[2Jx\x00")
+	svc, m, n := guardHost(t)
+	repoAt(m, "0", "?? \x1b[2Jx\x00")
 	m.Results[statLine("/src/\x1b[2Jx")] = effecttest.Result{Out: []byte("1796400100\t/src/\x1b[2Jx\x00")}
 	if g := svc.check(t.Context(), n); len(g.Repos) != 1 || !slices.Equal(g.Repos[0].Changed, []string{"?[2Jx"}) {
 		t.Errorf("check = %+v, want the escape shown as ?", g)

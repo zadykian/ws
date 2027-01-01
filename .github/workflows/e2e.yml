@@ -120,7 +120,7 @@ jobs:
         uses: ./.github/actions/prepare-host # zizmor: ignore[self-repository] actionlint rejects $/
       - name: The fork groups
         run: |
-          cases=10-list,20-create,30-exec,40-tables,50-mounts,60-volume
+          cases=10-list,20-create,30-exec,40-tables,50-mounts,60-volume,70-guard
           cases=$cases,90-sem,91-mark,92-claude-session,93-rex-session,94-rex-reenter
           sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
               -test.run '^TestCases$' -test.timeout 27m -main-alone -cases "$cases"

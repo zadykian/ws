@@ -77,7 +77,7 @@ func TestAFailedStartSpoilsTheAnswerWhereTheForkRan(t *testing.T) {
 // Clean reads a stopped fork's kept answer with no command, and a guarded one is not clean.
 func TestCleanOfAStoppedFork(t *testing.T) {
 	t.Parallel()
-	svc, m, n := guardHost(t, "/src")
+	svc, m, n := guardHost(t)
 	n.Status = "Stopped"
 	n.LastUsed, n.State.Stopped = born, born.Add(2*time.Hour)
 	for _, g := range []*Guard{{At: born.Add(time.Hour), Clean: true}, {At: born.Add(time.Hour)}} {
