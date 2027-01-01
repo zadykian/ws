@@ -112,9 +112,6 @@ own error.
    runs its setup under the secrets. On a new host that takes 20 to 40 minutes, and then the Mac's
    sudo asks for you. Where nobody answered it, the last line says so: run `ws macos setup`
    ([ws macos servers enroll](macos/roles/secrets/README.md#ws-macos-servers-enroll)).
-   - A host with a profile, `fnox.NAME.toml`: run `ws macos secrets add NAME` before enroll, once
-     the first boot has ended, as step 2 shows it
-     ([ws macos secrets add](macos/roles/secrets/README.md#ws-macos-secrets-add)).
    - The one host that runs the VPN: add `WS_VPN_ENABLED: true` to its `/etc/ws/values.yml` by
      `ssh host.NAME` before enroll, as one client serves the fleet
      ([The fleet's VPN](ubuntu/roles/ikeward/README.md#the-fleets-vpn)). ssh refuses the host until

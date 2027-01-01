@@ -156,10 +156,9 @@ new PIN. After three wrong Admin PINs, only step 1's reset is left.
 
 ### A host's key
 
-`ws macos servers enroll` and `ws macos secrets add NAME` trust the host's key themselves, once you
-compare the fingerprint they print with the host's console. ssh refuses a host whose key it lacks,
-and never asks. A guest's key is trusted at its first login ([Login](#login)). To trust a host's
-key by hand:
+`ws macos servers enroll` trusts the host's key itself, once you compare the fingerprint it prints
+with the host's console. ssh refuses a host whose key it lacks, and never asks. A guest's key is
+trusted at its first login ([Login](#login)). To trust a host's key by hand:
 
 1. Read its key with `ssh-keyscan -t ed25519 -p PORT ADDRESS`, at the server's `WS_PUBLIC_ADDRESS`
    and `WS_PUBLIC_SSH_PORT`.

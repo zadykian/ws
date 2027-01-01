@@ -44,8 +44,7 @@ func runHostSetup(p enginecli.Env, rel setup.MiseRelease, args ...string) (statu
 	return clitest.Run(p, []*cobra.Command{group}, "", append([]string{"ubuntu", "host", "setup"}, args...)...)
 }
 
-// The host's setup ends by its secrets key's recipient and fingerprint, which the Mac's add
-// compares.
+// The host's setup ends by its secrets key's recipient and fingerprint.
 func TestHostSetupWritesTheHostsMiseAndRunsItsBootstrap(t *testing.T) {
 	t.Parallel()
 	rel := setupRelease(miseBody)

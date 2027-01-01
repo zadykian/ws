@@ -9,5 +9,4 @@ var (
 	HasSecrets      = hasSecrets
 	NewFleet        = newFleet
 	PlanDeployKeys  = planDeployKeys
-	SetHostKey      = setHostKey
 )

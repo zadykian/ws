@@ -13,10 +13,9 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-// runLine, addHint and enrollHint are the words of the task's refusals that a caller acts on.
+// runLine and enrollHint are the words of the task's refusals that a caller acts on.
 const (
 	runLine    = "ws ubuntu host setup --secrets"
-	addHint    = "ws macos secrets add HOST"
 	enrollHint = "ws macos servers enroll --server NAME"
 )
 

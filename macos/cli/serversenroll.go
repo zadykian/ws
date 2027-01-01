@@ -71,7 +71,7 @@ func runEnroll(c *cobra.Command, p enginecli.Env, server string) error {
 		return err
 	}
 	known, _ := values.ReadFleet(p.Machine, dir).Server(name)
-	r, err := reachOf(known, "", 0)
+	r, err := reachOf(known)
 	if err != nil {
 		return err
 	}
@@ -101,7 +101,7 @@ func runEnroll(c *cobra.Command, p enginecli.Env, server string) error {
 	}
 	keys := secrets.HostKeys{M: m, Getenv: p.Getenv, Out: c.OutOrStdout(), KeyFile: keyFile,
 		Confirm: func(ctx context.Context, t secrets.Taking) error {
-			return confirmAdd(ctx, c, p.Console.IsTerminal(), name, t)
+			return confirmDeploy(ctx, c, p.Console.IsTerminal(), name, t)
 		}}
 	if err := keys.Deploy(ctx, change, hostname, deployKey); err != nil {
 		return err

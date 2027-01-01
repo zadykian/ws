@@ -63,7 +63,7 @@ func TestEnrollReadsTheFirstBoot(t *testing.T) { //nolint:paralleltest // it set
 		{"no login", "", effecttest.ExitError(255), false, "cannot log in to lab: exit status 255: " + byConsole},
 		{"no ssh", "", errors.New("ssh: not found"), false, "cannot log in to lab: ssh: not found: " + byConsole},
 	} {
-		p, mac, _, _ := enrollFixture(t, nil)
+		p, mac, _, _ := enrollFixture(t)
 		mac.Results[bootLine] = effecttest.Result{Out: []byte(c.out), Err: c.err}
 		status, _, stderr := enrollWs(p, "")
 		if (status == 0) != c.ok || !strings.Contains(stderr, c.want) || (callAt(mac.Calls, sealLine) >= 0) != c.ok {
@@ -189,7 +189,7 @@ func (m cancelAt) Run(ctx context.Context, name string, args ...string) ([]byte,
 
 // A Ctrl-C ends enroll's wait alone: the first boot goes on, and no ssh failed.
 func TestEnrollStopsWaitingForTheFirstBoot(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac, _, _ := enrollFixture(t, nil)
+	p, mac, _, _ := enrollFixture(t)
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	p.Machine = cancelAt{Machine: mac, line: bootLine, cancel: cancel}

@@ -19,6 +19,10 @@ type DeployKey struct {
 	ReadOnly bool
 }
 
+// DeployPub is a host agent's deploy key, which the host's setup writes, 0644, with a TPM or
+// without one.
+const DeployPub = "/var/lib/ws/keys/host/deploy.pub"
+
 // deployKeyForm is a host agent's deploy key, the .pub's first two fields. A TPM makes no ed25519
 // key, so the key is P-256, on a host without one too.
 var deployKeyForm = regexp.MustCompile(`^ecdsa-sha2-nistp256 [A-Za-z0-9+/]+={0,2}$`)
@@ -115,6 +119,16 @@ func planDeployKeys(keys []DeployKey, title, key string) (drop []DeployKey, add 
 	return drop, add
 }
 
+// DeployKeyOf reads a host's deploy.pub from its text. A deploy key keeps its type and base64 alone,
+// as gh lists it.
+func DeployKeyOf(deploy []byte) (string, error) {
+	f := strings.Fields(string(deploy))
+	if len(f) < 2 || !deployKeyForm.MatchString(f[0]+" "+f[1]) {
+		return "", fmt.Errorf("%s holds no key of the form ecdsa-sha2-nistp256 BASE64", DeployPub)
+	}
+	return f[0] + " " + f[1], nil
+}
+
 // Deploy makes deployKey the one read-only deploy key titled hostname of the repository,
 // which the host fetches the secrets by. It runs Confirm before it deletes a key that is not the
 // host's own under its title. It takes gh's admin rights.
@@ -132,13 +146,13 @@ func (h HostKeys) Deploy(ctx context.Context, c *Change, hostname, deployKey str
 	}
 	// GitHub changes no deploy key in place, so an older key goes before the new one comes.
 	drop, add := planDeployKeys(keys, hostname, deployKey)
-	t := Taking{Label: hostname, Key: Key{DeployKey: deployKey}}
+	t := Taking{Label: hostname, DeployKey: deployKey}
 	for _, d := range drop {
 		if d.Title != hostname || d.Key != deployKey {
 			t.DeployKeys = append(t.DeployKeys, d)
 		}
 	}
-	if t.due() && h.Confirm != nil {
+	if len(t.DeployKeys) > 0 && h.Confirm != nil {
 		if err := h.Confirm(ctx, t); err != nil {
 			return err
 		}

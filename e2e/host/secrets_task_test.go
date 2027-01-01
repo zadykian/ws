@@ -18,7 +18,7 @@ const (
 	// secretsGitCred is the credential of git's tokens, a value of the host's profile.
 	secretsGitCred = secretsCreds + "/ws-git-tokens"
 	// secretsHint is what the task says where the secrets key opens no profile.
-	secretsHint = "ws macos secrets add HOST"
+	secretsHint = "the secrets key opens no value of the profile"
 	// secretsVPN is the file of the VPN's values, and secretsValues the host's values.
 	secretsVPN    = "/etc/ws/vpn.yml"
 	secretsValues = "/etc/ws/values.yml"
@@ -68,7 +68,7 @@ func (w *secretsWork) refusals(t *testing.T) {
 		w.host, recipient)))
 	e2e.Fatal(t, w.gitValue(ctx))
 	e2e.Fatal(t, w.publish(ctx, "ci: encrypt the profile to another key"))
-	e2e.Must(t, "a profile that the secrets key can't open names the add", w.refusal(secretsHint))
+	e2e.Must(t, "a profile that the secrets key can't open is named", w.refusal(secretsHint))
 	e2e.Fatal(t, w.revert(ctx))
 	// fnox would run a lease's command as root, so ws refuses the file before fnox reads it.
 	leased := filepath.Join(w.dir, "leased")

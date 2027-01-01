@@ -39,6 +39,8 @@ func (s *signaled) Run(ctx context.Context, name string, args ...string) ([]byte
 		if err := syscall.Kill(os.Getpid(), s.sig); err != nil {
 			return nil, err
 		}
+		// The signal ends ctx on a goroutine of its own, and the next step must see it ended.
+		<-ctx.Done()
 	}
 	return out, err
 }

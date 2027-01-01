@@ -4,36 +4,36 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
 
 	"github.com/zadykian/ws/engine/core/effect"
-	"github.com/zadykian/ws/internal/agekey"
 	"github.com/zadykian/ws/internal/sshcfg"
 	"github.com/zadykian/ws/macos/roles/secrets"
 	"github.com/zadykian/ws/macos/values"
 )
 
-// reach is how ws macos secrets add and servers enroll get to a host, whose ssh config the Mac may
-// lack yet.
+// reach is how ws macos servers enroll and remove get to a host.
 type reach struct {
 	// name is the server that the command acts on.
 	name string
 	// ssh is the name that ssh logs in to the host itself by, host.NAME, and the alias of its key.
 	ssh string
-	// target is ssh's arguments to ssh, with the first contact's address and port where given.
+	// target is ssh's arguments to ssh.
 	target []string
 }
 
-// reachOf returns how a command reaches the server s. It refuses a server whose own file is refused.
-func reachOf(s values.Server, address string, port int) (reach, error) {
+// reachOf returns how a command reaches the server s, by the Mac's ssh config. It refuses a server
+// whose own file is refused.
+func reachOf(s values.Server) (reach, error) {
 	if err := s.FileErr(); err != nil {
 		return reach{}, err
 	}
 	host := sshcfg.HostOf(s.Name)
-	return reach{name: s.Name, ssh: host, target: sshTarget(host, address, port)}, nil
+	return reach{name: s.Name, ssh: host, target: []string{host}}, nil
 }
 
 // command returns ssh's arguments that run args at the host.
@@ -41,20 +41,22 @@ func (r reach) command(args ...string) []string {
 	return append(append([]string(nil), r.target...), args...)
 }
 
-// secretsKeyOf reads the host's secrets key by ssh, over the link that known_hosts trusts.
-func secretsKeyOf(ctx context.Context, m effect.Machine, r reach) (secrets.Key, error) {
-	pub, err := hostFile(ctx, m, r, agekey.SecretsKeyPub)
+// hostnameOf is the server's hostname, which titles its deploy key.
+func hostnameOf(ctx context.Context, m effect.Machine, r reach) (string, error) {
+	name := r.name
+	out, err := m.Run(ctx, "ssh", r.command("hostname")...)
 	if err != nil {
-		return secrets.Key{}, err
+		return "", fmt.Errorf("cannot read the hostname of %s by ssh: %w: where ssh refuses a changed host key, "+
+			"run ssh-keygen -R %s, then run the command again", name, err, r.ssh)
 	}
-	recipient, err := secrets.RecipientOf(pub)
-	if err != nil {
-		return secrets.Key{}, fmt.Errorf("%s: %w: run ws ubuntu host setup there", r.name, err)
+	hostname := strings.TrimSpace(string(out))
+	if err := secrets.CheckHostname(hostname); err != nil {
+		return "", fmt.Errorf("%s: %w", name, err)
 	}
-	return secrets.Key{Recipient: recipient}, nil
+	return hostname, nil
 }
 
-// deployKeyOf reads the host agent's deploy key by ssh, as secretsKeyOf does.
+// deployKeyOf reads the host agent's deploy key by ssh, over the link that known_hosts trusts.
 func deployKeyOf(ctx context.Context, m effect.Machine, r reach) (string, error) {
 	text, err := hostFile(ctx, m, r, secrets.DeployPub)
 	if err != nil {
@@ -81,44 +83,14 @@ func hostFile(ctx context.Context, m effect.Machine, r reach, file string) ([]by
 	return out, nil
 }
 
-// confirmAdd asks before an add changes the secrets, or Deploy the deploy keys, naming the label
-// always. A secrets key that the label lacks is compared at its console with the line that the
-// host's setup printed last. Nothing else proves it the host's own. Then each secrets key and
-// deploy key that another label loses is named, with what its host loses, as a host may answer
-// with any hostname.
-func confirmAdd(ctx context.Context, c *cobra.Command, terminal bool, name string, t secrets.Taking) error {
-	what := "the secrets key of " + name
-	if t.Key.Recipient == "" {
-		what = "the deploy key of " + name
-	}
-	if t.New {
-		q := fmt.Sprintf("The label %s of the secrets lacks this secrets key of %s:\n\n"+
-			"    secrets key: %s %s\n\nAt the host's console, ws ubuntu host setup prints its own as its last line.\n"+
-			"yes adds the key, and any other answer changes nothing.\n"+
-			"Does the console print the same fingerprint?", t.Label, name, t.Key.Recipient,
-			agekey.Fingerprint(t.Key.Recipient))
-		if err := ask(ctx, c, terminal, q, what, what+" is not the console's"); err != nil {
-			return err
-		}
-	}
-	if len(t.SecretsKeys) == 0 && len(t.DeployKeys) == 0 {
-		return nil
-	}
+// confirmDeploy asks before Deploy changes the deploy keys of the server name. It names each key that
+// goes, with what its host loses, as a host may answer with any hostname.
+func confirmDeploy(ctx context.Context, c *cobra.Command, terminal bool, name string, t secrets.Taking) error {
 	var q strings.Builder
-	if len(t.SecretsKeys) > 0 {
-		_, _ = fmt.Fprintf(&q, "\nUnder the label %s, the secrets key of %s opens the values of %s. "+
-			"It takes from other hosts:\n\n", t.Label, name, secrets.ProfileFile(t.Label))
-	} else {
-		_, _ = fmt.Fprintf(&q, "\nThe deploy key of %s, titled %s, takes from other hosts:\n\n", name, t.Label)
-	}
+	_, _ = fmt.Fprintf(&q, "\nThe deploy key of %s, titled %s, takes from other hosts:\n\n", name, t.Label)
 	var losers []string
-	for _, l := range t.SecretsKeys {
-		_, _ = fmt.Fprintf(&q, "    - the secrets key %s leaves the label %s in %s, whose new values its host opens no more\n",
-			agekey.Fingerprint(l.Recipient), l.Label, values.List(l.Files))
-		losers = append(losers, l.Label)
-	}
 	for _, d := range t.DeployKeys {
-		if d.Key == t.Key.DeployKey {
+		if d.Key == t.DeployKey {
 			_, _ = fmt.Fprintf(&q, "    - the deploy key %s goes, as it holds this host's key, which comes back "+
 				"titled %s\n", d.Title, t.Label)
 		} else {
@@ -131,7 +103,7 @@ func confirmAdd(ctx context.Context, c *cobra.Command, terminal bool, name strin
 	who := values.List(slices.Compact(losers))
 	_, _ = fmt.Fprintf(&q, "\nA rebuilt or renamed host's older keys go so.\n"+
 		"yes takes them, and any other answer changes nothing.\nMay %s lose them?", who)
-	return ask(ctx, c, terminal, q.String(), what, who+" keep what they hold")
+	return ask(ctx, c, terminal, q.String(), "the deploy key of "+name, who+" keep what they hold")
 }
 
 // ask puts question to the user, and gives an error that says nothing changed for any answer but
@@ -150,4 +122,40 @@ func ask(ctx context.Context, c *cobra.Command, terminal bool, question, what, n
 		return fmt.Errorf("%s, so nothing changed", no)
 	}
 	return nil
+}
+
+// readLine reads a line of in, trimmed. ctx's end stops the wait, as a Ctrl-C reaches ws as ctx's
+// end alone, and the read stays blocked past it until the process ends. It reads a byte at a time,
+// so that the next question finds the next line.
+func readLine(ctx context.Context, in io.Reader) (string, error) {
+	type reply struct {
+		line string
+		err  error
+	}
+	read := make(chan reply, 1)
+	go func() {
+		var line []byte
+		b := make([]byte, 1)
+		for {
+			n, err := in.Read(b)
+			if n == 1 && b[0] == '\n' {
+				break
+			}
+			line = append(line, b[:n]...)
+			if errors.Is(err, io.EOF) && len(line) > 0 {
+				break
+			}
+			if err != nil {
+				read <- reply{"", err}
+				return
+			}
+		}
+		read <- reply{strings.TrimSpace(string(line)), nil}
+	}()
+	select {
+	case r := <-read:
+		return r.line, r.err
+	case <-ctx.Done():
+		return "", ctx.Err()
+	}
 }

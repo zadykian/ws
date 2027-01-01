@@ -159,16 +159,6 @@ func (c *Change) NewFleet(a Age) (*age.X25519Identity, error) {
 	return id, c.setRecipients(e.out, e.changed)
 }
 
-// SetHostKey makes key, a host's secrets key, the recipient of hostname's label in its profile
-// alone, as setHostKey does.
-func (c *Change) SetHostKey(hostname, key string) error {
-	out, changed, err := setHostKey(c.files, hostname, key)
-	if err != nil {
-		return err
-	}
-	return c.setRecipients(out, changed)
-}
-
 // DropLabel takes the label hostname out of every file's recipients, and says whether one held it.
 func (c *Change) DropLabel(hostname string) (held bool, err error) {
 	out, changed, err := dropLabel(c.files, hostname)

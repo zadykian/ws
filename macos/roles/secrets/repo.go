@@ -1,6 +1,6 @@
-// Package secrets sets up the secrets repository from the Mac. It holds the Nano's and the backup's
-// recipients, each server's host key and read-only deploy key, and the inputs that the server's
-// roles declare. Each change lands by a pull request.
+// Package secrets sets up the secrets repository from the Mac. It holds the recipients
+// of the Nano, the backup and the fleet key, each server's read-only deploy key, and the inputs that
+// the server's roles declare. Each change lands by a pull request.
 package secrets
 
 import (

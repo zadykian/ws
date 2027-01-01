@@ -8,11 +8,8 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets"
 )
 
-// otherHost is a second server's host key, and otherRecipient a second host's secrets key.
-const (
-	otherHost      = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHostB"
-	otherRecipient = "age1seckeywscqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
-)
+// otherHost is a second server's host key.
+const otherHost = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHostB"
 
 func TestRecipientsReadsTheLabels(t *testing.T) {
 	t.Parallel()

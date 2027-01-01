@@ -77,7 +77,7 @@ func dropSecrets(c *cobra.Command, p enginecli.Env, name string, skip bool, stay
 func sendFleet(m effect.Machine, fleet values.Fleet) secrets.Send {
 	return func(ctx context.Context, server string, ids []*age.X25519Identity) error {
 		s, _ := fleet.Server(server)
-		r, err := reachOf(s, "", 0)
+		r, err := reachOf(s)
 		if err != nil {
 			return err
 		}

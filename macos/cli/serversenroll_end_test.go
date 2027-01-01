@@ -60,7 +60,7 @@ const tailnetFirst = "ssh host.lab tries the tailnet first, then the public path
 
 // ssh's line is read after the bootstrap, and comes after the parts that stay off.
 func TestEnrollEndsInTheLinesInOrder(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac, _, _ := enrollFixture(t, nil)
+	p, mac, _, _ := enrollFixture(t)
 	signingGuests(mac)
 	mac.Results[emptyLine] = effecttest.Result{Out: []byte(offList)}
 	p.Machine = bootstrapping{mac}
@@ -130,7 +130,7 @@ func TestSSHPathReadsTheTailnetAfterACtrlC(t *testing.T) {
 
 // A signing key that GitHub refuses fails enroll, and the Mac's bootstrap runs all the same.
 func TestEnrollRunsTheMacsBootstrapAfterAFailedUpload(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac, _, _ := enrollFixture(t, nil)
+	p, mac, _, _ := enrollFixture(t)
 	signingGuests(mac)
 	mac.Results[devPost] = effecttest.Result{Err: effecttest.ExitError(1)}
 	status, stdout, stderr := enrollWs(p, "")
@@ -145,7 +145,7 @@ func TestEnrollRunsTheMacsBootstrapAfterAFailedUpload(t *testing.T) { //nolint:p
 // The Mac's bootstrap may fail at a sudo that nobody answers. The host is enrolled all the same, so
 // enroll exits 0, and its last line gives the way on.
 func TestEnrollKeepsTheHostsExitWhereTheMacsBootstrapFails(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac, _, _ := enrollFixture(t, nil)
+	p, mac, _, _ := enrollFixture(t)
 	mac.Results[emptyLine] = effecttest.Result{Out: []byte(offList)}
 	mac.Results[strings.TrimPrefix(macBootstrapCall, "run ")] = effecttest.Result{Err: effecttest.ExitError(1)}
 	status, stdout, stderr := enrollWs(p, "")
@@ -162,7 +162,7 @@ func TestEnrollKeepsTheHostsExitWhereTheMacsBootstrapFails(t *testing.T) { //nol
 // enroll reads its own server's file alone, so another's bad value shows first at the Mac's
 // bootstrap. mise does not run then, as it might write files before a unit reads a value.
 func TestEnrollRunsNoBootstrapOverABadValue(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac, _, _ := enrollFixture(t, heldBy(olderKey))
+	p, mac, _, _ := enrollFixture(t)
 	writeWsValues(mac.Machine, values.Text("WS_SLOT", "999"))
 	status, stdout, stderr := enrollWs(p, "")
 	if status != 0 {

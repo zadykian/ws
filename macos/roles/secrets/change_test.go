@@ -20,7 +20,7 @@ const waitingURL = "https://github.com/o/n/pull/9"
 func TestOpenChangeRefusesWhileAnotherWaits(t *testing.T) {
 	t.Parallel()
 	for branch, waits := range map[string]bool{
-		"ws/init-20261119-170000": true, "ws/add-ws-a-20261119-170000": true, "ws/remove-lab-20261119-170000": true,
+		"ws/init-20261119-170000": true, "ws/remove-lab-20261119-170000": true,
 		"new-token": false, "fix/ws/readme": false,
 	} {
 		m := cloneable()

@@ -15,7 +15,7 @@ const labOff = "WS_TELEGRAM_TOKEN\tthe alerts\nWS_REVIEW_CLAUDE_TOKEN\tthe revie
 
 // Each part has one line, with its inputs, before ssh's. None changes the exit.
 func TestEnrollNamesEachPartThatStaysOff(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac, _, _ := enrollFixture(t, nil)
+	p, mac, _, _ := enrollFixture(t)
 	mac.Results[emptyLine] = effecttest.Result{Out: []byte(labOff)}
 	p.Machine = bootstrapping{mac}
 	status, stdout, stderr := enrollWs(p, "")
@@ -32,7 +32,7 @@ func TestEnrollNamesEachPartThatStaysOff(t *testing.T) { //nolint:paralleltest /
 }
 
 func TestEnrollNamesNoPartWhereEachInputHasAValue(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, _, _, _ := enrollFixture(t, nil)
+	p, _, _, _ := enrollFixture(t)
 	if status, stdout, stderr := enrollWs(p, ""); status != 0 || strings.Contains(stdout, "off on lab") {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want 0 and no part", status, stdout, stderr)
 	}
@@ -41,7 +41,7 @@ func TestEnrollNamesNoPartWhereEachInputHasAValue(t *testing.T) { //nolint:paral
 // The host outside the tailnet fails enroll, which still runs the Mac's bootstrap and prints the other
 // parts. The error names the value's page.
 func TestEnrollFailsWithNoTailnetKey(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac, _, _ := enrollFixture(t, nil)
+	p, mac, _, _ := enrollFixture(t)
 	mac.Results[emptyLine] = effecttest.Result{Out: []byte(tailnet.AuthKeyVar + "\tthe tailnet\n" + labOff)}
 	status, stdout, stderr := enrollWs(p, "")
 	want := "WS_TAILSCALE_AUTHKEY is empty in the secrets, so the run joined lab to no tailnet: " +
@@ -59,7 +59,7 @@ func TestEnrollFailsWithNoTailnetKey(t *testing.T) { //nolint:paralleltest // it
 
 // A failed upload of a signing key hides no empty tailnet key.
 func TestEnrollReportsTheUploadAndTheTailnetKey(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac, _, _ := enrollFixture(t, nil)
+	p, mac, _, _ := enrollFixture(t)
 	signingGuests(mac)
 	mac.Results[devPost] = effecttest.Result{Err: effecttest.ExitError(1)}
 	mac.Results[emptyLine] = effecttest.Result{Out: []byte(tailnet.AuthKeyVar + "\tthe tailnet\n")}
@@ -78,7 +78,7 @@ func TestEnrollFailsWhereTheListDoesNotRead(t *testing.T) { //nolint:paralleltes
 		255: "cannot read /var/lib/ws/secrets-key/empty-inputs of lab by ssh: exit status 255: " +
 			"run the command again once the host answers\n",
 	} {
-		p, mac, _, _ := enrollFixture(t, nil)
+		p, mac, _, _ := enrollFixture(t)
 		mac.Results[emptyLine] = effecttest.Result{Err: effecttest.ExitError(exit)}
 		if status, _, stderr := enrollWs(p, ""); status != 1 || !strings.HasSuffix(stderr, want) {
 			t.Errorf("cat's exit %d: status = %d, stderr = %q; want 1 and %q last", exit, status, stderr, want)
@@ -88,7 +88,7 @@ func TestEnrollFailsWhereTheListDoesNotRead(t *testing.T) { //nolint:paralleltes
 
 // A failed run of the host wrote no list, so enroll reads none.
 func TestEnrollReadsNoListAfterAFailedRun(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac, _, _ := enrollFixture(t, nil)
+	p, mac, _, _ := enrollFixture(t)
 	mac.Results[followRun] = effecttest.Result{Err: effecttest.ExitError(1)}
 	if status, _, _ := enrollWs(p, ""); status != 1 || callAt(mac.Calls, emptyLine) >= 0 {
 		t.Errorf("status = %d, calls %q; want 1 and no read of the list", status, mac.Calls)

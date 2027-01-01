@@ -12,7 +12,7 @@ import (
 
 // Landing is what a change lands under.
 type Landing struct {
-	// Topic names the branch, ws/TOPIC-YYYYMMDD-HHMMSS, as init or add-HOSTNAME.
+	// Topic names the branch, ws/TOPIC-YYYYMMDD-HHMMSS, as init or remove-NAME.
 	Topic string
 	// Title and Body are the commit's and the pull request's. They hold no value.
 	Title, Body string
