@@ -21,7 +21,7 @@ where a check that it `depends` on did not pass.
 | Check | Role | Fails where |
 | --- | --- | --- |
 | `services` | doctor | a service of mise's `[bootstrap.services]` differs from its config |
-| `units` | doctor | a systemd unit that a service of ws's keeps `running` is not active, a timer included |
+| `units` | doctor | a systemd unit that a service of ws's keeps `running` is not active, a timer included. Or a container of SigNoz's that `compose.yaml` keeps running is stopped or unhealthy, or Docker restarted it within 5 minutes |
 | `failed` | doctor | systemd lists a failed unit |
 | `reboot` | base | an upgrade or a reboot has waited three nights, on the host or in a guest, or the probe for work has failed for three. Or [Docker's upgrade](../docker/README.md#an-upgrade-of-docker) left a container down |
 | `tailnet` | tailscale | the node is not `Running`, or the tailnet serves not each of the host's routes and its exit node |
@@ -40,7 +40,11 @@ where a check that it `depends` on did not pass.
 mise discards a check's output, so a fail shows its hint alone. The hint names the read that
 says what fails, which you run by hand:
 
-- `ws unit active`, in `/opt/ws/ubuntu/host`, names each unit that is not active.
+- `ws unit active`, in `/opt/ws/ubuntu/host`, names each unit that is not active and each container
+  at fault, by its service in `/opt/signoz/compose.yaml`. `docker compose -p signoz logs SERVICE`
+  shows its log. `docker inspect --format '{{json .State.Health}}' CONTAINER`, by its name in
+  `docker ps`, shows what the check of an unhealthy one printed. `ws ubuntu host setup` starts a
+  stopped one.
 - `ws ubuntu host tailscale check`, `ws ubuntu host guests check`, `ws ubuntu host caddy check`,
   `ws ubuntu host nvidia check`, `ws ubuntu host fans check`, `ws ubuntu host upgrades check`,
   `ws ubuntu host ikeward status` and `ws ubuntu host disks smart`, `space` and `snapshots` print a
@@ -87,6 +91,9 @@ and exits 1 where any stands.
 - A check reads the running host alone, and no value of the secrets.
 - A host that no run joined to the tailnet with a key passes `tailnet` with a note, so the check
   holds where a run of `ws ubuntu host tailscale up` held the key.
+- `units` may fail in the minutes of SigNoz's first start, and for 5 minutes after Docker restarts a
+  container once. The next hour's message takes it back. It misses a container that is healthy and
+  dies after each run of over 5 minutes.
 - mise runs the checks side by side. Each read of a guest stops after 10 s, so a guest that
   hangs fails `guests` and leaves the others their time.
 - A check of the same name in a later file replaces the whole entry. The notifier's cases of

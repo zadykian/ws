@@ -43,8 +43,12 @@ func (s composeSpec) parts(e Env, _ fs.FS) (func(context.Context) ([]resource.Re
 	if !projectName.MatchString(s.Project) {
 		return nil, fmt.Errorf("project %q is no compose project's name: lowercase letters, digits, '_' and '-'", s.Project)
 	}
-	r := composeProject{m: e.M, dir: s.Dir, project: s.Project}
+	r := s.resource(e)
 	return func(context.Context) ([]resource.Resource, error) { return []resource.Resource{r}, nil }, nil
+}
+
+func (s composeSpec) resource(e Env) composeProject {
+	return composeProject{m: e.M, dir: s.Dir, project: s.Project}
 }
 
 // composeProject is a compose unit's resource. Compose's up runs the one-shot services again, a

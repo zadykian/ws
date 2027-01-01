@@ -52,8 +52,9 @@ Mac:
    `ws unit write UNIT` sets up that unit alone. Both commands take `units` for every unit of the
    side, as mise calls them.
 4. Run `ws unit active` on a server to see each systemd unit that a service keeps `running`, where
-   its `when` holds, that is not active. The host's doctor runs it
-   ([doctor](../../../ubuntu/roles/doctor/README.md)).
+   its `when` holds, that is not active. Of the services that a compose unit's `compose.yaml`
+   keeps running, each stopped or unhealthy one follows, and each that Docker restarted within 5
+   minutes. The host's doctor runs it ([doctor](../../../ubuntu/roles/doctor/README.md)).
 
 ## Limits
 
