@@ -36,7 +36,7 @@ func TestUnitReadWholePlanRunsInTheDirectoryTheSideNames(t *testing.T) {
 	// The specs' parent is no run directory here: the side's is a sibling that holds the link.
 	runDir := filepath.Join(filepath.Dir(filepath.Dir(e.Getenv("WS_ROLES"))), "guest")
 	e.Pwd = filepath.Dir(e.Getenv("WS_ROLES"))
-	want := "file/a\tfails: mise runs in " + e.Pwd + ", which loads none of the specs' lines: run mise in " + runDir + "\n"
+	want := "file/a\tfails: mise runs in " + e.Pwd + ", which loads none of the roles: run mise in " + runDir + "\n"
 	if status, stdout, _ := runUnitAt(e, runDir, "read", "--whole-plan", "file/a"); status != 0 || stdout != want {
 		t.Errorf("in the specs' parent: status = %d, stdout = %q; want %q", status, stdout, want)
 	}
@@ -53,7 +53,7 @@ func TestUnitVerifyRunsInTheDirectoryTheSideNames(t *testing.T) {
 	})
 	runDir := filepath.Join(filepath.Dir(filepath.Dir(e.Getenv("WS_ROLES"))), "guest")
 	e.Pwd = filepath.Dir(e.Getenv("WS_ROLES"))
-	want := "mise runs in " + e.Pwd + ", which loads none of the specs' lines: run mise in " + runDir
+	want := "mise runs in " + e.Pwd + ", which loads none of the roles: run mise in " + runDir
 	status, stdout, stderr := runUnitAt(e, runDir, "verify")
 	if status != 1 || stdout != "" || !strings.Contains(stderr, want) || strings.Contains(stderr, "file/a") {
 		t.Errorf("in the specs' parent: status = %d, stdout = %q, stderr = %q; want %q alone", status, stdout, stderr, want)

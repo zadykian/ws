@@ -283,8 +283,8 @@ func TestUnitReadWholePlanNamesALackingLine(t *testing.T) {
 	// Outside the run directory mise loads none of the specs' lines, so each line fails, in sync too.
 	runDir := e.Pwd
 	e.Pwd = e.Getenv("WS_ROLES")
-	want = "file/c\tfails: mise runs in " + e.Pwd + ", which loads none of the specs' lines: run mise in " + runDir + "\n" +
-		"file/b\tfails: mise runs in " + e.Pwd + ", which loads none of the specs' lines: run mise in " + runDir + "\n"
+	want = "file/c\tfails: mise runs in " + e.Pwd + ", which loads none of the roles: run mise in " + runDir + "\n" +
+		"file/b\tfails: mise runs in " + e.Pwd + ", which loads none of the roles: run mise in " + runDir + "\n"
 	if status, stdout, _ := runUnit(e, "read", "--whole-plan", "file/c", "file/b"); status != 0 || stdout != want {
 		t.Errorf("outside the run directory: status = %d, stdout = %q; want %q", status, stdout, want)
 	}

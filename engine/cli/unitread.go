@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -12,17 +13,36 @@ import (
 	"github.com/zadykian/ws/engine/core/step"
 )
 
+// failed starts the state of a unit whose plan failed, which the plugin's hook looks for.
+const failed = "fails: "
+
+// everyUnit stands for every unit of the side, in place of their names. No unit has it, as each name
+// is KIND/NAME. mise's config holds it alone, so ws alone knows which units a side has.
+const everyUnit = "units"
+
+// unitArgs takes units, each by its name, or everyUnit alone.
+func unitArgs(c *cobra.Command, args []string) error {
+	if len(args) > 1 && slices.Contains(args, everyUnit) {
+		return errors.New(everyUnit + " names every unit: give it alone")
+	}
+	return cobra.MinimumNArgs(1)(c, args)
+}
+
 func unitRead(p Env, ss sides) *cobra.Command {
 	c := &cobra.Command{
-		Use:   "read UNIT...",
+		Use:   "read {" + everyUnit + " | UNIT...}",
 		Short: "print each unit's state: " + InSync + ", or the first change that write would make",
 		Long: "It plans each UNIT and the units it waits on, and applies nothing. Its line for each UNIT " +
 			"on stdout gives a state: " + InSync + ", its first change, \"after UNIT\" behind a unit with " +
-			"changes, or \"fails: \" and why.",
-		Args: cobra.MinimumNArgs(1),
+			"changes, or \"fails: \" and why. \"" + everyUnit + "\" plans every unit of the side and prints one " +
+			"line: " + InSync + ", or each unit that is due or that fails, by name.",
+		Args: unitArgs,
 	}
 	wholePlan := c.Flags().Bool("whole-plan", false, "fail each UNIT where they lack a unit of the specs with a change")
 	c.RunE = func(c *cobra.Command, names []string) error {
+		if names[0] == everyUnit {
+			return readEvery(c, p, ss)
+		}
 		if p.Getenv(NamesOnly) == "1" {
 			return unreadEach(c, names)
 		}
@@ -91,6 +111,59 @@ func unitRead(p Env, ss sides) *cobra.Command {
 	return c
 }
 
+// readEvery prints the state of the side's units as one line. Where mise runs in no run directory of
+// the side, or the side has no unit, that line fails: such a run would set up nothing and pass.
+func readEvery(c *cobra.Command, p Env, ss sides) error {
+	say := func(state string) error {
+		_, err := fmt.Fprintf(c.OutOrStdout(), "%s\t%s\n", everyUnit, state)
+		return err
+	}
+	s, err := ss.pick(p.Pwd)
+	if err != nil {
+		return say(failed + err.Error())
+	}
+	if err := s.refuse(p); err != nil {
+		return err
+	}
+	r, err := loadUnits(c, p, s)
+	defer r.term.Flush()
+	if err != nil {
+		return err
+	}
+	if why := r.outsideRun(p.Pwd); why != "" {
+		return say(failed + why)
+	}
+	if err := r.holdsUnits(); err != nil {
+		return say(failed + err.Error())
+	}
+	reports, err := step.Read(c.Context(), kind.Steps(r.all))
+	if err != nil {
+		return err
+	}
+	return say(sideState(reports))
+}
+
+// sideState is the reports of a side's units as one line: InSync, or each unit that is due with its
+// first change. Where a plan failed, it names each unit that failed and why.
+func sideState(reports []step.Report) string {
+	var due, fails []string
+	for _, r := range reports {
+		state := unitState(r)
+		if why, ok := strings.CutPrefix(state, failed); ok {
+			fails = append(fails, r.Step+" "+why)
+		} else if state != InSync {
+			due = append(due, r.Step+" "+state)
+		}
+	}
+	switch {
+	case len(fails) > 0:
+		return failed + strings.Join(fails, "; ")
+	case len(due) > 0:
+		return fmt.Sprintf("%d due: %s", len(due), strings.Join(due, "; "))
+	}
+	return InSync
+}
+
 // unreadEach prints each unit as unread, not in sync, so that a plan that meets it shows a change
 // on each unit and never exits 0.
 func unreadEach(c *cobra.Command, names []string) error {
@@ -144,7 +217,7 @@ func unitState(r step.Report) string {
 	}
 	if r.Err != nil {
 		line, _, _ := strings.Cut(r.Err.Error(), "\n")
-		return "fails: " + line
+		return failed + line
 	}
 	if len(r.Changes) == 0 {
 		return InSync
@@ -158,12 +231,12 @@ func unitState(r step.Report) string {
 
 func unitWrite(p Env, ss sides) *cobra.Command {
 	c := &cobra.Command{
-		Use:   "write UNIT...",
+		Use:   "write {" + everyUnit + " | UNIT...}",
 		Short: "apply the units, in the order they run",
-		Long: "The UNITs run in the order of the specs, whatever the order given. A unit that a UNIT waits " +
+		Long: "\"" + everyUnit + "\" is every unit of the side. The UNITs run in the order of the specs, whatever the order given. A unit that a UNIT waits " +
 			"on is left out unless named, and each UNIT behind a unit that still has changes is skipped " +
 			"and fails the write.",
-		Args: cobra.MinimumNArgs(1),
+		Args: unitArgs,
 	}
 	dry := c.Flags().Bool("dry-run", false, "plan the units and apply none")
 	c.RunE = func(c *cobra.Command, names []string) error {
@@ -178,6 +251,12 @@ func unitWrite(p Env, ss sides) *cobra.Command {
 		defer r.term.Flush()
 		if err != nil {
 			return err
+		}
+		if names[0] == everyUnit {
+			if err := r.holdsUnits(); err != nil {
+				return err
+			}
+			names = kind.Names(r.all)
 		}
 		units, err := r.closure(names)
 		if err != nil {

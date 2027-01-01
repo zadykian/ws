@@ -77,13 +77,21 @@ func (r unitRun) runDir() string {
 	return r.run
 }
 
-// outsideRun returns why a run of mise in pwd loads none of the specs' lines but the root's, or ""
-// in the run directory.
+// outsideRun returns why a run of mise in pwd loads the root's config alone, or "" in the run
+// directory.
 func (r unitRun) outsideRun(pwd string) string {
 	if sameDir(pwd, r.runDir()) {
 		return ""
 	}
-	return "mise runs in " + pwd + ", which loads none of the specs' lines: run mise in " + r.runDir()
+	return "mise runs in " + pwd + ", which loads none of the roles: run mise in " + r.runDir()
+}
+
+// holdsUnits returns an error where the side has no unit at all.
+func (r unitRun) holdsUnits() error {
+	if len(r.all) == 0 {
+		return errors.New(r.dir + " holds no unit of the side")
+	}
+	return nil
 }
 
 // sides are the sides that one ws unit serves.

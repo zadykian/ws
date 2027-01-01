@@ -110,7 +110,7 @@ func TestMacReadWholePlanNamesTheRunDirectory(t *testing.T) {
 	}
 	runDir := p.Pwd
 	p.Pwd = filepath.Dir(runDir)
-	want = "state/a\tfails: mise runs in " + p.Pwd + ", which loads none of the specs' lines: run mise in " + runDir + "\n"
+	want = "state/a\tfails: mise runs in " + p.Pwd + ", which loads none of the roles: run mise in " + runDir + "\n"
 	if status, stdout, stderr := runUnit(p, "read", "--whole-plan", "state/a"); status != 0 || stdout != want {
 		t.Errorf("from the root: status = %d, stdout = %q, stderr = %q; want %q", status, stdout, stderr, want)
 	}
@@ -124,7 +124,7 @@ func TestMacVerifyRefusesOutsideTheRunDirectory(t *testing.T) {
 	runDir := p.Pwd
 	p.Pwd = filepath.Dir(runDir)
 	status, stdout, stderr := runUnit(p, "verify")
-	want := "mise runs in " + p.Pwd + ", which loads none of the specs' lines: run mise in " + runDir
+	want := "mise runs in " + p.Pwd + ", which loads none of the roles: run mise in " + runDir
 	if status != 1 || stdout != "" || !strings.Contains(stderr, want) || strings.Contains(stderr, "state/a") {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want the line %q alone", status, stdout, stderr, want)
 	}
