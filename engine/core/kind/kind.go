@@ -65,6 +65,8 @@ type Unit struct {
 	Step step.Step
 	// running is set for a service whose run is "running", which RunningServices reads.
 	running *runningService
+	// compose is set for a compose unit, which ComposeFaults reads.
+	compose *runningProject
 	// reboot is set for a reboot state, which RebootOf reads.
 	reboot *RebootFacts
 }
@@ -137,6 +139,9 @@ func Load(e Env, specs fs.FS) ([]Unit, error) {
 		u := Unit{Name: name, Step: resource.Lazy{Title: name, After: k.waits(), Parts: parts}}
 		if svc, ok := k.(serviceSpec); ok && svc.Run == "running" {
 			u.running = &runningService{unit: svc.Unit, when: svc.condition(), env: e}
+		}
+		if c, ok := k.(composeSpec); ok {
+			u.compose = &runningProject{project: c.resource(e), when: c.condition(), env: e}
 		}
 		if s, ok := k.(stateSpec); ok && s.Reboot != nil {
 			u.reboot = &RebootFacts{Module: s.Reboot.Module, Package: s.Reboot.Package, When: s.condition()}

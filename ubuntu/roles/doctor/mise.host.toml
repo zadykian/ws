@@ -7,9 +7,9 @@ hint = "mise bootstrap services status, run in /opt/ws/ubuntu/host, lists each s
 timeout = "30s"
 
 [doctor.checks.units]
-description = "each systemd unit that a service of ws's keeps running is active"
+description = "each systemd unit and container that ws keeps running is well"
 run = "cd /opt/ws/ubuntu/host && /usr/local/bin/ws unit active"
-hint = "ws unit active, run in /opt/ws/ubuntu/host, says which unit is not active"
+hint = "ws unit active, run in /opt/ws/ubuntu/host, names each unit that is not active and each container at fault"
 timeout = "30s"
 
 [doctor.checks.failed]

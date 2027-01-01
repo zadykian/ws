@@ -2,6 +2,7 @@ package kind
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -12,7 +13,7 @@ import (
 
 const (
 	composeSpecText = "[compose.p]\ndir = \"/srv/p\"\nproject = \"p\"\n"
-	composePs       = "docker compose --project-name p ps --status running --services"
+	composePs       = "docker compose --project-name p ps --status running --format json"
 	composeUpLine   = "docker compose --project-directory /srv/p --project-name p up --detach --quiet-pull --remove-orphans"
 	composeRecreate = composeUpLine + " --force-recreate"
 	composeSumFile  = "/var/lib/ws/compose/p"
@@ -30,10 +31,19 @@ func composeMachine(t *testing.T, running ...string) (*effecttest.Machine, []Uni
 	m.Files["/srv/p/compose.yaml"] = []byte("services:\n  s:\n    image: busybox\n    restart: unless-stopped\n" +
 		"  once:\n    image: busybox\n    restart: on-failure\n")
 	m.Files["/srv/p/conf/a.yaml"] = []byte("a: 1\n")
-	m.Results[composePs] = effecttest.Result{Out: []byte(strings.Join(running, "\n") + "\n")}
+	var ps strings.Builder
+	for _, s := range running {
+		ps.WriteString(psLine(s, "", s+"1"))
+	}
+	m.Results[composePs] = effecttest.Result{Out: []byte(ps.String())}
 	m.Results[composeUpLine] = effecttest.Result{}
 	m.Results[composeRecreate] = effecttest.Result{}
 	return m, loadOne(t, e, composeSpecText, nil)
+}
+
+// psLine is the line of docker compose ps for a running container, with a key that ws does not read.
+func psLine(service, health, id string) string {
+	return fmt.Sprintf(`{"Health":%q,"ID":%q,"Service":%q,"State":"running"}`, health, id, service) + "\n"
 }
 
 // upped is composeMachine after a good up, with its sum kept.
@@ -125,6 +135,16 @@ func TestComposeUpsWhenAServiceIsDown(t *testing.T) {
 	}
 	if !slices.Contains(m.Calls, "root "+composeUpLine) || slices.Contains(m.Calls, "root "+composeRecreate) {
 		t.Errorf("calls = %q, want an up without the recreation", m.Calls)
+	}
+}
+
+// An up changes nothing on a container that runs, so the plan leaves an unhealthy one.
+func TestComposeLeavesAnUnhealthyService(t *testing.T) {
+	t.Parallel()
+	m, units := upped(t, "s")
+	m.Results[composePs] = effecttest.Result{Out: []byte(psLine("s", "unhealthy", "s1"))}
+	if got := headlines(t, units[0].Step); got != nil {
+		t.Errorf("plan = %q, want none", got)
 	}
 }
 

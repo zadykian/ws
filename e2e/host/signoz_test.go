@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -23,6 +24,11 @@ const (
 	ingesterBound = 3 * time.Minute
 	// trimBound bounds a run of ws's trim, which drops whole partitions.
 	trimBound = 5 * time.Minute
+	// serverName is SigNoz's server, whose container bears its service's name.
+	serverName = "signoz-signoz-0"
+	// soundBound bounds the wait for ws to find each container sound. One that Docker restarted
+	// counts as a fault for 5 minutes.
+	soundBound = 6 * time.Minute
 )
 
 // clickhouse gives the arguments that run the query in SigNoz's ClickHouse.
@@ -83,6 +89,30 @@ func signozIngester(t *testing.T) {
 	e2e.Check(t, "Docker reads SigNoz's collector as healthy", func(ctx context.Context) error {
 		return e2e.Poll(ctx, ingesterBound, 5*time.Second,
 			printing("healthy", "docker", "inspect", "-f", "{{.State.Health.Status}}", ingesterName))
+	})
+}
+
+// signozStopped checks that ws unit active names a container of SigNoz's that someone stopped, and
+// passes once it runs again (ubuntu/roles/doctor/README.md#the-checks). No unit of systemd fails
+// meanwhile. The doctor's cases come after it, so it leaves each container running.
+func signozStopped(t *testing.T) {
+	t.Helper()
+	ctx := t.Context()
+	active := e2e.Cmd{Args: []string{ws, "unit", "active"}, Dir: "/opt/ws/ubuntu/host"}
+	e2e.Fatal(t, e2e.Run(ctx, "docker", "stop", serverName).Exits(0))
+	e2e.Check(t, "ws unit active names SigNoz's stopped server", func(ctx context.Context) error {
+		r := active.Run(ctx)
+		if err := r.Exits(1); err != nil {
+			return err
+		}
+		if want := "signoz: " + serverName + " is not running"; !slices.Contains(strings.Split(r.Stdout, "\n"), want) {
+			return fmt.Errorf("ws unit active printed %q, want the line %q", r.Stdout, want)
+		}
+		return nil
+	})
+	e2e.Fatal(t, e2e.Run(ctx, "docker", "start", serverName).Exits(0))
+	e2e.Check(t, "ws unit active passes once SigNoz's server runs again", func(ctx context.Context) error {
+		return e2e.Poll(ctx, soundBound, 5*time.Second, func(ctx context.Context) error { return active.Run(ctx).Exits(0) })
 	})
 }
 
