@@ -95,7 +95,8 @@ func (p *unitPin) release() (repo, form, file string, ok bool) {
 }
 
 // units bumps each unit's pin of a GitHub release's file to the latest release, with each
-// architecture's sum. A pin held stays, and one of any other download is left to a hand.
+// architecture's sum. A pin held stays, and so does one whose latest release does not fit it. One of
+// any other download is left to a hand.
 func (t *tree) units(ctx context.Context) error {
 	var files []string
 	for _, glob := range unitSpecs {
@@ -140,25 +141,25 @@ func (t *tree) unitFile(ctx context.Context, file string) error {
 			return err
 		}
 		version, err := versionOf(latest.Tag, form)
+		if t.r.keeps(p.id, p.version, err) {
+			continue
+		}
 		if err != nil {
 			return fmt.Errorf("%s: %w", p.id, err)
 		}
 		if !t.r.ahead(p.id, p.version, version) {
 			continue
 		}
-		sumsLine := lines[p.sumsAt]
-		for _, s := range p.sums {
-			arch := s[0]
-			if spelt, ok := p.archNames[arch]; ok {
-				arch = spelt
-			}
-			sum, err := t.gh.sum(ctx, repo, latest, strings.NewReplacer("{version}", version, "{arch}", arch).Replace(name))
-			if err != nil {
-				return fmt.Errorf("%s: %w", p.id, err)
-			}
-			sumsLine = strings.Replace(sumsLine, fmt.Sprintf("%s = %q", s[0], s[1]), fmt.Sprintf("%s = %q", s[0], sum), 1)
+		sums, err := t.unitSums(ctx, p, repo, latest, strings.ReplaceAll(name, "{version}", version))
+		if t.r.keeps(p.id, p.version, err) {
+			continue
 		}
-		lines[p.sumsAt] = sumsLine
+		if err != nil {
+			return fmt.Errorf("%s: %w", p.id, err)
+		}
+		for i, s := range p.sums {
+			lines[p.sumsAt] = strings.Replace(lines[p.sumsAt], fmt.Sprintf("%s = %q", s[0], s[1]), fmt.Sprintf("%s = %q", s[0], sums[i]), 1)
+		}
 		lines[p.versionAt] = strings.Replace(lines[p.versionAt], fmt.Sprintf("%q", p.version), fmt.Sprintf("%q", version), 1)
 		t.r.moves = append(t.r.moves, move{id: p.id, old: p.version, new: version})
 		moved = true
@@ -167,4 +168,22 @@ func (t *tree) unitFile(ctx context.Context, file string) error {
 		return nil
 	}
 	return os.WriteFile(file, []byte(strings.Join(lines, "\n")), 0o644) //nolint:gosec // a file of the tree, which git keeps at 0644
+}
+
+// unitSums returns the sum of the file named name in the release rel of repo, one for each of the
+// pin's architectures. {arch} in name is the architecture, as the pin spells it.
+func (t *tree) unitSums(ctx context.Context, p *unitPin, repo string, rel release, name string) ([]string, error) {
+	sums := make([]string, 0, len(p.sums))
+	for _, s := range p.sums {
+		arch := s[0]
+		if spelt, ok := p.archNames[arch]; ok {
+			arch = spelt
+		}
+		sum, err := t.gh.sum(ctx, repo, rel, strings.ReplaceAll(name, "{arch}", arch))
+		if err != nil {
+			return nil, err
+		}
+		sums = append(sums, sum)
+	}
+	return sums, nil
 }

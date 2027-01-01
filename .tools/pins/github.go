@@ -61,8 +61,14 @@ func (g *github) latest(ctx context.Context, repo string) (release, error) {
 	return r, nil
 }
 
+// unfitError says why a release does not fit a pin: it lacks a file that the pin names, or its tag
+// has another form.
+type unfitError struct{ why string }
+
+func (e *unfitError) Error() string { return e.why }
+
 // sum returns the SHA-256 of the file named name in the release of repo, in hex: GitHub's digest,
-// else the sum of its download.
+// else the sum of its download. A release without the file is an unfitError.
 func (g *github) sum(ctx context.Context, repo string, r release, name string) (string, error) {
 	for _, a := range r.Assets {
 		if a.Name != name {
@@ -73,7 +79,7 @@ func (g *github) sum(ctx context.Context, repo string, r release, name string) (
 		}
 		return g.download(ctx, a.URL)
 	}
-	return "", fmt.Errorf("release %s of %s has no file %s", r.Tag, repo, name)
+	return "", &unfitError{why: fmt.Sprintf("release %s of %s has no file %s", r.Tag, repo, name)}
 }
 
 // download returns the SHA-256 of the file at url, in hex.
