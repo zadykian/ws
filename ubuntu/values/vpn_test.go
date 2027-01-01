@@ -89,7 +89,7 @@ func TestTheLoadRefusesWhatTheHostCannotGive(t *testing.T) {
 		if err := loadErr(host, map[string]string{"lab": gpuLab, "build": plainBuild}); err != nil {
 			t.Errorf("LoadHost = %v, want a relay's floors, or no VPN, taken", err)
 		}
-		const want = "/etc/ws/guests/lab/values.yml holds WS_VPN_DNS or WS_VPN_DOMAINS, which the host writes: take them out"
+		const want = "/etc/ws/guests/lab/values.yml holds WS_VPN_DNS or WS_VPN_DOMAINS, which the host writes: take them out: edit /etc/ws/guests/lab/values.yml by hand"
 		for _, key := range []string{
 			`WS_VPN_DNS: ""`, "WS_VPN_DNS:", "WS_VPN_DOMAINS: []", "<<: {WS_VPN_DNS: 10.20.0.53}",
 		} {

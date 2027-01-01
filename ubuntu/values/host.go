@@ -104,7 +104,7 @@ type FileError struct {
 	Mend string
 }
 
-func (e *FileError) Error() string { return e.Err.Error() }
+func (e *FileError) Error() string { return e.Err.Error() + ": " + e.Mend }
 
 // Unwrap returns the refusal.
 func (e *FileError) Unwrap() error { return e.Err }
@@ -117,16 +117,17 @@ func (e *FileError) Unwrap() error { return e.Err }
 // WS_REVIEW in two guests. Each guest's copy takes the host's WS_KEYS and switch, after the VPN's
 // resolver and domains on a host whose VPN is on. The guest named review takes WS_REVIEW where its
 // file sets none, and its copy takes that key last. A refusal over another file than the host's is
-// a FileError.
+// a FileError, and the load joins them all, so that one run names each file.
 func LoadHost(m effect.Machine, path string) (Host, error) {
 	h, err := ReadHost(m, path)
 	if err != nil {
 		return Host{}, err
 	}
+	var vpnErr error
 	if h.Ikeward.VPN {
 		vpn, err := readVPN(m)
 		if err != nil {
-			return Host{}, &FileError{Err: err, Mend: "remove " + VPNFile +
+			vpnErr = &FileError{Err: err, Mend: "remove " + VPNFile +
 				", and run ws ubuntu host setup --secrets, which writes it again from the secrets"}
 		}
 		h.Ikeward.DNS, h.Ikeward.Domains, h.Ikeward.Floors = vpn.DNS, vpn.Domains, vpn.Floors
@@ -134,13 +135,7 @@ func LoadHost(m effect.Machine, path string) (Host, error) {
 	for i, g := range h.Incus.Guests {
 		h.Incus.Guests[i] = g.Load(m)
 	}
-	if err := h.vpnCheck(); err != nil {
-		return Host{}, err
-	}
-	if err := h.keysCheck(); err != nil {
-		return Host{}, err
-	}
-	if err := h.reviewCheck(); err != nil {
+	if err := errors.Join(vpnErr, h.vpnCheck(), h.keysCheck(), h.reviewCheck()); err != nil {
 		return Host{}, err
 	}
 	keys, err := h.resolverKeys()

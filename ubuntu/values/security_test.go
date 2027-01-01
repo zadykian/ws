@@ -61,7 +61,7 @@ func TestEachGuestTakesTheHostsKeys(t *testing.T) {
 // not read in the guest.
 func TestAGuestsFileRefusesTheKeys(t *testing.T) {
 	t.Parallel()
-	const want = "/etc/ws/guests/lab/values.yml holds WS_KEYS, which the host writes: take each out, and set it in the host's file"
+	const want = "/etc/ws/guests/lab/values.yml holds WS_KEYS, which the host writes: take each out, and set it in the host's file: edit /etc/ws/guests/lab/values.yml by hand"
 	for _, key := range []string{oneKey, "WS_KEYS:\n", "WS_KEYS: null\n", "<<: {" + strings.TrimSpace(oneKey) + "}\n"} {
 		if err := loadErr(labAndBuild, map[string]string{"lab": gpuLab + key}); err == nil || err.Error() != want {
 			t.Errorf("%q in lab's file: LoadHost = %v, want %q", key, err, want)

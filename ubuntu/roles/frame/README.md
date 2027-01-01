@@ -170,6 +170,10 @@ in a guest's own file: `WS_KEYS`, `WS_NIGHTLY_UPGRADES_ENABLED` or the VPN's key
 two guests and a bad value of the VPN's file stop it too. The error ends with the mend, which is
 on the host for a guest's value too. A missing file passes.
 
+Any other bad value of a guest's file stops the host's run later, at the first unit that reads the
+file, and the units before it still apply. `ws ubuntu host values check` names each such file before
+a run.
+
 In a `mise bootstrap` by hand, ws's units refuse the value, and mise may have written files of its
 own by then.
 

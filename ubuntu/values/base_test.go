@@ -40,7 +40,7 @@ func TestEachGuestTakesTheHostsNightlyUpgrades(t *testing.T) {
 	}
 	const (
 		file = "/etc/ws/guests/lab/values.yml holds "
-		mend = ", which the host writes: take each out, and set it in the host's file"
+		mend = ", which the host writes: take each out, and set it in the host's file: edit /etc/ws/guests/lab/values.yml by hand"
 	)
 	// A value that no machine takes is refused as the host's key too, and both keys are named at once.
 	for own, held := range map[string]string{

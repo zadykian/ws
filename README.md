@@ -176,7 +176,7 @@ A server's values are files on the host alone
 1. Edit `/etc/ws/values.yml` on the host, or `/etc/ws/guests/GUEST/values.yml` there for a guest.
    GUEST is a name that `WS_INCUS_GUESTS` lists, and ws reads no other directory. Both files are
    root's, mode 600. A key taken out takes its default.
-2. Run `ws ubuntu host values check`, which names a bad key of the host's file.
+2. Run `ws ubuntu host values check`, which names a bad key in any of these files.
 3. Run `ws ubuntu host setup`.
 
 ### Dry runs

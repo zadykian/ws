@@ -74,3 +74,73 @@ func TestHostValuesCheckReadsAlone(t *testing.T) {
 		}
 	}
 }
+
+// Each guest's file that does not read fails the check, which names every one with its key. A setup
+// stops later, at the first unit that reads one. A guest with no file passes.
+func TestHostValuesCheckNamesEachGuestsBadFile(t *testing.T) {
+	t.Parallel()
+	p, m := valuesProcess("WS_INCUS_GUESTS: [{name: lab}, {name: bare}, {name: build}, {name: good}]\n")
+	const lab, build, good = "/etc/ws/guests/lab/values.yml", "/etc/ws/guests/build/values.yml", "/etc/ws/guests/good/values.yml"
+	m.Files[lab], m.Files[build] = []byte("WS_NO_SUCH_KEY: x\n"), []byte("WS_SWAPPINESS: 400\n")
+	m.Files[good] = []byte("WS_LOCALE: C\n")
+	status, stdout, stderr := runWs(p, "", "ubuntu", "host", "values", "check")
+	if status != 1 || stdout != "" {
+		t.Errorf("status = %d, stdout %q, want 1 and no pass", status, stdout)
+	}
+	for _, want := range []string{lab + ": ", "field WS_NO_SUCH_KEY not found", ": edit " + lab + " by hand\n",
+		build + ": WS_SWAPPINESS is 400", ": edit " + build + " by hand\n"} {
+		if !strings.Contains(stderr, want) {
+			t.Errorf("stderr %q lacks %q", stderr, want)
+		}
+	}
+	for _, name := range []string{"bare", "good"} {
+		if strings.Contains(stderr, "/guests/"+name+"/") {
+			t.Errorf("stderr %q names the guest %s, whose values are good", stderr, name)
+		}
+	}
+	m.Files[lab], m.Files[build] = []byte("---\n"), nil
+	if status, stdout, stderr := runWs(p, "", "ubuntu", "host", "values", "check"); status != 0 || stdout != valuesChecked+"\n" {
+		t.Errorf("with the files mended: status = %d, stdout %q, stderr %q", status, stdout, stderr)
+	}
+}
+
+// A key that the host writes, which stops a setup too, and the VPN's bad file hide no other file's
+// refusal: one run names each with its key.
+func TestHostValuesCheckNamesEveryBadFileAtOnce(t *testing.T) {
+	t.Parallel()
+	const lab, build = "/etc/ws/guests/lab/values.yml", "/etc/ws/guests/build/values.yml"
+	const guests = "WS_INCUS_GUESTS: [{name: lab, address: 10.99.0.10}, {name: build, address: 10.99.0.11}]\n"
+	for name, tc := range map[string]struct {
+		host  string
+		files map[string]string
+		want  []string
+	}{
+		"a host's key and a bad value": {guests, map[string]string{lab: "WS_KEYS:\n", build: "WS_SWAPPINESS: 400\n"},
+			[]string{lab + " holds WS_KEYS", build + ": WS_SWAPPINESS is 400"}},
+		"a host's key in two files": {guests, map[string]string{lab: "WS_KEYS:\n", build: "WS_KEYS:\n"},
+			[]string{lab + " holds WS_KEYS", build + " holds WS_KEYS"}},
+		"the VPN's keys in two files": {guests, map[string]string{lab: "WS_VPN_DNS:\n", build: "WS_VPN_DOMAINS: []\n"},
+			[]string{lab + " holds WS_VPN_DNS", build + " holds WS_VPN_DNS"}},
+		"the VPN's file and two guests'": {guests + "WS_VPN_ENABLED: true\n",
+			map[string]string{values.VPNFile: "WS_VPN_DNS: 10.20.0.53\n", lab: "WS_KEYS:\n", build: "WS_SWAPPINESS: 400\n"},
+			[]string{values.VPNFile + ": ", "remove " + values.VPNFile, lab + " holds WS_KEYS", build + ": WS_SWAPPINESS is 400"}},
+	} {
+		p, m := valuesProcess(tc.host)
+		want := tc.want
+		for file, text := range tc.files {
+			m.Files[file] = []byte(text)
+			if file != values.VPNFile {
+				want = append(want, "edit "+file+" by hand\n")
+			}
+		}
+		status, stdout, stderr := runWs(p, "", "ubuntu", "host", "values", "check")
+		if status != 1 || stdout != "" {
+			t.Errorf("%s: status = %d, stdout %q, want 1 and no pass", name, status, stdout)
+		}
+		for _, text := range want {
+			if strings.Count(stderr, text) != 1 {
+				t.Errorf("%s: stderr %q, want %q once", name, stderr, text)
+			}
+		}
+	}
+}

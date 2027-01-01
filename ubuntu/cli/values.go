@@ -35,22 +35,38 @@ var hostValues = valuesSide{
 	mend: "edit " + hostVars + " by hand",
 }
 
-// newValuesCmd returns ws ubuntu host values, which checks the host's values.
+// newValuesCmd returns ws ubuntu host values, which checks the host's values and its guests'.
 func newValuesCmd(p enginecli.Env) *cobra.Command {
-	return enginecli.Group("values", "check the host's values", &cobra.Command{
+	return enginecli.Group("values", "check the values of the host and its guests", &cobra.Command{
 		Use:   "check",
-		Short: "refuse a bad value of " + hostVars,
-		Long: "A missing file passes, with the defaults, and a bad value fails, naming its key and its rule. " +
-			"Setup checks the values first, so that a bad one stops a run or a plan of it before any write.",
+		Short: "refuse a bad value of the host's file or a guest's",
+		Long: "It reads " + hostVars + " and the " + values.GuestsDir + "/GUEST/values.yml of each guest that the host " +
+			"lists. A missing file passes, with the defaults, and a bad value fails, naming its file, its key and its " +
+			"rule. Setup refuses the same before any write, except most bad values of a guest's file, which stop it later, " +
+			"at the unit that reads them.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
-			if err := checkValues(p.Machine, hostValues); err != nil {
+			if err := errors.Join(checkValues(p.Machine, hostValues), checkGuests(p.Machine)); err != nil {
 				return err
 			}
 			_, err := fmt.Fprintln(c.OutOrStdout(), valuesChecked)
 			return err
 		},
 	})
+}
+
+// checkGuests refuses each guest's file on the host that does not read, all at once. Setup leaves one
+// to the first unit that reads it, so that the units before it apply. checkValues names a bad host's file.
+func checkGuests(m effect.Machine) error {
+	var errs []error
+	if h, err := values.ReadHost(m, hostVars); err == nil {
+		for _, g := range h.Incus.Guests {
+			if _, err := g.Load(m).Own(); err != nil {
+				errs = append(errs, fmt.Errorf("%w: edit %s by hand", err, g.File()))
+			}
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // checkValues loads the values as each command does. A bad value fails with its key, its rule and the
@@ -60,11 +76,10 @@ func checkValues(m effect.Machine, side valuesSide) error {
 	if err == nil {
 		return nil
 	}
-	mend := side.mend
-	if other, ok := errors.AsType[*values.FileError](err); ok {
-		mend = other.Mend
+	if _, ok := errors.AsType[*values.FileError](err); ok {
+		return err
 	}
-	return fmt.Errorf("%w: %s", err, mend)
+	return fmt.Errorf("%w: %s", err, side.mend)
 }
 
 // linesOf returns the lines that the command at path prints on out.
