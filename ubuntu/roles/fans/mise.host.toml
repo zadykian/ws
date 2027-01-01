@@ -1,8 +1,3 @@
-[bootstrap.packages]
-"ws:dkms/fans" = "in-sync"
-"ws:packages/fans" = "in-sync"
-"ws:service/fans" = "in-sync"
-
 # The check has no when, so the command reads the units' facts, and passes on another board.
 [doctor.checks.fans]
 description = "the board's fan driver is loaded, and ws-fans's headers and hwmon sensors read, where the host has the board"

@@ -1,7 +1,7 @@
 local ws = require("ws")
 
--- Each unit reports "in-sync" or its pending change, which mise shows as an update. Without ws each
--- is missing, which mise shows as a create. A unit whose plan fails fails the hook, so that the
+-- The units report "in-sync" or those that are due, which mise shows as an update. Without ws they
+-- are missing, which mise shows as a create. A unit whose plan fails fails the hook, so that the
 -- plan exits 1, not 2.
 function PLUGIN:PackageInstalled(ctx)
     local bin = ws.binary()

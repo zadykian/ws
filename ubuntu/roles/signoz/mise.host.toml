@@ -2,14 +2,6 @@
 # mounts. The containers read the files as users other than root, so they stay world-readable, as
 # foundryctl writes them. mise copies no tree and makes no parent: each forged file and directory
 # has its entry here.
-[bootstrap.packages]
-"ws:state/signoz-password" = "in-sync"
-"ws:state/signoz-volume" = "in-sync"
-"ws:service/signoz-volume" = "in-sync"
-"ws:compose/signoz" = "in-sync"
-"ws:state/signoz-sync" = "in-sync"
-"ws:service/signoz-trim" = "in-sync"
-"ws:file/signoz-route" = "in-sync"
 
 [bootstrap.directories."/opt/signoz"]
 mode = "0755"

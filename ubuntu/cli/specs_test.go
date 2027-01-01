@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -80,30 +80,6 @@ func defaults(t *testing.T) values.Values {
 	return v
 }
 
-// TestSpecsMatchMiseLines holds mise's lines and the specs together, so that mise plans each unit
-// ws knows, as ws unit verify checks on a machine. The server's files hold each unit of the specs.
-func TestSpecsMatchMiseLines(t *testing.T) {
-	t.Parallel()
-	for side, v := range sideValues(t) {
-		file := "mise." + side + ".toml"
-		lines := clitest.MiseLines(t, treeRoot+"/"+file)
-		for name := range clitest.MiseLines(t, rolesDir+"/*/"+file) {
-			if lines[name] {
-				t.Errorf("\"ws:%s\" is in the root's %s and a role's", name, file)
-			}
-			lines[name] = true
-		}
-		clitest.CompareLines(t, "every "+side+" ("+file+")", specLines(t, side, v), lines)
-	}
-
-	// mise.toml loads on the Mac too, and mise.secrets.toml under the secrets task alone.
-	for _, glob := range []string{treeRoot + "/mise.toml", rolesDir + "/*/mise.secrets.toml"} {
-		for name := range clitest.MiseLines(t, glob) {
-			t.Errorf("%s: \"ws:%s\" belongs in a side's mise file", glob, name)
-		}
-	}
-}
-
 // hostOwn are the units of SigNoz. A guest under a host takes SigNoz from the host, so no guest
 // loads them.
 var hostOwn = []string{
@@ -123,7 +99,7 @@ func TestOnlyAHostRunsSigNoz(t *testing.T) {
 }
 
 // kernelOwn are the units of a machine with a kernel of its own, which a container skips. Every
-// guest is a container, so no guest loads them, and its mise file names none.
+// guest is a container, so no guest loads them.
 var kernelOwn = []string{
 	"state/base-swap", "service/base-sysctl", "packages/nvidia", "state/nvidia-reboot",
 	"packages/wifi", "file/wifi-rule", "state/wifi-power-save",
@@ -137,63 +113,6 @@ func TestOnlyAHostRunsTheKernelsUnits(t *testing.T) {
 			if slices.Contains(names, unit) != (side == "host") {
 				t.Errorf("the %s's specs: %s is there %v", side, unit, slices.Contains(names, unit))
 			}
-		}
-	}
-}
-
-// turnable returns the path of each bool and string field below Values.
-func turnable(t reflect.Type, at []int) [][]int {
-	var paths [][]int
-	for i := range t.NumField() {
-		f := t.Field(i)
-		path := append(slices.Clone(at), i)
-		switch {
-		case !f.IsExported():
-		case f.Type.Kind() == reflect.Struct:
-			paths = append(paths, turnable(f.Type, path)...)
-		case f.Type.Kind() == reflect.Bool, f.Type.Kind() == reflect.String:
-			paths = append(paths, path)
-		}
-	}
-	return paths
-}
-
-// TestUnitsFollowNoValue holds the units of the specs to the same set on every machine of a side.
-// mise's lines name each unit for every machine of the side. A unit that a value takes out of a
-// spec would have a line on a machine where ws unit read refuses it. Such a unit stays, and its
-// when turns it off. Each bool is negated, and each string emptied or set, one at a time.
-func TestUnitsFollowNoValue(t *testing.T) {
-	t.Parallel()
-	for side, base := range sideValues(t) {
-		t.Run(side, func(t *testing.T) { unitsFollowNoValue(t, side, base) })
-	}
-}
-
-// unitsFollowNoValue is TestUnitsFollowNoValue for one side, with the defaults of its values.
-func unitsFollowNoValue(t *testing.T, side string, base any) {
-	want := specLines(t, side, base)
-	slices.Sort(want)
-	for _, path := range turnable(reflect.TypeOf(base), nil) {
-		v := reflect.New(reflect.TypeOf(base))
-		v.Elem().Set(reflect.ValueOf(base))
-		f := v.Elem().FieldByIndex(path)
-		switch {
-		case f.Kind() == reflect.Bool:
-			f.SetBool(!f.Bool())
-		case f.String() == "":
-			f.SetString("/ws")
-		default:
-			f.SetString("")
-		}
-		got, err := specNames(side, v.Elem().Interface())
-		if err != nil {
-			// A value the specs refuse in this shape says nothing of which units they give.
-			continue
-		}
-		slices.Sort(got)
-		if !slices.Equal(got, want) {
-			key := reflect.TypeOf(base).FieldByIndex(path).Tag.Get("yaml")
-			t.Errorf("%s turned over gives the units %v, not %v", key, got, want)
 		}
 	}
 }
@@ -225,6 +144,51 @@ func roleDirs(t *testing.T) []string {
 		}
 	}
 	return dirs
+}
+
+// TestEachSideHoldsTheUnitsLine holds the root config of each side to the one line that stands for
+// its units. No other mise file of the server's may name a package of ws's.
+func TestEachSideHoldsTheUnitsLine(t *testing.T) {
+	t.Parallel()
+	for _, side := range []string{"guest", "host"} {
+		clitest.UnitsLine(t, filepath.Join(treeRoot, sideOf(side).RoleFile), treeRoot+"/mise.toml", rolesDir+"/*/mise*.toml")
+	}
+}
+
+// specSide matches the side that a spec names, in a unit's when or in an eq of its template.
+var specSide = regexp.MustCompile(`\b(?:eq side|side\s*=)\s*["'](!?)([^"'\n]*)["']`)
+
+// TestEachSpecRunsOnASide holds each role with a spec to a mise file of a side, which says that the
+// side runs the role. A spec with neither beside it would run nowhere, with no error, and so would
+// a unit of a side whose file the role lacks.
+func TestEachSpecRunsOnASide(t *testing.T) {
+	t.Parallel()
+	specs, err := filepath.Glob(rolesDir + "/*/units.toml.tmpl")
+	if err != nil || len(specs) == 0 {
+		t.Fatalf("specs = %v, %v; want the roles'", specs, err)
+	}
+	for _, spec := range specs {
+		var sides []string
+		for _, side := range []string{"guest", "host"} {
+			if _, err := os.Stat(filepath.Join(filepath.Dir(spec), sideOf(side).RoleFile)); err == nil {
+				sides = append(sides, side)
+			}
+		}
+		if len(sides) == 0 {
+			t.Errorf("%s runs on no side: add mise.guest.toml or mise.host.toml beside it", spec)
+			continue
+		}
+		text, err := os.ReadFile(spec) //nolint:gosec // a file of the tree, found by the test
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range specSide.FindAllStringSubmatch(string(text), -1) {
+			negated, want := m[1] != "", m[2]
+			if !slices.ContainsFunc(sides, func(side string) bool { return (side == want) != negated }) {
+				t.Errorf("%s: %s holds on no side that runs the role, %v: name one, or add that side's mise file", spec, m[0], sides)
+			}
+		}
+	}
 }
 
 // TestTheSideLinksItsRoles holds each side's one conf.d link to the roles. mise loads a role's

@@ -1,4 +1,3 @@
+# This file has each guest run the role: mise has nothing of its own to set up here.
 # A guest runs no collector: it passes its containers' OTLP to the host's. Temperatures and fans are
 # the host's too, as a guest's sysfs shows the host's hwmon.
-[bootstrap.packages]
-"ws:service/otelcol-docker" = "in-sync"

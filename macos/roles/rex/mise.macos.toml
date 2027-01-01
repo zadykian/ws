@@ -4,5 +4,3 @@
 [bootstrap.packages]
 "brew-cask:rex-app" = "latest"
 "brew-cask:font-jetbrains-mono-nerd-font" = "latest"
-"ws:file/rex-module" = "in-sync"
-"ws:file/rex-init" = "in-sync"

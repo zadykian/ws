@@ -2,11 +2,10 @@
 # writes a value that is missing or differs, by its type too. It restarts nothing: the Dock, Finder
 # and the menu bar read the values again at the next log out. README.md says why each value stands.
 
-# The wallpaper's command line, as mise's formula, which needs no Homebrew, and the unit that sets
-# Stone. The packages come before the units in a run, so the unit finds wallpaper.
+# The wallpaper's command line, as mise's formula, which needs no Homebrew. The packages come before
+# ws's units in a run, so the unit that sets Stone finds wallpaper.
 [bootstrap.packages]
 "brew:wallpaper" = "latest"
-"ws:state/wallpaper" = "in-sync"
 
 [bootstrap.settings.macos.dock]
 tilesize = 74

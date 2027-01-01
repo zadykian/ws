@@ -17,9 +17,9 @@ off wherever it runs. It sets up:
   and a second changes nothing.
 
 A wireless link is one of `/sys/class/net` that holds `wireless`, the when-fact `wireless`. A host
-without one, as a cloud VM or CI's runner, takes neither the package nor the rule. Its setup prints
-no line of the role, as mise writes no unit that reads in sync, and an off unit does. There,
-`ws unit read state/wifi-power-save` in `/opt/ws/ubuntu/host` says why each unit is off. A guest
+without one, as a cloud VM or CI's runner, takes neither the package nor the rule. There,
+`ws unit read state/wifi-power-save` in `/opt/ws/ubuntu/host` says why each unit is off, as does a
+setup that changes a unit. A guest
 shares its host's kernel, and the host sets the power save: no guest loads a unit of the role, and
 each unit stays off in a container.
 

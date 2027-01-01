@@ -1,4 +1,2 @@
-# ikeward's units on every guest, whose files a guest of a host whose VPN is on alone holds.
-[bootstrap.packages]
-"ws:file/ikeward-link" = "in-sync"
-"ws:file/ikeward-resolved" = "in-sync"
+# This file has each guest run the role. Its units write their files where the host's VPN is on
+# alone.

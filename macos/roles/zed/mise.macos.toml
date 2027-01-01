@@ -3,6 +3,3 @@
 # the settings, the keymap and the seed of settings.json.
 [bootstrap.packages]
 "brew-cask:zed" = "latest"
-"ws:file/zed-global" = "in-sync"
-"ws:file/zed-keymap" = "in-sync"
-"ws:file/zed-settings" = "in-sync"

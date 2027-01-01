@@ -1,2 +1,1 @@
-[bootstrap.packages]
-"ws:file/ws-values" = "in-sync"
+# This file has each guest run the role: mise has nothing of its own to set up here.

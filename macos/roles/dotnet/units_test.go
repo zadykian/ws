@@ -40,7 +40,7 @@ const roslyn = "[roslyn]\nversion = \"0.1.0-fake\"\n"
 // test's own.
 func macUnits(t *testing.T, m *effecttest.Machine, sdks string) []kind.Unit {
 	fsys := fstest.MapFS{"dotnet/files/sdks.toml": &fstest.MapFile{Data: []byte(sdks)}}
-	for _, name := range []string{"units.toml.tmpl", "mise.macos.toml", "files/paths"} {
+	for _, name := range []string{"units.toml.tmpl", "files/paths"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
 		if err != nil {
 			t.Fatal(err)
