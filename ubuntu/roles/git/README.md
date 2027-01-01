@@ -113,8 +113,6 @@ which adds the token. A remote keeps its URL, and `git remote -v` shows it as se
 - Another server's token reaches every guest's git proxy
   ([Git's other servers](../gitproxy/README.md#gits-other-servers)). The guard refuses a server's
   URL that is not `https://`, or that git's config could not hold whole.
-- A tokens' file by hand at `/etc/ws/git-tokens.toml` stops the run: move its value into the
-  secrets first.
 
 ## See also
 

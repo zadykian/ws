@@ -16,7 +16,7 @@ const asRoot = "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRES
 func TestShellUnitsComeInOrder(t *testing.T) {
 	t.Parallel()
 	_, e := machine(t)
-	want := []string{"file/shell-atuin", "file/shell-atuin-config", "file/shell-env", "file/shell-profile-line",
+	want := []string{"file/shell-atuin", "file/shell-atuin-config", "file/shell-profile-line",
 		"file/shell-starship", "file/shell-starship-config", "file/shell-zprofile-line", "file/shell-zsh-side",
 		"file/shell-zshenv-line", "file/shell-zshrc", "file/shell-zshrc-line", "state/shell-login"}
 	if got := kind.Names(units(t, e)); !slices.Equal(got, want) {

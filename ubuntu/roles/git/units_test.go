@@ -111,8 +111,8 @@ func TestGitIncludeRefusedLeavesTheFile(t *testing.T) {
 	}
 }
 
-// A failed check stops the include, the routes and the clones, but not the signing's units, which
-// run before it.
+// A failed check stops the include, the routes and the clones, but not the signers' file, which
+// comes before it.
 func TestGitCheckStopsAllButSigning(t *testing.T) {
 	t.Parallel()
 	m, e := machine(t)
@@ -125,8 +125,8 @@ func TestGitCheckStopsAllButSigning(t *testing.T) {
 		t.Fatal(err)
 	}
 	names := kind.Names(us)
-	if g := slices.Index(names, "guard/git-check"); slices.Index(names, "file/git-key-gone") > g || slices.Index(names, "file/git-signers") > g {
-		t.Errorf("order = %q, want the old key's removal and the signers before the check", names)
+	if g := slices.Index(names, "guard/git-check"); slices.Index(names, "file/git-signers") > g {
+		t.Errorf("order = %q, want the signers before the check", names)
 	}
 	if err := write(t, e, us); err == nil {
 		t.Fatal("write = nil, want the check's failure")
@@ -142,54 +142,6 @@ func TestGitCheckStopsAllButSigning(t *testing.T) {
 	want := file.Header("#") + "\nme@zadykian.dev ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGit\n"
 	if got := string(m.Files["/etc/ws/allowed_signers"]); got != want {
 		t.Errorf("allowed_signers after a failed check = %q, want %q", got, want)
-	}
-}
-
-// The host's agent holds the key, so a guest's own key goes, and the .pub, which the host
-// pushed, stays.
-func TestGitKeyGoneRemovesTheGuestsOwnKey(t *testing.T) {
-	t.Parallel()
-	m, e := machine(t)
-	m.Dirs["/root/.ssh"], m.Owners["/root/.ssh"] = 0o700, [2]int{}
-	m.Files["/root/.ssh/ws-sign"], m.Owners["/root/.ssh/ws-sign"] = []byte("key"), [2]int{}
-	m.Files["/root/.ssh/ws-sign.pub"] = []byte(pub)
-	if err := apply(t, units(t, e, "file/git-key-gone")[0]); err != nil {
-		t.Fatal(err)
-	}
-	if _, ok := m.Files["/root/.ssh/ws-sign"]; ok {
-		t.Error("the guest's own key stays")
-	}
-	if string(m.Files["/root/.ssh/ws-sign.pub"]) != pub {
-		t.Error("the host's .pub went with the key")
-	}
-	if got := changes(t, units(t, e, "file/git-key-gone")[0]); got != nil {
-		t.Errorf("second plan = %q, want none", got)
-	}
-}
-
-// The tokens' file that a guest's task wrote goes, and one there by hand stops the run, which keeps
-// it and names its path, none of its text.
-func TestGitTokensGoneRemovesTheTasksFile(t *testing.T) {
-	t.Parallel()
-	const tokens = "/etc/ws/git-tokens.toml" //nolint:gosec // G101: a file's path, no credential
-	m, e := machine(t)
-	m.Files[tokens] = []byte(file.Header("#") + "\n[\"https://git.example.invalid\"]\ntoken = \"dummy-a\"\n")
-	if err := apply(t, units(t, e, "file/git-tokens-gone")[0]); err != nil {
-		t.Fatal(err)
-	}
-	if _, ok := m.Files[tokens]; ok {
-		t.Errorf("%s stayed", tokens)
-	}
-	if got := changes(t, units(t, e, "file/git-tokens-gone")[0]); got != nil {
-		t.Errorf("second plan = %q, want none", got)
-	}
-	m.Files[tokens] = []byte("dummy-a\n")
-	err := write(t, e, units(t, e, "file/git-tokens-gone"))
-	if err == nil || !strings.Contains(err.Error(), tokens) || strings.Contains(err.Error(), "dummy-a") {
-		t.Errorf("a file by hand: %v; want an error that names %s and none of its text", err, tokens)
-	}
-	if string(m.Files[tokens]) != "dummy-a\n" {
-		t.Errorf("%s by hand went", tokens)
 	}
 }
 
