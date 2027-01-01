@@ -92,9 +92,9 @@ func ed25519Key(text []byte) (string, error) {
 	return key, nil
 }
 
-// RecordHostKey appends the line of host, a server's host.NAME, with key to home's known_hosts, made 0600 where missing, in an
-// .ssh made 0700. The file's lines stay as they are, and it ends 0600. A link is left to the
-// maintainer, who chose where it points.
+// RecordHostKey appends the line of host, a server's host.NAME, with key to home's known_hosts,
+// made in an .ssh of 0700 where missing. The file ends 0600, and a failed write keeps the old one
+// whole. A link is left to the maintainer, who chose where it points.
 func RecordHostKey(m effect.Machine, home, host, key string) error {
 	if err := checkAlias(host); err != nil {
 		return err
@@ -123,7 +123,7 @@ func RecordHostKey(m effect.Machine, home, host, key string) error {
 		text = append(text, '\n')
 	}
 	text = append(text, host+" "+key+"\n"...)
-	if err := m.WriteFile(file, text, 0o600); err != nil {
+	if err := m.WriteAtomic(file, text, effect.Attrs{UID: -1, GID: -1, Mode: 0o600}); err != nil {
 		return fmt.Errorf("cannot write %s: %w", file, err)
 	}
 	return nil

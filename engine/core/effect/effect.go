@@ -65,6 +65,9 @@ type Machine interface {
 	ReadDir(path string) ([]string, error)
 	// ReadFile returns fs.ErrNotExist where the file is missing.
 	ReadFile(path string) ([]byte, error)
+	// WriteFile writes in place, through a link, so a full disk or a crash cuts the file short. Use
+	// it for a file that can be made again, as in a temporary directory or on the installer's stick,
+	// and for sysfs, which takes no rename. A file that must survive takes WriteAtomic.
 	WriteFile(path string, data []byte, perm fs.FileMode) error
 	// WriteRootFile replaces a file that root owns, through sudo and a new file renamed over it,
 	// which is never readable beyond perm. It sets the owner to root.
