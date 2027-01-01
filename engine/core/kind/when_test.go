@@ -213,7 +213,7 @@ func TestWhenOnEveryKind(t *testing.T) {
 			"load = \"m\"\n" + off,
 		"guard":      "[guard.a]\ncommand = [\"/bin/true\"]\n" + off,
 		"keys":       "[keys.a]\nuser = \"u\"\nhome = \"/home/u\"\nkeys = [\"" + deskKey + "\"]\n" + off,
-		"state":      "[state.a]\npurged = \"p\"\n" + off,
+		"state":      "[state.a]\nlinger = \"u\"\n" + off,
 		"service":    "[service.a]\nunit = \"a.service\"\nenabled = true\nrun = \"running\"\n" + off,
 		"compose":    "[compose.a]\ndir = \"/srv/a\"\nproject = \"a\"\n" + off,
 		"credential": "[credential.a]\nenvvar = \"A_TOKEN\"\n" + off,

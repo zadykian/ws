@@ -46,34 +46,6 @@ func TestLocaleStateNamesItsHint(t *testing.T) {
 	stateRefused(t, e, "locale = { hint = \"h\" }\n", "a locale state takes a name")
 }
 
-func TestTimezoneStateRefusesAPathOut(t *testing.T) {
-	t.Parallel()
-	e, _, _, _ := testEnv()
-	for _, name := range []string{"../x", "/x", "", "Etc/../x", ".."} {
-		stateRefused(t, e, "timezone = { name = \""+name+"\", hint = \"Set WS_X\" }\n",
-			"is no name below /usr/share/zoneinfo/, such as Etc/UTC. Set WS_X")
-	}
-}
-
-func TestTimezoneStateLinksTheZone(t *testing.T) {
-	t.Parallel()
-	e, m, _, _ := testEnv()
-	m.Files["/usr/share/zoneinfo/Europe/Paris"] = []byte("tz")
-	m.Links["/etc/localtime"] = "/usr/share/zoneinfo/Etc/UTC"
-	units := loadState(t, e, "timezone = { name = \"Europe/Paris\", hint = \"h\" }\n")
-	got := headlines(t, units[0].Step)
-	if len(got) != 1 || !strings.Contains(got[0], "/etc/localtime") {
-		t.Fatalf("plan = %q, want the link alone", got)
-	}
-	m.Links["/etc/localtime"] = "/usr/share/zoneinfo/Europe/Paris"
-	if got := headlines(t, units[0].Step); got != nil {
-		t.Errorf("linked: plan = %q, want none", got)
-	}
-	if !slices.Contains(m.Calls, "stat /etc/timezone") {
-		t.Errorf("calls %q, want /etc/timezone looked for", m.Calls)
-	}
-}
-
 func TestSwapStateTakesTheRAMWithoutASize(t *testing.T) {
 	t.Parallel()
 	e, _, _, _ := testEnv()

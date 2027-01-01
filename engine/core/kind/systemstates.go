@@ -7,7 +7,6 @@ import (
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/locale"
 	"github.com/zadykian/ws/engine/core/resource/swap"
-	"github.com/zadykian/ws/engine/core/resource/timezone"
 )
 
 // The states of the system's own settings. Each takes a hint, which ends the refusal of a value
@@ -27,22 +26,6 @@ func (s localeState) resource(e Env) (resource.Resource, error) {
 		return nil, errors.New("a locale state takes a name")
 	}
 	return locale.Locale{M: e.M, Name: s.Name, Hint: s.Hint}, nil
-}
-
-// timezoneState is the time zone Name (timezone.Zone).
-type timezoneState struct {
-	// Name is the zone, a path below /usr/share/zoneinfo, which /etc/localtime links to. A name
-	// that is no such path fails the load, and one that is no zone file the plan.
-	Name string `toml:"name"`
-	// Hint ends the refusal of Name.
-	Hint string `toml:"hint"`
-}
-
-func (s timezoneState) resource(e Env) (resource.Resource, error) {
-	if err := timezone.Check(s.Name); err != nil {
-		return nil, joinHint(err, s.Hint)
-	}
-	return timezone.Zone{M: e.M, Name: s.Name, Hint: s.Hint}, nil
 }
 
 // swapState is the one swap, a zram device (swap.Zram). The kernel's swap is the host's in a

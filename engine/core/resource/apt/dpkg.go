@@ -1,4 +1,4 @@
-// Package apt installs and purges packages, and reads dpkg's states.
+// Package apt installs packages, and reads dpkg's states.
 package apt
 
 import (
@@ -54,7 +54,3 @@ func PackageStates(ctx context.Context, m effect.Machine, patterns ...string) (m
 // Installed is true for ii alone: a plan counts a package in any other state, such as iU or hi,
 // as not installed.
 func (s PackageState) Installed() bool { return s.Status == "ii" }
-
-// present is true for a package with anything of it on the machine: the status's second letter
-// is n for nothing.
-func (s PackageState) present() bool { return len(s.Status) >= 2 && s.Status[1] != 'n' }

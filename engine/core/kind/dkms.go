@@ -61,13 +61,14 @@ func (s dkmsSpec) check(dir fs.FS) error {
 	if err := checkURL(s.URL); err != nil {
 		return err
 	}
+	if err := checkSums(s.sums()); err != nil {
+		return err
+	}
 	switch {
 	case !dkmsWord.MatchString(s.Module):
 		return fmt.Errorf("module %q is no DKMS module's name", s.Module)
 	case !dkmsWord.MatchString(s.Version):
 		return fmt.Errorf("version %q is no DKMS version", s.Version)
-	case len(s.SHA256) != 64 || strings.Trim(s.SHA256, "0123456789abcdef") != "":
-		return errors.New("sha256 is not 64 lowercase hex digits")
 	case s.Strip < 0:
 		return fmt.Errorf("strip %d is below 0", s.Strip)
 	case s.Load == "" && (len(s.Unload) > 0 || s.Hint != ""):
@@ -87,14 +88,16 @@ func (s dkmsSpec) check(dir fs.FS) error {
 	return nil
 }
 
+// sums is the tarball's pin, under "all", as every architecture shares the tarball.
+func (s dkmsSpec) sums() map[string]string { return map[string]string{"all": s.SHA256} }
+
 func (s dkmsSpec) parts(e Env, dir fs.FS) (func(context.Context) ([]resource.Resource, error), error) {
 	if err := s.check(dir); err != nil {
 		return nil, err
 	}
 	tree := "/usr/src/" + s.Module + "-" + s.Version
-	// The tarball is the same for every architecture, so its pin is under "all".
 	source := fetch.Tree{M: e.M, Path: tree, Strip: s.Strip, Sources: []fetch.PinnedFile{{
-		M: e.M, Version: s.Version, SHA256: map[string]string{"all": s.SHA256},
+		M: e.M, Version: s.Version, SHA256: s.sums(),
 		URL: func(string, string) string { return s.URL },
 	}}}
 	return func(context.Context) ([]resource.Resource, error) {

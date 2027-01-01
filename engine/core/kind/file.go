@@ -28,10 +28,6 @@ type filePart struct {
 	// Owner owns the file, root where unset. Another owner's file lies below the home that the
 	// system gives that account, and a link on the way is refused. So is one below root's home.
 	Owner string `toml:"owner"`
-	// Group gives a file of root's this group of /etc/group, as a service that reads the file runs
-	// in it. The unit reads the group as it plans, so that a package that mise installs may bring
-	// it. A missing group fails the plan.
-	Group string `toml:"group"`
 	// Template names the file's template in the role's directory, filled as the unit plans.
 	Template string `toml:"template"`
 	// Source names a file in the role's directory, copied unchanged. A file takes a template or a
@@ -167,10 +163,7 @@ func (f filePart) resources(ctx context.Context, e Env, dir fs.FS) (built, error
 	case gone:
 		b.file = file.Absent{M: e.M, Path: f.Path}
 	default:
-		b.file, err = f.written(e, owner, rel, content)
-		if err != nil {
-			return built{}, err
-		}
+		b.file = f.written(e, owner, rel, content)
 	}
 	if owner.Home == "" && !gone {
 		b.all = parents(e.M, f.Path)
@@ -185,7 +178,7 @@ func (f filePart) resources(ctx context.Context, e Env, dir fs.FS) (built, error
 }
 
 // written is the file with its content, behind its check where it has one.
-func (f filePart) written(e Env, owner account.Account, rel string, content []byte) (resource.Resource, error) {
+func (f filePart) written(e Env, owner account.Account, rel string, content []byte) resource.Resource {
 	mode := fs.FileMode(f.Mode)
 	if mode == 0 {
 		mode = 0o644
@@ -194,19 +187,12 @@ func (f filePart) written(e Env, owner account.Account, rel string, content []by
 	if owner.Home != "" {
 		w = owner.File(e.M, rel, content, mode)
 	}
-	gid, named, err := f.gid(e.M)
-	if err != nil {
-		return nil, err
-	}
-	if named {
-		w.GID = gid
-	}
 	w.Secret = f.Secret
 	w.Backup = f.Backup
 	if check := f.checker(); check != nil {
-		return file.Validated{File: w, Check: check}, nil
+		return file.Validated{File: w, Check: check}
 	}
-	return w, nil
+	return w
 }
 
 // checker returns the check's command for a new file at a path, or nil where the file has no check.
@@ -231,8 +217,6 @@ type fileSpec struct {
 	// Service is a systemd unit that restarts where the file changes. The restart is noted as owed
 	// before the change, so that a run that fails first leaves it to the next run.
 	Service string `toml:"service"`
-	// Enabled makes Service start at boot. It goes with service.
-	Enabled bool `toml:"enabled"`
 	// Reload reloads Service in place of a restart. It goes with service.
 	Reload bool `toml:"reload"`
 }
@@ -249,8 +233,8 @@ func (s fileSpec) parts(e Env, dir fs.FS) (func(context.Context) ([]resource.Res
 		if err := effect.CheckUnitName("service", s.Service); err != nil {
 			return nil, err
 		}
-	case s.Enabled || s.Reload:
-		return nil, errors.New("enabled and reload go with service")
+	case s.Reload:
+		return nil, errors.New("reload goes with service")
 	}
 	if s.Service != "" {
 		if err := s.checkService(); err != nil {
@@ -264,8 +248,8 @@ func (s fileSpec) parts(e Env, dir fs.FS) (func(context.Context) ([]resource.Res
 		}
 		watch := []resource.Resource{b.file}
 		if s.Service != "" {
-			b.all = append(b.all, systemd.Unit{M: e.M, U: e.U, Name: s.Service, Enabled: s.Enabled,
-				Run: systemd.Running, Reload: s.Reload, Watch: watch})
+			b.all = append(b.all, systemd.Unit{M: e.M, U: e.U, Name: s.Service, Run: systemd.Running,
+				Reload: s.Reload, Watch: watch})
 		}
 		return b.all, nil
 	}, nil
