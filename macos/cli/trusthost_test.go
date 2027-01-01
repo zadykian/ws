@@ -117,6 +117,20 @@ func TestEnrollLeavesAKnownHostsThatIsALink(t *testing.T) { //nolint:paralleltes
 	}
 }
 
+// Where ssh-keygen cannot drop an older key, enroll stops before any login and names the way on.
+func TestEnrollStopsWhereAnOlderKeyStays(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
+	p, mac, _, _ := enrollFixture(t)
+	reinstalled(mac)
+	mac.Results[dropLine("host.lab")] = effecttest.Result{Err: effecttest.ExitError(1)}
+	status, _, stderr := enrollWs(p, "yes\n")
+	if status != 1 || !strings.Contains(stderr, "cannot drop host.lab from "+knownHosts) || !strings.HasSuffix(stderr, ": enroll again\n") {
+		t.Errorf("status = %d, stderr = %q; want 1, the failed drop and enroll named again", status, stderr)
+	}
+	if callAt(mac.Calls, "atomic "+knownHosts) >= 0 || callAt(mac.Calls, bootLine) >= 0 {
+		t.Errorf("calls %q, want no key recorded and no login", mac.Calls)
+	}
+}
+
 // A no, and an input that ends with no answer, write nothing and run nothing on the host.
 func TestEnrollStopsWhereTheFingerprintDiffers(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	for name, set := range map[string]func(*secretstest.Mac){"no known key": scannable, "another known key": reinstalled} {

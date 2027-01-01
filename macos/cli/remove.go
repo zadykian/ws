@@ -60,20 +60,22 @@ func runRemove(c *cobra.Command, p enginecli.Env, name string, skip bool) error 
 	// The secrets go first, as ssh still reaches the host, then the host. A failure of either leaves
 	// the server whole, and remove runs again.
 	byHand, err := dropSecrets(c, p, name, skip, stays)
-	if err != nil {
+	// Each way out from here prints the lines by hand, last, as the bootstrap's output is long. The
+	// servers that took no new key stay without the secrets even where a later step fails.
+	defer func() {
 		for _, line := range byHand {
 			_, _ = fmt.Fprintln(c.OutOrStdout(), line)
 		}
+	}()
+	if err != nil {
 		return fmt.Errorf("%w: %s stays on the Mac: run remove again", err, name)
 	}
 	known, err := secrets.Forget(c.Context(), p.Machine, p.Getenv("HOME"), name)
 	if err != nil {
-		return err
+		return fmt.Errorf("%w: %s stays on the Mac: run remove again", err, name)
 	}
 	if known != "" {
-		if _, err := fmt.Fprintf(c.OutOrStdout(), "By hand: %s\n", known); err != nil {
-			return err
-		}
+		byHand = append(byHand, "By hand: "+known)
 	}
 	files := path.Dir(values.ServerPath(dir, name))
 	rm := p.Machine.Run
@@ -81,23 +83,20 @@ func runRemove(c *cobra.Command, p enginecli.Env, name string, skip bool) error 
 		rm = p.Machine.RunRoot
 	}
 	if _, err := rm(c.Context(), "rm", "-rf", files); err != nil {
-		return fmt.Errorf("cannot remove the files of %s: %w", name, err)
+		return fmt.Errorf("cannot remove the files of %s: %w: run remove again", name, err)
 	}
 	if _, err := fmt.Fprintf(c.OutOrStdout(), "removed %s\n", name); err != nil {
 		return err
 	}
 	// The bootstrap takes the rest off: ssh's unit takes the host.
-	err = bootstrapMac(c, p, "run ws macos setup, which takes "+name+"'s host off")
-	for _, line := range byHand {
-		_, _ = fmt.Fprintln(c.OutOrStdout(), line)
-	}
-	_, _ = fmt.Fprintln(c.OutOrStdout(), recordByHand(name))
-	return err
+	byHand = append(byHand, nodeAndRecordByHand(name))
+	return bootstrapMac(c, p, "run ws macos setup, which takes "+name+"'s host off")
 }
 
-// recordByHand is the line by hand for the public record that name's host wrote of its names, which
-// nothing deletes. A host that runs on writes it again as long as its DNS token holds.
-func recordByHand(name string) string {
-	return fmt.Sprintf("By hand: where no host takes %s's hostname again, delete its public record, *.HOSTNAME, "+
-		"at Cloudflare, once %s is off or its DNS token revoked: see ubuntu/roles/caddy/README.md#the-record", name, name)
+// nodeAndRecordByHand is the line by hand for name's node of the tailnet and the public record that
+// its host wrote, which no command of ws deletes. A host that runs on may write the record again.
+func nodeAndRecordByHand(name string) string {
+	return fmt.Sprintf("By hand: once %s is off, delete its node on the Machines page of Tailscale's console and, "+
+		"where no host takes the name again, its public record *.%s at Cloudflare: "+
+		"see ubuntu/roles/caddy/README.md#the-record", name, name)
 }
