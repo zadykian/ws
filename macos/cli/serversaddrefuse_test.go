@@ -150,12 +150,13 @@ func TestServersAddRefusesWhatTheFleetRefuses(t *testing.T) {
 	}, "lab", "--target", "cloud", "--address", "vm.example", "--port", "22")
 }
 
-func TestServersAddRefusesPasswordsThatDiffer(t *testing.T) {
+func TestServersAddRefusesAPasswordBeforeItWrites(t *testing.T) {
 	t.Parallel()
 	for want, typed := range map[string][]string{
-		"the two passwords differ: nothing is written": {"one", "two"},
-		"root's password is empty":                     {"", ""},
-		"clitest: no password left":                    {},
+		"the two passwords differ: nothing is written":           {"one", "two"},
+		"root's password is empty":                               {"", ""},
+		"clitest: no password left":                              {},
+		"password length exceeds 72 bytes: choose a shorter one": {strings.Repeat("a", 73), strings.Repeat("a", 73)},
 	} {
 		p, m := serverAddFixture(t)
 		var pws [][]byte
@@ -167,8 +168,10 @@ func TestServersAddRefusesPasswordsThatDiffer(t *testing.T) {
 		if status != 1 || !strings.Contains(stderr, want) {
 			t.Errorf("typed %q: status %d, stderr %q; want %q", typed, status, stderr, want)
 		}
-		if _, ok := m.Files["/Volumes/CIDATA/user-data"]; ok {
-			t.Errorf("typed %q: the answers were written", typed)
+		for _, call := range m.Calls {
+			if strings.HasPrefix(call, "write") {
+				t.Errorf("typed %q wrote: %s", typed, call)
+			}
 		}
 	}
 }

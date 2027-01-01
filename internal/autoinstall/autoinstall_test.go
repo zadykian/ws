@@ -20,7 +20,7 @@ var stubSum = func() string { s := sha256.Sum256([]byte(served)); return hex.Enc
 const tag = "v0.13.0-rc.1"
 
 func answersOf(values string) Answers {
-	return Answers{Hostname: "lab", PasswordHash: "$6$saltstring$made-up", Keys: oneKey, Values: values} //nolint:gosec // a made-up hash
+	return Answers{Hostname: "lab", PasswordHash: "$2a$12$made-up", Keys: oneKey, Values: values} //nolint:gosec // a made-up hash
 }
 
 const keyLine = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4f ci"
@@ -78,7 +78,7 @@ func checkMachine(t *testing.T, m machine, values string) {
 		t.Errorf("allow_public_ssh_keys %v; want false, so root takes no key of a cloud's metadata", m.PublicKeys)
 	}
 	if len(m.Chpasswd.Users) != 1 || m.Chpasswd.Users[0].Name != "root" ||
-		m.Chpasswd.Users[0].Password != "$6$saltstring$made-up" || m.Chpasswd.Expire == nil || *m.Chpasswd.Expire {
+		m.Chpasswd.Users[0].Password != "$2a$12$made-up" || m.Chpasswd.Expire == nil || *m.Chpasswd.Expire {
 		t.Errorf("chpasswd %+v; want root's hash, unexpired", m.Chpasswd)
 	}
 	if want := firstFiles(values); !slices.Equal(m.WriteFiles, want) {

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"go.yaml.in/yaml/v3"
+	"golang.org/x/crypto/bcrypt"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/cli/clitest"
@@ -264,7 +265,9 @@ func TestServersAddKeepsThePasswordOutOfEveryWrite(t *testing.T) {
 			t.Errorf("the password is in %q", s)
 		}
 	}
-	if !strings.Contains(string(m.Files["/Volumes/CIDATA/user-data"]), `password: "$6$`) {
-		t.Error("the answers hold no hash of root's password")
+	_, rest, _ := strings.Cut(string(m.Files["/Volumes/CIDATA/user-data"]), `password: "`)
+	hash, _, _ := strings.Cut(rest, `"`)
+	if err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(addPassword)); err != nil || !strings.HasPrefix(hash, "$2a$12$") {
+		t.Errorf("root's hash in the answers = %q: %v; want one of the password typed, at cost 12", hash, err)
 	}
 }
