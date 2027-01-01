@@ -166,3 +166,19 @@ func TestMachineStatTakesAModeFromRoot(t *testing.T) {
 		}
 	}
 }
+
+func TestMachineReadsARootFileThatItsModeOpens(t *testing.T) {
+	t.Parallel()
+	m := effecttest.NewMachine()
+	for path, perm := range map[string]fs.FileMode{"/etc/open": 0o644, "/etc/shut": 0o600} {
+		if err := m.WriteRootFile(path, []byte("text"), perm); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, err := m.ReadFile("/etc/open"); string(got) != "text" || err != nil {
+		t.Errorf("a file of mode 644 reads %q, %v; want its text", got, err)
+	}
+	if _, err := m.ReadFile("/etc/shut"); !errors.Is(err, fs.ErrPermission) {
+		t.Errorf("a file of mode 600 reads with %v, want fs.ErrPermission", err)
+	}
+}

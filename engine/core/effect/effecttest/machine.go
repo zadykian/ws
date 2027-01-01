@@ -21,7 +21,7 @@ type Result struct {
 type Machine struct {
 	mu      sync.Mutex
 	Files   map[string][]byte
-	Root    map[string]effect.Attrs // the files root owns: ReadFile cannot read them
+	Root    map[string]effect.Attrs // the files root owns: ReadFile reads one that its mode opens to all
 	Results map[string]Result       // by the command line, as "name arg arg"
 	Dirs    map[string]fs.FileMode  // the directories, with their modes
 	Links   map[string]string       // the links, to the paths they point to
@@ -54,12 +54,13 @@ func NewMachine() *Machine {
 		Modes: map[string]fs.FileMode{}, Owners: map[string][2]int{}, Pages: map[string][]byte{}}
 }
 
-// ReadFile returns the file, or fs.ErrNotExist.
+// ReadFile returns the file, fs.ErrNotExist, or fs.ErrPermission for one of root's that others may
+// not read.
 func (m *Machine) ReadFile(path string) ([]byte, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.Calls = append(m.Calls, "read "+path)
-	if _, ok := m.Root[path]; ok {
+	if a, ok := m.Root[path]; ok && a.Mode&0o004 == 0 {
 		return nil, &fs.PathError{Op: "open", Path: path, Err: fs.ErrPermission}
 	}
 	data, ok := m.Files[path]
