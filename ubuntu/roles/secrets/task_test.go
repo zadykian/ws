@@ -65,7 +65,7 @@ func TestTaskFastForwardsTheClone(t *testing.T) {
 	if code, out := f.run(); code != 0 {
 		t.Fatalf("the first run exits %d:\n%s", code, out)
 	}
-	f.push("fnox.toml", "root = true\nif_missing = \"error\"\n")
+	f.push("root = true\nif_missing = \"error\"\n")
 	if code, out := f.run(); code != 0 {
 		t.Fatalf("the second run exits %d:\n%s", code, out)
 	}
@@ -113,6 +113,7 @@ func TestTaskNamesEnrollWhereGitHubRefusesTheKey(t *testing.T) {
 		"-o IdentitiesOnly=yes", "-o IdentityAgent=none", "-o BatchMode=yes",
 		"-o UserKnownHostsFile=" + filepath.Join(f.side, "../roles/secrets/github_known_hosts"),
 		"-o GlobalKnownHostsFile=/dev/null", "-o StrictHostKeyChecking=yes", "-o UpdateHostKeys=no",
+		"-o ConnectTimeout=20",
 	} {
 		if !strings.Contains(ssh, want) {
 			t.Errorf("ssh's arguments lack %q:\n%s", want, ssh)

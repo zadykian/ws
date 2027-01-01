@@ -24,6 +24,9 @@ ws ubuntu host setup --secrets --plan
   merged lands within the hour. It stops after the fetch where no secret moved since a full run that
   passed, and runs a failed bootstrap again. It runs on the tree in place, and fetches no
   release. It [asks for no work](../../work/README.md#a-new-ws).
+- While GitHub is down, a run by hand and its plan go on with the clone in place, as the run may mend
+  the host's own network. A line gives the date of the clone's last commit. The timer's run, enroll's
+  and a first clone fail there, and the timer tries again each hour.
 - The task refuses a run where a required input has no value, before it changes anything but the
   clone. It names the input, and the page of its value
   ([Secret inputs](../frame/README.md#secret-inputs)).
@@ -148,6 +151,9 @@ each side's lock ([The pins](../../../.tools/README.md#the-pins)). To bump it by
 - The task runs as root alone, with fnox from the lock alone. It refuses a host without the
   deploy key, which setup makes. It refuses one without the fleet key too, which
   `ws macos servers enroll` sends.
+- A run by hand goes on after any failure of the fetch but a refused deploy key or a `main` that
+  origin rewrote. So it may apply a value that `main` has since changed. git's error and the date of
+  the clone say so, and the timer runs the newer commit once the fetch works.
 - fnox fails closed: a value that it cannot decrypt stops the run. No key but the fleet key takes
   part, and it sits in a file of the tmpfs for the run alone.
 - `ws macos servers enroll` mends a deploy key that GitHub refuses, and a fleet key that is
