@@ -170,7 +170,7 @@ func TestEnrollRefuses(t *testing.T) { //nolint:paralleltest // it sets macAge, 
 		set        func(p *enginecli.Env, m *secretstest.Mac)
 	}{
 		{"root", "not root", func(p *enginecli.Env, _ *secretstest.Mac) { p.Euid = 0 }},
-		{"a bad file of its own", "servers/lab/values.yml, line 1: WS_SLOT=999 is not a number",
+		{"a bad file of its own", `servers/lab/values.yml: WS_SLOT="999" is not a number`,
 			func(_ *enginecli.Env, m *secretstest.Mac) {
 				m.Machine.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "999"))
 			}},

@@ -6,96 +6,143 @@ import (
 	"testing"
 )
 
+// slotForm ends the refusal of a slot of the wrong form.
+const slotForm = " is not a number from 0 to 15"
+
 func TestParse(t *testing.T) {
 	t.Parallel()
+	srv := Conf{Slot: "3", PublicAddress: "r.example", PublicSSHPort: "22"}
 	tests := []struct {
 		name, text string
 		want       Conf
-		errs       []Error
 	}{
-		{"empty", "", Conf{Slot: "0"}, nil},
-		{"values", "WS_SLOT: 3\nWS_PUBLIC_ADDRESS: r.example\nWS_PUBLIC_SSH_PORT: 22\n",
-			Conf{Slot: "3", PublicAddress: "r.example", PublicSSHPort: "22"}, nil},
-		{"quotes", "WS_SLOT: \"3\"\nWS_PUBLIC_ADDRESS: 'r.example'\nWS_PUBLIC_SSH_PORT: \"22\"",
-			Conf{Slot: "3", PublicAddress: "r.example", PublicSSHPort: "22"}, nil},
-		{"comments", "# a\n\n  \t# b\n", Conf{Slot: "0"}, nil},
-		{"later line", "WS_SLOT: 1\nWS_SLOT: 2\n", Conf{Slot: "0"},
-			[]Error{{2, "WS_SLOT", "WS_SLOT is set already, on line 1"}}},
-		{"empty values", "WS_SLOT: \"\"\n", Conf{Slot: "0"}, nil},
-		{"a null value", "WS_SLOT: ~\n", Conf{Slot: "0"}, nil},
-		{"a name", Text("WS_PUBLIC_ADDRESS", "h", "WS_PUBLIC_SSH_PORT", "22"), Conf{Slot: "0", PublicAddress: "h", PublicSSHPort: "22"}, nil},
-		{"no default port", Text("WS_PUBLIC_ADDRESS", "h", "WS_PUBLIC_SSH_PORT", ""),
-			Conf{Slot: "0", PublicAddress: "h"},
-			[]Error{{Msg: "every server needs WS_PUBLIC_ADDRESS and WS_PUBLIC_SSH_PORT: add WS_PUBLIC_SSH_PORT"}}},
-		{"slot", Text("WS_SLOT", "15"), Conf{Slot: "15"}, nil},
-		{"empty slot", "WS_SLOT:\n", Conf{Slot: "0"}, nil},
-		{"slot past 15", Text("WS_SLOT", "16"), Conf{Slot: "0"},
-			[]Error{{1, "WS_SLOT", "WS_SLOT=16 is not " + find(t, "WS_SLOT").form}}},
-		{"unknown key", Text("WS_NOPE", "1"), Conf{Slot: "0"},
-			[]Error{{1, "WS_NOPE", "unknown key WS_NOPE"}}},
-		{"a guest's host", Text("WS_HOST", "ws"), Conf{Slot: "0"},
-			[]Error{{1, "WS_HOST", "unknown key WS_HOST"}}},
-		{"the removed key", Text("WS_HOOK", "me/tools@v1.0.0"), Conf{Slot: "0"},
-			[]Error{{1, "WS_HOOK", "unknown key WS_HOOK"}}},
-		{"the removed user", Text("WS_USER", "root"), Conf{Slot: "0"},
-			[]Error{{1, "WS_USER", "unknown key WS_USER"}}},
-		{"the dropped networks", Text("WS_TUNNEL_NETWORKS", "10.20.0.0/16"), Conf{Slot: "0"},
-			[]Error{{1, "WS_TUNNEL_NETWORKS", "unknown key WS_TUNNEL_NETWORKS"}}},
-		{"the dropped resolvers", Text("WS_RESOLVERS", "corp.test=10.20.0.53"), Conf{Slot: "0"},
-			[]Error{{1, "WS_RESOLVERS", "unknown key WS_RESOLVERS"}}},
-		{"the old port key", Text("WS_PORT", "51821"), Conf{Slot: "0"},
-			[]Error{{1, "WS_PORT", "unknown key WS_PORT"}}},
-		{"the renamed address and port", Text("WS_REMOTE", "vm.example", "WS_REMOTE_SSH_PORT", "22"),
-			Conf{Slot: "0"},
-			[]Error{{1, "WS_REMOTE", "unknown key WS_REMOTE"}, {2, "WS_REMOTE_SSH_PORT", "unknown key WS_REMOTE_SSH_PORT"}}},
-		{"the removed target", Text("WS_TARGET", "cloud"), Conf{Slot: "0"},
-			[]Error{{1, "WS_TARGET", "unknown key WS_TARGET"}}},
-		{"the cable's keys", Text("WS_CABLE_SERVICE", "USB LAN", "WS_CABLE_INTERFACE", "enp5s0"),
-			Conf{Slot: "0"},
-			[]Error{{1, "WS_CABLE_SERVICE", "unknown key WS_CABLE_SERVICE"}, {2, "WS_CABLE_INTERFACE", "unknown key WS_CABLE_INTERFACE"}}},
-		{"the removed name", Text("WS_GIT_NAME", "Ada", "WS_GIT_EMAIL", "a@b.c"), Conf{Slot: "0"},
-			[]Error{{1, "WS_GIT_NAME", "unknown key WS_GIT_NAME"}, {2, "WS_GIT_EMAIL", "unknown key WS_GIT_EMAIL"}}},
-		{"not a line", "WS_SLOT\n", Conf{Slot: "0"},
-			[]Error{{Line: 1, Msg: oneLine}}},
-		{"a lower-case key", "ws_slot: 1\n", Conf{Slot: "0"},
-			[]Error{{1, "ws_slot", "unknown key ws_slot"}}},
-		{"not YAML", "WS_SLOT: a: b\n", Conf{Slot: "0"},
-			[]Error{{Line: 1, Msg: "not YAML: mapping values are not allowed in this context"}}},
-		{"a list", "WS_SLOT: [1]\n", Conf{Slot: "0"},
-			[]Error{{1, "WS_SLOT", "WS_SLOT takes one value, not a list or a table"}}},
-		{"the VPN's keys, which the shared secrets hold", Text("WS_IKEWARD_DNS", "10.20.0.53", "WS_IKEWARD_DOMAINS",
-			"a.test"), Conf{Slot: "0"},
-			[]Error{{1, "WS_IKEWARD_DNS", "unknown key WS_IKEWARD_DNS"}, {2, "WS_IKEWARD_DOMAINS", "unknown key WS_IKEWARD_DOMAINS"}}},
-		{"the old line", "WS_SLOT=1\n", Conf{Slot: "0"},
-			[]Error{{Line: 1, Msg: oneLine}}},
-		{"a bare blank", "WS_SLOT: 1 2\n", Conf{Slot: "0"},
-			[]Error{{1, "WS_SLOT", "WS_SLOT=1 2 is not " + find(t, "WS_SLOT").form}}},
-		{"CRLF line ends", "WS_SLOT: 1\r\nWS_PUBLIC_ADDRESS: h\r\nWS_PUBLIC_SSH_PORT: 22\r\n",
-			Conf{Slot: "1", PublicAddress: "h", PublicSSHPort: "22"}, nil},
+		{"values", "WS_SLOT: 3\nWS_PUBLIC_ADDRESS: r.example\nWS_PUBLIC_SSH_PORT: 22\n", srv},
+		{"quotes", "WS_SLOT: \"3\"\nWS_PUBLIC_ADDRESS: 'r.example'\nWS_PUBLIC_SSH_PORT: \"22\"", srv},
+		{"comments", "# a\n\nWS_SLOT: 3 # b\n  # c\n" + way("r.example", "22"), srv},
+		{"CRLF line ends", "WS_SLOT: 3\r\nWS_PUBLIC_ADDRESS: r.example\r\nWS_PUBLIC_SSH_PORT: 22\r\n", srv},
+		{"markers", "---\nWS_SLOT: 3\n" + way("r.example", "22") + "...\n", srv},
+		{"a quoted key", "\"WS_SLOT\": 3\n" + way("r.example", "22"), srv},
+		{"a flow map", "{WS_SLOT: 3, WS_PUBLIC_ADDRESS: r.example, WS_PUBLIC_SSH_PORT: 22}\n", srv},
+		{"a folded value", "WS_SLOT: >-\n  3\n" + way("r.example", "22"), srv},
+		{"no slot", way("r.example", "22"), Conf{Slot: "0", PublicAddress: "r.example", PublicSSHPort: "22"}},
+		{"an empty slot", "WS_SLOT:\n" + way("h", "22"), Conf{Slot: "0", PublicAddress: "h", PublicSSHPort: "22"}},
+		{"a quoted empty slot", "WS_SLOT: \"\"\n" + way("h", "22"), Conf{Slot: "0", PublicAddress: "h", PublicSSHPort: "22"}},
+		{"a null slot", "WS_SLOT: ~\n" + way("h", "22"), Conf{Slot: "0", PublicAddress: "h", PublicSSHPort: "22"}},
 	}
 	for _, tt := range tests {
-		// A file that names no public key gets both after its lines, as every server's file holds
-		// them.
-		if !strings.Contains(tt.text, "WS_PUBLIC_") {
-			tt.text = strings.TrimSuffix(tt.text, "\n") + "\n" + way("203.0.113.7", "22022")
-			tt.want.PublicAddress, tt.want.PublicSSHPort = "203.0.113.7", "22022"
-		}
-		got, errs := Parse(tt.text)
-		if !reflect.DeepEqual(errs, tt.errs) {
-			t.Errorf("%s: errors %v, want %v", tt.name, errs, tt.errs)
-		}
-		if len(errs) == 0 && got != tt.want {
-			t.Errorf("%s: %+v, want %+v", tt.name, got, tt.want)
+		if got, errs := Parse(tt.text); len(errs) != 0 || got != tt.want {
+			t.Errorf("%s: %+v, %v; want %+v", tt.name, got, errs, tt.want)
 		}
 	}
 }
 
-func TestLines(t *testing.T) {
+// Each text comes with a good way after it, so that what the row names is refused alone.
+func TestParseRefusesAKey(t *testing.T) {
 	t.Parallel()
-	if _, errs := Lines(Text("WS_PUBLIC_SSH_PORT", "22")); len(errs) != 0 {
-		t.Errorf("Lines refused a key that goes with another: %v", errs)
+	const list = " takes one value, not a list or a table"
+	const noText = "the key is no text: write one KEY: value a line"
+	tests := []struct {
+		name, text string
+		want       []Error
+	}{
+		{"an unknown key", "WS_NOPE: 1\n", []Error{{1, "", `unknown key "WS_NOPE"`}}},
+		{"two unknown keys", "WS_HOST: ws\nWS_SLOT: 1\nWS_PORT: 2\n",
+			[]Error{{1, "WS_HOST", `unknown key "WS_HOST"`}, {3, "WS_PORT", `unknown key "WS_PORT"`}}},
+		{"a lower-case key", "ws_slot: 1\n", []Error{{1, "", `unknown key "ws_slot"`}}},
+		{"a key with a blank", "WS SLOT: 1\n", []Error{{1, "", `unknown key "WS SLOT"`}}},
+		{"a key with a blank last", "\"WS_SLOT \": 1\n", []Error{{1, "", `unknown key "WS_SLOT "`}}},
+		{"a key with a no-break space", "\u00a0WS_SLOT: 1\n", []Error{{1, "", `unknown key "\u00a0WS_SLOT"`}}},
+		{"a key of two lines", "\"WS\\nNOPE\": 1\n", []Error{{1, "", `unknown key "WS\nNOPE"`}}},
+		{"a null key", "~: 1\n", []Error{{1, "", noText}}},
+		{"a number as a key", "5: 1\n", []Error{{1, "", noText}}},
+		{"a table as a key", "WS_SLOT: 1\n{a: b}: 5\n", []Error{{2, "", noText}}},
+		{"an alias as a key", "&a WS_SLOT: 5\n*a : 6\n", []Error{{2, "", noText}}},
+		{"a merge", "<<: {WS_SLOT: 5}\n", []Error{{1, "", noText}}},
+		{"a list", "WS_SLOT: [1]\n", []Error{{1, "", "WS_SLOT" + list}}},
+		{"a list below its key", "# a\nWS_SLOT:\n- 1\n", []Error{{2, "", "WS_SLOT" + list}}},
+		{"a table", "WS_SLOT: {a: b}\n", []Error{{1, "", "WS_SLOT" + list}}},
+		{"an unknown key's list", "WS_NOPE: [1]\n", []Error{{1, "", `unknown key "WS_NOPE"`}}},
+		{"a list beside an unknown key's", "WS_NOPE: &a [1]\nWS_SLOT: *a\n",
+			[]Error{{1, "", `unknown key "WS_NOPE"`}, {2, "", "WS_SLOT" + list}}},
+		{"a key twice", "WS_SLOT: 1\nWS_SLOT: 2\n", []Error{{Line: 2, Msg: "WS_SLOT is set already, on line 1"}}},
+		{"a slot past the last", "WS_SLOT: 16\n", []Error{{Key: "WS_SLOT", Msg: `WS_SLOT="16"` + slotForm}}},
+		{"a slot of two words", "WS_SLOT: 1 2\n", []Error{{Key: "WS_SLOT", Msg: `WS_SLOT="1 2"` + slotForm}}},
+		{"an octal slot", "WS_SLOT: 01\n", []Error{{Key: "WS_SLOT", Msg: `WS_SLOT="01"` + slotForm}}},
+		{"a hex slot", "WS_SLOT: 0x1\n", []Error{{Key: "WS_SLOT", Msg: `WS_SLOT="0x1"` + slotForm}}},
+		{"a date", "WS_SLOT: 2001-01-01\n", []Error{{Key: "WS_SLOT", Msg: `WS_SLOT="2001-01-01"` + slotForm}}},
+		{"a literal value", "WS_SLOT: |\n  1\n", []Error{{Key: "WS_SLOT", Msg: `WS_SLOT="1\n"` + slotForm}}},
+		{"a quoted null", "WS_SLOT: \"null\"\n", []Error{{Key: "WS_SLOT", Msg: `WS_SLOT="null"` + slotForm}}},
+		{"an unknown key and a bad slot", "WS_NOPE: 1\nWS_SLOT: 16\n",
+			[]Error{{1, "WS_NOPE", `unknown key "WS_NOPE"`}, {Key: "WS_SLOT", Msg: `WS_SLOT="16"` + slotForm}}},
 	}
-	if _, errs := Parse(Text("WS_PUBLIC_SSH_PORT", "22")); len(errs) != 1 {
-		t.Errorf("Parse took a key that goes with another: %v", errs)
+	for _, tt := range tests {
+		if _, errs := Parse(tt.text + way("203.0.113.7", "22022")); !reflect.DeepEqual(errs, tt.want) {
+			t.Errorf("%s: errors %+v, want %+v", tt.name, errs, tt.want)
+		}
+	}
+}
+
+// A file that does not read whole gives no value, so its slot is unknown.
+func TestParseRefusesAFileWhole(t *testing.T) {
+	t.Parallel()
+	const second = "the file holds a second YAML document: keep the keys in one"
+	for text, want := range map[string]string{
+		"WS_SLOT: 1\n---\nWS_SLOT: 2\n":                             second,
+		"WS_SLOT: 1\n---\n":                                         second,
+		"WS_NOPE: 1\n---\nWS_SLOT: 2\n":                             second,
+		"WS_SLOT: 1\n---\n[\n":                                      "not YAML: did not find expected node content" + keyForm,
+		"WS_SLOT: a: b\n":                                           "not YAML: mapping values are not allowed in this context" + keyForm,
+		"WS_SLOT: 1\nWS_PUBLIC_ADDRESS: [a\n":                       "not YAML: did not find expected ',' or ']'" + keyForm,
+		"WS_SLOT: 1\nWS_PUBLIC_ADDRESS: \"a\n":                      "not YAML: found unexpected end of stream" + keyForm,
+		"WS_SLOT: 1\nno pair\n":                                     "not YAML: could not find expected ':'" + keyForm,
+		"WS_SLOT: 1\n  WS_PUBLIC_SSH_PORT: 22\n":                    "not YAML: mapping values are not allowed in this context" + keyForm,
+		"WS_SLOT: 1\nWS_PUBLIC_ADDRESS=h\nWS_PUBLIC_SSH_PORT: 22\n": "not YAML: could not find expected ':'" + keyForm,
+		"WS_SLOT: 1\n\t\n":                                          "not YAML: found a tab character that violates indentation" + keyForm,
+		"WS_SLOT=1\nWS_PUBLIC_ADDRESS=a\n":                          noKeys,
+		"- WS_SLOT: 1\n- WS_PUBLIC_SSH_PORT: 2\n":                   noKeys,
+	} {
+		c, errs := Parse(text)
+		if !reflect.DeepEqual(errs, []Error{{Msg: want}}) || c != (Conf{Slot: "0"}) {
+			t.Errorf("%q: %+v, %+v; want %q and no value", text, c, errs, want)
+		}
+	}
+}
+
+func TestParseKeepsTheKeysBesideARefusedOne(t *testing.T) {
+	t.Parallel()
+	want := Conf{Slot: "3", PublicSSHPort: "22"}
+	for _, bad := range []string{"WS_NOPE: 1\n", "WS_PUBLIC_ADDRESS: [a]\n", "WS_PUBLIC_ADDRESS:\n  a: b\n"} {
+		for _, text := range []string{bad + "WS_SLOT: 3\nWS_PUBLIC_SSH_PORT: 22\n", "WS_SLOT: 3\nWS_PUBLIC_SSH_PORT: 22\n" + bad} {
+			if c, errs := Parse(text); len(errs) != 1 || c != want {
+				t.Errorf("%q: %+v, %+v; want %+v and one refusal", text, c, errs, want)
+			}
+		}
+	}
+}
+
+func TestParseRefusesAFileWithNoWay(t *testing.T) {
+	t.Parallel()
+	need := "every server needs WS_PUBLIC_ADDRESS and WS_PUBLIC_SSH_PORT: add "
+	tests := []struct{ name, text, key, want string }{
+		{"no text", "", "WS_PUBLIC_ADDRESS", "WS_PUBLIC_ADDRESS and WS_PUBLIC_SSH_PORT"},
+		{"comments", "# a\n\n  # b\n", "WS_PUBLIC_ADDRESS", "WS_PUBLIC_ADDRESS and WS_PUBLIC_SSH_PORT"},
+		{"a marker alone", "---\n", "WS_PUBLIC_ADDRESS", "WS_PUBLIC_ADDRESS and WS_PUBLIC_SSH_PORT"},
+		{"port alone", Text("WS_PUBLIC_SSH_PORT", "22022"), "WS_PUBLIC_ADDRESS", "WS_PUBLIC_ADDRESS"},
+		{"address alone", Text("WS_PUBLIC_ADDRESS", "203.0.113.7"), "WS_PUBLIC_SSH_PORT", "WS_PUBLIC_SSH_PORT"},
+		{"an empty port", way("a.b", ""), "WS_PUBLIC_SSH_PORT", "WS_PUBLIC_SSH_PORT"},
+	}
+	for _, tt := range tests {
+		if _, errs := Parse(tt.text); !reflect.DeepEqual(errs, []Error{{Key: tt.key, Msg: need + tt.want}}) {
+			t.Errorf("%s: %+v, want %q", tt.name, errs, need+tt.want)
+		}
+	}
+}
+
+// A refusal of a key's form is one line, whatever the value holds.
+func TestParseRefusesAValueOfLinesOnOneLine(t *testing.T) {
+	t.Parallel()
+	_, errs := Parse("WS_PUBLIC_SSH_PORT: 22\nWS_PUBLIC_ADDRESS: |\n  a.example\n  b.example\n")
+	if len(errs) != 1 || strings.Contains(errs[0].Msg, "\n") {
+		t.Errorf("errors %+v, want one of one line", errs)
 	}
 }

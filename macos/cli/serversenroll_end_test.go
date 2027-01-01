@@ -168,7 +168,7 @@ func TestEnrollRunsNoBootstrapOverABadValue(t *testing.T) { //nolint:paralleltes
 	if status != 0 {
 		t.Errorf("status = %d, stderr = %q; want the host's 0", status, stderr)
 	}
-	inOrder(t, stdout, "the Mac's bootstrap failed: server srv: ", "servers/srv/values.yml, line 1: WS_SLOT=999 is not a number",
+	inOrder(t, stdout, "the Mac's bootstrap failed: server srv: ", `servers/srv/values.yml: WS_SLOT="999" is not a number`,
 		"run ws macos setup, which finishes it\n")
 	if callAt(mac.Calls, macBootstrapCall) >= 0 {
 		t.Errorf("calls %q: want no bootstrap over a bad value", mac.Calls)

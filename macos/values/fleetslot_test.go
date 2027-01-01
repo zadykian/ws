@@ -29,9 +29,12 @@ func TestFreeSlot(t *testing.T) {
 	if s, ok := fleetOf(full).FreeSlot(); ok {
 		t.Errorf("FreeSlot of a full fleet = %d; want none", s)
 	}
-	// A file refused for its pairs keeps its slot.
-	if s, _ := fleetOf(map[string]string{"srv": slotted("0"), "bad": Text("WS_SLOT", "1", "WS_PUBLIC_SSH_PORT", "22")}).FreeSlot(); s != 2 {
-		t.Errorf("FreeSlot beside a refused file at 1 = %d; want 2", s)
+	// A file refused for its pairs, an unknown key or a list keeps its slot.
+	for _, bad := range []string{Text("WS_PUBLIC_SSH_PORT", "22"), "WS_NOPE: 1\n", "WS_PUBLIC_ADDRESS: [a]\n"} {
+		f := fleetOf(map[string]string{"srv": slotted("0"), "bad": bad + Text("WS_SLOT", "1")})
+		if s, _ := f.FreeSlot(); s != 2 {
+			t.Errorf("FreeSlot beside %q at slot 1 = %d; want 2", bad, s)
+		}
 	}
 }
 

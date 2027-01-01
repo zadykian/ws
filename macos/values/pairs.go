@@ -1,9 +1,8 @@
 package values
 
-// pairs checks the keys that go together, as Parse read them, and returns the first refusal. Each
-// key passed its own check, so that a network and an address parse.
+// pairs refuses a file that lacks a key which every server needs. Its one refusal names each that
+// is missing, and its Key is the first.
 func pairs(c Conf) []Error {
-	refuse := func(msg string) []Error { return []Error{{Msg: msg}} }
 	// ssh reaches every server at its public address and port where the tailnet fails. Neither has
 	// a default, as each is a home router's or a provider's.
 	var missing []string
@@ -15,7 +14,8 @@ func pairs(c Conf) []Error {
 		}
 	}
 	if len(missing) > 0 {
-		return refuse("every server needs WS_PUBLIC_ADDRESS and WS_PUBLIC_SSH_PORT: add " + List(missing))
+		return []Error{{Key: missing[0],
+			Msg: "every server needs WS_PUBLIC_ADDRESS and WS_PUBLIC_SSH_PORT: add " + List(missing)}}
 	}
 	return nil
 }

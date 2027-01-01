@@ -31,7 +31,7 @@ func TestLine(t *testing.T) {
 	}
 }
 
-// TestLineReadsBackAsItself holds the writer to the reader: each value comes back from entries as
+// TestLineReadsBackAsItself holds the writer to the reader: each value comes back from decode as
 // it went in.
 func TestLineReadsBackAsItself(t *testing.T) {
 	t.Parallel()
@@ -40,8 +40,8 @@ func TestLineReadsBackAsItself(t *testing.T) {
 		"a: b", "#x", "~", "null", "Null", " x", "x ", "@x", "%x", "-x", "a, b", "yes", "1e3", "a\tb",
 		"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+/=", "a'b", `a"b`,
 	} {
-		got, errs := entries(Line("WS_PUBLIC_SSH_PORT", value) + "\n")
-		if len(errs) > 0 || len(got) != 1 || got[0].err != "" || got[0].value != value {
+		got, errs := decode(Line("WS_PUBLIC_SSH_PORT", value) + "\n")
+		if len(errs) > 0 || got != (Conf{PublicSSHPort: value}) {
 			t.Errorf("%q came back as %+v, %v", value, got, errs)
 		}
 	}

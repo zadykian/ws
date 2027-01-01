@@ -3,6 +3,7 @@ package values
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"slices"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -12,15 +13,15 @@ import (
 // Server is one server of servers/ as the read of the Mac's values found it.
 type Server struct {
 	Name, File string
-	// Conf holds the file's values. Empty where the file did not parse.
+	// Conf holds the file's values. Empty where FileErr refuses the file.
 	Conf Conf
 	// Err is the server's refusal, in its own file's words, or nil: a bad file, or a value that
 	// another server holds too.
 	Err error
 	// fileErr is Err before the clashes between servers.
 	fileErr error
-	// lines holds the values of the file's lines that pass, even where the file is refused.
-	lines Conf
+	// read holds the values that the file gave, even where FileErr refuses it.
+	read Conf
 	// slotErr is the refusal of the file's slot alone, which Slot returns.
 	slotErr error
 }
@@ -58,16 +59,16 @@ func ReadFleet(m effect.Machine, dir string) Fleet {
 // readServer reads the file of the server called name in dir, with its refusals but the clashes.
 func readServer(m effect.Machine, dir, name string) Server {
 	s := Server{Name: name, File: ServerPath(dir, name)}
-	c, errs, err := readLines(m, s.File)
+	text, err := m.ReadFile(s.File)
+	if errors.Is(err, fs.ErrNotExist) {
+		err = fmt.Errorf("%s is missing: macos/values/README.md says what goes in it", s.File)
+	}
 	if err != nil {
 		s.fileErr, s.slotErr = err, err
 		return s
 	}
-	s.lines, s.slotErr = c, inFile(s.File, slotErrors(errs))
-	if len(errs) == 0 {
-		errs = pairs(c)
-	}
-	s.fileErr = inFile(s.File, errs)
+	c, errs := Parse(string(text))
+	s.read, s.slotErr, s.fileErr = c, inFile(s.File, slotErrors(errs)), inFile(s.File, errs)
 	if s.fileErr == nil {
 		s.Conf = c
 	}
@@ -75,7 +76,7 @@ func readServer(m effect.Machine, dir, name string) Server {
 }
 
 // slotErrors returns those of a file's refusals that leave its slot unknown. One that names no key
-// does, as no pair of the file is read then.
+// does, as no key of the file is read then, or the key refused may be WS_SLOT misspelt.
 func slotErrors(errs []Error) []Error {
 	return slices.DeleteFunc(slices.Clone(errs), func(e Error) bool { return e.Key != "" && e.Key != "WS_SLOT" })
 }
@@ -183,20 +184,20 @@ func (f Fleet) Refusal() error {
 }
 
 // Slot returns the slot that the server's own file gives, 0 where it sets none. It refuses a file
-// that does not load, and one with a refused WS_SLOT line. Another key's refusal leaves the slot.
+// that does not load, and one whose WS_SLOT is refused. Another key's refusal leaves the slot.
 func (s Server) Slot() (slot.Slot, error) {
 	if s.slotErr != nil {
 		return 0, s.slotErr
 	}
-	return s.lines.HostSlot(), nil
+	return s.read.HostSlot(), nil
 }
 
 // FreeSlot returns the smallest slot that no server's file holds, and false where every slot is
-// taken. It reads each file line by line, so that a refused file keeps its slot too.
+// taken. A file refused for another key keeps its slot too.
 func (f Fleet) FreeSlot() (slot.Slot, bool) {
 	taken := map[slot.Slot]bool{}
 	for _, s := range f.Servers {
-		taken[s.lines.HostSlot()] = true
+		taken[s.read.HostSlot()] = true
 	}
 	for n := range slot.Last + 1 {
 		if s, _ := slot.Of(n); !taken[s] {
