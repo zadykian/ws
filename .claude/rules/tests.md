@@ -5,6 +5,7 @@ paths:
   - "internal/e2e/**"
   - ".github/workflows/e2e.yml"
   - ".github/workflows/metal.yml"
+  - ".github/workflows/stick.yml"
 ---
 
 # Tests
@@ -30,9 +31,9 @@ settled it. The harness's [package comment](../../internal/e2e/e2e.go) says how 
   a setting at the OS's default. It holds no other copy of its spec's text.
 - A check that no CI runner can reproduce is not written, as of a GPU, a real TPM, the LAN or
   the Mac's display. No test is run by hand. `metal`'s TPM is swtpm's.
-- An e2e package is one job's: `e2e/host` serves the host's five jobs, `e2e/guest` runs inside
-  `main`, and `e2e/client`, `e2e/install` and `e2e/metal` serve their own. They share probes by
-  `e2e/probe`.
+- An e2e package is one machine's: `e2e/host` serves the host's five jobs, `e2e/guest` runs inside
+  `main`, `e2e/client` serves the Mac's `client` and `stick`, and `e2e/install` and `e2e/metal`
+  serve their own. They share probes by `e2e/probe`.
   Each step of a job runs one top-level test, by `-test.run`, and `TestCases`'s `-cases` picks
   its parts.
 - An e2e test file restates ws's paths and names as literals, and imports no ws package but the

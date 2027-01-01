@@ -6,9 +6,10 @@ CI tries ws as far as a runner can, in two workflows:
   base, and on each push to `main`. The ruleset on `main` requires both.
 - `e2e.yml` runs after the merge: on each push to `main`, each night, on a release's tag and by
   hand. Its `host`, `forks`, `fork-moves`, `fork-review` and `secrets` each set a runner up as a
-  host with its guests, `client` sets up a Mac, and `install` tries `install.sh` and `ws update`.
-  `metal` installs a host by Ubuntu's own installer, by `metal.yml`. The jobs run on no pull
-  request, as each aims at 20 minutes, and `metal` takes up to 60.
+  host with its guests, `client` sets up a Mac, `stick` makes the installer's stick by
+  `stick.yml`, and `install` tries `install.sh` and `ws update`. `metal` installs a host by Ubuntu's
+  own installer, by `metal.yml`. The jobs run on no pull request, as each aims at 20 minutes, and
+  `metal` takes up to 60.
 
 `e2e-issue.yml` opens an issue where `e2e.yml` ends red on `main`'s push or at night, by
 [e2e-issue](../../.tools/e2e-issue/main.go).
@@ -127,10 +128,9 @@ gives to `fork-moves`, and no `96-night`, whose 6 are run 51647995863's. A first
 
 `client` sets up a Mac on GitHub's macOS runner by `ws macos setup --in-place`, as the
 [runbook](../../macos/runbook.md) runs it, on the tree in `/opt/ws` with ws's build. Its cases are
-`TestCases` of [e2e/client](../../e2e/client), in order. The job builds the test binary and runs it
-as the runner's user, from the checkout's root, with a timeout under the job's. Setup's plan must
-exit 2 before the first run and 0 after it, and a later run must call no sudo. The job runs the
-tree's tests of `internal/setup` too, as its unpack takes the Mac's own `sh` and `tar`.
+`TestCases` of [e2e/client](../../e2e/client), in order. Setup's plan must exit 2 before the
+first run and 0 after it, and a later run must call no sudo. The job runs the tree's tests of
+`internal/setup` too, as its unpack takes the Mac's own `sh` and `tar`.
 
 - Each case takes the runner as the one before left it, so a case that changes state stops the
   rest where it fails. A probe that only reads fails its case, and the rest go on, unless it ran
@@ -151,9 +151,9 @@ tree's tests of `internal/setup` too, as its unpack takes the Mac's own `sh` and
 - `ws macos doctor` must pass after setup, its checks `values` and `agent` included. With no tailnet
   login and no server, `60-doctor` ([tools_test.go](../../e2e/client/tools_test.go)) skips `tailnet`
   and `servers` by a `mise.local.toml` of its own, which its cleanup removes.
-- `97-stick` ([stick_test.go](../../e2e/client/stick_test.go)) makes the installer's stick on a disk
-  image, compares each file with the ISO's and prints the seconds that it took. Keep it the last,
-  as its download may fail for no fault of the Mac's.
+- The job `stick` runs `97-stick` ([stick_test.go](../../e2e/client/stick_test.go)) alone, with ws
+  and no setup. It makes the installer's stick on a disk image, compares each file with the ISO's
+  and prints the seconds that it took.
 
 ## The install job
 
@@ -289,9 +289,9 @@ server. So the plugin runs them only on a tree that the maintainer vouches for, 
   GitHub's, by HTTPS and its redirect.
 - `client` drops the role `apps` and desktop's wallpaper: no run needs the casks, and the runner has
   no screen. It holds no tailnet, no YubiKey and no Touch ID, and cannot approve Tailscale's
-  extension: case 62 reads sudo's file alone. No case tries these. With no USB disk either, ws only
-  refuses to erase there, and the case itself runs the `diskutil eraseDisk` that ws would. Its setup
-  runs in place, so no job unpacks a tree through sudo.
+  extension: case 62 reads sudo's file alone. No case tries these. Its setup runs in place, so no
+  job unpacks a tree through sudo.
+- `stick` has no USB disk: ws only refuses to erase, and the case runs its `diskutil eraseDisk`.
 - The fork cases run no claude and no Rex app: their stand-ins prove no real session.
 - `host`'s reviewer guest is `review`, by default, but the host holds no claude token before the
   secrets' step, so no review round runs in its fork cases.
