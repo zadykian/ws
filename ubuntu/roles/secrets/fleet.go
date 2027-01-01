@@ -6,12 +6,15 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"path"
 	"strings"
 
 	"filippo.io/age"
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/kind"
+	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/engine/core/resource/file"
 )
 
 const (
@@ -48,16 +51,29 @@ func parseFleet(in []byte) ([]*age.X25519Identity, error) {
 	return ids, nil
 }
 
+// makeKeyDir makes the directory of the fleet key, and of the secrets task's own files, root's.
+func makeKeyDir(ctx context.Context, m effect.Machine) error {
+	dirs := resource.Group{Parts: []resource.Resource{
+		// /var/lib/ws is another unit's too, so a run only makes it, as Dir needs its parent.
+		file.Dir{M: m, Path: path.Dir(KeyDir), Mode: 0o755, CreateOnly: true},
+		file.Dir{M: m, Path: KeyDir, Mode: 0o755},
+	}}
+	plan, err := dirs.Plan(ctx)
+	if err != nil {
+		return err
+	}
+	return dirs.Apply(ctx, plan)
+}
+
 // SealFleet seals the identities in, as the Mac sends them, by the host's key and its TPM where it
-// has one. It writes nothing where the sealed ones are the same, so a second enroll changes nothing.
+// has one, in KeyDir, which it makes. It writes nothing where the sealed ones are the same, so a
+// second enroll changes nothing.
 func SealFleet(ctx context.Context, m effect.Machine, in []byte) (changed bool, err error) {
 	ids, err := parseFleet(in)
 	if err != nil {
 		return false, err
 	}
-	if _, err := m.Stat(KeyDir); errors.Is(err, fs.ErrNotExist) {
-		return false, fmt.Errorf("no %s: run ws ubuntu host setup first", KeyDir)
-	} else if err != nil {
+	if err := makeKeyDir(ctx, m); err != nil {
 		return false, err
 	}
 	var plain []byte
