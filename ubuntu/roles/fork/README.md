@@ -73,8 +73,7 @@ one by the operation `review` with `OWNER/REPO#N`, as `ws ubuntu guest review ro
 
 A pull request runs one round at a time. The calls that come while one runs join one round that
 waits for it, which answers at once where the first posted a review at the same head.
-The reviewer guest removes the forks of merged and closed pull requests
-([The cleanup](../review/README.md#the-cleanup)).
+A round's fork goes as any other does, its pull request open or closed ([Idle forks](#idle-forks)).
 
 ### The host's maintenance
 
