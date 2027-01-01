@@ -23,7 +23,6 @@ const (
 const (
 	hostAgent  = "/run/ws/ssh-agent-host.sock"
 	hostDeploy = "/var/lib/ws/keys/host/deploy.pub"
-	hostSealed = "/var/lib/ws/secrets-key/secrets-key.cred"
 	hostFleet  = "/var/lib/ws/secrets-key/fleet.cred"
 	hostKeep   = "/run/ws/secretskey"
 	hostLock   = "/run/ws/secrets.lock"
@@ -70,13 +69,8 @@ shift
 [ "$1" != true ] || exit "${FAKE_DECRYPT:-0}"
 exec "$@"`,
 	"systemd-creds": `echo "$*" >>"$FAKE_LOG/systemd-creds"
-if [ "$2" = --name=ws-fleet-key ]; then
-	[ -z "${FAKE_OPEN_FLEET:-}" ] || exit "$FAKE_OPEN_FLEET"
-	echo IDENTITY-OF-THE-FAKE-FLEET-KEY
-	exit 0
-fi
 [ -z "${FAKE_OPEN:-}" ] || exit "$FAKE_OPEN"
-echo IDENTITY-OF-THE-FAKE-SECRETS-KEY`,
+echo IDENTITY-OF-THE-FAKE-FLEET-KEY`,
 	"findmnt": `echo "$*" >>"$FAKE_LOG/findmnt"
 echo "${FAKE_FSTYPE-tmpfs}"`,
 }
@@ -99,8 +93,8 @@ exit "${FAKE_WS:-0}"`
 
 // fixture is a host for the task under a temporary directory. A prefix stands for /, a bare
 // repository of secrets is on main, a work tree pushes to it, and the fakes come first in PATH.
-// The host's agent socket, deploy key, secrets key and tmpfs are in place, as setup makes them, and
-// the fleet key, as enroll seals it.
+// The host's agent socket, deploy key and tmpfs are in place, as setup makes them, and the fleet key, as
+// enroll seals it.
 type fixture struct {
 	t      *testing.T
 	root   string
@@ -152,14 +146,14 @@ func newFixture(t *testing.T) *fixture {
 }
 
 // hostParts makes the host's parts that setup and the fleet key's command make before the task. They
-// are its agent's socket, its deploy key, its two keys and the tmpfs, which findmnt's fake tells.
+// are its agent's socket, its deploy key, the fleet key and the tmpfs, which findmnt's fake tells.
 func (f *fixture) hostParts() {
-	for _, d := range []string{"/run/ws", hostKeep, filepath.Dir(hostDeploy), filepath.Dir(hostSealed)} {
+	for _, d := range []string{"/run/ws", hostKeep, filepath.Dir(hostDeploy), filepath.Dir(hostFleet)} {
 		if err := os.MkdirAll(f.prefix+d, 0o700); err != nil {
 			f.t.Fatal(err)
 		}
 	}
-	for p, text := range map[string]string{hostDeploy: "ecdsa-sha2-nistp256 AAAA deploy\n", hostSealed: "sealed\n", hostFleet: "fleet\n"} {
+	for p, text := range map[string]string{hostDeploy: "ecdsa-sha2-nistp256 AAAA deploy\n", hostFleet: "fleet\n"} {
 		if err := os.WriteFile(f.prefix+p, []byte(text), 0o600); err != nil {
 			f.t.Fatal(err)
 		}

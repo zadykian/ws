@@ -10,7 +10,6 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/internal/agekey"
 	"github.com/zadykian/ws/internal/setup"
 	"github.com/zadykian/ws/internal/setup/setuptest"
 )
@@ -18,17 +17,14 @@ import (
 const (
 	hostBootstrapLine = "/usr/local/bin/mise -C /opt/ws/ubuntu/host bootstrap"
 	hostTaskLine      = "/usr/local/bin/mise -C /opt/ws/ubuntu/host run secrets"
-	// hostRecipient is a made-up recipient in the secrets key's form.
-	hostRecipient = "age1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
 )
 
 // hostProcess is setupProcess for the host: the machine's bootstrap runs in ubuntu/host, and leaves
-// the secrets key's recipient and the task's inputs. No fork service runs, and no Incus stands.
+// the task's inputs. No fork service runs, and no Incus stands.
 func hostProcess(rel setup.MiseRelease) (enginecli.Env, *effecttest.Machine) {
 	p, m := setupProcess(rel)
 	delete(m.Results, bootstrapLine)
 	m.Results[hostBootstrapLine], m.Results[hostTaskLine] = effecttest.Result{}, effecttest.Result{}
-	m.Files[agekey.SecretsKeyPub] = []byte(hostRecipient + "\n")
 	for _, input := range taskInputs {
 		m.Files[input] = []byte("made by the plain bootstrap")
 	}
@@ -44,7 +40,7 @@ func runHostSetup(p enginecli.Env, rel setup.MiseRelease, args ...string) (statu
 	return clitest.Run(p, []*cobra.Command{group}, "", append([]string{"ubuntu", "host", "setup"}, args...)...)
 }
 
-// The host's setup ends by its secrets key's recipient and fingerprint.
+// The host's setup ends by the line that the pages read as the sign of its end.
 func TestHostSetupWritesTheHostsMiseAndRunsItsBootstrap(t *testing.T) {
 	t.Parallel()
 	rel := setupRelease(miseBody)
@@ -59,7 +55,7 @@ func TestHostSetupWritesTheHostsMiseAndRunsItsBootstrap(t *testing.T) {
 	if !ran(m, hostBootstrapLine) || ran(m, bootstrapLine) || ran(m, hostTaskLine) {
 		t.Errorf("calls = %q", m.Calls)
 	}
-	if want := "secrets key: " + hostRecipient + " " + agekey.Fingerprint(hostRecipient) + "\n"; stdout != want {
+	if want := "the host is set up\n"; stdout != want {
 		t.Errorf("stdout = %q, want %q", stdout, want)
 	}
 }
@@ -79,24 +75,6 @@ func TestHostSetupRunsTheTaskWhereTheClonesStandsOrBySecrets(t *testing.T) {
 		}
 		if !ran(m, hostTaskLine) || ran(m, hostBootstrapLine) {
 			t.Errorf("%s: calls = %q", name, m.Calls)
-		}
-	}
-}
-
-// A run that ended well without the secrets key's recipient fails, as the Mac would add no host by
-// it.
-func TestHostSetupFailsWithoutTheSecretsKeysRecipient(t *testing.T) {
-	t.Parallel()
-	for name, text := range map[string][]byte{"missing": nil, "garbled": []byte("ssh-ed25519 AAAA\n")} {
-		rel := setupRelease(miseBody)
-		p, m := hostProcess(rel)
-		if text == nil {
-			delete(m.Files, agekey.SecretsKeyPub)
-		} else {
-			m.Files[agekey.SecretsKeyPub] = text
-		}
-		if status, stdout, stderr := runHostSetup(p, rel); status != 1 || stdout != "" || !strings.Contains(stderr, agekey.SecretsKeyPub) {
-			t.Errorf("%s: status = %d, stdout = %q, stderr = %q", name, status, stdout, stderr)
 		}
 	}
 }

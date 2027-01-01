@@ -1,9 +1,9 @@
 # secrets
 
 The `secrets` role gives a host the secrets that its services and its guests' need, from a private
-repository of fnox's files that age encrypts. The host fetches them, opens them by the fleet key and
-its own secrets key, and seals each as a credential for the service that takes it. A guest holds no
-secret: its host keeps them and serves them by sockets.
+repository of fnox's files that age encrypts. The host fetches them, opens them by the fleet key,
+and seals each as a credential for the service that takes it. A guest holds no secret: its host keeps
+them and serves them by sockets.
 
 ## Use
 
@@ -18,8 +18,8 @@ ws ubuntu host setup --secrets --plan
 
 - `--secrets` runs the task `secrets`, which clones the secrets on its first run. Without it, setup
   runs the task where the clone stands, and the bare bootstrap where it does not. Where the agent's
-  socket, the deploy key or the secrets key is missing, the bare bootstrap runs first, as the task
-  refuses to run without them. Its plan is then the bare bootstrap's alone.
+  socket or the deploy key is missing, the bare bootstrap runs first, as the task refuses to run
+  without them. Its plan is then the bare bootstrap's alone.
 - A timer runs the task hourly, once `ws macos servers enroll` has sealed the fleet key, so a value
   merged lands within the hour. It runs on the tree in place, and fetches no release. It
   [asks for no work](../../work/README.md#a-new-ws).
@@ -42,7 +42,7 @@ ws ubuntu host setup --secrets --plan
 - The task's exit is the bootstrap's, and each refusal of its own exits 1. A plan that finds a
   change exits 2, and mise prints `[secrets] ERROR task failed` for it, as for any task that exits
   other than 0 ([The host job](../../../.github/workflows/README.md#the-host-job)).
-- The host's setup ends by the line `secrets key: RECIPIENT SHA256:…`.
+- The host's setup ends by the line `the host is set up`.
 
 A run of the bootstrap without the task loads none of the secrets, and leaves what they made
 unchanged.
@@ -143,10 +143,10 @@ each side's lock ([The pins](../../../.tools/README.md#the-pins)). To bump it by
 ## Limits
 
 - The task runs as root alone, with fnox from the lock alone. It refuses a host without the agent's
-  socket, the deploy key or the secrets key, which setup makes. It refuses one without the fleet
-  key too, which `ws macos servers enroll` sends.
-- fnox fails closed: a value that it cannot decrypt stops the run. No key but the host's two takes
-  part, and both sit in one file of the tmpfs for the run alone.
+  socket or the deploy key, which setup makes. It refuses one without the fleet key too, which
+  `ws macos servers enroll` sends.
+- fnox fails closed: a value that it cannot decrypt stops the run. No key but the fleet key takes
+  part, and it sits in a file of the tmpfs for the run alone.
 - `ws macos servers enroll` mends a deploy key that GitHub refuses, and a fleet key that is
   missing, does not open, or opens no shared value.
 - Whoever merges into the repository still sets the inputs' values on every host. A commit there
@@ -160,18 +160,9 @@ each side's lock ([The pins](../../../.tools/README.md#the-pins)). To bump it by
   backup's, opens each value ever sealed to it. Rotate each value that it sealed, and revoke the
   old ones at their source: a new key alone is not enough.
 
-### The secrets key
-
-A host's secrets key is an age identity that `systemd-creds` seals, by the TPM where the host has
-one. A run makes it once. Its recipient is `/var/lib/ws/secrets-key/secrets-key.pub`, for the Mac
-to read over ssh. A key whose seal fails to open fails the run and stays, as a new one would open
-nothing that the Mac sealed to the old. A TPM turned on, off or cleared, or a new board, needs
-[the keys' reset](../../runbook.md#the-keys-reset). A link at the key's path, or at its `.pub`,
-fails the run, which reads nothing through it: put the file itself there.
-
 ### The fleet key
 
-Every host holds the fleet key, an age identity that opens the shared values of `fnox.toml`, so a
+Every enrolled host holds the fleet key, an age identity that opens the values of `fnox.toml`, so a
 new host opens them with no change to the repository. `ws macos servers enroll` sends it, and
 `ws ubuntu host secrets-key fleet` reads it on standard input and seals it as
 `/var/lib/ws/secrets-key/fleet.cred`, by the TPM where the host has one. It holds the identity in

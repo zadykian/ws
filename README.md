@@ -88,7 +88,7 @@ own error.
    guests `main` and `review` ([The pool](ubuntu/roles/incus/README.md#the-pool)). It has ended
    once `cat /var/lib/cloud/data/result.json`, as root at the console, finds the file. It has passed
    where that prints `"errors": []` and `/var/log/cloud-init-output.log` holds the setup's last line,
-   `secrets key: …`. Step 4 waits for that end too.
+   `the host is set up`. Step 4 waits for that end too.
    - A bare-metal server: eject the stick on the Mac, plug it into the server, and boot the installer
      from it by its default entry. It shows two screens and asks nothing else. At the network screen,
      a host on Wi-Fi joins by its name and password, and a wired one takes the default. At the storage

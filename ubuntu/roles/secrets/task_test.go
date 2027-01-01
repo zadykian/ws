@@ -123,7 +123,7 @@ func TestTaskNamesEnrollWhereGitHubRefusesTheKey(t *testing.T) {
 func TestTaskNamesEnrollWhereTheFleetKeyDoesNotOpen(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
-	f.env["FAKE_OPEN_FLEET"] = "1"
+	f.env["FAKE_OPEN"] = "1"
 	code, out := f.run()
 	f.refused(code, out, "the fleet key "+f.prefix+hostFleet+" does not open: on the Mac, run ws macos servers enroll")
 	f.refused(code, out, enrollHint)

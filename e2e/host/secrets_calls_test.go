@@ -21,7 +21,7 @@ import (
 	"github.com/zadykian/ws/internal/e2e"
 )
 
-// The calls and probes of the secrets key's cases. A value that they seed is made up and masked in
+// The calls and probes of the secrets' cases. A value that they seed is made up and masked in
 // Actions. It never enters an argument, a file of the host's, an error or a test's output. It
 // reaches each command on its standard input, and a probe compares it in Go.
 
@@ -29,8 +29,6 @@ import (
 const (
 	// secretsCreds holds the host's sealed credentials.
 	secretsCreds = "/etc/credstore.encrypted"
-	// secretsPub is the secrets key's recipient.
-	secretsPub = "/var/lib/ws/secrets-key/secrets-key.pub"
 	// secretsBound bounds a setup or a plan of these cases. The first took a minute in main's run
 	// 50017451154.
 	secretsBound = 10 * time.Minute
@@ -147,15 +145,14 @@ func secretsHolds(text string, values []string) bool {
 	return slices.ContainsFunc(values, func(v string) bool { return strings.Contains(text, v) })
 }
 
-// secretsSums gives the SHA-256 of the secrets key, the fleet key and each credential, by path.
+// secretsSums gives the SHA-256 of the fleet key and each credential, by path.
 func secretsSums() (map[string]string, error) {
 	creds, err := filepath.Glob(secretsCreds + "/ws-*")
 	if err != nil || len(creds) == 0 {
 		return nil, errors.Join(err, errors.New("no credential matches "+secretsCreds+"/ws-*"))
 	}
 	sums := map[string]string{}
-	for _, file := range slices.Concat([]string{"/var/lib/ws/secrets-key/secrets-key.cred",
-		"/var/lib/ws/secrets-key/fleet.cred", secretsPub}, creds) {
+	for _, file := range append([]string{"/var/lib/ws/secrets-key/fleet.cred"}, creds...) {
 		if sums[file], err = secretsSum(file); err != nil {
 			return nil, err
 		}
@@ -165,7 +162,7 @@ func secretsSums() (map[string]string, error) {
 
 // secretsSum gives the SHA-256 of the file.
 func secretsSum(file string) (string, error) {
-	data, err := os.ReadFile(file) //nolint:gosec // a file of the secrets key's
+	data, err := os.ReadFile(file) //nolint:gosec // a file that the case names
 	sum := sha256.Sum256(data)
 	return hex.EncodeToString(sum[:]), err
 }

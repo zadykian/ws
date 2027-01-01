@@ -129,16 +129,11 @@ BuildKit's cache there, and any guest reads them. It proxies nothing, so no mirr
 ([registry](ubuntu/roles/registry/README.md#the-build-cache)).
 _Avoid_: mirror
 
-**Secrets key**:
-A host's age identity, sealed by `systemd-creds`, which opens its profile
-([The secrets key](ubuntu/roles/secrets/README.md#the-secrets-key)).
-_Avoid_: keeper, vault key, master key
-
 **Fleet key**:
-The age identity that every host holds, beside its secrets key, which opens the shared values of
-`fnox.toml`. The Mac keeps it in the secrets' repository, sealed to the Nano and the backup alone
+The age identity that every enrolled host holds, sealed by `systemd-creds`, which opens every value
+of `fnox.toml`. The Mac keeps it in the secrets' repository, sealed to the Nano and the backup alone
 ([The fleet key](ubuntu/roles/secrets/README.md#the-fleet-key)).
-_Avoid_: shared key, group key
+_Avoid_: shared key, group key, secrets key, vault key, master key
 
 **Maintainer**:
 `zadykian <me@zadykian.dev>`, the owner of `@zadykian`: each commit's author and committer on the

@@ -1,3 +1,4 @@
+// Package secrets seals the host's fleet key, and checks the secrets' file that the key opens.
 package secrets
 
 import (
@@ -18,8 +19,11 @@ import (
 )
 
 const (
-	// FleetCred is the sealed fleet key, which the secrets task opens beside the secrets key.
+	// KeyDir holds the sealed fleet key, and the secrets task's record of its last full run.
+	KeyDir = "/var/lib/ws/secrets-key"
+	// FleetCred is the sealed fleet key, which the secrets task opens into its tmpfs.
 	FleetCred = KeyDir + "/fleet.cred"
+	credMode  = fs.FileMode(0o600)
 	// FleetName is the fleet key's seal name, which a decrypt must give.
 	FleetName = "ws-fleet-key"
 	// FleetMax is the most bytes of identities that a seal takes: two lines are under 200.
@@ -51,7 +55,7 @@ func parseFleet(in []byte) ([]*age.X25519Identity, error) {
 	return ids, nil
 }
 
-// makeKeyDir makes the directory of the fleet key, and of the secrets task's own files, root's.
+// makeKeyDir makes KeyDir, root's.
 func makeKeyDir(ctx context.Context, m effect.Machine) error {
 	dirs := resource.Group{Parts: []resource.Resource{
 		// /var/lib/ws is another unit's too, so a run only makes it, as Dir needs its parent.

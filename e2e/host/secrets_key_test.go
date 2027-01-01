@@ -33,7 +33,7 @@ const (
 	secretsInMain = "/root/e2e-guest"
 )
 
-// TestSecretsKey checks the secrets key and the secrets task, on a bare repository on disk that
+// TestSecretsKey checks the fleet key and the secrets task, on a bare repository on disk that
 // stands in for GitHub's. Its values are made up, and no output of the task's may hold one. It runs
 // in the job secrets, after TestCases's part second, as root on the host. Its cases share one machine, and t.Setenv keeps it
 // from running in parallel.
@@ -88,7 +88,7 @@ func (w *secretsWork) key(t *testing.T) {
 		}
 		return nil
 	})
-	e2e.Check(t, "the refused run keeps the secrets key and the credentials", secretsKept(before))
+	e2e.Check(t, "the refused run keeps the fleet key and the credentials", secretsKept(before))
 	e2e.Check(t, "the refused run leaves Caddy up", ran("systemctl", "is-active", "--quiet", "caddy.service"))
 	dnsToken := secretsHex(20)
 	e2e.Mask(dnsToken)
@@ -96,7 +96,7 @@ func (w *secretsWork) key(t *testing.T) {
 	e2e.Fatal(t, w.fx(ctx, dnsToken, "set", "WS_DNS_TOKEN", "--provider", "age"))
 	e2e.Fatal(t, w.git(ctx, "commit", "-q", "-a", "-m", "ci: set the DNS token"))
 	e2e.Fatal(t, w.git(ctx, "push", "-q", "origin", "main"))
-	e2e.Must(t, "the first run under the secrets key runs", w.task())
+	e2e.Must(t, "the first run under the fleet key runs", w.task())
 	e2e.Check(t, "the DNS token opens by the fleet key", secretsOpens("ws-dns-token", dnsToken))
 	e2e.Check(t, "Caddy runs with the new DNS token", func(context.Context) error {
 		data, err := os.ReadFile("/run/credentials/caddy.service/ws-dns-token")
@@ -138,10 +138,10 @@ func (w *secretsWork) runs(t *testing.T) {
 	before, err := secretsSums()
 	e2e.Fatal(t, err)
 	e2e.Must(t, "the second run runs", w.task())
-	e2e.Check(t, "the second run keeps the secrets key and the credentials", secretsKept(before))
+	e2e.Check(t, "the second run keeps the fleet key and the credentials", secretsKept(before))
 	// Once the clone stands, a run without --secrets runs the task too, and removes no credential.
 	e2e.Must(t, "a run without --secrets runs", func(ctx context.Context) error { return w.checked(ctx, secretsPlain...) })
-	e2e.Check(t, "the run without --secrets keeps the secrets key and the credentials", secretsKept(before))
+	e2e.Check(t, "the run without --secrets keeps the fleet key and the credentials", secretsKept(before))
 	e2e.Check(t, "a plan without --secrets leaves nothing to do", func(ctx context.Context) error {
 		return w.checked(ctx, slices.Concat(secretsPlain, []string{"--plan"})...)
 	})

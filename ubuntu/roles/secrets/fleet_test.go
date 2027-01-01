@@ -29,7 +29,7 @@ func fleetLines(t *testing.T, n int) string {
 	return b.String()
 }
 
-// fleetMachine is a host with its secrets key's directory, whose systemd-creds seals the fleet key
+// fleetMachine is a host with the fleet key's directory, whose systemd-creds seals the fleet key
 // by key to a made-up text.
 func fleetMachine(key string) *effecttest.Machine {
 	m := effecttest.NewMachine()
