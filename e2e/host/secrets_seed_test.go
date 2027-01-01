@@ -90,7 +90,7 @@ func secretsSeed(t *testing.T) *secretsWork {
 	e2e.Mask(token)
 	w.values = append(w.values, token)
 	e2e.Fatal(t, w.fx(ctx, token, "set", "WS_REVIEW_CLAUDE_TOKEN", "--provider", "age"))
-	// The reviewer App's key, made up as the author's, which review's git proxy loads.
+	// The reviewer App's key, made up as the author's, which the git proxy loads for review's calls.
 	reviewKey, reviewBody, err := secretsKey()
 	e2e.Fatal(t, err)
 	w.values = append(w.values, reviewBody...)

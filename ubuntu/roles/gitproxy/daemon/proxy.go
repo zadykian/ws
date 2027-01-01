@@ -17,7 +17,7 @@ import (
 	"github.com/zadykian/ws/ubuntu/handles"
 )
 
-// Config is what one guest's git proxy serves.
+// Config is what the git proxy serves one guest by.
 type Config struct {
 	// Guest names the guest in the journal's lines.
 	Guest string

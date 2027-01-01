@@ -181,7 +181,7 @@ func removeMachine() *effecttest.Machine {
 // wantsDir holds the links of the sockets that are enabled, and oldSockets are old's.
 const wantsDir = "/etc/systemd/system/sockets.target.wants"
 
-var oldSockets = []string{"ws-ssh-agent@old.socket", "ws-git-proxy@old.socket", "ws-apt-cache@old.socket"}
+var oldSockets = []string{"ws-ssh-agent@old.socket", "ws-apt-cache@old.socket"}
 
 // removeOld runs ws ubuntu host guests remove old with the answer, and returns its standard
 // output, its standard error and its error.
@@ -204,11 +204,10 @@ func TestGuestsRemoveStopsTheSocketsBeforeTheirDirectory(t *testing.T) {
 	m, u := removeMachine(), &effecttest.Units{}
 	out, _, err := removeOldWith(m, u, "yes\n")
 	if err != nil || !strings.Contains(out, "stopped and disabled its agent's socket ws-ssh-agent@old.socket") ||
-		!strings.Contains(out, "stopped and disabled its git proxy's socket ws-git-proxy@old.socket") ||
 		!strings.Contains(out, "stopped and disabled its apt cache's socket ws-apt-cache@old.socket") {
 		t.Fatalf("remove = %q, %v", out, err)
 	}
-	for _, unit := range []string{"ws-ssh-agent@old", "ws-git-proxy@old", "ws-apt-cache@old"} {
+	for _, unit := range []string{"ws-ssh-agent@old", "ws-apt-cache@old"} {
 		for _, call := range []string{"stop " + unit + ".socket", "stop " + unit + ".service", "disable " + unit + ".socket"} {
 			if !slices.Contains(u.Calls, call) {
 				t.Errorf("calls %q lack %q", u.Calls, call)

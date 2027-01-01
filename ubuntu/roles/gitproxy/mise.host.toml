@@ -1,6 +1,5 @@
 [bootstrap.packages]
-"ws:file/gitproxy-socket" = "in-sync"
-"ws:file/gitproxy-service" = "in-sync"
-"ws:state/gitproxy-guests" = "in-sync"
-"ws:state/gitproxy-credentials" = "in-sync"
+"ws:service/gitproxy" = "in-sync"
+"ws:service/gitproxy-daemon" = "in-sync"
+"ws:state/gitproxy-links" = "in-sync"
 "ws:state/gitproxy-servers" = "in-sync"

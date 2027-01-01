@@ -1,13 +1,30 @@
 package gitproxy
 
 import (
+	"context"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/engine/core/step"
 	"github.com/zadykian/ws/ubuntu/values"
 )
+
+// settle plans rs whole, as a run does, applies the plan, and gives the changes' headlines.
+func settle(rs []resource.Resource) ([]string, error) {
+	g := resource.Group{Parts: rs}
+	p, err := g.Plan(context.Background())
+	if err != nil {
+		return nil, err
+	}
+	var got []string
+	for _, c := range p.Changes {
+		got = append(got, step.Headline(c))
+	}
+	return got, g.Apply(context.Background(), p)
+}
 
 func TestServersWritesNoToken(t *testing.T) {
 	t.Parallel()

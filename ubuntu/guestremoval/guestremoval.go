@@ -11,7 +11,6 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/ubuntu/guestsockets"
 	"github.com/zadykian/ws/ubuntu/roles/aptcache"
-	"github.com/zadykian/ws/ubuntu/roles/gitproxy"
 	"github.com/zadykian/ws/ubuntu/roles/incus"
 	"github.com/zadykian/ws/ubuntu/roles/sshagent"
 )
@@ -101,7 +100,7 @@ func (r Removal) rows(vols []string) []row {
 	for _, s := range []struct {
 		words   string
 		sockets guestsockets.Prefix
-	}{{"agent's", sshagent.Sockets}, {"git proxy's", gitproxy.Sockets}, {"apt cache's", aptcache.Sockets}} {
+	}{{"agent's", sshagent.Sockets}, {"apt cache's", aptcache.Sockets}} {
 		what := "its " + s.words + " socket " + s.sockets.Socket(name)
 		rows = append(rows, row{
 			what: what, part: socketPart,

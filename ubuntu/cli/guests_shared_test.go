@@ -118,8 +118,8 @@ func guestGone(m *effecttest.Machine, vols ...string) {
 func TestGuestsRemoveRerunAsksNothingForASocketOrTheDirectory(t *testing.T) {
 	t.Parallel()
 	for want, leave := range map[string]func(*effecttest.Machine){
-		"stopped and disabled its git proxy's socket ws-git-proxy@old.socket\n": func(m *effecttest.Machine) {
-			m.Links[wantsDir+"/ws-git-proxy@old.socket"] = "/etc/systemd/system/ws-git-proxy@.socket"
+		"stopped and disabled its apt cache's socket ws-apt-cache@old.socket\n": func(m *effecttest.Machine) {
+			m.Links[wantsDir+"/ws-apt-cache@old.socket"] = "/etc/systemd/system/ws-apt-cache@.socket"
 		},
 		"deleted its directory /run/ws/guests/old and its line of " + incus.DirsConf + "\n": func(m *effecttest.Machine) {
 			m.Dirs["/run/ws/guests/old"] = 0o710

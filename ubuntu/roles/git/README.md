@@ -55,8 +55,8 @@ tries again.
   ([The signing key](../devtools/README.md#the-signing-key)). To revoke it, follow
   [A guest's signing key](../../runbook.md#a-guests-signing-key).
 - A commit's author is the App's bot, `ws-author[bot]`, and its committer the maintainer. The
-  reviewer guest's author is the reviewer App's bot, `ws-review[bot]`, as its git proxy acts as
-  that App ([The reviewer's token](../gitproxy/README.md#the-reviewers-token)).
+  reviewer guest's author is the reviewer App's bot, `ws-review[bot]`, as the host's git proxy acts
+  as that App for it ([The reviewer's token](../gitproxy/README.md#the-reviewers-token)).
 - The committer is the maintainer, as a GitHub App holds no signing key. GitHub signs a bot's
   commit only where its REST API makes one with no custom author or committer, which would
   replace `git push` and change the SHAs. A commit signed here verifies only by a key on a user
@@ -110,7 +110,7 @@ which adds the token. A remote keeps its URL, and `git remote -v` shows it as se
   `https://GitHub.com/` goes to GitHub with no token, so a private clone or a push fails.
 - An ssh form that no line leads away, as `ssh://git@github.com:22/` or an alias, needs a key for
   GitHub that a guest lacks.
-- Another server's token reaches every guest's git proxy
+- Another server's token serves every guest's calls
   ([Git's other servers](../gitproxy/README.md#gits-other-servers)). The guard refuses a server's
   URL that is not `https://`, or that git's config could not hold whole.
 

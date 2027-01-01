@@ -126,6 +126,7 @@ func (w *secretsWork) key(t *testing.T) {
 	w.runs(t)
 	w.broken(t)
 	w.gitProxy(t)
+	w.gitProxyAdded(t)
 	w.refusals(t)
 	w.vpn(t)
 }

@@ -15,7 +15,7 @@ const gitProxyJSON = `"git-proxy-gh":{"type":"proxy","bind":"instance","listen":
 	`"git-proxy-git":{"type":"proxy","bind":"instance","listen":"tcp:127.0.0.1:14380",` +
 	`"connect":"unix:/run/ws/guests/lab/git-proxy-git.sock","security.uid":"900001","security.gid":"900001"}`
 
-// Each guest reaches its own git proxy by two devices, gh's socket and git's loopback port. Each
+// Each guest reaches the git proxy by two devices, gh's socket and git's loopback port. Each
 // connects to a socket of its own in the guest's directory on the host, as the guest's id. gh's
 // socket in the guest is root's alone.
 func TestAGuestsGitProxyDevicesConnectToItsOwnDirectoryAsItsID(t *testing.T) {
