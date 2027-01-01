@@ -27,8 +27,6 @@ type OSMachine struct {
 	// Sudo is the command that runs another as root. Nil means sudo; empty, for root itself, runs
 	// it bare.
 	Sudo []string
-	// Owner is the uid:gid that root files get. Empty means 0:0; tests set their own.
-	Owner string
 	// Stderr takes what RunShown, PassInput and Pass pass on. Nil means os.Stderr.
 	Stderr io.Writer
 	// ReadAdvice is what a side's user does about a root path that ws's user may not read, and ends
