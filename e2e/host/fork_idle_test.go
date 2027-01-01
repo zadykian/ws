@@ -81,6 +81,7 @@ func forkIdle(t *testing.T) {
 	e2e.Must(t, "a reload pushes the host's ws into the running fork", ran(ws, "ubuntu", "host", "forks", "reload"))
 	e2e.Check(t, "i3 holds the host's ws again within a minute", poll(time.Minute, sameWS(i3)))
 	e2e.Must(t, "fork stop off a terminal refuses i3, with exit 4", offTerminal(4, "stop", i3))
+	e2e.Must(t, "fork remove refuses i3 for its detached process, with exit 4", offTerminal(4, "remove", i3))
 	e2e.Must(t, "fork stop --force stops it", ran(inMain(ws, "ubuntu", "guest", "fork", "stop", "--force", i3)...))
 	e2e.Check(t, "i3 is stopped", stateIs(i3, "STOPPED"))
 	stopped3 := time.Now()

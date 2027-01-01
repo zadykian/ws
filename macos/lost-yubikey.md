@@ -27,7 +27,8 @@ You need no card for these steps. NAME is a server's name.
    fingerprints that are left. Where the run fails in a guest, its lines start with the guest's name:
    mend it and run setup again.
 4. A fork keeps the keys that its parent held. In each guest, `ws ubuntu guest fork list` names its
-   forks: push their work, and remove each by `ws ubuntu guest fork remove FORK`.
+   forks. Push their work, and end what still runs in each by
+   `ws ubuntu guest fork stop --force FORK`. Then remove it by `ws ubuntu guest fork remove FORK`.
 5. End the sessions that are open, as they outlive the key:
    - on the Mac, where you still have it, `ssh -O exit host.NAME` for each server, which takes its
      guests' along. It says `No such file or directory` where none is open. The path by the public

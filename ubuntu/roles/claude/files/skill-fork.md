@@ -44,8 +44,8 @@ may have planted. Diff in a repository of your own.
 - `--label N` finds the fork again: the same command runs there, with its Docker and builds kept.
 - `ws ubuntu guest fork list` shows the forks. `ws ubuntu guest fork exec N -- CMD` runs CMD in one,
   in root's home. `fork --label N -- CMD` runs it in the current directory.
-- `ws ubuntu guest fork remove N` removes a fork. It refuses one that holds work no remote has, and
-  `--force` takes it.
+- `ws ubuntu guest fork remove N` removes a fork. It refuses one that runs a command, with exit 4,
+  and one that holds work no remote has, with exit 3. `--force` takes either, with its work.
 - A heavy suite, which many forks run at once, takes a host-wide slot:
   `ws ubuntu guest sem run NAME -- CMD`, NAME one that `ws ubuntu guest sem list` shows.
 

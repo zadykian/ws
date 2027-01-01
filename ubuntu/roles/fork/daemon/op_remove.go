@@ -18,8 +18,8 @@ const removeOpBound = 30 * time.Minute
 // incus stop and the write of the answer.
 const checkStopBound = listLimit + guardLimit + stopLimit + editLimit
 
-// removeOp is remove: a fork below the caller, and with Tree its own forks. The guard refuses a
-// fork with work unless Force, and refuses the whole call, so that it removes none.
+// removeOp is remove: a fork below the caller, and with Tree its own forks. Unless Force, a fork of
+// them that runs a command or holds work refuses the whole call, so that it removes none.
 func removeOp() Operation {
 	op := Handle(wire.OpRemove, OnSubtree, func(a *wire.RemoveRequest) []*string { return []*string{&a.Name} },
 		func(c *Call, args wire.RemoveRequest) (any, error) {
@@ -37,12 +37,13 @@ func (s *Service) RemoveForks(ctx context.Context, args wire.RemoveRequest) (wir
 			return fail("has-forks", wire.ExitGuarded, "%s holds forks of its own: %s. --tree removes them with it", args.Name, strings.Join(kids, ", "))
 		}
 		if args.Check {
-			reply = wire.RemoveReply{Forks: names, Guarded: s.guarded(ctx, tree, names)}
+			commands, faults := s.countCommands(ctx, tree, names)
+			reply = wire.RemoveReply{Forks: names, Commands: commands, Guarded: s.guarded(ctx, tree, names, faults)}
 			return nil
 		}
 		if !args.Force {
-			if work := s.guarded(ctx, tree, names); len(work) > 0 {
-				return fail("guarded", wire.ExitGuarded, "%s. --force removes it with its work", DescribeWork(work))
+			if err := s.refuse(ctx, tree, names); err != nil {
+				return err
 			}
 		}
 		removed, err := s.removeAll(ctx, names)
@@ -55,6 +56,38 @@ func (s *Service) RemoveForks(ctx context.Context, args wire.RemoveRequest) (wir
 		return err
 	})
 	return reply, err
+}
+
+// refuse fails where a fork of names runs a command, before the guard's search, which may take
+// minutes, and then where one holds work.
+func (s *Service) refuse(ctx context.Context, tree *Tree, names []string) error {
+	commands, faults := s.countCommands(ctx, tree, names)
+	if len(commands) > 0 {
+		return fail("busy", wire.ExitRunning, "%s of fork exec or fork run, which the removal ends. --force removes it with its work. "+
+			"To keep the check of its work, run ws ubuntu guest fork stop --force first",
+			DescribeCommands(names, commands))
+	}
+	if work := s.guarded(ctx, tree, names, faults); len(work) > 0 {
+		return fail("guarded", wire.ExitGuarded, "%s. --force removes it with its work", DescribeWork(work))
+	}
+	return nil
+}
+
+// countCommands returns the count of each fork of names that runs a command, and the fault of each
+// whose count failed.
+func (s *Service) countCommands(ctx context.Context, tree *Tree, names []string) (commands map[string]int, faults map[string]string) {
+	commands, faults = map[string]int{}, map[string]string{}
+	for _, name := range names {
+		n, _ := tree.Node(name)
+		running, err := s.commandsIn(ctx, n)
+		switch {
+		case err != nil:
+			faults[name] = "the count of its commands: " + err.Error()
+		case running > 0:
+			commands[name] = running
+		}
+	}
+	return commands, faults
 }
 
 // holdSubtree runs act over the fork and its subtree, read again once it holds their locks, as an
@@ -163,10 +196,14 @@ func (c *inFlight) hold(names []string) (release func(), err error) {
 
 // guarded returns the forks of names that hold work or that the guard could not check. A stopped
 // fork that a stop outside the service left unchecked is started and stopped first, as the stop
-// keeps its answer.
-func (s *Service) guarded(ctx context.Context, tree *Tree, names []string) []wire.Work {
+// keeps its answer. A fork whose commands did not count, by faults, is unchecked, and asked no more.
+func (s *Service) guarded(ctx context.Context, tree *Tree, names []string, faults map[string]string) []wire.Work {
 	var out []wire.Work
 	for _, name := range names {
+		if fault := faults[name]; fault != "" {
+			out = append(out, workOf(name, unchecked(s.Now().UTC(), fault)))
+			continue
+		}
 		n, _ := tree.Node(name)
 		g := s.guardOf(ctx, n)
 		if g.Unchecked && n.Status != "Running" {
@@ -209,6 +246,17 @@ func (s *Service) recheck(ctx context.Context, n Node) Guard {
 	}
 	n, _ = tree.Node(n.Name)
 	return kept(n)
+}
+
+// DescribeCommands names each fork of names that runs a command, with its count, on one line.
+func DescribeCommands(names []string, commands map[string]int) string {
+	var forks []string
+	for _, name := range names {
+		if n := commands[name]; n > 0 {
+			forks = append(forks, fmt.Sprintf("%s runs %d commands", name, n))
+		}
+	}
+	return strings.Join(forks, "; ")
 }
 
 // DescribeWork names each fork's work on one line, or why the guard could not check it. guests

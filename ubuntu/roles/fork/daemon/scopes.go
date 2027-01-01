@@ -59,6 +59,20 @@ func (s *Service) ActiveScopes(ctx context.Context, fork string) (int, error) {
 	return n, nil
 }
 
+// commandsIn counts the commands of execs in the fork, by its live scopes or by the execs that
+// clients hold open, whichever are more. An exec has no scope until its command starts. A stopped
+// fork runs none.
+func (s *Service) commandsIn(ctx context.Context, n Node) (int, error) {
+	if n.Status != "Running" {
+		return 0, nil
+	}
+	scopes, err := s.ActiveScopes(ctx, n.Name)
+	if err != nil {
+		return 0, err
+	}
+	return max(scopes, s.OpenExecs(n.Name)), nil
+}
+
 // busy is the service's Busy: a client holds an exec open on the fork, or a scope of one lives.
 func (s *Service) busy(ctx context.Context, n Node) (bool, error) {
 	if s.OpenExecs(n.Name) > 0 {
