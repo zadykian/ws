@@ -120,10 +120,7 @@ func TestGitCheckStopsAllButSigning(t *testing.T) {
 	m.Results[included] = effecttest.Result{Err: exits(t, 1, "")}
 	m.Dirs["/root/.ssh"], m.Owners["/root/.ssh"] = 0o700, [2]int{}
 	m.Files["/root/.ssh/ws-sign.pub"] = []byte(pub)
-	us, err := kind.Closure(loaded(t, e), kind.Names(units(t, e)))
-	if err != nil {
-		t.Fatal(err)
-	}
+	us := units(t, e)
 	names := kind.Names(us)
 	if g := slices.Index(names, "guard/git-check"); slices.Index(names, "file/git-signers") > g {
 		t.Errorf("order = %q, want the signers before the check", names)
