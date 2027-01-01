@@ -82,54 +82,6 @@ func changes(t *testing.T, u kind.Unit) []string {
 	return got
 }
 
-// The zsh files are ws's whole, and ws's lines go in root's own files: the zshrc's at the end, the
-// others at the top. A second plan finds nothing to do.
-func TestShellUnitsWriteTheZshFilesAndRootsLines(t *testing.T) {
-	t.Parallel()
-	m, e := machine(t)
-	m.Files["/root/.zshrc"] = []byte("# mine\n")
-	m.Files["/root/.zprofile"] = []byte("# mine\n")
-	files := []string{"file/shell-atuin", "file/shell-atuin-config", "file/shell-env", "file/shell-profile-line",
-		"file/shell-starship", "file/shell-starship-config", "file/shell-zprofile-line", "file/shell-zsh-side",
-		"file/shell-zshenv-line", "file/shell-zshrc", "file/shell-zshrc-line"}
-	us := units(t, e, files...)
-	if err := write(t, e, us); err != nil {
-		t.Fatal(err)
-	}
-	for path, want := range map[string]string{
-		"/root/.zshrc":    "# mine\nsource " + shellcfg.Zshrc + "\n",
-		"/root/.zprofile": "emulate sh -c '. /etc/profile; . /etc/ws/profile'\n\n# mine\n",
-		"/root/.zshenv":   "skip_global_compinit=1\n",
-		"/root/.profile":  ". /etc/ws/profile\n",
-	} {
-		if got := string(m.Files[path]); got != want {
-			t.Errorf("%s = %q, want %q", path, got, want)
-		}
-	}
-	for path, source := range map[string]string{
-		shellcfg.Zshrc:                     "../../../internal/shellcfg/zshrc",
-		shellcfg.Side:                      "files/guest.zshrc.side",
-		shellcfg.Starship:                  "files/starship.toml",
-		shellcfg.AtuinDir + "/config.toml": "files/atuin.toml",
-	} {
-		want, err := os.ReadFile(source) //nolint:gosec // a file of the tree, named above
-		if err != nil {
-			t.Fatal(err)
-		}
-		if got := m.Files[path]; string(got) != string(want) {
-			t.Errorf("%s = %q, want %s", path, got, source)
-		}
-	}
-	if mode, made := m.Dirs["/etc/ws/atuin"]; !made || mode != 0o755 {
-		t.Errorf("/etc/ws/atuin: made %v, mode %o; want root's at 0755", made, mode)
-	}
-	for _, u := range us {
-		if got := changes(t, u); got != nil {
-			t.Errorf("second plan of %s = %q, want none", u.Name, got)
-		}
-	}
-}
-
 // The host takes the guest's zsh units, with its own side. A second plan finds nothing to do.
 func TestTheHostTakesTheZshUnitsAlone(t *testing.T) {
 	t.Parallel()

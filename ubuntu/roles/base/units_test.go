@@ -2,6 +2,8 @@ package base_test
 
 import (
 	"os"
+	"path"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -138,6 +140,43 @@ func TestUnattendedUpgradesRebootsNoHost(t *testing.T) {
 	}
 	if !strings.Contains(string(spec), `path = "/etc/apt/apt.conf.d/`+name+`"`) {
 		t.Errorf("units.toml.tmpl writes no /etc/apt/apt.conf.d/%s", name)
+	}
+}
+
+// needrestart reads each .conf of its conf.d, and restarts no unit that a pattern there matches. On each
+// side ws writes one that matches the night's run, whose file the spec writes.
+func TestNeedrestartDefersTheNightsUnit(t *testing.T) {
+	t.Parallel()
+	spec, err := os.ReadFile("units.toml.tmpl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	units := regexp.MustCompile(`(?m)^path = "/etc/systemd/system/(.+\.service)"$`).FindAllSubmatch(spec, -1)
+	if len(units) != 1 {
+		t.Fatalf("units.toml.tmpl writes %d services, want the night's alone", len(units))
+	}
+	deferred := regexp.MustCompile(`(?m)^\$nrconf\{override_rc\}\{qr\((.+)\)\} = 0;$`)
+	for _, side := range []string{"host", "guest"} {
+		m, us := sideUnits(t, side)
+		u := rolestest.Unit(t, us, "file/base-needrestart")
+		if err := u.Step.Apply(t.Context(), rolestest.Plan(t, u)); err != nil {
+			t.Fatal(err)
+		}
+		var pattern [][]byte
+		for file, conf := range m.Files {
+			if ok, err := path.Match("/etc/needrestart/conf.d/*.conf", file); err != nil {
+				t.Fatal(err)
+			} else if ok {
+				pattern = deferred.FindSubmatch(conf)
+			}
+		}
+		if pattern == nil {
+			t.Errorf("a %s's /etc/needrestart/conf.d defers no unit", side)
+			continue
+		}
+		if ok, err := regexp.Match(string(pattern[1]), units[0][1]); err != nil || !ok {
+			t.Errorf("a %s's pattern %s matches %s: %v, %v; want a match", side, pattern[1], units[0][1], ok, err)
+		}
 	}
 }
 

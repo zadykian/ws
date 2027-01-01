@@ -113,26 +113,3 @@ func TestGHUpgradesAllowTheRepository(t *testing.T) {
 		t.Errorf("52unattended-upgrades-github-cli lacks %s", want)
 	}
 }
-
-func TestDevtoolsPackagesAreTodays(t *testing.T) {
-	t.Parallel()
-	want := []string{"apt:gh", "apt:glow", "apt:libicu78",
-		"apt:libasound2t64", "apt:libatk-bridge2.0-0t64", "apt:libatk1.0-0t64", "apt:libcairo2",
-		"apt:libcups2t64", "apt:libgbm1", "apt:libnspr4", "apt:libnss3", "apt:libpango-1.0-0",
-		"apt:libxcomposite1", "apt:libxdamage1", "apt:libxfixes3", "apt:libxkbcommon0", "apt:libxrandr2"}
-	got := readConfig(t).Bootstrap.Packages
-	apt := 0
-	for name := range got {
-		if strings.HasPrefix(name, "apt:") {
-			apt++
-		}
-	}
-	if apt != len(want) {
-		t.Errorf("%d apt packages, want %d", apt, len(want))
-	}
-	for _, name := range want {
-		if got[name] != "latest" {
-			t.Errorf("%s = %q, want latest", name, got[name])
-		}
-	}
-}

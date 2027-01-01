@@ -2,10 +2,8 @@ package cli
 
 import (
 	"encoding/json"
-	"errors"
 	"os"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
@@ -131,55 +129,9 @@ func TestDockerResolvedListensOnTheBridge(t *testing.T) {
 	}
 }
 
-// The policy of FORWARD, as the unit reads it and sets it, as root.
-const (
-	// asRoot is how a run state's command runs as root, with no session's env.
-	asRoot = "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS " +
-		"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "
-	forwardIsAccept  = asRoot + "sh -c iptables -w -S FORWARD | grep -qx -- '-P FORWARD ACCEPT'"
-	forwardToAccept  = asRoot + "iptables -w -P FORWARD ACCEPT"
-	forwardUnitName  = "state/docker-forward-policy"
-	dockerForwardKey = "ip-forward-no-drop"
-)
-
-// A first run of Docker on a machine with forwarding off sets the policy to drop, and the option
-// keeps a later start from doing it again.
-func TestDockerDaemonJSONKeepsTheForwardPolicy(t *testing.T) {
-	t.Parallel()
-	m := dockerWrites(t, dockerValues(t, ""))
-	var j map[string]any
-	if err := json.Unmarshal(m.Files[dockerDaemon], &j); err != nil || j[dockerForwardKey] != true {
-		t.Errorf("%s: %s is %v (%v), want true", dockerDaemon, dockerForwardKey, j[dockerForwardKey], err)
-	}
-}
-
-// Where Docker's first start set the policy to drop, the unit sets it back to accept, and leaves a
-// policy that is accept alone.
-func TestDockerForwardPolicyUndoesDrop(t *testing.T) {
-	t.Parallel()
-	m := dockerMachine()
-	m.Results[forwardIsAccept] = effecttest.Result{Err: errors.New("exit status 1")}
-	m.Results[forwardToAccept] = effecttest.Result{}
-	units := loadSpecs(t, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: dockerValues(t, ""), Side: "guest", Self: selfPath})
-	got := applyUnit(t, units, forwardUnitName)
-	if len(got) != 1 || !strings.Contains(got[0], "FORWARD ACCEPT") || !slices.Contains(m.Calls, "run "+forwardToAccept) {
-		t.Errorf("plan %q, calls %q; want the policy set to accept", got, m.Calls)
-	}
-	m.Results[forwardIsAccept] = effecttest.Result{}
-	if got := applyUnit(t, units, forwardUnitName); got != nil {
-		t.Errorf("a policy that is accept plans %q, want none", got)
-	}
-}
-
-// The policy is set after Docker's first start, which is what sets it to drop.
-func TestDockerForwardPolicyComesAfterTheService(t *testing.T) {
-	t.Parallel()
-	units := loadSpecs(t, kind.Env{M: dockerMachine(), U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: dockerValues(t, ""), Side: "guest", Self: selfPath})
-	names := kind.Names(units)
-	if at, svc := slices.Index(names, forwardUnitName), slices.Index(names, "service/docker"); at < 0 || at < svc {
-		t.Errorf("%s runs at %d, want it after service/docker at %d", forwardUnitName, at, svc)
-	}
-}
+// asRoot is how a run state's command runs as root, with no session's env.
+const asRoot = "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS " +
+	"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "
 
 // A guest holds no filter, so its Docker has no ufw rule for the resolver, and the forward policy
 // that no ufw drops stays.

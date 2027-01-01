@@ -2,7 +2,6 @@ package cli
 
 import (
 	"os"
-	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -13,7 +12,7 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// caddyUnits are the caddy role's units, a host's alone, in their order.
+// caddyUnits are the caddy role's units, a host's alone.
 var caddyUnits = []string{"deb/caddy", "state/caddy-build", "credential/ws-dns-token", "service/caddy", "state/caddy-ufw", "service/caddy-ports"}
 
 const (
@@ -57,30 +56,10 @@ func TestCaddyRunsOnTheHostAlone(t *testing.T) {
 	}
 }
 
-// The run that seals the token starts Caddy with it.
+// Caddy starts on the binary that holds its DNS module, as the package's refuses the Caddyfile.
 func TestCaddyUnitsRunInTheirOrder(t *testing.T) {
 	t.Parallel()
-	for i := 1; i < len(caddyUnits); i++ {
-		before(t, caddyUnits[i-1], caddyUnits[i])
-	}
-}
-
-// The build's check fails on a new host, so its run is due: ws's own command, as root.
-func TestCaddyIsBuiltByWssCommand(t *testing.T) {
-	t.Parallel()
-	got, err := planned(t, hostSpecs(t, effecttest.NewMachine()), "state/caddy-build")
-	if want := []string{"run /usr/local/bin/ws ubuntu host caddy build as root"}; err != nil || !reflect.DeepEqual(got, want) {
-		t.Errorf("plan = %q, %v, want %q", got, err, want)
-	}
-}
-
-func TestCaddyLetsHTTPSInFromTheTailnetAlone(t *testing.T) {
-	t.Parallel()
-	got, err := planned(t, hostSpecs(t, effecttest.NewMachine()), "state/caddy-ufw")
-	want := []string{"ufw allow in on tailscale0 from any to any port 444 proto tcp"}
-	if err != nil || !reflect.DeepEqual(got, want) {
-		t.Errorf("plan = %q, %v, want %q", got, err, want)
-	}
+	before(t, "state/caddy-build", "service/caddy")
 }
 
 func TestCaddyServesTheHostsZone(t *testing.T) {

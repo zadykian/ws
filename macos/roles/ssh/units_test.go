@@ -50,47 +50,6 @@ func unitsBy(t *testing.T, m *effecttest.Machine, by effect.Machine) []kind.Unit
 	return units
 }
 
-func TestSSHUnitsWriteTheHostsAndTheInclude(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Results["ssh -G -F /etc/ws/ssh_config.ws-check localhost"] = effecttest.Result{}
-	m.Results["/ws macos ssh included"] = effecttest.Result{Err: exited("exit 1")}
-	m.Files["/Users/v/.ssh/config"], m.Owners["/Users/v/.ssh/config"] = []byte("Host *\n    User me\n"), [2]int{501, 20}
-	m.Dirs["/Users/v/.ssh"], m.Owners["/Users/v/.ssh"] = 0o700, [2]int{501, 20}
-	units := macUnits(t, m)
-	// The fake's has answers alike whatever the file holds, so each unit applies once, and has
-	// answers 0 after. The units of the cards' .pubs, of ~/.ssh and of
-	// ~/.ssh/ws have tests of their own.
-	for _, u := range units {
-		if hasOwnTest(u.Name) {
-			continue
-		}
-		p, err := u.Step.Plan(t.Context())
-		if err == nil {
-			err = u.Step.Apply(t.Context(), p)
-		}
-		if err != nil {
-			t.Fatalf("%s: %v", u.Name, err)
-		}
-	}
-	if got := string(m.Files["/etc/ws/ssh_config"]); got != unitsConfig {
-		t.Errorf("/etc/ws/ssh_config = %q, want the facts' text", got)
-	}
-	want := "Include /etc/ws/ssh_config\n\nHost *\n    User me\n"
-	if got := string(m.Files["/Users/v/.ssh/config"]); got != want {
-		t.Errorf("~/.ssh/config = %q, want %q", got, want)
-	}
-	m.Results["/ws macos ssh included"] = effecttest.Result{}
-	for _, u := range units {
-		if hasOwnTest(u.Name) {
-			continue
-		}
-		if p, err := u.Step.Plan(t.Context()); err != nil || len(p.Changes) > 0 {
-			t.Errorf("%s: second plan = %v, %v; want none", u.Name, p.Changes, err)
-		}
-	}
-}
-
 // TestSSHConfigFollowsTheCardsAndTheSockets: ssh's text names the cards' .pubs and ~/.ssh/ws, with no
 // which each login fails. So the file goes in once their units have run, in the ~/.ssh of the first.
 func TestSSHConfigFollowsTheCardsAndTheSockets(t *testing.T) {
@@ -134,11 +93,6 @@ func TestSSHDirLosesOthersWriteBits(t *testing.T) {
 	if p, err := u.Step.Plan(t.Context()); err != nil || len(p.Changes) > 0 {
 		t.Errorf("second plan = %v, %v; want none", p.Changes, err)
 	}
-}
-
-// hasOwnTest is true of the units whose own tests plan and apply them.
-func hasOwnTest(name string) bool {
-	return slices.Contains([]string{"state/ssh-cards", "state/ssh-dir", "state/ssh-sockets"}, name)
 }
 
 func unitNamed(t *testing.T, units []kind.Unit, name string) kind.Unit {

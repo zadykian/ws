@@ -68,7 +68,9 @@ func (m *mac) sudo(t *testing.T) {
 		e2e.Error(t, fmt.Errorf("sudo -n true fails with /etc/pam.d/sudo_local in place: %w", err))
 	}
 	// macOS's own sudo file includes sudo_local at its first auth line, so pam_tid's line comes first.
+	// sudo asks for no password here, so only the line itself shows a module that lets anyone through.
 	e2e.Error(t, includesFirst("/etc/pam.d/sudo"))
+	e2e.Error(t, holdsAlone("/etc/pam.d/sudo_local", "auth sufficient pam_tid.so"))
 }
 
 // includesFirst holds where the first auth line of the PAM file includes sudo_local.
@@ -81,6 +83,29 @@ func includesFirst(path string) error {
 		return fmt.Errorf("%s's first auth line: %w", path, err)
 	}
 	return nil
+}
+
+// holdsAlone holds where want is the PAM file's one line, as pamLines gives it.
+func holdsAlone(path, want string) error {
+	text, err := read(path)
+	if err != nil {
+		return err
+	}
+	if err := e2e.Equal(pamLines(text), want); err != nil {
+		return fmt.Errorf("%s's lines: %w", path, err)
+	}
+	return nil
+}
+
+// pamLines gives the PAM text's lines, a blank between two fields, with no comment and no empty line.
+func pamLines(text string) string {
+	var lines []string
+	for line := range strings.Lines(text) {
+		if f := strings.Fields(line); len(f) > 0 && !strings.HasPrefix(f[0], "#") {
+			lines = append(lines, strings.Join(f, " "))
+		}
+	}
+	return strings.Join(lines, "\n")
 }
 
 // firstAuth gives the first three fields of the PAM text's first auth line, a blank between, or
@@ -192,6 +217,14 @@ func (m *mac) lazygit(t *testing.T) {
 	delta := e2e.Cmd{Args: []string{"delta", "--dark", "--paging=never"}, Stdin: strings.NewReader(diff.Stdout)}
 	if err := delta.Run(ctx).Exits(0); err != nil {
 		e2e.Error(t, fmt.Errorf("delta fails on a diff: %w", err))
+	}
+}
+
+func TestPAMLinesKeepEachLineButComments(t *testing.T) {
+	t.Parallel()
+	text := "# Written by ws.\n\nauth       sufficient     pam_tid.so\n  auth sufficient\tpam_permit.so\n"
+	if got, want := pamLines(text), "auth sufficient pam_tid.so\nauth sufficient pam_permit.so"; got != want {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }
 

@@ -26,6 +26,8 @@ settled it. The harness's [package comment](../../internal/e2e/e2e.go) says how 
 - A unit test proves ws's own logic, and an e2e case an effect on a real OS: a file, a unit, a
   port or a package. An e2e case stands only where no unit test can prove its claim, as #2503's
   audit dropped each case that one proved.
+- A role's test holds what no e2e case sees: an order, a restart, a name that two files share or
+  a setting at the OS's default. It holds no other copy of its spec's text.
 - A check that no CI runner can reproduce is not written, as of a GPU, a real TPM, the LAN or
   the Mac's display. No test is run by hand. `metal`'s TPM is swtpm's.
 - An e2e package is one job's: `e2e/host` serves the host's five jobs, `e2e/guest` runs inside
