@@ -44,8 +44,6 @@ type filePart struct {
 	// Secret keeps the content out of the diff, and a refused check's output out of its error, as
 	// either may quote the content.
 	Secret bool `toml:"secret"`
-	// Absent removes the file. It takes a path, an owner and require_mark alone.
-	Absent bool `toml:"absent"`
 	// Line keeps one line of ws's in the owner's file below a home, root's too, and the file keeps
 	// its other text. The old file is kept as PATH.TIME~ first, and a missing one is made with the
 	// line alone. It takes owner, mode, line_at, check, has, after and when alone, and no service.
@@ -84,10 +82,6 @@ func (f filePart) check(dir fs.FS) error {
 		return f.checkLink()
 	case f.Line != "" || len(f.Has) > 0:
 		return f.checkLine()
-	case f.Absent && (f.Template != "" || f.Source != "" || len(f.Check) > 0 || f.Secret || f.Mode != 0 || f.Group != "" || f.AbsentWhenEmpty):
-		return errors.New("an absent file takes a path, an owner and require_mark alone")
-	case f.Absent:
-		return nil
 	case f.AbsentWhenEmpty && f.Template == "":
 		return errors.New("absent_when_empty goes with template")
 	case (f.Template == "") == (f.Source == ""):
@@ -155,8 +149,9 @@ func (f filePart) resources(ctx context.Context, e Env, dir fs.FS) (built, error
 	if owner.Home != "" && !below {
 		return built{}, fmt.Errorf("%s is not below %s, the home of its owner %s", f.Path, owner.Home, owner.Name)
 	}
-	content, gone := []byte(nil), f.Absent
-	if f.Line == "" && !f.Absent {
+	var content []byte
+	var gone bool
+	if f.Line == "" {
 		content, err = f.content(ctx, e, dir)
 		if err != nil {
 			return built{}, err

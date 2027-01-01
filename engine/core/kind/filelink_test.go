@@ -86,7 +86,6 @@ func TestFileLinkTakesNoContent(t *testing.T) {
 	for extra, want := range map[string]string{
 		"template = \"f\"\n":         alone,
 		"source = \"f\"\n":           alone,
-		"absent = true\n":            alone,
 		"line = \"x\"\n":             alone,
 		"has = [\"/bin/true\"]\n":    alone,
 		"secret = true\n":            alone,

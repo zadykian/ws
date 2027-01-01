@@ -47,8 +47,10 @@ func TestRequireMarkKeepsAFileByHandFromRemoval(t *testing.T) {
 	t.Parallel()
 	e, m, _, _ := testEnv()
 	m.Files["/etc/a.env"] = []byte("A=1\n")
-	units := loadOne(t, e, "[file.a]\npath = \"/etc/a.env\"\nabsent = true\nrequire_mark = true\n", nil)
-	if err := run(t, e, units); err == nil || string(m.Files["/etc/a.env"]) != "A=1\n" {
+	units := loadOne(t, e, "[file.a]\npath = \"/etc/a.env\"\ntemplate = \"a.tmpl\"\nabsent_when_empty = true\nrequire_mark = true\n",
+		map[string]string{"a.tmpl": ""})
+	err := run(t, e, units)
+	if err == nil || !strings.Contains(err.Error(), "lacks the line") || string(m.Files["/etc/a.env"]) != "A=1\n" {
 		t.Errorf("run = %v, file %q; want the file by hand refused and kept", err, m.Files["/etc/a.env"])
 	}
 }
@@ -93,12 +95,11 @@ func TestBackupOfAMissingFileKeepsNothing(t *testing.T) {
 	}
 }
 
-func TestBackupRefusesSecretAbsentOrLine(t *testing.T) {
+func TestBackupRefusesSecretOrLine(t *testing.T) {
 	t.Parallel()
 	e, _, _, _ := testEnv()
 	for _, spec := range []string{
 		"path = \"/a\"\nsource = \"f\"\nsecret = true\nbackup = true\n",
-		"path = \"/a\"\nabsent = true\nbackup = true\n",
 		"path = \"/a\"\nline = \". /x\"\nbackup = true\n",
 	} {
 		_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": "[file.a]\n" + spec, "r/f": ""}))

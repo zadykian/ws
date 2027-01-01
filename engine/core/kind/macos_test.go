@@ -74,7 +74,6 @@ func TestMacRefusesAnUnreadableRootFile(t *testing.T) {
 		"path = \"/etc/ws/a\"\nsource = \"a\"\nmode = 0o640\nowner = \"root\"\n":    true,
 		"path = \"/etc/ws/a\"\nsource = \"a\"\nmode = 0o644\n":                      false,
 		"path = \"/etc/ws/a\"\nsource = \"a\"\n":                                    false,
-		"path = \"/etc/ws/a\"\nabsent = true\n":                                     false,
 		"path = \"/Users/u/.ssh/a\"\nsource = \"a\"\nmode = 0o600\nowner = \"u\"\n": false,
 	} {
 		files["r/units.toml.tmpl"] = "[file.a]\n" + spec

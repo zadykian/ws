@@ -40,7 +40,6 @@ func TestFileGroupRefusedAtLoad(t *testing.T) {
 	t.Parallel()
 	for spec, want := range map[string]string{
 		"owner = \"u\"\npath = \"/home/u/a\"\ngroup = \"net\"\nsource = \"f\"\n": "group takes a file of root's",
-		"path = \"/etc/a\"\ngroup = \"net\"\nabsent = true\n":                    "an absent file takes",
 		"path = \"/etc/a\"\ngroup = \"a b\"\nsource = \"f\"\n":                   "no user's name",
 	} {
 		e, _, _, _ := testEnv()

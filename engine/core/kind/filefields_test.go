@@ -17,24 +17,23 @@ var partFields = map[string]struct {
 	toml  string
 	takes string
 }{
-	"path":              {"path = \"/root/.rc\"\n", "line link absent seed service"},
+	"path":              {"path = \"/root/.rc\"\n", "line link seed service"},
 	"mode":              {"mode = 0o600\n", "line seed service"},
-	"owner":             {"owner = \"root\"\n", "line link absent seed service"},
+	"owner":             {"owner = \"root\"\n", "line link seed service"},
 	"group":             {"group = \"g\"\n", "seed service"},
 	"template":          {"template = \"f.tmpl\"\n", "seed service"},
 	"source":            {"source = \"f\"\n", "seed service"},
 	"check":             {"check = [\"/bin/true\"]\n", "line service"},
 	"secret":            {"secret = true\n", "seed service"},
-	"absent":            {"absent = true\n", "absent service"},
 	"line":              {"line = \"x\"\n", "line"},
 	"has":               {"has = [\"/bin/true\"]\n", "line service"},
-	"require_mark":      {"require_mark = true\n", "absent service"},
+	"require_mark":      {"require_mark = true\n", "service"},
 	"backup":            {"backup = true\n", "service"},
 	"absent_when_empty": {"absent_when_empty = true\n", "service"},
 	"link":              {"link = \"/opt/x\"\n", "link"},
 	"line_at":           {"line_at = \"end\"\n", "line service"},
-	"comment_sign":      {"require_mark = true\ncomment_sign = \"//\"\n", "absent service"},
-	"keep_foreign":      {"require_mark = true\nkeep_foreign = true\n", "absent service"},
+	"comment_sign":      {"require_mark = true\ncomment_sign = \"//\"\n", "service"},
+	"keep_foreign":      {"require_mark = true\nkeep_foreign = true\n", "service"},
 	"seed":              {"seed = true\n", "service"},
 }
 
@@ -47,7 +46,6 @@ var partModes = []struct {
 }{
 	{"line", "path = \"/root/.profile\"\nowner = \"root\"\nline = \". /etc/x\"\n", []string{"path", "owner", "line"}, false},
 	{"link", "path = \"/root/.l\"\nlink = \"/opt/x\"\n", []string{"path", "link"}, false},
-	{"absent", "path = \"/root/.a\"\nabsent = true\n", []string{"path", "absent"}, false},
 	{"seed", "path = \"/root/.s\"\nseed = true\n", []string{"path", "seed"}, true},
 }
 

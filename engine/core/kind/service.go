@@ -43,10 +43,8 @@ type serviceSpec struct {
 	// command that fails counts as a difference. It goes with live.
 	Configured []string `toml:"configured"`
 	// File are the service's files, written in order before the unit, each with a file's own
-	// fields but no line or link. One that goes, by absent or absent_when_empty, is removed after
-	// the rest, so that a file never names one already gone. Where all go, the service is gone. It
-	// stops and is disabled first, while its unit file still names its ExecStop. It takes no
-	// enabled then, and run "stopped" or "" alone.
+	// fields but no line or link. One that absent_when_empty removes goes after the rest, so that
+	// a file never names one already gone.
 	File []filePart `toml:"file"`
 }
 
@@ -64,10 +62,6 @@ func (s serviceSpec) parts(e Env, dir fs.FS) (func(context.Context) ([]resource.
 	if (len(s.Live) == 0) != (len(s.Configured) == 0) {
 		return nil, errors.New("live goes with configured")
 	}
-	gone := s.gone()
-	if gone && (s.Enabled || run != systemd.Leave && run != systemd.Stopped) {
-		return nil, errors.New(`a service whose files are all absent takes no enabled, and run "stopped" or ""`)
-	}
 	var paths []string
 	for i, f := range s.File {
 		err := f.check(dir)
@@ -77,9 +71,7 @@ func (s serviceSpec) parts(e Env, dir fs.FS) (func(context.Context) ([]resource.
 		if err != nil {
 			return nil, fmt.Errorf("file %d: %w", i+1, err)
 		}
-		if !f.Absent {
-			paths = append(paths, f.Path)
-		}
+		paths = append(paths, f.Path)
 	}
 	return func(ctx context.Context) ([]resource.Resource, error) {
 		// A file goes after those the service writes, so that a run cut short, or a refused check,
@@ -98,12 +90,6 @@ func (s serviceSpec) parts(e Env, dir fs.FS) (func(context.Context) ([]resource.
 			watch = append(watch, b.file)
 		}
 		all = append(all, removed...)
-		if gone {
-			// The stop and the disable come first, while the unit's file still names its ExecStop
-			// and the links that [Install] made.
-			unit := systemd.Unit{M: e.M, U: e.U, Name: s.Unit, Disabled: true, Run: systemd.Stopped}
-			return append([]resource.Resource{unit}, all...), nil
-		}
 		if len(s.Live) > 0 {
 			d := drift{m: e.M, live: s.Live, configured: s.Configured, files: paths}
 			all, watch = append(all, d), append(watch, d)
@@ -140,11 +126,6 @@ func RunningServices(ctx context.Context, units []Unit) ([]string, error) {
 		}
 	}
 	return names, nil
-}
-
-// gone reports whether every file of the service goes, which takes the service off the machine.
-func (s serviceSpec) gone() bool {
-	return len(s.File) > 0 && !slices.ContainsFunc(s.File, func(f filePart) bool { return !f.Absent })
 }
 
 // addParts appends parts to all, less a directory that all makes already: two files of one new
