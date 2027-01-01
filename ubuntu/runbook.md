@@ -9,7 +9,7 @@ machine and at the home router is on [its own page](bare-metal.md).
 
 ### A first boot that failed
 
-`ws macos servers enroll` stops where the host's first boot failed, and names its log. It says
+`ws macos servers enroll NAME` stops where the host's first boot failed, and names its log. It says
 `cannot log in to NAME` where ssh cannot reach the host or log in: plug the card in, enroll again
 once the host answers, and else go to its console. On a cloud VM whose fetch of ws failed,
 cloud-init ran the next steps all the same, and runs none again at a reboot. At the console, a cloud
@@ -28,7 +28,7 @@ VM's at its provider, log in as root by the password that `ws macos servers add 
 4. Mend what the log names, such as a value in `/etc/ws/values.yml`, and run `ws ubuntu host setup`,
    which must exit 0. Then run `reboot`, as enroll refuses a boot that failed until the next one.
    Enroll still says of a bare-metal host that its first boot failed, and goes on.
-5. On the Mac, run `ws macos servers enroll --server NAME` again.
+5. On the Mac, run `ws macos servers enroll NAME` again.
 
 ### The guests of a host
 
@@ -41,7 +41,7 @@ NAME is the server's name, which is the host's hostname, and GUEST a guest's.
 2. Run `ws ubuntu host setup`, which launches and sets up each new guest. Check that the host's
    `/etc/hosts` still names it `GUEST.NAME` after the first reboot
    ([tailnet](roles/incus/README.md#the-guests-names)).
-3. On the Mac, run `ws macos servers enroll --server NAME`, which puts each new guest's signing
+3. On the Mac, run `ws macos servers enroll NAME`, which puts each new guest's signing
    key on GitHub ([A guest's signing key](#a-guests-signing-key)).
 4. Run `ws ubuntu host guests list` to see each guest's state.
 5. To take a guest away, take it out of `WS_INCUS_GUESTS`, then run
@@ -66,7 +66,7 @@ The maintainer takes these steps once for the tailnet, and 5 and 7 for each host
 3. On the Mac, run `ws macos secrets init` again: `fnox.toml` then declares `WS_TAILSCALE_AUTHKEY`.
 4. In a clone of the secrets' repository, run `fnox set WS_TAILSCALE_AUTHKEY --provider age` with
    the secret on standard input, and land it by a pull request.
-5. On the Mac, run `ws macos servers enroll --server NAME`, whose setup under the secrets joins
+5. On the Mac, run `ws macos servers enroll NAME`, whose setup under the secrets joins
    the host to the tailnet. Its Caddy then writes the host's public record by itself. Once the host
    is renamed or retired, delete that record at Cloudflare
    ([The record](roles/caddy/README.md#the-record)), and its node on the console's Machines page.
@@ -117,7 +117,7 @@ A guest signs its commits by the host's agent, which holds its key
 ([Signing](roles/git/README.md#signing)). Until GitHub knows the key, the guest's commits show
 unverified, and the ruleset on `main` refuses them.
 
-1. After a guest's first run, run `ws macos servers enroll --server NAME` on the Mac. It adds each
+1. After a guest's first run, run `ws macos servers enroll NAME` on the Mac. It adds each
    guest's `/var/lib/ws/keys/guests/GUEST/sign.pub` the account lacks, titled `GUEST@NAME`, by gh.
 2. To revoke it, delete the key on GitHub, then the host's `sign.tpm` or `sign.cred`, and
    `sign.pub`, in that directory. Run `ws ubuntu host setup`, which makes a new key. Enroll again.
@@ -173,7 +173,7 @@ steps once:
 5. On the Mac, run `claude setup-token` as the account that the rounds bill. Set its token as
    `WS_REVIEW_CLAUDE_TOKEN`, a shared value, by the same steps. The fork service gives
    it to each round, and no file of a guest holds it ([The claude token](roles/fork/README.md#the-claude-token)).
-6. On the Mac, for a host that already runs, run `ws macos servers enroll --server NAME`, whose
+6. On the Mac, for a host that already runs, run `ws macos servers enroll NAME`, whose
    setup under the secrets gives the guest its App. A new server takes it at its enroll.
 
 ### The bot
@@ -223,7 +223,7 @@ open, and setup fails on them. Then make every key anew:
 1. Remove `/var/lib/ws/keys`, `/var/lib/ws/secrets-key`, `/var/lib/ws/secrets`
    and `/etc/credstore.encrypted/ws-*`. Caddy stays up on the token it holds until it restarts.
 2. Run `ws ubuntu host setup`, which makes each key of `/var/lib/ws/keys` again.
-3. On the Mac, run `ws macos servers enroll --server NAME`, which sends the fleet key that
+3. On the Mac, run `ws macos servers enroll NAME`, which sends the fleet key that
    `/var/lib/ws/secrets-key` held, takes the new deploy key, and runs the setup with the secrets.
 4. Step 3's enroll added each guest's new signing key beside the old one: delete each old
    `GUEST@NAME` at <https://github.com/settings/keys>.

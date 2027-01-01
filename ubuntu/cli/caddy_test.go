@@ -60,7 +60,8 @@ func TestCaddyCheckRefusesAnyoneButRoot(t *testing.T) {
 // The doctor stays green on a host that no run under the secrets has reached yet.
 func TestCaddyCheckPassesWithNoTokenSealed(t *testing.T) {
 	t.Parallel()
-	if status, stdout, stderr := runCaddyCheck(effecttest.NewMachine()); status != 0 || !strings.Contains(stdout, "caddy: off, as no DNS token") {
+	status, stdout, stderr := runCaddyCheck(effecttest.NewMachine())
+	if status != 0 || !strings.HasPrefix(stdout, "caddy: off, as no DNS token") || !strings.Contains(stdout, "on the Mac, ws macos servers enroll NAME brings it") {
 		t.Errorf("status = %d, stdout %q, stderr %q; want Caddy said to be off", status, stdout, stderr)
 	}
 }

@@ -29,7 +29,7 @@ whose `fleet.age` is gone: restore the file from the repository's history.
 
 ### ws macos servers enroll
 
-`ws macos servers enroll --server NAME` gives a server what the secrets need, at a terminal with
+`ws macos servers enroll NAME` gives a server what the secrets need, at a terminal with
 the Nano at hand:
 
 1. It reaches the host by ssh as `host.NAME`. Where `~/.ssh/known_hosts` holds no key under that
@@ -94,7 +94,7 @@ The removed host keeps the fleet key, so remove gives the fleet a new one, reach
 Each run makes a new fleet key, a rerun too, as nothing records which key the removed host holds.
 
 A server that took no key opens no shared value once the change lands. remove prints
-`ws macos servers enroll --server NAME` for each, also where a later step fails. It prints none
+`ws macos servers enroll NAME` for each, also where a later step fails. It prints none
 where no pull request opened, as the old key stays.
 
 ### A new fleet key by hand
@@ -106,7 +106,7 @@ give the fleet a new key:
 - The next `ws macos servers remove` of another server, which makes a new key as above.
 - Drop the recipient `fleet` from `fnox.toml` by a pull request to the secrets' repository. Then
   `ws macos secrets init` makes a new fleet key, encrypts the shared values again, and lands them.
-  Then run `ws macos servers enroll --server NAME` for each server.
+  Then run `ws macos servers enroll NAME` for each server.
 
 Where `fleet.age` holds another key than the recipient `fleet`, enroll and remove refuse it, and the
 second way alone mends it.
@@ -119,7 +119,7 @@ sealed. Where the host may be lost to another, make each value that it opened an
 1. Make each value of `fnox.toml` anew at its source, such as a token at GitHub, and set it by
    `fnox set NAME --provider age` ([The secrets](../../runbook.md#the-secrets)). The VPN's is a new
    client at its server ([The fleet's VPN](../../../ubuntu/roles/ikeward/README.md#the-fleets-vpn)).
-2. Run `ws macos servers enroll --server NAME` for each server left, so that its setup seals the new
+2. Run `ws macos servers enroll NAME` for each server left, so that its setup seals the new
    values, or wait for its hourly fetch. Then revoke the old ones.
 3. Where no host takes the hostname again, delete the host's public record, `*.HOSTNAME`, at
    Cloudflare ([The record](../../../ubuntu/roles/caddy/README.md#the-record)). A host that still

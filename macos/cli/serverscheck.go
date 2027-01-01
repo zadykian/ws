@@ -41,7 +41,7 @@ const (
 	serversChecked = "ws servers: checked"
 )
 
-func newServersCheckCmd(p enginecli.Env, server *string) *cobra.Command {
+func newServersCheckCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "check",
 		Short: "check that ssh logs in to each server's host by each path and to its guest main",
@@ -51,9 +51,6 @@ func newServersCheckCmd(p enginecli.Env, server *string) *cobra.Command {
 			"known_hosts lacks gets one line and no login, as enroll records it; main's is trusted at a login by ssh NAME.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
-			if *server != "" {
-				return errors.New("servers check takes no --server")
-			}
 			// A Ctrl-C reaches ws alone, as each login is a process group of its own: it ends them all.
 			ctx, stop := signal.NotifyContext(c.Context(), syscall.SIGINT, syscall.SIGTERM)
 			defer stop()
@@ -178,7 +175,7 @@ func signOnce(ctx context.Context, m effect.Machine, home string, cards loginkey
 func provedHost(ctx context.Context, m effect.Machine, home, name string) error {
 	key, err := secrets.HostKey(ctx, m, home, sshcfg.HostOf(name))
 	if err == nil && key == "" {
-		err = fmt.Errorf("%s holds no ed25519 key of it: run ws macos servers enroll --server %s",
+		err = fmt.Errorf("%s holds no ed25519 key of it: run ws macos servers enroll %s",
 			secrets.KnownHosts(home), name)
 	}
 	return err

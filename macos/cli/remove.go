@@ -18,7 +18,7 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
+func newRemoveCmd(p enginecli.Env) *cobra.Command {
 	var skip bool
 	c := &cobra.Command{
 		Use:   "remove NAME",
@@ -32,7 +32,7 @@ func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
 			ctx, stop := signal.NotifyContext(c.Context(), syscall.SIGINT, syscall.SIGTERM)
 			defer stop()
 			c.SetContext(ctx)
-			return runRemove(c, p, *server, args[0], skip)
+			return runRemove(c, p, args[0], skip)
 		},
 	}
 	c.Flags().BoolVar(&skip, "skip-secrets", false, "leave the secrets as they are, and print what to do by hand")
@@ -41,12 +41,9 @@ func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
 
 // runRemove drops the server called name from the Mac's files. Where skip is false,
 // it gives the fleet a new key and deletes the host's deploy key first.
-func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool) error {
+func runRemove(c *cobra.Command, p enginecli.Env, name string, skip bool) error {
 	if p.Euid == 0 {
 		return errors.New("run it as yourself, not root")
-	}
-	if server != "" {
-		return errors.New("remove takes the server's name alone")
 	}
 	dir := values.ServersDir(p.Getenv, p.Pwd)
 	if !values.IsName(name) {

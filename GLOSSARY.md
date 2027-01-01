@@ -220,8 +220,9 @@ last, and CI drops it ([The apps' env](macos/roles/frame/README.md#the-apps-env)
 _Avoid_: apps stage
 
 **Server's name**:
-What `--server` takes on the Mac, and the name of the directory that holds the server's file. ssh
-reaches the guest `main` by it, and the host by `host.NAME`.
+The NAME that `ws macos servers add`, `enroll` and `remove` take. It names the directory that holds
+the server's file on the Mac, and is the host's hostname. ssh reaches the guest `main` by it, and the
+host by `host.NAME`.
 
 **Slot**:
 A host's number, `WS_SLOT`, in its values and in the Mac's file of the server, which no other host

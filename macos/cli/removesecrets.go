@@ -52,7 +52,7 @@ func dropSecrets(c *cobra.Command, p enginecli.Env, name string, skip bool, stay
 	var enroll []string
 	for _, s := range unreached {
 		enroll = append(enroll, fmt.Sprintf("By hand: %s took no new fleet key, and opens no shared value once it "+
-			"lands: run ws macos servers enroll --server %s", s, s))
+			"lands: run ws macos servers enroll %s", s, s))
 	}
 	if err != nil {
 		return enroll, fmt.Errorf("%w: mend it, or %s", err, skipByHand)

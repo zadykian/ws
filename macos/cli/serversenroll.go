@@ -34,44 +34,53 @@ const (
 // guestKeys holds a directory per guest on the host, with its signing key's sign.pub.
 const guestKeys = "/var/lib/ws/keys/guests"
 
-func newServersEnrollCmd(p enginecli.Env, server *string) *cobra.Command {
+func newServersEnrollCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
-		Use:   "enroll",
+		Use:   "enroll NAME",
 		Short: "send a server the fleet key, give GitHub its keys, and run its setup under the secrets",
 		Long: "Run it at a terminal with the Nano at hand, after the first boot, which it waits for, and " +
 			"with the tailnet's key in the secrets, else it fails. " +
 			"Where known_hosts lacks the host's key, compare its fingerprint at the host's console. " +
 			"The run is systemd's on the host, so a dropped link leaves it going, and once it passes " +
 			"the Mac's bootstrap asks for sudo's password.",
-		Args: cobra.NoArgs,
-		RunE: func(c *cobra.Command, _ []string) error {
+		Args: cobra.ExactArgs(1),
+		RunE: func(c *cobra.Command, args []string) error {
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that enroll still removes its clone.
 			ctx, stop := signal.NotifyContext(c.Context(), syscall.SIGINT, syscall.SIGTERM)
 			defer stop()
 			c.SetContext(ctx)
-			return runEnroll(c, p, *server)
+			return runEnroll(c, p, args[0])
 		},
 	}
 }
 
-// runEnroll gives the server its fleet key and GitHub its deploy key, then runs its setup under the
-// secrets. It fails where that run does, or where the run held no tailnet key. After a run that
-// passed, the Mac's bootstrap updates ssh's config, and its failure is a line alone.
-func runEnroll(c *cobra.Command, p enginecli.Env, server string) error {
+// runEnroll gives the server called name its fleet key and GitHub its deploy key, then runs its
+// setup under the secrets. It fails where that run does, or where the run held no tailnet key. After
+// a run that passed, the Mac's bootstrap updates ssh's config, and its failure is a line alone.
+func runEnroll(c *cobra.Command, p enginecli.Env, name string) error {
 	if p.Euid == 0 {
 		return errors.New("run it as yourself, not root")
 	}
 	dir := values.ServersDir(p.Getenv, p.Pwd)
-	name, err := values.Pick(p.Machine, dir, server)
-	if err != nil {
-		return err
+	if !values.IsName(name) {
+		return fmt.Errorf("%s is not a server's name: %s", name, values.NameForm)
+	}
+	fleet := values.ReadFleet(p.Machine, dir)
+	if fleet.NamesErr != nil {
+		return fleet.NamesErr
+	}
+	if len(fleet.Servers) == 0 {
+		return fmt.Errorf("no server in %s: add one by ws macos servers add NAME", dir)
+	}
+	server, ok := fleet.Server(name)
+	if !ok {
+		return fmt.Errorf("no server named %s in %s, which holds %s", name, dir, values.List(fleet.Names()))
 	}
 	keyFile, err := macKeyFile(p)
 	if err != nil {
 		return err
 	}
-	known, _ := values.ReadFleet(p.Machine, dir).Server(name)
-	r, err := reachOf(known)
+	r, err := reachOf(server)
 	if err != nil {
 		return err
 	}

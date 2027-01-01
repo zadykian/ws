@@ -11,7 +11,7 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
 )
 
-// The host lab, whose hostname is ws-a, and the lines that ws macos servers enroll --server lab runs
+// The host lab, whose hostname is ws-a, and the lines that ws macos servers enroll lab runs
 // to read it and to register its deploy key.
 const (
 	labKey       = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILab"

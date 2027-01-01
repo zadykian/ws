@@ -13,7 +13,7 @@ import (
 // unit of ws's runs.
 var upgradeManagers = []string{"brew", "brew-cask"}
 
-func newUpgradeCmd(p enginecli.Env, server *string) *cobra.Command {
+func newUpgradeCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "upgrade",
 		Short: "upgrade the casks and formulae that setup installed, as your user",
@@ -24,9 +24,6 @@ func newUpgradeCmd(p enginecli.Env, server *string) *cobra.Command {
 		RunE: func(c *cobra.Command, _ []string) error {
 			if p.Euid == 0 {
 				return errors.New("run it as yourself, not root")
-			}
-			if *server != "" {
-				return errors.New("upgrade takes no --server")
 			}
 			// A failed formula keeps no cask back: each manager runs, and the first error returns.
 			var first error

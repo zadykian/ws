@@ -194,7 +194,7 @@ func TestEnrollStopsWaitingForTheFirstBoot(t *testing.T) { //nolint:paralleltest
 	defer cancel()
 	p.Machine = cancelAt{Machine: mac, line: bootLine, cancel: cancel}
 	var stderr strings.Builder
-	status := enginecli.Execute(ctx, enginecli.Root(p, Command(p)), []string{"macos", "servers", "enroll", "--server", "lab"},
+	status := enginecli.Execute(ctx, enginecli.Root(p, Command(p)), []string{"macos", "servers", "enroll", "lab"},
 		strings.NewReader(""), io.Discard, &stderr)
 	want := "enroll stopped waiting for the first boot of lab, which goes on there: enroll again once it ends"
 	if status == 0 || !strings.Contains(stderr.String(), want) || callAt(mac.Calls, sealLine) >= 0 {

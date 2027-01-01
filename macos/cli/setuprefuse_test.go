@@ -21,17 +21,6 @@ func TestSetupRefusesRoot(t *testing.T) {
 	leftNothing(t, m)
 }
 
-func TestSetupTakesNoServer(t *testing.T) {
-	t.Parallel()
-	rel := setupRelease(miseBody)
-	p, m := setupProcess(rel)
-	status, stderr := runSetup(p, rel, "--server", "srv")
-	if status != 1 || !strings.Contains(stderr, "setup takes no --server") {
-		t.Errorf("status = %d, stderr = %q", status, stderr)
-	}
-	leftNothing(t, m)
-}
-
 func TestSetupRefusesASystemButAMacOnArm64(t *testing.T) {
 	t.Parallel()
 	for _, got := range []string{"Linux aarch64", "Darwin x86_64"} {

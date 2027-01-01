@@ -12,13 +12,13 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-func newServersCmd(p enginecli.Env, server *string) *cobra.Command {
+func newServersCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("servers", "make the installer's stick, and add, check, enroll, list and remove the Mac's servers",
-		newStickCmd(p, server), newAddCmd(p, server), newServersCheckCmd(p, server), newServersEnrollCmd(p, server), newServersListCmd(p, server),
-		newRemoveCmd(p, server))
+		newStickCmd(p), newAddCmd(p), newServersCheckCmd(p), newServersEnrollCmd(p), newServersListCmd(p),
+		newRemoveCmd(p))
 }
 
-func newServersListCmd(p enginecli.Env, server *string) *cobra.Command {
+func newServersListCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "list",
 		Short: "list the Mac's servers with their slot and tailnet link",
@@ -26,9 +26,6 @@ func newServersListCmd(p enginecli.Env, server *string) *cobra.Command {
 			"no status, and shows each server offline.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
-			if *server != "" {
-				return errors.New("servers list takes no --server")
-			}
 			dir := values.ServersDir(p.Getenv, p.Pwd)
 			fleet := values.ReadFleet(p.Machine, dir)
 			if fleet.NamesErr != nil {

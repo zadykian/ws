@@ -36,7 +36,7 @@ YubiKey's light alone says that it waits. ssh starts a dead agent itself, by a `
    address alone, and a run after the login its tailnet address
    ([The node](../tailscale/README.md#the-node)). A new host joins the tailnet at its enroll, which
    ends by the same bootstrap.
-2. Log in to `host.NAME` once `ws macos servers enroll --server NAME` has recorded the host's key,
+2. Log in to `host.NAME` once `ws macos servers enroll NAME` has recorded the host's key,
    or once you trust it by hand ([A host's key](../../runbook.md#a-hosts-key)). ssh refuses the
    host before that.
 3. Where macOS asks whether Rex, Zed or another app may find devices on the local network, allow

@@ -53,7 +53,7 @@ func proveHosts(m *effecttest.Machine) {
 
 // serversCheck runs ws macos servers check on serversFixture's two servers, srv and lab. Each has a
 // node and its host's key in known_hosts, and its logins pass, unless edit says otherwise.
-func serversCheck(t *testing.T, edit func(m *effecttest.Machine), args ...string) (status int, stdout, stderr string) {
+func serversCheck(t *testing.T, edit func(m *effecttest.Machine)) (status int, stdout, stderr string) {
 	t.Helper()
 	m, _ := serversFixture()
 	m.Results[tailnetLine] = effecttest.Result{Out: nodesOf(
@@ -63,12 +63,10 @@ func serversCheck(t *testing.T, edit func(m *effecttest.Machine), args ...string
 	}
 	proveHosts(m)
 	cardSigns(m)
-	if edit != nil {
-		edit(m)
-	}
+	edit(m)
 	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": "/e/servers", "HOME": "/h"})
 	p.Machine = m
-	return runWs(p, append([]string{"macos", "servers", "check"}, args...)...)
+	return runWs(p, "macos", "servers", "check")
 }
 
 // Each host's login by a path sets its address and port ahead of ssh's config. main's login goes
@@ -130,7 +128,7 @@ func TestServersCheckSkipsTheLoginsOfAHostWithNoProvedKey(t *testing.T) {
 		want string
 	}{
 		{"no key", effecttest.Result{Err: exec.Command("sh", "-c", "exit 1").Run()}, "/h/.ssh/known_hosts holds no ed25519 key of it: " +
-			"run ws macos servers enroll --server lab"},
+			"run ws macos servers enroll lab"},
 		{"two keys", effecttest.Result{Out: []byte("host.lab " + labKey + "\nhost.lab " + olderKey + "\n")},
 			"/h/.ssh/known_hosts holds host.lab: two ed25519 keys: keep the server's one"},
 	} {
@@ -193,14 +191,6 @@ func TestServersCheckFailsARefusedServer(t *testing.T) {
 	if status != 1 || len(lines) != 1 || !strings.HasPrefix(lines[0], "fail lab: ") ||
 		!strings.Contains(lines[0], "WS_SLOT=moon") {
 		t.Errorf("status = %d, stdout = %q; want 1, lab's refusal on one line, and srv's logins passed", status, stdout)
-	}
-}
-
-func TestServersCheckRefusesAServerFlag(t *testing.T) {
-	t.Parallel()
-	status, stdout, stderr := serversCheck(t, nil, "--server", "srv")
-	if want := "ws macos servers check: servers check takes no --server\n"; status != 1 || stdout != "" || stderr != want {
-		t.Errorf("status = %d, stdout = %q, stderr = %q; want 1, %q", status, stdout, stderr, want)
 	}
 }
 

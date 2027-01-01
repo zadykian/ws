@@ -79,33 +79,6 @@ func Servers(m effect.Machine, dir string) ([]string, error) {
 	return names, nil
 }
 
-// Pick returns the name of the server to act on: the one that flag names, or the only one where
-// flag is empty. It refuses a flag of a bad form or with no file, and no flag where there are none
-// or several.
-func Pick(m effect.Machine, dir, flag string) (string, error) {
-	if flag != "" && !IsName(flag) {
-		return "", fmt.Errorf("--server %s is not a server's name: %s", flag, NameForm)
-	}
-	names, err := Servers(m, dir)
-	if err != nil {
-		return "", err
-	}
-	switch {
-	case flag != "":
-		for _, n := range names {
-			if n == flag {
-				return flag, nil
-			}
-		}
-		return "", fmt.Errorf("no server named %s in %s, which holds %s", flag, dir, List(names))
-	case len(names) == 0:
-		return "", fmt.Errorf("no server in %s: add one by ws macos servers add NAME", dir)
-	case len(names) > 1:
-		return "", fmt.Errorf("several servers in %s, %s: name one by --server", dir, List(names))
-	}
-	return names[0], nil
-}
-
 // List joins names as prose: srv, hub and srv, hub, lab and srv. No name gives none.
 func List(names []string) string {
 	switch len(names) {

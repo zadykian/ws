@@ -241,8 +241,7 @@ func TestStickRefusesAVolumeBeforeAnyCopy(t *testing.T) {
 		change func(*effecttest.Machine)
 		want   string
 	}{
-		"root":     {args: []string{"--volume", "/Volumes/CIDATA"}, want: "run it as yourself"},
-		"--server": {args: []string{"--volume", "/Volumes/CIDATA", "--server", "srv"}, euid: 501, want: "takes no --server"},
+		"root": {args: []string{"--volume", "/Volumes/CIDATA"}, want: "run it as yourself"},
 		"another label": {args: []string{"--volume", "/Volumes/CIDATA"}, euid: 501, change: func(m *effecttest.Machine) {
 			m.Results["diskutil info -plist /Volumes/CIDATA"] = effecttest.Result{Out: plist("msdos", "PHOTOS")}
 		}, want: "is not a FAT volume labelled CIDATA"},

@@ -12,7 +12,7 @@ import (
 )
 
 // newDoctorCmd returns ws macos doctor, which runs the roles' checks by mise's doctor.
-func newDoctorCmd(p enginecli.Env, server *string) *cobra.Command {
+func newDoctorCmd(p enginecli.Env) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "doctor",
 		Short: "check that the running Mac works, as yourself, by the roles' checks",
@@ -25,9 +25,6 @@ func newDoctorCmd(p enginecli.Env, server *string) *cobra.Command {
 	c.RunE = func(c *cobra.Command, _ []string) error {
 		if p.Euid == 0 {
 			return errors.New("run it as yourself, not root")
-		}
-		if *server != "" {
-			return errors.New("doctor takes no --server")
 		}
 		if err := macOnARM(c.Context(), p.Machine); err != nil {
 			return err
