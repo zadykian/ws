@@ -104,7 +104,7 @@ func TestAddDeployKeyRefusesABadKeyOrTitle(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	// A host key is no agent's: a TPM makes no ed25519 key.
-	for _, tc := range [][2]string{{"ws-a", "ssh-rsa AAAAB3"}, {"ws-a", hostKey}, {"@title", deployKey}, {"nano", deployKey}} {
+	for _, tc := range [][2]string{{"ws-a", "ssh-rsa AAAAB3"}, {"ws-a", hostKey}, {"@title", deployKey}, {"ws-", deployKey}} {
 		if err := secrets.AddDeployKey(context.Background(), m, secrets.GH, "o/n", tc[0], tc[1]); err == nil {
 			t.Errorf("AddDeployKey of %q passes, want a refusal", tc)
 		}

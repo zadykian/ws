@@ -103,7 +103,7 @@ func TestEnrollRefusesWhatTheHostAnswers(t *testing.T) { //nolint:paralleltest /
 		answer           effecttest.Result
 	}{
 		{"a dotted hostname", hostnameLine, "one label", effecttest.Result{Out: []byte("ws.lan\n")}},
-		{"a label's hostname", hostnameLine, "one label", effecttest.Result{Out: []byte("nano\n")}},
+		{"a hostname that ends in -", hostnameLine, "one label", effecttest.Result{Out: []byte("lab-\n")}},
 		{"a host key that ssh refuses", hostnameLine, "run ssh-keygen -R host.lab, then run the command again",
 			effecttest.Result{Err: errors.New("exit status 255")}},
 		{"no deploy key", deployLine, "lab holds no /var/lib/ws/keys/host/deploy.pub: run ws ubuntu host setup there first",
