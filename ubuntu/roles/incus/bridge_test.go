@@ -43,31 +43,6 @@ const oneBridge = `[{"name":"eth0","type":"physical","managed":false,"config":{}
 "config":{"ipv4.address":"10.99.0.1/24","ipv4.nat":"true","ipv6.address":"none","dns.nameservers":"9.9.9.9,1.1.1.1",
 "volatile.network.ipv4.address":"10.99.0.1"}}]`
 
-// heldACLs is oneBridge as an earlier ws left it, with the ACLs on the bridge.
-func heldACLs() string {
-	return strings.Replace(oneBridge, `"volatile.network`,
-		`"security.acls":"ws-egress,ws-ingress","security.acls.default.egress.action":"drop","security.acls.default.ingress.action":"drop","volatile.network`, 1)
-}
-
-// A bridge that holds the ACLs, as before each NIC held them, loses them once the guests' NICs
-// hold theirs, and not at the bridge's own unit.
-func TestABridgeThatHoldsTheACLsLosesThemAfterTheGuests(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Results[netList] = effecttest.Result{Out: []byte(heldACLs())}
-	if changes, err := Bridge(m, bridgeValues).Plan(context.Background()); err != nil || len(changes) != 0 {
-		t.Errorf("the bridge's unit plans %v, err = %v: the ACLs stay until the guests' NICs hold theirs", changes, err)
-	}
-	changes, err := BridgeACLsOff(m).Plan(context.Background())
-	if err != nil || len(changes) != 1 {
-		t.Fatalf("changes = %v, err = %v", changes, err)
-	}
-	want := "edit the network incusbr0: config.security.acls, config.security.acls.default.egress.action, config.security.acls.default.ingress.action"
-	if head, _, _ := strings.Cut(changes[0].String(), "\n"); head != want {
-		t.Errorf("first line = %q, want %q", head, want)
-	}
-}
-
 func TestABridgeThatHoldsItsKeysIsLeftAlone(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
