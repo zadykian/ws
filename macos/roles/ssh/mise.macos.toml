@@ -1,11 +1,3 @@
-# ssh's lines for the Mac: the hosts and the cards' keys.
-[bootstrap.packages]
-"ws:file/ssh-config" = "in-sync"
-"ws:file/ssh-include" = "in-sync"
-"ws:state/ssh-cards" = "in-sync"
-"ws:state/ssh-dir" = "in-sync"
-"ws:state/ssh-sockets" = "in-sync"
-
 # ws macos doctor's checks. agent lists the agent's keys alone, as a sign may ask for a touch.
 [doctor.checks.agent]
 description = "gpg's agent lists the key of a card of WS_KEYS"

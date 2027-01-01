@@ -2,7 +2,6 @@ package host
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -121,7 +120,6 @@ func secondSetup(t *testing.T) {
 	t.Helper()
 	e2e.Must(t, "the second setup runs", applies)
 	e2e.Check(t, "the second setup leaves nothing to do", plan(0))
-	e2e.Check(t, "the verify's mise reads the units' names alone", namesAlone)
 	e2e.Must(t, "main's claude settings take a hand's edit", ran(inMain("sh", "-ec", handEdit)...))
 	e2e.Check(t, "the plan sees main's changed claude settings", plan(2))
 	e2e.Must(t, "the guest's forced setup runs", func(ctx context.Context) error {
@@ -130,38 +128,6 @@ func secondSetup(t *testing.T) {
 		return cmd.Run(ctx).Clean(0)
 	})
 	e2e.Check(t, "the guest's forced setup leaves nothing to do", plan(0))
-}
-
-// miseStatus is what mise bootstrap packages status --json prints, by backend.
-type miseStatus map[string]struct {
-	Packages []struct {
-		Package          string `json:"package"`
-		InstalledVersion string `json:"installed_version"`
-	} `json:"packages"`
-}
-
-// namesAlone holds where the units of ws's packages read as unread, with WS_UNIT_NAMES_ONLY set, as
-// the verify reads them.
-func namesAlone(ctx context.Context) error {
-	out, err := text(ctx, "env", "WS_UNIT_NAMES_ONLY=1", "mise", "-C", "/opt/ws/ubuntu/host",
-		"bootstrap", "packages", "status", "--json")
-	if err != nil {
-		return err
-	}
-	var status miseStatus
-	if err := json.Unmarshal([]byte(out), &status); err != nil {
-		return fmt.Errorf("mise's status: %w", err)
-	}
-	packages := status["ws"].Packages
-	if len(packages) == 0 {
-		return errors.New("mise's status lists no package of ws's")
-	}
-	for _, p := range packages {
-		if !strings.HasPrefix(p.InstalledVersion, "unread") {
-			return fmt.Errorf("%s: got installed_version %q, want one that starts with unread", p.Package, p.InstalledVersion)
-		}
-	}
-	return nil
 }
 
 // priorities checks the weights of the host's own services.

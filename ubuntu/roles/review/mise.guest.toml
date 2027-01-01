@@ -1,3 +1,1 @@
-# review's lines for every guest: its units turn on in the reviewer guest alone.
-[bootstrap.packages]
-"ws:service/review-prune" = "in-sync"
+# This file has each guest run the role, whose units turn on in the reviewer guest alone.

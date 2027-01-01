@@ -189,9 +189,8 @@ func runBootstrap(ctx context.Context, m effect.Machine, side setupSide, secrets
 	return runMise(ctx, m, side, append([]string{"run", "secrets"}, args...)...)
 }
 
-// runMise runs mise in the side's roles. The frame's check runs /usr/local/bin/ws. mise's input is
-// empty, as mise passes a terminal on to each unit's command, where a tool's question would hold
-// the setup until a person answers.
+// runMise runs mise in the side's roles. mise's input is empty, as mise passes a terminal on to each
+// unit's command, where a tool's question would hold the setup until a person answers.
 func runMise(ctx context.Context, m effect.Machine, side setupSide, args ...string) error {
 	argv := append([]string{"-C", side.dir()}, args...)
 	return m.PassInput(ctx, nil, setup.MisePath, argv...)

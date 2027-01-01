@@ -50,8 +50,7 @@ const (
 	installs = "/root/.local/share/mise/installs/"
 )
 
-// Each link names the program that mise installed at the role's pin, as mise names its directory,
-// and each side's env file lists both units and their configs.
+// Each link names the program that mise installed at the role's pin, as mise names its directory.
 func TestShellLinksNameThePinnedPrograms(t *testing.T) {
 	t.Parallel()
 	m, e := machine(t)
@@ -64,15 +63,6 @@ func TestShellLinksNameThePinnedPrograms(t *testing.T) {
 	} {
 		if got := m.Links[path]; got != want {
 			t.Errorf("%s links to %q, want %q", path, got, want)
-		}
-	}
-	for _, file := range []string{"mise.guest.toml", "mise.host.toml"} {
-		var c miseConfig
-		readTOML(t, file, &c)
-		for _, unit := range []string{"shell-starship", "shell-starship-config", "shell-atuin", "shell-atuin-config"} {
-			if c.Bootstrap.Packages["ws:file/"+unit] != "in-sync" {
-				t.Errorf("%s lacks ws:file/%s", file, unit)
-			}
 		}
 	}
 }

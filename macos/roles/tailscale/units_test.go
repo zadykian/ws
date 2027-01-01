@@ -46,15 +46,13 @@ func TestTailscaleUnitIsOffOnAVirtualMachine(t *testing.T) {
 	}
 }
 
-func TestTheRoleNamesTheCaskAndTheUnit(t *testing.T) {
+func TestTheRoleNamesTheCask(t *testing.T) {
 	t.Parallel()
 	text, err := os.ReadFile("mise.macos.toml")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`"brew-cask:tailscale-app" = "latest"`, `"ws:state/tailscale" = "in-sync"`} {
-		if !strings.Contains(string(text), want) {
-			t.Errorf("mise.macos.toml lacks %s", want)
-		}
+	if want := `"brew-cask:tailscale-app" = "latest"`; !strings.Contains(string(text), want) {
+		t.Errorf("mise.macos.toml lacks %s", want)
 	}
 }

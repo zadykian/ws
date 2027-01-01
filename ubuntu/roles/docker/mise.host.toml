@@ -16,13 +16,6 @@ fingerprint = "9DC8 5822 9FC7 DD38 854A E2D8 8D81 803C 0EBF CD88"
 "apt:docker-buildx-plugin" = "latest"
 "apt:docker-compose-plugin" = "latest"
 "apt:iproute2" = "latest"
-"ws:state/docker-routes" = "in-sync"
-"ws:file/docker-resolved" = "in-sync"
-"ws:state/docker-dns" = "in-sync"
-"ws:file/docker-slice" = "in-sync"
-"ws:service/docker" = "in-sync"
-"ws:state/docker-bridge" = "in-sync"
-"ws:service/docker-start" = "in-sync"
 
 # unattended-upgrades installs each release of the repository's packages on the next idle night, as
 # mise upgrades no installed package. The origin and the hook that stops the containers are one file,

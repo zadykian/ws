@@ -98,14 +98,10 @@ func TestDevtoolsLinksRenderTheToolsPins(t *testing.T) {
 	if n := strings.Count(string(text), "link = '"+installs); n != len(links) {
 		t.Errorf("%d links into mise's tools, want %d", n, len(links))
 	}
-	c := readConfig(t)
 	dir := strings.NewReplacer(":", "-", "/", "-", ".", "-")
 	for name, l := range links {
 		if _, got := linkOf(t, name); got != installs+dir.Replace(l.tool)+"/"+pinned(t, l.tool)+l.below {
 			t.Errorf("%s links to %q, want %s's directory at its pin", name, got, l.tool)
-		}
-		if c.Bootstrap.Packages["ws:file/"+name] != "in-sync" {
-			t.Errorf("mise.guest.toml lacks ws:file/%s", name)
 		}
 	}
 }

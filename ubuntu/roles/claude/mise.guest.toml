@@ -1,16 +1,6 @@
 # curl fetches claude's installer.
 [bootstrap.packages]
 "apt:curl" = "latest"
-"ws:file/claude-rules-guest" = "in-sync"
-"ws:file/claude-skill-fork" = "in-sync"
-"ws:file/claude-skill-review-ask" = "in-sync"
-"ws:file/claude-skill-review-round" = "in-sync"
-"ws:service/claude-history" = "in-sync"
-"ws:state/claude-install" = "in-sync"
-"ws:state/claude-plugins" = "in-sync"
-"ws:state/claude-settings" = "in-sync"
-"ws:state/claude-share" = "in-sync"
-"ws:state/claude-telemetry" = "in-sync"
 
 # mise's merge holds the keys of held.json, and adds each key of choices.json that the file lacks.
 # ws's unit adds the permission set after (internal/claudecfg/README.md#the-merge).

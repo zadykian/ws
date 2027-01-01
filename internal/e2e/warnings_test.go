@@ -16,7 +16,7 @@ Unpacking libgpg-error-l10n (1.55-2) ...
 Get:1 http://archive.ubuntu.com/ubuntu resolute/main amd64 liberror-perl all 0.17030-1 [25.6 kB]
 main: Get:2 http://archive.ubuntu.com/ubuntu resolute/main amd64 git all 1:2.53.0-1 [4120 kB]
 ` + "\x1b[2mmise\x1b[0m" + ` bootstrap: package plugins
-unchanged  package:ws:file/docker-resolved   installed (in-sync)  installed (in-sync)
+unchanged  package:ws:units   installed (in-sync)  installed (in-sync)
 ws unit write: service/base-sysctl: off on this machine, as its container is "yes"
 invoke-rc.d: policy-rc.d denied execution of start.
 Plan: 0 create, 0 update, 83 unchanged, 0 remove, 0 run, 0 unknown

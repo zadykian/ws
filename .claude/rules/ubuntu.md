@@ -19,8 +19,9 @@ The invariants a change to a role keeps, each with its check or its reason. The 
   the host, and `mise.secrets.toml` for the env `secrets`, which the host's secrets task adds. Its
   plain `mise.toml`, which every env loads, is a link to `internal/PKG/tools.toml`: the `[tools]`
   alone that the sides share ([unittools_test.go](../../ubuntu/cli/unittools_test.go)).
-- Each unit of a spec is a line `"ws:KIND/NAME" = "in-sync"` of the mise file of the side that runs
-  it, never of `mise.secrets.toml`: `TestSpecsMatchMiseLines` fails on a line missing or extra.
+- No mise file names a unit: the root's one line, `"ws:units" = "in-sync"`, stands for every unit of
+  the side. A side runs the specs of the roles that hold its mise file, so a role with units alone
+  still holds one: `TestEachSpecRunsOnASide` fails on a spec with none.
 - A path is one role's: where two roles' mise files declare it, mise keeps the later fragment's by
   name and drops the other with no error.
 - A side's values are one struct, parsed once from the machine's file with unknown keys refused. A

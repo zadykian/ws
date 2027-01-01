@@ -1,16 +1,6 @@
 # The Mac's keyboard, as mise's preferences. mise writes a value that is missing or differs, by its
 # type too, and restarts nothing: the keys read them at the next log in. README.md says why each
-# value stands.
-
-# The layout's files, which ws's units write. mise writes the preferences first, as it applies the
-# defaults before ws's units.
-[bootstrap.packages]
-"ws:file/layout-info" = "in-sync"
-"ws:file/layout-version" = "in-sync"
-"ws:file/layout-eng" = "in-sync"
-"ws:file/layout-rus" = "in-sync"
-"ws:file/layout-eng-icon" = "in-sync"
-"ws:file/layout-rus-icon" = "in-sync"
+# value stands. mise applies them before ws's units write the layout's files.
 
 # The language indicator that macOS shows on each input source's switch. Its value is the string
 # "0", as the Mac holds it.

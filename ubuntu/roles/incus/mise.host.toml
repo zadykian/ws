@@ -40,23 +40,6 @@ root:1000000:1000000000
 [bootstrap.packages]
 "apt:incus" = "latest"
 "apt:zfsutils-linux" = "latest"
-"ws:state/incus-acl" = "in-sync"
-"ws:state/incus-lvm" = "in-sync"
-"ws:file/incus-zfs" = "in-sync"
-"ws:state/incus-ashift" = "in-sync"
-"ws:state/incus-pool" = "in-sync"
-"ws:state/incus-routes" = "in-sync"
-"ws:state/incus-bridge" = "in-sync"
-"ws:state/incus-ingress" = "in-sync"
-"ws:state/incus-profile" = "in-sync"
-"ws:state/incus-image" = "in-sync"
-"ws:state/incus-ufw" = "in-sync"
-"ws:service/incus-guest-out" = "in-sync"
-"ws:file/incus-cloud-hosts" = "in-sync"
-"ws:file/incus-hosts" = "in-sync"
-"ws:state/incus-guests" = "in-sync"
-"ws:file/incus-slice" = "in-sync"
-"ws:file/incus-docker-slice" = "in-sync"
 
 # Each read of a guest is bounded at 10 s, and a list holds a few guests.
 [doctor.checks.guests]

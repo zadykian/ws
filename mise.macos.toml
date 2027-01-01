@@ -1,16 +1,14 @@
 # The Mac's frame. mise reads its own files of root's through sudo on every run, so the Mac holds
 # none. Its root paths are ws's units alone, which read as the user and ask no password.
 
-# ws's units, `"ws:KIND/NAME" = "in-sync"` under [bootstrap.packages], go to the plugin ws, which
-# no [bootstrap.plugins] entry names: mise installs an entry again on every run, with a warning.
-# ws macos setup links the tree's plugins/ws into /usr/local/share/mise/plugins, where mise loads it
-# as a system plugin.
+# No [bootstrap.plugins] entry names the plugin ws, as mise installs an entry again on every run,
+# with a warning. ws macos setup links the tree's plugins/ws into
+# /usr/local/share/mise/plugins, where mise loads it as a system plugin.
 
-# The frame's line, at the root rather than in its role: a run from /opt/ws, which loads no role,
-# still calls the plugin's read hook for it. The hook's read fails outside the side's run
-# directory, with its units in sync too, and names that directory.
+# Every ws unit of the side, by one line: ws knows them from the roles' specs. The line is at the
+# root, which a run from /opt/ws loads too: ws fails that plan, as it would skip each role.
 [bootstrap.packages]
-"ws:state/ws-binary" = "in-sync"
+"ws:units" = "in-sync"
 
 # ws macos doctor's check of the values, which names each bad key where a person runs it.
 [doctor.checks.values]

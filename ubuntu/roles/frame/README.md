@@ -14,16 +14,17 @@ To add a role:
 1. Make its directory, `ubuntu/roles/NAME/`, with its page, `README.md`, and its line in the root
    README.
 2. Write its mise files by env: `mise.guest.toml` for what every guest gets, `mise.host.toml` for
-   what every host gets, or both. A role's file names its side. A plain `mise.toml` loads in every
-   env. A role holds one only for the `[tools]` that the Mac shares, as a link to a file of
-   `internal/`. mise locks its pins in each side's `mise/mise.lock`, beside the env's own lock.
+   what every host gets, or both. They say which side runs the role, so a role of ws's units alone
+   holds one too, with a comment alone in it. A plain `mise.toml` loads in every env. A role holds
+   one only for the `[tools]` that the Mac shares, as a link to a file of `internal/`. mise locks
+   its pins in each side's `mise/mise.lock`, beside the env's own lock.
 3. Write its spec, `units.toml.tmpl`, where it has units, with the templates and files that it
    names beside it ([The specs](../../../engine/core/kind/README.md#the-specs)). A Go template ends
    in `.tmpl`.
-4. Add each unit's line, `"ws:KIND/NAME" = "in-sync"`, under `[bootstrap.packages]` of the mise
-   file of its side. `ws unit list --toml` prints them. A unit of one side alone, in a spec that
-   both sides load, names its side in `when = { side = "host" }`.
-5. Run `go test ./ubuntu/cli/`. It fails on a line missing or extra, and prints the line to paste.
+4. Name no unit in a mise file: ws takes them from the specs. A unit of one side alone, in a spec
+   that both sides load, names its side in `when = { side = "host" }`.
+5. Run `go test ./ubuntu/cli/`. It fails on a spec with no side's mise file beside it, which would
+   run nowhere.
 
 The side's link, `ubuntu/guest/mise/conf.d` or `ubuntu/host/mise/conf.d`, loads the new directory
 with no edit.
@@ -31,8 +32,8 @@ with no edit.
 ### The order
 
 mise runs its parts in its own order: the plugins, the files, the packages, the services, the
-firewall and the tools. Then it hands every role's units to one `ws unit write`, which runs them in
-the order of their `after`, across roles.
+firewall and the tools. Then the line `"ws:units"` of the root's config calls `ws unit write units`
+once, which runs every role's units in the order of their `after`.
 
 - A unit that needs another role's names it in `after`. A unit's name is unique across roles:
   start it with the role's name.
@@ -76,13 +77,13 @@ them by sockets.
   no error. So a path is one role's.
 - mise makes no missing parent: a new directory of mise's files is a `[bootstrap.directories]`
   entry.
-- A value never takes a unit out of a spec. A unit that a value turns off stays, off by its `when`,
-  so its line still names a unit that `ws unit read` knows.
 
 ### mise's plan and notify
 
 These held on mise 2026.11.9. Check them against the pinned mise before you rely on one.
 
+- `bootstrap plan` gives ws's units one row, which names each unit that is due.
+  `ws unit write --dry-run units` shows each change.
 - `bootstrap plan` leaves out `[dotfiles]`, `[tools]`, the hooks, the tasks and `[doctor.checks]`.
 - A static unit, such as `systemd-sysctl`, takes a notify only with `enabled = false`: unset means
   true, and the plan exits 1.
@@ -128,6 +129,11 @@ system plugin with no entry. mise refuses a system plugin that anyone but root m
 directory on its way. So setup refuses `/`, `/usr`, `/usr/share` or `/opt` where a group or others
 may write it.
 
+- A plugin that mise does not load drops every unit, with mise's warning alone and exit 0, in a
+  `mise bootstrap` by hand.
+- Run mise in the side's run directory. A run from `/opt/ws` loads no role, so ws fails its plan and
+  names the directory. mise may have written files of its own by then.
+
 ### ws at a fixed path
 
 ws is no tool of mise's: mise would install it by version, at a path that neither a unit of
@@ -163,15 +169,6 @@ missing file passes.
 
 In a `mise bootstrap` by hand, ws's units refuse the value, and mise may have written files of its
 own by then.
-
-### The check against a silent skip
-
-mise drops the units of a plugin that it refuses, with a warning and exit 0. So the plan and the
-run fail where mise's plan lacks a unit of the specs.
-
-- A run from `/opt/ws`, rather than the side's run directory, loads no role. The check fails it
-  before any phase, and names `mise -C /opt/ws/ubuntu/guest`, or `host`.
-- A stray `WS_UNIT_NAMES_ONLY` in a caller's env makes each unit read `unread`, so a plan exits 2.
 
 ## See also
 

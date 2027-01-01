@@ -31,8 +31,7 @@ func hardware(t *testing.T, log string) {
 		}
 		return nil
 	})
-	// mise writes no unit that reads in sync, as an off one does, so the setup's output holds no line
-	// of the role's. A read of its last unit gives the reason.
+	// A read of the role's last unit gives the reason.
 	e2e.Check(t, "the runner has no wireless link, so the wifi role is off", wifiRoleOff)
 }
 

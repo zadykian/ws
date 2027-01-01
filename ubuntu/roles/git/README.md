@@ -18,8 +18,8 @@ own settings win:
 ```
 
 1. Set your own settings below the include, as `user.signingkey` to sign with another key.
-2. Run `ws ubuntu guest git check` to see each setting that shadows ws's. `mise bootstrap` shows
-   none of these notes, as mise prints no line of a unit that passes.
+2. Run `ws ubuntu guest git check` to see each setting that shadows ws's. A setup shows
+   these notes only where it changes a unit.
 
 ### Clones
 
