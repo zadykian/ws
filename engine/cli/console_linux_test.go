@@ -51,7 +51,7 @@ func TestConsoleRawRestores(t *testing.T) {
 	}
 }
 
-func TestIsTerminalTakesAFileOnOne(t *testing.T) {
+func TestConsoleShowsAFileOnATerminal(t *testing.T) {
 	t.Parallel()
 	pty, err := os.OpenFile("/dev/ptmx", os.O_RDWR|syscall.O_NOCTTY, 0)
 	if err != nil {
@@ -63,8 +63,9 @@ func TestIsTerminalTakesAFileOnOne(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = r.Close(); _ = w.Close() }()
-	if !IsTerminal(pty) || IsTerminal(w) || IsTerminal(&bytes.Buffer{}) {
-		t.Errorf("pty %v, pipe %v, buffer %v", IsTerminal(pty), IsTerminal(w), IsTerminal(&bytes.Buffer{}))
+	c := stdinConsole{}
+	if !c.Shows(pty) || c.Shows(w) || c.Shows(&bytes.Buffer{}) {
+		t.Errorf("pty %v, pipe %v, buffer %v", c.Shows(pty), c.Shows(w), c.Shows(&bytes.Buffer{}))
 	}
 }
 

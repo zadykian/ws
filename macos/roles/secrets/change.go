@@ -95,6 +95,19 @@ func (c *Change) recipients() (map[string]string, error) {
 	return conf.Recipients, nil
 }
 
+// allRecipients are the recipients with the fleet key's among them, without which no host opens a
+// value.
+func (c *Change) allRecipients() (map[string]string, error) {
+	recipients, err := c.recipients()
+	if err != nil {
+		return nil, err
+	}
+	if recipients[FleetLabel] == "" {
+		return nil, fmt.Errorf("%s has no recipient %s: run ws macos secrets init first", SharedFile, FleetLabel)
+	}
+	return recipients, nil
+}
+
 // refuseWaiting refuses while another change waits to land. A second one could undo it, or have a
 // host sent a key that main may never take.
 func (c *Change) refuseWaiting(ctx context.Context, then string) error {
@@ -116,12 +129,9 @@ func (c *Change) Close(ctx context.Context) { c.clone.Close(ctx) }
 // for its PIN and a touch. It refuses a key that is not fnox.toml's recipient fleet, as it opens no
 // shared value. The identity stays in memory, and no error quotes it.
 func (c *Change) Fleet(a Age) (*age.X25519Identity, error) {
-	recipients, err := c.recipients()
+	recipients, err := c.allRecipients()
 	if err != nil {
 		return nil, err
-	}
-	if recipients[FleetLabel] == "" {
-		return nil, fmt.Errorf("%s has no recipient %s: run ws macos secrets init first", SharedFile, FleetLabel)
 	}
 	if err := c.holdsFleet(); err != nil {
 		return nil, err

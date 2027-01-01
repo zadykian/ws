@@ -124,16 +124,10 @@ func ask(ctx context.Context, c *cobra.Command, terminal bool, question, what, n
 	return nil
 }
 
-// readLine reads a line of in, trimmed. ctx's end stops the wait, as a Ctrl-C reaches ws as ctx's
-// end alone, and the read stays blocked past it until the process ends. It reads a byte at a time,
-// so that the next question finds the next line.
+// readLine reads a line of in, trimmed. It reads a byte at a time, so that the next question finds
+// the next line.
 func readLine(ctx context.Context, in io.Reader) (string, error) {
-	type reply struct {
-		line string
-		err  error
-	}
-	read := make(chan reply, 1)
-	go func() {
+	return await(ctx, func() (string, error) {
 		var line []byte
 		b := make([]byte, 1)
 		for {
@@ -146,16 +140,30 @@ func readLine(ctx context.Context, in io.Reader) (string, error) {
 				break
 			}
 			if err != nil {
-				read <- reply{"", err}
-				return
+				return "", err
 			}
 		}
-		read <- reply{strings.TrimSpace(string(line)), nil}
+		return strings.TrimSpace(string(line)), nil
+	})
+}
+
+// await returns what read returns. ctx's end stops the wait, as a signal reaches ws as ctx's end
+// alone, and read stays blocked past it until the process ends.
+func await[T any](ctx context.Context, read func() (T, error)) (T, error) {
+	type reply struct {
+		got T
+		err error
+	}
+	done := make(chan reply, 1)
+	go func() {
+		got, err := read()
+		done <- reply{got, err}
 	}()
 	select {
-	case r := <-read:
-		return r.line, r.err
+	case r := <-done:
+		return r.got, r.err
 	case <-ctx.Done():
-		return "", ctx.Err()
+		var none T
+		return none, ctx.Err()
 	}
 }
