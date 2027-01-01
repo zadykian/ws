@@ -155,7 +155,6 @@ func loaded(t *testing.T, e kind.Env) []kind.Unit {
 	return all
 }
 
-// The host's collector follows claude.env. Each test of the endpoint takes the host's values.
 func TestCollectorFilesFollowTheEndpoint(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {

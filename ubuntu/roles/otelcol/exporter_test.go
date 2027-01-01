@@ -10,7 +10,6 @@ import (
 
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
-	"github.com/zadykian/ws/ubuntu/values"
 )
 
 func exporter(config map[string]any, name string) map[string]any {
@@ -19,9 +18,10 @@ func exporter(config map[string]any, name string) map[string]any {
 	return got
 }
 
-// rendered runs the collector's service over the side's values and returns the config it writes.
-func rendered(t *testing.T, data any, env string) map[string]any {
-	m, e := machineOf(t, env, data)
+// rendered runs the collector's service on a host whose claude.env holds env, and returns the config
+// that it writes.
+func rendered(t *testing.T, env string) map[string]any {
+	m, e := hostMachine(t, env)
 	if _, err := step.Run(t.Context(), kind.Steps(collector(t, e)), e.Out, false); err != nil {
 		t.Fatal(err)
 	}
@@ -32,50 +32,26 @@ func rendered(t *testing.T, data any, env string) map[string]any {
 	return parsed
 }
 
-// SigNoz takes the collector's data by gRPC with no TLS, at the one endpoint that each side's values
-// give. That is the loopback intake on the host, and the socket in a guest.
-func TestCollectorSendsToSigNozAtItsSidesEndpoint(t *testing.T) {
+// SigNoz takes the collector's data by gRPC with no TLS, at its intake on the host's loopback.
+func TestCollectorSendsToSigNozsIntake(t *testing.T) {
 	t.Parallel()
-	guest, err := values.Parse(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	host, err := values.ParseHost(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for name, c := range map[string]struct {
-		data any
-		want string
-	}{
-		"a guest":  {guest, "unix:///var/lib/ws/handles/otlp.sock"},
-		"the host": {host, "127.0.0.1:14317"},
-	} {
-		signoz := exporter(rendered(t, c.data, ""), "otlp_grpc/signoz")
-		tls, _ := signoz["tls"].(map[string]any)
-		if signoz["endpoint"] != c.want || tls["insecure"] != true {
-			t.Errorf("%s: exporter otlp_grpc/signoz = %v, want %s with no TLS", name, signoz, c.want)
-		}
+	signoz := exporter(rendered(t, ""), "otlp_grpc/signoz")
+	tls, _ := signoz["tls"].(map[string]any)
+	const intake = "127.0.0.1:14317"
+	if signoz["endpoint"] != intake || tls["insecure"] != true {
+		t.Errorf("exporter otlp_grpc/signoz = %v, want %s with no TLS", signoz, intake)
 	}
 }
 
-// Temperatures and fans are the host's: a guest's sysfs shows the host's hwmon, so a guest would send
-// them under its own name.
-func TestOnlyTheHostScrapesNodeExporter(t *testing.T) {
+// The Host dashboard's temperatures and fans come from node_exporter, which the pipeline of the
+// host's metrics scrapes.
+func TestTheHostsMetricsTakeNodeExporter(t *testing.T) {
 	t.Parallel()
-	guest, _ := values.Parse(nil)
-	host, _ := values.ParseHost(nil)
-	for name, c := range map[string]struct {
-		data any
-		want bool
-	}{"a guest": {guest, false}, "the host": {host, true}} {
-		parsed := rendered(t, c.data, "")
-		receivers, _ := parsed["receivers"].(map[string]any)
-		_, has := receivers["prometheus"]
-		metrics := parsed["service"].(map[string]any)["pipelines"].(map[string]any)["metrics"].(map[string]any)["receivers"].([]any)
-		if has != c.want || slices.Contains(metrics, any("prometheus")) != c.want {
-			t.Errorf("%s: the prometheus receiver is defined %v, in the pipeline %v; want %v", name, has, metrics, c.want)
-		}
+	parsed := rendered(t, "")
+	all, _ := parsed["receivers"].(map[string]any)
+	_, has := all["prometheus"]
+	if taken, _ := pipelines(parsed)["metrics"]["receivers"].([]any); !has || !slices.Contains(taken, any("prometheus")) {
+		t.Errorf("the prometheus receiver is defined %v, in the pipeline %v; want it in both", has, taken)
 	}
 }
 
@@ -122,19 +98,5 @@ func TestCollectorSendsEachPipelineToSigNozButClaudes(t *testing.T) {
 	points, _ := defined["attributes/claude"].(map[string]any)
 	if at := slices.Index(processors, any("attributes/claude")); at < drop || !reflect.DeepEqual(points["actions"], []any{vcs}) {
 		t.Errorf("metrics/claude runs %v with attributes/claude = %v, want the delete of vcs.* after resource/claude", processors, points)
-	}
-}
-
-// A guest's collector has no exporter of claude's, an endpoint given or not: its host sends them on.
-func TestAGuestSendsNoClaudesMetricsOn(t *testing.T) {
-	t.Parallel()
-	guest, _ := values.Parse(nil)
-	parsed := rendered(t, guest, variable+"=https://c.example:4317\n")
-	processors, _ := parsed["processors"].(map[string]any)
-	if _, has := processors["filter/claude"]; has || len(exporter(parsed, "otlp_grpc/claude")) != 0 {
-		t.Errorf("a guest's config has filter/claude %v, otlp_grpc/claude %v", has, exporter(parsed, "otlp_grpc/claude"))
-	}
-	if _, has := pipelines(parsed)["metrics/claude"]; has {
-		t.Error("a guest's config has metrics/claude")
 	}
 }

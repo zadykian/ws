@@ -38,23 +38,20 @@ func TestTheHostEndIsAFileOrALoopbackAddress(t *testing.T) {
 	}
 }
 
-// Every socket holds a mode, and the collector's is otelcol-contrib's.
-func TestEverySocketHoldsItsOwnerAndMode(t *testing.T) {
+// Every socket holds a mode, which keeps all but root out.
+func TestEverySocketHoldsItsMode(t *testing.T) {
 	t.Parallel()
 	for _, h := range All() {
 		if h.Socket != "" && h.Mode != "0600" {
 			t.Errorf("%s socket mode %q, want 0600", h.Device, h.Mode)
 		}
 	}
-	if OTLP.Owner != 800 || SSHAgent.Owner != 0 {
-		t.Errorf("owners %d and %d, want 800 and 0", OTLP.Owner, SSHAgent.Owner)
-	}
 }
 
-// The fork service's handle is root's and private, and last in the guest's devices.
-func TestForkHandleIsRootsAndPrivate(t *testing.T) {
+// The fork service's handle is private, and last in the guest's devices.
+func TestForkHandleIsPrivateAndLast(t *testing.T) {
 	t.Parallel()
-	if Fork.Socket != Dir+"/fork.sock" || Fork.HostFile != "fork.sock" || Fork.Mode != "0600" || Fork.Owner != 0 {
+	if Fork.Socket != Dir+"/fork.sock" || Fork.HostFile != "fork.sock" || Fork.Mode != "0600" {
 		t.Errorf("Fork = %+v", Fork)
 	}
 	if all := All(); all[len(all)-1] != Fork {
@@ -62,7 +59,7 @@ func TestForkHandleIsRootsAndPrivate(t *testing.T) {
 	}
 }
 
-// A device runs its proxy as the guest's id, and a socket in the guest has its owner and mode.
+// A device runs its proxy as the guest's id, and a socket in the guest is root's and has its mode.
 func TestProxyOfEachHandleIsTheGuests(t *testing.T) {
 	t.Parallel()
 	got := Fork.Proxy("/run/ws/guests/lab", 900001)

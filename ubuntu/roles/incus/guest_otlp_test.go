@@ -11,17 +11,16 @@ import (
 )
 
 // otlpJSON is lab's proxy device as Incus lists it, whose values are all text.
-const otlpJSON = `"otlp":{"type":"proxy","bind":"instance","listen":"unix:/var/lib/ws/handles/otlp.sock","connect":"tcp:127.0.0.1:4319",` +
-	`"uid":"800","gid":"800","mode":"0600","security.uid":"900001","security.gid":"900001"}`
+const otlpJSON = `"otlp":{"type":"proxy","bind":"instance","listen":"tcp:127.0.0.1:4317","connect":"tcp:127.0.0.1:4319",` +
+	`"security.uid":"900001","security.gid":"900001"}`
 
-// The guest's collector reaches the host's collector by a socket that only otelcol-contrib opens.
-// Its proxy runs as the guest's id, never as the host's root.
-func TestAGuestsProxyToSigNozRunsAsItsID(t *testing.T) {
+// The guest's programs reach the host's collector by a port on the guest's loopback. Its proxy runs as the guest's id, never as the host's root.
+func TestAGuestsProxyToTheCollectorRunsAsItsID(t *testing.T) {
 	t.Parallel()
 	devices := launchedDevices(t, lab, 900002)
 	want := map[string]string{
-		"type": "proxy", "bind": "instance", "listen": "unix:/var/lib/ws/handles/otlp.sock", "connect": "tcp:" + handles.GuestsIntake,
-		"uid": "800", "gid": "800", "mode": "0600", "security.uid": "900002", "security.gid": "900002",
+		"type": "proxy", "bind": "instance", "listen": "tcp:127.0.0.1:4317", "connect": "tcp:" + handles.GuestsIntake,
+		"security.uid": "900002", "security.gid": "900002",
 	}
 	if got := devices["otlp"]; !maps.Equal(got, want) {
 		t.Errorf("devices.otlp = %v, want %v", got, want)
@@ -32,15 +31,16 @@ func TestAGuestsProxyToSigNozRunsAsItsID(t *testing.T) {
 // would open the socket to every process of the guest. Either is edited back.
 func TestAProxyThatLostItsPrivilegeDropOrItsModeIsEdited(t *testing.T) {
 	t.Parallel()
-	lost := `"otlp":{"type":"proxy","bind":"instance","listen":"unix:/var/lib/ws/handles/otlp.sock","connect":"tcp:127.0.0.1:4319","uid":"800","gid":"800","mode":"0644"}`
+	held := strings.Replace(heldGuest, otlpJSON, `"otlp":{"type":"proxy","bind":"instance","listen":"tcp:127.0.0.1:4317","connect":"tcp:127.0.0.1:4319"}`, 1)
+	held = strings.Replace(held, sshAgentJSON, strings.Replace(sshAgentJSON, `"0600"`, `"0644"`, 1), 1)
 	m := effecttest.NewMachine()
-	m.Results[guestList] = effecttest.Result{Out: []byte(strings.Replace(heldGuest, otlpJSON, lost, 1))}
+	m.Results[guestList] = effecttest.Result{Out: []byte(held)}
 	changes, err := Guest(m, lab, 900001, false, guestAlias).Plan(t.Context())
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes = %v, err = %v", changes, err)
 	}
 	head, _, _ := strings.Cut(changes[0].String(), "\n")
-	if want := "edit the guest lab: devices.otlp.mode, devices.otlp.security.gid, devices.otlp.security.uid"; head != want {
+	if want := "edit the guest lab: devices.otlp.security.gid, devices.otlp.security.uid, devices.ssh-agent.mode"; head != want {
 		t.Errorf("first line = %q, want %q", head, want)
 	}
 }

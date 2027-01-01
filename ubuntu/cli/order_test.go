@@ -78,20 +78,16 @@ func TestClaudeSkillRunsAfterTheShare(t *testing.T) {
 }
 
 // A read takes a unit as pending where a unit it waits on, by its chain of after, has changes. The
-// host's collector starts after SigNoz's sync, so its chain holds it. A guest loads no unit of
-// SigNoz's, and its chain holds the .deb alone.
-func TestOtelcolWaitsOnSignozOnTheHost(t *testing.T) {
+// collector starts after SigNoz's sync, so its chain holds it.
+func TestOtelcolWaitsOnSignoz(t *testing.T) {
 	t.Parallel()
-	for side, v := range sideValues(t) {
-		e := kind.Env{M: effecttest.NewMachine(), U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Side: side, Self: selfPath}
-		chain, err := kind.Closure(loadSpecs(t, e), []string{"service/otelcol"})
-		if err != nil {
-			t.Fatal(err)
-		}
-		names := kind.Names(chain)
-		if !slices.Contains(names, "deb/otelcol") || slices.Contains(names, "state/signoz-sync") != (side == "host") {
-			t.Errorf("the %s's service/otelcol: its chain is %q", side, names)
-		}
+	e := kind.Env{M: effecttest.NewMachine(), U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: sideValues(t)["host"], Side: "host", Self: selfPath}
+	chain, err := kind.Closure(loadSpecs(t, e), []string{"service/otelcol"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if names := kind.Names(chain); !slices.Contains(names, "deb/otelcol") || !slices.Contains(names, "state/signoz-sync") {
+		t.Errorf("service/otelcol's chain is %q, want deb/otelcol and state/signoz-sync in it", names)
 	}
 }
 

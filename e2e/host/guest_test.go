@@ -16,10 +16,6 @@ import (
 const (
 	// cloudInitBound bounds the wait for main's cloud-init, as the shell's timeout 300 did.
 	cloudInitBound = 300 * time.Second
-	// metricBound bounds the wait for main's metric: its collector sends each minute.
-	metricBound = 2 * time.Minute
-	// metricStep is how often the wait asks SigNoz.
-	metricStep = 5 * time.Second
 	// mib is a mebibyte, in bytes.
 	mib = 1 << 20
 )
@@ -77,18 +73,11 @@ func seeded(ctx context.Context) error {
 	return fmt.Errorf("cloud-init printed no line status: done, but %q", r.Stdout)
 }
 
-// otlpExport is the guest's script that sends an empty OTLP export to its socket and prints the
-// reply's headers.
-const otlpExport = `printf "\0\0\0\0\0" | curl --silent --show-error --max-time 10 --http2-prior-knowledge \
-    --unix-socket /var/lib/ws/handles/otlp.sock --header "content-type: application/grpc" \
-    --header "te: trailers" --data-binary @- --dump-header - --output /dev/null \
-    http://localhost/opentelemetry.proto.collector.logs.v1.LogsService/Export`
-
 // reaches checks main's id, its proxies, and what reaches the host's collector from it.
 func reaches(t *testing.T) {
 	t.Helper()
 	// The guest's proxy to the host's collector runs as the guest's id, the first. It carries an
-	// empty OTLP export from the guest's socket to the collector's receiver of the guests.
+	// empty OTLP export from the guest's loopback to the collector's receiver of the guests.
 	e2e.Check(t, "the guest holds the first id, and its proxy runs as it", func(ctx context.Context) error {
 		if err := prints(ctx, "900001", "incus", "config", "get", "main", "user.ws.uid"); err != nil {
 			return err
@@ -96,26 +85,10 @@ func reaches(t *testing.T) {
 		return deviceIs(ctx, "main", "otlp", "security.uid", "900001", "security.gid", "900001")
 	})
 	e2e.Check(t, "the guest's forkproxy runs as its id", ran("pgrep", "-u", "900001", "-f", "forkproxy"))
-	e2e.Check(t, "the guest's OTLP export reaches the host's collector through its socket", holds(
-		regexp.MustCompile(`(?i)^grpc-status: 0[[:space:]]*$`), inMain("sh", "-ec", otlpExport)...))
-	// main's collector sends its metrics each minute through the host's, which keeps main's name.
-	e2e.Check(t, "a metric of main's reaches SigNoz under main's name", func(ctx context.Context) error {
-		return e2e.Poll(ctx, metricBound, metricStep, mainMetric)
+	e2e.Check(t, "the guest's OTLP export to its loopback reaches the host's collector", func(ctx context.Context) error {
+		return exportTaken(ctx, e2e.Cmd{Args: inMain(grpcExport("127.0.0.1:4317", otlpLogs)...)}, nil)
 	})
-	containerLog(t)
-}
-
-// mainMetric holds where SigNoz holds a metric under main's name.
-func mainMetric(ctx context.Context) error {
-	r := e2e.Run(ctx, "docker", "exec", "signoz-telemetrystore-clickhouse-0-0", "clickhouse-client", "--query",
-		"SELECT count() FROM signoz_metrics.distributed_time_series_v4 WHERE resource_attrs['host.name'] = 'main'")
-	if err := r.Exits(0); err != nil {
-		return err
-	}
-	if n, err := strconv.Atoi(r.Text()); err != nil || n <= 0 {
-		return fmt.Errorf("SigNoz holds no metric of main's: %q", r.Text())
-	}
-	return nil
+	containerLog(t, "main")
 }
 
 // vpnFiles are the resolver's file of the VPN and eth0's route for every other name.
