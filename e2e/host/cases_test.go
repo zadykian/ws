@@ -104,6 +104,7 @@ func (r *runner) osCases(t *testing.T) {
 	sockets(t)
 	keys(t)
 	disks(t)
+	signozStopped(t)
 	doctor(t)
 	dockerRestart(t)
 }
