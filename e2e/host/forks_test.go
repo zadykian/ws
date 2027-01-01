@@ -26,6 +26,7 @@ var forkGroups = []forkGroup{
 	{"40-tables", forkTables},
 	{"50-mounts", forkMounts},
 	{"60-volume", forkVolume},
+	{"70-guard", forkGuard},
 	{"80-idle", forkIdle},
 	{"81-pool", poolFull},
 	{"90-sem", forkSem},
