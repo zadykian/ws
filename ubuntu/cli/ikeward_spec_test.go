@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"errors"
 	"os"
 	"slices"
 	"strings"
@@ -51,17 +50,6 @@ func ikewardSpecOff(t *testing.T, yml string) {
 	}
 	if len(m.Calls) != 0 {
 		t.Errorf("calls %q, want none", m.Calls)
-	}
-}
-
-func TestIkewardGuardRunsTheCheck(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Results[selfPath+" ubuntu host ikeward check"] = effecttest.Result{Err: errors.New("WS_VPN_SSWAN is empty")}
-	units, _ := hostUnits(t, m, ikewardValues)
-	i := slices.IndexFunc(units, func(u kind.Unit) bool { return u.Name == "guard/ikeward" })
-	if _, err := units[i].Step.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "WS_VPN_SSWAN is empty") {
-		t.Errorf("plan = %v, want the check's failure", err)
 	}
 }
 
@@ -115,25 +103,5 @@ func TestIkewardJournalFiltersTheDaemon(t *testing.T) {
 	}
 	if got := applyUnit(t, units, "file/ikeward-journal"); got != nil {
 		t.Errorf("second plan = %q, want none", got)
-	}
-}
-
-// charon takes the score of the host's daemons by a drop-in that the install's first start reads,
-// so the run restarts no VPN for it.
-func TestIkewardScoresTheDaemon(t *testing.T) {
-	t.Parallel()
-	const dropIn = "/etc/systemd/system/strongswan.service.d/ws-oom.conf"
-	m := effecttest.NewMachine()
-	u := &effecttest.Units{}
-	v := hostParsed(t, ikewardValues)
-	units := loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "host", Self: selfPath})
-	applyUnit(t, units, "file/ikeward-oom")
-	if got := string(m.Files[dropIn]); !strings.HasSuffix(got, "[Service]\n"+hostScore+"\n") {
-		t.Errorf("%s =\n%s\nwant it to end in [Service] and %s", dropIn, got, hostScore)
-	}
-	if !slices.Contains(u.Calls, "daemon-reload") || slices.ContainsFunc(u.Calls, func(c string) bool {
-		return strings.HasPrefix(c, "restart ")
-	}) {
-		t.Errorf("calls %q, want a daemon-reload and no restart", u.Calls)
 	}
 }

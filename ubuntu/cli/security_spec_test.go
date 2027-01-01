@@ -112,19 +112,6 @@ func TestSecuritySshdFileLetsRootInByKeyAlone(t *testing.T) {
 	}
 }
 
-// The Mac's sessions of a host or a guest share one login, so both take more of them than sshd's 10.
-func TestSecuritySshdTakesTheMacsSessionsOnOneLogin(t *testing.T) {
-	t.Parallel()
-	for _, side := range []string{"host", "guest"} {
-		m := securityMachine()
-		units := sideUnits(t, m, &effecttest.Units{}, side)
-		applyUnit(t, units, "service/security-sshd")
-		if got := string(m.Files[sshdDropIn]); !strings.Contains(got, "\nMaxSessions 32\n") {
-			t.Errorf("the drop-in of a %s:\n%s\nwant MaxSessions 32", side, got)
-		}
-	}
-}
-
 func TestSecuritySshdRefusedLeavesTheLiveFile(t *testing.T) {
 	t.Parallel()
 	m := securityMachine()

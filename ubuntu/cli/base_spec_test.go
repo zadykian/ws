@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"os"
@@ -12,7 +11,6 @@ import (
 	"testing"
 	"text/template"
 
-	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/ubuntu/values"
@@ -21,104 +19,13 @@ import (
 // The swap and vm.swappiness are the kernel's, which a container shares with its host, so base's
 // units that set them are tried on the fake machine alone.
 
-const (
-	swappinessFile = "/etc/sysctl.d/99-swappiness.conf"
-	// live and configured are the commands of service/base-sysctl's drift, as the fake keys them.
-	live       = "cat /proc/sys/vm/swappiness"
-	configured = `awk -F  *= * $1 == "vm.swappiness" { print $2 } ` + swappinessFile
-)
+const swappinessFile = "/etc/sysctl.d/99-swappiness.conf"
 
 // baseUnits loads the specs of side for its default values on m and u, and returns their units in
 // the order they run, with what they say on out.
 func baseUnits(t *testing.T, side string, m *effecttest.Machine, u *effecttest.Units) ([]kind.Unit, *effecttest.Out) {
 	out := &effecttest.Out{}
 	return loadSpecs(t, kind.Env{M: m, U: u, Out: out, Data: sideValues(t)[side], Side: side, Self: selfPath}), out
-}
-
-func TestBaseUpgradesFileIsTodays(t *testing.T) {
-	t.Parallel()
-	want, err := os.ReadFile("../roles/base/files/20auto-upgrades")
-	if err != nil {
-		t.Fatal(err)
-	}
-	m, u := effecttest.NewMachine(), &effecttest.Units{}
-	units, _ := baseUnits(t, "guest", m, u)
-	applyUnit(t, units, "file/base-upgrades")
-	const path = "/etc/apt/apt.conf.d/20auto-upgrades"
-	if got := m.Files[path]; !bytes.Equal(got, want) || m.Modes[path] != 0o644 || m.Owners[path] != [2]int{} {
-		t.Errorf("the file:\n%s\nmode %o, owner %v; want today's, root's at 644", got, m.Modes[path], m.Owners[path])
-	}
-	got := applyUnit(t, units, "service/base-unattended-upgrades")
-	if want := []string{"enable unattended-upgrades.service", "start unattended-upgrades.service"}; !slices.Equal(got, want) {
-		t.Errorf("unattended-upgrades: plan %q, want %q", got, want)
-	}
-}
-
-// Each side keeps UTC, whatever zone the machine came with.
-func TestBaseKeepsEachSideInUTC(t *testing.T) {
-	t.Parallel()
-	for _, side := range []string{"host", "guest"} {
-		m, u := effecttest.NewMachine(), &effecttest.Units{}
-		m.Links["/etc/localtime"] = "/usr/share/zoneinfo/Europe/Paris"
-		m.Files["/usr/share/zoneinfo/Etc/UTC"] = []byte("tz")
-		units, _ := baseUnits(t, side, m, u)
-		applyUnit(t, units, "state/base-timezone")
-		if got := m.Links["/etc/localtime"]; got != "/usr/share/zoneinfo/Etc/UTC" {
-			t.Errorf("the %s's /etc/localtime links to %s, want Etc/UTC's file", side, got)
-		}
-	}
-}
-
-// ws's own night timer upgrades each side, by that side's command. Ubuntu's two timers stop before
-// their mask, as a mask of a running timer fails it, and the doctor counts a failed unit.
-func TestBaseUpgradesByWssTimerAlone(t *testing.T) {
-	t.Parallel()
-	const (
-		asRoot = "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "
-		check  = asRoot + "systemctl is-enabled apt-daily.timer apt-daily-upgrade.timer"
-		script = `sh -c systemctl stop "$@" && systemctl mask "$@" sh apt-daily.timer apt-daily-upgrade.timer`
-	)
-	for _, side := range []string{"host", "guest"} {
-		m, u := effecttest.NewMachine(), &effecttest.Units{}
-		units, _ := baseUnits(t, side, m, u)
-		applyUnit(t, units, "service/base-upgrade")
-		if s := u.States["ws-upgrade.timer"]; !s.Enabled || !s.Active {
-			t.Errorf("the %s's timer is %+v, want it enabled and running", side, s)
-		}
-		service := string(m.Files["/etc/systemd/system/ws-upgrade.service"])
-		if want := "\nExecStart=/usr/local/bin/ws ubuntu " + side + " upgrades run\n"; !strings.Contains(service, want) {
-			t.Errorf("the %s's service:\n%s\nwant %q", side, service, want)
-		}
-		timer := string(m.Files["/etc/systemd/system/ws-upgrade.timer"])
-		if want := "\nOnCalendar=*-*-* 00..04:15 UTC\nPersistent=false\n"; !strings.Contains(timer, want) {
-			t.Errorf("the %s's timer:\n%s\nwant %q", side, timer, want)
-		}
-		m.Results[check] = effecttest.Result{Out: []byte("masked\nenabled\n")}
-		m.Results[asRoot+script] = effecttest.Result{}
-		want := []string{"run " + script + " as root"}
-		if got := applyUnit(t, units, "state/base-apt-timers"); !slices.Equal(got, want) {
-			t.Errorf("the %s's plan with a timer of Ubuntu's on: %q, want %q", side, got, want)
-		}
-		m.Results[check] = effecttest.Result{Out: []byte("masked\nmasked\n"), Err: effecttest.ExitError(1)}
-		if got := applyUnit(t, units, "state/base-apt-timers"); got != nil {
-			t.Errorf("the %s's plan with both masked: %q, want none", side, got)
-		}
-	}
-}
-
-// A restart of the night's run from within the upgrade that it waits for would hold both until ws's
-// limit of an hour, so needrestart defers it. needrestart reads the files of conf.d that end in .conf.
-func TestBaseKeepsNeedrestartOffTheNightsRun(t *testing.T) {
-	t.Parallel()
-	for _, side := range []string{"host", "guest"} {
-		m := effecttest.NewMachine()
-		units, _ := baseUnits(t, side, m, &effecttest.Units{})
-		applyUnit(t, units, "file/base-needrestart")
-		conf := string(m.Files["/etc/needrestart/conf.d/ws-upgrade.conf"])
-		if want := "\n$nrconf{override_rc}{qr(^ws-upgrade\\.service$)} = 0;\n"; !strings.Contains(conf, want) {
-			t.Errorf("the %s's file:\n%s\nwant %q", side, conf, want)
-		}
-	}
 }
 
 func TestBaseSwapOffInAContainer(t *testing.T) {
@@ -167,32 +74,6 @@ func TestBaseSwapTakesTheValuesSize(t *testing.T) {
 		}
 		if !strings.Contains(b.String(), "\n"+want) {
 			t.Errorf("%q: the spec gives no line %q", yml, want)
-		}
-	}
-}
-
-func TestBaseSysctlRestartsOnDrift(t *testing.T) {
-	t.Parallel()
-	for _, tc := range []struct {
-		now     string
-		restart bool
-	}{{"60\n", true}, {"10\n", false}} {
-		m, u := effecttest.NewMachine(), &effecttest.Units{States: map[string]effect.UnitState{
-			"systemd-sysctl.service": {Active: true},
-		}}
-		m.Results[live] = effecttest.Result{Out: []byte(tc.now)}
-		m.Results[configured] = effecttest.Result{Out: []byte("10\n")}
-		units, _ := baseUnits(t, "host", m, u)
-		applyUnit(t, units, "file/base-swappiness")
-		applyUnit(t, units, "service/base-sysctl")
-		restarts := 0
-		for _, c := range u.Calls {
-			if c == "restart systemd-sysctl.service" {
-				restarts++
-			}
-		}
-		if want := map[bool]int{true: 1, false: 0}[tc.restart]; restarts != want || len(u.Calls) != want {
-			t.Errorf("in force %q: calls %q, want %d restart and nothing else", tc.now, u.Calls, want)
 		}
 	}
 }

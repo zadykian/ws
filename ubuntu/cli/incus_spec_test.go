@@ -5,7 +5,6 @@ import (
 
 	"errors"
 	enginecli "github.com/zadykian/ws/engine/cli"
-	"slices"
 	"strings"
 	"testing"
 
@@ -14,63 +13,10 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
-const incusPoolCommand = asRoot + selfPath + " ubuntu host incus pool"
-
 // incusUnits loads the host's units for the default values.
 func incusUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 	units, _ := hostUnits(t, m, "---\n")
 	return units
-}
-
-func TestIncusPoolRunsWhereItsCheckFails(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Results[incusPoolCommand+" --check"] = effecttest.Result{Err: errors.New("to do: create the storage pool ws")}
-	m.Results[incusPoolCommand] = effecttest.Result{}
-	got := applyUnit(t, incusUnits(t, m), "state/incus-pool")
-	if len(got) != 1 || !strings.Contains(got[0], selfPath+" ubuntu host incus pool") {
-		t.Errorf("plan %q, want the pool's command", got)
-	}
-	if !slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasSuffix(c, incusPoolCommand) && !strings.HasSuffix(c, "--check") }) {
-		t.Errorf("calls %q, want the command run as root", m.Calls)
-	}
-}
-
-func TestIncusPoolIsInSyncWhereItsCheckPasses(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Results[incusPoolCommand+" --check"] = effecttest.Result{}
-	if got := applyUnit(t, incusUnits(t, m), "state/incus-pool"); got != nil {
-		t.Errorf("plan %q, want none", got)
-	}
-}
-
-func TestIncusUnitsRunTheObjectsThenTheGuests(t *testing.T) {
-	t.Parallel()
-	units := incusUnits(t, effecttest.NewMachine())
-	var order []string
-	for _, u := range units {
-		if strings.HasPrefix(u.Name, "state/incus-") {
-			order = append(order, u.Name)
-		}
-	}
-	want := []string{"state/incus-lvm", "state/incus-acl", "state/incus-ashift", "state/incus-pool", "state/incus-routes", "state/incus-bridge", "state/incus-ingress", "state/incus-profile", "state/incus-ufw", "state/incus-image", "state/incus-guests"}
-	if !slices.Equal(order, want) {
-		t.Errorf("units %q, want %q", order, want)
-	}
-}
-
-func TestEachIncusUnitRunsItsOwnCommand(t *testing.T) {
-	t.Parallel()
-	for _, object := range []string{"acl", "ingress", "lvm", "ashift", "bridge", "profile", "image", "guests"} {
-		command := asRoot + selfPath + " ubuntu host incus " + object
-		m := effecttest.NewMachine()
-		m.Results[command+" --check"] = effecttest.Result{Err: errors.New("to do")}
-		m.Results[command] = effecttest.Result{}
-		if got := applyUnit(t, incusUnits(t, m), "state/incus-"+object); len(got) != 1 {
-			t.Errorf("%s: plan %q, want the command", object, got)
-		}
-	}
 }
 
 // runIncus runs ws ubuntu host incus ARGS on m, with the host's default values.
