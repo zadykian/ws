@@ -80,7 +80,7 @@ func TestDkmsRefusesBadFields(t *testing.T) {
 		{map[string]string{"version": `"a/b"`}, `version "a/b" is no DKMS version`},
 		{map[string]string{"version": `".."`}, `version ".." is no DKMS version`},
 		{map[string]string{"url": `"http://x/m.tar.gz"`}, `url "http://x/m.tar.gz" is no https URL`},
-		{map[string]string{"sha256": `"abc"`}, "sha256 is not 64 lowercase hex digits"},
+		{map[string]string{"sha256": `"abc"`}, "sha256 of all is not 64 lowercase hex digits"},
 		{map[string]string{"strip": "-1"}, "strip -1 is below 0"},
 		{map[string]string{"conf": `"none.conf"`}, "none.conf"},
 		{map[string]string{"unload": `["x"]`}, "unload and hint go with load"},
