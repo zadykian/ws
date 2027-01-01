@@ -10,8 +10,8 @@ the check for the local list's words that the hooks and CI run
 
 ## Use
 
-1. Run `make lint`, or `make -k lint` to run every gate past a failure. It needs Python 3.12 to
-   3.14 and unzip, on Linux or on macOS on arm64.
+1. Run `make lint`, or `make -k lint` to run every gate past a failure. It needs unzip, on
+   Linux or on macOS on arm64.
 1. Run `make test` for the Go tests, under the race detector. A package that fails stops none of
    the rest. It needs a C compiler, for the race detector.
 1. Run one gate by its target, such as `make vale`. A gate that checks files takes `FILES`, as in
@@ -25,12 +25,12 @@ the check for the local list's words that the hooks and CI run
 1. Format a TOML file with `(cd .tools/lint && ../run tombi format --offline ../../PATH)`, and a
    Lua file with `.tools/run stylua --config-path .tools/lint/stylua.toml PATH`.
 
-The gates are `shell`, `yamllint`, `sizecheck`, `vale`, `rumdl`, `tombi`, `stylua`,
-`actionlint`, `zizmor`, `gitleaks`, `gofmt`, `govet`, `golangci-lint`, `deadcode` and
-`govulncheck`. The `Makefile` gives the command of each, and `lint/` each linter's config.
-`gate-pins.txt` holds each tool's version and SHA-256 sums, which `.tools/run` reads. Go is
-devtools' Go: `.tools/run` takes its version from `internal/devtools/tools.toml`, and its URL and
-SHA-256 from mise's lock of the guests, or the Mac's on macOS.
+The gates are `shell`, `sizecheck`, `vale`, `rumdl`, `tombi`, `stylua`, `actionlint`, `zizmor`,
+`gitleaks`, `gofmt`, `govet`, `golangci-lint`, `deadcode` and `govulncheck`. The `Makefile` gives the
+command of each, and `lint/` each linter's config. `gate-pins.txt` holds each tool's version and
+SHA-256 sums, which `.tools/run` reads. Go is devtools' Go: `.tools/run` takes its version from
+`internal/devtools/tools.toml`, and its URL and SHA-256 from mise's lock of the guests, or the
+Mac's on macOS.
 
 ## The pins
 
@@ -63,8 +63,8 @@ Beyond those:
 - It names in the body the step by hand that a tool's move wants: a new Fresh's action list.
 - It names a newer SigNoz in the body alone, as the casting forges the compose files, and the
   dashboards want a refresh by hand.
-- It never reads go.mod, the actions' SHAs, the Python and npm locks or CI's image digests, each
-  bumped by hand or by its own tool.
+- It never reads go.mod, the actions' SHAs, the npm lock or CI's image digests, each bumped by
+  hand or by its own tool.
 - It never reads the ISO that `ws macos servers stick` puts on a stick and the `metal` job installs.
   A new point release takes its line of `https://releases.ubuntu.com/26.04/SHA256SUMS` into
   [ubuntu.sha256](../internal/iso/ubuntu.sha256) by hand. Put a space in place of the `*` before the
@@ -80,7 +80,8 @@ After each edit, `make lint-file FILES=PATH` runs the gates of the file's kind o
 
 - Markdown: `vale`, `sizecheck` and `rumdl`, which reads every page, as a link may name a heading of
   another;
-- YAML: `yamllint`, `vale` and `sizecheck`, and for a workflow `actionlint` and `zizmor`;
+- YAML: `vale` and `sizecheck`, with `actionlint` and `zizmor` for a workflow, a composite action
+  and `actionlint`'s config;
 - Go: `gofmt`, `govet`, `golangci-lint`, `govulncheck`, `vale` and `sizecheck`;
 - TOML: `tombi` and `vale`, but a spec, `vale` alone;
 - Lua: `stylua`, `vale` and `sizecheck`;
@@ -112,6 +113,8 @@ After each edit, `make lint-file FILES=PATH` runs the gates of the file's kind o
   spec once rendered.
 - `sizecheck` caps no data file, such as TOML, JSON or a conf file, and none that nobody writes
   here, such as foundryctl's compose files and Vale's vendored styles.
+- No gate checks the style of YAML. A syntax error fails the tool that reads the file, and
+  `make test` for SigNoz's `casting.yaml`. No tool reads the forms in `.github/ISSUE_TEMPLATE/`.
 - `rumdl` passes a broken fragment in a reference-style link, and one on a folder.
 - `zizmor` runs its online audits only where `GH_TOKEN` is set.
 - The first `make lint` or `make test` downloads each tool that it runs into `.cache`, checked
@@ -120,10 +123,5 @@ After each edit, `make lint-file FILES=PATH` runs the gates of the file's kind o
   worktree rebuilds it from nothing, and several at once can fill the disk. Run the gates in a warm
   checkout, link the large directories of `.cache` rather than copy them, and run `go clean -cache`
   where the disk runs short.
-- A worktree whose `.cache` links to the main checkout's shares its venv. Where `make` rebuilds the
-  venv from the worktree, its scripts name the worktree's Python, and once the worktree is gone
-  `make yamllint` fails with Error 126. After you remove one, run
-  `head -1 .cache/venv/bin/yamllint` in the main checkout. Where it names the worktree, run
-  `rm .cache/venv/.installed && make yamllint`.
 
 [writing]: https://github.com/zadykian/toolkit/blob/main/skills/writing/SKILL.md#the-caps-and-vale

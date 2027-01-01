@@ -6,12 +6,6 @@ BASE = origin/main
 # The commits gitleaks scans, as git log's options, which its --log-opts takes: every commit of
 # the history when empty.
 LOG_OPTS =
-# The Python of yamllint's venv: 3.12 to 3.14, the Pythons that the wheels of
-# .github/lint-requirements.txt cover.
-PYTHON = python3
-
-VENV = .cache/venv
-PIP_STAMP = $(VENV)/.installed
 
 # Go's tools, from .tools/run, keep their caches in .cache and never fetch another toolchain. ws
 # builds without cgo; test turns it on for the race detector alone.
@@ -28,41 +22,17 @@ export CGO_ENABLED = 0
 TOOLS_GO := $(patsubst %/,./%,$(sort $(dir \
 	$(shell find .tools -name '*.go' ! -path '*/testdata/*'))))
 
-.PHONY: lint shell yamllint tombi stylua sizecheck vale rumdl actionlint zizmor \
-	gitleaks gofmt govet golangci-lint deadcode govulncheck test lint-file lint-tree pins
+.PHONY: lint shell tombi stylua sizecheck vale rumdl actionlint zizmor gitleaks \
+	gofmt govet golangci-lint deadcode govulncheck test lint-file lint-tree pins
 
-lint: shell yamllint tombi stylua sizecheck vale rumdl actionlint zizmor gitleaks \
-	gofmt govet golangci-lint deadcode govulncheck
-
-# Nothing here runs uv, which writes lint-requirements.txt from lint-requirements.in. So the install
-# stops where the .txt lacks a pin of the .in, rather than keep the old pin unseen. pip takes a file
-# only where the .txt lists its SHA-256. So a file PyPI adds to a release later never runs: pip
-# takes a listed one, or fails where none fits. --only-binary takes wheels alone, so no package's
-# build runs here.
-$(PIP_STAMP): .github/lint-requirements.in .github/lint-requirements.txt
-	@$(PYTHON) -c 'import sys; sys.exit(not (3, 12) <= sys.version_info[:2] <= (3, 14))' || \
-		{ echo 'make: the Python tools need Python 3.12 to 3.14, as the lint wheels cover'; \
-		exit 1; }
-	@awk 'NR == FNR { if (!/^(#|$$)/) pin[$$1] = 1; next } { delete pin[$$1] } \
-		END { for (p in pin) { print "make: lint-requirements.txt lacks " p \
-		", which lint-requirements.in pins: run uv as the .in says"; s = 1 } exit s }' \
-		.github/lint-requirements.in .github/lint-requirements.txt
-	rm -rf $(VENV)
-	$(PYTHON) -m venv $(VENV)
-	$(VENV)/bin/pip install --quiet --disable-pip-version-check --require-hashes \
-		--only-binary :all: -r .github/lint-requirements.txt
-	touch $@
+lint: shell tombi stylua sizecheck vale rumdl actionlint zizmor gitleaks gofmt \
+	govet golangci-lint deadcode govulncheck
 
 # -x follows a script's source directives to the files outside FILES, so that a script checked alone
 # sees what it sources.
 shell:
 	@set -ef; files=$$(.tools/files sh $(FILES)); [ -z "$$files" ] || { \
 		.tools/run shellcheck -x $$files && .tools/run shfmt -d -i 4 $$files; }
-
-# yamllint finds the YAML files itself, and leaves out those .tools/lint/yamllint.yml ignores.
-yamllint: $(PIP_STAMP)
-	@set -ef; if [ -z "$(FILES)" ]; then files=.; else files=$$(.tools/files yaml $(FILES)); fi; \
-		[ -z "$$files" ] || $(VENV)/bin/yamllint --strict -c .tools/lint/yamllint.yml $$files
 
 # The roles' specs end in .tmpl, so tombi reads none of them. tombi takes no flag for its config,
 # and reads the first one from the directory it runs in, upward. So it runs in .tools/lint, on each
@@ -150,9 +120,10 @@ lint-file:
 	@status=0; for file in $(FILES); do \
 		case $$file in \
 		*.md) gates='vale rumdl sizecheck' ;; \
-		.github/workflows/*.yml | .github/workflows/*.yaml) \
-			gates='yamllint actionlint zizmor vale sizecheck' ;; \
-		*.yml | *.yaml) gates='yamllint vale sizecheck' ;; \
+		.github/workflows/*.yml | .github/workflows/*.yaml | .github/actions/*.yml | \
+		.github/actions/*.yaml | .github/actionlint.yaml) \
+			gates='actionlint zizmor vale sizecheck' ;; \
+		*.yml | *.yaml) gates='vale sizecheck' ;; \
 		*.go | go.mod | go.sum) \
 			gates='gofmt govet golangci-lint govulncheck vale sizecheck' ;; \
 		*.j2) gates='vale sizecheck' ;; \

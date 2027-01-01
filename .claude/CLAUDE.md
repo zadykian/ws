@@ -14,9 +14,8 @@ make govet                        # the Go gates run at the root, the module; so
 make test                         # every test, as CI's test job runs it
 ```
 
-- [The gates](../.tools/README.md) says what each gate runs. `make lint` needs Python 3.12 to 3.14
-  and unzip, on Linux or on macOS on arm64. It installs yamllint into `.cache`, and `.tools/run`
-  downloads the rest there.
+- [The gates](../.tools/README.md) says what each gate runs. `make lint` needs unzip, on Linux or
+  on macOS on arm64. `.tools/run` downloads each tool into `.cache`.
 - An agent runs `make test` before a push, as no hook runs a test.
 - The tests of git's config hooks and of the push check skip below git 2.54 (`skipBelowHooks`).
   A green run on Ubuntu 26.04's stock git proves nothing for them: take git from the git-core PPA
@@ -143,10 +142,10 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
 - `make lint` fails on any finding, warnings included, in any line of any file
   ([The gates](../.tools/README.md); #47).
 - Fix a finding, or justify it in place with its linter's own mechanism and a reason:
-  `//nolint:NAME // reason`, `# yamllint disable-line rule:NAME` or
-  `# shellcheck disable=SCNNNN`, each with the reason beside it. Never lower a severity or keep a
-  baseline. An exclusion may scope a rule to the paths that the rule is for, and silences no finding
-  in them ([The gates](../.tools/README.md#use)). Never weaken a linter's config in `.tools/lint/`.
+  `//nolint:NAME // reason` or `# shellcheck disable=SCNNNN`, each with the reason beside it. Never
+  lower a severity or keep a baseline. An exclusion may scope a rule to the paths that the rule is
+  for, and silences no finding in them ([The gates](../.tools/README.md#use)). Never weaken a
+  linter's config in `.tools/lint/`.
 - ws's layers import downward: cobra lives in `cmd`, the `cli` packages and `.tools/`;
   `engine/core` imports itself alone; a role imports `engine/core`, `internal` and its own
   side, but not that side's `cli`. The Mac imports nothing of Ubuntu's side. The e2e harness,
