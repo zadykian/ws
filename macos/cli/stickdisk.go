@@ -175,8 +175,8 @@ func pickDisk(ctx context.Context, m effect.Machine, id string) (disk, error) {
 		strings.Join(each, "\n"))
 }
 
-// confirmErase asks before the disk's erase, at a terminal alone, and takes y for a yes. It shows
-// what tells the stick from a drive of the person's.
+// confirmErase asks before the disk's erase, at a terminal alone, and takes yes alone. It shows what
+// tells the stick from a drive of the person's.
 func confirmErase(ctx context.Context, c *cobra.Command, p enginecli.Env, d disk) error {
 	if !p.Console.IsTerminal() {
 		return fmt.Errorf("no terminal to ask on before the erase of %s, so nothing is erased: run it at a terminal, "+
@@ -185,20 +185,11 @@ func confirmErase(ctx context.Context, c *cobra.Command, p enginecli.Env, d disk
 	if err := say(c, "%s, holds %s. The erase takes all of it.", d, d.held()); err != nil {
 		return err
 	}
-	if _, err := fmt.Fprintf(c.ErrOrStderr(), "Erase %s for the installer? [y/N]: ", d.id); err != nil {
-		return err
-	}
-	answer, err := readLine(ctx, c.InOrStdin())
-	if err != nil {
-		return fmt.Errorf("no answer on the erase of %s, so nothing is erased: %w", d.id, err)
-	}
-	if answer = strings.ToLower(answer); answer != "y" && answer != "yes" {
-		return fmt.Errorf("%s keeps what it holds: nothing is erased", d.id)
-	}
-	return nil
+	return ask(ctx, c, true, fmt.Sprintf("Erase %s for the installer?", d.id), "the erase of "+d.id,
+		d.id+" keeps what it holds", "nothing is erased")
 }
 
-// eraseDisk erases the disk that the person said y to, as an MBR with one FAT32 volume named
+// eraseDisk erases the disk that the person said yes to, as an MBR with one FAT32 volume named
 // CIDATA, and returns the volume. It finds the disk again first, as minutes may have passed, and
 // another may have taken the number at a plug.
 func eraseDisk(ctx context.Context, m effect.Machine, asked disk) (volume, error) {

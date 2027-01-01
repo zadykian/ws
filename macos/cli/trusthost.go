@@ -42,7 +42,7 @@ func trustHost(c *cobra.Command, p enginecli.Env, r reach) error {
 		"yes records the key, and any other answer changes nothing.\n"+
 		"Does the console print the same fingerprint?", secrets.KnownHosts(home), name, host, port, fingerprint)
 	what := "the host key of " + name
-	if err := ask(ctx, c, p.Console.IsTerminal(), q, what, what+" is not the console's"); err != nil {
+	if err := ask(ctx, c, p.Console.IsTerminal(), q, what, what+" is not the console's", "nothing changed"); err != nil {
 		return err
 	}
 	if err := secrets.RecordHostKey(m, home, r.ssh, key); err != nil {

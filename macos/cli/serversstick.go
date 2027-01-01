@@ -24,8 +24,8 @@ func newStickCmd(p enginecli.Env, server *string) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "stick",
 		Short: "make the USB stick that installs a bare-metal server",
-		Long: "It erases the Mac's one external USB disk, once you say y, and copies the files of the Ubuntu Server ISO that " +
-			"ws pins there. It reads each back, and keeps the ISO in ~/Library/Caches/ws for a later stick. Then " +
+		Long: "It erases the Mac's one external USB disk, once you say yes, and copies the files of the Ubuntu Server ISO " +
+			"that ws pins there. It reads each back, and keeps the ISO in ~/Library/Caches/ws for a later stick. Then " +
 			"ws macos servers add writes a server's answers beside the files.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
@@ -107,7 +107,7 @@ func stickRefusal(p enginecli.Env, server string, f stickFlags) error {
 }
 
 // fetchISO returns the path of the pinned ISO in the user's cache. It fetches the ISO where the
-// cache holds none, or one of another SHA-256.
+// cache holds none, or one of another SHA-256. Only a missing file sends it on to Ubuntu's archive.
 func fetchISO(ctx context.Context, c *cobra.Command, p enginecli.Env) (string, error) {
 	m, image := p.Machine, iso.Pinned()
 	file := path.Join(p.Getenv("HOME"), "Library/Caches/ws", image.Name)
@@ -127,18 +127,19 @@ func fetchISO(ctx context.Context, c *cobra.Command, p enginecli.Env) (string, e
 	if _, err := m.Run(ctx, "mkdir", "-p", path.Dir(file)); err != nil {
 		return "", fmt.Errorf("cannot make %s: %w", path.Dir(file), err)
 	}
-	if err := say(c, "fetching %s, which takes minutes", image.URL()); err != nil {
-		return "", err
+	for _, url := range []string{image.URL(), image.OldURL()} {
+		if err := say(c, "fetching %s, which takes minutes", url); err != nil {
+			return "", err
+		}
+		err := m.Download(ctx, url, file, image.SHA256, effect.Attrs{UID: -1, GID: -1, Mode: 0o644})
+		if err == nil {
+			return file, nil
+		}
+		if !errors.Is(err, effect.ErrNotFound) {
+			return "", fmt.Errorf("cannot fetch the installer: %w: run it again", err)
+		}
 	}
-	err = m.Download(ctx, image.URL(), file, image.SHA256, effect.Attrs{UID: -1, GID: -1, Mode: 0o644})
-	if errors.Is(err, effect.ErrNotFound) {
-		return "", fmt.Errorf("this point release has moved to another address of Ubuntu's: %w: run ws update for a "+
-			"newer one, or fetch %s to %s", err, image.OldURL(), file)
-	}
-	if err != nil {
-		return "", fmt.Errorf("cannot fetch the installer: %w: run it again", err)
-	}
-	return file, nil
+	return "", fmt.Errorf("neither %s nor %s has the installer: run ws update for a newer ISO", image.URL(), image.OldURL())
 }
 
 // copyFiles copies the ISO's files to the volume but its symlinks, and reads them back. macOS would

@@ -103,23 +103,24 @@ func confirmDeploy(ctx context.Context, c *cobra.Command, terminal bool, name st
 	who := values.List(slices.Compact(losers))
 	_, _ = fmt.Fprintf(&q, "\nA rebuilt or renamed host's older keys go so.\n"+
 		"yes takes them, and any other answer changes nothing.\nMay %s lose them?", who)
-	return ask(ctx, c, terminal, q.String(), "the deploy key of "+name, who+" keep what they hold")
+	return ask(ctx, c, terminal, q.String(), "the deploy key of "+name, who+" keep what they hold",
+		"nothing changed")
 }
 
-// ask puts question to the user, and gives an error that says nothing changed for any answer but
-// yes. It asks at a terminal alone, as an answer that a pipe gives is nobody's. what names the
-// subject, and no is what a no means.
-func ask(ctx context.Context, c *cobra.Command, terminal bool, question, what, no string) error {
+// ask puts question to the user, and gives an error for any answer but yes. It asks at a terminal
+// alone, as an answer that a pipe gives is nobody's. what names the subject, no is what a no means,
+// and left is what a refusal leaves, as "nothing changed".
+func ask(ctx context.Context, c *cobra.Command, terminal bool, question, what, no, left string) error {
 	if !terminal {
-		return fmt.Errorf("no terminal to ask on about %s, so nothing changed: run it at a terminal", what)
+		return fmt.Errorf("no terminal to ask on about %s, so %s: run it at a terminal", what, left)
 	}
 	_, _ = fmt.Fprint(c.ErrOrStderr(), question+" (yes/no) [no]: ")
 	answer, err := readLine(ctx, c.InOrStdin())
 	if err != nil {
-		return fmt.Errorf("no answer on %s, so nothing changed: %w", what, err)
+		return fmt.Errorf("no answer on %s, so %s: %w", what, left, err)
 	}
 	if answer != "yes" {
-		return fmt.Errorf("%s, so nothing changed", no)
+		return fmt.Errorf("%s, so %s", no, left)
 	}
 	return nil
 }

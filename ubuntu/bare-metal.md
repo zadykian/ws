@@ -14,8 +14,8 @@ stick, the drive to erase, its network and its first reboot.
 2. There too, set the machine to power on after a power cut. A board may call it Restore on AC Power
    Loss, whose value is then Power On.
 3. On the Mac, plug in a USB stick of 4 GB or more, and run `ws macos servers stick` in a terminal.
-   It names the stick's model, size and volumes, and erases it once you answer `y`: any other answer
-   leaves it whole. It then lays Ubuntu Server's installer on it
+   It names the stick's model, size and volumes, and erases it once you answer `yes`: any other
+   answer leaves it whole. It then lays Ubuntu Server's installer on it
    ([The installer's stick](../macos/README.md#the-installers-stick)). Leave the stick in for the
    server's answers, which [step 1 of the README](../README.md#a-new-server) writes there.
 4. Write down ws's drive, by [the next section](#the-drive).
