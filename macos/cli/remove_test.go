@@ -100,7 +100,7 @@ func TestRemoveDropsTheGuestsOfTheServerFromKnownHosts(t *testing.T) {
 		"[box.lab]:2222,10.0.0.9 ssh-ed25519 FFFF\n# old.lab ssh-ed25519 GGGG\n" +
 		"@cert-authority *.lab ssh-ed25519 HHHH\nbox.lab.example ssh-ed25519 IIII\n")
 	m.Results["ssh-keygen -R [box.lab]:2222"] = effecttest.Result{}
-	m.Results["mise -C /opt/ws/macos bootstrap --yes"] = effecttest.Result{}
+	m.Results[bootstrapLine] = effecttest.Result{}
 	if status, _, stderr := runWs(p, "macos", "servers", "remove", "lab"); status != 0 {
 		t.Fatalf("status = %d, stderr = %q", status, stderr)
 	}
@@ -171,7 +171,7 @@ func TestRemoveRunsTheBootstrap(t *testing.T) {
 	}
 	p, m := removeFixture()
 	m.Results[bootstrapLine] = effecttest.Result{}
-	if status, _, stderr := runWs(p, "macos", "servers", "remove", "lab"); status != 0 || !slices.Contains(m.Calls, "run mise -C /opt/ws/macos bootstrap --yes") {
+	if status, _, stderr := runWs(p, "macos", "servers", "remove", "lab"); status != 0 || !slices.Contains(m.Calls, "run "+bootstrapLine) {
 		t.Errorf("status = %d, stderr = %q, calls %q; want 0, the bootstrap run", status, stderr, m.Calls)
 	}
 }

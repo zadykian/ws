@@ -8,6 +8,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/setup"
 	"github.com/zadykian/ws/internal/sshcfg"
 	"github.com/zadykian/ws/internal/tailnet"
 	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
@@ -43,7 +44,7 @@ var labOnTailnet = labAt("100.64.0.7")
 type bootstrapping struct{ *secretstest.Mac }
 
 func (m bootstrapping) Pass(ctx context.Context, root bool, name string, args ...string) error {
-	if name == "mise" {
+	if name == setup.MisePath {
 		m.Machine.Files[sshcfg.File] = []byte(labOnTailnet)
 		m.Results[tailnetLine] = effecttest.Result{Out: nodesOf(tailnet.Peer{HostName: "lab"})}
 	}

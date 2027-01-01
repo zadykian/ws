@@ -16,7 +16,7 @@ func TestGitFactsGhFromMise(t *testing.T) {
 		t.Errorf("read = %q, %v; want no gh, and no error, where mise has none", f.Git.GhFrom, err)
 	}
 	gh := "/Users/v/.local/share/mise/installs/gh/VERSION/gh_VERSION_macOS_arm64/bin/gh"
-	m.Results["mise -C /opt/ws/macos which gh"] = effecttest.Result{Out: []byte(gh + "\n")}
+	m.Results["/usr/local/bin/mise -C /opt/ws/macos which gh"] = effecttest.Result{Out: []byte(gh + "\n")}
 	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.Git.GhFrom != gh {
 		t.Errorf("read = %q, %v; want mise's gh", f.Git.GhFrom, err)
 	}
@@ -29,7 +29,7 @@ func TestDevtoolsFactsPinwardFromMise(t *testing.T) {
 		t.Errorf("read = %+v, %v; want no pinward, and no error, where mise has none", f.Devtools, err)
 	}
 	pinward := "/Users/v/.local/share/mise/installs/github-zadykian-pinward/VERSION/pinward"
-	m.Results["mise -C /opt/ws/macos which pinward"] = effecttest.Result{Out: []byte(pinward + "\n")}
+	m.Results["/usr/local/bin/mise -C /opt/ws/macos which pinward"] = effecttest.Result{Out: []byte(pinward + "\n")}
 	if f, err := Read(t.Context(), m, env, "/p"); err != nil || f.Devtools.PinwardFrom != pinward {
 		t.Errorf("read = %+v, %v; want mise's pinward", f.Devtools, err)
 	}
@@ -43,8 +43,8 @@ func TestSecretsFactsFromMise(t *testing.T) {
 	}
 	fnox := "/Users/v/.local/share/mise/installs/github-jdx-fnox/VERSION/fnox"
 	plugin := "/Users/v/.local/share/mise/installs/age-plugin-yubikey/VERSION/age-plugin-yubikey"
-	m.Results["mise -C /opt/ws/macos which fnox"] = effecttest.Result{Out: []byte(fnox + "\n")}
-	m.Results["mise -C /opt/ws/macos which age-plugin-yubikey"] = effecttest.Result{Out: []byte(plugin + "\n")}
+	m.Results["/usr/local/bin/mise -C /opt/ws/macos which fnox"] = effecttest.Result{Out: []byte(fnox + "\n")}
+	m.Results["/usr/local/bin/mise -C /opt/ws/macos which age-plugin-yubikey"] = effecttest.Result{Out: []byte(plugin + "\n")}
 	f, err := Read(t.Context(), m, env, "/p")
 	if want := (Secrets{FnoxFrom: fnox, PluginFrom: plugin}); err != nil || f.Secrets != want {
 		t.Errorf("read = %+v, %v; want mise's %+v", f.Secrets, err, want)
@@ -59,8 +59,8 @@ func TestZshFactFromMise(t *testing.T) {
 	}
 	starship := "/Users/v/.local/share/mise/installs/github-starship-starship/VERSION/starship"
 	atuin := "/Users/v/.local/share/mise/installs/github-atuinsh-atuin/VERSION/atuin"
-	m.Results["mise -C /opt/ws/macos which starship"] = effecttest.Result{Out: []byte(starship + "\n")}
-	m.Results["mise -C /opt/ws/macos which atuin"] = effecttest.Result{Out: []byte(atuin + "\n")}
+	m.Results["/usr/local/bin/mise -C /opt/ws/macos which starship"] = effecttest.Result{Out: []byte(starship + "\n")}
+	m.Results["/usr/local/bin/mise -C /opt/ws/macos which atuin"] = effecttest.Result{Out: []byte(atuin + "\n")}
 	f, err := Read(t.Context(), m, env, "/p")
 	if err != nil || f.Zsh != (Zsh{StarshipFrom: starship, AtuinFrom: atuin}) {
 		t.Errorf("read = %+v, %v; want mise's %s and %s", f.Zsh, err, starship, atuin)
@@ -78,8 +78,8 @@ func TestFreshFactsFromMise(t *testing.T) {
 	}
 	editor := "/Users/v/.local/share/mise/installs/github-sinelaw-fresh/VERSION/fresh"
 	gopls := "/Users/v/.local/share/mise/installs/go-golang-org-x-tools-gopls/VERSION/bin/gopls"
-	m.Results["mise -C /opt/ws/macos which fresh"] = effecttest.Result{Out: []byte(editor + "\n")}
-	m.Results["mise -C /opt/ws/macos which gopls"] = effecttest.Result{Out: []byte(gopls + "\n")}
+	m.Results["/usr/local/bin/mise -C /opt/ws/macos which fresh"] = effecttest.Result{Out: []byte(editor + "\n")}
+	m.Results["/usr/local/bin/mise -C /opt/ws/macos which gopls"] = effecttest.Result{Out: []byte(gopls + "\n")}
 	f, err = Read(t.Context(), m, env, "/p")
 	if err != nil || f.Fresh.From != editor || f.LSP.Gopls != gopls {
 		t.Errorf("read = %+v, %+v, %v; want mise's Fresh and gopls", f.Fresh, f.LSP, err)
@@ -95,7 +95,7 @@ func TestLazygitFactsFromMise(t *testing.T) {
 		t.Errorf("read = %+v, %q, %v; want no delta and no error, where mise has none, on darwin", f.Lazygit, f.OS(), err)
 	}
 	delta := "/Users/v/.local/share/mise/installs/github-dandavison-delta/VERSION/delta"
-	m.Results["mise -C /opt/ws/macos which delta"] = effecttest.Result{Out: []byte(delta + "\n")}
+	m.Results["/usr/local/bin/mise -C /opt/ws/macos which delta"] = effecttest.Result{Out: []byte(delta + "\n")}
 	f, err = Read(t.Context(), m, env, "/p")
 	if err != nil || f.Lazygit.DeltaFrom != delta {
 		t.Errorf("read = %+v, %v; want mise's delta", f.Lazygit, err)

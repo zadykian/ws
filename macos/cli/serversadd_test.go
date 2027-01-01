@@ -20,7 +20,7 @@ const addSum = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 // addPassword is the made-up console password that each test types twice.
 const addPassword = "made-up console password"
 
-const macBootstrapCall = "run mise -C /opt/ws/macos bootstrap --yes"
+const macBootstrapCall = "run /usr/local/bin/mise -C /opt/ws/macos bootstrap --yes"
 
 // plist is diskutil info -plist's answer for the volume at /Volumes/CIDATA.
 func plist(fsType, name string) []byte {

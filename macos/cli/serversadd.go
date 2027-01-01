@@ -14,6 +14,7 @@ import (
 	"github.com/zadykian/ws/internal/autoinstall"
 	"github.com/zadykian/ws/internal/loginkeys"
 	"github.com/zadykian/ws/internal/slot"
+	"github.com/zadykian/ws/macos/facts"
 	"github.com/zadykian/ws/macos/values"
 )
 
@@ -203,8 +204,8 @@ func askPassword(c *cobra.Command, p enginecli.Env) (string, error) {
 // bootstrapMac runs the Mac's bootstrap, which writes ssh's config from the servers' files. why
 // ends its error, the way out.
 func bootstrapMac(c *cobra.Command, p enginecli.Env, why string) error {
-	if err := p.Machine.Pass(c.Context(), false, "mise", "-C", "/opt/ws/macos", "bootstrap", "--yes"); err != nil {
-		return fmt.Errorf("mise -C /opt/ws/macos bootstrap: %w: %s", err, why)
+	if err := runMise(c.Context(), p.Machine, "bootstrap", "--yes"); err != nil {
+		return fmt.Errorf("mise -C %s bootstrap: %w: %s", facts.RunDir, err, why)
 	}
 	return nil
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/zadykian/ws/engine"
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/internal/setup"
+	"github.com/zadykian/ws/macos/facts"
 )
 
 // newDoctorCmd returns ws macos doctor, which runs the roles' checks by mise's doctor.
@@ -31,7 +32,7 @@ func newDoctorCmd(p enginecli.Env, server *string) *cobra.Command {
 		if err := macOnARM(c.Context(), p.Machine); err != nil {
 			return err
 		}
-		args := []string{"-C", macosRoles, "doctor", "project"}
+		args := []string{"-C", facts.RunDir, "doctor", "project"}
 		if *asJSON {
 			args = append(args, "--json")
 		}

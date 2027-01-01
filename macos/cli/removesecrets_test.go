@@ -17,7 +17,7 @@ import (
 // The bootstrap that remove runs last, and the question that it asks a host: ssh may not prompt, nor
 // take a key that known_hosts lacks.
 const (
-	bootstrapLine      = "mise -C /opt/ws/macos bootstrap --yes"
+	bootstrapLine      = "/usr/local/bin/mise -C /opt/ws/macos bootstrap --yes"
 	removeHostnameLine = "ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 " +
 		"host.lab hostname"
 	srvSealLine = "ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 host.srv " +
