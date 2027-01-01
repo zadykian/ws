@@ -55,9 +55,7 @@ func TestAFileWithoutTheSwitchTurnsTheVPNOff(t *testing.T) {
 // host pushes.
 func TestParseRefusesTheVPNsKeys(t *testing.T) {
 	t.Parallel()
-	for _, line := range []string{
-		"WS_VPN_ENABLED: true", "WS_VPN_FLOORS: [10.20.0.0/16]", "WS_IKEWARD_DNS: 10.20.0.53",
-	} {
+	for _, line := range []string{"WS_VPN_ENABLED: true", "WS_VPN_FLOORS: [10.20.0.0/16]"} {
 		key, _, _ := strings.Cut(line, ":")
 		if _, err := Parse([]byte(line + "\n")); err == nil || !strings.Contains(err.Error(), "field "+key) {
 			t.Errorf("Parse of %s = %v, want it refused as no key of a guest's", key, err)

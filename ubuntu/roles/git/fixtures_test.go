@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
-	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -25,13 +24,11 @@ const (
 	pub      = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGit ws@box\n"
 )
 
-// role is git's spec and its templates, as kind.Load finds a role's, with the frame's, whose unit
-// git's chain waits on.
+// role is git's spec and its files, as kind.Load finds a role's.
 func role(t *testing.T) fstest.MapFS {
 	fsys := fstest.MapFS{}
-	for _, name := range []string{"git/units.toml.tmpl", "git/files/ws.gitconfig.tmpl", "git/files/allowed_signers.tmpl", "git/files/agent-ssh-keygen",
-		"frame/units.toml.tmpl", "frame/files/values.yml.tmpl"} {
-		text, err := os.ReadFile(filepath.Join("..", name)) //nolint:gosec // a file of the roles, named above
+	for _, name := range []string{"git/units.toml.tmpl", "git/files/ws.gitconfig.tmpl", "git/files/allowed_signers.tmpl", "git/files/agent-ssh-keygen"} {
+		text, err := os.ReadFile(filepath.Join("..", name)) //nolint:gosec // a file of the role, named above
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -54,19 +51,14 @@ func machine(t *testing.T) (*effecttest.Machine, kind.Env) {
 	return m, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Self: self}
 }
 
-// loaded is the units of role's specs on e, in their order.
-func loaded(t *testing.T, e kind.Env) []kind.Unit {
+// units loads git's units on e in their order, or those named.
+func units(t *testing.T, e kind.Env, names ...string) []kind.Unit {
 	all, err := kind.Load(e, role(t))
 	if err != nil {
 		t.Fatal(err)
 	}
-	return all
-}
-
-// units keeps git's units of loaded, or those named.
-func units(t *testing.T, e kind.Env, names ...string) []kind.Unit {
-	return slices.DeleteFunc(loaded(t, e), func(u kind.Unit) bool {
-		return !strings.Contains(u.Name, "/git-") || len(names) > 0 && !slices.Contains(names, u.Name)
+	return slices.DeleteFunc(all, func(u kind.Unit) bool {
+		return len(names) > 0 && !slices.Contains(names, u.Name)
 	})
 }
 

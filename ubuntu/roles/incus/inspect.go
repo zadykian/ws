@@ -11,10 +11,9 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// hostOnly are the files that no guest holds: the clone, the signing key, and what a guest's
-// secrets' run wrote of old.
-var hostOnly = []string{"/etc/ws/git-tokens.toml", "/var/lib/ws/secrets", "/etc/ws/gh-token", "/etc/ws/env",
-	"/etc/otelcol-contrib/claude.env", "/root/.ssh/ws-sign"}
+// hostOnly are the files that a host's run writes and no guest holds: the secrets' clone, and the
+// endpoint of claude's metrics.
+var hostOnly = []string{"/var/lib/ws/secrets", "/etc/otelcol-contrib/claude.env"}
 
 // The reads that a guest passes where its script finds nothing, each printed as its problem. No
 // script prints a line of a guest's file: each grep is quiet.

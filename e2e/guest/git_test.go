@@ -29,7 +29,6 @@ func signing(t *testing.T) {
 	e2e.Check(t, "the guest holds no private key in /root/.ssh", func(ctx context.Context) error {
 		return e2e.Run(ctx, "grep", "-rqF", "PRIVATE KEY", "/root/.ssh").Exits(1)
 	})
-	e2e.Check(t, "the guest's old signing key is gone", absent("/root/.ssh/ws-sign"))
 	e2e.Check(t, "git's gpg.ssh.program is the agent's script",
 		printing("/etc/ws/agent-ssh-keygen", "git", "config", "--get", "gpg.ssh.program"))
 	e2e.Check(t, "a commit from a cleared environment signs and verifies", clearedCommit)

@@ -45,7 +45,6 @@ fingerprint = [
 "ws:file/devtools-dotnet" = "in-sync"
 "ws:file/devtools-dotnet-location" = "in-sync"
 "ws:file/devtools-gh-hosts" = "in-sync"
-"ws:file/devtools-gh-token" = "in-sync"
 "ws:file/devtools-go" = "in-sync"
 "ws:file/devtools-gopls" = "in-sync"
 "ws:file/devtools-node" = "in-sync"

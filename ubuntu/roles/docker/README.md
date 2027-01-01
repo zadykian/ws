@@ -102,8 +102,7 @@ after, also where the upgrade fails. An upgrade by hand passes the hook too.
 
 ### The image store and the mirrors
 
-- Docker uses the containerd image store. Images that the older overlay2 store holds stay on disk,
-  hidden until a pull brings them back.
+- Docker uses the containerd image store.
 - A guest pulls through its host's [mirrors](../registry/README.md), and falls back to the
   registry's own server where a mirror fails. A private image never enters a mirror. The host's own
   Docker pulls direct.

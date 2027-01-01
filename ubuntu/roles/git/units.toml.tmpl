@@ -22,22 +22,8 @@ owner = "root"
 line = "[include]\n\tpath = /etc/ws/gitconfig"
 has = ["{{ self }}", "ubuntu", "guest", "git", "included"]
 
-# The host's agent holds the signing key, and pushes its .pub to /root/.ssh/ws-sign.pub before each
-# setup: a guest holds no key of its own.
-[file.git-key-gone]
-path = "/root/.ssh/ws-sign"
-absent = true
-
-# The host's git proxy holds git's tokens: a guest holds no file of them. require_mark stops the
-# run at a file there by hand, so that its value moves into the secrets first.
-[file.git-tokens-gone]
-path = "/etc/ws/git-tokens.toml"
-absent = true
-require_mark = true
-
 # The file that trusts the key for the email of each commit, in git verify-commit.
 [file.git-signers]
-after = "file/git-key-gone"
 path = "/etc/ws/allowed_signers"
 template = "files/allowed_signers.tmpl"
 

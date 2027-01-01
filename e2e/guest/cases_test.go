@@ -33,7 +33,6 @@ func TestCases(t *testing.T) {
 	e2e.Gate(t)
 	prepare(t)
 	forwardPolicy(t)
-	guestSecrets(t)
 	tools(t)
 	fresh(t)
 	rex(t)

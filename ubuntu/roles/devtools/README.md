@@ -75,7 +75,6 @@ them.
 - A guest reaches the repositories that the App's installation names, bound by the App's
   permissions and GitHub's rulesets alone. The secrets' repository is none of them, and no guest
   makes a gist.
-- A file of gh's token at `/etc/ws/gh-token` that a person wrote stops the run, which keeps it.
 - mise calls GitHub with no token, within the hourly calls that GitHub allows the address that the
   host and its guests share. `mise lock`, `mise up` and an install that checks attestations fail
   past them until the hour turns.

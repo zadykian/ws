@@ -44,14 +44,6 @@ line = ". /etc/ws/profile"
 [state.shell-login]
 run = { user = "root", command = ["chsh", "-s", "/usr/bin/zsh", "root"], check = ["sh", "-c", "getent passwd root | cut -d: -f7"], prints = "/usr/bin/zsh" }
 
-# No input fills /etc/ws/env. require_mark stops the run at a file there by hand, so that its
-# value moves into the secrets first.
-[file.shell-env]
-path = "/etc/ws/env"
-absent = true
-require_mark = true
-when = { side = "guest" }
-
 # starship where the zshrc runs it, by a link that names the version mise installed: a link to
 # `latest` would keep a newer version that a downgrade leaves installed.
 [file.shell-starship]

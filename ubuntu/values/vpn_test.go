@@ -129,19 +129,18 @@ func TestTheGuestsCopyTakesTheResolver(t *testing.T) {
 	}
 }
 
-// A host's own file holds no key of the VPN's values, under the inputs' name or ikeward's: each
-// names the secrets' input. A VPN's file without a resolver fails the load.
+// A host's own file holds no key of the VPN's values: the refusal names the key as the secrets'
+// input. A VPN's file without a resolver fails the load.
 func TestTheHostsFileRefusesTheVPNsValues(t *testing.T) {
 	t.Parallel()
-	for key, input := range map[string]string{
-		"WS_IKEWARD_DNS: 10.20.0.53": "WS_VPN_DNS", "WS_VPN_DOMAINS: [example.internal]": "WS_VPN_DOMAINS",
-		"WS_IKEWARD_FLOORS: [10.20.0.0/16]": "WS_VPN_FLOORS",
+	for _, line := range []string{
+		"WS_VPN_DNS: 10.20.0.53", "WS_VPN_DOMAINS: [example.internal]", "WS_VPN_FLOORS: [10.20.0.0/16]",
 	} {
-		name, _, _ := strings.Cut(key, ":")
-		_, err := ParseHost([]byte("WS_SLOT: 9\n" + key + "\n"))
+		name, _, _ := strings.Cut(line, ":")
+		_, err := ParseHost([]byte("WS_SLOT: 9\n" + line + "\n"))
 		if err == nil || !strings.Contains(err.Error(), name+" is a value of the secrets") ||
-			!strings.Contains(err.Error(), "fnox set "+input+" --provider age") {
-			t.Errorf("ParseHost of %s = %v, want it refused, naming %s", name, err, input)
+			!strings.Contains(err.Error(), "fnox set "+name+" --provider age") {
+			t.Errorf("ParseHost of %s = %v, want it refused, naming the input", name, err)
 		}
 	}
 	m := effecttest.NewMachine()
