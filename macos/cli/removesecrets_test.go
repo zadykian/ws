@@ -53,7 +53,7 @@ func TestRemoveChangesTheSecretsBeforeTheHost(t *testing.T) { //nolint:parallelt
 	}
 	at := -1
 	for _, part := range []string{removeHostnameLine, secrets.GH + " pr merge", secrets.GH + " api -X DELETE repos/o/n/keys/5",
-		"run ssh-keygen -R host.lab", "rm -rf /etc/ws/servers/lab"} {
+		"run " + dropLine("host.lab"), "rm -rf /etc/ws/servers/lab"} {
 		i := callAt(mac.Calls, part)
 		if i <= at {
 			t.Fatalf("%q comes at %d, after %d, in\n%q", part, i, at, mac.Calls)

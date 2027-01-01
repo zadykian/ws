@@ -95,6 +95,29 @@ func TestKnownHostsRefuseAnyNameButTheHosts(t *testing.T) {
 	}
 }
 
+// The default guests' lines go by name, hashed or not, and another guest's where it stands in plain
+// text. Another server's stay, one whose name ends the same way too.
+func TestForgetDropsTheHostAndItsGuests(t *testing.T) {
+	t.Parallel()
+	m := effecttest.NewMachine()
+	m.Files[knownHosts] = []byte("host.srv ssh-ed25519 AAAA\nhost.lab ssh-ed25519 BBBB\nhost.a-lab ssh-ed25519 JJJJ\n" +
+		"main.srv ssh-ed25519 CCCC\nmain.lab ssh-ed25519 DDDD\nbox.a-lab ssh-ed25519 KKKK\n" +
+		"|1|c2FsdA==|aGFzaA== ssh-ed25519 EEEE\n[box.lab]:2222,10.0.0.9 ssh-ed25519 FFFF\n# old.lab ssh-ed25519 GGGG\n" +
+		"@cert-authority *.lab ssh-ed25519 HHHH\nbox.lab.example ssh-ed25519 IIII\n")
+	var want []string
+	for _, known := range []string{"host.lab", "main.lab", "review.lab", "[box.lab]:2222"} {
+		line := "ssh-keygen -R " + known + " -f " + knownHosts
+		m.Results[line] = effecttest.Result{}
+		want = append(want, "run "+line)
+	}
+	if byHand, err := secrets.Forget(context.Background(), m, "/h", "lab"); err != nil || byHand != "" {
+		t.Fatalf("Forget gives %q, %v, want every line dropped", byHand, err)
+	}
+	if dropped := slices.DeleteFunc(slices.Clone(m.Calls), func(c string) bool { return !strings.HasPrefix(c, "run ") }); !slices.Equal(dropped, want) {
+		t.Errorf("Forget ran %q, want %q", dropped, want)
+	}
+}
+
 func TestRecordHostKeyAppendsALine(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()

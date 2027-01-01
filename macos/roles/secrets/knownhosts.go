@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -127,6 +128,56 @@ func RecordHostKey(m effect.Machine, home, host, key string) error {
 		return fmt.Errorf("cannot write %s: %w", file, err)
 	}
 	return nil
+}
+
+// Forget drops from home's known_hosts the lines of the server name's host and of its guests, as a
+// new machine under the name offers other keys. A link is left to the maintainer, who chose where
+// it points. byHand then names the lines to delete there.
+func Forget(ctx context.Context, m effect.Machine, home, name string) (byHand string, err error) {
+	file, host := KnownHosts(home), sshcfg.HostOf(name)
+	info, err := m.Stat(file)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return "", nil
+	case err != nil:
+		return "", fmt.Errorf("cannot stat %s: %w", file, err)
+	case info.Link != "":
+		return fmt.Sprintf("%s is a link to %s: delete the lines of %s and of its guests, GUEST.%s, there",
+			file, info.Link, host, name), nil
+	}
+	text, err := m.ReadFile(file)
+	if err != nil {
+		return "", fmt.Errorf("cannot read %s: %w", file, err)
+	}
+	for _, known := range knownNames(text, name) {
+		if _, err := m.Run(ctx, "ssh-keygen", "-R", known, "-f", file); err != nil {
+			return "", fmt.Errorf("cannot drop %s from %s: %w", known, file, err)
+		}
+	}
+	return "", nil
+}
+
+// knownNames lists the names that the server name leaves in known_hosts. Its host's and its default
+// guests' come first, which ssh-keygen finds hashed too, then each other plain name under .NAME. It
+// lists no pattern, but -R drops one that matches a listed name. A marked line stays.
+func knownNames(text []byte, name string) []string {
+	names := []string{sshcfg.HostOf(name), sshcfg.MainGuest + "." + name, sshcfg.ReviewGuest + "." + name}
+	for line := range strings.Lines(string(text)) {
+		fields := strings.Fields(line)
+		if len(fields) == 0 || strings.HasPrefix(fields[0], "#") || strings.HasPrefix(fields[0], "@") {
+			continue
+		}
+		for _, known := range strings.Split(fields[0], ",") {
+			bare := known
+			if rest, ok := strings.CutPrefix(bare, "["); ok {
+				bare, _, _ = strings.Cut(rest, "]")
+			}
+			if strings.HasSuffix(bare, "."+name) && !strings.ContainsAny(bare, "*?!") && !slices.Contains(names, known) {
+				names = append(names, known)
+			}
+		}
+	}
+	return names
 }
 
 // ScanHostKey reads the ed25519 host key that the server at host and port offers, as
