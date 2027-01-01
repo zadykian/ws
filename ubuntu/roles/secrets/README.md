@@ -21,8 +21,9 @@ ws ubuntu host setup --secrets --plan
   socket or the deploy key is missing, the bare bootstrap runs first, as the task refuses to run
   without them. Its plan is then the bare bootstrap's alone.
 - A timer runs the task hourly, once `ws macos servers enroll` has sealed the fleet key, so a value
-  merged lands within the hour. It runs on the tree in place, and fetches no release. It
-  [asks for no work](../../work/README.md#a-new-ws).
+  merged lands within the hour. It stops after the fetch where no secret moved since a full run that
+  passed, and runs a failed bootstrap again. It runs on the tree in place, and fetches no
+  release. It [asks for no work](../../work/README.md#a-new-ws).
 - The task refuses a run where an input has no value, before it changes anything but the clone. It
   names the input, and the page of its value where the input gives one
   ([Secret inputs](../frame/README.md#secret-inputs)).

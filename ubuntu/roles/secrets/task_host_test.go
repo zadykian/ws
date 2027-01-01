@@ -67,6 +67,41 @@ func TestHostTaskStopsWhereNothingMoved(t *testing.T) {
 	}
 }
 
+// The timer tries a full run that failed again, though no secret moved since the last one that ended
+// well. A plan that finds a change is no failed run.
+func TestHostTaskTriesAFailedRunAgain(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	if code, out := f.run(); code != 0 {
+		t.Fatalf("the run exits %d:\n%s", code, out)
+	}
+	f.env["FAKE_STATUS"] = "2"
+	if code, out := f.run("plan", "--detailed-exitcode"); code != 2 {
+		t.Fatalf("the plan exits %d, want 2:\n%s", code, out)
+	}
+	delete(f.env, "FAKE_STATUS")
+	timer := func() (int, string) {
+		f.env["WS_SECRETS_IF_MOVED"] = "1"
+		defer delete(f.env, "WS_SECRETS_IF_MOVED")
+		return f.run()
+	}
+	if code, out := timer(); code != 0 || !strings.Contains(out, "nothing moved") {
+		t.Errorf("the timer's run after the plan exits %d, want 0 and nothing moved:\n%s", code, out)
+	}
+	f.env["FAKE_STATUS"] = "1"
+	if code, out := f.run(); code != 1 {
+		t.Fatalf("the failed run exits %d, want the bootstrap's 1:\n%s", code, out)
+	}
+	delete(f.env, "FAKE_STATUS")
+	before := f.log("mise")
+	if code, out := timer(); code != 0 || f.log("mise") == before {
+		t.Errorf("the timer's run after the failed one exits %d, want 0 and the bootstrap:\n%s", code, out)
+	}
+	if code, out := timer(); code != 0 || !strings.Contains(out, "nothing moved") {
+		t.Errorf("the timer's next run exits %d, want 0 and nothing moved:\n%s", code, out)
+	}
+}
+
 // A run waits for another, such as the timer's, to end before it fetches.
 func TestHostTaskWaitsForTheLock(t *testing.T) {
 	t.Parallel()
