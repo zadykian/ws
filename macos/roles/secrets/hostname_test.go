@@ -20,16 +20,3 @@ func TestCheckHostname(t *testing.T) {
 		}
 	}
 }
-
-func TestHasSecrets(t *testing.T) {
-	t.Parallel()
-	for text, want := range map[string]bool{
-		"root = true\n": false,
-		"[secrets]\n":   false,
-		"[secrets]\nA= { provider = \"age\", value = \"YWdl\" }\n": true,
-	} {
-		if has, err := secrets.HasSecrets([]byte(text)); has != want || err != nil {
-			t.Errorf("HasSecrets(%q) gives %v, %v, want %v", text, has, err, want)
-		}
-	}
-}

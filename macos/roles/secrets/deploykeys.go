@@ -4,12 +4,10 @@ import (
 	"context"
 	"fmt"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
-	"github.com/zadykian/ws/macos/values"
 )
 
 // DeployKey is a deploy key of a GitHub repository. A host fetches the secrets repository by its
@@ -20,6 +18,10 @@ type DeployKey struct {
 	Key      string
 	ReadOnly bool
 }
+
+// DeployPub is a host agent's deploy key, which the host's setup writes, 0644, with a TPM or
+// without one.
+const DeployPub = "/var/lib/ws/keys/host/deploy.pub"
 
 // deployKeyForm is a host agent's deploy key, the .pub's first two fields. A TPM makes no ed25519
 // key, so the key is P-256, on a host without one too.
@@ -117,59 +119,55 @@ func planDeployKeys(keys []DeployKey, title, key string) (drop []DeployKey, add 
 	return drop, add
 }
 
+// DeployKeyOf reads a host's deploy.pub from its text. A deploy key keeps its type and base64 alone,
+// as gh lists it.
+func DeployKeyOf(deploy []byte) (string, error) {
+	f := strings.Fields(string(deploy))
+	if len(f) < 2 || !deployKeyForm.MatchString(f[0]+" "+f[1]) {
+		return "", fmt.Errorf("%s holds no key of the form ecdsa-sha2-nistp256 BASE64", DeployPub)
+	}
+	return f[0] + " " + f[1], nil
+}
+
 // Deploy makes deployKey the one read-only deploy key titled hostname of the repository,
 // which the host fetches the secrets by. It runs Confirm before it deletes a key that is not the
-// host's own under its title. It takes gh's admin rights. byHand lists the secrets' stray keys.
-func (h HostKeys) Deploy(ctx context.Context, c *Change, hostname, deployKey string) (byHand []string, err error) {
+// host's own under its title. It takes gh's admin rights.
+func (h HostKeys) Deploy(ctx context.Context, c *Change, hostname, deployKey string) error {
 	if err := CheckHostname(hostname); err != nil {
-		return nil, err
+		return err
 	}
 	if !deployKeyForm.MatchString(deployKey) {
-		return nil, fmt.Errorf("the deploy key of %s is not ecdsa-sha2-nistp256 BASE64", hostname)
-	}
-	known, err := knownKeys(h.M, h.Getenv("HOME"))
-	if err != nil {
-		return nil, err
+		return fmt.Errorf("the deploy key of %s is not ecdsa-sha2-nistp256 BASE64", hostname)
 	}
 	repo := c.clone.Repo
 	keys, err := deployKeys(ctx, h.M, GH, repo.Slug())
 	if err != nil {
-		return nil, err
+		return err
 	}
 	// GitHub changes no deploy key in place, so an older key goes before the new one comes.
 	drop, add := planDeployKeys(keys, hostname, deployKey)
-	t := Taking{Label: hostname, Key: Key{DeployKey: deployKey}}
+	t := Taking{Label: hostname, DeployKey: deployKey}
 	for _, d := range drop {
 		if d.Title != hostname || d.Key != deployKey {
 			t.DeployKeys = append(t.DeployKeys, d)
 		}
 	}
-	if t.due() && h.Confirm != nil {
+	if len(t.DeployKeys) > 0 && h.Confirm != nil {
 		if err := h.Confirm(ctx, t); err != nil {
-			return nil, err
+			return err
 		}
 	}
 	for _, d := range drop {
 		if err := h.deleteKey(ctx, repo, d); err != nil {
-			return nil, err
+			return err
 		}
 	}
-	kept := slices.DeleteFunc(keys, func(d DeployKey) bool { return slices.Contains(drop, d) })
-	if add {
-		if err := addDeployKey(ctx, h.M, GH, repo.Slug(), hostname, deployKey); err != nil {
-			return nil, err
-		}
-		_, _ = fmt.Fprintf(h.Out, "added the read-only deploy key %s to %s\n", hostname, repo.Slug())
-		kept = append(kept, DeployKey{Title: hostname, Key: deployKey, ReadOnly: true})
+	if !add {
+		return nil
 	}
-	left, err := strays(c.files, kept, known)
-	if err != nil {
-		return nil, err
+	if err := addDeployKey(ctx, h.M, GH, repo.Slug(), hostname, deployKey); err != nil {
+		return err
 	}
-	for _, s := range left {
-		byHand = append(byHand, fmt.Sprintf("By hand: the secrets hold %s under %s, %s: where no server "+
-			"holds it now, as after a rebuild, drop it from the secrets' recipients and deploy keys",
-			s.Key, values.List(s.Names), s.Why))
-	}
-	return byHand, nil
+	_, _ = fmt.Fprintf(h.Out, "added the read-only deploy key %s to %s\n", hostname, repo.Slug())
+	return nil
 }

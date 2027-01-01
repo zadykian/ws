@@ -42,8 +42,7 @@ ws ubuntu host setup --secrets --plan
 - The task's exit is the bootstrap's, and each refusal of its own exits 1. A plan that finds a
   change exits 2, and mise prints `[secrets] ERROR task failed` for it, as for any task that exits
   other than 0 ([The host job](../../../.github/workflows/README.md#the-host-job)).
-- The host's setup ends by the line `secrets key: RECIPIENT SHA256:…`, which `ws macos secrets add`
-  shows to compare.
+- The host's setup ends by the line `secrets key: RECIPIENT SHA256:…`.
 
 A run of the bootstrap without the task loads none of the secrets, and leaves what they made
 unchanged.
@@ -122,13 +121,11 @@ Every change lands on `main` by a pull request, from a clone
 
 - `ws macos secrets init` starts `fnox.toml` with the Nano, the backup and the fleet key, whose
   identity `fleet.age` holds sealed to the first two. It declares the inputs.
-- `ws macos secrets add HOST` makes the host's secrets key the recipient of its profile.
-  `ws macos servers enroll` registers its agent's key as the deploy key, which changes nothing in
+- `ws macos servers enroll` registers a host agent's key as its deploy key, which changes nothing in
   the repository.
-- `ws macos servers remove HOST` takes the hostname's label and its deploy key out, and gives the
-  fleet a new key.
-- A value or a reference goes in by hand, on a branch: `fnox set NAME --provider age` for a shared
-  one, `fnox -P HOSTNAME set NAME --provider host` for one server's, the value on standard input
+- `ws macos servers remove HOST` gives the fleet a new key, and deletes the host's deploy key.
+- A value or a reference goes in by hand, on a branch: `fnox set NAME --provider age`, the value on
+  standard input
   ([The secrets](../../../macos/runbook.md#the-secrets)).
 
 The repository's ruleset on `main` takes signed merge commits alone, and requires the checks
@@ -159,8 +156,7 @@ each side's lock ([The pins](../../../.tools/README.md#the-pins)). To bump it by
   part, and both sit in one file of the tmpfs for the run alone.
 - The run opens the shared values first, by the fleet key, then the host's profile, by the secrets
   key. `ws macos servers enroll` mends a deploy key that GitHub refuses, and a fleet key that is
-  missing, does not open, or opens no shared value. `ws macos secrets add HOST` mends a secrets key
-  that opens no value of the profile.
+  missing, does not open, or opens no shared value.
 - Whoever merges into the repository still sets the inputs' values on every host. A commit there
   sets no other variable of a command, and runs no command of its own.
 - An input that is newer than a host's ws is left out there, with a line that names it, until

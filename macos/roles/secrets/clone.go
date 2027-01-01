@@ -18,8 +18,8 @@ const GH = ghcli.GH
 // ruleset requires before a merge.
 const checkWorkflow = ".github/workflows/check.yml"
 
-// inDir runs its second argument on in the directory of its first. fnox reads fnox.toml and a
-// profile's file from its working directory alone, and macOS's env has no -C.
+// inDir runs its second argument on in the directory of its first. fnox reads fnox.toml from
+// its working directory alone, and macOS's env has no -C.
 const inDir = `cd "$1" && shift && exec "$@"`
 
 // Clone is a temporary clone of the secrets repository's main.

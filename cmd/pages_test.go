@@ -152,7 +152,6 @@ func TestPageCommandFailsOnWhatTheTreeLacks(t *testing.T) {
 	roots := Roots(fakeProcess())
 	for line, fails := range map[string]bool{
 		"macos servers add NAME --target cloud --address ADDRESS --pool-source DEV": false,
-		"macos secrets add HOST --address ADDRESS --port PORT":                      false,
 		"macos servers enroll --server NAME":                                        false,
 		"ubuntu host setup --secrets --plan":                                        false,
 		"update --version X.Y.Z":                                                    false,

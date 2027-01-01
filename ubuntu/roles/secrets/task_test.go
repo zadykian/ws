@@ -142,14 +142,13 @@ func TestTaskRunsTheSharedValuesWithoutAProfile(t *testing.T) {
 	}
 }
 
-// Where a profile stands, the secrets key may be no recipient of it yet, which add mends.
-func TestTaskNamesAddWhereTheSecretsKeyOpensNothing(t *testing.T) {
+// Where a profile stands, the secrets key may be no recipient of it.
+func TestTaskNamesTheProfileThatTheSecretsKeyOpensNot(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
 	f.env["FAKE_DECRYPT_PROFILE"] = "1"
 	code, out := f.run()
-	f.refused(code, out, "the secrets key opens no value of the profile fnox.ws-a.toml: on the Mac, run ws macos secrets add")
-	f.refused(code, out, addHint)
+	f.refused(code, out, "the secrets key opens no value of the profile fnox.ws-a.toml")
 }
 
 // With no profile, the shared values open by the fleet key alone, which enroll sends anew.

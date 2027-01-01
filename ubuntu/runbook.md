@@ -209,8 +209,8 @@ Telegram bot ([notify](roles/notify/README.md)). A host with no token sends noth
 4. Run `ws macos secrets init` again, which declares the inputs of the release that brought the
    bot ([The secrets](../macos/runbook.md#the-secrets)).
 5. Set the token as `WS_TELEGRAM_TOKEN` and the id as `WS_TELEGRAM_CHAT`, by steps 4 to 6 of
-   [The secrets](../macos/runbook.md#the-secrets). Shared values give every host one bot, as each
-   message starts with the host's name, and a host's own values give it a bot of its own.
+   [The secrets](../macos/runbook.md#the-secrets). Every host shares the one bot, as each message
+   starts with the host's name.
 6. On the host, `ws ubuntu host notify test` sends a message.
 
 ### The TPM's lockout
@@ -236,8 +236,7 @@ open, and setup fails on them. Then make every key anew:
 1. Remove `/var/lib/ws/keys`, `/var/lib/ws/secrets-key`, `/var/lib/ws/secrets`
    and `/etc/credstore.encrypted/ws-*`. Caddy stays up on the token it holds until it restarts.
 2. Run `ws ubuntu host setup`, which makes each key and the secrets key again.
-3. On the Mac, run `ws macos secrets add NAME` where the host has a profile, which takes its new
-   secrets key. Then run `ws macos servers enroll --server NAME`, which sends the fleet key that
+3. On the Mac, run `ws macos servers enroll --server NAME`, which sends the fleet key that
    `/var/lib/ws/secrets-key` held, takes the new deploy key, and runs the setup with the secrets.
 4. Step 3's enroll added each guest's new signing key beside the old one: delete each old
    `GUEST@NAME` at <https://github.com/settings/keys>.

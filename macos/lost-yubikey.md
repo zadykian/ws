@@ -93,7 +93,7 @@ puts another card in a started repository, so this goes by hand, after
 
 3. Clone the secrets' repository and switch to a new branch, as step 4 of
    [The secrets](runbook.md#the-secrets) says. In `fnox.toml`, put the new recipient in place of
-   `nano`'s, and delete the line `fleet`. `fleet.age` is sealed to the lost card, so step 6 seals a
+   `nano`'s, and delete the line `fleet`. `fleet.age` is sealed to the lost card, so step 5 seals a
    new one:
 
    ```toml
@@ -102,21 +102,13 @@ puts another card in a started repository, so this goes by hand, after
    backup = "age1..."
    ```
 
-4. In each profile, `fnox.HOSTNAME.toml`, put the new recipient in place of `nano`'s under
-   `[providers.host.recipients]`, and leave its other lines. Then encrypt its values again, which
-   fnox opens by the backup's line:
-
-   ```sh
-   fnox -P HOSTNAME reencrypt -p host -f
-   ```
-
-5. Commit the changed files, signed by the new card, and land them by step 5 of
+4. Commit `fnox.toml`, signed by the new card, and land it by step 5 of
    [The secrets](runbook.md#the-secrets).
-6. Run `ws macos secrets init`. It makes a new fleet key, seals `fleet.age` to the new card and the
-   backup, encrypts each shared value again and lands the change. Until step 8, each host's hourly
-   fetch fails, as it opens no shared value, and the bot says so. The host runs on what it has.
-7. Take the backup's line out of the key file, and keep it where no card is needed to read it.
-8. For each server, run `ws macos servers enroll --server NAME`, which must exit 0. It opens `fleet.age`
+5. Run `ws macos secrets init`. It makes a new fleet key, seals `fleet.age` to the new card and the
+   backup, encrypts each value again and lands the change. Until step 7, each host's hourly
+   fetch fails, as it opens no value, and the bot says so. The host runs on what it has.
+6. Take the backup's line out of the key file, and keep it where no card is needed to read it.
+7. For each server, run `ws macos servers enroll --server NAME`, which must exit 0. It opens `fleet.age`
    by the new card's PIN and touch, which proves the card, and sends the host the new fleet key.
 
 ## Limits
@@ -126,8 +118,8 @@ puts another card in a started repository, so this goes by hand, after
   one card alone, `nano`.
 - With every card lost, no commit can be signed, so ws takes no release until a new card is let in.
 - The repository's history keeps the old values sealed to the lost card. Where somebody may know its
-  PIN, make each value anew at its source, a profile's and a shared one alike. Then enroll each
-  server again. Steps 1 to 3 of [After remove](roles/secrets/README.md#after-remove) are the same.
+  PIN, make each value anew at its source. Then enroll each server again. Steps 1 and 2 of
+  [After remove](roles/secrets/README.md#after-remove) are the same.
 
 ## See also
 

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os/signal"
 	"path"
-	"slices"
 	"strings"
 	"syscall"
 
@@ -72,7 +71,7 @@ func runEnroll(c *cobra.Command, p enginecli.Env, server string) error {
 		return err
 	}
 	known, _ := values.ReadFleet(p.Machine, dir).Server(name)
-	r, err := reachOf(known, "", 0)
+	r, err := reachOf(known)
 	if err != nil {
 		return err
 	}
@@ -102,10 +101,9 @@ func runEnroll(c *cobra.Command, p enginecli.Env, server string) error {
 	}
 	keys := secrets.HostKeys{M: m, Getenv: p.Getenv, Out: c.OutOrStdout(), KeyFile: keyFile,
 		Confirm: func(ctx context.Context, t secrets.Taking) error {
-			return confirmAdd(ctx, c, p.Console.IsTerminal(), name, t)
+			return confirmDeploy(ctx, c, p.Console.IsTerminal(), name, t)
 		}}
-	byHand, err := keys.Deploy(ctx, change, hostname, deployKey)
-	if err != nil {
+	if err := keys.Deploy(ctx, change, hostname, deployKey); err != nil {
 		return err
 	}
 	// The fleet key starts the host's hourly fetch, which clones by the deploy key. So the key
@@ -114,7 +112,6 @@ func runEnroll(c *cobra.Command, p enginecli.Env, server string) error {
 		return err
 	}
 	if err := followFetch(c, m, r); err != nil {
-		printLines(c, byHand)
 		return err
 	}
 	// Each read of the host comes before the Mac's bootstrap. After it ssh may take the tailnet, a path
@@ -125,7 +122,7 @@ func runEnroll(c *cobra.Command, p enginecli.Env, server string) error {
 	err = errors.Join(err, readErr, offErr)
 	macErr := bootstrapMac(c, p, "run ws macos setup, which finishes it")
 	// The lines come after both runs' long output, so that they stay in sight.
-	printLines(c, slices.Concat(byHand, stayOff, []string{sshPath(ctx, m, name)}))
+	printLines(c, append(stayOff, sshPath(ctx, m, name)))
 	if macErr != nil {
 		printLines(c, []string{"the Mac's bootstrap failed: " + macErr.Error()})
 	}

@@ -23,8 +23,8 @@ func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "remove NAME",
 		Short: "remove a server from the Mac",
-		Long: "It takes NAME's key out of the secrets and gives the fleet a new key, sent to each server left, " +
-			"which asks the Nano. Then it deletes the Mac's files of NAME. The argument is the consent: " +
+		Long: "It gives the fleet a new key, sent to each server left, which asks the Nano, and deletes the deploy key " +
+			"of NAME's host. Then it deletes the Mac's files of NAME. The argument is the consent: " +
 			"it asks nothing, and refuses the Mac's last server.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
@@ -35,12 +35,12 @@ func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
 			return runRemove(c, p, *server, args[0], skip)
 		},
 	}
-	c.Flags().BoolVar(&skip, "skip-secrets", false, "leave NAME's key in the secrets, and print it to drop by hand")
+	c.Flags().BoolVar(&skip, "skip-secrets", false, "leave the secrets as they are, and print what to do by hand")
 	return c
 }
 
-// runRemove drops the server called name from the Mac's files, and its key from the secrets
-// where skip is false.
+// runRemove drops the server called name from the Mac's files. Where skip is false,
+// it gives the fleet a new key and deletes the host's deploy key first.
 func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool) error {
 	if p.Euid == 0 {
 		return errors.New("run it as yourself, not root")
@@ -72,7 +72,7 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 			return values.RefuseSibling(s.Name, s.Err)
 		}
 	}
-	// The secrets go first, as they read the host's key, then the host. A failure of either leaves
+	// The secrets go first, as ssh still reaches the host, then the host. A failure of either leaves
 	// the server whole, and remove runs again.
 	byHand, err := dropSecrets(c, p, name, skip, stays)
 	if err != nil {

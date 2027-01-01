@@ -127,3 +127,15 @@ func TestDeleteDeployKey(t *testing.T) {
 		t.Error("DeleteDeployKey of a failed call passes, want an error")
 	}
 }
+
+func TestDeployKeyOfReadsTheHostsFile(t *testing.T) {
+	t.Parallel()
+	if d, err := secrets.DeployKeyOf([]byte(deployKey + " deploy\n")); err != nil || d != deployKey {
+		t.Errorf("DeployKeyOf gives %q, %v, want %q", d, err, deployKey)
+	}
+	for _, deploy := range []string{"", hostKey + " root@ws", "ecdsa-sha2-nistp256"} {
+		if _, err := secrets.DeployKeyOf([]byte(deploy)); err == nil || !strings.Contains(err.Error(), "deploy.pub holds no key") {
+			t.Errorf("DeployKeyOf(%q) gives %v, want a refusal", deploy, err)
+		}
+	}
+}

@@ -2,7 +2,9 @@ package cli
 
 import (
 	"errors"
+	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/signal"
 	"syscall"
@@ -26,7 +28,7 @@ var macAge = func(errOut io.Writer) secrets.Age {
 
 func newSecretsCmd(p enginecli.Env, server *string) *cobra.Command {
 	return enginecli.Group("secrets", "the commands of the secrets repository, which fnox keeps",
-		newSecretsInitCmd(p, server), newSecretsAddCmd(p, server))
+		newSecretsInitCmd(p, server))
 }
 
 func newSecretsInitCmd(p enginecli.Env, server *string) *cobra.Command {
@@ -51,4 +53,19 @@ func newSecretsInitCmd(p enginecli.Env, server *string) *cobra.Command {
 				Out: c.OutOrStdout(), In: c.InOrStdin()}.Run(ctx)
 		},
 	}
+}
+
+// macKeyFile is fnox's key file, which holds the Nano's stub. It refuses a Mac where secrets init
+// never ran.
+func macKeyFile(p enginecli.Env) (string, error) {
+	keyFile, err := secrets.KeyFile(p.Getenv)
+	if err != nil {
+		return "", err
+	}
+	if _, err := p.Machine.Stat(keyFile); errors.Is(err, fs.ErrNotExist) {
+		return "", fmt.Errorf("no fnox key file %s: run ws macos secrets init first", keyFile)
+	} else if err != nil {
+		return "", fmt.Errorf("cannot stat fnox's key file %s: %w", keyFile, err)
+	}
+	return keyFile, nil
 }

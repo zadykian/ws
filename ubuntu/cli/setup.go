@@ -161,8 +161,7 @@ func hostHelp(side setupSide) string {
 		return "."
 	}
 	return ", and one that brings a new ws or replaces the tree refuses while work runs on the host, in a guest or " +
-		"in a fork. Its last line is the secrets key's recipient and fingerprint, which ws macos secrets add HOST " +
-		"shows to compare."
+		"in a fork. Its last line is the secrets key's recipient and fingerprint."
 }
 
 // planFlag is the line of --plan. A host's plan runs the task, which fetches the secrets' clone.

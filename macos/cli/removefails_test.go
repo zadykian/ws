@@ -24,7 +24,7 @@ func TestRemoveNamesEnrollWhereALaterStepFails(t *testing.T) { //nolint:parallel
 		{"the signing key's deletion", secrets.GH + " api -X DELETE user/ssh_signing_keys/3", "cannot delete the signing key",
 			effecttest.Result{Err: effecttest.ExitError(1)}},
 	} {
-		p, mac, _ := removeSecretsFixture(t, heldBy(labRecipient))
+		p, mac, _ := removeSecretsFixture(t, nil)
 		mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
 		mac.Results[signingList] = effecttest.Result{Out: []byte("3\tmain@lab\t" + mainSign + "\n")}
 		mac.Results[scopesLine] = scopes("repo, admin:ssh_signing_key")
@@ -41,7 +41,7 @@ func TestRemoveNamesEnrollWhereALaterStepFails(t *testing.T) { //nolint:parallel
 
 // Where no pull request opens, main keeps the key that srv holds, so an enroll of srv mends nothing.
 func TestRemoveNamesNoEnrollWhereNoPullRequestOpens(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac, _ := removeSecretsFixture(t, heldBy(labRecipient))
+	p, mac, _ := removeSecretsFixture(t, nil)
 	mac.Results[srvSealLine] = effecttest.Result{Err: effecttest.ExitError(255)}
 	mac.Results["git -C "+mac.Dir+" rev-parse HEAD"] = effecttest.Result{Err: effecttest.ExitError(128)}
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
@@ -52,7 +52,7 @@ func TestRemoveNamesNoEnrollWhereNoPullRequestOpens(t *testing.T) { //nolint:par
 	}
 }
 
-// The guard and each refusal come before the first step that lasts: no label, key or deploy key goes,
+// The guard and each refusal come before the first step that lasts: no fleet key or deploy key goes,
 // and no host is sent a key.
 func TestRemoveRefusedLeavesNothingDone(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	for _, c := range []struct {
@@ -61,7 +61,7 @@ func TestRemoveRefusedLeavesNothingDone(t *testing.T) { //nolint:paralleltest //
 	}{
 		{"a change that waits", "a change of the secrets waits in https://github.com/o/n/pull/9: merge it once its checks " +
 			"pass, or close it: mend it, or run remove --skip-secrets", func(m *secretstest.Mac) {
-			m.Results[secretstest.PullsLine] = effecttest.Result{Out: []byte("ws/add-ws-b-20261212-101010\thttps://github.com/o/n/pull/9\n")}
+			m.Results[secretstest.PullsLine] = effecttest.Result{Out: []byte("ws/remove-ws-b-20261212-101010\thttps://github.com/o/n/pull/9\n")}
 		}},
 		{"no admin rights of gh's", "cannot list the deploy keys of o/n", func(m *secretstest.Mac) {
 			m.Results[keysLine+" --jq .[] | [.id, .title, .key, .read_only] | @tsv"] = effecttest.Result{Err: effecttest.ExitError(1)}
@@ -71,7 +71,7 @@ func TestRemoveRefusedLeavesNothingDone(t *testing.T) { //nolint:paralleltest //
 		{"a Nano that refuses the encryption", "cannot encrypt the values of fnox.toml again",
 			func(m *secretstest.Mac) { m.FnoxErr = errors.New("exit status 1") }},
 	} {
-		p, mac, _ := removeSecretsFixture(t, heldBy(labRecipient))
+		p, mac, _ := removeSecretsFixture(t, nil)
 		mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
 		mac.Results[signingList] = effecttest.Result{Out: []byte("3\tmain@lab\t" + mainSign + "\n")}
 		c.set(mac)

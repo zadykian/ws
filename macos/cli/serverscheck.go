@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -194,6 +195,21 @@ type sshLogin struct {
 func pathLogin(host, path, address string, port int) sshLogin {
 	at := net.JoinHostPort(address, strconv.Itoa(port))
 	return sshLogin{fmt.Sprintf("%s by %s (%s)", host, path, at), loginArgs(sshTarget(host, address, port), "")}
+}
+
+// sshTarget is ssh's arguments that reach host, a server's host.NAME: at address and port, where
+// given, else as the Mac's ssh config says. An address takes port 22 where none is given, as the
+// config's port is the router's public one.
+func sshTarget(host, address string, port int) []string {
+	var target []string
+	if address != "" {
+		target = append(target, "-o", "HostName="+address)
+		port = cmp.Or(port, 22)
+	}
+	if port != 0 {
+		target = append(target, "-o", "Port="+strconv.Itoa(port))
+	}
+	return append(target, host)
 }
 
 // loginArgs are ssh's arguments to run true at target, the host and any -o ahead of it, with no

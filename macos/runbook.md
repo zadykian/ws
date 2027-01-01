@@ -141,25 +141,22 @@ new PIN. After three wrong Admin PINs, only step 1's reset is left.
 3. Run it again once `/opt/ws` moves to a release that declares a new input. Until then, a
    server's run of that release fails before any change, and names the input.
 4. To set a value, such as `WS_GITHUB_APP_PRIVATE_KEY`, clone the repository by `gh repo clone`,
-   and switch to a new branch in the clone. Run `fnox set NAME --provider age` for a value that
-   every host shares, or `fnox -P HOSTNAME set NAME --provider host` for one host's. A guest has no
-   profile: a value that it reads is shared, or sits in its host's profile. Give the value on
-   standard input, never as an argument:
+   and switch to a new branch in the clone. Run `fnox set NAME --provider age`, as every host shares
+   each value. Give the value on standard input, never as an argument:
    a PEM goes whole, by `< key.pem`. Where the line then holds a `default` beside the value, take the
    `default` out, as a host refuses the pair
    ([References](../ubuntu/roles/secrets/README.md#references)).
 5. Commit the changed file, signed, push the branch and open a pull request by `gh pr create`. Once
    `values` and `gitleaks` pass, merge it by `gh pr merge --merge --delete-branch`.
-6. For each host whose profile or guests read the value, run `ws macos servers enroll --server
-   NAME`, or wait for the host's hourly fetch
+6. For each host that takes the value, run `ws macos servers enroll --server NAME`, or wait for the
+   host's hourly fetch
    ([The task](../ubuntu/roles/secrets/README.md#the-task)).
 
 ### A host's key
 
-`ws macos servers enroll` and `ws macos secrets add NAME` trust the host's key themselves, once you
-compare the fingerprint they print with the host's console. ssh refuses a host whose key it lacks,
-and never asks. A guest's key is trusted at its first login ([Login](#login)). To trust a host's
-key by hand:
+`ws macos servers enroll` trusts the host's key itself, once you compare the fingerprint it prints
+with the host's console. ssh refuses a host whose key it lacks, and never asks. A guest's key is
+trusted at its first login ([Login](#login)). To trust a host's key by hand:
 
 1. Read its key with `ssh-keyscan -t ed25519 -p PORT ADDRESS`, at the server's `WS_PUBLIC_ADDRESS`
    and `WS_PUBLIC_SSH_PORT`.

@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os/exec"
 	"path"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -59,25 +60,8 @@ func checkAlias(host string) error {
 	return nil
 }
 
-// knownKeys are the ed25519 keys that home's known_hosts gives any host, as "ssh-ed25519 BASE64". A
-// missing file gives none. A line that is not of ssh's form gives none, as ssh trusts no key there.
-func knownKeys(m effect.Machine, home string) (map[string]bool, error) {
-	file := KnownHosts(home)
-	text, err := m.ReadFile(file)
-	if errors.Is(err, fs.ErrNotExist) {
-		return map[string]bool{}, nil
-	}
-	if err != nil {
-		return nil, fmt.Errorf("cannot read %s: %w", file, err)
-	}
-	keys := map[string]bool{}
-	for line := range strings.Lines(string(text)) {
-		if k := lineKey(line); hostKeyForm.MatchString(k) {
-			keys[k] = true
-		}
-	}
-	return keys, nil
-}
+// hostKeyForm is an ed25519 host key, the .pub's first two fields.
+var hostKeyForm = regexp.MustCompile(`^ssh-ed25519 [A-Za-z0-9+/]+={0,2}$`)
 
 // lineKey is the ed25519 key of a known_hosts line, HOST TYPE KEY, or "". A comment and a line that
 // a marker such as @revoked starts give "".

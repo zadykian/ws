@@ -65,16 +65,14 @@ func fleetSeam(t *testing.T, files map[string]string) (*age.X25519Identity, *int
 	return fleet, touches
 }
 
-// enrollFixture is addFixture with fleet.age in the secrets, which the Nano opens to the returned
+// enrollFixture is labFixture with fleet.age in the secrets, which the Nano opens to the returned
 // identity. lab's first boot, its run and the Mac's bootstrap pass. lab's deploy key is no deploy key
 // of the repository yet, and lab has no guest.
-func enrollFixture(t *testing.T, files map[string]string) (enginecli.Env, *secretstest.Mac, *age.X25519Identity, *int) {
+func enrollFixture(t *testing.T) (enginecli.Env, *secretstest.Mac, *age.X25519Identity, *int) {
 	t.Helper()
-	if files == nil {
-		files = map[string]string{secrets.SharedFile: sharedText}
-	}
+	files := map[string]string{secrets.SharedFile: sharedText}
 	fleet, touches := fleetSeam(t, files)
-	p, mac := addFixture(files)
+	p, mac := labFixture(files)
 	for _, line := range []string{sealLine, followRun, guestsLine, emptyLine, strings.TrimPrefix(macBootstrapCall, "run ")} {
 		mac.Results[line] = effecttest.Result{}
 	}
@@ -88,7 +86,7 @@ func enrollWs(p enginecli.Env, stdin string, args ...string) (status int, stdout
 }
 
 func TestEnrollSendsTheFleetKeyOnStdinAlone(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac, fleet, touches := enrollFixture(t, nil)
+	p, mac, fleet, touches := enrollFixture(t)
 	status, stdout, stderr := enrollWs(p, "")
 	if status != 0 {
 		t.Fatalf("enroll: status = %d, stderr = %q", status, stderr)
@@ -107,7 +105,7 @@ func TestEnrollSendsTheFleetKeyOnStdinAlone(t *testing.T) { //nolint:paralleltes
 // deploy key comes and sealed after it. The host's run follows, then the reads of the host, and the
 // Mac's bootstrap last. A second run changes no deploy key.
 func TestEnrollRunsItsStepsInOrder(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac, _, _ := enrollFixture(t, nil)
+	p, mac, _, _ := enrollFixture(t)
 	if status, _, stderr := enrollWs(p, ""); status != 0 {
 		t.Fatalf("enroll: status = %d, stderr = %q", status, stderr)
 	}
@@ -123,22 +121,10 @@ func TestEnrollRunsItsStepsInOrder(t *testing.T) { //nolint:paralleltest // it s
 	if len(mac.Landed()) != 0 || len(mac.Fnoxed()) != 0 {
 		t.Errorf("enroll landed or ran fnox: %q", mac.Calls)
 	}
-	p, mac, _, _ = enrollFixture(t, nil)
+	p, mac, _, _ = enrollFixture(t)
 	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
 	if status, _, stderr := enrollWs(p, ""); status != 0 || callAt(mac.Calls, " -X ") >= 0 {
 		t.Errorf("a second enroll: status = %d, stderr = %q, calls %q", status, stderr, mac.Calls)
-	}
-}
-
-func TestEnrollTrustsTheHostAsAddDoes(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	for stdin, ok := range map[string]bool{"yes\n": true, "no\n": false} {
-		p, mac, _, _ := enrollFixture(t, nil)
-		scannable(mac, "host.lab")
-		status, _, stderr := enrollWs(p, stdin)
-		_, recorded := mac.Machine.Files[knownHosts]
-		if (status == 0) != ok || recorded != ok || (callAt(mac.Calls, sealLine) >= 0) != ok {
-			t.Errorf("the answer %q: status = %d, known_hosts written %v, stderr = %q", stdin, status, recorded, stderr)
-		}
 	}
 }
 
@@ -146,7 +132,7 @@ func TestEnrollTrustsTheHostAsAddDoes(t *testing.T) { //nolint:paralleltest // i
 // seals no fleet key, which would start the host's fetch, and runs nothing.
 func TestEnrollAsksBeforeItTakesADeployKey(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	for stdin, ok := range map[string]bool{"yes\n": true, "no\n": false} {
-		p, mac, _, _ := enrollFixture(t, nil)
+		p, mac, _, _ := enrollFixture(t)
 		mac.Keys = []secrets.DeployKey{{ID: 7, Title: "ws-a", Key: olderDeploy, ReadOnly: true}}
 		status, _, stderr := enrollWs(p, stdin)
 		for _, part := range []string{"The deploy key of lab, titled ws-a,", "the deploy key ws-a, of another key, goes"} {
@@ -162,20 +148,16 @@ func TestEnrollAsksBeforeItTakesADeployKey(t *testing.T) { //nolint:paralleltest
 	}
 }
 
-// The run's failure is enroll's, the Mac's bootstrap is left out, and the lines by hand come last. Its error says that the
-// guests' signing keys wait for another enroll.
+// The run's failure is enroll's, and the Mac's bootstrap is left out. Its error says that the guests'
+// signing keys wait for another enroll.
 func TestEnrollExitsWithTheRunsResult(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac, _, _ := enrollFixture(t, heldBy(olderKey))
+	p, mac, _, _ := enrollFixture(t)
 	mac.Results[followRun] = effecttest.Result{Err: effecttest.ExitError(1)}
-	status, stdout, stderr := enrollWs(p, "")
+	status, _, stderr := enrollWs(p, "")
 	want := "the setup of lab under the secrets failed: exit status 1: read journalctl -u ws-secrets-fetch.service " +
 		"there, and an enroll once you mend it adds the guests' signing keys"
 	if status != 1 || !strings.Contains(stderr, want) {
 		t.Errorf("status = %d, stderr = %q; want 1 and %q", status, stderr, want)
-	}
-	stray := "By hand: the secrets hold " + olderKey + " under ws-a, a key of no host in known_hosts"
-	if !strings.HasPrefix(strings.TrimSpace(stdout[strings.LastIndex(strings.TrimSpace(stdout), "\n")+1:]), stray) {
-		t.Errorf("stdout = %q, want the stray's line last", stdout)
 	}
 	if callAt(mac.Calls, macBootstrapCall) >= 0 {
 		t.Errorf("enroll ran the Mac's bootstrap after a failed run: %q", mac.Calls)
@@ -214,7 +196,7 @@ func TestEnrollRefuses(t *testing.T) { //nolint:paralleltest // it sets macAge, 
 			m.Results[sealLine] = effecttest.Result{Err: effecttest.ExitError(1)}
 		}},
 	} {
-		p, mac, _, _ := enrollFixture(t, nil)
+		p, mac, _, _ := enrollFixture(t)
 		if c.set != nil {
 			c.set(&p, mac)
 		}
@@ -223,7 +205,7 @@ func TestEnrollRefuses(t *testing.T) { //nolint:paralleltest // it sets macAge, 
 			t.Errorf("%s: status = %d, stderr = %q; want a refusal %q and no run", c.name, status, stderr, c.want)
 		}
 	}
-	p, _, _, _ := enrollFixture(t, nil)
+	p, _, _, _ := enrollFixture(t)
 	status, _, stderr := runWs(p, "macos", "servers", "enroll")
 	if status != 1 || !strings.Contains(stderr, "several servers") {
 		t.Errorf("enroll of no server among two: status = %d, stderr = %q", status, stderr)
@@ -250,7 +232,7 @@ func signingGuests(mac *secretstest.Mac) {
 
 // The keys go after the run, which made the guests. A failed run adds none.
 func TestEnrollAddsTheSigningKeysAfterTheRun(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac, _, _ := enrollFixture(t, nil)
+	p, mac, _, _ := enrollFixture(t)
 	signingGuests(mac)
 	status, stdout, stderr := enrollWs(p, "")
 	if status != 0 || callAt(mac.Calls, devPost) <= callAt(mac.Calls, followRun) {
@@ -260,7 +242,7 @@ func TestEnrollAddsTheSigningKeysAfterTheRun(t *testing.T) { //nolint:parallelte
 		strings.Contains(strings.Join(mac.Calls, "\n"), "title=new@lab") {
 		t.Errorf("stdout = %q, calls %q: want dev's key alone added", stdout, mac.Calls)
 	}
-	p, mac, _, _ = enrollFixture(t, nil)
+	p, mac, _, _ = enrollFixture(t)
 	signingGuests(mac)
 	mac.Results[followRun] = effecttest.Result{Err: effecttest.ExitError(1)}
 	if status, _, _ := enrollWs(p, ""); status == 0 || callAt(mac.Calls, guestsLine) >= 0 {
@@ -271,7 +253,7 @@ func TestEnrollAddsTheSigningKeysAfterTheRun(t *testing.T) { //nolint:parallelte
 // ssh's exit 255 is a lost link, not a failed run, which goes on on the host. The guests' signing
 // keys wait for an enroll once it ends.
 func TestEnrollTellsALostSshFromAFailedRun(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac, _, _ := enrollFixture(t, nil)
+	p, mac, _, _ := enrollFixture(t)
 	signingGuests(mac)
 	mac.Results[followRun] = effecttest.Result{Err: effecttest.ExitError(255)}
 	status, _, stderr := enrollWs(p, "")
