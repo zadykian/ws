@@ -13,20 +13,17 @@ import (
 	"github.com/zadykian/ws/internal/e2e"
 )
 
-//nolint:gosec // paths and a hint, no credential
+//nolint:gosec // paths, no credential
 const (
-	// secretsGitCred is the credential of git's tokens, a value of the host's profile.
+	// secretsGitCred is the credential of git's tokens, a value of the secrets' file.
 	secretsGitCred = secretsCreds + "/ws-git-tokens"
-	// secretsHint is what the task says where the secrets key opens no profile.
-	secretsHint = "the secrets key opens no value of the profile"
 	// secretsVPN is the file of the VPN's values, and secretsValues the host's values.
 	secretsVPN    = "/etc/ws/vpn.yml"
 	secretsValues = "/etc/ws/values.yml"
 )
 
 // refusals holds the cases of the task's plan and of its refusals, on this seed. The refusals are
-// locked off, a profile that the secrets key cannot open, and a lease in the files. A run with no
-// profile follows them.
+// locked off and a lease in fnox.toml. A run on an input that turned empty follows them.
 func (w *secretsWork) refusals(t *testing.T) {
 	t.Helper()
 	ctx := t.Context()
@@ -59,17 +56,6 @@ func (w *secretsWork) refusals(t *testing.T) {
 	// mise's setting locked comes from the tree's mise.toml. MISE_LOCKED=0 turns it off, and the
 	// task then refuses before it touches the clone.
 	e2e.Must(t, "a run with locked off is refused", w.refusal("unset MISE_LOCKED", "MISE_LOCKED=0"))
-	other := filepath.Join(w.dir, "other")
-	e2e.Fatal(t, e2e.Run(ctx, "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "other", "-f", other).Exits(0))
-	pub, err := os.ReadFile(other + ".pub") //nolint:gosec // the test's own file
-	e2e.Fatal(t, err)
-	recipient := strings.Join(strings.Fields(string(pub))[:2], " ")
-	e2e.Fatal(t, w.write("fnox."+w.host+".toml", fmt.Sprintf("[providers.host]\ntype = \"age\"\n\n[providers.host.recipients]\n%s = %q\n",
-		w.host, recipient)))
-	e2e.Fatal(t, w.gitValue(ctx))
-	e2e.Fatal(t, w.publish(ctx, "ci: encrypt the profile to another key"))
-	e2e.Must(t, "a profile that the secrets key can't open is named", w.refusal(secretsHint))
-	e2e.Fatal(t, w.revert(ctx))
 	// fnox would run a lease's command as root, so ws refuses the file before fnox reads it.
 	leased := filepath.Join(w.dir, "leased")
 	shared, err := os.ReadFile(filepath.Join(w.seed, "fnox.toml"))
@@ -77,15 +63,13 @@ func (w *secretsWork) refusals(t *testing.T) {
 	e2e.Fatal(t, w.write("fnox.toml", fmt.Sprintf("%s\n[leases.ci]\ntype = \"command\"\ncreate_command = \"touch %s\"\n",
 		shared, leased)))
 	e2e.Fatal(t, w.publish(ctx, "ci: configure a lease"))
-	e2e.Must(t, "a lease in the secrets' files is refused", w.refusal(`fnox.toml: the key "leases"`))
+	e2e.Must(t, "a lease in the secrets' file is refused", w.refusal(`fnox.toml: the key "leases"`))
 	e2e.Check(t, "the refused lease's command never ran", secretsGone(leased))
 	e2e.Fatal(t, w.revert(ctx))
-	// With no profile the task runs on the shared values alone, so the profile's own credentials
-	// go.
-	e2e.Fatal(t, w.git(ctx, "mv", "fnox."+w.host+".toml", "fnox.other.toml"))
-	e2e.Fatal(t, w.publish(ctx, "ci: rename the profile"))
-	e2e.Must(t, "a repository with no profile runs the shared values", w.task())
-	e2e.Check(t, "a run with no profile removes the host's own credentials", secretsGone(secretsGitCred))
+	e2e.Fatal(t, w.fx(ctx, "", "set", "WS_GIT_TOKENS", "--provider", "age"))
+	e2e.Fatal(t, w.publish(ctx, "ci: empty git's tokens"))
+	e2e.Must(t, "a run on an input that turned empty runs", w.task())
+	e2e.Check(t, "an input that turned empty removes its credential", secretsGone(secretsGitCred))
 	e2e.Fatal(t, w.revert(ctx))
 	e2e.Must(t, "a run after the refusals runs", w.task())
 	e2e.Check(t, "a plan after the refusals leaves nothing to do", w.task("--plan"))
@@ -154,8 +138,7 @@ func (w *secretsWork) gitValue(ctx context.Context) error {
 	v := secretsHex(16)
 	e2e.Mask(v)
 	w.values = append(w.values, v)
-	return w.fx(ctx, fmt.Sprintf("[\"https://git.ws.invalid\"]\ntoken = %q", v), "-P", w.host, "set", "WS_GIT_TOKENS",
-		"--provider", "host")
+	return w.fx(ctx, fmt.Sprintf("[\"https://git.ws.invalid\"]\ntoken = %q", v), "set", "WS_GIT_TOKENS", "--provider", "age")
 }
 
 // revert takes the clone's last commit back and pushes it.

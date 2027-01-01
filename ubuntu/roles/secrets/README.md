@@ -26,7 +26,7 @@ ws ubuntu host setup --secrets --plan
 - The task refuses a run where an input has no value, before it changes anything but the clone. It
   names the input, and the page of its value where the input gives one
   ([Secret inputs](../frame/README.md#secret-inputs)).
-- The task runs its commands under the declared inputs alone, from files that ws checked
+- The task runs its commands under the declared inputs alone, from a file that ws checked
   ([The fetch](#the-fetch)). It names each other secret on a line, and hands its value to no command.
 - A full run that passes lists the empty inputs that leave a part of the host off, in
   `/var/lib/ws/secrets-key/empty-inputs`. Each stands with its part, and no value. An empty
@@ -54,15 +54,12 @@ names, and the Mac changes it ([The secrets on the Mac](../../../macos/roles/sec
 
 #### The files
 
-- `fnox.toml` holds the values that every server shares, encrypted by its provider `age` to the
-  Nano, the backup and the fleet key. `root = true` keeps fnox from a file above the clone, and
-  `if_missing = "error"` fails a run at a value that no key opens.
-- `fnox.HOSTNAME.toml` is one host's profile, its overrides of the shared values, which fnox reads
-  beside `fnox.toml` under `-P HOSTNAME` alone. Its provider `host` encrypts to the Nano, the backup
-  and that host's secrets key alone. A host with no profile runs on the shared values. fnox merges
-  providers by name, so a second `age` would replace the shared one, and a re-encryption would hand
-  the shared values to one server.
-- Each provider is of `type = "age"` with its table of recipients alone. A `key_file`, an `identity`
+- `fnox.toml` holds every value, and a host reads no other file there. Its provider `age` encrypts
+  each to the Nano, the backup and the fleet key. `root = true` keeps fnox from a file above the
+  clone, and `if_missing = "error"` fails a run at a value that no key opens.
+- No value there is one host's alone. A plain value of one host goes in its `/etc/ws/values.yml`. A
+  secret one takes an input of its own, which its role picks by a value of the host's.
+- The provider is of `type = "age"` with its table of recipients alone. A `key_file`, an `identity`
   or a `default_identity` would beat the key that the reader names. A host refuses any other key
   ([The fetch](#the-fetch)).
 
@@ -72,16 +69,14 @@ names, and the Mac changes it ([The secrets on the Mac](../../../macos/roles/sec
   time it decrypts.
 - `backup`: a plain age key, which opens every value where the Nano is lost. `ws macos secrets init`
   prints it once, and writes it nowhere.
-- `fleet`: the fleet key, which every host holds, and which opens the shared values alone.
-- Each host's hostname, in its profile alone: its secrets key's recipient, which opens its own
-  host's values and no other host's.
+- `fleet`: the fleet key, which every enrolled host holds. So each of them opens every secret of
+  `fnox.toml`, also one that only another host uses.
 
 #### The inputs
 
 Each input of a role's `mise.secrets.toml` is a secret of that name
 ([Secret inputs](../frame/README.md#secret-inputs)). `ws macos secrets init` declares each one in
-`fnox.toml`, empty, and a value of one server goes in its profile, where it wins. The roles' pages
-say what each input holds:
+`fnox.toml`, empty. The roles' pages say what each input holds:
 
 | Input | Role |
 | --- | --- |
@@ -105,14 +100,12 @@ win even empty:
 NAME = { default = "${OTHER}" }
 ```
 
-- In `fnox.HOSTNAME.toml`, the line gives one server another input's value.
 - OTHER is an input too, never a secret of its own, as the run hides the inputs alone from a
   command that is not ws's. A host refuses a file whose input refers to any other name.
-- A shared value never refers to a profile's: under any other profile, fnox would fail as it loads.
-  A host refuses such a file, a reference to a name that no file holds, and a loop.
-- `fnox set` over a reference keeps its `default` beside the new value, and in a profile it copies the
-  `default` of `fnox.toml` too. A host refuses the pair, as fnox falls back to the `default` where the
-  value does not open, though the check `values` passes it. So take the `default` out after the set.
+- A host refuses a reference to a name that the file lacks, and a loop.
+- `fnox set` over a reference keeps its `default` beside the new value. A host refuses the pair, as
+  fnox falls back to the `default` where the value does not open, though the check `values` passes it.
+  So take the `default` out after the set.
 
 #### Changes
 
@@ -154,8 +147,7 @@ each side's lock ([The pins](../../../.tools/README.md#the-pins)). To bump it by
   key too, which `ws macos servers enroll` sends.
 - fnox fails closed: a value that it cannot decrypt stops the run. No key but the host's two takes
   part, and both sit in one file of the tmpfs for the run alone.
-- The run opens the shared values first, by the fleet key, then the host's profile, by the secrets
-  key. `ws macos servers enroll` mends a deploy key that GitHub refuses, and a fleet key that is
+- `ws macos servers enroll` mends a deploy key that GitHub refuses, and a fleet key that is
   missing, does not open, or opens no shared value.
 - Whoever merges into the repository still sets the inputs' values on every host. A commit there
   sets no other variable of a command, and runs no command of its own.
@@ -163,8 +155,8 @@ each side's lock ([The pins](../../../.tools/README.md#the-pins)). To bump it by
   `ws update`. A default that refers to one is refused.
 - journald drops a line of a token's shape from the timer's runs, but a key's later lines would
   stay. The run prints no value: a plan leaves a secret file's content out.
-- git keeps every encrypted version of `fnox.toml` and the profiles, and a new recipient list
-  changes the current files alone. So a leaked identity, the fleet key, the YubiKey's or the
+- git keeps every encrypted version of `fnox.toml`, and a new recipient list changes the current
+  file alone. So a leaked identity, the fleet key, the YubiKey's or the
   backup's, opens each value ever sealed to it. Rotate each value that it sealed, and revoke the
   old ones at their source: a new key alone is not enough.
 
@@ -201,14 +193,14 @@ refuses a clone that differs from origin's `main` in any way. Remove the clone, 
 clones it again.
 
 fnox runs what its files configure as root, such as a lease's command. So the task has
-`ws ubuntu host secrets inputs` check the files before a key opens:
+`ws ubuntu host secrets inputs` check them before a key opens:
 
-- A host reads `fnox.toml` and its own profile, each a regular file. Any other file that fnox would
-  load for it, such as `fnox.local.toml` or `.fnox.toml`, is refused. Another host's profile is left
-  alone.
+- A host reads `fnox.toml`, a regular file. Any other file that fnox would load, such as
+  `fnox.local.toml` or `.fnox.toml`, is refused. A file of a profile is left alone, as fnox reads it
+  under `-P` or `FNOX_PROFILE`, and the task passes neither.
 - `fnox.toml` holds `root = true`, as fnox would load the files above the clone without it.
-- A file holds `root`, `if_missing`, providers and secrets alone. A secret is a value of an age
-  provider that the files hold, or a `default` of [references](#references) that fnox can follow.
+- It holds `root`, `if_missing`, providers and secrets alone. A secret is a value of an age
+  provider that the file holds, or a `default` of [references](#references) that fnox can follow.
 
 A refusal names the file and the key, and never a value: mend the file by a pull request there. fnox
 then takes the inputs alone, by `--only`. The flag is no check of the files, as a provider's command

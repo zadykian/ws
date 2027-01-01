@@ -178,16 +178,9 @@ dpkg names it. ws checks it against a SHA-256 that the role pins or the unit fin
 binary is the pinned file at its destination; a package and a tree take one as their source.
 _Avoid_: download, release asset, artifact
 
-**Profile**:
-One server's values in the repository of ws's secrets, `fnox.HOSTNAME.toml`, by its hostname
-([The files](ubuntu/roles/secrets/README.md#the-files)). ikeward's VPN profile differs: its
-file goes in the shared values.
-_Avoid_: host file
-
 **Recipient**:
 A public key that fnox's age provider encrypts each value to. The provider `age` of `fnox.toml`
-names each: `nano` the Nano's, `backup` the backup key's and `fleet` the fleet key's. A host's
-hostname names its secrets key in its profile's provider `host` alone
+names each: `nano` the Nano's, `backup` the backup key's and `fleet` the fleet key's
 ([The recipients](ubuntu/roles/secrets/README.md#the-recipients)).
 _Avoid_: reader
 
@@ -197,9 +190,8 @@ kind and a key a unit.
 _Avoid_: manifest
 
 **Secrets repository**:
-The private repository that `WS_SECRETS_REPO` names: `fnox.toml`, the values that every server
-shares, and a profile per server, its own
-([The repository](ubuntu/roles/secrets/README.md#the-repository)). A change lands on its
+The private repository that `WS_SECRETS_REPO` names. Its `fnox.toml` holds the values that every
+server shares ([The repository](ubuntu/roles/secrets/README.md#the-repository)). A change lands on its
 `main` by a pull request ([How a change lands](macos/roles/secrets/README.md#how-a-change-lands)).
 _Avoid_: vault, store
 

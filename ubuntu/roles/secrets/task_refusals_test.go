@@ -90,14 +90,12 @@ func TestTaskRefusesAnotherOrigin(t *testing.T) {
 }
 
 // A file that ws refuses reaches no fnox, and neither does an empty list.
-func TestTaskRefusesTheFilesThatWsRefuses(t *testing.T) {
+func TestTaskRefusesTheFileThatWsRefuses(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct{ name, env, value, want string }{
 		{"a refusal", "FAKE_CHECK", "1", "are refused, as ws says above"},
 		{"no line", "FAKE_NAMES", "", "ws names no input"},
-		{"one line", "FAKE_NAMES", "WS_A\\n", "ws names no input"},
-		{"no shared name", "FAKE_NAMES", "\\nWS_A\\n", "ws names no input"},
-		{"no name of both", "FAKE_NAMES", "WS_A\\n\\n", "ws names no input"},
+		{"no name", "FAKE_NAMES", "\\n", "ws names no input"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
