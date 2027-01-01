@@ -85,12 +85,12 @@ func TestSecretsKeyFetchRunsTheHostsSetupByTheCollectorsFilter(t *testing.T) {
 	if got, want := lines(service, "LogFilterPatterns="), lines(collector, "LogFilterPatterns="); len(got) != 5 || !slices.Equal(got, want) {
 		t.Errorf("the service denies %q, want the collector's %q", got, want)
 	}
-	for prefix, want := range map[string]string{
-		"ExecStart=":           "ExecStart=/usr/local/bin/ws ubuntu host setup --in-place --secrets --cut-work",
-		"Environment=":         "Environment=WS_SECRETS_IF_MOVED=1",
-		"ConditionPathExists=": "ConditionPathExists=" + secrets.FleetCred,
+	for prefix, want := range map[string][]string{
+		"ExecStart=":           {"ExecStart=/usr/local/bin/ws ubuntu host setup --in-place --secrets --cut-work"},
+		"Environment=":         {"Environment=WS_SECRETS_IF_MOVED=1", "Environment=HOME=/root"},
+		"ConditionPathExists=": {"ConditionPathExists=" + secrets.FleetCred},
 	} {
-		if got := lines(service, prefix); !slices.Equal(got, []string{want}) {
+		if got := lines(service, prefix); !slices.Equal(got, want) {
 			t.Errorf("the service's %q, want %q", got, want)
 		}
 	}
