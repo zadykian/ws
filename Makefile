@@ -114,8 +114,10 @@ gofmt:
 	@set -ef; go=$$(.tools/run -path go); out=$$(git ls-files -z "*.go" | xargs -0 "$${go%/go}/gofmt" -l); \
 		[ -z "$$out" ] || { echo "$$out"; echo "gofmt lists these files"; exit 1; }
 
+# The Mac's build, wherever it runs: golangci-lint vets Linux's build in CI, and no other gate vets
+# the Mac's.
 govet:
-	@set -ef; go=$$(.tools/run -path go); "$$go" vet ./... $(TOOLS_GO)
+	@set -ef; go=$$(.tools/run -path go); GOOS=darwin "$$go" vet ./... $(TOOLS_GO)
 
 golangci-lint:
 	@set -ef; go=$$(.tools/run -path go); lint=$$(.tools/run -path golangci-lint); \

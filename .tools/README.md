@@ -103,6 +103,8 @@ After each edit, `make lint-file FILES=PATH` runs the gates of the file's kind o
 - `golangci-lint`'s `forbidigo` is scoped to the tests of `e2e/host`, `e2e/guest`, `e2e/client`,
   `e2e/install` and `e2e/metal`, their unit tests too. There `t.Fatal`, `t.Fatalf` and `t.FailNow`
   fail it, as they print no error annotation where `e2e.Fatal` does.
+- `govet` vets the Mac's build, and `golangci-lint` the build of the system that it runs on. So on a
+  Mac no gate vets Linux's, which CI's `lint` does.
 - `deadcode` judges the whole program, on Linux and on the Mac, so `lint-file` leaves it out. It
   sees no unused field, type or constant, and no method that an interface or reflection may reach.
   A function of a package that serves tests, such as `effecttest`, passes where any test calls it.
