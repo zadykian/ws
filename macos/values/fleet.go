@@ -2,6 +2,7 @@ package values
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -34,18 +35,24 @@ type Fleet struct {
 	NamesErr error
 	// Servers holds each server, accepted or refused, in order.
 	Servers []Server
+	// dir is the servers' directory, which Lookup's refusals name.
+	dir string
+	// whole is Servers as read, which Without leaves, as a removal is judged by every server.
+	whole []Server
 }
 
 // ReadFleet reads each server's file in dir, the servers' directory, once, and works out each clash
 // between servers. It returns no error: each refusal sits in the field of the file that it names.
 func ReadFleet(m effect.Machine, dir string) Fleet {
-	var f Fleet
+	f := Fleet{dir: dir}
 	var names []string
 	names, f.NamesErr = Servers(m, dir)
 	for _, n := range names {
 		f.Servers = append(f.Servers, readServer(m, dir, n))
 	}
-	return f.clash()
+	f = f.clash()
+	f.whole = f.Servers
+	return f
 }
 
 // readServer reads the file of the server called name in dir, with its refusals but the clashes.
@@ -116,6 +123,25 @@ func (f Fleet) Server(name string) (Server, bool) {
 	return f.Servers[i], true
 }
 
+// Lookup returns the server called name, or the refusal of a bad name, of servers/ itself or of a
+// server that the Mac lacks. A server whose file is refused is found too, its refusal in Err.
+func (f Fleet) Lookup(name string) (Server, error) {
+	if !IsName(name) {
+		return Server{}, fmt.Errorf("%s is not a server's name: %s", name, NameForm)
+	}
+	if f.NamesErr != nil {
+		return Server{}, f.NamesErr
+	}
+	if len(f.Servers) == 0 {
+		return Server{}, fmt.Errorf("no server in %s: add one by ws macos servers add NAME", f.dir)
+	}
+	s, ok := f.Server(name)
+	if !ok {
+		return Server{}, fmt.Errorf("no server named %s in %s, which holds %s", name, f.dir, List(f.Names()))
+	}
+	return s, nil
+}
+
 // Names returns the servers' names, in order.
 func (f Fleet) Names() []string {
 	names := make([]string, 0, len(f.Servers))
@@ -130,16 +156,24 @@ func (f Fleet) Accepted() []Server {
 	return slices.DeleteFunc(slices.Clone(f.Servers), func(s Server) bool { return s.Err != nil })
 }
 
-// Refused returns the refusal of each refused server, each worded as [RefuseSibling] does, or nil
+// Refused returns the refusal of each refused server, each worded as [refuseSibling] does, or nil
 // where none is refused.
 func (f Fleet) Refused() error {
 	var all []error
 	for _, s := range f.Servers {
 		if s.Err != nil {
-			all = append(all, RefuseSibling(s.Name, s.Err))
+			all = append(all, refuseSibling(s.Name, s.Err, f.removable(s.Name)))
 		}
 	}
 	return errors.Join(all...)
+}
+
+// removable reports whether ws macos servers remove takes the server called name. It refuses the
+// Mac's last server, and any server while another that stays is refused.
+func (f Fleet) removable(name string) bool {
+	f.Servers = f.whole
+	stays := f.Without(name)
+	return len(stays.Servers) > 0 && len(stays.Accepted()) == len(stays.Servers)
 }
 
 // Refusal returns every refusal of the read once: servers/'s and each server's, in the words of its

@@ -3,6 +3,7 @@ package values
 import (
 	"errors"
 	"io/fs"
+	"slices"
 	"strings"
 	"testing"
 
@@ -63,11 +64,46 @@ func TestFleetRefusesEachRefusedServerInTheSiblingsWords(t *testing.T) {
 	f := fleetOf(map[string]string{"srv": Text("WS_SLOT", "999")})
 	err := f.Refused()
 	if want := "server srv: " + ServerPath(dirPath, "srv") + ", line 1: WS_SLOT=999"; err == nil ||
-		!strings.HasPrefix(err.Error(), want) || !strings.HasSuffix(err.Error(), BadFileHint("srv")) {
+		!strings.HasPrefix(err.Error(), want) || !strings.HasSuffix(err.Error(), ": fix its file") {
 		t.Errorf("Refused = %v, want %q first and the hint last", err, want)
 	}
 	if fleetOf(map[string]string{"srv": slotted("0")}).Refused() != nil {
 		t.Error("Refused names a server that nothing refuses")
+	}
+}
+
+// Refused names the removal of a server only where remove takes it: a removal that leaves a server,
+// and none that is refused.
+func TestFleetRefusedNamesTheRemovalsThatRun(t *testing.T) {
+	t.Parallel()
+	bad := Text("WS_SLOT", "999")
+	for name, tc := range map[string]struct {
+		files   map[string]string
+		without string
+		want    []string
+	}{
+		"the last server":             {map[string]string{"srv": bad}, "", nil},
+		"one bad file":                {map[string]string{"srv": bad, "lab": slotted("1")}, "", []string{"srv"}},
+		"two bad files":               {map[string]string{"srv": bad, "lab": bad, "hub": slotted("1")}, "", nil},
+		"one bad file beside another": {map[string]string{"srv": bad, "lab": bad, "hub": slotted("1")}, "lab", nil},
+		"a clash of two":              {map[string]string{"srv": slotted("1"), "lab": slotted("1")}, "", []string{"lab", "srv"}},
+		"a clash of three":            {map[string]string{"srv": slotted("1"), "lab": slotted("1"), "hub": slotted("1")}, "", nil},
+		"a clash and a bad file":      {map[string]string{"srv": slotted("1"), "lab": slotted("1"), "hub": bad}, "", nil},
+	} {
+		err := fleetOf(tc.files).Without(tc.without).Refused()
+		if err == nil {
+			t.Errorf("%s: Refused = nil, want a refusal", name)
+			continue
+		}
+		var got []string
+		for line := range strings.Lines(err.Error()) {
+			if _, server, ok := strings.Cut(strings.TrimSpace(line), ", or ws macos servers remove "); ok {
+				got = append(got, server)
+			}
+		}
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("%s: Refused = %v, which names the removals of %q, want %q", name, err, got, tc.want)
+		}
 	}
 }
 
@@ -91,6 +127,37 @@ func TestFleetReadsNoServerBesideAMissingServersDir(t *testing.T) {
 	delete(m.Dirs, dirPath)
 	if f := ReadFleet(m, dirPath); len(f.Servers) != 0 || f.NamesErr != nil || errors.Join(f.Refused()) != nil {
 		t.Errorf("ReadFleet = %+v, want an empty fleet", f)
+	}
+}
+
+// A refused server is found with its refusal, and another server's refused file stops no lookup.
+func TestFleetLookupFindsAServerBesideARefusedOne(t *testing.T) {
+	t.Parallel()
+	f := fleetOf(map[string]string{"srv": slotted("0"), "bad": Text("WS_SLOT", "999")})
+	for name, refused := range map[string]bool{"srv": false, "bad": true} {
+		s, err := f.Lookup(name)
+		if err != nil || s.Name != name || (s.Err != nil) != refused {
+			t.Errorf("Lookup(%s) = %+v, %v; want the server, refused %t", name, s, err, refused)
+		}
+	}
+}
+
+func TestFleetLookupRefuses(t *testing.T) {
+	t.Parallel()
+	two := map[string]string{"srv": slotted("0"), "lab": slotted("1")}
+	for name, tc := range map[string]struct {
+		files     map[string]string
+		arg, want string
+	}{
+		"a bad name":     {two, "Lab", "Lab is not a server's name: " + NameForm},
+		"a path":         {two, "../srv", "../srv is not a server's name: " + NameForm},
+		"a bad servers/": {map[string]string{"srv": "", "Abc": ""}, "srv", dirPath + "/Abc is not a server's name: " + NameForm},
+		"no server":      {nil, "srv", "no server in " + dirPath + ": add one by ws macos servers add NAME"},
+		"another name":   {two, "hub", "no server named hub in " + dirPath + ", which holds lab and srv"},
+	} {
+		if s, err := fleetOf(tc.files).Lookup(tc.arg); err == nil || err.Error() != tc.want {
+			t.Errorf("%s: Lookup(%s) = %+v, %v; want %q", name, tc.arg, s, err, tc.want)
+		}
 	}
 }
 
