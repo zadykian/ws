@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"errors"
+	"io"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -9,6 +11,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"go.yaml.in/yaml/v3"
 
 	"github.com/zadykian/ws/internal/setup"
 )
@@ -200,7 +204,17 @@ func TestTreesGoPinsAreFound(t *testing.T) {
 	if !strings.Contains(img, "/releases/%s/release-%s/ubuntu-%s-server-cloudimg-%s-root.tar.xz") {
 		t.Errorf("%s's URL is not of the form that make pins reads", imageFile)
 	}
-	if signozImage.FindString(readFile(t, filepath.Join(realRoot, castingFile))) == "" {
+	casting := readFile(t, filepath.Join(realRoot, castingFile))
+	if signozImage.FindString(casting) == "" {
 		t.Errorf("%s pins no SigNoz image that make pins reads", castingFile)
+	}
+	// No gate parses the casting. yaml fails a key that a mapping holds twice, too. The casting is one
+	// document, so the second Decode finds the file's end.
+	dec := yaml.NewDecoder(strings.NewReader(casting))
+	var doc map[string]any
+	if err := dec.Decode(&doc); err != nil {
+		t.Errorf("%s: %v", castingFile, err)
+	} else if err := dec.Decode(&doc); !errors.Is(err, io.EOF) {
+		t.Errorf("%s: after its first document, got error %v; want io.EOF", castingFile, err)
 	}
 }
