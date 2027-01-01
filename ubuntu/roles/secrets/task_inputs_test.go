@@ -17,7 +17,7 @@ func TestTaskRefusesAnInputWithNoValue(t *testing.T) {
   {"name": "WS_C", "env": "WS_C", "state": "missing"}
 ]`
 		code, out := f.run(args...)
-		f.refused(code, out, "macos/runbook.md#the-secrets")
+		f.refused(code, out, "on the Mac, give each input its value by ws macos secrets set NAME")
 		for _, want := range []string{
 			"secrets: the input WS_B is empty: B, as ubuntu/roles/b/README.md says\n", "secrets: the input WS_C is missing\n",
 		} {
