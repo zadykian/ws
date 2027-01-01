@@ -68,9 +68,9 @@ Beyond those:
 - It never reads the ISO that `ws macos servers stick` puts on a stick and the `metal` job installs.
   A new point release takes its line of `https://releases.ubuntu.com/26.04/SHA256SUMS` into
   [ubuntu.sha256](../internal/iso/ubuntu.sha256) by hand. Put a space in place of the `*` before the
-  name, as the job and ws build the ISO's URL from it. ws embeds the line, so a Mac takes the new
+  name, as the job and ws build the ISO's URLs from it. ws embeds the line, so a Mac takes the new
   ISO by a release of ws. A new series also changes `release` in
-  [iso.go](../internal/iso/iso.go), and the URL in `metal.yml`.
+  [iso.go](../internal/iso/iso.go), and both URLs in `metal.yml`.
 - It leaves a pin whose latest GitHub release is older, and the body names it. GitHub's latest is
   the newest by its commit's date, which a patch of an older line can be.
 - It keeps a gate's or a unit's pin whole where the latest release lacks one of its files, or has a
