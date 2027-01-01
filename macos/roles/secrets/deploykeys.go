@@ -19,12 +19,11 @@ type DeployKey struct {
 	ReadOnly bool
 }
 
-// DeployPub is a host agent's deploy key, which the host's setup writes, 0644, with a TPM or
-// without one.
+// DeployPub is a host agent's deploy key, which the host's setup writes, 0644.
 const DeployPub = "/var/lib/ws/keys/host/deploy.pub"
 
-// deployKeyForm is a host agent's deploy key, the .pub's first two fields. A TPM makes no ed25519
-// key, so the key is P-256, on a host without one too.
+// deployKeyForm is a host agent's deploy key, the .pub's first two fields. The host makes each key
+// P-256.
 var deployKeyForm = regexp.MustCompile(`^ecdsa-sha2-nistp256 [A-Za-z0-9+/]+={0,2}$`)
 
 // deployKeysJq turns gh's list of deploy keys into a line each, its fields split by tabs, which

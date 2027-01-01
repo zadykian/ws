@@ -26,8 +26,8 @@ Before you erase a Mac that worked on the servers, take off it what it alone hol
    The second command must list a `values.yml` for each server. The file holds the servers'
    addresses, so keep it out of every public place.
 4. Have a second factor for GitHub, Tailscale, Cloudflare and Apple outside this Mac. From another
-   device, log in to each. Open the password manager there too: it holds the secrets' backup line and
-   each host's TPM lockout, or a paper does.
+   device, log in to each. Open the password manager there too: it holds the secrets' backup line,
+   or a paper does.
 5. At <https://github.com/settings/keys>, delete the authentication key and the signing key that are
    titled with this Mac's name. ws adds the cards' signing keys and deletes none. Commits that GitHub
    verified by the deleted one stay verified.

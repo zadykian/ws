@@ -14,127 +14,88 @@ import (
 	"golang.org/x/crypto/ssh"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/file"
 )
 
-// pubMode lets anyone read a .pub, as the maintainer puts it on GitHub.
-const pubMode fs.FileMode = 0o644
+// credMode keeps a sealed key root's alone, and pubMode is that of any .pub.
+const (
+	credMode fs.FileMode = 0o600
+	pubMode  fs.FileMode = 0o644
+)
 
-// reset is the runbook's step after a key of the other form, which a run never replaces.
-const reset = "a TPM turned on, off or cleared, or a new board, needs the reset of ubuntu/runbook.md#the-keys-reset"
+// reset names both mends of a seal that does not open: of the one key, as a run makes a key whose
+// file is missing, and of them all.
+const reset = "where this key alone does not open, remove it and its .pub, run ws ubuntu host setup, then enroll " +
+	"again; where none opens, as after a cleared TPM or a new board, see ubuntu/runbook.md#the-keys-reset"
 
-// keyFile is one key, made once in the form f, and a .pub alone is replaced. A key of the other
-// form fails: a new key would not match GitHub's and the secrets' copies, with no word.
+// keyFile is one key, made once and sealed, with its .pub. A seal that does not open fails the run: a
+// new key over it would not match GitHub's copy.
 type keyFile struct {
-	m        effect.Machine
-	u        effect.Units
-	k        Key
-	f, other form
-	gid      int
+	m effect.Machine
+	u effect.Units
+	k Key
 }
 
+// Plan refuses a link at either path before anything reads or writes through it. It opens the seal, as
+// the key's agent would otherwise be the first to fail on it.
 func (r keyFile) Plan(ctx context.Context) ([]resource.Change, error) {
-	other := r.k.path(r.other)
-	info, err := r.m.Stat(other)
-	switch {
-	case err == nil && info.Link != "":
-		return nil, fmt.Errorf("%s is a link to %s: replace it with the file itself", other, info.Link)
-	case err == nil:
-		return nil, fmt.Errorf("%s is a key of the other form, as %s: %s", other, r.where(), reset)
-	case !errors.Is(err, fs.ErrNotExist):
-		return nil, err
-	}
-	key, keyErr := r.owned(r.k.path(r.f), r.f.mode).Plan(ctx)
-	pub, pubErr := r.owned(r.k.pub(), pubMode).Plan(ctx)
+	key, keyErr := file.Owned{M: r.m, Path: r.k.cred(), Mode: credMode}.Plan(ctx)
+	pub, pubErr := file.Owned{M: r.m, Path: r.k.pub(), Mode: pubMode}.Plan(ctx)
 	for _, err := range []error{keyErr, pubErr} {
 		if err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return nil, err
 		}
 	}
 	if keyErr != nil {
-		return []resource.Change{makeKey{r: r, lonePub: pubErr == nil}}, nil
+		return []resource.Change{makeKey{r: r, by: kind.SealKey(r.m)}}, nil
 	}
-	if pubErr != nil {
-		return append(key, writePub{r: r}), nil
+	line, err := r.open(ctx)
+	if err != nil {
+		return nil, err
 	}
-	return append(key, pub...), nil
+	if pubErr == nil {
+		held, err := r.m.ReadFile(r.k.pub())
+		if err != nil {
+			return nil, err
+		}
+		if string(held) == line {
+			return append(key, pub...), nil
+		}
+	}
+	return append(key, writePub{r: r, line: line}), nil
 }
 
-func (r keyFile) owned(p string, mode fs.FileMode) file.Owned {
-	return file.Owned{M: r.m, Path: p, GID: r.gid, Mode: mode}
-}
-
-// where says what the host holds, which picked the form.
-func (r keyFile) where() string {
-	if r.f == inTPM {
-		return "this host has a TPM"
+// open opens the seal, and returns the .pub's line of its key. The key passes through ws's memory
+// alone, as it did when ws made it.
+func (r keyFile) open(ctx context.Context) (string, error) {
+	text, err := r.m.Run(ctx, "systemd-creds", "decrypt", "--name="+r.k.Name, r.k.cred(), "-")
+	defer clear(text)
+	if err != nil {
+		return "", fmt.Errorf("the key %s does not open, and stays: %w: %s", r.k.cred(), err, reset)
 	}
-	return "this host has no TPM"
+	signer, err := ssh.ParsePrivateKey(text)
+	if err != nil {
+		return "", fmt.Errorf("the seal %s holds no ssh key, and stays: %w: %s", r.k.cred(), err, reset)
+	}
+	return r.pubLine(signer.PublicKey()), nil
 }
 
-// makeKey makes the key, and its .pub after it, and restarts its agent where it runs, as an agent
-// loads its key once.
+// makeKey makes the key, and its .pub after it, in place of a lone one. An agent loads its key once,
+// so one that runs stops first, and its socket starts it again on the new key.
 type makeKey struct {
-	r       keyFile
-	lonePub bool
+	r  keyFile
+	by string
 }
 
 func (c makeKey) String() string {
-	what := "make the key " + c.r.k.path(c.r.f) + " in the TPM"
-	if c.r.f == sealed {
-		what = "make the key " + c.r.k.path(c.r.f) + ", sealed by the host's key"
-	}
-	if c.lonePub {
-		what += ", in place of the lone " + c.r.k.pub()
-	}
-	return what + ", and restart " + c.r.k.Service + " where it runs"
+	return "make the key " + c.r.k.cred() + ", sealed by the key " + c.by + ", and stop " + c.r.k.Service + " first where it runs"
 }
 
+// Apply makes a P-256 key in memory and seals it. systemd-creds reads it on stdin, so no clear copy
+// touches a disk. The seal's name is the key's, as the service's is.
 func (c makeKey) Apply(ctx context.Context) error {
-	r := c.r
-	if c.lonePub {
-		// ssh-tpm-keygen asks before it replaces a file, and a stale .pub would name another key.
-		if _, err := r.m.RunRoot(ctx, "rm", "-f", "--", r.k.pub()); err != nil {
-			return err
-		}
-	}
-	if r.f == inTPM {
-		if err := c.inTPM(ctx); err != nil {
-			return err
-		}
-	} else if err := c.sealed(ctx); err != nil {
-		return err
-	}
-	st, err := r.u.State(ctx, r.k.Service)
-	if err != nil || !st.Active {
-		return err
-	}
-	return r.u.Restart(ctx, r.k.Service)
-}
-
-// inTPM makes a P-256 key in the TPM, with no PIN. Its askpass answers each question with nothing,
-// as -N ” means no flag to ssh-tpm-keygen.
-func (c makeKey) inTPM(ctx context.Context) error {
-	r := c.r
-	if _, err := r.m.Run(ctx, "env", "SSH_ASKPASS_REQUIRE=force", "SSH_ASKPASS=/bin/true",
-		"ssh-tpm-keygen", "-t", "ecdsa", "-b", "256", "-C", r.k.Comment, "-f", r.k.Dir+"/"+r.k.Name); err != nil {
-		return err
-	}
-	for p, mode := range map[string]fs.FileMode{r.k.path(r.f): r.f.mode, r.k.pub(): pubMode} {
-		if err := r.m.Chown(p, 0, r.gid); err != nil {
-			return err
-		}
-		if err := r.m.Chmod(p, mode); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// sealed makes a P-256 key in memory and seals it by the host's key alone. systemd-creds reads it
-// on stdin, so no clear copy touches a disk. The seal's name is the key's, as the service's is.
-func (c makeKey) sealed(ctx context.Context) error {
 	r := c.r
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
@@ -146,56 +107,44 @@ func (c makeKey) sealed(ctx context.Context) error {
 	}
 	plain := pem.EncodeToMemory(block)
 	defer clear(plain)
-	cred, err := r.m.RunInput(ctx, plain, "systemd-creds", "encrypt", "--with-key=host", "--name="+r.k.Name, "-", "-")
+	cred, err := r.m.RunInput(ctx, plain, "systemd-creds", "encrypt", "--with-key="+c.by, "--name="+r.k.Name, "-", "-")
 	if err != nil {
 		return err
 	}
-	if err := r.m.WriteAtomic(r.k.path(r.f), cred, effect.Attrs{GID: r.gid, Mode: r.f.mode}); err != nil {
+	// A stop that fails leaves no seal, so the next run makes the key again.
+	st, err := r.u.State(ctx, r.k.Service)
+	if err != nil {
+		return err
+	}
+	if st.Active {
+		if err := r.u.Stop(ctx, r.k.Service); err != nil {
+			return err
+		}
+	}
+	if err := r.m.WriteAtomic(r.k.cred(), cred, effect.Attrs{Mode: credMode}); err != nil {
 		return err
 	}
 	pub, err := ssh.NewPublicKey(&key.PublicKey)
 	if err != nil {
 		return err
 	}
-	return r.writePub(pub)
+	return writePub{r: r, line: r.pubLine(pub)}.Apply(ctx)
 }
 
-// writePub writes the .pub of pub, with the key's comment.
-func (r keyFile) writePub(pub ssh.PublicKey) error {
-	line := strings.TrimSpace(string(ssh.MarshalAuthorizedKey(pub))) + " " + r.k.Comment + "\n"
-	return r.m.WriteAtomic(r.k.pub(), []byte(line), effect.Attrs{GID: r.gid, Mode: pubMode})
+// pubLine is the .pub's line of pub, with the key's comment.
+func (r keyFile) pubLine(pub ssh.PublicKey) string {
+	return strings.TrimSpace(string(ssh.MarshalAuthorizedKey(pub))) + " " + r.k.Comment + "\n"
 }
 
-// writePub writes a key's .pub again, from the key: the maintainer may have removed it.
-type writePub struct{ r keyFile }
+// writePub writes the key's .pub, which a hand may have removed or changed.
+type writePub struct {
+	r    keyFile
+	line string
+}
 
 func (c writePub) String() string { return "write " + c.r.k.pub() + " from its key" }
 
-func (c writePub) Apply(ctx context.Context) error {
-	r := c.r
-	var text []byte
-	var err error
-	if r.f == inTPM {
-		text, err = r.m.Run(ctx, "ssh-tpm-keygen", "--print-pubkey", r.k.path(r.f))
-	} else {
-		// The key passes through ws's memory alone, as it did when ws made it.
-		text, err = r.m.Run(ctx, "systemd-creds", "decrypt", "--name="+r.k.Name, r.k.path(r.f), "-")
-		defer clear(text)
-	}
-	if err != nil {
-		return err
-	}
-	var pub ssh.PublicKey
-	if r.f == inTPM {
-		pub, _, _, _, err = ssh.ParseAuthorizedKey(text)
-	} else {
-		var signer ssh.Signer
-		if signer, err = ssh.ParsePrivateKey(text); err == nil {
-			pub = signer.PublicKey()
-		}
-	}
-	if err != nil {
-		return fmt.Errorf("read the key %s: %w", r.k.path(r.f), err)
-	}
-	return r.writePub(pub)
+// Apply replaces the .pub whole.
+func (c writePub) Apply(context.Context) error {
+	return c.r.m.WriteAtomic(c.r.k.pub(), []byte(c.line), effect.Attrs{Mode: pubMode})
 }

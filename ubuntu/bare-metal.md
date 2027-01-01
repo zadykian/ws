@@ -9,7 +9,7 @@ stick, the drive to erase, its network and its first reboot.
 ### Before the install
 
 1. In the firmware's settings, turn the TPM on, which a board may call fTPM, PTT or a security
-   device. A later change of it loses the host's keys
+   device. Turned off or cleared later, it loses the host's keys
    ([The keys' reset](runbook.md#the-keys-reset)).
 2. There too, set the machine to power on after a power cut. A board may call it Restore on AC Power
    Loss, whose value is then Power On.
@@ -109,8 +109,8 @@ it at the console, before the host holds any work:
 ## Limits
 
 - The steps are those of an x86_64 machine, as ws pins no other installer.
-- A host of your own whose firmware has no TPM keeps its keys by a key on its own drive
-  ([sshagent](roles/sshagent/README.md)).
+- A host of your own whose firmware has no TPM seals its keys by a key on its own drive alone, so a
+  copy of the drive opens them ([sshagent](roles/sshagent/README.md)).
 
 ## See also
 

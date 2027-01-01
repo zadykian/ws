@@ -21,10 +21,19 @@ const SealedDir = "/etc/credstore.encrypted"
 // credentialMode keeps a sealed credential root's alone, as systemd's tmpfiles keeps its directory.
 const credentialMode fs.FileMode = 0o600
 
+// tpmDevice is the kernel's resource manager of the TPM, which many processes share at once.
+const tpmDevice = "/dev/tpmrm0"
+
+// hasTPM reports whether the machine has a TPM 2.0 that its processes may share.
+func hasTPM(m effect.Machine) bool {
+	_, err := m.Stat(tpmDevice)
+	return err == nil
+}
+
 // SealKey is the key that systemd-creds seals by: the host's and the TPM's where the machine has
 // a TPM, the host's alone where not. Never auto, which decides anew at each seal, unseen.
 func SealKey(m effect.Machine) string {
-	if HasTPM(m) {
+	if hasTPM(m) {
 		return "host+tpm2"
 	}
 	return "host"

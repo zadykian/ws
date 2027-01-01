@@ -35,7 +35,7 @@ func taskSpecs(t *testing.T, m *effecttest.Machine, lookup func(string) (string,
 }
 
 // The task's run seals the App's key and git's tokens for the host's services, by
-// the key that the fact tpm picks. A run outside the task reads no input and seals nothing.
+// the host's key where there is no TPM. A run outside the task reads no input and seals nothing.
 func TestHostSealsItsInputsInTheTasksRun(t *testing.T) {
 	t.Parallel()
 	inputs := map[string]string{"WS_GITHUB_APP_PRIVATE_KEY": "made-up-key", "WS_GIT_TOKENS": ""}

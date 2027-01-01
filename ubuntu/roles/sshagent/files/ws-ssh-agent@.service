@@ -1,8 +1,8 @@
 # Written by github.com/zadykian/ws, whose next run replaces any change made here. ws's agent serves
-# the guest's key, which systemd opens from its seal by the host's key into the service's own
-# credentials. The seal's name is sign, which the ID must give.
+# the guest's key, which systemd opens from its seal into the service's own credentials.
+# The seal's name is sign, which the ID must give.
 [Unit]
-Description=The ssh agent of the guest %i's key, sealed by the host's key
+Description=The ssh agent of the guest %i's key
 # A restart of the socket stops it, as systemd refuses to listen while its service runs.
 Requires=ws-ssh-agent@%i.socket
 After=ws-ssh-agent@%i.socket

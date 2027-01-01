@@ -1,8 +1,8 @@
 # Written by github.com/zadykian/ws, whose next run replaces any change made here. ws's agent serves
-# the host's deploy key, which systemd opens from its seal by the host's key. The seal's name is
-# deploy, which the ID must give.
+# the host's deploy key, which systemd opens from its seal. The seal's name is deploy, which the
+# ID must give.
 [Unit]
-Description=The ssh agent of the host's deploy key, sealed by the host's key
+Description=The ssh agent of the host's deploy key
 # A restart of the socket stops it, as systemd refuses to listen while its service runs.
 Requires=ws-ssh-agent-host.socket
 After=ws-ssh-agent-host.socket
