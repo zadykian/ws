@@ -19,9 +19,17 @@ import (
 // stickAt is where macOS mounts the installer's stick.
 const stickAt = "/Volumes/CIDATA"
 
+// TestStick runs the stick job's one case, on a runner that ws macos setup never touched.
+//
+//nolint:paralleltest // the case erases and mounts a disk of the runner's
+func TestStick(t *testing.T) {
+	e2e.Gate(t)
+	m := &mac{home: homeAtRoot(t)}
+	e2e.Script(t, "97-stick", m.stick)
+}
+
 // stick makes the installer's stick by ws macos servers stick --volume, from the ISO as Ubuntu
 // serves it. The runner has no USB disk, so an image stands for the stick, erased as ws erases one.
-// The case is the last, as its download may fail for no fault of the Mac's.
 func (m *mac) stick(t *testing.T) {
 	ctx := t.Context()
 	tmp, err := os.MkdirTemp("", "stick")

@@ -226,11 +226,6 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-    # bash with pipefail, rather than the default bash -e, so that a failing command fails its step
-    # through a tee too.
-    defaults:
-      run:
-        shell: bash
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -244,7 +239,7 @@ jobs:
         run: sh .tools/install-build darwin arm64
       # The Mac's Go tests build and run as the runner's user, and a case runs sudo where a command
       # needs root. They run from the checkout's root, as the cases read the tree's files. A new
-      # case goes in e2e/client's TestCases, and nothing here.
+      # case of client goes in e2e/client's TestCases, and nothing here. TestStick is stick's.
       - name: Build the tests
         run: |
           go=$(sh .tools/run -path go)
@@ -254,10 +249,16 @@ jobs:
         run: |
           go=$(sh .tools/run -path go)
           "$go" test -count=1 -run '^TestTree' ./internal/setup/
-      # Run 50371789475 took 9 minutes here and 1 before: the timeout leaves the job a margin.
+      # The timeout ends the tests before the job's does, so that a case that hangs is named.
       - name: The cases
         run: |
           "$RUNNER_TEMP/e2e-client" -e2e -test.v -test.run '^TestCases$' -test.timeout 17m
+
+  stick:
+    if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' stick ') }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/stick.yml # zizmor: ignore[self-repository] actionlint rejects $/
 
   install:
     if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' install ') }}
