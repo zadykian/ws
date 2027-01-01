@@ -16,8 +16,8 @@ import (
 // GuestName is the form of a guest's name, as the host's values take it.
 var GuestName = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,10}[a-z0-9])?$`)
 
-// signingKeyForm is a guest's sign.pub, its first two fields: P-256 by a TPM, else ed25519.
-var signingKeyForm = regexp.MustCompile(`^(ecdsa-sha2-nistp256|ssh-ed25519) [A-Za-z0-9+/]+={0,2}$`)
+// signingKeyForm is a guest's sign.pub, its first two fields. The host makes each key P-256.
+var signingKeyForm = regexp.MustCompile(`^ecdsa-sha2-nistp256 [A-Za-z0-9+/]+={0,2}$`)
 
 // scopeHint is how gh's login takes ws's scopes, those of the signing keys among them.
 var scopeHint = ghcli.Refresh
@@ -51,7 +51,7 @@ func AddSigningKeys(ctx context.Context, m effect.Machine, server string, guests
 	for _, guest := range slices.Sorted(maps.Keys(guests)) {
 		key, title := ghcli.FirstTwo(guests[guest]), guest+"@"+server
 		if !signingKeyForm.MatchString(key) {
-			return added, fmt.Errorf("the signing key of %s is not ecdsa-sha2-nistp256 or ssh-ed25519 BASE64", title)
+			return added, fmt.Errorf("the signing key of %s is not ecdsa-sha2-nistp256 BASE64", title)
 		}
 		if have[key] {
 			continue

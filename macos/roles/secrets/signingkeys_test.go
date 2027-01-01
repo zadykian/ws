@@ -14,7 +14,7 @@ import (
 const (
 	signingList = secrets.GH + " api --paginate user/ssh_signing_keys --jq .[] | [.id, .title, .key] | @tsv"
 	mainSign    = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYMain"
-	devSign     = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAADev"
+	devSign     = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYDev"
 )
 
 func signingMachine(listed string) *effecttest.Machine {
@@ -60,7 +60,7 @@ func TestSigningKeysRefuses(t *testing.T) {
 		set    func(m *effecttest.Machine)
 		want   string
 	}{
-		"a key of another form": {map[string]string{"main": "ssh-rsa AAAA"}, nil, "the signing key of main@hub is not"},
+		"a key of another form": {map[string]string{"main": "ssh-ed25519 AAAA"}, nil, "the signing key of main@hub is not"},
 		"a list that gh refuses": {map[string]string{"main": mainSign}, func(m *effecttest.Machine) {
 			m.Results[signingList] = effecttest.Result{Err: effecttest.ExitError(1)}
 		}, ghcli.Refresh},
@@ -80,7 +80,7 @@ func TestSigningKeysRefuses(t *testing.T) {
 // removal leaves each card's key, that of a card named as the server too.
 func TestDropSigningKeysLeavesTheCards(t *testing.T) {
 	t.Parallel()
-	m := signingMachine("3\tmain@studio\t" + mainSign + "\n4\tyubikey-5c-nano\t" + devSign +
+	m := signingMachine("3\tmain@studio\t" + mainSign + "\n4\tyubikey-5c-nano\tssh-ed25519 AAAANano" +
 		"\n5\tstudio\tssh-ed25519 AAAAStudio\n")
 	m.Results[secrets.GH+" api --include user"] = effecttest.Result{Out: []byte("HTTP/2.0 200 OK\nX-Oauth-Scopes: admin:ssh_signing_key\n\n{}")}
 	m.Results[secrets.GH+" api -X DELETE user/ssh_signing_keys/3"] = effecttest.Result{}
