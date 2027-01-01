@@ -37,6 +37,8 @@ type Fleet struct {
 	Servers []Server
 	// dir is the servers' directory, which Lookup's refusals name.
 	dir string
+	// whole is Servers as read, which Without leaves, as a removal is judged by every server.
+	whole []Server
 }
 
 // ReadFleet reads each server's file in dir, the servers' directory, once, and works out each clash
@@ -48,7 +50,9 @@ func ReadFleet(m effect.Machine, dir string) Fleet {
 	for _, n := range names {
 		f.Servers = append(f.Servers, readServer(m, dir, n))
 	}
-	return f.clash()
+	f = f.clash()
+	f.whole = f.Servers
+	return f
 }
 
 // readServer reads the file of the server called name in dir, with its refusals but the clashes.
@@ -152,16 +156,24 @@ func (f Fleet) Accepted() []Server {
 	return slices.DeleteFunc(slices.Clone(f.Servers), func(s Server) bool { return s.Err != nil })
 }
 
-// Refused returns the refusal of each refused server, each worded as [RefuseSibling] does, or nil
+// Refused returns the refusal of each refused server, each worded as [refuseSibling] does, or nil
 // where none is refused.
 func (f Fleet) Refused() error {
 	var all []error
 	for _, s := range f.Servers {
 		if s.Err != nil {
-			all = append(all, RefuseSibling(s.Name, s.Err))
+			all = append(all, refuseSibling(s.Name, s.Err, f.removable(s.Name)))
 		}
 	}
 	return errors.Join(all...)
+}
+
+// removable reports whether ws macos servers remove takes the server called name. It refuses the
+// Mac's last server, and any server while another that stays is refused.
+func (f Fleet) removable(name string) bool {
+	f.Servers = f.whole
+	stays := f.Without(name)
+	return len(stays.Servers) > 0 && len(stays.Accepted()) == len(stays.Servers)
 }
 
 // Refusal returns every refusal of the read once: servers/'s and each server's, in the words of its

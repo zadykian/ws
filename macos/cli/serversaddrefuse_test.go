@@ -138,6 +138,11 @@ func TestServersAddRefusesWhatTheFleetRefuses(t *testing.T) {
 		}
 	}
 	refusedAdd(t, "server hub: ", server("hub", values.Text("WS_SLOT", "99")), "lab", "--target", "metal", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
+	// Each refused server is named, the last of them too.
+	refusedAdd(t, "server lan: ", func(m *effecttest.Machine) {
+		server("hub", values.Text("WS_SLOT", "99"))(m)
+		server("lan", values.Text("WS_SLOT", "99"))(m)
+	}, "lab", "--target", "metal", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
 	refusedAdd(t, "every slot, 0 to 15, is a server's", func(m *effecttest.Machine) {
 		for n := 1; n <= 15; n++ {
 			server("s"+strconv.Itoa(n), slotted(strconv.Itoa(n)))(m)

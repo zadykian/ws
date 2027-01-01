@@ -8,13 +8,13 @@ type Sibling struct {
 	Conf       Conf
 }
 
-// BadFileHint is the way out of a server's file that ws refuses: fixing it, or removing the server.
-func BadFileHint(name string) string {
-	return "fix its file, or ws macos servers remove " + name
-}
-
-// RefuseSibling words the refusal of the server called name, whose file is unreadable or refused
-// for cause. A run and a dry run refuse in these words.
-func RefuseSibling(name string, cause error) error {
-	return fmt.Errorf("server %s: %w: %s", name, cause, BadFileHint(name))
+// refuseSibling words the refusal of the server called name, whose file is unreadable or refused
+// for cause. The way out is to fix the file, or to remove the server where remove takes it. A run
+// and a dry run refuse in these words.
+func refuseSibling(name string, cause error, removable bool) error {
+	hint := "fix its file"
+	if removable {
+		hint += ", or ws macos servers remove " + name
+	}
+	return fmt.Errorf("server %s: %w: %s", name, cause, hint)
 }

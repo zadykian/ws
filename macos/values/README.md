@@ -91,7 +91,8 @@ so no value that the VM opened is made anew. VM is the VM's name:
     server. Name the router by one spelling on every server, as the check compares the text: two
     spellings of one address pass it.
 
-  A refused file fails every unit's read, and its error names `ws macos servers remove NAME`.
+  A refused file fails every unit's read. Its error names `ws macos servers remove NAME` only where
+  that runs: the Mac has another server, and none that stays is refused.
 
 ## See also
 

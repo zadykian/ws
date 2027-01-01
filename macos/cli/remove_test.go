@@ -204,9 +204,15 @@ func TestRemoveHintsAtNoRemovalThatItRefuses(t *testing.T) {
 		!strings.Contains(stderr, "server srv: ") {
 		t.Errorf("status = %d, stderr = %q; want 1, srv's refusal and the hint to fix or remove it", status, stderr)
 	}
+	// With lab's own file bad too, remove srv is refused for lab's.
+	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "99"))
+	status, _, stderr = runWs(p, "macos", "servers", "remove", "lab")
+	if status != 1 || !strings.Contains(stderr, "server srv: ") || strings.Contains(stderr, "or ws macos servers remove") {
+		t.Errorf("status = %d, stderr = %q; want 1, srv's refusal and no removal named", status, stderr)
+	}
 }
 
-func TestRemoveNamesTheFirstServerThatStaysAndIsRefused(t *testing.T) {
+func TestRemoveNamesEachServerThatStaysAndIsRefused(t *testing.T) {
 	t.Parallel()
 	p, m := removeFixture()
 	for _, name := range []string{"db", "def"} {
@@ -214,8 +220,9 @@ func TestRemoveNamesTheFirstServerThatStaysAndIsRefused(t *testing.T) {
 		m.Dirs["/etc/ws/servers/"+name] = 0o755
 	}
 	status, _, stderr := runWs(p, "macos", "servers", "remove", "lab")
-	if status != 1 || !strings.Contains(stderr, "server db: ") || strings.Contains(stderr, "server def: ") {
-		t.Errorf("status = %d, stderr = %q; want 1 and db's refusal alone", status, stderr)
+	if status != 1 || !strings.Contains(stderr, "server db: ") || !strings.Contains(stderr, "server def: ") ||
+		strings.Contains(stderr, "server srv: ") || strings.Contains(stderr, "or ws macos servers remove") {
+		t.Errorf("status = %d, stderr = %q; want 1, the refusals of db and def alone and no removal named", status, stderr)
 	}
 }
 

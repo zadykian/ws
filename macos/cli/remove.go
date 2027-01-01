@@ -57,10 +57,8 @@ func runRemove(c *cobra.Command, p enginecli.Env, name string, skip bool) error 
 	// The units below skip a server whose file ws refuses, so such a file stops the removal before
 	// it starts. NAME's own file is out of the count: a clash with it ends with the removal.
 	stays := fleet.Without(name)
-	for _, s := range stays.Servers {
-		if s.Err != nil {
-			return values.RefuseSibling(s.Name, s.Err)
-		}
+	if err := stays.Refused(); err != nil {
+		return err
 	}
 	// The secrets go first, as ssh still reaches the host, then the host. A failure of either leaves
 	// the server whole, and remove runs again.
