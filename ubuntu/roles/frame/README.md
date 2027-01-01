@@ -105,9 +105,9 @@ side's setup writes it, with `/etc/mise/config.toml`, which trusts `/opt/ws`.
 
 ### Secret inputs in a run
 
-- The secrets task needs each input set, empty where a host has no value and the input's
-  `allow_empty` lets it. It asks mise for each input's state and refuses before any change, as a
-  bootstrap reads no input that only ws's units take.
+- The secrets task sets each input, empty where the secrets' repository lacks it or holds no value.
+  An input with no `allow_empty` may not stay so. The task asks mise for each input's state and
+  refuses before any change, as a bootstrap reads no input that only ws's units take.
 - A run without the env `secrets` loads none of these files, and plans no change of theirs.
 - No command that ws starts gets an input in its env, but a command of ws's own. A command that
   needs a value takes it on its standard input or from a file of root's.

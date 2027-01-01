@@ -43,22 +43,23 @@ func readInputs(files map[string]string) (secrets.Inputs, error) {
 func TestReadInputsGivesTheDeclaredNamesOfTheFile(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
-		name                 string
-		files                map[string]string
-		declared, undeclared []string
+		name  string
+		files map[string]string
+		want  secrets.Inputs
 	}{
-		{"values", map[string]string{"fnox.toml": sharedText}, []string{"WS_A", "WS_B"}, nil},
+		{"values", map[string]string{"fnox.toml": sharedText},
+			secrets.Inputs{Declared: []string{"WS_A", "WS_B"}, Missing: []string{"WS_C", "WS_D"}}},
 		{"undeclared names", map[string]string{"fnox.toml": sharedText +
 			"PATH = { provider = \"age\", value = \"" + sealedValue + "\" }\nBASH_ENV = { default = \"${PATH}\" }\n"},
-			[]string{"WS_A", "WS_B"}, []string{"BASH_ENV", "PATH"}},
+			secrets.Inputs{Declared: []string{"WS_A", "WS_B"}, Missing: []string{"WS_C", "WS_D"}, Undeclared: []string{"BASH_ENV", "PATH"}}},
 		{"undeclared names that refer to nothing", map[string]string{
 			"fnox.toml": sharedText + "X = { default = \"${X}\" }\nY = { default = \"${Z}\" }\n"},
-			[]string{"WS_A", "WS_B"}, []string{"X", "Y"}},
+			secrets.Inputs{Declared: []string{"WS_A", "WS_B"}, Missing: []string{"WS_C", "WS_D"}, Undeclared: []string{"X", "Y"}}},
 		{"a reference to a reference", map[string]string{
 			"fnox.toml": sharedText + "WS_D = { default = \"${WS_A}${WS_B}\" }\nWS_C = { default = \"${WS_D}${WS_A}\" }\n"},
-			[]string{"WS_A", "WS_B", "WS_C", "WS_D"}, nil},
+			secrets.Inputs{Declared: []string{"WS_A", "WS_B", "WS_C", "WS_D"}}},
 		{"a file of a profile's", map[string]string{"fnox.toml": sharedText, "fnox.ws-b.toml": "[leases.x]\n"},
-			[]string{"WS_A", "WS_B"}, nil},
+			secrets.Inputs{Declared: []string{"WS_A", "WS_B"}, Missing: []string{"WS_C", "WS_D"}}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -66,8 +67,9 @@ func TestReadInputsGivesTheDeclaredNamesOfTheFile(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !slices.Equal(got.Declared, c.declared) || !slices.Equal(got.Undeclared, c.undeclared) {
-				t.Errorf("the inputs are %+v, want declared %q, undeclared %q", got, c.declared, c.undeclared)
+			if !slices.Equal(got.Declared, c.want.Declared) || !slices.Equal(got.Missing, c.want.Missing) ||
+				!slices.Equal(got.Undeclared, c.want.Undeclared) {
+				t.Errorf("the inputs are %+v, want %+v", got, c.want)
 			}
 		})
 	}

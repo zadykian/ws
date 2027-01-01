@@ -138,8 +138,8 @@ new PIN. After three wrong Admin PINs, only step 1's reset is left.
    asks for the Nano's PIN and a touch. It prints the backup key's secret line once: keep it on
    paper or in a password manager, then press Enter
    ([ws macos secrets init](roles/secrets/README.md#ws-macos-secrets-init)).
-3. Run it again once `/opt/ws` moves to a release that declares a new input. Until then, a
-   server's run of that release fails before any change, and names the input.
+3. Where a later release declares a new input, run it again at any time to list the input in
+   `fnox.toml`, empty. No server waits for that, and step 4 sets a value without it.
 4. To set a value, such as `WS_GITHUB_APP_PRIVATE_KEY`, clone the repository by `gh repo clone`,
    and switch to a new branch in the clone. Run `fnox set NAME --provider age`, as every host shares
    each value. Give the value on standard input, never as an argument:

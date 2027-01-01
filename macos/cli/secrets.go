@@ -37,7 +37,7 @@ func newSecretsInitCmd(p enginecli.Env) *cobra.Command {
 		Short: "set the secrets repository up with the Nano, a backup key and the fleet key",
 		Long: "Have the YubiKey Nano at hand: making its age identity asks its PIN and a touch, and the change's commit a card's. Where " +
 			"fnox.toml lacks them, it makes the backup key, whose secret line it prints once to keep safe, and " +
-			"the fleet key that the hosts share. Run it again once a release of ws declares a new input, which it adds by a pull request.",
+			"the fleet key that the hosts share. A later run adds the new inputs of a release by a pull request, which no host waits for.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if p.Euid == 0 {

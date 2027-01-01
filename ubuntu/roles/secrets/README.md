@@ -24,9 +24,11 @@ ws ubuntu host setup --secrets --plan
   merged lands within the hour. It stops after the fetch where no secret moved since a full run that
   passed, and runs a failed bootstrap again. It runs on the tree in place, and fetches no
   release. It [asks for no work](../../work/README.md#a-new-ws).
-- The task refuses a run where an input has no value, before it changes anything but the clone. It
-  names the input, and the page of its value where the input gives one
+- The task refuses a run where a required input has no value, before it changes anything but the
+  clone. It names the input, and the page of its value
   ([Secret inputs](../frame/README.md#secret-inputs)).
+- An input that `fnox.toml` lacks counts as empty, in the timer's run too, and a line names it. So a
+  release that adds an optional input runs before the Mac declares it.
 - The task runs its commands under the declared inputs alone, from a file that ws checked
   ([The fetch](#the-fetch)). It names each other secret on a line, and hands its value to no command.
 - A full run that passes lists the empty inputs that leave a part of the host off, in
@@ -152,6 +154,11 @@ each side's lock ([The pins](../../../.tools/README.md#the-pins)). To bump it by
   missing, does not open, or opens no shared value.
 - Whoever merges into the repository still sets the inputs' values on every host. A commit there
   sets no other variable of a command, and runs no command of its own.
+- An optional input whose line `fnox.toml` loses, or whose name a release changes, counts as empty at
+  each host's next run. For most, the run passes with the part off, which may be the git proxy's App
+  key or the alerts' bot, and the journal's line alone says so. A few still fail the run, as
+  `WS_TELEGRAM_CHAT` does where the bot's token stands. Put the line back from git's history, or set
+  the value under the new name, by a pull request.
 - An input that is newer than a host's ws is left out there, with a line that names it, until
   `ws update`. A default that refers to one is refused.
 - journald drops a line of a token's shape from the timer's runs, but a key's later lines would

@@ -67,3 +67,57 @@ func TestTaskGivesEachCommandTheDeclaredInputsAlone(t *testing.T) {
 		t.Error("fnox ran no command")
 	}
 }
+
+// Each command gets an input that the repository lacks as an empty one, over a value of the
+// caller's, and fnox's --only never names it. A plan says so too.
+func TestTaskCountsAMissingInputAsEmpty(t *testing.T) {
+	t.Parallel()
+	for _, args := range [][]string{nil, {"plan", "--detailed-exitcode"}} {
+		f := newFixture(t)
+		f.env["FAKE_NAMES"], f.env["WS_C"] = `WS_A,WS_B\nWS_C,WS_D\n`, "stale"
+		code, out := f.run(args...)
+		if code != 0 {
+			t.Fatalf("the task with %q exits %d, want 0:\n%s", args, code, out)
+		}
+		for _, name := range []string{"WS_C", "WS_D"} {
+			if want := "secrets: the repository lacks the input " + name + ": it counts as empty\n"; !strings.Contains(out, want) {
+				t.Errorf("the task with %q prints no %q:\n%s", args, want, out)
+			}
+		}
+		for line := range strings.Lines(f.log("fnox")) {
+			if strings.HasPrefix(line, "argv=") && !strings.Contains(line, " --only WS_A,WS_B -- ") {
+				t.Errorf("fnox ran %q, want --only with the file's inputs alone", line)
+			}
+			if strings.HasPrefix(line, "missing=") && line != "missing=,\n" {
+				t.Errorf("fnox's command gets %q, want both inputs set and empty", line)
+			}
+		}
+		if f.log("mise") == "" {
+			t.Errorf("the task with %q ran no bootstrap", args)
+		}
+	}
+}
+
+// A required input that the repository lacks is empty to mise, and stops the run with its page.
+func TestTaskRefusesAMissingInputThatIsRequired(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	f.env["FAKE_NAMES"] = `WS_A,WS_B\nWS_C\n`
+	f.env["FAKE_INPUTS"] = `[{"name": "WS_C", "env": "WS_C", "state": "empty", "description": "C, as ubuntu/c.md#c says"}]`
+	code, out := f.run()
+	f.refused(code, out, "secrets: the repository lacks the input WS_C: it counts as empty\n"+
+		"secrets: the input WS_C is empty: C, as ubuntu/c.md#c says\n")
+}
+
+// A repository that holds each input leaves the second line empty, and the run says nothing of it.
+func TestTaskNamesNoMissingInputWhereNoneIs(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	code, out := f.run()
+	if code != 0 || strings.Contains(out, "lacks") {
+		t.Errorf("the task exits %d, want 0 and no missing input:\n%s", code, out)
+	}
+	if got := f.log("fnox"); !strings.Contains(got, "missing=unset,unset\n") {
+		t.Errorf("fnox's command gets an input that ws never named:\n%s", got)
+	}
+}

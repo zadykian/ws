@@ -53,7 +53,7 @@ NAME is the server's name, which is the host's hostname, and GUEST a guest's.
 
 ### The tailnet
 
-The maintainer takes these steps once for the tailnet, and 5 and 7 for each host
+The maintainer takes these steps once for the tailnet, and 4 and 6 for each host
 ([tailscale](roles/tailscale/README.md)). Every host shares the client's secret.
 
 1. Paste [policy.hujson](roles/tailscale/policy.hujson) into the console's access controls, before a
@@ -63,20 +63,19 @@ The maintainer takes these steps once for the tailnet, and 5 and 7 for each host
    out of the file: its test refuses one. A host that advertised its slot first waits: approve its
    route by hand on the console's Machines page.
 2. Make an OAuth client that may create auth keys, tagged `tag:ws-host`. Its secret shows once.
-3. On the Mac, run `ws macos secrets init` again: `fnox.toml` then declares `WS_TAILSCALE_AUTHKEY`.
-4. In a clone of the secrets' repository, run `fnox set WS_TAILSCALE_AUTHKEY --provider age` with
+3. In a clone of the secrets' repository, run `fnox set WS_TAILSCALE_AUTHKEY --provider age` with
    the secret on standard input, and land it by a pull request.
-5. On the Mac, run `ws macos servers enroll NAME`, whose setup under the secrets joins
+4. On the Mac, run `ws macos servers enroll NAME`, whose setup under the secrets joins
    the host to the tailnet. Its Caddy then writes the host's public record by itself. Once the host
    is renamed or retired, delete that record at Cloudflare
    ([The record](roles/caddy/README.md#the-record)), and its node on the console's Machines page.
-6. On the console's DNS page, keep the global nameservers empty, and Override DNS servers off, so a
+5. On the console's DNS page, keep the global nameservers empty, and Override DNS servers off, so a
    device's other lookups stay its own. The one host that runs the VPN, whose values set
    `WS_VPN_ENABLED: true` ([The fleet's VPN](roles/ikeward/README.md#the-fleets-vpn)), takes two
    steps more ([The relay](roles/ikeward/README.md#the-relay)): approve its `WS_VPN_FLOORS`, and
    send its `WS_VPN_DOMAINS` to its `WS_VPN_DNS`. Mark that nameserver Use with exit node, so that
    a device on an exit node resolves them too.
-7. Behind a home router, forward UDP 41641 to the host ([The router](bare-metal.md#the-router)).
+6. Behind a home router, forward UDP 41641 to the host ([The router](bare-metal.md#the-router)).
 
 ### The DNS token
 
@@ -87,11 +86,10 @@ token ([caddy](roles/caddy/README.md#the-token)). Make it once, for every host:
    domain's registrar. Keep it for ws alone ([The domain](roles/caddy/README.md#the-domain)).
 2. On the profile's API Tokens page, create a custom token with the permissions Zone.DNS:Edit and
    Zone.Zone:Read, on that one zone. It shows once.
-3. On the Mac, run `ws macos secrets init` again, so that `fnox.toml` declares `WS_DNS_TOKEN`.
-4. Set the token as `WS_DNS_TOKEN`, by steps 4 to 6 of
+3. Set the token as `WS_DNS_TOKEN`, by steps 4 to 6 of
    [The secrets](../macos/runbook.md#the-secrets). A host's run then seals it and starts Caddy.
 
-To rotate it, take steps 2 and 4 anew, and delete the old token once each host took the new one.
+To rotate it, take steps 2 and 3 anew, and delete the old token once each host took the new one.
 
 ### A guest's dev server
 
@@ -147,7 +145,7 @@ steps once:
    another: change it there, by a release.
 2. Install it, once, on the repositories that a guest may reach, by Only select repositories, and
    never on the secrets' repository, which a guest could then change.
-3. Make its private key, and set it as `WS_GITHUB_APP_PRIVATE_KEY`, a shared value, by steps 3 to 6
+3. Make its private key, and set it as `WS_GITHUB_APP_PRIVATE_KEY`, a shared value, by steps 4 to 6
    of [The secrets](../macos/runbook.md#the-secrets). Then delete the downloaded file.
 4. On each host, run the setup under the secrets, as an enroll does. In a guest,
    `gh api installation/repositories --jq '.repositories[].full_name'` must then list those
@@ -164,7 +162,7 @@ steps once:
    Contents read, Pull requests write, and Issues, Checks and Actions read. Note its client ID.
 2. Install it on `@zadykian`'s repositories, all but the secrets' repository.
 3. Make its private key, and set it as `WS_GITHUB_REVIEW_APP_PRIVATE_KEY` in the secrets'
-   repository, a shared value, by steps 3 to 6 of [The secrets](../macos/runbook.md#the-secrets).
+   repository, a shared value, by steps 4 to 6 of [The secrets](../macos/runbook.md#the-secrets).
    Then delete the downloaded file.
 4. The guest `review`, a default of [The guests of a host](#the-guests-of-a-host), takes
    `WS_REVIEW` with no file. Its knobs, `parallel`, `rounds` and `exchanges`, 5, 5 and 2 by
@@ -193,12 +191,10 @@ Telegram bot ([notify](roles/notify/README.md)). A host with no token sends noth
    unset TOKEN
    ```
 
-4. Run `ws macos secrets init` again, which declares the inputs of the release that brought the
-   bot ([The secrets](../macos/runbook.md#the-secrets)).
-5. Set the token as `WS_TELEGRAM_TOKEN` and the id as `WS_TELEGRAM_CHAT`, by steps 4 to 6 of
+4. Set the token as `WS_TELEGRAM_TOKEN` and the id as `WS_TELEGRAM_CHAT`, by steps 4 to 6 of
    [The secrets](../macos/runbook.md#the-secrets). Every host shares the one bot, as each message
    starts with the host's name.
-6. On the host, `ws ubuntu host notify test` sends a message.
+5. On the host, `ws ubuntu host notify test` sends a message.
 
 ### The TPM's lockout
 

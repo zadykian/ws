@@ -63,6 +63,7 @@ exit 255`,
 	echo "config_dir=${FNOX_CONFIG_DIR-}"
 	echo "config=$(ls -A -- "$FNOX_CONFIG_DIR")"
 	echo "daemon=${FNOX_DAEMON-}"
+	echo "missing=${WS_C-unset},${WS_D-unset}"
 } >>"$FAKE_LOG/fnox"
 while [ "$1" != -- ]; do shift; done
 shift
@@ -76,12 +77,12 @@ echo "${FAKE_FSTYPE-tmpfs}"`,
 }
 
 // fakeWs stands in for /usr/local/bin/ws under the prefix. Its check of fnox.toml logs whether a key
-// opened before it, prints FAKE_NAMES and exits FAKE_CHECK. Its list of the empty inputs prints
-// FAKE_EMPTY and exits FAKE_EMPTY_STATUS. Any other call logs its arguments, and whether the
-// bootstrap ran before it, and exits FAKE_WS.
+// opened before it, prints FAKE_NAMES and exits FAKE_CHECK. By default the file holds two inputs, and
+// lacks none. Its list of the empty inputs prints FAKE_EMPTY and exits FAKE_EMPTY_STATUS. Any other
+// call logs its arguments, and whether the bootstrap ran before it, and exits FAKE_WS.
 const fakeWs = `if [ "$1 $2 $3 $4" = "ubuntu host secrets inputs" ]; then
 	echo "${*:5} key=$([ -e "$FAKE_LOG/systemd-creds" ] && echo open || echo none)" >>"$FAKE_LOG/check"
-	printf '%b' "${FAKE_NAMES-WS_A,WS_B\\n}"
+	printf '%b' "${FAKE_NAMES-WS_A,WS_B\\n\\n}"
 	exit "${FAKE_CHECK:-0}"
 fi
 if [ "$*" = "ubuntu host secrets empty" ]; then

@@ -79,7 +79,8 @@ The invariants a change to a role keeps, each with its check or its reason. The 
   spell the header out.
 - A tool that updates itself, such as claude or rustup, is installed only where missing
   ([claude's units](../../ubuntu/roles/claude/units.toml.tmpl)).
-- The task `secrets` is the host's alone. It fails closed, so that no input is left out
+- The task `secrets` is the host's alone. It fails closed for a required input, and names an
+  optional one that the secrets' repository lacks, which counts as empty
   ([The task](../../ubuntu/roles/secrets/README.md#the-task)).
 - A unit that reads a secret input follows it whole: a run removes what it lacks. A run without
   the `secrets` env keeps what a run with it made
