@@ -18,7 +18,8 @@ type Fork struct {
 	ID     int
 	Parent string
 	Label  string
-	// Born is the time of its create, and Dir the directory that the create names.
+	// Born is the time of its create. Dir is the directory that the create names, which the create's
+	// own hooks alone see.
 	Born time.Time
 	Dir  string
 }

@@ -15,7 +15,7 @@ func newForkCmd(p enginecli.Env, socket string) *cobra.Command {
 }
 
 func forkList(socket string) *cobra.Command {
-	return listCmd(socket, "list this guest's forks and theirs: the name, parent, label, state and first directory",
+	return listCmd(socket, "list this guest's forks and theirs: the name, parent, label, state and the directory of its create",
 		"A fork lists its own forks alone, and a dash marks an empty field.")
 }
 

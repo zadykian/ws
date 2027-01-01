@@ -180,12 +180,12 @@ func TestReaderRunsOneListAtATime(t *testing.T) {
 
 func TestParseStateReadsItsKeysAndIgnoresABadOne(t *testing.T) {
 	t.Parallel()
-	s := ParseState(map[string]string{KeyID: "900003", KeyParent: "a", KeyLabel: "x", KeyDirs: `["/forks/a-1"]`})
-	if s.ID != 900003 || !s.IsFork() || s.Label != "x" || !slices.Equal(s.Dirs, []string{"/forks/a-1"}) {
+	s := ParseState(map[string]string{KeyID: "900003", KeyParent: "a", KeyLabel: "x", KeyDir: "/forks/a-1"})
+	if s.ID != 900003 || !s.IsFork() || s.Label != "x" || s.Dir != "/forks/a-1" {
 		t.Errorf("State = %+v", s)
 	}
-	bad := ParseState(map[string]string{KeyID: "x", KeyDirs: "not json"})
-	if bad.ID != 0 || bad.Dirs != nil || bad.IsFork() {
+	bad := ParseState(map[string]string{KeyID: "x", KeyGuard: "not json"})
+	if bad.ID != 0 || bad.Guard != nil || bad.IsFork() {
 		t.Errorf("a bad key gave %+v, want zero", bad)
 	}
 }

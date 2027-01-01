@@ -12,7 +12,7 @@ type Entry struct {
 	Label string `json:"label,omitempty"`
 	// State is the instance's state in lower case, as running or stopped.
 	State string `json:"state"`
-	// Dir is the first directory that a command started in, empty where none did.
+	// Dir is the directory that the create named, empty for none.
 	Dir string `json:"dir,omitempty"`
 	// Depth counts the levels between the fork and a listed guest, which is 0.
 	Depth int `json:"depth"`

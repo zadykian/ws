@@ -83,7 +83,7 @@ func notifyReady(log func(string)) {
 }
 
 func forksList(socket string) *cobra.Command {
-	return listCmd(socket, "list every fork of every guest: its name, parent, label, state and first directory",
+	return listCmd(socket, "list every fork of every guest: its name, parent, label, state and the directory of its create",
 		"A dash marks an empty field. The host's root sees each fork, an orphan whose parent is gone too, "+
 			"where a guest sees its own subtree.")
 }
