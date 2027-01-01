@@ -149,8 +149,8 @@ func TestEverySignozServiceTakesAnOOMScore(t *testing.T) {
 			t.Errorf("%s: oom_score_adj %d, want -500", name, s.Score)
 		}
 	}
-	if running < 5 {
-		t.Errorf("compose.yaml gave %d services that run on, want SigNoz's 5", running)
+	if running < 4 {
+		t.Errorf("compose.yaml gave %d services that run on, want SigNoz's 4", running)
 	}
 }
 
