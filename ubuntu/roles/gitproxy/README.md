@@ -9,8 +9,8 @@ holds a token it could take elsewhere.
 
 ### Git's other servers
 
-1. Add the server's URL and token to `WS_GIT_TOKENS` in the secrets' repository
-   ([The repository](../secrets/README.md#the-repository)).
+1. On the Mac, run `ws macos secrets set WS_GIT_TOKENS`. Give it the whole table, the new server's
+   URL and token among the others, as it replaces the old one.
 2. Run the host's [secrets task](../secrets/README.md#the-task), which writes the servers, with no
    token, and pushes them to every guest.
 3. In a guest, use the server's own URL: git's routes lead it to the git proxy

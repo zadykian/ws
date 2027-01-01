@@ -63,9 +63,8 @@ The maintainer takes these steps once for the tailnet, and 4 and 6 for each host
    out of the file: its test refuses one. A host that advertised its slot first waits: approve its
    route by hand on the console's Machines page.
 2. Make an OAuth client that may create auth keys, tagged `tag:ws-host`. Its secret shows once.
-3. In a clone of the secrets' repository, run `fnox set WS_TAILSCALE_AUTHKEY --provider age` with
-   the secret on standard input, and land it by a pull request.
-4. On the Mac, run `ws macos servers enroll NAME`, whose setup under the secrets joins
+3. On the Mac, set the secret by `ws macos secrets set WS_TAILSCALE_AUTHKEY`.
+4. There, run `ws macos servers enroll NAME`, whose setup under the secrets joins
    the host to the tailnet. Its Caddy then writes the host's public record by itself. Once the host
    is renamed or retired, delete that record at Cloudflare
    ([The record](roles/caddy/README.md#the-record)), and its node on the console's Machines page.
@@ -86,8 +85,8 @@ token ([caddy](roles/caddy/README.md#the-token)). Make it once, for every host:
    domain's registrar. Keep it for ws alone ([The domain](roles/caddy/README.md#the-domain)).
 2. On the profile's API Tokens page, create a custom token with the permissions Zone.DNS:Edit and
    Zone.Zone:Read, on that one zone. It shows once.
-3. Set the token as `WS_DNS_TOKEN`, by steps 4 to 6 of
-   [The secrets](../macos/runbook.md#the-secrets). A host's run then seals it and starts Caddy.
+3. On the Mac, set the token by `ws macos secrets set WS_DNS_TOKEN`. A host's run then seals it and
+   starts Caddy.
 
 To rotate it, take steps 2 and 3 anew, and delete the old token once each host took the new one.
 
@@ -145,8 +144,8 @@ steps once:
    another: change it there, by a release.
 2. Install it, once, on the repositories that a guest may reach, by Only select repositories, and
    never on the secrets' repository, which a guest could then change.
-3. Make its private key, and set it as `WS_GITHUB_APP_PRIVATE_KEY`, a shared value, by steps 4 to 6
-   of [The secrets](../macos/runbook.md#the-secrets). Then delete the downloaded file.
+3. Make its private key, and on the Mac set the downloaded file by
+   `ws macos secrets set WS_GITHUB_APP_PRIVATE_KEY < FILE`. Then delete the file.
 4. On each host, run the setup under the secrets, as an enroll does. In a guest,
    `gh api installation/repositories --jq '.repositories[].full_name'` must then list those
    repositories and no other.
@@ -161,16 +160,15 @@ steps once:
 1. Register the GitHub App `ws-review` under `@zadykian`'s account, with no webhook. Give it
    Contents read, Pull requests write, and Issues, Checks and Actions read. Note its client ID.
 2. Install it on `@zadykian`'s repositories, all but the secrets' repository.
-3. Make its private key, and set it as `WS_GITHUB_REVIEW_APP_PRIVATE_KEY` in the secrets'
-   repository, a shared value, by steps 4 to 6 of [The secrets](../macos/runbook.md#the-secrets).
-   Then delete the downloaded file.
+3. Make its private key, and on the Mac set the downloaded file by
+   `ws macos secrets set WS_GITHUB_REVIEW_APP_PRIVATE_KEY < FILE`. Then delete the file.
 4. The guest `review`, a default of [The guests of a host](#the-guests-of-a-host), takes
    `WS_REVIEW` with no file. Its knobs, `parallel`, `rounds` and `exchanges`, 5, 5 and 2 by
    default, go in `/etc/ws/guests/review/values.yml`, and `WS_REVIEW: null` there turns it off.
    One guest of a host at most takes the key.
-5. On the Mac, run `claude setup-token` as the account that the rounds bill. Set its token as
-   `WS_REVIEW_CLAUDE_TOKEN`, a shared value, by the same steps. The fork service gives
-   it to each round, and no file of a guest holds it ([The claude token](roles/fork/README.md#the-claude-token)).
+5. On the Mac, run `claude setup-token` as the account that the rounds bill. Set its token by
+   `ws macos secrets set WS_REVIEW_CLAUDE_TOKEN`. The fork service gives it to each round,
+   and no file of a guest holds it ([The claude token](roles/fork/README.md#the-claude-token)).
 6. On the Mac, for a host that already runs, run `ws macos servers enroll NAME`, whose
    setup under the secrets gives the guest its App. A new server takes it at its enroll.
 
@@ -191,9 +189,8 @@ Telegram bot ([notify](roles/notify/README.md)). A host with no token sends noth
    unset TOKEN
    ```
 
-4. Set the token as `WS_TELEGRAM_TOKEN` and the id as `WS_TELEGRAM_CHAT`, by steps 4 to 6 of
-   [The secrets](../macos/runbook.md#the-secrets). Every host shares the one bot, as each message
-   starts with the host's name.
+4. Set the token and the id by `ws macos secrets set WS_TELEGRAM_TOKEN WS_TELEGRAM_CHAT`. Every host
+   shares the one bot, as each message starts with the host's name.
 5. On the host, `ws ubuntu host notify test` sends a message.
 
 ### The keys' reset

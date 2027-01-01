@@ -207,9 +207,41 @@ func (c *Change) Declare(ctx context.Context, name string) error {
 	if err := c.encrypt(ctx); err != nil {
 		return err
 	}
-	// fnox set reads the value from stdin, and stores none as an empty one.
-	if _, err := c.clone.Fnox(ctx, []byte{}, "set", name, "--provider", SharedProvider); err != nil {
+	// fnox set stores an empty stdin as an empty value.
+	if err := c.fnoxSet(ctx, name, []byte{}); err != nil {
 		return fmt.Errorf("cannot declare the input %s in %s: %w", name, SharedFile, err)
+	}
+	return nil
+}
+
+// Set gives the input name the value in fnox.toml, which may lack the name. Stale values are
+// encrypted first. A name that the file holds is removed before, as fnox set keeps its default.
+func (c *Change) Set(ctx context.Context, name string, value []byte) error {
+	if _, err := c.allRecipients(); err != nil {
+		return err
+	}
+	if err := c.encrypt(ctx); err != nil {
+		return err
+	}
+	conf, _, err := c.config()
+	if err != nil {
+		return err
+	}
+	if slices.Contains(conf.Secrets, name) {
+		if _, err := c.clone.Fnox(ctx, nil, "remove", name); err != nil {
+			return fmt.Errorf("cannot take the old %s out of %s: %w", name, SharedFile, err)
+		}
+	}
+	if err := c.fnoxSet(ctx, name, value); err != nil {
+		return fmt.Errorf("cannot set the input %s in %s: %w", name, SharedFile, err)
+	}
+	return nil
+}
+
+// fnoxSet runs fnox set of name in fnox.toml, which reads the value from stdin.
+func (c *Change) fnoxSet(ctx context.Context, name string, value []byte) error {
+	if _, err := c.clone.Fnox(ctx, value, "set", name, "--provider", SharedProvider); err != nil {
+		return err
 	}
 	c.markEdited(SharedFile)
 	return c.read()

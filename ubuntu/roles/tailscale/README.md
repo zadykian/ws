@@ -13,10 +13,10 @@ policy into the console, make the OAuth client, and store its secret.
 
 The OAuth client's secret, `tskey-client-...`, is the host's secret input `WS_TAILSCALE_AUTHKEY`
 ([Secret inputs](../frame/README.md#secret-inputs)), a value that every host shares, set by
-`fnox set WS_TAILSCALE_AUTHKEY --provider age`. Run the secrets task to join the node. With an empty
-one the host's own setup passes and joins nothing, and `ws macos servers enroll` fails. The secret
-never expires, and a node under a tag holds no key that expires, where an auth key would last 90
-days at most.
+`ws macos secrets set WS_TAILSCALE_AUTHKEY` on the Mac. Run the secrets task to join the node. With
+an empty one the host's own setup passes and joins nothing, and `ws macos servers enroll` fails. The
+secret never expires, and a node under a tag holds no key that expires, where an auth key would last
+90 days at most.
 
 ### The policy
 

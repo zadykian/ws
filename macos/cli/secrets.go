@@ -28,7 +28,7 @@ var macAge = func(errOut io.Writer) secrets.Age {
 
 func newSecretsCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("secrets", "the commands of the secrets repository, which fnox keeps",
-		newSecretsInitCmd(p))
+		newSecretsInitCmd(p), newSecretsSetCmd(p))
 }
 
 func newSecretsInitCmd(p enginecli.Env) *cobra.Command {
