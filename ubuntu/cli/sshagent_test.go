@@ -111,23 +111,10 @@ func TestSSHAgentServeRefusesWhatSystemdDidNotGive(t *testing.T) {
 	}
 }
 
-func TestSSHAgentServeTPMNeedsTheSocket(t *testing.T) {
-	t.Parallel()
-	c := newSSHAgentCmd(enginecli.Env{Machine: effecttest.NewMachine()}, &effecttest.Units{},
-		func() ([]net.Listener, error) { return nil, nil })
-	c.SetArgs([]string{"serve-tpm", t.TempDir()})
-	c.SetOut(io.Discard)
-	c.SetErr(io.Discard)
-	if err := c.Execute(); err == nil || !strings.Contains(err.Error(), "systemd passed 0 sockets") {
-		t.Errorf("serve-tpm with no socket = %v, want an error that says so", err)
-	}
-}
-
 func TestSSHAgentKeysChecksThenMakesTheValuesGuestsKeys(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
-	m.Files["/etc/group"] = []byte("tss:x:107:\n")
 	m.Dirs["/var/lib/ws"] = 0o755
 	for _, name := range []string{"sign", "deploy"} {
 		m.Results["systemd-creds encrypt --with-key=host --name="+name+" - -"] = effecttest.Result{Out: []byte("c2VhbGVk\n")}

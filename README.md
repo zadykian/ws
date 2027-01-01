@@ -116,11 +116,10 @@ own error.
      `ssh host.NAME` before enroll, as one client serves the fleet
      ([The fleet's VPN](ubuntu/roles/ikeward/README.md#the-fleets-vpn)). ssh refuses the host until
      you trust its key by hand ([A host's key](macos/runbook.md#a-hosts-key)).
-5. On a host with a TPM, set the TPM's lockout
-   ([The TPM's lockout](ubuntu/runbook.md#the-tpms-lockout)). Then watch the host's first reboot
-   ([The first reboot](ubuntu/bare-metal.md#the-first-reboot)). A cloud VM takes it too, by `reboot`
-   as root. After it, `ws ubuntu host setup --plan` and `ws ubuntu host doctor` there must each
-   exit 0, and `nvidia-smi` must print the GPU where the host has one.
+5. Watch the host's first reboot ([The first reboot](ubuntu/bare-metal.md#the-first-reboot)). A
+   cloud VM takes it too, by `reboot` as root. After it, `ws ubuntu host setup --plan` and
+   `ws ubuntu host doctor` there must each exit 0, and `nvidia-smi` must print the GPU where the
+   host has one.
 6. On the Mac, run `ssh NAME`, which must give a shell in the guest `main`, where `hostname`
    prints `main`. `ssh host.NAME` reaches the host ([Login](macos/runbook.md#login)).
 7. On the Mac, log claude in on `main` by `ssh -t NAME claude auth login`, and on another guest

@@ -117,8 +117,8 @@ unverified, and the ruleset on `main` refuses them.
 
 1. After a guest's first run, run `ws macos servers enroll NAME` on the Mac. It adds each
    guest's `/var/lib/ws/keys/guests/GUEST/sign.pub` the account lacks, titled `GUEST@NAME`, by gh.
-2. To revoke it, delete the key on GitHub, then the host's `sign.tpm` or `sign.cred`, and
-   `sign.pub`, in that directory. Run `ws ubuntu host setup`, which makes a new key. Enroll again.
+2. To revoke it, delete the key on GitHub, then the host's `sign.cred` and `sign.pub` in
+   that directory. Run `ws ubuntu host setup`, which makes a new key. Enroll again.
 
 ### A guest's key for GitHub
 
@@ -196,21 +196,6 @@ Telegram bot ([notify](roles/notify/README.md)). A host with no token sends noth
    starts with the host's name.
 5. On the host, `ws ubuntu host notify test` sends a message.
 
-### The TPM's lockout
-
-Until lockoutAuth is set, any root may clear the TPM and its keys. Set it once, on a TPM host. A
-reinstall leaves it set, and step 3 then passes with no other step:
-
-1. Make a random value on the Mac, and keep it there, as in its password manager.
-2. Pass it on stdin, never as an argument, which `ps` would show:
-
-   ```sh
-   ssh host.NAME 'tpm2_changeauth -c lockout file:-' <<<"$VALUE"
-   ```
-
-3. As root on the host, `ws ubuntu host tpm lockout` must print nothing. Until the value is set, it
-   prints this step's page.
-
 ### The keys' reset
 
 After a TPM is turned on, off or cleared, or the host has a new board, the host's keys fail to
@@ -223,8 +208,6 @@ open, and setup fails on them. Then make every key anew:
    `/var/lib/ws/secrets-key` held, takes the new deploy key, and runs the setup with the secrets.
 4. Step 3's enroll added each guest's new signing key beside the old one: delete each old
    `GUEST@NAME` at <https://github.com/settings/keys>.
-5. On a host with a TPM, set lockoutAuth again ([The TPM's lockout](#the-tpms-lockout)): a clear
-   or a new board leaves it unset.
 
 ### SigNoz's volume
 

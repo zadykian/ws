@@ -9,8 +9,7 @@ import (
 	"github.com/zadykian/ws/internal/e2e"
 )
 
-// stopAgents ends the two agents, so that the next request to each starts it. It stops each once, as
-// five starts in two minutes trip their limit.
+// stopAgents ends the two agents, so that the next request to each starts it.
 const stopAgents = "systemctl stop ws-ssh-agent-host.service ws-ssh-agent@main.service"
 
 // hostSigns signs by the host's key, and mainSigns by main's within main, as its git does.

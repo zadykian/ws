@@ -14,23 +14,14 @@ import (
 // wifiOff is what ws's read of the wifi role's last unit says on a machine with no wireless link.
 const wifiOff = `state/wifi-power-save: off on this machine, as its wireless is not "yes"`
 
-// hardware checks the roles of the hardware that the runner lacks, on the first setup's output.
+// hardware checks the roles of the hardware that the runner lacks.
 // The runner's board is no fans' board, so the fans' units are off by their fact: no service, no
 // config and no driver.
-func hardware(t *testing.T, log string) {
+func hardware(t *testing.T) {
 	t.Helper()
 	e2e.Check(t, "no ws-fans service", missing("/etc/systemd/system/ws-fans.service"))
 	e2e.Check(t, "no fans config", missing("/etc/ws/fans.json"))
 	e2e.Check(t, "no fans driver", noFansDriver)
-	e2e.Check(t, "the runner has no TPM, so the lockout guard is off", func(ctx context.Context) error {
-		if err := missing("/dev/tpmrm0")(ctx); err != nil {
-			return err
-		}
-		if !strings.Contains(log, "guard/sshagent-lockout: off on this machine") {
-			return errors.New("the first setup printed no line that guard/sshagent-lockout is off on this machine")
-		}
-		return nil
-	})
 	// A read of the role's last unit gives the reason.
 	e2e.Check(t, "the runner has no wireless link, so the wifi role is off", wifiRoleOff)
 }

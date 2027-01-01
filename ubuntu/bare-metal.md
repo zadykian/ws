@@ -109,8 +109,8 @@ it at the console, before the host holds any work:
 ## Limits
 
 - The steps are those of an x86_64 machine, as ws pins no other installer.
-- A host of your own whose firmware has no TPM keeps its keys by a key on its own drive
-  ([sshagent](roles/sshagent/README.md)).
+- A host of your own whose firmware has no TPM seals its keys by a key on its own drive alone, so a
+  copy of the drive opens them ([sshagent](roles/sshagent/README.md)).
 
 ## See also
 

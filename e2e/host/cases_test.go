@@ -80,7 +80,7 @@ func (r *runner) osCases(t *testing.T) {
 	t.Helper()
 	rootKeys(t)
 	priorities(t)
-	hardware(t, r.log)
+	hardware(t)
 	base(t)
 	zsh(t)
 	firewall(t)

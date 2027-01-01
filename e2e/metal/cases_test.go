@@ -86,7 +86,8 @@ func TestCases(t *testing.T) {
 	e2e.Check(t, "ws-pool holds the rest of the group, and the pool ws it", m.prints("0 ONLINE whole", poolSize))
 	e2e.Check(t, "Secure Boot is on", m.prints("1",
 		"od -An -tu1 -j4 -N1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c | tr -d ' '"))
-	e2e.Check(t, "the TPM holds the host's key and each guest's", m.does(tpmKeys))
+	e2e.Check(t, "each key opens, sealed by the host's key and the TPM's",
+		m.prints(strings.TrimSpace(strings.Repeat(hostAndTPM+"\n", 3)), sealedKeys))
 	e2e.Must(t, "the agents of the host's key and of main's stop", m.does(stopAgents))
 	e2e.Check(t, "the host's agent signs the request that starts it", m.signsFirst("ws-ssh-agent-host.service", hostSigns))
 	e2e.Check(t, "main's agent signs the request that starts it", m.signsFirst("ws-ssh-agent@main.service", mainSigns))
@@ -151,9 +152,15 @@ pool=$(zpool list -Hpo size ws)
 [ "$pool" -le "$size" ] && [ "$pool" -gt $((size / 100 * 98)) ] && fits=whole || fits="$pool of $size bytes"
 echo "$free $(zpool list -Ho health ws) $fits"`
 
-// tpmKeys passes where each key has the TPM's form.
-const tpmKeys = `ls -l /dev/tpmrm0 /var/lib/ws/keys/host/deploy.tpm \
-    /var/lib/ws/keys/guests/main/sign.tpm /var/lib/ws/keys/guests/review/sign.tpm`
+// hostAndTPM is the ID that starts a seal by both keys, as systemd's source defines it.
+const hostAndTPM = "93a894094874449090caf2fc93cab553"
+
+// sealedKeys opens the host's key and each guest's, and prints the ID that starts each one's seal.
+const sealedKeys = `for key in host/deploy guests/main/sign guests/review/sign; do
+    cred=/var/lib/ws/keys/$key.cred
+    systemd-creds decrypt --name="${key##*/}" "$cred" - >/dev/null || exit 1
+    base64 -d "$cred" | od -An -tx1 -N16 | tr -d ' '
+done`
 
 // planLeft returns nil where the plan changes nothing and prints no warning. Its error holds each line
 // but those of what stays unchanged, as the output's tail alone may name no unit that changes.

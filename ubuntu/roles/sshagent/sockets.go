@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
-	"slices"
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -29,18 +28,10 @@ const (
 	guestsRunDir = runDir + "/guests"
 )
 
-// binaries are what the processes of the form's agent run: ws, and behind it ssh-tpm-agent.
-func (f form) binaries() []string {
-	if f == inTPM {
-		return []string{WS, TPMAgent}
-	}
-	return []string{WS}
-}
-
 // sockets are the directories above the sockets, then the host's agent's socket and each guest's,
 // enabled and running. A guest gone from guests has its socket and its agent stopped, its key kept.
-// Last, an agent of keys whose binary was replaced restarts.
-func sockets(m effect.Machine, u effect.Units, f form, keys []Key, guests []string) ([]resource.Resource, error) {
+// Last, an agent of keys whose ws was replaced restarts.
+func sockets(m effect.Machine, u effect.Units, keys []Key, guests []string) ([]resource.Resource, error) {
 	rs := []resource.Resource{
 		file.Dir{M: m, Path: runDir, Mode: 0o755},
 		file.Dir{M: m, Path: guestsRunDir, Mode: 0o755},
@@ -52,18 +43,17 @@ func sockets(m effect.Machine, u effect.Units, f form, keys []Key, guests []stri
 	}
 	rs = append(rs, units...)
 	for _, k := range keys {
-		rs = append(rs, staleAgent{m: m, u: u, service: k.Service, binaries: f.binaries()})
+		rs = append(rs, staleAgent{m: m, u: u, service: k.Service})
 	}
 	return rs, nil
 }
 
-// staleAgent restarts an agent of which a process runs a binary since replaced, as by a new ws or an
-// upgrade: the process's binary is then the deleted one.
+// staleAgent restarts an agent that runs a ws since replaced, as by an update: the process's binary
+// is then the deleted one.
 type staleAgent struct {
-	m        effect.Machine
-	u        effect.Units
-	service  string
-	binaries []string
+	m       effect.Machine
+	u       effect.Units
+	service string
 }
 
 // Plan reads the agent's processes, which its control group lists where its service is active.
@@ -76,7 +66,7 @@ func (s staleAgent) Plan(ctx context.Context) ([]resource.Change, error) {
 	if err != nil {
 		return nil, err
 	}
-	// An agent that ended since systemd's answer has no group: the next start runs the binaries in place.
+	// An agent that ended since systemd's answer has no group: the next start runs the ws in place.
 	group := strings.TrimSpace(string(out))
 	if group == "" {
 		return nil, nil
@@ -88,21 +78,18 @@ func (s staleAgent) Plan(ctx context.Context) ([]resource.Change, error) {
 	if err != nil {
 		return nil, err
 	}
-	var want []string
-	for _, binary := range s.binaries {
-		if info, err := s.m.Stat(binary); err == nil && info.Link != "" {
-			binary = info.Link
-		}
-		want = append(want, binary)
+	want := WS
+	if info, err := s.m.Stat(WS); err == nil && info.Link != "" {
+		want = info.Link
 	}
 	for pid := range strings.FieldsSeq(string(pids)) {
 		exe, err := s.m.Stat("/proc/" + pid + "/exe")
-		if err != nil || slices.Contains(want, exe.Link) {
+		if err != nil || exe.Link == want {
 			// A process that ended since the list runs no stale binary.
 			continue
 		}
 		return []resource.Change{restart{u: s.u, service: s.service,
-			why: "whose binary " + exe.Link + " is not " + strings.Join(want, " or ")}}, nil
+			why: "whose binary " + exe.Link + " is not " + want}}, nil
 	}
 	return nil, nil
 }

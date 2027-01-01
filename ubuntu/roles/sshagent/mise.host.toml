@@ -1,5 +1,4 @@
-# tpm2-tools' tpm-udev makes the group tss. mise's packages take no when, so a host with no TPM has
-# both.
+# tpm2-tools brings the tss2 libraries, without which systemd-creds seals nothing by the TPM. mise's
+# packages take no when, so a host with no TPM has it too.
 [bootstrap.packages]
-"apt:ssh-tpm-agent" = "latest"
 "apt:tpm2-tools" = "latest"
