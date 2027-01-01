@@ -47,16 +47,6 @@ They are shared values of `fnox.toml`, which the fleet key opens on every host. 
 secrets' repository, run `fnox set NAME --provider age` for each, the value on standard input, and
 land the change on its `main` by a pull request. A host's profile may override one.
 
-A repository that holds the profile under the inputs' `WS_IKEWARD_` names takes each but the
-`.p12` again under its `WS_VPN_` name, by hand, once, as ws never writes there. So does a host's
-file that holds `WS_IKEWARD_DNS`, `WS_IKEWARD_DOMAINS` or `WS_IKEWARD_FLOORS`: the host refuses
-those keys there, and `WS_VPN_DNS`, `WS_VPN_DOMAINS` and `WS_VPN_FLOORS`, and names the input that
-takes each.
-
-Remove the older names from the secrets' repository before the host's next run, the `.p12`'s too.
-The task sets every secret in the run's env, and the run hides its inputs alone from the commands
-it starts.
-
 ### The VPN's values
 
 The VPN's resolver, domains and floors are three more shared inputs, set as the profile's are:
@@ -66,6 +56,8 @@ The VPN's resolver, domains and floors are three more shared inputs, set as the 
 | `WS_VPN_DNS` | The remote network's resolver, an IPv4 address in a floor. |
 | `WS_VPN_DOMAINS` | The domains whose names go to it alone, split by blanks. |
 | `WS_VPN_FLOORS` | The IPv4 ranges kept off the uplink from boot on, split by blanks. |
+
+A host's file holds none of the three: the host refuses each there, and names the input to set.
 
 Before the bootstrap, the secrets task runs `ws ubuntu host ikeward values`, which writes them to
 `/etc/ws/vpn.yml`, root's alone, as the bootstrap's templates read them. It writes the file where
