@@ -131,6 +131,7 @@ func (w *secretsWork) key(t *testing.T) {
 	// The bot's cases, on the file that this run wrote.
 	w.notify(t)
 	w.runs(t)
+	w.outage(t)
 	w.broken(t)
 	w.gitProxy(t)
 	w.gitProxyAdded(t)
