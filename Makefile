@@ -126,7 +126,6 @@ lint-file:
 		*.yml | *.yaml) gates='vale sizecheck' ;; \
 		*.go | go.mod | go.sum) \
 			gates='gofmt govet golangci-lint govulncheck vale sizecheck' ;; \
-		*.j2) gates='vale sizecheck' ;; \
 		units.toml.tmpl | */units.toml.tmpl) gates='vale' ;; \
 		*.toml) gates='tombi vale' ;; \
 		*.lua) gates='stylua vale sizecheck' ;; \
