@@ -100,6 +100,7 @@ func TestTaskRefusesARunWhereMisesLockedSettingIsNotTrue(t *testing.T) {
 	}
 }
 
+// ssh takes the deploy key from its file in the tmpfs, root's alone, and asks no agent.
 func TestTaskNamesEnrollWhereGitHubRefusesTheKey(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
@@ -108,8 +109,8 @@ func TestTaskNamesEnrollWhereGitHubRefusesTheKey(t *testing.T) {
 	f.refused(code, out, enrollHint)
 	ssh := f.log("ssh")
 	for _, want := range []string{
-		"-F /dev/null", "-i " + f.prefix + hostDeploy,
-		"-o IdentitiesOnly=yes", "-o IdentityAgent=" + f.prefix + hostAgent, "-o BatchMode=yes",
+		"-F /dev/null -i " + f.prefix + hostKeep + "/tmp.",
+		"-o IdentitiesOnly=yes", "-o IdentityAgent=none", "-o BatchMode=yes",
 		"-o UserKnownHostsFile=" + filepath.Join(f.side, "../roles/secrets/github_known_hosts"),
 		"-o GlobalKnownHostsFile=/dev/null", "-o StrictHostKeyChecking=yes", "-o UpdateHostKeys=no",
 	} {
@@ -117,6 +118,22 @@ func TestTaskNamesEnrollWhereGitHubRefusesTheKey(t *testing.T) {
 			t.Errorf("ssh's arguments lack %q:\n%s", want, ssh)
 		}
 	}
+	if got, want := f.log("ssh-key"), "600 THE-FAKE-DEPLOY-KEY\n"; got != want {
+		t.Errorf("ssh's key has the mode and the text %q, want %q", got, want)
+	}
+	f.keepsNoKey()
+}
+
+func TestTaskNamesTheKeysResetWhereTheDeployKeyDoesNotOpen(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	f.env["FAKE_DEPLOY"] = "1"
+	code, out := f.run()
+	f.refused(code, out, "the deploy key "+f.prefix+hostSeal+" does not open: see ubuntu/runbook.md#the-keys-reset")
+	if _, err := os.Lstat(f.clone()); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the task fetched with no deploy key: %v", err)
+	}
+	f.keepsNoKey()
 }
 
 // The values open by the fleet key alone, which enroll sends anew.

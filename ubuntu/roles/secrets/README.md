@@ -17,8 +17,8 @@ ws ubuntu host setup --secrets --plan
 ```
 
 - `--secrets` runs the task `secrets`, which clones the secrets on its first run. Without it, setup
-  runs the task where the clone stands, and the bare bootstrap where it does not. Where the agent's
-  socket or the deploy key is missing, the bare bootstrap runs first, as the task refuses to run
+  runs the task where the clone stands, and the bare bootstrap where it does not. Where the host's
+  deploy key or its `.pub` is missing, the bare bootstrap runs first, as the task refuses to run
   without them. Its plan is then the bare bootstrap's alone.
 - A timer runs the task hourly, once `ws macos servers enroll` has sealed the fleet key, so a value
   merged lands within the hour. It stops after the fetch where no secret moved since a full run that
@@ -117,7 +117,7 @@ Every change lands on `main` by a pull request, from a clone
 
 - `ws macos secrets init` starts `fnox.toml` with the Nano, the backup and the fleet key, whose
   identity `fleet.age` holds sealed to the first two. It declares the inputs.
-- `ws macos servers enroll` registers a host agent's key as its deploy key, which changes nothing in
+- `ws macos servers enroll` registers a host's own key as its deploy key, which changes nothing in
   the repository.
 - `ws macos servers remove HOST` gives the fleet a new key, and deletes the host's deploy key.
 - A value or a reference goes in by hand, on a branch: `fnox set NAME --provider age`, the value on
@@ -145,13 +145,14 @@ each side's lock ([The pins](../../../.tools/README.md#the-pins)). To bump it by
 
 ## Limits
 
-- The task runs as root alone, with fnox from the lock alone. It refuses a host without the agent's
-  socket or the deploy key, which setup makes. It refuses one without the fleet key too, which
+- The task runs as root alone, with fnox from the lock alone. It refuses a host without the
+  deploy key, which setup makes. It refuses one without the fleet key too, which
   `ws macos servers enroll` sends.
 - fnox fails closed: a value that it cannot decrypt stops the run. No key but the fleet key takes
   part, and it sits in a file of the tmpfs for the run alone.
 - `ws macos servers enroll` mends a deploy key that GitHub refuses, and a fleet key that is
-  missing, does not open, or opens no shared value.
+  missing, does not open, or opens no shared value. A deploy key that does not open takes
+  [the keys' reset](../../runbook.md#the-keys-reset).
 - Whoever merges into the repository still sets the inputs' values on every host. A commit there
   sets no other variable of a command, and runs no command of its own.
 - An optional input whose line `fnox.toml` loses, or whose name a release changes, counts as empty at
@@ -187,12 +188,13 @@ naming the keys' reset.
 
 The task clones the repository that `WS_SECRETS_REPO` names, in the root `mise.toml`, by the host's
 read-only deploy key, titled with the hostname. GitHub's ed25519 key alone proves github.com, as
-[github_known_hosts](github_known_hosts) pins it, and ssh reads nothing of root's own. The task
+[github_known_hosts](github_known_hosts) pins it, and ssh reads nothing of root's own. The deploy
+key stands open in a file of the tmpfs for the fetch alone, and no agent serves it. The task
 refuses a clone that differs from origin's `main` in any way. Remove the clone, and the next run
 clones it again.
 
 fnox runs what its files configure as root, such as a lease's command. So the task has
-`ws ubuntu host secrets inputs` check them before a key opens:
+`ws ubuntu host secrets inputs` check them before the fleet key opens:
 
 - A host reads `fnox.toml`, a regular file. Any other file that fnox would load, such as
   `fnox.local.toml` or `.fnox.toml`, is refused. A file of a profile is left alone, as fnox reads it

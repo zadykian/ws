@@ -7,10 +7,10 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 )
 
-// taskInputs are what the task secrets refuses to run without: the host agent's socket and its
-// deploy key, which the plain bootstrap makes. The fleet key comes from the Mac, so the task's own
-// refusal names enroll where none stands.
-var taskInputs = []string{"/run/ws/ssh-agent-host.sock", "/var/lib/ws/keys/host/deploy.pub"}
+// taskInputs are what the task secrets refuses to run without: the host's deploy key, sealed, and its
+// .pub, which enroll registers. The plain bootstrap makes both. The fleet key comes from the Mac, so
+// the task's own refusal names enroll where none stands.
+var taskInputs = []string{"/var/lib/ws/keys/host/deploy.cred", "/var/lib/ws/keys/host/deploy.pub"}
 
 // bootstraps says which of mise's runs setup takes: the plain bootstrap, the task secrets, or both
 // in that order where the task's inputs are missing. The task runs on a host where withSecrets is

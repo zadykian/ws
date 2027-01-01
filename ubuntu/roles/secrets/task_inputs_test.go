@@ -50,8 +50,8 @@ func TestTaskGivesEachCommandTheDeclaredInputsAlone(t *testing.T) {
 	if code, out := f.run(); code != 0 {
 		t.Fatalf("the task exits %d, want 0:\n%s", code, out)
 	}
-	if got, want := f.log("check"), f.clone()+" key=none\n"; got != want {
-		t.Errorf("ws checked %q, want %q, before a key opens", got, want)
+	if got, want := f.log("check"), f.clone()+" key=none held=0\n"; got != want {
+		t.Errorf("ws checked %q, want %q: before the fleet key opens, and after the deploy key goes", got, want)
 	}
 	ran := 0
 	for line := range strings.Lines(f.log("fnox")) {
