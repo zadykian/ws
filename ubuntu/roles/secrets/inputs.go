@@ -18,17 +18,19 @@ import (
 // sharedFile holds the values of every host, and is the one file that a host reads.
 const sharedFile = "fnox.toml"
 
-// Inputs are what the secrets' file holds, sorted.
+// Inputs are what the secrets' file holds and lacks, each list sorted.
 type Inputs struct {
-	// Declared are the inputs of this ws, for fnox's --only. ReadInputs never leaves it empty, as fnox
-	// without a name takes every secret.
+	// Declared are the file's inputs of this ws, for fnox's --only. ReadInputs never leaves it empty, as
+	// fnox without a name takes every secret.
 	Declared []string
+	// Missing are the inputs of this ws that the file lacks, which fnox's --only would fail on.
+	Missing []string
 	// Undeclared are the secrets that name no input of this ws.
 	Undeclared []string
 }
 
-// ReadInputs judges fnox.toml of the clone dir, and returns the inputs that it holds, by the names
-// declared. fnox runs what a file configures, such as a lease's command, as root, so any key but
+// ReadInputs judges fnox.toml of the clone dir, and returns the inputs that it holds and lacks, by the
+// names declared. fnox runs what a file configures, such as a lease's command, as root, so any key but
 // those of a value is refused. An error names a key, and never a value.
 func ReadInputs(m effect.Machine, dir string, declared []string) (Inputs, error) {
 	for _, name := range otherFiles {
@@ -58,6 +60,11 @@ func ReadInputs(m effect.Machine, dir string, declared []string) (Inputs, error)
 	}
 	if err := f.check(declared); err != nil {
 		return Inputs{}, err
+	}
+	for _, name := range slices.Sorted(slices.Values(declared)) {
+		if _, ok := f.secrets[name]; !ok {
+			in.Missing = append(in.Missing, name)
+		}
 	}
 	return in, nil
 }

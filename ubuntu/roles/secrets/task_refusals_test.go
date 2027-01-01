@@ -96,6 +96,7 @@ func TestTaskRefusesTheFileThatWsRefuses(t *testing.T) {
 		{"a refusal", "FAKE_CHECK", "1", "are refused, as ws says above"},
 		{"no line", "FAKE_NAMES", "", "ws names no input"},
 		{"no name", "FAKE_NAMES", "\\n", "ws names no input"},
+		{"missing names alone", "FAKE_NAMES", "\\nWS_C\\n", "ws names no input"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()

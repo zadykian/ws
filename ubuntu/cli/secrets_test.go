@@ -14,8 +14,9 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/notify"
 )
 
-// The task gives the line to fnox's --only whole, so standard output holds the names alone.
-func TestSecretsInputsPrintsTheNamesForOnly(t *testing.T) {
+// The task gives the first line to fnox's --only whole, and sets each name of the second as empty, so
+// standard output holds the names alone.
+func TestSecretsInputsPrintsTheNamesItHoldsAndLacks(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/clone/fnox.toml"] = []byte("root = true\n[providers.age]\ntype = \"age\"\nrecipients.nano = \"age1nano\"\n[secrets]\n" +
@@ -31,7 +32,11 @@ func TestSecretsInputsPrintsTheNamesForOnly(t *testing.T) {
 	if err := c.Execute(); err != nil {
 		t.Fatal(err)
 	}
-	if want := "WS_DNS_TOKEN,WS_TELEGRAM_CHAT\n"; out.String() != want {
+	want := "WS_DNS_TOKEN,WS_TELEGRAM_CHAT\n" +
+		"OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT,WS_GITHUB_APP_PRIVATE_KEY,WS_GITHUB_REVIEW_APP_PRIVATE_KEY,WS_GIT_TOKENS," +
+		"WS_REVIEW_CLAUDE_TOKEN,WS_TAILSCALE_AUTHKEY,WS_TELEGRAM_TOKEN,WS_VPN_DNS,WS_VPN_DOMAINS,WS_VPN_FLOORS," +
+		"WS_VPN_PASSWORD,WS_VPN_SSWAN\n"
+	if out.String() != want {
 		t.Errorf("inputs prints %q, want %q", out.String(), want)
 	}
 	if want := "fnox.toml: \"PATH\" is no input of this ws, so no command gets it\n"; errOut.String() != want {

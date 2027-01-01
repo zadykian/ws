@@ -21,10 +21,10 @@ func newSecretsCmd(p enginecli.Env) *cobra.Command {
 func newSecretsInputsCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "inputs DIR",
-		Short: "check the secrets' fnox.toml before fnox reads it, and print the inputs it holds",
+		Short: "check the secrets' fnox.toml before fnox reads it, and print the inputs it holds and lacks",
 		Long: "The host's secrets task runs it on the clone DIR before a key opens. It refuses a key that is no " +
-			"value's, such as a lease, and any other file that fnox would load. It prints the inputs on a " +
-			"line, and names each other secret on standard error.",
+			"value's, such as a lease, and any other file that fnox would load. It prints the inputs that the " +
+			"file holds on a line and those it lacks on a second, and names each other secret on standard error.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			in, err := secrets.ReadInputs(p.Machine, args[0], secretInputs)
@@ -36,7 +36,7 @@ func newSecretsInputsCmd(p enginecli.Env) *cobra.Command {
 					return err
 				}
 			}
-			_, err = fmt.Fprintln(c.OutOrStdout(), strings.Join(in.Declared, ","))
+			_, err = fmt.Fprintf(c.OutOrStdout(), "%s\n%s\n", strings.Join(in.Declared, ","), strings.Join(in.Missing, ","))
 			return err
 		},
 	}
