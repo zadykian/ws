@@ -66,6 +66,7 @@ func ask(t *testing.T, sock, host, path string) int {
 		t.Fatal(err)
 	}
 	defer func() { _ = conn.Close() }()
+	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
 	req, err := http.NewRequest(http.MethodGet, "http://"+host+path, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -91,29 +92,48 @@ func appKeyPEM(t *testing.T) []byte {
 	return pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)})
 }
 
-// serve answers on the two passed sockets with no dial. A Host off the list gets 403, as does
-// GitHub's API on git's socket. A key with no server gets 404. The journal gets a line a call.
-func TestGitProxyServeAnswersOnThePassedSocket(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Files[gitProxyCreds+"/ws-github-app-private-key"] = appKeyPEM(t)
+// startGitProxyServe runs serve GUEST on m's credentials and two sockets, gh's and git's. stop ends
+// it, and gives what it logged once it has ended.
+func startGitProxyServe(t *testing.T, m *effecttest.Machine, guest string) (sock, gitSock string, stop func() string) {
+	t.Helper()
 	dir := t.TempDir()
-	sock, gitSock := filepath.Join(dir, "git-proxy-gh.sock"), filepath.Join(dir, "git-proxy-git.sock")
-	l, err := net.Listen("unix", sock)
-	if err != nil {
-		t.Fatal(err)
-	}
-	gitL, err := net.Listen("unix", gitSock)
-	if err != nil {
-		t.Fatal(err)
+	sock, gitSock = filepath.Join(dir, "git-proxy-gh.sock"), filepath.Join(dir, "git-proxy-git.sock")
+	var ls []net.Listener
+	for _, s := range []string{sock, gitSock} {
+		l, err := net.Listen("unix", s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ls = append(ls, l)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	stderr := &syncBuffer{}
 	done := make(chan error, 1)
 	go func() {
 		done <- runGitProxyServe(ctx, m, map[string]string{"CREDENTIALS_DIRECTORY": gitProxyCreds}, stderr,
-			func() ([]net.Listener, error) { return []net.Listener{l, gitL}, nil }, "ci")
+			func() ([]net.Listener, error) { return ls, nil }, guest)
 	}()
+	return sock, gitSock, func() string {
+		cancel()
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Errorf("serve = %v, want nil once it stops", err)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatal("serve did not stop with its context")
+		}
+		return stderr.String()
+	}
+}
+
+// serve answers on the two passed sockets with no dial. A Host off the list gets 403, as does
+// GitHub's API on git's socket. A key with no server gets 404. The journal gets a line a call.
+func TestGitProxyServeAnswersOnThePassedSocket(t *testing.T) {
+	t.Parallel()
+	m := effecttest.NewMachine()
+	m.Files[gitProxyCreds+"/ws-github-app-private-key"] = appKeyPEM(t)
+	sock, gitSock, stop := startGitProxyServe(t, m, "ci")
 	if got := ask(t, sock, "127.0.0.1", "/"); got != http.StatusForbidden {
 		t.Errorf("Host 127.0.0.1: %d, want 403", got)
 	}
@@ -123,17 +143,33 @@ func TestGitProxyServeAnswersOnThePassedSocket(t *testing.T) {
 	if got := ask(t, gitSock, "api.github.com", "/user"); got != http.StatusForbidden {
 		t.Errorf("GitHub's API on git's socket: %d, want 403", got)
 	}
-	cancel()
-	select {
-	case err := <-done:
-		if err != nil {
-			t.Errorf("serve = %v, want nil once it stops", err)
-		}
-	case <-time.After(10 * time.Second):
-		t.Fatal("serve did not stop with its context")
+	if said := stop(); strings.Count(said, "guest=ci ") != 3 {
+		t.Errorf("stderr %q, want three lines", said)
 	}
-	if lines := strings.Count(stderr.String(), "guest=ci "); lines != 3 || strings.Contains(stderr.String(), "made-up") {
-		t.Errorf("stderr %q, want three lines and no token", stderr.String())
+}
+
+// A key and a list that do not parse fail their own calls alone: GitHub's get 502, and git's other
+// servers 404. The journal names each credential and its fault, and holds no value.
+func TestGitProxyServeOutlivesABadCredential(t *testing.T) {
+	t.Parallel()
+	m := effecttest.NewMachine()
+	m.Files[gitProxyCreds+"/ws-github-app-private-key"] = []byte("made-up-token\n")
+	m.Files[gitProxyCreds+"/ws-git-tokens"] = []byte("[\"https://git.example.org\"]\ntoken = \"made-up t\"\n")
+	sock, gitSock, stop := startGitProxyServe(t, m, "ci")
+	if got := ask(t, sock, "api.github.com", "/user"); got != http.StatusBadGateway {
+		t.Errorf("GitHub's API by a bad key: %d, want 502", got)
+	}
+	if got := ask(t, gitSock, "127.0.0.1:14380", "/git.example.org/r.git"); got != http.StatusNotFound {
+		t.Errorf("a server of a bad list: %d, want 404", got)
+	}
+	said := stop()
+	for _, want := range []string{"the credential ws-github-app-private-key: the App's key", "the credential ws-git-tokens: the table 1 of 1"} {
+		if !strings.Contains(said, want) {
+			t.Errorf("stderr %q, want %q in it", said, want)
+		}
+	}
+	if strings.Contains(said, "made-up") {
+		t.Errorf("stderr %q holds a credential's text", said)
 	}
 }
 
@@ -179,9 +215,7 @@ func TestGitProxyRunClosesAnIdleConnection(t *testing.T) {
 func TestGitProxyServeRefusesWhatItCannotServe(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	m.Files[gitProxyCreds+"/ws-git-tokens"] = []byte("[\"https://a.example\"]\ntoken = \"made-up t\"\n")
 	none := func() ([]net.Listener, error) { return nil, nil }
-	creds := map[string]string{"CREDENTIALS_DIRECTORY": gitProxyCreds}
 	for _, tc := range []struct {
 		name  string
 		env   map[string]string
@@ -190,27 +224,13 @@ func TestGitProxyServeRefusesWhatItCannotServe(t *testing.T) {
 	}{
 		{"a path for a guest", nil, "../ci", "is not of the form"},
 		{"a name longer than a guest's", nil, "thirteen-long", "is not of the form of a guest's name: 1 to 12 lowercase letters"},
-		{"a bad table", creds, "ci", "ws-git-tokens: the table 1 of 1"},
 		{"a bad range", map[string]string{"WS_GIT_PROXY_ALLOW": "10.0.0.0/33"}, "ci", "which is no range"},
 		{"no socket", nil, "ci", "systemd passed 0 sockets, want two"},
 	} {
 		err := runGitProxyServe(context.Background(), m, tc.env, io.Discard, none, tc.guest)
-		if err == nil || !strings.Contains(err.Error(), tc.want) || strings.Contains(err.Error(), "made-up") {
-			t.Errorf("%s: serve = %v, want an error with %q and no value", tc.name, err, tc.want)
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: serve = %v, want an error with %q", tc.name, err, tc.want)
 		}
-	}
-}
-
-// A credential that holds no App's key stops the git proxy, whose error names the credential and
-// holds none of its text.
-func TestGitProxyServeRefusesAKeyThatIsNone(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Files[gitProxyCreds+"/ws-github-app-private-key"] = []byte("made-up-token\n")
-	creds := map[string]string{"CREDENTIALS_DIRECTORY": gitProxyCreds}
-	err := runGitProxyServe(context.Background(), m, creds, io.Discard, func() ([]net.Listener, error) { return nil, nil }, "ci")
-	if err == nil || !strings.Contains(err.Error(), "ws-github-app-private-key: the App's key") || strings.Contains(err.Error(), "made-up") {
-		t.Errorf("serve = %v, want an error that names the credential and holds no value", err)
 	}
 }
 

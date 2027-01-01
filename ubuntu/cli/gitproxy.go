@@ -99,7 +99,8 @@ func gitProxyServe(p enginecli.Env, listeners func() ([]net.Listener, error)) *c
 			"header, body or query.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
-			cfg, allow, err := gitProxyConfig(p, args[0])
+			stderr := c.ErrOrStderr()
+			cfg, allow, err := gitProxyConfig(p, args[0], func(line string) { _, _ = fmt.Fprintln(stderr, line) })
 			if err != nil {
 				return err
 			}
@@ -110,8 +111,6 @@ func gitProxyServe(p enginecli.Env, listeners func() ([]net.Listener, error)) *c
 			if len(ls) != 2 || ls[0] == nil || ls[1] == nil {
 				return fmt.Errorf("systemd passed %d sockets, want two: run it from its socket unit", len(ls))
 			}
-			stderr := c.ErrOrStderr()
-			cfg.Log = func(line string) { _, _ = fmt.Fprintln(stderr, line) }
 			cfg.Transport = gitproxydaemon.Transport(gitproxydaemon.NewDialer(allow), nil)
 			ctx, stop := signal.NotifyContext(c.Context(), syscall.SIGTERM, syscall.SIGINT)
 			defer stop()
@@ -121,10 +120,11 @@ func gitProxyServe(p enginecli.Env, listeners func() ([]net.Listener, error)) *c
 }
 
 // gitProxyConfig reads the guest's tokens from the service's credentials, and the ranges it may
-// dial from gitProxyAllowVar. A missing credential leaves its part empty. No error holds a value.
+// dial from gitProxyAllowVar. A missing credential leaves its part empty, and one that does not
+// parse fails its own calls alone: log takes its name and its fault, and no value.
 // The reviewer's git proxy opens the reviewer App's key alone, so that it never acts as the author.
-func gitProxyConfig(p enginecli.Env, guest string) (gitproxydaemon.Config, []netip.Prefix, error) {
-	cfg := gitproxydaemon.Config{Guest: guest}
+func gitProxyConfig(p enginecli.Env, guest string, log func(string)) (gitproxydaemon.Config, []netip.Prefix, error) {
+	cfg := gitproxydaemon.Config{Guest: guest, Log: log}
 	if !values.IsGuestName(guest) {
 		return cfg, nil, fmt.Errorf("the guest %q is not of the form of a guest's name: %s", guest, values.GuestNameForm)
 	}
@@ -149,14 +149,16 @@ func gitProxyConfig(p enginecli.Env, guest string) (gitproxydaemon.Config, []net
 	}
 	if len(bytes.TrimSpace(key)) > 0 {
 		if cfg.App, err = gitproxydaemon.ParseApp(clientID, key); err != nil {
-			return cfg, nil, fmt.Errorf("the credential %s: %w", credential, err)
+			fault := fmt.Errorf("the credential %s: %w", credential, err)
+			log(fault.Error() + ", so each call that takes its token gets 502")
+			cfg.App = gitproxydaemon.RefusedApp(fault)
 		}
 	}
 	if text, err := read(gitTokensCredential); err != nil {
 		return cfg, nil, err
 	} else if len(text) > 0 {
 		if cfg.Servers, err = gitproxydaemon.ParseServers(text); err != nil {
-			return cfg, nil, fmt.Errorf("the credential %s: %w", gitTokensCredential, err)
+			log(fmt.Sprintf("the credential %s: %v, so each call to git's other servers gets 404", gitTokensCredential, err))
 		}
 	}
 	var allow []netip.Prefix

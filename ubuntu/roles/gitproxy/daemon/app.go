@@ -63,7 +63,13 @@ type App struct {
 	failed       error
 	wait         time.Duration
 	retryAt      time.Time
+	// refused is why the App has no key, where RefusedApp made it.
+	refused error
 }
+
+// RefusedApp returns an App that mints no token and gives cause at each call for one. An App with a
+// bad key so refuses its own calls, and the git proxy serves the rest.
+func RefusedApp(cause error) *App { return &App{refused: cause} }
 
 // ParseApp reads the private key of the App clientID from its PEM, PKCS#1 as GitHub issues it. No
 // error holds a byte of the PEM.
@@ -83,6 +89,9 @@ func ParseApp(clientID string, pemKey []byte) (*App, error) {
 // before it ends. Calls to it wait for one another, so a token is minted once. A failed mint holds
 // the next back, and the held token serves while it lasts.
 func (a *App) Token(ctx context.Context, rt http.RoundTripper) (string, error) {
+	if a.refused != nil {
+		return "", a.refused
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.token != "" && a.now().Add(renewBefore).Before(a.expires) {

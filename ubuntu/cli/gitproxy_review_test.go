@@ -18,18 +18,27 @@ func TestGitProxyConfigTakesTheReviewersKeyAlone(t *testing.T) {
 	m.Files[gitProxyCreds+"/ws-github-app-private-key"] = []byte("made-up-author-key\n")
 	env := map[string]string{"CREDENTIALS_DIRECTORY": gitProxyCreds, "WS_GIT_PROXY_APP": "review"}
 	p := enginecli.Env{Machine: m, Getenv: func(name string) string { return env[name] }}
-	cfg, _, err := gitProxyConfig(p, "ci")
+	var said []string
+	log := func(line string) { said = append(said, line) }
+	cfg, _, err := gitProxyConfig(p, "ci", log)
 	if err != nil || cfg.App != nil {
 		t.Errorf("no reviewer key: App %v, %v; want no App and no error", cfg.App, err)
 	}
 	m.Files[gitProxyCreds+"/ws-github-review-app-private-key"] = appKeyPEM(t)
-	if cfg, _, err := gitProxyConfig(p, "ci"); err != nil || cfg.App == nil {
+	if cfg, _, err := gitProxyConfig(p, "ci", log); err != nil || cfg.App == nil {
 		t.Errorf("a reviewer key: App %v, %v; want an App", cfg.App, err)
 	}
 	m.Files[gitProxyCreds+"/ws-github-review-app-private-key"] = []byte("made-up-review-key\n")
-	if _, _, err := gitProxyConfig(p, "ci"); err == nil || !strings.Contains(err.Error(), "the credential ws-github-review-app-private-key: the App's key") ||
-		strings.Contains(err.Error(), "made-up") {
-		t.Errorf("a reviewer key that is none: %v, want an error that names it and holds no value", err)
+	cfg, _, err = gitProxyConfig(p, "ci", log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const fault = "the credential ws-github-review-app-private-key: the App's key"
+	if _, err := cfg.App.Token(t.Context(), nil); err == nil || !strings.Contains(err.Error(), fault) || strings.Contains(err.Error(), "made-up") {
+		t.Errorf("a token by a reviewer key that is none: %v, want an error that names it and holds no value", err)
+	}
+	if len(said) != 1 || !strings.HasPrefix(said[0], fault) {
+		t.Errorf("the log of a reviewer key that is none: %q, want a line of %q", said, fault)
 	}
 	if credential, clientID, _ := gitProxyApp("review"); credential != reviewAppKeyCredential || clientID != gitproxydaemon.ReviewAppClientID {
 		t.Errorf("the reviewer's App: %s by %s, want the reviewer's key and client ID", credential, clientID)
@@ -38,7 +47,7 @@ func TestGitProxyConfigTakesTheReviewersKeyAlone(t *testing.T) {
 		t.Errorf("the author's App: %s by %s, want the author's key and client ID", credential, clientID)
 	}
 	env["WS_GIT_PROXY_APP"] = "author"
-	if _, _, err := gitProxyConfig(p, "ci"); err == nil || !strings.Contains(err.Error(), `WS_GIT_PROXY_APP is "author"`) {
+	if _, _, err := gitProxyConfig(p, "ci", log); err == nil || !strings.Contains(err.Error(), `WS_GIT_PROXY_APP is "author"`) {
 		t.Errorf("another switch: %v, want a refusal", err)
 	}
 }

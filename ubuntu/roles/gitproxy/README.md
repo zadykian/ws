@@ -73,6 +73,8 @@ so its calls act as `ws-review[bot]`, never as the author it reviews.
 ### The credentials
 
 - A missing credential is no failure: its part stays empty.
+- One that does not parse fails its own calls alone: a key gives them 502, and `WS_GIT_TOKENS`
+  404. The journal names the credential and the fault.
 - A running git proxy restarts where its credential, its drop-in, its unit or ws's binary changed.
   It restarts too where a credential left the store, so it drops the token. The drop-ins of the
   App's key and of git's tokens are every instance's, so a change of one restarts each.
