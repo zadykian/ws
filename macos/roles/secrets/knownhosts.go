@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os/exec"
 	"path"
 	"regexp"
 	"slices"
@@ -37,19 +36,29 @@ func HostKey(ctx context.Context, m effect.Machine, home, host string) (string, 
 	} else if err != nil {
 		return "", fmt.Errorf("cannot stat %s: %w", file, err)
 	}
-	out, err := m.Run(ctx, "ssh-keygen", "-F", host, "-f", file)
-	var ee *exec.ExitError
-	if errors.As(err, &ee) && ee.ExitCode() == 1 {
-		return "", nil
-	}
+	out, err := find(ctx, m, file, host)
 	if err != nil {
-		return "", fmt.Errorf("ssh-keygen cannot read %s: %w", file, err)
+		return "", err
 	}
 	key, err := ed25519Key(out)
 	if err != nil {
 		return "", fmt.Errorf("%s holds %s: %w", file, host, err)
 	}
 	return key, nil
+}
+
+// find is what ssh-keygen -F prints of known in file, or nothing where no line matches it. It reads
+// past a line that it cannot parse, as ssh does.
+func find(ctx context.Context, m effect.Machine, file, known string) ([]byte, error) {
+	out, err := m.Run(ctx, "ssh-keygen", "-F", known, "-f", file)
+	var exit interface{ ExitCode() int }
+	if errors.As(err, &exit) && exit.ExitCode() == 1 {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("ssh-keygen cannot read %s: %w", file, err)
+	}
+	return out, nil
 }
 
 // checkAlias refuses any host but a server's host.NAME, the one name that known_hosts files a
@@ -150,8 +159,17 @@ func Forget(ctx context.Context, m effect.Machine, home, name string) (byHand st
 		return "", fmt.Errorf("cannot read %s: %w", file, err)
 	}
 	for _, known := range knownNames(text, name) {
+		// -R fails on a file with any line that it cannot parse, even where known is not in it.
+		lines, err := find(ctx, m, file, known)
+		if err != nil {
+			return "", err
+		}
+		if len(lines) == 0 {
+			continue
+		}
 		if _, err := m.Run(ctx, "ssh-keygen", "-R", known, "-f", file); err != nil {
-			return "", fmt.Errorf("cannot drop %s from %s: %w", known, file, err)
+			return "", fmt.Errorf("cannot drop %s from %s: %w: where ssh-keygen names an invalid line, delete it, "+
+				"then run this again", known, file, err)
 		}
 	}
 	return "", nil

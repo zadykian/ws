@@ -155,15 +155,18 @@ new PIN. After three wrong Admin PINs, only step 1's reset is left.
 ### A host's key
 
 `ws macos servers enroll NAME` trusts the host's key itself, once you compare the fingerprint it
-prints with the host's console. ssh refuses a host whose key it lacks, and never asks. A guest's key
-is trusted at its first login ([Login](#login)). To trust a host's key by hand:
+prints with the host's console. It replaces a reinstalled host's key so too. ssh refuses a host whose
+key it lacks, and never asks. A guest's key is trusted at its first login ([Login](#login)). To trust
+a host's key by hand:
 
 1. Read its key with `ssh-keyscan -t ed25519 -p PORT ADDRESS`, at the server's `WS_PUBLIC_ADDRESS`
    and `WS_PUBLIC_SSH_PORT`.
 2. At the host's console, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints its
    fingerprint. Compare it with the scan's, from `ssh-keygen -lf -`.
 3. Where they match, append the scan's line to `~/.ssh/known_hosts`, with `host.NAME`, NAME the
-   server's name, in place of the scan's first field.
+   server's name, in place of the scan's first field. Delete any older line of `host.NAME`. After a
+   reinstall, delete those of its guests, `GUEST.NAME`, too: enroll drops none once it finds the new
+   key there.
 
 ### Login
 
@@ -177,9 +180,9 @@ is trusted at its first login ([Login](#login)). To trust a host's key by hand:
    A later session rides the first one's login, and waits for one under way
    ([One login to a machine](roles/ssh/README.md#one-login-to-a-machine)). A guest's login that fails
    may hide its host's cause: `ssh host.NAME true` shows it.
-3. Where ssh names another host key, as a new machine that reuses the name gives, drop the old one
-   with `ssh-keygen -R host.NAME` or `ssh-keygen -R GUEST.NAME`. Then trust the host's new one
-   ([A host's key](#a-hosts-key)).
+3. Where ssh names another host key of a guest, as a new guest that reuses the name gives, drop the
+   old one with `ssh-keygen -R GUEST.NAME`. For a reinstalled host, enroll drops the host's
+   and its guests' ([A host's key](#a-hosts-key)).
 
 ### Tailscale
 

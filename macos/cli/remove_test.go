@@ -55,17 +55,30 @@ func removeFixture() (enginecli.Env, *effecttest.Machine) {
 		m.Results["ssh -T -G -F /tmp/x/"+file+" srv"] = effecttest.Result{}
 	}
 	m.Results[removeHostnameLine] = effecttest.Result{Out: []byte("ws-a\n")}
-	for _, line := range []string{"rm -rf /etc/ws/servers/lab", dropLine("host.lab"), dropLine("main.lab"),
-		dropLine("review.lab")} {
-		m.Results[line] = effecttest.Result{}
-	}
+	m.Results["rm -rf /etc/ws/servers/lab"] = effecttest.Result{}
+	holdsAlone(m, "host.lab")
 	p := withEnv(fakeProcess(), map[string]string{"HOME": "/h"})
 	p.Machine = rmMachine{m}
 	return p, m
 }
 
-// dropLine is the command that takes the lines of known out of known_hosts.
+// findLine is the command that looks for known in known_hosts, and dropLine the one that takes its
+// lines out.
+func findLine(known string) string { return "ssh-keygen -F " + known + " -f " + knownHosts }
 func dropLine(known string) string { return "ssh-keygen -R " + known + " -f " + knownHosts }
+
+// holdsAlone has ssh-keygen find and drop each of held in known_hosts, and find no other name of lab's
+// host and its default guests.
+func holdsAlone(m *effecttest.Machine, held ...string) {
+	for _, known := range []string{"host.lab", "main.lab", "review.lab"} {
+		if !slices.Contains(held, known) {
+			m.Results[findLine(known)] = effecttest.Result{Err: effecttest.ExitError(1)}
+			continue
+		}
+		m.Results[findLine(known)] = effecttest.Result{Out: []byte("# Host " + known + " found: line 2\n" + known + " " + labKey + "\n")}
+		m.Results[dropLine(known)] = effecttest.Result{}
+	}
+}
 
 // recordLine ends each removal of lab, as nothing deletes the public record of its host.
 const recordLine = "By hand: where no host takes lab's hostname again, delete its public record, *.HOSTNAME, at Cloudflare, " +

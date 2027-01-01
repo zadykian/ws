@@ -64,8 +64,8 @@ func TestRemoveChangesTheSecretsBeforeTheHost(t *testing.T) { //nolint:parallelt
 		!recordAlone(stdout) {
 		t.Errorf("stdout = %q, want the card's signature, the pull request and the record alone by hand", stdout)
 	}
-	if callAt(mac.Calls, findLab) >= 0 {
-		t.Errorf("remove of a host read its key in known_hosts: %q", mac.Calls)
+	if callAt(mac.Calls, findLab) < callAt(mac.Calls, " -X DELETE ") {
+		t.Errorf("remove of a host read its key in known_hosts before the secrets went: %q", mac.Calls)
 	}
 }
 

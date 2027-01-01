@@ -46,8 +46,7 @@ func hostnameOf(ctx context.Context, m effect.Machine, r reach) (string, error) 
 	name := r.name
 	out, err := m.Run(ctx, "ssh", r.command("hostname")...)
 	if err != nil {
-		return "", fmt.Errorf("cannot read the hostname of %s by ssh: %w: where ssh refuses a changed host key, "+
-			"run ssh-keygen -R %s, then run the command again", name, err, r.ssh)
+		return "", fmt.Errorf("cannot read the hostname of %s by ssh: %w: enroll again once the host answers", name, err)
 	}
 	hostname := strings.TrimSpace(string(out))
 	if err := secrets.CheckHostname(hostname); err != nil {

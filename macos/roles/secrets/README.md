@@ -33,8 +33,17 @@ whose `fleet.age` is gone: restore the file from the repository's history.
 `ws macos servers enroll NAME` gives a server what the secrets need, at a terminal with
 the Nano at hand:
 
-1. It reaches the host by ssh as `host.NAME`. Where `~/.ssh/known_hosts` holds no key under that
-   name, it prints the key's fingerprint: compare it with the host's console, and answer `yes`.
+1. It reaches the host by ssh as `host.NAME`, and compares the key that the host offers with the one
+   under that name in `~/.ssh/known_hosts`. Where that file holds none, or another, as after a
+   reinstall, it prints the offered key's fingerprint: compare it with the host's console, and answer
+   `yes`. It then records the key, and drops the older keys of `host.NAME` and of its guests. Any
+   other answer changes nothing and stops enroll.
+   - It leaves a hashed line of a guest other than `main` and `review`: drop it by
+     `ssh-keygen -R GUEST.NAME`.
+   - Where `known_hosts` is a link, it drops nothing, and stops with the lines to delete and to
+     append there.
+   - Where the host gives no key to the scan, it says so, and goes on with the one that
+     `known_hosts` holds.
 2. It waits for the first boot's cloud-init to end. It fails where that boot did, until the host
    reboots.
 3. It opens `fleet.age` by the Nano's touch. It refuses while any change of the secrets waits
