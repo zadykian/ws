@@ -4,8 +4,6 @@ import (
 	"context"
 	"fmt"
 	"regexp"
-	"slices"
-	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/internal/e2e"
@@ -83,15 +81,8 @@ func keys(t *testing.T) {
 		return holds(regexp.MustCompile(`.`), "find", keyDir, "-name", "*.cred")(ctx)
 	})
 	e2e.Check(t, "no file of the keys holds a private key in the clear", exits(1, "grep", "-rqF", "PRIVATE KEY", keyDir))
-	e2e.Check(t, "main's agent holds 64 MiB, no swap and 20 lines a burst", func(ctx context.Context) error {
-		text, err := text(ctx, "systemctl", "show", "-p", "MemoryMax,MemorySwapMax,LogRateLimitBurst", "ws-ssh-agent@main.service")
-		if err != nil {
-			return err
-		}
-		props := strings.Split(text, "\n")
-		slices.Sort(props)
-		return e2e.Equal(strings.Join(props, " "), "LogRateLimitBurst=20 MemoryMax=67108864 MemorySwapMax=0")
-	})
+	e2e.Check(t, "main's agent holds 64 MiB, no swap and 20 lines a burst", unitHolds("ws-ssh-agent@main.service",
+		"LogRateLimitBurst=20", "MemoryMax=67108864", "MemorySwapMax=0"))
 	e2e.Check(t, "main's device ssh-agent connects to its own directory as its id", func(ctx context.Context) error {
 		return deviceIs(ctx, "main", "ssh-agent", "connect", "unix:"+guestDir+"/ssh-agent.sock",
 			"security.uid", "900001", "security.gid", "900001")

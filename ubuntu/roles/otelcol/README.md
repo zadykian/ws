@@ -47,8 +47,18 @@ empty input stops the second pipeline.
 
 ## Limits
 
-- The collector refuses new data once it holds 384 MiB, as when SigNoz is down, so that it never
-  grows until the kernel kills another process.
+- While SigNoz is down, the collector queues each signal, up to 200 MB, and sends it until SigNoz is
+  back. It refuses new data past 384 MiB in all. What comes once a queue or the memory is full is
+  lost, and the collector's journal names it. Full memory stops claude's metrics to the remote
+  collector too.
+- The queues are in memory. What they hold is lost where the collector stops, as at a reboot or in a
+  run that changes its config.
+- It sends batches of at most 3 MB, as SigNoz refuses a request over 4 MiB. A log record over 3 MB is
+  dropped alone. A span or a metric's point that large takes all that follows it in its request with
+  it. The journal names both.
+- It takes a request of up to 64 MiB by gRPC. Where a burst of them takes it past 2 GiB, the kernel
+  ends it, what its queues hold is lost, and systemd starts it again.
+- The remote collector of claude's metrics gets a batch again for five minutes alone.
 - A guest's or a fork's journal, CPU, memory, disk and network do not reach SigNoz: the Host
   dashboard shows the host alone.
 - A guest holds no queue, so what its programs send while the host's collector restarts is lost

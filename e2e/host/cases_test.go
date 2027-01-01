@@ -98,6 +98,7 @@ func (r *runner) osCases(t *testing.T) {
 	signozTrim(t)
 	signozVolume(t)
 	redaction(t)
+	collectorMemory(t)
 	collectorJournal(t)
 	values(t)
 	sockets(t)

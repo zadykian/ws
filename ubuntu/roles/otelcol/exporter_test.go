@@ -43,6 +43,55 @@ func TestCollectorSendsToSigNozsIntake(t *testing.T) {
 	}
 }
 
+// SigNoz's collector refuses a request over 4 MiB whole, and a processor batch counts records. So
+// both exporters cut their batches by bytes, and no pipeline runs that processor.
+func TestEachExporterBatchesByBytes(t *testing.T) {
+	t.Parallel()
+	const limit = 4 << 20
+	parsed := withRemote(t)
+	for _, name := range []string{"otlp_grpc/signoz", "otlp_grpc/claude"} {
+		queue, _ := exporter(parsed, name)["sending_queue"].(map[string]any)
+		batch, _ := queue["batch"].(map[string]any)
+		if size, _ := batch["max_size"].(int); queue["sizer"] != "bytes" || size <= 0 || size >= limit {
+			t.Errorf("%s queues by %v, want batches by bytes, under %d", name, queue, limit)
+		}
+	}
+	for name, p := range pipelines(parsed) {
+		if processors, _ := p["processors"].([]any); slices.Contains(processors, any("batch")) {
+			t.Errorf("pipeline %s runs %v, want no batch", name, processors)
+		}
+	}
+}
+
+// claude or a container may send one gRPC request past the 4 MiB that a receiver takes by default.
+// Those of the host send to otlp, and a guest's to otlp/guests.
+func TestEachGRPCReceiverTakesARequestOver4MiB(t *testing.T) {
+	t.Parallel()
+	receivers, _ := rendered(t, "")["receivers"].(map[string]any)
+	for _, name := range []string{"otlp", "otlp/guests"} {
+		receiver, _ := receivers[name].(map[string]any)
+		protocols, _ := receiver["protocols"].(map[string]any)
+		grpc, _ := protocols["grpc"].(map[string]any)
+		if limit, _ := grpc["max_recv_msg_size_mib"].(int); limit <= 4 {
+			t.Errorf("%s takes gRPC by %v, want max_recv_msg_size_mib over 4", name, grpc)
+		}
+	}
+}
+
+// An outage of SigNoz's, as an upgrade of Docker, may pass the five minutes after which an exporter
+// drops a batch. The remote collector may be gone for days, so that limit stays there.
+func TestTheRetriesTowardSigNozAloneHaveNoEnd(t *testing.T) {
+	t.Parallel()
+	parsed := withRemote(t)
+	retry, _ := exporter(parsed, "otlp_grpc/signoz")["retry_on_failure"].(map[string]any)
+	if retry["max_elapsed_time"] != 0 {
+		t.Errorf("otlp_grpc/signoz retries by %v, want max_elapsed_time 0", retry)
+	}
+	if claude, has := exporter(parsed, "otlp_grpc/claude")["retry_on_failure"]; has {
+		t.Errorf("otlp_grpc/claude retries by %v, want the default's limit", claude)
+	}
+}
+
 // The Host dashboard's temperatures and fans come from node_exporter, which the pipeline of the
 // host's metrics scrapes.
 func TestTheHostsMetricsTakeNodeExporter(t *testing.T) {
