@@ -44,11 +44,13 @@ takes no cloud-config has no written path.
 
 1. Set `WS_PUBLIC_ADDRESS` and `WS_PUBLIC_SSH_PORT` to the new machine's. At home, point the
    router's rules at the new machine's lease ([The router](../../ubuntu/bare-metal.md#the-router)).
-2. Run `ssh-keygen -R host.NAME`, and `ssh-keygen -R GUEST.NAME` for each guest, as the new
-   machine offers other host keys. End the Mac's connections to the old one's guests, as step 1 of
-   [a removal](#a-servers-removal) does.
-3. Set the machine up, as [the server's runbook](../../ubuntu/runbook.md) says.
-4. Run `ws macos setup`.
+2. Run `ws macos setup`, which writes that address to ssh's config, where enroll takes it from.
+3. Push the branches of the old machine's guests and forks, turn it off, and delete its node on the
+   Machines page of Tailscale's console. ssh tries the tailnet first, so enroll would pass on the
+   old machine and ask nothing.
+4. Set the machine up, as [the server's runbook](../../ubuntu/runbook.md) says.
+5. Run `ws macos servers enroll NAME`, which asks about the new machine's host key and drops the old
+   ones ([ws macos servers enroll](../roles/secrets/README.md#ws-macos-servers-enroll)).
 
 ### A server's removal
 

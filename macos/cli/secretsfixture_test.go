@@ -16,6 +16,7 @@ import (
 const (
 	labKey       = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILab"
 	olderKey     = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOld"
+	newerKey     = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINew"
 	labDeploy    = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYLab"
 	fnoxKeyFile  = "/h/.config/fnox/age.txt"
 	knownHosts   = "/h/.ssh/known_hosts"

@@ -3,11 +3,14 @@ package secrets_test
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/effect/local"
 	"github.com/zadykian/ws/macos/roles/secrets"
 )
 
@@ -91,6 +94,68 @@ func TestKnownHostsRefuseAnyNameButTheHosts(t *testing.T) {
 		}
 		if err := secrets.RecordHostKey(m, "/h", name, hostKey); err == nil {
 			t.Errorf("RecordHostKey of %s passes, want a refusal", name)
+		}
+	}
+}
+
+// The default guests' lines go by name, hashed or not, and another guest's where it stands in plain
+// text. Another server's stay, one whose name ends the same way too.
+func TestForgetDropsTheHostAndItsGuests(t *testing.T) {
+	t.Parallel()
+	m := effecttest.NewMachine()
+	m.Files[knownHosts] = []byte("host.srv ssh-ed25519 AAAA\nhost.lab ssh-ed25519 BBBB\nhost.a-lab ssh-ed25519 JJJJ\n" +
+		"main.srv ssh-ed25519 CCCC\nmain.lab ssh-ed25519 DDDD\nbox.a-lab ssh-ed25519 KKKK\n" +
+		"|1|c2FsdA==|aGFzaA== ssh-ed25519 EEEE\n[box.lab]:2222,10.0.0.9 ssh-ed25519 FFFF\n# old.lab ssh-ed25519 GGGG\n" +
+		"@cert-authority *.lab ssh-ed25519 HHHH\nbox.lab.example ssh-ed25519 IIII\n")
+	var want []string
+	for _, known := range []string{"host.lab", "main.lab", "review.lab", "[box.lab]:2222"} {
+		find, drop := "ssh-keygen -F "+known+" -f "+knownHosts, "ssh-keygen -R "+known+" -f "+knownHosts
+		want = append(want, "run "+find)
+		if known == "review.lab" {
+			m.Results[find] = effecttest.Result{Err: exitOne()}
+			continue
+		}
+		m.Results[find] = effecttest.Result{Out: []byte("# Host " + known + " found: line 2\n")}
+		m.Results[drop] = effecttest.Result{}
+		want = append(want, "run "+drop)
+	}
+	if byHand, err := secrets.Forget(context.Background(), m, "/h", "lab"); err != nil || byHand != "" {
+		t.Fatalf("Forget gives %q, %v, want every line dropped", byHand, err)
+	}
+	if dropped := slices.DeleteFunc(slices.Clone(m.Calls), func(c string) bool { return !strings.HasPrefix(c, "run ") }); !slices.Equal(dropped, want) {
+		t.Errorf("Forget ran %q, want %q", dropped, want)
+	}
+}
+
+// The real ssh-keygen drops a pattern that matches the host and keeps a marked line. It drops nothing
+// from a file with a line that it cannot parse, which stops no server that the file does not hold.
+func TestForgetByTheRealSshKeygen(t *testing.T) {
+	t.Parallel()
+	const (
+		key     = " ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMQ7rY8i7iZ4VfkUpKcGgJ4ZLrE3h8b1rHq1ySTsGTB9\n"
+		invalid = "old.example ssh-dss AAAA\n"
+		kept    = "host.srv" + key + "@cert-authority *.lab" + key
+	)
+	for _, c := range []struct{ name, text, want, err string }{
+		{"lab's lines", kept + "host.lab" + key + "main.lab" + key, kept, ""},
+		{"a pattern", "host.l*" + key + kept, kept, ""},
+		{"an invalid line and no line of lab", invalid + "host.srv" + key, invalid + "host.srv" + key, ""},
+		{"an invalid line and lab's", invalid + "host.lab" + key, invalid + "host.lab" + key, "where ssh-keygen names an invalid line, delete it"},
+	} {
+		home := t.TempDir()
+		file := secrets.KnownHosts(home)
+		if err := os.Mkdir(filepath.Dir(file), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(c.text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		_, err := secrets.Forget(t.Context(), local.OSMachine{}, home, "lab")
+		if (err == nil) != (c.err == "") || err != nil && !strings.Contains(err.Error(), c.err) {
+			t.Errorf("%s: Forget gives %v, want %q", c.name, err, c.err)
+		}
+		if got, err := os.ReadFile(file); err != nil || string(got) != c.want { //nolint:gosec // a file of the test's own
+			t.Errorf("%s: known_hosts holds %q, %v, want %q", c.name, got, err, c.want)
 		}
 	}
 }

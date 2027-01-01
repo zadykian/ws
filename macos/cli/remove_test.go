@@ -55,13 +55,29 @@ func removeFixture() (enginecli.Env, *effecttest.Machine) {
 		m.Results["ssh -T -G -F /tmp/x/"+file+" srv"] = effecttest.Result{}
 	}
 	m.Results[removeHostnameLine] = effecttest.Result{Out: []byte("ws-a\n")}
-	for _, line := range []string{"rm -rf /etc/ws/servers/lab", "ssh-keygen -R host.lab", "ssh-keygen -R main.lab",
-		"ssh-keygen -R review.lab"} {
-		m.Results[line] = effecttest.Result{}
-	}
+	m.Results["rm -rf /etc/ws/servers/lab"] = effecttest.Result{}
+	holdsAlone(m, "host.lab")
 	p := withEnv(fakeProcess(), map[string]string{"HOME": "/h"})
 	p.Machine = rmMachine{m}
 	return p, m
+}
+
+// findLine is the command that looks for known in known_hosts, and dropLine the one that takes its
+// lines out.
+func findLine(known string) string { return "ssh-keygen -F " + known + " -f " + knownHosts }
+func dropLine(known string) string { return "ssh-keygen -R " + known + " -f " + knownHosts }
+
+// holdsAlone has ssh-keygen find and drop each of held in known_hosts, and find no other name of lab's
+// host and its default guests.
+func holdsAlone(m *effecttest.Machine, held ...string) {
+	for _, known := range []string{"host.lab", "main.lab", "review.lab"} {
+		if !slices.Contains(held, known) {
+			m.Results[findLine(known)] = effecttest.Result{Err: effecttest.ExitError(1)}
+			continue
+		}
+		m.Results[findLine(known)] = effecttest.Result{Out: []byte("# Host " + known + " found: line 2\n" + known + " " + labKey + "\n")}
+		m.Results[dropLine(known)] = effecttest.Result{}
+	}
 }
 
 // recordLine ends each removal of lab, as nothing deletes the public record of its host.
@@ -80,7 +96,7 @@ func TestRemoveDeletesTheServersFilesAndItsHostKey(t *testing.T) {
 	if !strings.HasPrefix(stdout, "removed lab\n") {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want removed lab first", status, stdout, stderr)
 	}
-	for _, want := range []string{"root rm -rf /etc/ws/servers/lab", "run ssh-keygen -R host.lab"} {
+	for _, want := range []string{"root rm -rf /etc/ws/servers/lab", "run " + dropLine("host.lab")} {
 		if !slices.Contains(m.Calls, want) {
 			t.Errorf("calls %q lack %q", m.Calls, want)
 		}
@@ -90,37 +106,12 @@ func TestRemoveDeletesTheServersFilesAndItsHostKey(t *testing.T) {
 	}
 }
 
-// A new machine under the name offers other keys, so the guests' lines go with the host's. The
-// default guests' go by name, hashed or not, and another guest's where it stands in plain text.
-func TestRemoveDropsTheGuestsOfTheServerFromKnownHosts(t *testing.T) {
-	t.Parallel()
-	p, m := removeFixture()
-	m.Files["/h/.ssh/known_hosts"] = []byte("host.srv ssh-ed25519 AAAA\nhost.lab ssh-ed25519 BBBB\n" +
-		"main.srv ssh-ed25519 CCCC\nmain.lab ssh-ed25519 DDDD\n|1|c2FsdA==|aGFzaA== ssh-ed25519 EEEE\n" +
-		"[box.lab]:2222,10.0.0.9 ssh-ed25519 FFFF\n# old.lab ssh-ed25519 GGGG\n" +
-		"@cert-authority *.lab ssh-ed25519 HHHH\nbox.lab.example ssh-ed25519 IIII\n")
-	m.Results["ssh-keygen -R [box.lab]:2222"] = effecttest.Result{}
-	m.Results[bootstrapLine] = effecttest.Result{}
-	if status, _, stderr := runWs(p, "macos", "servers", "remove", "lab"); status != 0 {
-		t.Fatalf("status = %d, stderr = %q", status, stderr)
-	}
-	var dropped []string
-	for _, call := range m.Calls {
-		if known, ok := strings.CutPrefix(call, "run ssh-keygen -R "); ok {
-			dropped = append(dropped, known)
-		}
-	}
-	if want := []string{"host.lab", "main.lab", "review.lab", "[box.lab]:2222"}; !slices.Equal(dropped, want) {
-		t.Errorf("remove dropped %q from known_hosts, want %q", dropped, want)
-	}
-}
-
 // TestRemoveKeepsTheServerWhereTheHostCannotBeForgotten checks that a failed ssh-keygen -R stops
 // remove before it deletes the server's files, so that a second remove finds the server whole.
 func TestRemoveKeepsTheServerWhereTheHostCannotBeForgotten(t *testing.T) {
 	t.Parallel()
 	p, m := removeFixture()
-	m.Results["ssh-keygen -R host.lab"] = effecttest.Result{Err: errors.New("exit 1")}
+	m.Results[dropLine("host.lab")] = effecttest.Result{Err: errors.New("exit 1")}
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	if status == 0 || !strings.Contains(stderr, "cannot drop host.lab from /h/.ssh/known_hosts") {
 		t.Errorf("status = %d, stderr = %q; want the host's failure", status, stderr)
@@ -146,7 +137,7 @@ func TestRemoveLeavesAKnownHostsThatIsALink(t *testing.T) {
 		"guests, GUEST.lab, there\nremoved lab\n"; !strings.HasPrefix(stdout, want) {
 		t.Errorf("stdout = %q, want it to start with %q", stdout, want)
 	}
-	if slices.Contains(m.Calls, "run ssh-keygen -R host.lab") {
+	if slices.Contains(m.Calls, "run "+dropLine("host.lab")) {
 		t.Error("remove ran ssh-keygen over a link")
 	}
 }

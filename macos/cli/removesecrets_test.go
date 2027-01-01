@@ -53,7 +53,7 @@ func TestRemoveChangesTheSecretsBeforeTheHost(t *testing.T) { //nolint:parallelt
 	}
 	at := -1
 	for _, part := range []string{removeHostnameLine, secrets.GH + " pr merge", secrets.GH + " api -X DELETE repos/o/n/keys/5",
-		"run ssh-keygen -R host.lab", "rm -rf /etc/ws/servers/lab"} {
+		"run " + dropLine("host.lab"), "rm -rf /etc/ws/servers/lab"} {
 		i := callAt(mac.Calls, part)
 		if i <= at {
 			t.Fatalf("%q comes at %d, after %d, in\n%q", part, i, at, mac.Calls)
@@ -64,8 +64,8 @@ func TestRemoveChangesTheSecretsBeforeTheHost(t *testing.T) { //nolint:parallelt
 		!recordAlone(stdout) {
 		t.Errorf("stdout = %q, want the card's signature, the pull request and the record alone by hand", stdout)
 	}
-	if callAt(mac.Calls, findLab) >= 0 {
-		t.Errorf("remove of a host read its key in known_hosts: %q", mac.Calls)
+	if callAt(mac.Calls, findLab) < callAt(mac.Calls, " -X DELETE ") {
+		t.Errorf("remove of a host read its key in known_hosts before the secrets went: %q", mac.Calls)
 	}
 }
 

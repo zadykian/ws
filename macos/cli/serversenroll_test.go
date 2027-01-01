@@ -67,8 +67,8 @@ func fleetSeam(t *testing.T, files map[string]string) (*age.X25519Identity, *int
 }
 
 // enrollFixture is labFixture with fleet.age in the secrets, which the Nano opens to the returned
-// identity. lab's first boot, its run and the Mac's bootstrap pass. lab's deploy key is no deploy key
-// of the repository yet, and lab has no guest.
+// identity. lab offers the host key that known_hosts holds. Its first boot, its run and the Mac's
+// bootstrap pass. Its deploy key is no deploy key of the repository yet, and it has no guest.
 func enrollFixture(t *testing.T) (enginecli.Env, *secretstest.Mac, *age.X25519Identity, *int) {
 	t.Helper()
 	files := map[string]string{secrets.SharedFile: sharedText}
@@ -78,6 +78,7 @@ func enrollFixture(t *testing.T) (enginecli.Env, *secretstest.Mac, *age.X25519Id
 		mac.Results[line] = effecttest.Result{}
 	}
 	mac.Results[bootLine] = effecttest.Result{Out: []byte("this\n" + passedBoot)}
+	offers(mac, labKey)
 	return p, mac, fleet, touches
 }
 
@@ -110,7 +111,7 @@ func TestEnrollRunsItsStepsInOrder(t *testing.T) { //nolint:paralleltest // it s
 		t.Fatalf("enroll: status = %d, stderr = %q", status, stderr)
 	}
 	at := -1
-	for _, part := range []string{findLab, bootLine, hostnameLine, deployLine, " git clone ", secretstest.PullsLine, keysLine,
+	for _, part := range []string{findLab, scanLab, bootLine, hostnameLine, deployLine, " git clone ", secretstest.PullsLine, keysLine,
 		postLine, sealLine, followRun, guestsLine, emptyLine, macBootstrapCall} {
 		i := callAt(mac.Calls, part)
 		if i <= at {

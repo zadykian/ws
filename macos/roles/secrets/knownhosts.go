@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os/exec"
 	"path"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -36,19 +36,29 @@ func HostKey(ctx context.Context, m effect.Machine, home, host string) (string, 
 	} else if err != nil {
 		return "", fmt.Errorf("cannot stat %s: %w", file, err)
 	}
-	out, err := m.Run(ctx, "ssh-keygen", "-F", host, "-f", file)
-	var ee *exec.ExitError
-	if errors.As(err, &ee) && ee.ExitCode() == 1 {
-		return "", nil
-	}
+	out, err := find(ctx, m, file, host)
 	if err != nil {
-		return "", fmt.Errorf("ssh-keygen cannot read %s: %w", file, err)
+		return "", err
 	}
 	key, err := ed25519Key(out)
 	if err != nil {
 		return "", fmt.Errorf("%s holds %s: %w", file, host, err)
 	}
 	return key, nil
+}
+
+// find is what ssh-keygen -F prints of known in file, or nothing where no line matches it. It reads
+// past a line that it cannot parse, as ssh does.
+func find(ctx context.Context, m effect.Machine, file, known string) ([]byte, error) {
+	out, err := m.Run(ctx, "ssh-keygen", "-F", known, "-f", file)
+	var exit interface{ ExitCode() int }
+	if errors.As(err, &exit) && exit.ExitCode() == 1 {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("ssh-keygen cannot read %s: %w", file, err)
+	}
+	return out, nil
 }
 
 // checkAlias refuses any host but a server's host.NAME, the one name that known_hosts files a
@@ -127,6 +137,65 @@ func RecordHostKey(m effect.Machine, home, host, key string) error {
 		return fmt.Errorf("cannot write %s: %w", file, err)
 	}
 	return nil
+}
+
+// Forget drops from home's known_hosts the lines of the server name's host and of its guests, as a
+// new machine under the name offers other keys. A link is left to the maintainer, who chose where
+// it points. byHand then names the lines to delete there.
+func Forget(ctx context.Context, m effect.Machine, home, name string) (byHand string, err error) {
+	file, host := KnownHosts(home), sshcfg.HostOf(name)
+	info, err := m.Stat(file)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return "", nil
+	case err != nil:
+		return "", fmt.Errorf("cannot stat %s: %w", file, err)
+	case info.Link != "":
+		return fmt.Sprintf("%s is a link to %s: delete the lines of %s and of its guests, GUEST.%s, there",
+			file, info.Link, host, name), nil
+	}
+	text, err := m.ReadFile(file)
+	if err != nil {
+		return "", fmt.Errorf("cannot read %s: %w", file, err)
+	}
+	for _, known := range knownNames(text, name) {
+		// -R fails on a file with any line that it cannot parse, even where known is not in it.
+		lines, err := find(ctx, m, file, known)
+		if err != nil {
+			return "", err
+		}
+		if len(lines) == 0 {
+			continue
+		}
+		if _, err := m.Run(ctx, "ssh-keygen", "-R", known, "-f", file); err != nil {
+			return "", fmt.Errorf("cannot drop %s from %s: %w: where ssh-keygen names an invalid line, delete it, "+
+				"then run this again", known, file, err)
+		}
+	}
+	return "", nil
+}
+
+// knownNames lists the names that the server name leaves in known_hosts. Its host's and its default
+// guests' come first, which ssh-keygen finds hashed too, then each other plain name under .NAME. It
+// lists no pattern, but -R drops one that matches a listed name. A marked line stays.
+func knownNames(text []byte, name string) []string {
+	names := []string{sshcfg.HostOf(name), sshcfg.MainGuest + "." + name, sshcfg.ReviewGuest + "." + name}
+	for line := range strings.Lines(string(text)) {
+		fields := strings.Fields(line)
+		if len(fields) == 0 || strings.HasPrefix(fields[0], "#") || strings.HasPrefix(fields[0], "@") {
+			continue
+		}
+		for _, known := range strings.Split(fields[0], ",") {
+			bare := known
+			if rest, ok := strings.CutPrefix(bare, "["); ok {
+				bare, _, _ = strings.Cut(rest, "]")
+			}
+			if strings.HasSuffix(bare, "."+name) && !strings.ContainsAny(bare, "*?!") && !slices.Contains(names, known) {
+				names = append(names, known)
+			}
+		}
+	}
+	return names
 }
 
 // ScanHostKey reads the ed25519 host key that the server at host and port offers, as

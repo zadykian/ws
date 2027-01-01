@@ -40,7 +40,8 @@ func newServersEnrollCmd(p enginecli.Env) *cobra.Command {
 		Short: "send a server the fleet key, give GitHub its keys, and run its setup under the secrets",
 		Long: "Run it at a terminal with the Nano at hand, after the first boot, which it waits for, and " +
 			"with the tailnet's key in the secrets, else it fails. " +
-			"Where known_hosts lacks the host's key, compare its fingerprint at the host's console. " +
+			"Where known_hosts lacks the host's key or holds another, as after a reinstall, it asks you to compare " +
+			"the fingerprint at the host's console. " +
 			"The run is systemd's on the host, so a dropped link leaves it going, and once it passes " +
 			"the Mac's bootstrap asks for sudo's password.",
 		Args: cobra.ExactArgs(1),
