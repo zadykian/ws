@@ -154,18 +154,19 @@ func TestStickFailsWhereItHoldsASymlinkOfTheISO(t *testing.T) {
 	}
 }
 
-// fetching is a machine whose download of the ISO gives err, as the fake's own holds no body of the
-// pinned SHA-256.
+// fetching is a machine whose download from a URL gives its error of errs, as the fake's own holds
+// no body of the pinned SHA-256.
 type fetching struct {
 	*effecttest.Machine
-	err error
+	errs map[string]error
 }
 
 func (f fetching) Download(_ context.Context, url, path, sum string, a effect.Attrs) error {
-	if f.err != nil {
-		return f.err
+	f.Calls = append(f.Calls, "download "+url)
+	if err := f.errs[url]; err != nil {
+		return err
 	}
-	if image := iso.Pinned(); url != image.URL() || sum != image.SHA256 {
+	if sum != iso.Pinned().SHA256 {
 		return fmt.Errorf("download of %s with the sum %s, not the pin's", url, sum)
 	}
 	return f.WriteAtomic(path, []byte("fetched"), a)
@@ -189,26 +190,45 @@ func TestStickFetchesAnISOThatTheCacheLacks(t *testing.T) {
 	}
 }
 
-func TestStickSaysWhatToDoWhereTheFetchFails(t *testing.T) {
+func TestStickFetchesTheISOFromTheArchiveOnceItMoved(t *testing.T) {
 	t.Parallel()
-	for _, tc := range []struct {
-		err  error
-		want []string
+	first, archive := iso.Pinned().URL(), iso.Pinned().OldURL()
+	missing := fmt.Errorf("download it: %w", effect.ErrNotFound)
+	reset := errors.New("connection reset")
+	for name, tc := range map[string]struct {
+		errs  map[string]error
+		asked []string
+		want  string
 	}{
-		{fmt.Errorf("download it: %w", effect.ErrNotFound), []string{"run ws update", iso.Pinned().OldURL() + " to " + cachedISO()}},
-		{errors.New("connection reset"), []string{"cannot fetch the installer: connection reset: run it again"}},
+		"the first has it":   {nil, []string{first}, ""},
+		"it moved":           {map[string]error{first: missing}, []string{first, archive}, ""},
+		"both lack it":       {map[string]error{first: missing, archive: missing}, []string{first, archive}, first + " nor " + archive + " has the installer: run ws update for a newer ISO"},
+		"a reset":            {map[string]error{first: reset}, []string{first}, "cannot fetch the installer: connection reset: run it again"},
+		"the archive resets": {map[string]error{first: missing, archive: reset}, []string{first, archive}, "cannot fetch the installer: connection reset: run it again"},
 	} {
 		p, m := stickFixture(t)
 		delete(m.Files, cachedISO())
-		p.Machine = fetching{m, tc.err}
+		p.Machine = fetching{m, tc.errs}
 		status, _, stderr := runWs(p, "macos", "servers", "stick", "--volume", "/Volumes/CIDATA")
-		for _, want := range tc.want {
-			if status != 1 || !strings.Contains(stderr, want) {
-				t.Errorf("%v: status %d, stderr %q; want %q", tc.err, status, stderr, want)
+		var asked []string
+		for _, url := range tc.asked {
+			asked = append(asked, "download "+url)
+			if !strings.Contains(stderr, "fetching "+url) {
+				t.Errorf("%s: stderr %q names no fetch from %s", name, stderr, url)
 			}
 		}
-		if got := called(m, "run /usr/bin/bsdtar", "run diskutil unmount"); got != nil {
-			t.Errorf("%v: calls %q after the failed fetch", tc.err, got)
+		if got := called(m, "download"); !slices.Equal(got, asked) {
+			t.Errorf("%s: calls %q; want %q", name, got, asked)
+		}
+		wantStatus := 0
+		if tc.want != "" {
+			wantStatus = 1
+		}
+		if status != wantStatus || !strings.Contains(stderr, tc.want) {
+			t.Errorf("%s: status %d, stderr %q; want %d and %q", name, status, stderr, wantStatus, tc.want)
+		}
+		if got := called(m, "run /usr/bin/bsdtar", "run diskutil unmount"); tc.want != "" && got != nil {
+			t.Errorf("%s: calls %q after the failed fetch", name, got)
 		}
 	}
 }
