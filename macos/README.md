@@ -56,8 +56,8 @@ One USB stick installs a bare-metal server: a FAT volume named `CIDATA`, which h
 files and the server's answers.
 
 1. Run `ws macos servers stick` in a terminal, with the stick plugged in. It takes the Mac's one
-   external USB disk, and asks before the erase. With several plugged in it lists them, and
-   `--disk diskN` picks one. It refuses any other disk, so the Mac's own too.
+   external USB disk, and asks before the erase, which only `yes` starts. With several plugged in it
+   lists them, and `--disk diskN` picks one. It refuses any other disk, so the Mac's own too.
 2. Run the `ws macos servers add` that it prints at its end, with the server's name and address. The
    answers take the place of an earlier server's there, so one stick serves each in turn.
 

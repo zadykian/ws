@@ -24,8 +24,8 @@ func newStickCmd(p enginecli.Env, server *string) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "stick",
 		Short: "make the USB stick that installs a bare-metal server",
-		Long: "It erases the Mac's one external USB disk, once you say y, and copies the files of the Ubuntu Server ISO that " +
-			"ws pins there. It reads each back, and keeps the ISO in ~/Library/Caches/ws for a later stick. Then " +
+		Long: "It erases the Mac's one external USB disk, once you say yes, and copies the files of the Ubuntu Server ISO " +
+			"that ws pins there. It reads each back, and keeps the ISO in ~/Library/Caches/ws for a later stick. Then " +
 			"ws macos servers add writes a server's answers beside the files.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
