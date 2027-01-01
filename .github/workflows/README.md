@@ -203,22 +203,22 @@ from a write:
 
 - `bump` runs `make pins` on `main`, which runs the releases it fetches, so it holds no secret:
   the read-only `github.token` alone, for GitHub's API limit. It uploads the diff and the body,
-  and writes the body to its summary, which names the held and unchecked pins where nothing
-  moved.
+  and writes the body to its summary, which names the held, kept and unchecked pins where
+  nothing moved.
 - `open` runs no code of the diff. It refuses a diff that makes, deletes or renames a file, or
   touches one that holds no pin, and names the file. It closes the pull requests of the weeks
   before, and deletes each `pins/` branch left. Then it commits the diff on `main` through
-  GitHub's API as the App `ws-upkeep`, with no author, so GitHub signs it. Its pull request on
+  GitHub's API by `github.token`, with no author, so GitHub signs it. Its pull request on
   `pins/YYYY-MM-DD` opens ready, and `host` and `client` try the moved pins after its merge.
 
-The App's token, not the workflow's: a pull request that `github.token` opens starts no check. Its
-key is not `ws-author`'s, which reaches each repository a guest may push to. Set the App up once:
+Two steps stay by hand:
 
-1. Make a GitHub App `ws-upkeep` with no webhook, with the repository permissions contents and
-   pull requests, read and write, and install it on ws alone.
-1. Store its private key as the Actions secret `WS_UPKEEP_PRIVATE_KEY`, and its client ID as the
-   Actions variable `WS_UPKEEP_CLIENT_ID`.
-1. Run `pins.yml` once by hand from the Actions tab, and read its pull request.
+- Once, turn on "Allow GitHub Actions to create and approve pull requests", under Settings,
+  Actions, General. Without it, `open` fails at its last step.
+- On each pull request, press "Approve workflows to run". GitHub holds the checks of a pull request
+  that `github.token` opens until then, and fails a run that waits 30 days.
+
+`open` takes no key of `ws-author`'s, which reaches each repository a guest may push to.
 
 ## The rules
 
