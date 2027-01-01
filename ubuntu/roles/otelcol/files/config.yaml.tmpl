@@ -14,6 +14,8 @@ receivers:
     protocols:
       grpc:
         endpoint: 127.0.0.1:4317
+        # A container or claude may send one request past gRPC's default of 4 MiB.
+        max_recv_msg_size_mib: 64
       http:
         endpoint: 127.0.0.1:4318
   # The guests' programs and containers, by gRPC alone, which each guest's device carries from
@@ -22,6 +24,7 @@ receivers:
     protocols:
       grpc:
         endpoint: 127.0.0.1:4319
+        max_recv_msg_size_mib: 64
   # Through the host's journalctl, from the journal's end at each start. base's drop-in turns
   # journald's forward to rsyslog off, so its files under /var/log repeat none of it.
   journald:
@@ -100,9 +103,6 @@ processors:
     detectors: [system]
     system:
       hostname_sources: [os]
-  batch:
-    send_batch_size: 1000
-    timeout: 10s
 {{- if $endpoint }}
   # Only claude's metrics: those of any other resource, or of one without service.name, are dropped.
   filter/claude:
@@ -132,11 +132,26 @@ exporters:
     endpoint: {{ .OTLPEndpoint }}
     tls:
       insecure: true
+    # SigNoz refuses a request over 4 MiB whole, so the batches are cut by their bytes. The queue
+    # counts bytes too, as a count of requests would fill with small ones.
+    sending_queue: &queue
+      sizer: bytes
+      queue_size: 200000000
+      batch:
+        flush_timeout: 10s
+        min_size: 2000000
+        max_size: 3000000
+    # No end: in an outage all that waits merges into few batches, and the default limit would drop
+    # each after five minutes.
+    retry_on_failure:
+      max_elapsed_time: 0
 {{- if $endpoint }}
   # The remote collector, whose URL is only in the service's environment, from a file root alone
   # reads.
   otlp_grpc/claude:
     endpoint: ${env:OTEL_CLAUDE_EXPORTER_OTLP_ENDPOINT}
+    # The retries keep their limit here, as the remote may be gone for days.
+    sending_queue: *queue
 {{- if has_prefix $endpoint "http://" }}
     # gRPC goes over TLS unless told not to, whatever the URL's scheme.
     tls:
@@ -153,39 +168,39 @@ service:
   pipelines:
     traces:
       receivers: [otlp]
-      processors: [memory_limiter, redaction/tokens, resource_detection, batch]
+      processors: [memory_limiter, redaction/tokens, resource_detection]
       exporters: [otlp_grpc/signoz]
     metrics:
       receivers: [otlp, host_metrics, prometheus]
-      processors: [memory_limiter, resource_detection, batch]
+      processors: [memory_limiter, resource_detection]
       exporters: [otlp_grpc/signoz]
     logs:
       receivers: [otlp]
-      processors: [memory_limiter, redaction/tokens, resource_detection, batch]
+      processors: [memory_limiter, redaction/tokens, resource_detection]
       exporters: [otlp_grpc/signoz]
     logs/journald:
       receivers: [journald]
-      processors: [memory_limiter, redaction/tokens, resource/journald, resource_detection, batch]
+      processors: [memory_limiter, redaction/tokens, resource/journald, resource_detection]
       exporters: [otlp_grpc/signoz]
     # The guests' data keeps the name that each guest gave it: resource_detection would put the
     # host's in its place.
     traces/guests:
       receivers: [otlp/guests]
-      processors: [memory_limiter, redaction/tokens, resource/guests, batch]
+      processors: [memory_limiter, redaction/tokens, resource/guests]
       exporters: [otlp_grpc/signoz]
     metrics/guests:
       receivers: [otlp/guests]
-      processors: [memory_limiter, resource/guests, batch]
+      processors: [memory_limiter, resource/guests]
       exporters: [otlp_grpc/signoz]
     logs/guests:
       receivers: [otlp/guests]
-      processors: [memory_limiter, redaction/tokens, resource/guests, batch]
+      processors: [memory_limiter, redaction/tokens, resource/guests]
       exporters: [otlp_grpc/signoz]
 {{- if $endpoint }}
     # claude's metrics, the host's and its guests', as claude sends them: resource_detection adds
     # host.name to a copy of the host's own, in the metrics pipeline above.
     metrics/claude:
       receivers: [otlp, otlp/guests]
-      processors: [memory_limiter, filter/claude, resource/claude, attributes/claude, batch]
+      processors: [memory_limiter, filter/claude, resource/claude, attributes/claude]
       exporters: [otlp_grpc/claude]
 {{- end }}

@@ -89,6 +89,7 @@ func reaches(t *testing.T) {
 		return exportTaken(ctx, e2e.Cmd{Args: inMain(grpcExport("127.0.0.1:4317", otlpLogs)...)}, nil)
 	})
 	containerLog(t, "main")
+	largeRequest(t)
 }
 
 // vpnFiles are the resolver's file of the VPN and eth0's route for every other name.

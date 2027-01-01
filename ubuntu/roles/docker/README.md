@@ -86,8 +86,9 @@ through a patch release alone, so apt's hook stops each running one first and st
 after, also where the upgrade fails. An upgrade by hand passes the hook too.
 
 - On a host the containers are SigNoz's, and any you run there. While they are down, the
-  [collector](../otelcol/README.md) queues the telemetry and sends a batch again for five minutes.
-  A batch past that is lost, and so is what comes once the queue is full.
+  [collector](../otelcol/README.md) queues the telemetry and sends it until SigNoz is back.
+  What comes once the queue or the collector's memory is full is lost, and so is the queue where the
+  collector stops first.
 - A container of `docker run --rm` runs on, as Docker deletes one that stops, and so does a paused
   one. Docker may lose hold of either past a minor release: restart it then.
 - Where a container does not stop, or a Ctrl-C cuts in, the hook starts them all again and the

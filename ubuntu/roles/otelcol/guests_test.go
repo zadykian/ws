@@ -42,9 +42,9 @@ func TestTheGuestsDataKeepsItsName(t *testing.T) {
 		receivers, _ := p["receivers"].([]any)
 		exporters, _ := p["exporters"].([]any)
 		if !slices.Equal(receivers, []any{"otlp/guests"}) || !slices.Equal(exporters, []any{"otlp_grpc/signoz"}) ||
-			len(processors) == 0 || processors[0] != "memory_limiter" || processors[len(processors)-1] != "batch" ||
+			len(processors) == 0 || processors[0] != "memory_limiter" ||
 			slices.Contains(processors, any("resource_detection")) {
-			t.Errorf("pipeline %s/guests = %v, want otlp/guests to SigNoz, from memory_limiter to batch, with no resource_detection", signal, p)
+			t.Errorf("pipeline %s/guests = %v, want otlp/guests to SigNoz, from memory_limiter on, with no resource_detection", signal, p)
 		}
 	}
 	for name, p := range all {
@@ -69,8 +69,8 @@ func TestTheGuestsDataIsMarkedAsTheirs(t *testing.T) {
 	for name, p := range pipelines(parsed) {
 		processors, _ := p["processors"].([]any)
 		at := slices.Index(processors, any("resource/guests"))
-		if ours := strings.HasSuffix(name, "/guests"); ours != (at >= 0) || ours && at != len(processors)-2 {
-			t.Errorf("pipeline %s runs %v, want resource/guests before batch in the guests' alone", name, processors)
+		if ours := strings.HasSuffix(name, "/guests"); ours != (at >= 0) || ours && at != len(processors)-1 {
+			t.Errorf("pipeline %s runs %v, want resource/guests last in the guests' alone", name, processors)
 		}
 	}
 }
