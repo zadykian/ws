@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -20,16 +21,17 @@ type Forks interface {
 	Reload(ctx context.Context) error
 	// List lists every fork of every guest.
 	List(ctx context.Context) ([]wire.Entry, error)
-	// Remove removes a fork, or with Check names the forks that hold work.
+	// Remove removes a fork, or with Check names the forks that run a command or hold work.
 	Remove(ctx context.Context, req wire.RemoveRequest) (wire.RemoveReply, error)
 }
 
-// subtree is what a guest's removal takes of its forks: whether the service answered, every fork it
-// takes, and those that hold work.
+// subtree is what a guest's removal takes of its forks: whether the service answered, and every
+// fork it takes. commands counts those that run a command, and guarded holds those with work.
 type subtree struct {
-	listed  bool
-	all     []string
-	guarded []wire.Work
+	listed   bool
+	all      []string
+	commands map[string]int
+	guarded  []wire.Work
 }
 
 // subtreeOf asks the fork service for the guest's forks, and checks each of its own forks' subtree.
@@ -37,7 +39,7 @@ type subtree struct {
 // outlives its guest. A guest's forks are instances apart from it, so a guest that is stopped or
 // broken holds them all the same.
 func subtreeOf(ctx context.Context, forks Forks, held []incus.Instance, name string) (subtree, error) {
-	var sub subtree
+	sub := subtree{commands: map[string]int{}}
 	entries, err := forks.List(ctx)
 	if err != nil {
 		if slices.ContainsFunc(held, func(i incus.Instance) bool { return i.Config[handles.ParentKey] == name }) {
@@ -58,21 +60,27 @@ func subtreeOf(ctx context.Context, forks Forks, held []incus.Instance, name str
 			return sub, fmt.Errorf("check the forks of %s: %w", e.Name, err)
 		}
 		sub.all = append(sub.all, check.Forks...)
+		maps.Copy(sub.commands, check.Commands)
 		sub.guarded = append(sub.guarded, check.Guarded...)
 	}
 	return sub, nil
 }
 
-// String names the forks and the work that they hold.
+// String names the forks, the work that they hold and the commands that run in them.
 func (sub subtree) String() string {
 	forks := "its forks " + strings.Join(sub.all, ", ")
 	if len(sub.guarded) == 0 {
-		return forks + ", none of which holds work"
+		forks += ", none of which holds work"
+	} else {
+		forks += ", whose work goes too: " + daemon.DescribeWork(sub.guarded)
 	}
-	return forks + ", whose work goes too: " + daemon.DescribeWork(sub.guarded)
+	if len(sub.commands) > 0 {
+		forks += "; " + daemon.DescribeCommands(sub.all, sub.commands)
+	}
+	return forks
 }
 
-// removeForks removes each fork of the guest with its subtree, whatever work it holds, as the
+// removeForks removes each fork of the guest with its subtree, whatever it runs and holds, as the
 // person said yes to them all. It lists them anew, as the guest runs on and may have made one since
 // the list that the question named. A fork that went meanwhile is no fault, and one that fails
 // stops no other, as after the guest each one that stays waits for a rerun.
