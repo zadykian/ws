@@ -55,8 +55,8 @@ func TestInspectNamesEachFind(t *testing.T) {
 			m.Results[key(inLab(listFailed))] = effecttest.Result{Out: []byte("a.service loaded failed failed A\nb.timer loaded failed failed B\n")}
 		}, "the guest lab has failed units: a.service, b.timer"},
 		"a host's file": {func(m *effecttest.Machine) {
-			m.Results[key(inLab(heldScript, hostOnly...))] = effecttest.Result{Out: []byte("/etc/ws/gh-token\n")}
-		}, "the guest lab holds /etc/ws/gh-token"},
+			m.Results[key(inLab(heldScript, hostOnly...))] = effecttest.Result{Out: []byte("/var/lib/ws/secrets\n")}
+		}, "the guest lab holds /var/lib/ws/secrets"},
 		"miserc": {func(m *effecttest.Machine) {
 			m.Results[key(inLab(miserc))] = effecttest.Result{Err: effecttest.ExitError(1)}
 		}, "the guest lab holds a miserc whose env is not guest alone"},
@@ -82,12 +82,12 @@ func TestInspectReportsAFindBeforeTheLimit(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		m := cleanGuest()
 		m.Streamers = map[string]effecttest.Streamer{key(inLab(heldScript, hostOnly...)): func(ctx context.Context, spec effect.StreamSpec) (int, error) {
-			_, _ = io.WriteString(spec.Stdout, "/etc/ws/gh-token\n")
+			_, _ = io.WriteString(spec.Stdout, "/var/lib/ws/secrets\n")
 			<-ctx.Done()
 			return -1, ctx.Err()
 		}}
 		got := Inspect(t.Context(), m, labRunning, inspected)
-		if len(got) != 2 || !strings.Contains(got[0], "did not end in 10s") || got[1] != "the guest lab holds /etc/ws/gh-token" {
+		if len(got) != 2 || !strings.Contains(got[0], "did not end in 10s") || got[1] != "the guest lab holds /var/lib/ws/secrets" {
 			t.Errorf("Inspect = %q; want the limit, then the file", got)
 		}
 	})
