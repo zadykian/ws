@@ -77,7 +77,8 @@ func releaseRepo(url string) (string, bool) {
 	return repo, true
 }
 
-// versionOf returns the version that tag names in the form form, as v{version}.
+// versionOf returns the version that tag names in the form form, as v{version}. A tag that does not
+// fit the form is an unfitError.
 func versionOf(tag, form string) (string, error) {
 	prefix, ok := strings.CutSuffix(form, "{version}")
 	if !ok || strings.Contains(prefix, "{") {
@@ -85,7 +86,7 @@ func versionOf(tag, form string) (string, error) {
 	}
 	version, ok := strings.CutPrefix(tag, prefix)
 	if !ok || version == "" {
-		return "", fmt.Errorf("the tag %s does not fit the form %s", tag, form)
+		return "", &unfitError{why: fmt.Sprintf("the tag %s does not fit the form %s", tag, form)}
 	}
 	return version, nil
 }
@@ -109,7 +110,8 @@ func newer(version, pin string) bool {
 }
 
 // gates bumps each gate whose file is a GitHub release's to the latest release, with each
-// platform's sum. A gate held, fetched from elsewhere, or that follows a tool of mise's, stays.
+// platform's sum. A gate held, fetched from elsewhere, or that follows a tool of mise's, stays, and
+// so does one whose latest release does not fit it.
 func (t *tree) gates(ctx context.Context) error {
 	file := filepath.Join(t.root, gatePinsFile)
 	text, err := os.ReadFile(file) //nolint:gosec // the tree's own data file
@@ -138,19 +140,24 @@ func (t *tree) gates(ctx context.Context) error {
 			return err
 		}
 		version, err := versionOf(rel.Tag, p.tag)
+		if t.r.keeps(p.name, p.version, err) {
+			continue
+		}
 		if err != nil {
 			return fmt.Errorf("gate %s: %w", p.name, err)
 		}
 		if !t.r.ahead(p.name, p.version, version) {
 			continue
 		}
-		fill := strings.NewReplacer("{tag}", rel.Tag, "{version}", version)
-		for _, l := range p.lines {
-			sum, err := t.gh.sum(ctx, repo, rel, path.Base(fill.Replace(l.fields[4])))
-			if err != nil {
-				return fmt.Errorf("gate %s: %w", p.name, err)
-			}
-			l.fields[1], l.fields[6] = version, sum
+		sums, err := t.gateSums(ctx, p, repo, rel, version)
+		if t.r.keeps(p.name, p.version, err) {
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("gate %s: %w", p.name, err)
+		}
+		for i, l := range p.lines {
+			l.fields[1], l.fields[6] = version, sums[i]
 			lines[l.index] = strings.Join(l.fields, " ")
 		}
 		t.r.moves = append(t.r.moves, move{id: p.name, old: p.version, new: version})
@@ -162,9 +169,24 @@ func (t *tree) gates(ctx context.Context) error {
 	return os.WriteFile(file, []byte(strings.Join(lines, "\n")), 0o644) //nolint:gosec // a file of the tree, which git keeps at 0644
 }
 
+// gateSums returns the sum of the gate's file in the release rel of repo, one for each of its lines.
+func (t *tree) gateSums(ctx context.Context, p *gatePin, repo string, rel release, version string) ([]string, error) {
+	fill := strings.NewReplacer("{tag}", rel.Tag, "{version}", version)
+	sums := make([]string, 0, len(p.lines))
+	for _, l := range p.lines {
+		sum, err := t.gh.sum(ctx, repo, rel, path.Base(fill.Replace(l.fields[4])))
+		if err != nil {
+			return nil, err
+		}
+		sums = append(sums, sum)
+	}
+	return sums, nil
+}
+
 // followers refreshes the sums of each gate that follows a tool of mise's that moved, at the
 // tool's new version. It runs after miseTools, which wrote that version. A tool that stayed leaves
-// the gate's sums, so a file changed upstream under its tag fails .tools/run, not passes.
+// the gate's sums, so a file changed upstream under its tag fails .tools/run, not passes. A missing
+// file fails the run, as the tool has moved and the gate has no old pin to keep.
 func (t *tree) followers(ctx context.Context) error {
 	file := filepath.Join(t.root, gatePinsFile)
 	text, err := os.ReadFile(file) //nolint:gosec // the tree's own data file

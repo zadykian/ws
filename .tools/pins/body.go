@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -35,6 +36,8 @@ type report struct {
 	moves     []move
 	unchecked []pinAt
 	notes     []string
+	// unfit says that a pin stayed as its latest release does not fit it.
+	unfit bool
 }
 
 // ahead reports whether latest is newer than pin, and notes a latest older than pin, which stays.
@@ -49,14 +52,29 @@ func (r *report) ahead(id, pin, latest string) bool {
 	return false
 }
 
+// keeps reports whether err is an unfitError, and notes it: the pin of id then stays whole, and the
+// run goes on. Any other error, as the network's, is the caller's.
+func (r *report) keeps(id, pin string, err error) bool {
+	var unfit *unfitError
+	if !errors.As(err, &unfit) {
+		return false
+	}
+	r.unfit = true
+	r.notes = append(r.notes, fmt.Sprintf("%s stays at %s: %s.", id, pin, unfit.why))
+	return true
+}
+
 // body returns the pull request's description: the moves, the holds, the pins left to a hand, the
 // steps a move wants, and the notes. The moves sit in a code block, as they are a list of IDs and versions.
 func (r *report) body() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# %s\n\n## Problem\n\n", title)
-	if len(r.moves) == 0 {
+	switch {
+	case len(r.moves) == 0 && r.unfit:
+		b.WriteString("`make pins` moved no pin. The notes below name each pin that stays as its latest release does not fit it.\n\n## Changes\n\n")
+	case len(r.moves) == 0:
 		b.WriteString("`make pins` found each pin it reads at its newest release.\n\n## Changes\n\n")
-	} else {
+	default:
 		b.WriteString("`make pins` found the pins below behind their newest releases. A pin that ages ")
 		b.WriteString("until it breaks is a fix in a hurry.\n\n## Changes\n\n")
 		b.WriteString("- Moves each pin below to its newest release, with its SHA-256 sums, and locks each side whose mise tools moved:\n\n  ```text\n")

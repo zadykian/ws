@@ -199,7 +199,8 @@ Secrets are never in this repository. Beside the steps above, these stay by hand
   ([Trust each project](ubuntu/roles/fresh/README.md#trust-each-project));
 - the ruleset on every branch of ws and ikeward, which requires signed commits
   ([The push check](ubuntu/roles/git/README.md#the-push-check));
-- the GitHub App `ws-upkeep`, which opens the weekly pull request of the stale pins, and its key
+- the setting "Allow GitHub Actions to create and approve pull requests" on GitHub, by which
+  `pins.yml` opens the weekly pull request of the stale pins
   ([The pins](.github/workflows/README.md#the-pins));
 - CI's own DNS token, the secret `WS_CI_DNS_TOKEN` of the environment `dns` on GitHub, which
   `main`, the tags `v*`, the branches `e2e/*` and an integration branch may take

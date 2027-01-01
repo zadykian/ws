@@ -199,11 +199,15 @@ func (t *tree) signoz(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	old := string(m[1])
 	version, err := versionOf(rel.Tag, "v{version}")
+	if t.r.keeps("SigNoz", old, err) {
+		return nil
+	}
 	if err != nil {
 		return fmt.Errorf("SigNoz: %w", err)
 	}
-	if old := string(m[1]); version != old {
+	if version != old {
 		t.r.notes = append(t.r.notes, fmt.Sprintf("SigNoz: %s is out; the casting pins %s.", version, old))
 	}
 	return nil

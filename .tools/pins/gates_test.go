@@ -194,30 +194,6 @@ func TestFollowersFailOnAToolTheFileLacks(t *testing.T) {
 	}
 }
 
-func TestGatesFailsOnATagOffItsForm(t *testing.T) {
-	t.Parallel()
-	tr := &tree{root: gatesTree(t), gh: newFakeGitHub(t, map[string]fakeRelease{"gates/a": {tag: "release-2"}}).client()}
-	err := tr.gates(context.Background())
-	if err == nil || !strings.Contains(err.Error(), "the tag release-2 does not fit the form v{version}") {
-		t.Errorf("gates: %v; want the tag named", err)
-	}
-}
-
-func TestGatesFailsOnAMissingFile(t *testing.T) {
-	t.Parallel()
-	root := gatesTree(t)
-	releases := gateReleases(t, map[string]string{"a": "v2.0.0"})
-	delete(releases["gates/a"].files, "a_2.0.0_darwin_arm64.tar.gz")
-	tr := &tree{root: root, gh: newFakeGitHub(t, releases).client()}
-	err := tr.gates(context.Background())
-	if err == nil || !strings.Contains(err.Error(), "no file a_2.0.0_darwin_arm64.tar.gz") {
-		t.Errorf("gates: %v; want the missing file named", err)
-	}
-	if readFile(t, filepath.Join(root, gatePinsFile)) != fakeGates {
-		t.Error("a failed bump wrote the data file")
-	}
-}
-
 func TestNewer(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {

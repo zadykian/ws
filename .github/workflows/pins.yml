@@ -61,14 +61,15 @@ jobs:
           if-no-files-found: error
 
   # It runs no code of the diff: it applies text that touches pin files alone, and calls the API.
-  # The commit names no author or committer, so GitHub signs it as the App.
+  # The commit names no author or committer, so GitHub signs it as the workflow's bot.
   open:
     needs: bump
     if: needs.bump.outputs.moved == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: read
+      contents: write
+      pull-requests: write
     env:
       GH_REPO: ${{ github.repository }}
     steps:
@@ -118,18 +119,11 @@ jobs:
           done <"$RUNNER_TEMP/paths"
           [ "$bad" = 0 ]
           git apply "$diff"
-      - id: token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.WS_UPKEEP_CLIENT_ID }}
-          private-key: ${{ secrets.WS_UPKEEP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
       # A blob a file, a tree on main's, and a commit on main's head.
       - name: The commit
         id: commit
         env:
-          GH_TOKEN: ${{ steps.token.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           head=$(git rev-parse HEAD)
           entries='[]'
@@ -151,10 +145,10 @@ jobs:
           echo "sha=$commit" >>"$GITHUB_OUTPUT"
       - name: The pull request
         env:
-          GH_TOKEN: ${{ steps.token.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
           COMMIT: ${{ steps.commit.outputs.sha }}
         run: |
-          gh pr list --state open --author app/ws-upkeep --json number,headRefName \
+          gh pr list --state open --author app/github-actions --json number,headRefName \
               --jq '.[] | select(.headRefName | startswith("pins/")) | .number' |
               while IFS= read -r pr; do
                   gh pr close "$pr" --delete-branch --comment 'A newer run of pins replaces it.'

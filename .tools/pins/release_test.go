@@ -163,16 +163,24 @@ func TestImageFailsOnAMissingSum(t *testing.T) {
 
 func TestSignozIsNotedAlone(t *testing.T) {
 	t.Parallel()
-	root := writeTree(t, map[string]string{castingFile: fakeCastingFile})
-	tr := &tree{root: root, gh: newFakeGitHub(t, map[string]fakeRelease{"SigNoz/signoz": {tag: "v2.0.0"}}).client()}
-	if err := tr.signoz(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	if !slices.Equal(tr.r.notes, []string{"SigNoz: 2.0.0 is out; the casting pins 1.0.0."}) {
-		t.Errorf("notes %q; want SigNoz's", tr.r.notes)
-	}
-	if readFile(t, filepath.Join(root, castingFile)) != fakeCastingFile || len(tr.r.moves) != 0 {
-		t.Error("the casting moved")
+	for name, c := range map[string]struct{ tag, note string }{
+		"a newer release":       {tag: "v2.0.0", note: "SigNoz: 2.0.0 is out; the casting pins 1.0.0."},
+		"a tag of another form": {tag: "release-2", note: "SigNoz stays at 1.0.0: the tag release-2 does not fit the form v{version}."},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			root := writeTree(t, map[string]string{castingFile: fakeCastingFile})
+			tr := &tree{root: root, gh: newFakeGitHub(t, map[string]fakeRelease{"SigNoz/signoz": {tag: c.tag}}).client()}
+			if err := tr.signoz(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			if want := []string{c.note}; !slices.Equal(tr.r.notes, want) {
+				t.Errorf("notes %q; want %q", tr.r.notes, want)
+			}
+			if readFile(t, filepath.Join(root, castingFile)) != fakeCastingFile || len(tr.r.moves) != 0 {
+				t.Error("the casting moved")
+			}
+		})
 	}
 }
 
