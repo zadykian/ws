@@ -37,7 +37,7 @@ func TestDeployAsksBeforeItTakesFromAnotherHost(t *testing.T) {
 	underWsB := secrets.DeployKey{ID: 8, Title: "ws-b", Key: labDeploy, ReadOnly: true}
 	for name, key := range map[string]secrets.DeployKey{"another key under the title": older, "the key under another title": underWsB} {
 		for _, answer := range []error{errNo, nil} {
-			mac := addMac(holding(hostRecipient), labKnown)
+			mac := repositoryMac("")
 			mac.Keys = []secrets.DeployKey{key}
 			asked, err := deployAnswering(t, mac, answer)
 			want := secrets.Taking{Label: "ws-a", DeployKey: labDeploy, DeployKeys: []secrets.DeployKey{key}}
@@ -55,7 +55,7 @@ func TestDeployAsksBeforeItTakesFromAnotherHost(t *testing.T) {
 // other host.
 func TestDeployAsksNothingWhereItTakesFromNoOtherHost(t *testing.T) {
 	t.Parallel()
-	mac := addMac(holding(hostRecipient), labKnown)
+	mac := repositoryMac("")
 	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy}}
 	asked, err := deployAnswering(t, mac, errNo)
 	if err != nil || len(asked) != 0 {

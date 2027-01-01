@@ -1,9 +1,8 @@
 # The secrets on the Mac
 
 The Mac keeps ws's secrets in fnox, in the private secrets' repository. fnox encrypts them to the
-YubiKey 5C Nano and to a backup key. It encrypts the shared values to the fleet key too, which every
-host holds, and a host's profile to that host's secrets key. This role installs fnox and
-age-plugin-yubikey, and `ws macos secrets init` sets the repository up.
+YubiKey 5C Nano, to a backup key and to the fleet key, which every host holds. This role installs
+fnox and age-plugin-yubikey, and `ws macos secrets init` sets the repository up.
 
 ## Use
 
@@ -114,22 +113,20 @@ second way alone mends it.
 
 ### After remove
 
-A removed host keeps what it opened: its secrets key, its clone of the secrets, and what its setup
+A removed host keeps what it opened: the old fleet key, its clone of the secrets, and what its setup
 sealed. Where the host may be lost to another, make each value that it opened anew:
 
-1. Revoke each value of its profile, `fnox.HOSTNAME.toml`, at its source, such as a token at GitHub.
-   A rebuild of the host gets new ones.
-2. Make each shared value of `fnox.toml` anew at its source, and set it by
+1. Make each value of `fnox.toml` anew at its source, such as a token at GitHub, and set it by
    `fnox set NAME --provider age` ([The secrets](../../runbook.md#the-secrets)). The VPN's is a new
    client at its server ([The fleet's VPN](../../../ubuntu/roles/ikeward/README.md#the-fleets-vpn)).
-3. Run `ws macos servers enroll --server NAME` for each server left, so that its setup seals the new
+2. Run `ws macos servers enroll --server NAME` for each server left, so that its setup seals the new
    values, or wait for its hourly fetch. Then revoke the old ones.
-4. Where no host takes the hostname again, delete the host's public record, `*.HOSTNAME`, at
+3. Where no host takes the hostname again, delete the host's public record, `*.HOSTNAME`, at
    Cloudflare ([The record](../../../ubuntu/roles/caddy/README.md#the-record)). A host that still
-   runs may write it again until the old DNS token is revoked, at step 3.
-5. In Tailscale's console, on the Machines page, delete the host's node. A node under a tag never
+   runs may write it again until the old DNS token is revoked, at step 2.
+4. In Tailscale's console, on the Machines page, delete the host's node. A node under a tag never
    expires, so a lost host stays on the tailnet until then.
-6. At home, delete the router's rules for the host: its port forward, its masquerade and its
+5. At home, delete the router's rules for the host: its port forward, its masquerade and its
    static lease ([The router](../../../ubuntu/bare-metal.md#the-router)).
 
 ### The tools
@@ -174,8 +171,8 @@ PIN.
 - Neither tool's publisher lists a checksum, so the lock holds GitHub's digest of each file.
 - fnox's pin names mise's `github` backend. The registry's default asks GitHub's API for the release
   unauthenticated, and a CI runner meets the API's limit there.
-- A host's hostname serves as its profile, its label and its deploy key's title, so it must be one
-  DNS label. `nano`, `backup`, `fleet`, `local` and `default` are refused, as fnox or ws takes each.
+- A host's hostname serves as its deploy key's title, so it must be one DNS label. `nano`, `backup`,
+  `fleet`, `local` and `default` are refused, as fnox or ws takes each.
 - gh's login adds the deploy keys, and needs admin on the repository. Where that login is revoked,
   GitHub deletes every deploy key it added, and each host's fetch fails until enroll runs again.
 - Each command looks for an open pull request once, as it starts, so two that start together both go

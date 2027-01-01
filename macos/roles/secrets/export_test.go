@@ -6,7 +6,7 @@ var (
 	DeleteDeployKey = deleteDeployKey
 	DeployKeys      = deployKeys
 	FnoxEnv         = fnoxEnv
-	HasSecrets      = hasSecrets
 	NewFleet        = newFleet
+	ParseConfig     = parseConfig
 	PlanDeployKeys  = planDeployKeys
 )

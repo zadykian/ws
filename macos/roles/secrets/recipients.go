@@ -9,42 +9,30 @@ import (
 	"strings"
 )
 
-// Recipients reads the recipients of a fnox file's age provider by their labels.
-func Recipients(text []byte, provider string) (map[string]string, error) {
-	conf, err := parseConfig(text, provider)
-	if err != nil {
-		return nil, err
-	}
-	return conf.Recipients, nil
-}
-
-// The forms of a line that WithRecipients writes. A label is a TOML bare key. A recipient is an age
-// recipient or a host key, and neither needs an escape in a TOML string.
+// The header of the table of recipients, and the forms of a line that WithRecipients writes there. A
+// label is a TOML bare key.
 var (
+	recipientTable = regexp.MustCompile(`^\s*\[\s*providers\s*\.\s*` + SharedProvider + `\s*\.\s*recipients\s*\]\s*(#.*)?$`)
 	recipientLabel = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
-	recipientValue = regexp.MustCompile(`^(age1[0-9a-z]+|ssh-ed25519 [A-Za-z0-9+/]+={0,2})$`)
 	recipientLine  = regexp.MustCompile(`^\s*[A-Za-z0-9_-]+\s*=\s*"[^"\\]*"\s*$`)
 )
 
-// WithRecipients is text with the table [providers.PROVIDER.recipients] holding r alone: nano,
-// then backup, then fleet, then the other labels sorted. It rewrites the table's lines and keeps
-// every other byte, as a TOML encoder would drop fnox's comments and reorder its tables. A table
-// that holds a line of another form stops it, as a rewrite would lose that line.
-func WithRecipients(text []byte, provider string, r map[string]string) ([]byte, error) {
+// WithRecipients is SharedFile's text with its table of recipients holding r alone, as labelOrder
+// orders it. It keeps every other byte, as a TOML encoder would drop fnox's comments and reorder its
+// tables. A table that holds a line of another form stops it, as a rewrite would lose that line.
+func WithRecipients(text []byte, r map[string]string) ([]byte, error) {
 	for label, recipient := range r {
 		if !recipientLabel.MatchString(label) {
 			return nil, fmt.Errorf("the label %q is no TOML bare key of letters, digits, _ and -", label)
 		}
-		if !recipientValue.MatchString(recipient) {
-			return nil, fmt.Errorf("the recipient of %s is neither age1... nor ssh-ed25519 BASE64", label)
+		if !ageRecipient.MatchString(recipient) {
+			return nil, fmt.Errorf("the recipient of %s is no age recipient, age1 and lowercase bech32", label)
 		}
 	}
-	header := regexp.MustCompile(`^\s*\[\s*providers\s*\.\s*` + regexp.QuoteMeta(provider) +
-		`\s*\.\s*recipients\s*\]\s*(#.*)?$`)
 	lines := strings.SplitAfter(string(text), "\n")
-	start := slices.IndexFunc(lines, func(l string) bool { return header.MatchString(strings.TrimRight(l, "\n")) })
+	start := slices.IndexFunc(lines, func(l string) bool { return recipientTable.MatchString(strings.TrimRight(l, "\n")) })
 	if start < 0 {
-		return nil, fmt.Errorf("no table [providers.%s.recipients] of its own lines", provider)
+		return nil, fmt.Errorf("no table [providers.%s.recipients] of its own lines", SharedProvider)
 	}
 	end := len(lines)
 	for i := start + 1; i < len(lines); i++ {
@@ -63,7 +51,7 @@ func WithRecipients(text []byte, provider string, r map[string]string) ([]byte, 
 			first, last = min(first, i), i
 		default:
 			return nil, fmt.Errorf("the table [providers.%s.recipients] holds a line other than "+
-				"label = \"recipient\", which ws would lose as it rewrites the table: %q", provider, strings.TrimSpace(l))
+				"label = \"recipient\", which ws would lose as it rewrites the table: %q", SharedProvider, strings.TrimSpace(l))
 		}
 	}
 	var b strings.Builder
@@ -83,19 +71,19 @@ func WithRecipients(text []byte, provider string, r map[string]string) ([]byte, 
 	b.WriteString(strings.Join(lines[end:], ""))
 
 	out := []byte(b.String())
-	back, err := Recipients(out, provider)
+	back, err := parseConfig(out)
 	if err != nil {
-		return nil, fmt.Errorf("the rewritten table [providers.%s.recipients] reads back as no fnox file: %w", provider, err)
+		return nil, fmt.Errorf("the rewritten table [providers.%s.recipients] reads back as no fnox file: %w", SharedProvider, err)
 	}
-	if !maps.Equal(back, r) {
+	if !maps.Equal(back.Recipients, r) {
 		return nil, fmt.Errorf("the rewritten table [providers.%s.recipients] reads back as other recipients: "+
-			"the file sets them elsewhere too", provider)
+			"the file sets them elsewhere too", SharedProvider)
 	}
 	return out, nil
 }
 
-// labelOrder is the order of a table's labels: the Nano's, the backup's, the fleet's, then the
-// servers' by name.
+// labelOrder is the order of a table's labels: the Nano's, the backup's, the fleet's, then any
+// other by name.
 func labelOrder(r map[string]string) []string {
 	rank := func(label string) int {
 		switch label {

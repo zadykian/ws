@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os/exec"
 	"path"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -58,6 +59,9 @@ func checkAlias(host string) error {
 	}
 	return nil
 }
+
+// hostKeyForm is an ed25519 host key, the .pub's first two fields.
+var hostKeyForm = regexp.MustCompile(`^ssh-ed25519 [A-Za-z0-9+/]+={0,2}$`)
 
 // lineKey is the ed25519 key of a known_hosts line, HOST TYPE KEY, or "". A comment and a line that
 // a marker such as @revoked starts give "".

@@ -70,7 +70,7 @@ func (i Init) Run(ctx context.Context) error {
 	defer c.Close(ctx)
 	c.Sleep, c.Now = i.Sleep, i.Now
 	repo := c.clone.Repo
-	conf, found, err := c.files.Config(SharedFile)
+	conf, found, err := c.config()
 	if err != nil {
 		return err
 	}

@@ -18,6 +18,12 @@ const (
 	scanLine   = "ssh-keyscan -t ed25519 -p 22022 192.0.2.7"
 )
 
+// newerKey is the key of hostKey's host after a rebuild, and otherHost a second host's.
+const (
+	newerKey  = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHostC"
+	otherHost = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHostB"
+)
+
 // knowing is a Mac whose known_hosts ssh-keygen -F answers with out.
 func knowing(out string) *effecttest.Machine {
 	m := effecttest.NewMachine()

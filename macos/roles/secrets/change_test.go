@@ -173,6 +173,9 @@ func TestFleetRefuses(t *testing.T) {
 		"no recipient fleet": {func(m *effecttest.Machine) { fleetRecipient(m, "") }, "fnox.toml has no recipient fleet: run ws macos secrets init first"},
 		"another recipient": {func(m *effecttest.Machine) { fleetRecipient(m, "fleet = \""+fleetKey+"\"\n") },
 			"fleet.age holds another key than the recipient fleet of fnox.toml: drop that recipient by a pull request, then run ws macos secrets init"},
+		"a list of recipients": {func(m *effecttest.Machine) {
+			m.Files[sharedFile] = []byte("[providers.age]\ntype = \"age\"\nrecipients = [\"" + backupKey + "\"]\n")
+		}, "fnox.toml: the provider age: its recipients are a list"},
 		"no identity":         {func(m *effecttest.Machine) { m.Files[keyFile] = []byte("# none\n") }, "holds no age identity"},
 		"another Nano's":      {func(m *effecttest.Machine) { m.Files[keyFile] = []byte(newIdentity(t).String()) }, "cannot open fleet.age"},
 		"a file of no age":    {func(m *effecttest.Machine) { m.Files[fleetFile] = []byte("x") }, "cannot open fleet.age"},

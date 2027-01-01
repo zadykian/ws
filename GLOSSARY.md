@@ -130,8 +130,7 @@ BuildKit's cache there, and any guest reads them. It proxies nothing, so no mirr
 _Avoid_: mirror
 
 **Secrets key**:
-A host's age identity, sealed by `systemd-creds`, which opens its guests' secrets. Its recipient
-is the one the Mac seals the host's profile to
+A host's age identity, sealed by `systemd-creds`, which opens its profile
 ([The secrets key](ubuntu/roles/secrets/README.md#the-secrets-key)).
 _Avoid_: keeper, vault key, master key
 

@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"maps"
 	"path"
+	"slices"
 	"time"
 
 	"filippo.io/age"
@@ -24,12 +24,16 @@ type Change struct {
 
 	clone   *Clone
 	keyFile string
-	// files are the clone's fnox files as the edits left them. An edit puts new Files in place.
-	files Files
-	// edited are the files that Land lands, and stale those of them whose values are not encrypted
-	// to their recipients yet.
-	edited, stale []string
+	// shared is the clone's fnox.toml as the edits left it, nil where the clone holds none.
+	shared []byte
+	// edited are the files that Land lands. stale tells that fnox.toml's values are not encrypted to
+	// its recipients yet.
+	edited []string
+	stale  bool
 }
+
+// errNotSetUp stops a change to a repository that init has not set up.
+var errNotSetUp = errors.New("the secrets repository is not set up: run ws macos secrets init")
 
 // OpenChange opens a change of the repository that the tree names, whose fnox runs with keyFile and
 // getenv's PATH. It refuses while a pull request of ws's is open there. then ends the refusal with
@@ -56,10 +60,39 @@ func OpenChange(ctx context.Context, m effect.Machine, getenv func(string) strin
 	return c, nil
 }
 
-// read takes the clone's fnox files as they are, which fnox edits too.
-func (c *Change) read() (err error) {
-	c.files, err = readFiles(c.clone.M, c.clone.Dir)
-	return err
+// read takes the clone's fnox.toml, which fnox edits too.
+func (c *Change) read() error {
+	text, err := c.clone.M.ReadFile(path.Join(c.clone.Dir, SharedFile))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("cannot read %s: %w", SharedFile, err)
+	}
+	c.shared = text
+	return nil
+}
+
+// config reads fnox.toml as the edits left it. It reports false where the clone holds none.
+func (c *Change) config() (Config, bool, error) {
+	if c.shared == nil {
+		return Config{}, false, nil
+	}
+	conf, err := parseConfig(c.shared)
+	if err != nil {
+		return Config{}, false, fmt.Errorf("%s: %w", SharedFile, err)
+	}
+	return conf, true, nil
+}
+
+// recipients are fnox.toml's, the Nano's and the backup's among them. Without the two, init has not
+// set the repository up.
+func (c *Change) recipients() (map[string]string, error) {
+	conf, _, err := c.config()
+	if err != nil {
+		return nil, err
+	}
+	if conf.Recipients[NanoLabel] == "" || conf.Recipients[BackupLabel] == "" {
+		return nil, errNotSetUp
+	}
+	return conf.Recipients, nil
 }
 
 // refuseWaiting refuses while another change waits to land. A second one could undo it, or have a
@@ -83,11 +116,11 @@ func (c *Change) Close(ctx context.Context) { c.clone.Close(ctx) }
 // for its PIN and a touch. It refuses a key that is not fnox.toml's recipient fleet, as it opens no
 // shared value. The identity stays in memory, and no error quotes it.
 func (c *Change) Fleet(a Age) (*age.X25519Identity, error) {
-	shared, err := c.files.shared()
+	recipients, err := c.recipients()
 	if err != nil {
 		return nil, err
 	}
-	if shared[FleetLabel] == "" {
+	if recipients[FleetLabel] == "" {
 		return nil, fmt.Errorf("%s has no recipient %s: run ws macos secrets init first", SharedFile, FleetLabel)
 	}
 	if err := c.holdsFleet(); err != nil {
@@ -101,7 +134,7 @@ func (c *Change) Fleet(a Age) (*age.X25519Identity, error) {
 	if err != nil {
 		return nil, err
 	}
-	if id.Recipient().String() != shared[FleetLabel] {
+	if id.Recipient().String() != recipients[FleetLabel] {
 		return nil, fmt.Errorf("%s holds another key than the recipient %s of %s: drop that recipient by a pull request, "+
 			"then run ws macos secrets init, as %s says", FleetFile, FleetLabel, SharedFile, NewFleetPage)
 	}
@@ -130,37 +163,36 @@ func (c *Change) Start(a Age, nano, backup string) error {
 	if err != nil {
 		return err
 	}
-	out := maps.Clone(c.files)
-	out[SharedFile] = text
-	if err := c.write(FleetFile, sealed); err != nil {
+	if err := c.putShared(text); err != nil {
 		return err
 	}
-	return c.put(out, SharedFile)
+	return c.write(FleetFile, sealed)
 }
 
 // NewFleet makes a new fleet key, sealed in fleet.age to the Nano and the backup alone, and makes it
 // fnox.toml's recipient fleet. It returns the key for the hosts, which nothing else holds in the clear.
 func (c *Change) NewFleet(a Age) (*age.X25519Identity, error) {
-	shared, err := c.files.shared()
+	recipients, err := c.recipients()
 	if err != nil {
 		return nil, err
 	}
-	id, sealed, err := newFleet(a, shared[NanoLabel], shared[BackupLabel])
+	id, sealed, err := newFleet(a, recipients[NanoLabel], recipients[BackupLabel])
 	if err != nil {
 		return nil, err
 	}
-	e := edit{out: maps.Clone(c.files)}
-	if err := e.apply(SharedFile, func(r map[string]string) { r[FleetLabel] = id.Recipient().String() }); err != nil {
+	recipients[FleetLabel] = id.Recipient().String()
+	text, err := WithRecipients(c.shared, recipients)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", SharedFile, err)
+	}
+	if err := c.putShared(text); err != nil {
 		return nil, err
 	}
-	if err := c.write(FleetFile, sealed); err != nil {
-		return nil, err
-	}
-	return id, c.setRecipients(e.out, e.changed)
+	c.stale = true
+	return id, c.write(FleetFile, sealed)
 }
 
-// Declare declares the input name in fnox.toml as an empty value. The values that an edit left stale
-// are encrypted first.
+// Declare declares the input name in fnox.toml as an empty value. Stale values are encrypted first.
 func (c *Change) Declare(ctx context.Context, name string) error {
 	if err := c.encrypt(ctx); err != nil {
 		return err
@@ -169,25 +201,16 @@ func (c *Change) Declare(ctx context.Context, name string) error {
 	if _, err := c.clone.Fnox(ctx, []byte{}, "set", name, "--provider", SharedProvider); err != nil {
 		return fmt.Errorf("cannot declare the input %s in %s: %w", name, SharedFile, err)
 	}
-	c.edited = with(c.edited, SharedFile)
+	c.markEdited(SharedFile)
 	return c.read()
 }
 
-// setRecipients puts out in place, whose recipients differ in the files changed. Land encrypts
-// their values again.
-func (c *Change) setRecipients(out Files, changed []string) error {
-	c.stale = with(c.stale, changed...)
-	return c.put(out, changed...)
-}
-
-// put writes the files changed of out, and keeps out as the clone's.
-func (c *Change) put(out Files, changed ...string) error {
-	for _, name := range changed {
-		if err := c.write(name, out[name]); err != nil {
-			return err
-		}
+// putShared writes text as the clone's fnox.toml.
+func (c *Change) putShared(text []byte) error {
+	if err := c.write(SharedFile, text); err != nil {
+		return err
 	}
-	c.files = out
+	c.shared = text
 	return nil
 }
 
@@ -195,33 +218,32 @@ func (c *Change) write(name string, data []byte) error {
 	if err := c.clone.M.WriteFile(path.Join(c.clone.Dir, name), data, 0o644); err != nil {
 		return fmt.Errorf("cannot write %s: %w", name, err)
 	}
-	c.edited = with(c.edited, name)
+	c.markEdited(name)
 	return nil
 }
 
-// encrypt encrypts the values of each stale file again, to the recipients that it holds now. A file
-// of no value has nothing to encrypt, so fnox runs on none. fnox asks for the Nano's PIN and touch
-// on the terminal.
+func (c *Change) markEdited(name string) {
+	if !slices.Contains(c.edited, name) {
+		c.edited = append(c.edited, name)
+	}
+}
+
+// encrypt encrypts fnox.toml's stale values again, to the recipients that it holds now. With no
+// value there is nothing to encrypt, so fnox does not run. fnox asks for the Nano's PIN and touch on
+// the terminal.
 func (c *Change) encrypt(ctx context.Context) error {
-	if len(c.stale) == 0 {
+	if !c.stale {
 		return nil
 	}
-	for _, name := range c.stale {
-		held, err := hasSecrets(c.files[name])
-		if err != nil {
-			return fmt.Errorf("cannot read %s: %w", name, err)
-		}
-		if !held {
-			continue
-		}
-		args := []string{"reencrypt", "-p", providerOf(name), "-f"}
-		if m := profileFileName.FindStringSubmatch(name); m != nil {
-			args = append([]string{"-P", m[1]}, args...)
-		}
-		if err := c.clone.FnoxPass(ctx, args...); err != nil {
-			return fmt.Errorf("cannot encrypt the values of %s again: %w", name, err)
+	conf, _, err := c.config()
+	if err != nil {
+		return err
+	}
+	if len(conf.Secrets) > 0 {
+		if err := c.clone.FnoxPass(ctx, "reencrypt", "-p", SharedProvider, "-f"); err != nil {
+			return fmt.Errorf("cannot encrypt the values of %s again: %w", SharedFile, err)
 		}
 	}
-	c.stale = nil
+	c.stale = false
 	return c.read()
 }

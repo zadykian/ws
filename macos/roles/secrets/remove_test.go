@@ -20,8 +20,8 @@ func removeLab(t *testing.T, hostname string, keys ...secrets.DeployKey) (*secre
 	if err != nil {
 		t.Fatal(err)
 	}
-	mac := addMac(map[string]string{secrets.FleetFile: string(sealed),
-		secrets.SharedFile: sprintf(startText, "fleet = \""+id.Recipient().String()+"\"\n")}, "")
+	mac := repositoryMac("fleet = \"" + id.Recipient().String() + "\"\n")
+	mac.Machine.Files[mac.Dir+"/"+secrets.FleetFile] = sealed
 	mac.Keys = keys
 	mac.Machine.Files["/h/.config/fnox/age.txt"] = []byte(nano.String() + "\n")
 	_, err = hostKeysOn(mac, io.Discard).Remove(context.Background(), secrets.Removal{Server: "lab", Hostname: hostname, Age: openAge{}})
