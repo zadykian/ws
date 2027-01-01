@@ -56,7 +56,7 @@ func (f *fakeForks) Remove(_ context.Context, req wire.RemoveRequest) (wire.Remo
 		}
 		f.removed = append(f.removed, reply.Forks...)
 		f.entries = slices.DeleteFunc(f.entries, func(e wire.Entry) bool { return slices.Contains(reply.Forks, e.Name) })
-		reply.Guarded = nil
+		reply.Commands, reply.Guarded = nil, nil
 	}
 	return reply, nil
 }
@@ -115,6 +115,29 @@ func TestGuestsRemoveAsksOnceForItsForks(t *testing.T) {
 	}
 	if i := strings.Index(out, "removed the fork old-2"); i < 0 || i > strings.Index(out, "deleted the guest old") {
 		t.Errorf("out %q, want the forks removed before the guest", out)
+	}
+}
+
+// The question says which forks run a command, also where none holds work.
+func TestGuestsRemoveNamesTheCommandsOfItsForks(t *testing.T) {
+	t.Parallel()
+	for work, want := range map[bool]string{
+		false: "its forks old-1, old-1-1, old-2, none of which holds work; old-1 runs 2 commands; old-2 runs 1 commands?",
+		true:  "old-2 is unchecked: its start failed; old-1 runs 2 commands; old-2 runs 1 commands?",
+	} {
+		forks := oldsForks()
+		for name, n := range map[string]int{"old-1": 2, "old-2": 1} {
+			check := forks.checks[name]
+			check.Commands = map[string]int{name: n}
+			if !work {
+				check.Guarded = nil
+			}
+			forks.checks[name] = check
+		}
+		_, errs, err := removeOldForks(removeMachine(), &effecttest.Units{}, forks, "yes\n")
+		if err != nil || strings.Count(errs, "? (yes/no)") != 1 || !strings.Contains(errs, want) {
+			t.Errorf("with work %v: errs %q, err %v, want one question with %q", work, errs, err, want)
+		}
 	}
 }
 

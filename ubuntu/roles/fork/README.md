@@ -13,11 +13,11 @@ once.
 1. In a guest, run `fork --label N -- CMD`. It makes a fork of the guest for the directory, or
    takes the fork labelled N, and runs CMD there as root. With no CMD, it runs a login shell.
 2. Run `fork --rm -- CMD` for a command that may break the machine: the fork goes once CMD ends,
-   with no question.
+   with no question. It takes no `--label`, as a fork with a label stays.
 3. Run `ws ubuntu guest fork list` to see the guest's forks, and `ws ubuntu guest fork exec NAME`
    to run a command in one, by its name or its label.
-4. Run `ws ubuntu guest fork remove NAME` once the fork's work is pushed. The
-   [guard](#the-guard) refuses a fork that holds work.
+4. Run `ws ubuntu guest fork remove NAME` once the fork's work is pushed. It refuses a fork that
+   [runs a command](#a-command-in-a-fork), and the [guard](#the-guard) refuses one that holds work.
 
 The [claude role's skill](../claude/README.md#the-fork-skill) teaches an agent these commands.
 
@@ -106,6 +106,14 @@ does a path that `git status` names, changed since the birth.
 - A fork that ran or stopped outside the service, or whose check failed, is unchecked, which is
   not clean. A stopped one is started to be checked.
 - `fork run --rm` asks no guard.
+
+### A command in a fork
+
+`fork remove` refuses a fork that runs a command of `fork exec` or `fork run`. `fork stop` asks
+first on a terminal, and refuses it off one. An open ssh or Zed connection counts, as does a server
+that an agent left running. `--force` passes this check, and for `fork remove` the guard's too. To
+keep the guard's, run `ws ubuntu guest fork stop --force NAME`, then
+`ws ubuntu guest fork remove NAME`.
 
 ### The mark
 

@@ -135,7 +135,9 @@ func (r Removal) None() bool { return len(r.left) == 0 }
 func (r Removal) Data() []string {
 	var data []string
 	if r.Held {
-		data = append(data, "its disk", "its snapshots")
+		// No read of the repositories: a guest has no birth to compare with, so each old commit that
+		// no remote holds would count, and the question would always warn.
+		data = append(data, "its disk, with each repository on it, pushed or not", "its snapshots")
 	}
 	for _, w := range r.left {
 		if w.data {

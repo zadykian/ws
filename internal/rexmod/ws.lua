@@ -21,8 +21,8 @@ function ws.label()
     return os.date("!s%y%m%d%H%M%S")
 end
 
--- line is what a new session's shell runs. The fork's removal fails for a fork that the guard
--- keeps, or one never made, so its pane keeps the label for the re-entry to take again.
+-- line is what a new session's shell runs. The removal fails for a fork that holds work, runs a
+-- command still or was never made. Its pane then keeps the label for the re-entry to take again.
 function ws.line(label)
     return "fork --label "
         .. label
@@ -115,9 +115,9 @@ function ws.at_prompt(id)
 end
 
 -- held reports whether a session holds label: the latest press made it, or a pane of the server is
--- labelled for it. A second press in the same second would share its fork, and the first session's
--- end would remove the fork under the second. The Mac lacks the package's rex, so its walk fails and
--- a press there checks its own latest label alone.
+-- labelled for it. A second press in the same second would share its fork, and each session is to
+-- have one of its own. The Mac lacks the package's rex, so its walk fails and a press there checks
+-- its own latest label alone.
 function ws.held(label)
     if label == last then
         return true

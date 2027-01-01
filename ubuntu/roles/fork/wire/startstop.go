@@ -7,8 +7,8 @@ const (
 	OpStop  = "stop"
 )
 
-// ExitRunning is the exit code of a stop that the fork's running commands refuse, which Force
-// overrides. Its fail's code is busy.
+// ExitRunning is the exit code of a stop or a removal that the fork's running commands refuse,
+// which Force overrides. Its fail's code is busy.
 const ExitRunning = 4
 
 // StartRequest is start's arguments: the fork, by its name or its label.

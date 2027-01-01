@@ -193,7 +193,7 @@ func TestRunRemovesAllThatTheGuestLeaves(t *testing.T) {
 	if err != nil || len(warned) > 0 {
 		t.Fatalf("err %v, warned %q", err, warned)
 	}
-	if want := []string{"its disk", "its snapshots", "its Docker volume old-docker", "its claude volume old-claude",
+	if want := []string{"its disk, with each repository on it, pushed or not", "its snapshots", "its Docker volume old-docker", "its claude volume old-claude",
 		"its history volume old-history", "its forks old-1, none of which holds work"}; !slices.Equal(data, want) {
 		t.Errorf("data %q, want %q", data, want)
 	}
