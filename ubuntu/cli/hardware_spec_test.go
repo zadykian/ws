@@ -19,21 +19,8 @@ import (
 // pciDevices holds a directory per PCI device, as sysfs lists them.
 const pciDevices = "/sys/bus/pci/devices"
 
-// specUnits loads the guest's specs with the defaults' values on m, and returns each unit's step by
+// hostSteps loads the host's specs with the defaults' values on m, and returns each unit's step by
 // its name.
-func specUnits(t *testing.T, m *effecttest.Machine, out *effecttest.Out) map[string]step.Step {
-	v, err := values.Parse(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	steps := map[string]step.Step{}
-	for _, u := range loadSpecs(t, kind.Env{M: m, U: &effecttest.Units{}, Out: out, Data: v, Side: "guest", Self: selfPath}) {
-		steps[u.Name] = u.Step
-	}
-	return steps
-}
-
-// hostSteps is specUnits for the host: its specs over the host's default values.
 func hostSteps(t *testing.T, m *effecttest.Machine, out *effecttest.Out) map[string]step.Step {
 	v, err := values.ParseHost(nil)
 	if err != nil {

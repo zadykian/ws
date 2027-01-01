@@ -20,7 +20,8 @@ apt's `Proxy-Auto-Detect` script, which names the cache for Ubuntu's archive whe
 
 **Frame**:
 What each role of mise's config leans on: the config that every role shares, the plugin
-`plugins/ws`, the machine's miserc and the role `frame` ([The frame](ubuntu/roles/frame/README.md)).
+`plugins/ws`, the machine's miserc and the Mac's role `frame`
+([The frame](ubuntu/roles/frame/README.md)).
 _Avoid_: skeleton, scaffold
 
 **Fork**:

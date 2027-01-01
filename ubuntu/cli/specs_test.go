@@ -199,7 +199,7 @@ func TestTheSideLinksItsRoles(t *testing.T) {
 	for _, side := range []string{"guest", "host"} {
 		clitest.LinksRoles(t, fmt.Sprintf(confDir, side), "../../roles")
 	}
-	if dirs := roleDirs(t); !slices.Contains(dirs, "frame") {
-		t.Errorf("the server's roles %v lack the frame", dirs)
+	if dirs := roleDirs(t); !slices.Contains(dirs, "base") {
+		t.Errorf("the server's roles %v lack base", dirs)
 	}
 }

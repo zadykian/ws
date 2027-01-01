@@ -151,12 +151,16 @@ stays a tool of mise's, with mise's lock and attestations, as a host and the Mac
 
 ### The values file
 
-A run writes `/etc/ws/values.yml` where nothing is at the path, with each key of the side at its
-default. The file is then the owner's: no run changes it. A key that a run reads from the
-machine, such as the swap's size, stays empty. So does `WS_KEYS`, and each release's own list then
-reaches the machine. A host's first boot writes the file first, with
-the keys of `servers add` alone, so a key it leaves out takes the default that its role's page
-names.
+A host's values are its `/etc/ws/values.yml`, and a guest's own are
+`/etc/ws/guests/GUEST/values.yml` on that host. Both are the owner's, root's and mode 600. A host's
+first boot writes its file, with the keys of `servers add` alone, and no later run changes it.
+
+- A key that a file leaves out takes the default that its role's page names, and so does every key of
+  a missing file. So each release's own default reaches the machine.
+- In a guest, `/etc/ws/values.yml` is the host's copy of the guest's file, with the host's own keys
+  after it. The host's next setup replaces a change made there.
+- No run makes the directory of a guest that has no file yet: `install -d -m 700 /etc/ws/guests/GUEST`
+  on the host does.
 
 ### The check of the values
 

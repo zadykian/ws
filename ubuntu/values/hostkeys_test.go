@@ -61,25 +61,6 @@ func TestAnIntervalTakesAFractionAndNoTextOrInfinity(t *testing.T) {
 	}
 }
 
-func TestHostYAMLReadsBackAndSetFindsEachLine(t *testing.T) {
-	t.Parallel()
-	text, err := DefaultHost().YAML()
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, err := ParseHost([]byte(text))
-	if err != nil || !hostAlike(t, got, DefaultHost()) {
-		t.Fatalf("the text reads as %+v, %v; want the defaults:\n%s", got, err, text)
-	}
-	for _, k := range HostKeys() {
-		if value := got.Text(k); value != "" {
-			if next, err := SetHost([]byte(text), k.Name, value); err != nil || string(next) != text {
-				t.Errorf("set %s %q: %v; want the file unchanged:\n%s", k.Name, value, err, next)
-			}
-		}
-	}
-}
-
 func TestSetHostEditsOneLineAndRefusesAGuestsKey(t *testing.T) {
 	t.Parallel()
 	got, err := SetHost([]byte("---\nWS_LOCALE: C\n"), "WS_SWAPPINESS", "20")
