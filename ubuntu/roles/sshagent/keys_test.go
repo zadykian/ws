@@ -11,7 +11,6 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
 )
 
@@ -27,7 +26,7 @@ func keysMachine(tpm bool) *effecttest.Machine {
 	m.Dirs["/var/lib/ws"] = 0o755
 	by := "host"
 	if tpm {
-		m.Files[kind.TPMDevice] = nil
+		m.Files["/dev/tpmrm0"] = nil
 		by = "host+tpm2"
 	}
 	for _, name := range []string{"sign", "deploy"} {

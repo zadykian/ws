@@ -65,15 +65,6 @@ func InContainer(m effect.Machine) bool {
 	return false
 }
 
-// TPMDevice is the kernel's resource manager of the TPM, which many processes share at once.
-const TPMDevice = "/dev/tpmrm0"
-
-// HasTPM reports whether the machine has a TPM 2.0 that its processes may share.
-func HasTPM(m effect.Machine) bool {
-	_, err := m.Stat(TPMDevice)
-	return err == nil
-}
-
 // keyCheck fails where SSH by key alone would let the user in by no key. With passwords off, sshd
 // takes only the keys in the user's authorized_keys, and lets each of them in.
 type keyCheck struct {

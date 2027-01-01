@@ -9,7 +9,6 @@ import (
 	"filippo.io/age"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/ubuntu/roles/secrets"
 )
 
@@ -45,7 +44,7 @@ func TestFleetIsSealedByTheFactsKey(t *testing.T) {
 	for tpm, key := range map[bool]string{false: "host", true: "host+tpm2"} {
 		m := fleetMachine(key)
 		if tpm {
-			m.Files[kind.TPMDevice] = nil
+			m.Files["/dev/tpmrm0"] = nil
 		}
 		in := fleetLines(t, 2)
 		changed, err := secrets.SealFleet(context.Background(), m, []byte(in))

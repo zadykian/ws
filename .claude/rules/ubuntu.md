@@ -50,7 +50,7 @@ The invariants a change to a role keeps, each with its check or its reason. The 
 
 - A change to a role holds on each machine ws runs on: the bare-metal host that runs Incus, a
   guest (an Incus system container) and a cloud VM. No mode targets a VM on the Mac.
-- Assume no fixed router or LAN address, no cable, and no GPU or TPM but where `when` says so. A
+- Assume no fixed router or LAN address, no cable, no TPM, and no GPU but where `when` says so. A
   cloud VM's resolver and metadata sit at link-local or private addresses.
 - arm64 is supported, so a pinned download pins both architectures.
 - The fans role stands on its own curves: no text of ws names the tool they were first exported

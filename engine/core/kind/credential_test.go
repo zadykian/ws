@@ -36,7 +36,7 @@ func TestCredentialSealsWhereMissingByTheFactsKey(t *testing.T) {
 	for tpm, key := range map[bool]string{false: "host", true: "host+tpm2"} {
 		e, m := credentialEnv("made-up-value", true)
 		if tpm {
-			m.Files[TPMDevice] = nil
+			m.Files[tpmDevice] = nil
 		}
 		m.Results[sealLine(key)] = effecttest.Result{Out: []byte("sealed")}
 		units := loadOne(t, e, sealSpec, nil)
