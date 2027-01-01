@@ -33,7 +33,7 @@ URL, `http://HOST:PORT` for gRPC without TLS or `https://HOST:PORT`, and run the
 empty input stops the second pipeline.
 
 - Only the metrics of `service.name` `claude-code` go, with no machine's name and no repository's:
-  the collector drops `host.name` and claude's `vcs.*` attributes from them.
+  the collector drops `host.name`, `host.id` and claude's `vcs.*` attributes from them.
 - claude's traces and logs, with the prompts, the responses and what the tools returned, stay in
   SigNoz.
 - The role refuses a URL that leads back to the collector's own receivers, which would send the

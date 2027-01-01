@@ -117,10 +117,13 @@ processors:
   filter/claude:
     metric_conditions:
       - resource.attributes["service.name"] != "claude-code"
-  # A guest's collector names its machine in each metric, which the remote collector does not get.
+  # claude names its machine, by host.name and the machine-id as host.id. The remote collector gets
+  # neither.
   resource/claude:
     attributes:
       - key: host.name
+        action: delete
+      - key: host.id
         action: delete
       - pattern: ^vcs\.
         action: delete

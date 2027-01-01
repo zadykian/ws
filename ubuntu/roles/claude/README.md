@@ -68,6 +68,8 @@ asked, what it ran and what came back, for 90 days ([Retention](../signoz/README
   ([otelcol](../otelcol/README.md#the-tokens-shapes)).
 - The logs and traces stay on the host. Only claude's metrics may go elsewhere, through the host's
   collector ([claude's metrics elsewhere](../otelcol/README.md#claudes-metrics-elsewhere)).
+- claude names the machine that it runs on, as `host.name`, and sends its machine-id as `host.id`.
+  In a fork both are the fork's own.
 - The role replaces an endpoint already in the settings' `env`. A key that it removes still
   applies where the shell exports it.
 - A copy of `WS_CLAUDE_TELEMETRY_ENV` without a key stops the role setting it, and leaves it in

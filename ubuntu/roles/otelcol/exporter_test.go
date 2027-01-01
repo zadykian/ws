@@ -116,8 +116,8 @@ func TestCollectorSendsEachPipelineToSigNozButClaudes(t *testing.T) {
 	defined, _ := parsed["processors"].(map[string]any)
 	vcs := map[string]any{"pattern": `^vcs\.`, "action": "delete"}
 	resource, _ := defined["resource/claude"].(map[string]any)
-	if want := []any{map[string]any{"key": "host.name", "action": "delete"}, vcs}; !reflect.DeepEqual(resource["attributes"], want) {
-		t.Errorf("resource/claude = %v, want the deletes of host.name and of vcs.* alone", resource)
+	if want := []any{map[string]any{"key": "host.name", "action": "delete"}, map[string]any{"key": "host.id", "action": "delete"}, vcs}; !reflect.DeepEqual(resource["attributes"], want) {
+		t.Errorf("resource/claude = %v, want the deletes of host.name, of host.id and of vcs.* alone", resource)
 	}
 	points, _ := defined["attributes/claude"].(map[string]any)
 	if at := slices.Index(processors, any("attributes/claude")); at < drop || !reflect.DeepEqual(points["actions"], []any{vcs}) {

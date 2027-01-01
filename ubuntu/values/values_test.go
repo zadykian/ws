@@ -20,8 +20,9 @@ func TestParseEmptyGivesDefault(t *testing.T) {
 	}
 }
 
-// SigNoz on the host holds all that claude can send of a session: each content key and each
-// attribute that claude leaves off by default is on.
+// SigNoz on the host holds all that claude can send of a session. Each content key and each
+// attribute that claude leaves off by default is on, its machine's name among them. No key gives a
+// fixed name, as a fork holds a copy of its parent's settings.
 func TestDefaultTelemetrySendsAllThatClaudeLeavesOff(t *testing.T) {
 	t.Parallel()
 	env := Default().Claude.TelemetryEnv
@@ -30,11 +31,14 @@ func TestDefaultTelemetrySendsAllThatClaudeLeavesOff(t *testing.T) {
 		"OTEL_LOG_ASSISTANT_RESPONSES": "1", "OTEL_LOG_TOOL_CONTENT": "1",
 		"OTEL_LOG_RAW_API_BODIES": "1", "OTEL_LOG_MANAGED_SETTINGS": "1",
 		"OTEL_METRICS_INCLUDE_VERSION": "true", "OTEL_METRICS_INCLUDE_ENTRYPOINT": "true",
-		"OTEL_METRICS_INCLUDE_REPOSITORY": "true",
+		"OTEL_METRICS_INCLUDE_REPOSITORY": "true", "OTEL_RESOURCE_INCLUDE_HOST": "1",
 	} {
 		if env[key] != want {
 			t.Errorf("%s = %q, want %q", key, env[key], want)
 		}
+	}
+	if got, has := env["OTEL_RESOURCE_ATTRIBUTES"]; has {
+		t.Errorf("OTEL_RESOURCE_ATTRIBUTES = %q, want none", got)
 	}
 }
 
