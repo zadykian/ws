@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
+	"log"
 	"net"
 	"os/signal"
 	"path"
@@ -70,7 +72,7 @@ func sshAgentServe(p enginecli.Env, listeners func() ([]net.Listener, error)) *c
 			if err != nil {
 				return fmt.Errorf("the credential %s: %w", name, err)
 			}
-			return serveOnPassedSocket(c, listeners, a)
+			return serveOnPassedSocket(c, listeners, *comment, a)
 		},
 	}
 	comment = c.Flags().String("comment", "", "the key's name in the agent's list, as its .pub's comment")
@@ -78,8 +80,8 @@ func sshAgentServe(p enginecli.Env, listeners func() ([]net.Listener, error)) *c
 }
 
 // serveOnPassedSocket serves a on the one socket that systemd passes, until SIGTERM. Its log goes to
-// c's stderr.
-func serveOnPassedSocket(c *cobra.Command, listeners func() ([]net.Listener, error), a sshagent.One) error {
+// c's stderr, each line with the guest's name.
+func serveOnPassedSocket(c *cobra.Command, listeners func() ([]net.Listener, error), guest string, a sshagent.One) error {
 	ls, err := listeners()
 	if err != nil {
 		return err
@@ -90,5 +92,7 @@ func serveOnPassedSocket(c *cobra.Command, listeners func() ([]net.Listener, err
 	ctx, stop := signal.NotifyContext(c.Context(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
 	stderr := c.ErrOrStderr()
-	return sshagent.Serve(ctx, ls[0], a, func(line string) { _, _ = fmt.Fprintln(stderr, line) })
+	// x/crypto logs a refusal by the standard logger, with no guest. The agent's own line names it.
+	log.SetOutput(io.Discard)
+	return sshagent.Serve(ctx, ls[0], a, func(line string) { _, _ = fmt.Fprintf(stderr, "guest=%s %s\n", guest, line) })
 }

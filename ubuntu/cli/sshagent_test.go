@@ -25,8 +25,8 @@ import (
 const credDir = "/run/credentials/ws-ssh-agent@ci.service"
 
 // runServe runs ws ubuntu host sshagent serve ARGS on m, with $CREDENTIALS_DIRECTORY at dir and
-// listeners as the sockets that systemd passed, until ctx ends.
-func runServe(ctx context.Context, m *effecttest.Machine, dir string, listeners func() ([]net.Listener, error), args ...string) error {
+// listeners as the sockets that systemd passed, until ctx ends. Its standard error goes to stderr.
+func runServe(ctx context.Context, m *effecttest.Machine, dir string, stderr io.Writer, listeners func() ([]net.Listener, error), args ...string) error {
 	getenv := func(name string) string {
 		if name == "CREDENTIALS_DIRECTORY" {
 			return dir
@@ -36,7 +36,7 @@ func runServe(ctx context.Context, m *effecttest.Machine, dir string, listeners 
 	c := newSSHAgentCmd(enginecli.Env{Machine: m, Getenv: getenv}, &effecttest.Units{}, listeners)
 	c.SetArgs(append([]string{"serve"}, args...))
 	c.SetOut(io.Discard)
-	c.SetErr(io.Discard)
+	c.SetErr(stderr)
 	return c.ExecuteContext(ctx)
 }
 
@@ -67,19 +67,32 @@ func TestSSHAgentServesTheCredentialOnThePassedSocket(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
+	var stderr syncBuffer
 	done := make(chan error, 1)
 	go func() {
-		done <- runServe(ctx, m, credDir, func() ([]net.Listener, error) { return []net.Listener{l}, nil }, "sign-ci", "--comment", "ci")
+		done <- runServe(ctx, m, credDir, &stderr, func() ([]net.Listener, error) { return []net.Listener{l}, nil }, "sign-ci", "--comment", "ci")
 	}()
 	conn, err := net.Dial("unix", l.Addr().String())
 	if err != nil {
 		t.Fatal(err)
 	}
-	keys, err := agent.NewClient(conn).List()
-	_ = conn.Close()
+	client := agent.NewClient(conn)
+	keys, err := client.List()
 	if err != nil || len(keys) != 1 || keys[0].Comment != "ci" || string(keys[0].Blob) != string(pub.Marshal()) {
 		t.Errorf("List = %v, %v; want the credential's key, named ci", keys, err)
 	}
+	// An extension that the agent lacks is no refusal, as ssh asks for one at each login.
+	if _, err := client.Extension("session-bind@openssh.com", nil); !errors.Is(err, agent.ErrExtensionUnsupported) {
+		t.Errorf("Extension = %v, want it unsupported", err)
+	}
+	if err := client.Lock([]byte("x")); err == nil {
+		t.Error("Lock passed, want it refused")
+	}
+	// An answer on the same connection comes after the refusal's line.
+	if _, err := client.List(); err != nil {
+		t.Errorf("List after the refusal = %v, want the key", err)
+	}
+	_ = conn.Close()
 	cancel()
 	select {
 	case err := <-done:
@@ -88,6 +101,9 @@ func TestSSHAgentServesTheCredentialOnThePassedSocket(t *testing.T) {
 		}
 	case <-time.After(10 * time.Second):
 		t.Fatal("serve did not stop with its context")
+	}
+	if got := stderr.String(); got != "guest=ci refused a request of type 22\n" {
+		t.Errorf("the journal took %q, want the refused lock's line alone", got)
 	}
 }
 
@@ -104,7 +120,7 @@ func TestSSHAgentServeRefusesWhatSystemdDidNotGive(t *testing.T) {
 		{"no such credential", credDir, "deploy", "deploy"},
 		{"no socket", credDir, "sign-ci", "systemd passed 0 sockets"},
 	} {
-		err := runServe(context.Background(), m, tc.dir, none, tc.cred)
+		err := runServe(context.Background(), m, tc.dir, io.Discard, none, tc.cred)
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: serve = %v, want an error with %q", tc.name, err, tc.want)
 		}
