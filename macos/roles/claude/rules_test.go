@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
@@ -15,6 +16,19 @@ import (
 )
 
 const macRules = "/Users/v/.claude/rules/ws-mac.md"
+
+// roleFiles is the role's spec and its file, as kind.Load finds them.
+func roleFiles(t *testing.T) fstest.MapFS {
+	fsys := fstest.MapFS{}
+	for _, name := range []string{"units.toml.tmpl", "files/ws-mac.md"} {
+		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
+		if err != nil {
+			t.Fatal(err)
+		}
+		fsys["claude/"+name] = &fstest.MapFile{Data: text}
+	}
+	return fsys
+}
 
 // rulesUnit loads file/claude-rules-mac on a Mac of the user v, and returns it with the lines that
 // it prints.

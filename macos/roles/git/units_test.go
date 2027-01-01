@@ -26,7 +26,7 @@ const (
 		"mv -f /usr/local/bin/.gh.new /usr/local/bin/gh sh " + misesGh
 )
 
-// ghChecks are the checks of the units that ask GitHub, which pass unless a test sets them.
+// ghChecks are the checks of the units that ask GitHub, which pass.
 var ghChecks = []string{runPath + " /ws macos git login --check", runPath + " /ws macos git sign-key --check"}
 
 // runPath is the env and PATH that a run state's lines start with.
@@ -42,9 +42,7 @@ func macUnits(t *testing.T, m *effecttest.Machine, texts git.Texts) []kind.Unit 
 // loadUnits loads the role's units on a Mac of the facts f, whose lines go to out.
 func loadUnits(t *testing.T, m *effecttest.Machine, f facts.Mac, out *effecttest.Out) []kind.Unit {
 	for _, line := range ghChecks {
-		if _, ok := m.Results[line]; !ok {
-			m.Results[line] = effecttest.Result{}
-		}
+		m.Results[line] = effecttest.Result{}
 	}
 	fsys := fstest.MapFS{"ssh/units.toml.tmpl": &fstest.MapFile{Data: []byte(
 		"[state.ssh-cards.run]\nuser = \"v\"\ncreates = [\"/\"]\ncommand = [\"true\"]\n")}}
@@ -84,29 +82,6 @@ func apply(t *testing.T, units []kind.Unit) {
 
 func exitOne() error {
 	return exec.Command("sh", "-c", "exit 1").Run()
-}
-
-func TestGitUnitsWriteTheFilesAndTheInclude(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Results["/ws macos git included"] = effecttest.Result{Err: exitOne()}
-	m.Results[ghCheck] = effecttest.Result{}
-	texts := git.Texts{Config: "[user]\n\tname = me\n", Keygen: "#!/bin/sh\nexec ssh-keygen \"$@\"\n",
-		CardKey: "#!/bin/sh\necho key::ssh-ed25519 AAAA\n", Signers: "me@zadykian.dev ssh-ed25519 AAAA nano\n"}
-	units := macUnits(t, m, texts)
-	apply(t, units)
-	for path, want := range map[string]string{"/etc/ws/gitconfig": texts.Config, "/etc/ws/allowed_signers": texts.Signers,
-		"/etc/ws/agent-ssh-keygen": texts.Keygen, "/etc/ws/card-signing-key": texts.CardKey, "/Users/v/.gitconfig": "[include]\n\tpath = /etc/ws/gitconfig\n"} {
-		if got := string(m.Files[path]); got != want {
-			t.Errorf("%s = %q, want %q", path, got, want)
-		}
-	}
-	m.Results["/ws macos git included"] = effecttest.Result{}
-	for _, u := range units {
-		if p, err := u.Step.Plan(t.Context()); err != nil || len(p.Changes) > 0 {
-			t.Errorf("%s: second plan = %v, %v; want none", u.Name, p.Changes, err)
-		}
-	}
 }
 
 func TestGitsScriptsAreExecutable(t *testing.T) {

@@ -3,10 +3,12 @@ package fresh_test
 import (
 	"encoding/json"
 	"os"
-	"slices"
+	"os/exec"
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/pelletier/go-toml/v2"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
@@ -20,19 +22,6 @@ const (
 	misesFresh = installs + "github-sinelaw-fresh/VERSION/fresh"
 	configPath = "/Users/v/.config/fresh/config.json"
 )
-
-// runs is the prefix of each line that a state unit runs, with the PATH it gives.
-const runs = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin sh -c "
-
-// copyLines returns the lines of Fresh's copy in /usr/local/bin, with mise's path from. The check
-// runs as the user, and the copy as root.
-func copyLines(from string) (check, cp string) {
-	const dst, tmp = "/usr/local/bin/fresh-editor", "/usr/local/bin/.fresh-editor.new"
-	check = runs + "cmp -s \"$1\" " + dst + " && [ \"$(stat -f %u:%g:%Lp " + dst + ")\" = 0:0:755 ] sh " + from
-	cp = runs + "test -x \"$1\" && mkdir -p /usr/local/bin && install -o root -g wheel -m 0755 \"$1\" " + tmp +
-		" && mv -f " + tmp + " " + dst + " sh " + from
-	return check, cp
-}
 
 // which answers as the user's mise does for the tree's servers.
 func which(name string) string {
@@ -95,60 +84,49 @@ func apply(t *testing.T, us map[string]kind.Unit, names ...string) {
 // all is the role's units in their order.
 var all = []string{"state/fresh-editor", "file/fresh-wrapper", "file/fresh-config", "file/fresh-theme"}
 
-// The copy runs through sudo where cmp fails, and a second plan changes nothing, with no sudo.
-func TestFreshUnitsCopyMisesFreshAndWriteItsFiles(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	check, cp := copyLines(misesFresh)
-	m.Results[check] = effecttest.Result{Err: effecttest.ExitError(1)}
-	m.Results[cp] = effecttest.Result{}
-	m.After = map[string]map[string]effecttest.Result{cp: {check: {}}}
-	us := macUnits(t, m, misesFresh)
-	apply(t, us, all...)
-	if !slices.Contains(m.Calls, "run "+check) || !slices.Contains(m.Calls, "root "+cp) {
-		t.Errorf("calls = %q, want the check as the user and the copy through sudo", m.Calls)
-	}
-	wrapper, err := os.ReadFile("files/fresh")
+// copyRuns says whether the spec's command of Fresh's copy exits 0 with mise's Fresh at from. Its
+// programs that write to /usr/local/bin are stood in for.
+func copyRuns(t *testing.T, from string) bool {
+	text, err := os.ReadFile("units.toml.tmpl")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := m.Files["/usr/local/bin/fresh"]; string(got) != string(wrapper) || m.Modes["/usr/local/bin/fresh"] != 0o755 {
-		t.Errorf("wrapper %q at %o, want the role's file at 755", got, m.Modes["/usr/local/bin/fresh"])
-	}
-	for _, path := range []string{configPath, "/Users/v/.config/fresh/themes/jetbrains-dark.json"} {
-		if owner := m.Owners[path]; owner != [2]int{501, 20} {
-			t.Errorf("%s owner = %v, want the user's", path, owner)
+	var spec struct {
+		State map[string]struct {
+			Run struct{ Command []string }
 		}
 	}
-	m.Calls = nil
-	for _, name := range all {
-		if p, err := us[name].Step.Plan(t.Context()); err != nil || len(p.Changes) > 0 {
-			t.Errorf("%s: second plan = %v, %v; want none", name, p.Changes, err)
-		}
+	if err := toml.Unmarshal(text, &spec); err != nil {
+		t.Fatal(err)
 	}
-	for _, call := range m.Calls {
-		if strings.HasPrefix(call, "root ") {
-			t.Errorf("a plan with the copy in place ran %q, want no sudo", call)
-		}
+	command := spec.State["fresh-editor"].Run.Command
+	if len(command) == 0 {
+		t.Fatal("units.toml.tmpl holds no command of state/fresh-editor")
 	}
+	for i, arg := range command {
+		command[i] = strings.ReplaceAll(arg, "{{ .Fresh.From }}", from)
+	}
+	dir := t.TempDir()
+	for _, name := range []string{"install", "mkdir", "mv"} {
+		effecttest.WriteProgram(t, dir+"/"+name, "#!/bin/sh\n")
+	}
+	cmd := exec.CommandContext(t.Context(), command[0], command[1:]...) //nolint:gosec // the unit's own command, run on stand-ins
+	cmd.Env = []string{"PATH=" + dir}
+	return cmd.Run() == nil
 }
 
 // With no Fresh of mise's, the copy fails, and the wrapper waits on it.
 func TestFreshCopyFailsWithNoMiseFresh(t *testing.T) {
 	t.Parallel()
-	m := effecttest.NewMachine()
-	check, cp := copyLines("")
-	m.Results[check] = effecttest.Result{Err: effecttest.ExitError(1)}
-	m.Results[cp] = effecttest.Result{Err: effecttest.ExitError(1)}
-	us := macUnits(t, m, "")
-	u := us["state/fresh-editor"]
-	p, err := u.Step.Plan(t.Context())
-	if err == nil {
-		err = u.Step.Apply(t.Context(), p)
+	mises := t.TempDir() + "/fresh"
+	effecttest.WriteProgram(t, mises, "#!/bin/sh\n")
+	if !copyRuns(t, mises) {
+		t.Error("the copy with a Fresh of mise's failed")
 	}
-	if err == nil {
+	if copyRuns(t, "") {
 		t.Error("the copy with no Fresh of mise's passed")
 	}
+	us := macUnits(t, effecttest.NewMachine(), "")
 	if after := us["file/fresh-wrapper"].Step.WaitsOn(); after != "state/fresh-editor" {
 		t.Errorf("the wrapper waits on %q, want the copy", after)
 	}

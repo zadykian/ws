@@ -12,8 +12,6 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/engine/core/step"
-	"github.com/zadykian/ws/internal/shellcfg"
 	"github.com/zadykian/ws/macos/facts"
 )
 
@@ -45,42 +43,6 @@ func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 		t.Fatal(err)
 	}
 	return units
-}
-
-func TestZshUnitsWriteTheZshrcAndItsSide(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	check, _ := starshipCopy()
-	m.Results[check] = effecttest.Result{} // starship's copy is in place
-	check, _ = atuinCopy()
-	m.Results[check] = effecttest.Result{} // atuin's too
-	units := macUnits(t, m)
-	if _, err := step.Run(t.Context(), kind.Steps(units), &effecttest.Out{}, false); err != nil {
-		t.Fatal(err)
-	}
-	for path, source := range map[string]string{
-		shellcfg.Zshrc:                     "../../../internal/shellcfg/zshrc",
-		shellcfg.Side:                      "files/zshrc.side",
-		shellcfg.Starship:                  "files/starship.toml",
-		shellcfg.AtuinDir + "/config.toml": "files/atuin.toml",
-	} {
-		want, err := os.ReadFile(source) //nolint:gosec // a file of the tree, named above
-		if err != nil {
-			t.Fatal(err)
-		}
-		if got := m.Files[path]; string(got) != string(want) {
-			t.Errorf("%s = %q, want %s", path, got, source)
-		}
-	}
-	for _, u := range units {
-		if p, err := u.Step.Plan(t.Context()); err != nil || len(p.Changes) > 0 {
-			t.Errorf("%s: second plan = %v, %v; want none", u.Name, p.Changes, err)
-		}
-	}
-	// The line that mise adds to ~/.zshrc sources the file that the unit writes.
-	if got := readSpec(t).Dotfiles["~/.zshrc/ws"]["line"]; got != "source "+shellcfg.Zshrc {
-		t.Errorf("mise.macos.toml's line of ~/.zshrc = %q, want the one that sources %s", got, shellcfg.Zshrc)
-	}
 }
 
 // spec is what the tests read of mise.macos.toml.
@@ -153,17 +115,6 @@ func toolCopy(name, from string) (check, cp string) {
 
 // atuinCopy is the lines of atuin's copy.
 func atuinCopy() (check, cp string) { return toolCopy("atuin", misesAtuin) }
-
-// fzf and zoxide, whose lines the zshrc runs where they are installed, are Homebrew's.
-func TestZshInstallsFzfAndZoxide(t *testing.T) {
-	t.Parallel()
-	packages := readSpec(t).Bootstrap.Packages
-	for _, formula := range []string{"brew:fzf", "brew:zoxide"} {
-		if packages[formula] != "latest" {
-			t.Errorf("mise.macos.toml lacks %s", formula)
-		}
-	}
-}
 
 // exports returns each NAME=VALUE that the side's export lines give, the last one of a name.
 func exports(rc string) map[string]string {

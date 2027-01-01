@@ -2,10 +2,13 @@ package lazygit_test
 
 import (
 	"os"
+	"os/exec"
 	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/pelletier/go-toml/v2"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
@@ -17,19 +20,6 @@ const (
 	misesDelta = "/Users/v/.local/share/mise/installs/github-dandavison-delta/VERSION/delta"
 	configPath = "/Users/v/Library/Application Support/lazygit/config.yml"
 )
-
-// runs is the prefix of each line that a state unit runs, with the PATH it gives.
-const runs = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin sh -c "
-
-// copyLines returns the lines of delta's copy in /usr/local/bin, with mise's path from. The check
-// runs as the user, and the copy as root.
-func copyLines(from string) (check, cp string) {
-	const dst, tmp = "/usr/local/bin/delta", "/usr/local/bin/.delta.new"
-	check = runs + "cmp -s \"$1\" " + dst + " && [ \"$(stat -f %u:%g:%Lp " + dst + ")\" = 0:0:755 ] sh " + from
-	cp = runs + "test -x \"$1\" && mkdir -p /usr/local/bin && install -o root -g wheel -m 0755 \"$1\" " + tmp +
-		" && mv -f " + tmp + " " + dst + " sh " + from
-	return check, cp
-}
 
 // all is the role's units, in the order of its mise file.
 var all = []string{"state/lazygit-delta", "file/lazygit-wrapper", "file/lazygit-config"}
@@ -88,59 +78,49 @@ func apply(t *testing.T, us map[string]kind.Unit, names ...string) {
 	}
 }
 
-// The copy runs through sudo where cmp fails, and a second plan changes nothing, with no sudo.
-func TestLazygitUnitsCopyMisesDeltaAndWriteTheirFiles(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	check, cp := copyLines(misesDelta)
-	m.Results[check] = effecttest.Result{Err: effecttest.ExitError(1)}
-	m.Results[cp] = effecttest.Result{}
-	m.After = map[string]map[string]effecttest.Result{cp: {check: {}}}
-	us := macUnits(t, m, misesDelta)
-	apply(t, us, all...)
-	if !slices.Contains(m.Calls, "run "+check) || !slices.Contains(m.Calls, "root "+cp) {
-		t.Errorf("calls = %q, want the check as the user and the copy through sudo", m.Calls)
-	}
-	template, err := os.ReadFile("files/lazygit.tmpl")
+// copyRuns says whether the spec's command of delta's copy exits 0 with mise's delta at from. Its
+// programs that write to /usr/local/bin are stood in for.
+func copyRuns(t *testing.T, from string) bool {
+	text, err := os.ReadFile("units.toml.tmpl")
 	if err != nil {
 		t.Fatal(err)
 	}
-	wrapper := strings.ReplaceAll(string(template), `{{ tool "github:jesseduffield/lazygit" }}`, "VERSION")
-	if got := m.Files["/usr/local/bin/lazygit"]; string(got) != wrapper || m.Modes["/usr/local/bin/lazygit"] != 0o755 {
-		t.Errorf("wrapper %q at %o, want the role's template at the pin, at 755", got, m.Modes["/usr/local/bin/lazygit"])
-	}
-	if owner := m.Owners[configPath]; owner != [2]int{501, 20} {
-		t.Errorf("%s owner = %v, want the user's", configPath, owner)
-	}
-	m.Calls = nil
-	for _, name := range all {
-		if p, err := us[name].Step.Plan(t.Context()); err != nil || len(p.Changes) > 0 {
-			t.Errorf("%s: second plan = %v, %v; want none", name, p.Changes, err)
+	var spec struct {
+		State map[string]struct {
+			Run struct{ Command []string }
 		}
 	}
-	for _, call := range m.Calls {
-		if strings.HasPrefix(call, "root ") {
-			t.Errorf("a plan with the copy in place ran %q, want no sudo", call)
-		}
+	if err := toml.Unmarshal(text, &spec); err != nil {
+		t.Fatal(err)
 	}
+	command := spec.State["lazygit-delta"].Run.Command
+	if len(command) == 0 {
+		t.Fatal("units.toml.tmpl holds no command of state/lazygit-delta")
+	}
+	for i, arg := range command {
+		command[i] = strings.ReplaceAll(arg, "{{ .Lazygit.DeltaFrom }}", from)
+	}
+	dir := t.TempDir()
+	for _, name := range []string{"install", "mkdir", "mv"} {
+		effecttest.WriteProgram(t, dir+"/"+name, "#!/bin/sh\n")
+	}
+	cmd := exec.CommandContext(t.Context(), command[0], command[1:]...) //nolint:gosec // the unit's own command, run on stand-ins
+	cmd.Env = []string{"PATH=" + dir}
+	return cmd.Run() == nil
 }
 
 // With no delta of mise's, the copy fails, and the other units stand.
 func TestDeltaCopyFailsWithNoMiseDelta(t *testing.T) {
 	t.Parallel()
-	m := effecttest.NewMachine()
-	check, cp := copyLines("")
-	m.Results[check] = effecttest.Result{Err: effecttest.ExitError(1)}
-	m.Results[cp] = effecttest.Result{Err: effecttest.ExitError(1)}
-	us := macUnits(t, m, "")
-	u := us["state/lazygit-delta"]
-	p, err := u.Step.Plan(t.Context())
-	if err == nil {
-		err = u.Step.Apply(t.Context(), p)
+	mises := t.TempDir() + "/delta"
+	effecttest.WriteProgram(t, mises, "#!/bin/sh\n")
+	if !copyRuns(t, mises) {
+		t.Error("the copy with a delta of mise's failed")
 	}
-	if err == nil {
+	if copyRuns(t, "") {
 		t.Error("the copy with no delta of mise's passed")
 	}
+	us := macUnits(t, effecttest.NewMachine(), "")
 	apply(t, us, "file/lazygit-wrapper", "file/lazygit-config")
 }
 

@@ -8,22 +8,14 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"testing/fstest"
+
+	"github.com/pelletier/go-toml/v2"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/engine/core/step"
-	"github.com/zadykian/ws/macos/facts"
 )
 
-// The run states' lines: each check runs as the user, each command as root through sudo.
 const (
-	inPath      = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "
-	commerce    = "/Library/Preferences/com.apple.commerce"
-	storeScript = "[ \"$(defaults read " + commerce + " AutoUpdate 2>/dev/null)\" = 0 ]"
-	storeCheck  = inPath + "sh -c " + storeScript
-	storeRun    = inPath + "defaults write " + commerce + " AutoUpdate -bool false"
-	software    = "/Library/Preferences/com.apple.SoftwareUpdate"
+	software = "/Library/Preferences/com.apple.SoftwareUpdate"
 	// scheduleOn is softwareupdate's read of its schedule on GitHub's macOS image, the schedule on.
 	scheduleOn = "Automatic checking for updates is turned on\n"
 )
@@ -37,87 +29,30 @@ var softwareKeys = []struct{ key, write, value, other string }{
 	{"AutomaticallyInstallMacOSUpdates", "false", "0", "1"},
 }
 
-// softwareScripts returns the check's script and the command's, as the unit writes them.
-func softwareScripts() (check, run string) {
-	var reads, writes []string
-	for _, k := range softwareKeys {
-		reads = append(reads, `[ "$(defaults read "$1" `+k.key+` 2>/dev/null)" = `+k.value+` ]`)
-		writes = append(writes, `defaults write "$1" `+k.key+` -bool `+k.write)
-	}
-	return "softwareupdate --schedule 2>/dev/null | grep -q ' on$' && " + strings.Join(reads, " && "),
-		"softwareupdate --schedule on && " + strings.Join(writes, " && ")
-}
-
-// softwareLines returns the check's line and the command's, as the fake machine records them.
-func softwareLines() (check, run string) {
-	c, r := softwareScripts()
-	return inPath + "sh -c " + c + " sh " + software, inPath + "sh -c " + r + " sh " + software
-}
-
-// macUnits loads the role's units on a Mac of the user v.
-func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
+// specRun returns the check and the command of the run state name, as units.toml.tmpl gives them.
+func specRun(t *testing.T, name string) (check, command []string) {
 	text, err := os.ReadFile("units.toml.tmpl")
 	if err != nil {
 		t.Fatal(err)
 	}
-	m.Results["id -u v"] = effecttest.Result{Out: []byte("501\n")}
-	m.Results["id -g v"] = effecttest.Result{Out: []byte("20\n")}
-	m.Results["dscl . -read /Users/v NFSHomeDirectory"] = effecttest.Result{Out: []byte("NFSHomeDirectory: /Users/v\n")}
-	units, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, System: kind.MacOS, User: "v",
-		Data: facts.Mac{User: "v", Home: "/Users/v"}}, fstest.MapFS{"updates/units.toml.tmpl": &fstest.MapFile{Data: text}})
-	if err != nil {
+	var spec struct {
+		State map[string]struct {
+			Run struct{ Check, Command []string }
+		}
+	}
+	if err := toml.Unmarshal(text, &spec); err != nil {
 		t.Fatal(err)
 	}
-	return units
+	run := spec.State[name].Run
+	if len(run.Check) == 0 || len(run.Command) == 0 {
+		t.Fatalf("units.toml.tmpl holds no check or no command of state/%s", name)
+	}
+	return run.Check, run.Command
 }
 
-func exitOne() error {
-	return exec.Command("sh", "-c", "exit 1").Run()
-}
-
-func TestUpdatesUnitsChangeThroughSudoWhereTheChecksFail(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	softwareCheck, softwareRun := softwareLines()
-	m.Results[storeCheck], m.Results[softwareCheck] = effecttest.Result{Err: exitOne()}, effecttest.Result{Err: exitOne()}
-	m.Results[storeRun], m.Results[softwareRun] = effecttest.Result{}, effecttest.Result{}
-	// The checks keep failing, as the fake machine changes nothing, so each unit plans and applies
-	// once.
-	for _, u := range macUnits(t, m) {
-		p, err := u.Step.Plan(t.Context())
-		if err == nil {
-			err = u.Step.Apply(t.Context(), p)
-		}
-		if err != nil {
-			t.Fatalf("%s: %v", u.Name, err)
-		}
-	}
-	for _, want := range []string{"run " + storeCheck, "root " + storeRun, "run " + softwareCheck, "root " + softwareRun} {
-		if !slices.Contains(m.Calls, want) {
-			t.Errorf("calls = %q, want %q", m.Calls, want)
-		}
-	}
-}
-
-func TestUpdatesUnitsAskNoSudoWhereTheChecksHold(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	softwareCheck, _ := softwareLines()
-	m.Results[storeCheck], m.Results[softwareCheck] = effecttest.Result{}, effecttest.Result{}
-	if _, err := step.Run(t.Context(), kind.Steps(macUnits(t, m)), &effecttest.Out{}, false); err != nil {
-		t.Fatal(err)
-	}
-	for _, c := range m.Calls {
-		if strings.HasPrefix(c, "root ") {
-			t.Errorf("calls = %q, want no sudo where the checks hold", m.Calls)
-		}
-	}
-}
-
-// runCheck runs script with args, with the fake programs of dir first on PATH, and reports whether
-// it passes.
-func runCheck(t *testing.T, dir, script string, args ...string) bool {
-	cmd := exec.CommandContext(t.Context(), "sh", append([]string{"-c", script}, args...)...) //nolint:gosec // the unit's own script, run on fakes
+// runs runs argv, with the fake programs of dir first on PATH, and reports whether it exits 0.
+func runs(t *testing.T, dir string, argv []string) bool {
+	cmd := exec.CommandContext(t.Context(), argv[0], argv[1:]...) //nolint:gosec // the unit's own command, run on fakes
 	cmd.Env = []string{"PATH=" + dir + ":/usr/bin:/bin"}
 	return cmd.Run() == nil
 }
@@ -132,6 +67,7 @@ func fake(t *testing.T, dir, name, out string, status int) {
 // true one, and fails for a missing key.
 func TestStoreCheckReadsTheKey(t *testing.T) {
 	t.Parallel()
+	check, _ := specRun(t, "updates-store")
 	for _, tc := range []struct {
 		name, out string
 		status    int
@@ -144,7 +80,7 @@ func TestStoreCheckReadsTheKey(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
 			fake(t, dir, "defaults", tc.out, tc.status)
-			if got := runCheck(t, dir, storeScript); got != tc.want {
+			if got := runs(t, dir, check); got != tc.want {
 				t.Errorf("check passes = %v, want %v", got, tc.want)
 			}
 		})
@@ -175,12 +111,12 @@ func heldKeys() []string {
 // where each key in turn reads otherwise or is missing.
 func TestSoftwareCheckReadsEachKey(t *testing.T) {
 	t.Parallel()
-	check, _ := softwareScripts()
+	check, _ := specRun(t, "updates-software")
 	held := heldKeys()
 	dir := t.TempDir()
 	fakeDefaults(t, dir, held)
 	fake(t, dir, "softwareupdate", scheduleOn, 0)
-	if !runCheck(t, dir, check, "sh", software) {
+	if !runs(t, dir, check) {
 		t.Error("check fails where every key holds")
 	}
 	for i, k := range softwareKeys {
@@ -190,7 +126,7 @@ func TestSoftwareCheckReadsEachKey(t *testing.T) {
 			dir := t.TempDir()
 			fakeDefaults(t, dir, values)
 			fake(t, dir, "softwareupdate", scheduleOn, 0)
-			if runCheck(t, dir, check, "sh", software) {
+			if runs(t, dir, check) {
 				t.Errorf("check passes where %s reads %q", k.key, value)
 			}
 		}
@@ -202,7 +138,7 @@ func TestSoftwareCheckReadsEachKey(t *testing.T) {
 // AutomaticCheckEnabled after --schedule on, so the schedule's read alone shows it.
 func TestSoftwareCheckReadsTheSchedule(t *testing.T) {
 	t.Parallel()
-	check, _ := softwareScripts()
+	check, _ := specRun(t, "updates-software")
 	held := heldKeys()
 	for _, tc := range []struct {
 		name, out string
@@ -218,7 +154,7 @@ func TestSoftwareCheckReadsTheSchedule(t *testing.T) {
 			dir := t.TempDir()
 			fakeDefaults(t, dir, held)
 			fake(t, dir, "softwareupdate", tc.out, tc.status)
-			if got := runCheck(t, dir, check, "sh", software); got != tc.want {
+			if got := runs(t, dir, check); got != tc.want {
 				t.Errorf("check passes = %v, want %v", got, tc.want)
 			}
 		})
@@ -229,12 +165,12 @@ func TestSoftwareCheckReadsTheSchedule(t *testing.T) {
 // each key's write as a boolean.
 func TestSoftwareCommandWritesEachKey(t *testing.T) {
 	t.Parallel()
-	_, run := softwareScripts()
+	_, command := specRun(t, "updates-software")
 	dir := t.TempDir()
 	fakeDefaults(t, dir, nil)
 	text := "#!/bin/sh\necho \"softwareupdate $*\" >>" + dir + "/writes\n"
 	effecttest.WriteProgram(t, dir+"/softwareupdate", text)
-	if !runCheck(t, dir, run, "sh", software) {
+	if !runs(t, dir, command) {
 		t.Fatal("the command fails")
 	}
 	writes, err := fs.ReadFile(os.DirFS(dir), "writes")

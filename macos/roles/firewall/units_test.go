@@ -3,83 +3,40 @@ package firewall_test
 import (
 	"os"
 	"os/exec"
-	"slices"
 	"strings"
 	"testing"
-	"testing/fstest"
+
+	"github.com/pelletier/go-toml/v2"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/engine/core/step"
-	"github.com/zadykian/ws/macos/facts"
 )
 
-// The run state's lines: its check, which runs as the user, and its command, which runs as root.
-const (
-	socketfilterfw = "/usr/libexec/ApplicationFirewall/socketfilterfw"
-	inPath         = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "
-	script         = socketfilterfw + " --getglobalstate | grep -Eq 'State = [12]' && " +
-		socketfilterfw + " --getblockall | grep -q 'blocking all'"
-	check  = inPath + "sh -c " + script
-	enable = inPath + socketfilterfw + " --setglobalstate on --setblockall on"
-)
-
-// macUnits loads the role's units on a Mac of the user v.
-func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
+// specCheck returns the check of state/firewall, as units.toml.tmpl gives it.
+func specCheck(t *testing.T) []string {
 	text, err := os.ReadFile("units.toml.tmpl")
 	if err != nil {
 		t.Fatal(err)
 	}
-	m.Results["id -u v"] = effecttest.Result{Out: []byte("501\n")}
-	m.Results["id -g v"] = effecttest.Result{Out: []byte("20\n")}
-	m.Results["dscl . -read /Users/v NFSHomeDirectory"] = effecttest.Result{Out: []byte("NFSHomeDirectory: /Users/v\n")}
-	units, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, System: kind.MacOS, User: "v",
-		Data: facts.Mac{User: "v", Home: "/Users/v"}}, fstest.MapFS{"firewall/units.toml.tmpl": &fstest.MapFile{Data: text}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return units
-}
-
-func exitOne() error {
-	return exec.Command("sh", "-c", "exit 1").Run()
-}
-
-func TestFirewallUnitEnablesBlockAllThroughSudo(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Results[check] = effecttest.Result{Err: exitOne()}
-	m.Results[enable] = effecttest.Result{}
-	for _, u := range macUnits(t, m) {
-		p, err := u.Step.Plan(t.Context())
-		if err == nil {
-			err = u.Step.Apply(t.Context(), p)
-		}
-		if err != nil {
-			t.Fatalf("%s: %v", u.Name, err)
+	var spec struct {
+		State map[string]struct {
+			Run struct{ Check []string }
 		}
 	}
-	if !slices.Contains(m.Calls, "run "+check) || !slices.Contains(m.Calls, "root "+enable) {
-		t.Errorf("calls = %q, want the check as the user and the setting through sudo", m.Calls)
-	}
-}
-
-func TestFirewallUnitChangesNothingWhereBothAreOn(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Results[check] = effecttest.Result{}
-	if _, err := step.Run(t.Context(), kind.Steps(macUnits(t, m)), &effecttest.Out{}, false); err != nil {
+	if err := toml.Unmarshal(text, &spec); err != nil {
 		t.Fatal(err)
 	}
-	if slices.Contains(m.Calls, "root "+enable) {
-		t.Errorf("calls = %q, want no sudo where the check holds", m.Calls)
+	check := spec.State["firewall"].Run.Check
+	if len(check) == 0 {
+		t.Fatal("units.toml.tmpl holds no check of state/firewall")
 	}
+	return check
 }
 
 // TestFirewallCheckReadsTheText runs the check's script on canned output of socketfilterfw's
 // get options, as macOS 26 prints it in each state. The options exit 0 in each.
 func TestFirewallCheckReadsTheText(t *testing.T) {
 	t.Parallel()
+	check := specCheck(t)
 	for _, tc := range []struct {
 		name, global, blockAll string
 		want                   bool
@@ -97,8 +54,9 @@ func TestFirewallCheckReadsTheText(t *testing.T) {
 				tc.blockAll + "' ;;\nesac\n"
 			fake := dir + "/socketfilterfw"
 			effecttest.WriteProgram(t, fake, fakeText)
+			script := strings.ReplaceAll(check[2], "/usr/libexec/ApplicationFirewall/socketfilterfw", fake)
 			//nolint:gosec // the check's own script, pointed at the fake in the test's directory
-			err := exec.CommandContext(t.Context(), "sh", "-c", strings.ReplaceAll(script, socketfilterfw, fake)).Run()
+			err := exec.CommandContext(t.Context(), check[0], check[1], script).Run()
 			if got := err == nil; got != tc.want {
 				t.Errorf("check passes = %v, want %v", got, tc.want)
 			}

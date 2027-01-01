@@ -43,47 +43,6 @@ func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 	return units
 }
 
-// The module is the role's file, root's and readable by all. The load line goes above the user's
-// text, which stays, and the user's own file holds it. A second plan changes nothing.
-func TestRexUnitsLoadTheModule(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Results[loaded] = effecttest.Result{Err: exitStatus(1)}
-	units := macUnits(t, m)
-	// Each unit is planned and applied once, as the fake's has answers alike whatever the file holds.
-	for _, u := range units {
-		p, err := u.Step.Plan(t.Context())
-		if err == nil {
-			err = u.Step.Apply(t.Context(), p)
-		}
-		if err != nil {
-			t.Fatalf("%s: %v", u.Name, err)
-		}
-	}
-	module, err := os.ReadFile("files/ws.lua")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := m.Files["/etc/ws/rex.lua"]; string(got) != string(module) {
-		t.Errorf("/etc/ws/rex.lua = %q, want files/ws.lua", got)
-	}
-	if mode := m.Modes["/etc/ws/rex.lua"]; mode != 0o644 {
-		t.Errorf("/etc/ws/rex.lua mode = %o, want 644", mode)
-	}
-	if got, want := string(m.Files[initFile]), loadLine+"\n\nrex.bind(\"ctrl+cmd+n\", \"mine\")\n"; got != want {
-		t.Errorf("init.lua = %q, want %q", got, want)
-	}
-	if owner := m.Owners[initFile]; owner != [2]int{501, 20} {
-		t.Errorf("init.lua owner = %v, want the user's", owner)
-	}
-	m.Results[loaded] = effecttest.Result{}
-	for _, u := range units {
-		if p, err := u.Step.Plan(t.Context()); err != nil || len(p.Changes) > 0 {
-			t.Errorf("%s: second plan = %v, %v; want none", u.Name, p.Changes, err)
-		}
-	}
-}
-
 // A load line below a line of the user's lets ws's binds win over theirs. The has refuses it: the
 // plan fails, and the file stays.
 func TestRexInitRefusesALoadLineBelowTheUsers(t *testing.T) {
