@@ -20,7 +20,6 @@ func TestMacHelpAndErrors(t *testing.T) {
 		{"tunnel dropped", []string{"macos", "tunnel", "status"}, 2, "", "ws macos: unknown command \"tunnel\""},
 		{"resolver dropped", []string{"macos", "resolver", "x"}, 2, "", "ws macos: unknown command \"resolver\""},
 		{"networks dropped", []string{"macos", "networks"}, 2, "", "ws macos: unknown command \"networks\""},
-		{"values print two files", []string{"macos", "values", "print", "a", "b"}, 2, "", "ws macos values print: accepts at most 1 arg(s), received 2"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			status, stdout, stderr := runWs(fakeProcess(), tc.args...)

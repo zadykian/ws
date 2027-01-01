@@ -99,16 +99,3 @@ func TestLines(t *testing.T) {
 		t.Errorf("Parse took a key that goes with another: %v", errs)
 	}
 }
-
-func TestValue(t *testing.T) {
-	t.Parallel()
-	c, errs := Lines(Text("WS_PUBLIC_ADDRESS", "r.example"))
-	if len(errs) > 0 {
-		t.Fatal(errs)
-	}
-	for name, want := range map[string]string{"WS_PUBLIC_ADDRESS": "r.example", "WS_SLOT": "0", "WS_PUBLIC_SSH_PORT": "", "NOT_A_KEY": ""} {
-		if got := c.Value(name); got != want {
-			t.Errorf("Value(%s) = %q; want %q", name, got, want)
-		}
-	}
-}

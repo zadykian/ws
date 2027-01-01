@@ -85,24 +85,6 @@ func TestFleetWithoutTakesTheServersClashesAway(t *testing.T) {
 	}
 }
 
-func TestFleetLoadRefusesAServersBadFile(t *testing.T) {
-	t.Parallel()
-	m := machineWith("srv")
-	m.Files[ServerPath(dirPath, "srv")] = []byte(Text("WS_PUBLIC_ADDRESS", "r.example", "WS_PUBLIC_SSH_PORT", "22"))
-	c, err := ReadFleet(m, dirPath).Load("srv")
-	if err != nil || c.PublicAddress != "r.example" {
-		t.Errorf("Load = %+v, %v", c, err)
-	}
-	m.Files[ServerPath(dirPath, "srv")] = []byte(Text("WS_NOPE", "1"))
-	_, err = ReadFleet(m, dirPath).Load("srv")
-	if err == nil || !strings.Contains(err.Error(), "unknown key WS_NOPE") {
-		t.Errorf("Load = %v, want the refusal of the file", err)
-	}
-	if _, err := ReadFleet(m, dirPath).Load("none"); err == nil {
-		t.Error("Load named a server that is none")
-	}
-}
-
 func TestFleetReadsNoServerBesideAMissingServersDir(t *testing.T) {
 	t.Parallel()
 	m := machineWith()

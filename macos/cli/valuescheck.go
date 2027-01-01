@@ -13,6 +13,10 @@ import (
 // valuesChecked is the line of a pass.
 const valuesChecked = "ws values: checked"
 
+func newValuesCmd(p enginecli.Env, server *string) *cobra.Command {
+	return enginecli.Group("values", "check the Mac's values", newValuesCheckCmd(p, server))
+}
+
 func newValuesCheckCmd(p enginecli.Env, server *string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "check",

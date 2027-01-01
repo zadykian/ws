@@ -49,16 +49,6 @@ func lookup(name string) (key, bool) {
 	return key{}, false
 }
 
-// Value returns the value of the key named name, as the file gives it or by the key's default. It
-// returns nothing for a name that is no key.
-func (c Conf) Value(name string) string {
-	k, ok := lookup(name)
-	if !ok {
-		return ""
-	}
-	return *k.field(&c)
-}
-
 // defaults sets each empty key whose default is not empty to its default. The public address and
 // port have none, as each is a home router's or a provider's.
 func (c *Conf) defaults() {

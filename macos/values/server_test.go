@@ -2,14 +2,8 @@ package values
 
 import (
 	"strconv"
-	"strings"
 	"testing"
-
-	"github.com/zadykian/ws/engine/core/effect"
 )
-
-// loadNamed returns the values of the server called name, as a command for one server reads them.
-func loadNamed(m effect.Machine, name string) (Conf, error) { return ReadFleet(m, dirPath).Load(name) }
 
 const dirPath = "/h/.config/ws/servers"
 
@@ -27,7 +21,7 @@ func TestServerPathIsBelowTheDirectory(t *testing.T) {
 	}
 }
 
-func TestLoadReadsTheServersFile(t *testing.T) {
+func TestFleetReadsAServersFile(t *testing.T) {
 	t.Parallel()
 	m := machineWith("srv")
 	server := ServerPath(dirPath, "srv")
@@ -36,34 +30,19 @@ func TestLoadReadsTheServersFile(t *testing.T) {
 		"WS_PUBLIC_ADDRESS", "r.example",
 		"WS_PUBLIC_SSH_PORT", "22",
 	))
-	c, err := loadNamed(m, "srv")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if c.Slot != "2" || c.PublicAddress != "r.example" || c.PublicSSHPort != "22" {
-		t.Errorf("Load = %+v", c)
+	s, _ := ReadFleet(m, dirPath).Server("srv")
+	if want := (Conf{Slot: "2", PublicAddress: "r.example", PublicSSHPort: "22"}); s.Err != nil || s.Conf != want {
+		t.Errorf("Conf = %+v, Err = %v; want %+v", s.Conf, s.Err, want)
 	}
 }
 
-func TestLoadKeepsADefaultWhereAFileHasNoLine(t *testing.T) {
+func TestFleetKeepsADefaultWhereAFileHasNoLine(t *testing.T) {
 	t.Parallel()
 	m := machineWith("srv")
 	server := ServerPath(dirPath, "srv")
 	m.Files[server] = []byte(way("203.0.113.7", "22022"))
-	c, err := loadNamed(m, "srv")
-	if err != nil || c.Slot != "0" {
-		t.Errorf("Load = %+v, %v; want the defaults", c, err)
-	}
-}
-
-func TestLoadRefusesASlotThatAnotherServerHolds(t *testing.T) {
-	t.Parallel()
-	m := machineWith("srv", "lab")
-	server := ServerPath(dirPath, "srv")
-	m.Files[server] = []byte(slotted("1"))
-	m.Files[ServerPath(dirPath, "lab")] = []byte(slotted("1"))
-	_, err := loadNamed(m, "srv")
-	if want := server + ": WS_SLOT=1 is server lab's too"; err == nil || !strings.HasPrefix(err.Error(), want) {
-		t.Errorf("err = %v, want %q first", err, want)
+	s, _ := ReadFleet(m, dirPath).Server("srv")
+	if s.Err != nil || s.Conf.Slot != "0" {
+		t.Errorf("Conf = %+v, Err = %v; want the defaults", s.Conf, s.Err)
 	}
 }

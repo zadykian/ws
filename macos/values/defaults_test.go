@@ -30,7 +30,7 @@ func defaults(t *testing.T, c Conf) {
 	t.Helper()
 	for _, k := range keys {
 		_, unset := unsetByDefault[k.name]
-		switch empty := c.Value(k.name) == ""; {
+		switch empty := *k.field(&c) == ""; {
 		case empty && !unset:
 			t.Errorf("%s has no default: give it one, or say in unsetByDefault why none", k.name)
 		case !empty && unset:

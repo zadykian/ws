@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"path"
 	"strconv"
 
 	"github.com/spf13/cobra"
@@ -34,6 +35,17 @@ func slotted(s string) string {
 func writeWsValues(m *effecttest.Machine, server string) {
 	m.Files["/etc/ws/servers/srv/values.yml"] = []byte(server)
 	m.Dirs["/etc/ws/servers"], m.Dirs["/etc/ws/servers/srv"] = 0o755, 0o755
+}
+
+// withServerDirs makes a directory of each server file that m holds, as a machine's directory
+// listing needs.
+func withServerDirs(m *effecttest.Machine) *effecttest.Machine {
+	for f := range m.Files {
+		if dir := path.Dir(f); path.Base(f) == "values.yml" {
+			m.Dirs[dir], m.Dirs[path.Dir(dir)] = 0o755, 0o755
+		}
+	}
+	return m
 }
 
 // exitError is a command's error with its exit status.
