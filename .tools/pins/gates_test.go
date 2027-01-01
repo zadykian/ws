@@ -272,8 +272,8 @@ func TestTreesPinsAreFound(t *testing.T) {
 			t.Errorf("%s: %v", p.name, err)
 		}
 	}
-	want := []string{"actionlint", "gitleaks", "golangci-lint", "lazygit-schema", "lychee", "rumdl",
-		"shellcheck", "shfmt", "stylua", "tombi", "vale", "zizmor"}
+	want := []string{"actionlint", "gitleaks", "golangci-lint", "lazygit-schema", "rumdl", "shellcheck",
+		"shfmt", "stylua", "tombi", "vale", "zizmor"}
 	if !slices.Equal(names, want) {
 		t.Errorf("gates %v; want %v", names, want)
 	}

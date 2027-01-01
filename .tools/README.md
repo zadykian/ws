@@ -25,7 +25,7 @@ the check for the local list's words that the hooks and CI run
 1. Format a TOML file with `(cd .tools/lint && ../run tombi format --offline ../../PATH)`, and a
    Lua file with `.tools/run stylua --config-path .tools/lint/stylua.toml PATH`.
 
-The gates are `shell`, `yamllint`, `sizecheck`, `vale`, `lychee`, `rumdl`, `tombi`, `stylua`,
+The gates are `shell`, `yamllint`, `sizecheck`, `vale`, `rumdl`, `tombi`, `stylua`,
 `actionlint`, `zizmor`, `gitleaks`, `gofmt`, `govet`, `golangci-lint`, `deadcode` and
 `govulncheck`. The `Makefile` gives the command of each, and `lint/` each linter's config.
 `gate-pins.txt` holds each tool's version and SHA-256 sums, which `.tools/run` reads. Go is
@@ -76,9 +76,10 @@ Beyond those:
 
 ## The gates of one file
 
-After each edit, `make lint-file FILES=PATH` runs the gates of the file's kind on that file alone:
+After each edit, `make lint-file FILES=PATH` runs the gates of the file's kind on that file:
 
-- Markdown: `vale`, `lychee`, `rumdl` and `sizecheck`;
+- Markdown: `vale`, `sizecheck` and `rumdl`, which reads every page, as a link may name a heading of
+  another;
 - YAML: `yamllint`, `vale` and `sizecheck`, and for a workflow `actionlint` and `zizmor`;
 - Go: `gofmt`, `govet`, `golangci-lint`, `govulncheck`, `vale` and `sizecheck`;
 - TOML: `tombi` and `vale`, but a spec, `vale` alone;
@@ -109,6 +110,7 @@ After each edit, `make lint-file FILES=PATH` runs the gates of the file's kind o
   spec once rendered.
 - `sizecheck` caps no data file, such as TOML, JSON or a conf file, and none that nobody writes
   here, such as foundryctl's compose files and Vale's vendored styles.
+- `rumdl` passes a broken fragment in a reference-style link, and one on a folder.
 - `zizmor` runs its online audits only where `GH_TOKEN` is set.
 - The first `make lint` or `make test` downloads each tool that it runs into `.cache`, checked
   against its SHA-256.
