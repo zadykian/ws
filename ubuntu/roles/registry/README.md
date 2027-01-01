@@ -17,8 +17,8 @@ Set the role's values in the host's `/etc/ws/values.yml` where their defaults do
 ### The mirrors
 
 A guest's Docker reads the mirrors through its [handles](../incus/README.md#the-handles), with no
-setting of yours. Each mirror fetches anonymously and keeps what a pull asked for 7 days after its
-last pull.
+setting of yours. Each mirror fetches anonymously, and drops what it fetched 7 days later, as no
+later pull renews it. The first pull of a layer waits until the mirror holds it whole.
 
 ### The build cache
 
@@ -37,6 +37,8 @@ Every guest and fork reaches it at `127.0.0.1:14400`, so a build in one warms th
 
 - A private image never enters a mirror, as no mirror holds a credential: Docker goes to its
   registry for it. The host's own Docker uses no mirror.
+- A layer that takes a mirror over 5 minutes to fetch never enters it. Each pull of that layer waits
+  those 5 minutes, and then Docker takes it from its registry.
 - A mirror keeps its port while the list names it, so a registry dropped or reordered moves no
   other. A registry taken off the list loses its mirror's data.
 - Anyone on a guest or a fork pushes to the build cache and pulls from it. A blob is by content, but

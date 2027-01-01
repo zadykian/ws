@@ -12,7 +12,7 @@ import (
 // ConfigDir holds the registries' configs and values.MirrorsFile.
 const ConfigDir = "/etc/ws/registry"
 
-// ttl is how long a mirror keeps a blob or a manifest that no pull has touched.
+// ttl is how long a mirror keeps a blob or a manifest after its fetch. No later pull renews it.
 const ttl = "168h"
 
 const health = `health:
