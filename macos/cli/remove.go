@@ -46,19 +46,12 @@ func runRemove(c *cobra.Command, p enginecli.Env, name string, skip bool) error 
 		return errors.New("run it as yourself, not root")
 	}
 	dir := values.ServersDir(p.Getenv, p.Pwd)
-	if !values.IsName(name) {
-		return fmt.Errorf("%s is not a server's name: %s", name, values.NameForm)
-	}
 	fleet := values.ReadFleet(p.Machine, dir)
-	if fleet.NamesErr != nil {
-		return fleet.NamesErr
-	}
-	names := fleet.Names()
-	if !slices.Contains(names, name) {
-		return fmt.Errorf("no server named %s in %s, which holds %s", name, dir, values.List(names))
+	if _, err := fleet.Lookup(name); err != nil {
+		return err
 	}
 	// With no server left, the bootstrap would take the Mac for a stray WS_SERVERS.
-	if len(names) == 1 {
+	if len(fleet.Servers) == 1 {
 		return fmt.Errorf("%s is the Mac's one server, which remove leaves", name)
 	}
 	// The units below skip a server whose file ws refuses, so such a file stops the removal before

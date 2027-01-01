@@ -61,20 +61,9 @@ func runEnroll(c *cobra.Command, p enginecli.Env, name string) error {
 	if p.Euid == 0 {
 		return errors.New("run it as yourself, not root")
 	}
-	dir := values.ServersDir(p.Getenv, p.Pwd)
-	if !values.IsName(name) {
-		return fmt.Errorf("%s is not a server's name: %s", name, values.NameForm)
-	}
-	fleet := values.ReadFleet(p.Machine, dir)
-	if fleet.NamesErr != nil {
-		return fleet.NamesErr
-	}
-	if len(fleet.Servers) == 0 {
-		return fmt.Errorf("no server in %s: add one by ws macos servers add NAME", dir)
-	}
-	server, ok := fleet.Server(name)
-	if !ok {
-		return fmt.Errorf("no server named %s in %s, which holds %s", name, dir, values.List(fleet.Names()))
+	server, err := values.ReadFleet(p.Machine, values.ServersDir(p.Getenv, p.Pwd)).Lookup(name)
+	if err != nil {
+		return err
 	}
 	keyFile, err := macKeyFile(p)
 	if err != nil {

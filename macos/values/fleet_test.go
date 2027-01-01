@@ -94,6 +94,37 @@ func TestFleetReadsNoServerBesideAMissingServersDir(t *testing.T) {
 	}
 }
 
+// A refused server is found with its refusal, and another server's refused file stops no lookup.
+func TestFleetLookupFindsAServerBesideARefusedOne(t *testing.T) {
+	t.Parallel()
+	f := fleetOf(map[string]string{"srv": slotted("0"), "bad": Text("WS_SLOT", "999")})
+	for name, refused := range map[string]bool{"srv": false, "bad": true} {
+		s, err := f.Lookup(name)
+		if err != nil || s.Name != name || (s.Err != nil) != refused {
+			t.Errorf("Lookup(%s) = %+v, %v; want the server, refused %t", name, s, err, refused)
+		}
+	}
+}
+
+func TestFleetLookupRefuses(t *testing.T) {
+	t.Parallel()
+	two := map[string]string{"srv": slotted("0"), "lab": slotted("1")}
+	for name, tc := range map[string]struct {
+		files     map[string]string
+		arg, want string
+	}{
+		"a bad name":     {two, "Lab", "Lab is not a server's name: " + NameForm},
+		"a path":         {two, "../srv", "../srv is not a server's name: " + NameForm},
+		"a bad servers/": {map[string]string{"srv": "", "Abc": ""}, "srv", dirPath + "/Abc is not a server's name: " + NameForm},
+		"no server":      {nil, "srv", "no server in " + dirPath + ": add one by ws macos servers add NAME"},
+		"another name":   {two, "hub", "no server named hub in " + dirPath + ", which holds lab and srv"},
+	} {
+		if s, err := fleetOf(tc.files).Lookup(tc.arg); err == nil || err.Error() != tc.want {
+			t.Errorf("%s: Lookup(%s) = %+v, %v; want %q", name, tc.arg, s, err, tc.want)
+		}
+	}
+}
+
 // The slot is the file's own even where another key is refused, and 0 where the file sets none.
 func TestServerSlotIsItsFiles(t *testing.T) {
 	t.Parallel()

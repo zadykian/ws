@@ -2,6 +2,7 @@ package values
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -34,12 +35,14 @@ type Fleet struct {
 	NamesErr error
 	// Servers holds each server, accepted or refused, in order.
 	Servers []Server
+	// dir is the servers' directory, which Lookup's refusals name.
+	dir string
 }
 
 // ReadFleet reads each server's file in dir, the servers' directory, once, and works out each clash
 // between servers. It returns no error: each refusal sits in the field of the file that it names.
 func ReadFleet(m effect.Machine, dir string) Fleet {
-	var f Fleet
+	f := Fleet{dir: dir}
 	var names []string
 	names, f.NamesErr = Servers(m, dir)
 	for _, n := range names {
@@ -114,6 +117,25 @@ func (f Fleet) Server(name string) (Server, bool) {
 		return Server{}, false
 	}
 	return f.Servers[i], true
+}
+
+// Lookup returns the server called name, or the refusal of a bad name, of servers/ itself or of a
+// server that the Mac lacks. A server whose file is refused is found too, its refusal in Err.
+func (f Fleet) Lookup(name string) (Server, error) {
+	if !IsName(name) {
+		return Server{}, fmt.Errorf("%s is not a server's name: %s", name, NameForm)
+	}
+	if f.NamesErr != nil {
+		return Server{}, f.NamesErr
+	}
+	if len(f.Servers) == 0 {
+		return Server{}, fmt.Errorf("no server in %s: add one by ws macos servers add NAME", f.dir)
+	}
+	s, ok := f.Server(name)
+	if !ok {
+		return Server{}, fmt.Errorf("no server named %s in %s, which holds %s", name, f.dir, List(f.Names()))
+	}
+	return s, nil
 }
 
 // Names returns the servers' names, in order.
