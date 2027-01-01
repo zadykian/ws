@@ -7,13 +7,13 @@ the host's TCP timers too, for a Mac that sleeps.
 
 ## Use
 
-1. Set `WS_LOCALE`, `WS_SWAP_SIZE_MIB` or `WS_SWAPPINESS` in the machine's
+1. On the host, set `WS_LOCALE`, `WS_SWAP_SIZE_MIB` or `WS_SWAPPINESS` in the machine's
    [values file](../frame/README.md#the-values-file). They are `en_US.UTF-8`, the RAM rounded up
    to a whole GiB, and 10 by default. A swap size of 0 turns the swap off.
    `WS_NIGHTLY_UPGRADES_ENABLED`, true by default, is a host's: it writes its own into each
    guest's values. The time zone is UTC on every machine, and no value names another.
-2. Run `ws ubuntu host setup`, or `ws ubuntu guest setup` in a guest. A locale that glibc lacks
-   fails the plan.
+2. Run `ws ubuntu host setup`, which sets the guests up too. A locale that glibc lacks fails the
+   plan.
 
 The packages are mise's lines: another list is a change to `mise.guest.toml` and `mise.host.toml`.
 

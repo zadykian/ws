@@ -45,15 +45,16 @@ func (v Ikeward) FloorPrefixes() []netip.Prefix {
 }
 
 // vpnCheck refuses the VPN's keys that a guest's own file names and the host writes, whatever their
-// values. A guest whose file did not read holds its reason, which Own gives.
+// values, each guest's at once. A guest whose file did not read holds its reason, which Own gives.
 func (h Host) vpnCheck() error {
+	var errs []error
 	for _, g := range h.Incus.Guests {
 		if g.namesVPN {
 			err := fmt.Errorf("%s holds WS_VPN_DNS or WS_VPN_DOMAINS, which the host writes: take them out", g.File())
-			return &FileError{Err: err, Mend: "edit " + g.File() + " by hand"}
+			errs = append(errs, &FileError{Err: err, Mend: "edit " + g.File() + " by hand"})
 		}
 	}
-	return nil
+	return errors.Join(errs...)
 }
 
 // resolverKeys are the host's resolver and domains, as the keys that every guest reads from its

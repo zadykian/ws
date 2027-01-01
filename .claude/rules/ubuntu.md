@@ -12,8 +12,9 @@ The invariants a change to a role keeps, each with its check or its reason. The 
 
 ## The roles
 
-- A role is a directory of `ubuntu/roles/`, with its page, `README.md`. `rolestest` there is no
-  role: it holds what the roles' tests share. A role's units run in the order of their `after`
+- A role is a directory of `ubuntu/roles/`, with its page, `README.md`. Two there are no role:
+  `rolestest` holds what the roles' tests share, and `frame` is the page of what every role leans
+  on. A role's units run in the order of their `after`
   ([The order](../../ubuntu/roles/frame/README.md#the-order)).
 - A role holds its mise files by env: `mise.guest.toml` for every guest, `mise.host.toml` for
   the host, and `mise.secrets.toml` for the env `secrets`, which the host's secrets task adds. Its

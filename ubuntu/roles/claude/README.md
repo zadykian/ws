@@ -21,8 +21,9 @@ After a reboot, Rex brings each pane back as a shell, and
 
 ### Plugin marketplaces
 
-1. List the marketplaces in the machine's `values.yml`, none by default, each by the name its
-   own `marketplace.json` gives and a source that `claude plugin marketplace add` takes:
+1. On the host, list the marketplaces in `/etc/ws/guests/GUEST/values.yml`
+   ([The values file](../frame/README.md#the-values-file)), none by default. Name each by its own
+   `marketplace.json`'s name and a source that `claude plugin marketplace add` takes:
 
    ```yaml
    WS_CLAUDE_MARKETPLACES:
@@ -30,7 +31,7 @@ After a reboot, Rex brings each pane back as a shell, and
        source: https://git.example.test/team/plugins.git
    ```
 
-2. Run `ws ubuntu guest setup`.
+2. Run `ws ubuntu host setup` there.
 
 A git URL off GitHub ends in `.git`, as claude reads one without it as a hosted
 `marketplace.json`. A source that names a private server stays out of this repository. One behind

@@ -110,6 +110,19 @@ func TestHostSetupChecksTheHostsValuesBeforeAnyWrite(t *testing.T) {
 	}
 }
 
+// A bad value of a guest's file stops no setup here: the units before the first that reads the file
+// still apply.
+func TestHostSetupLeavesAGuestsBadValueToItsUnit(t *testing.T) {
+	t.Parallel()
+	rel := setupRelease(miseBody)
+	p, m := hostProcess(rel)
+	m.Files[hostVars] = []byte("WS_INCUS_GUESTS: [{name: lab, address: 10.99.0.10}]\n")
+	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_SWAPPINESS: 400\n")
+	if status, _, stderr := runHostSetup(p, rel); status != 0 || !ran(m, hostBootstrapLine) {
+		t.Errorf("status = %d, stderr = %q, calls = %q, want mise's bootstrap run", status, stderr, m.Calls)
+	}
+}
+
 func TestHostSetupRefusesAUser(t *testing.T) {
 	t.Parallel()
 	rel := setupRelease(miseBody)

@@ -163,14 +163,21 @@ what it alone holds ([Before the erase](macos/runbook.md#before-the-erase)).
 
 ### Running it again
 
-1. Run `ws update`, as root on a server and as the user on the Mac. It brings ws to the latest
-   release, or to `--version X.Y.Z`'s, and runs that release's setup
-   ([Update](.github/workflows/release.md#update)). A server refuses it
-   [while work runs](ubuntu/work/README.md#a-new-ws).
-2. To change a value, run `ws ubuntu guest values set KEY VALUE`, or
-   `ws ubuntu host values set KEY VALUE` on a host. An empty VALUE gives the key's default back. A
-   machine's values are `/etc/ws/values.yml`, which root alone reads
-   ([The values file](ubuntu/roles/frame/README.md#the-values-file)).
+Run `ws update`, as root on a server and as the user on the Mac. It brings ws to the latest
+release, or to `--version X.Y.Z`'s, and runs that release's setup
+([Update](.github/workflows/release.md#update)). A server refuses it
+[while work runs](ubuntu/work/README.md#a-new-ws).
+
+### A value of a server
+
+A server's values are files on the host alone
+([The values file](ubuntu/roles/frame/README.md#the-values-file)).
+
+1. Edit `/etc/ws/values.yml` on the host, or `/etc/ws/guests/GUEST/values.yml` there for a guest.
+   GUEST is a name that `WS_INCUS_GUESTS` lists, and ws reads no other directory. Both files are
+   root's, mode 600. A key taken out takes its default.
+2. Run `ws ubuntu host values check`, which names a bad key in any of these files.
+3. Run `ws ubuntu host setup`.
 
 ### Dry runs
 

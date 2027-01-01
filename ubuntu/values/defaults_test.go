@@ -2,6 +2,8 @@ package values
 
 import (
 	"reflect"
+	"slices"
+	"strings"
 	"testing"
 )
 
@@ -59,4 +61,33 @@ func isEmpty(v reflect.Value) bool {
 		return v.Len() == 0
 	}
 	return v.IsZero()
+}
+
+// field is a key of the file, a table too.
+type field struct {
+	name string
+	// place leads to the field in the values type.
+	place []int
+}
+
+// fields lists the keys of a struct at place, and of the structs inlined in it.
+func fields(t reflect.Type, place []int) []field {
+	var all []field
+	for i := range t.NumField() {
+		f := t.Field(i)
+		if !f.IsExported() {
+			continue
+		}
+		at := append(slices.Clone(place), i)
+		name, options, _ := strings.Cut(f.Tag.Get("yaml"), ",")
+		if name == "-" {
+			continue
+		}
+		if options == "inline" {
+			all = append(all, fields(f.Type, at)...)
+		} else {
+			all = append(all, field{name, at})
+		}
+	}
+	return all
 }

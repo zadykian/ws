@@ -40,7 +40,7 @@ func TestEachGuestTakesTheHostsNightlyUpgrades(t *testing.T) {
 	}
 	const (
 		file = "/etc/ws/guests/lab/values.yml holds "
-		mend = ", which the host writes: take each out, and set it in the host's file"
+		mend = ", which the host writes: take each out, and set it in the host's file: edit /etc/ws/guests/lab/values.yml by hand"
 	)
 	// A value that no machine takes is refused as the host's key too, and both keys are named at once.
 	for own, held := range map[string]string{
@@ -50,19 +50,5 @@ func TestEachGuestTakesTheHostsNightlyUpgrades(t *testing.T) {
 		if err := loadErr(labAndBuild, map[string]string{"lab": own}); err == nil || err.Error() != file+held+mend {
 			t.Errorf("%q in lab's file: LoadHost = %v, want %q", own, err, file+held+mend)
 		}
-	}
-}
-
-// A guest's values set refuses the host's keys, which the host's next setup would write over.
-func TestSetGuestRefusesTheHostsKeys(t *testing.T) {
-	t.Parallel()
-	for _, key := range hostKeys {
-		const want = " is the host's: set it in the host's file, as the host writes it into this one"
-		if _, err := SetGuest([]byte("---\n"), key, "5"); err == nil || err.Error() != key+want {
-			t.Errorf("%s: SetGuest = %v, want %q", key, err, key+want)
-		}
-	}
-	if got, err := SetGuest([]byte("---\n"), "WS_SWAPPINESS", "20"); err != nil || string(got) != "---\nWS_SWAPPINESS: 20\n" {
-		t.Errorf("a key of the guest's own: SetGuest = %q, %v", got, err)
 	}
 }

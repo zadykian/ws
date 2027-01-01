@@ -92,20 +92,16 @@ func TestParseHostTakesAWholeDiskForThePool(t *testing.T) {
 	}
 }
 
-func TestIncusKeysAreTheHostsAlone(t *testing.T) {
+// The slot and Incus's keys are the host's alone: a guest's file that names one is refused.
+func TestAGuestsFileRefusesTheSlotAndIncusKeys(t *testing.T) {
 	t.Parallel()
-	for _, k := range Keys() {
-		if strings.HasPrefix(k.Name, "WS_INCUS_") || k.Name == "WS_SLOT" {
-			t.Errorf("the guest holds %s", k.Name)
+	for _, key := range []string{"WS_SLOT: 1", "WS_INCUS_POOL_SOURCE: /dev/sdb", "WS_INCUS_BRIDGE_DNS: [9.9.9.9]", "WS_INCUS_GUESTS: []"} {
+		name, _, _ := strings.Cut(key, ":")
+		if _, err := Parse([]byte(key + "\n")); err == nil || !strings.Contains(err.Error(), "field "+name+" not found") {
+			t.Errorf("Parse(%q) = %v, want the key refused", key, err)
 		}
-	}
-	names := map[string]Kind{}
-	for _, k := range HostKeys() {
-		names[k.Name] = k.Kind
-	}
-	for _, name := range []string{"WS_SLOT", "WS_INCUS_POOL_SOURCE", "WS_INCUS_BRIDGE_DNS"} {
-		if _, ok := names[name]; !ok {
-			t.Errorf("the host's keys lack %s", name)
+		if _, err := ParseHost([]byte(key + "\n")); err != nil {
+			t.Errorf("ParseHost(%q) = %v, want the host to take the key", key, err)
 		}
 	}
 }
