@@ -14,8 +14,9 @@ fnox and age-plugin-yubikey, and `ws macos secrets init` sets the repository up.
 3. Keep the backup's secret line that it prints, on paper or in a password manager, then press
    Enter. init shows the line once and writes it nowhere. An end of input or a commit that no card
    signs stops it before the push. The next run makes a new backup, so throw the old line away.
-4. Run init again after an update of ws, which may declare a new input. A server's run of that
-   release fails at mise until init declares it.
+4. Run init again at any time after an update of ws that declares a new input. No server waits for
+   it, as one counts an input that `fnox.toml` lacks as empty
+   ([The task](../../../ubuntu/roles/secrets/README.md#the-task)).
 
 The backup is a plain age key that opens every value where the Nano is lost, as the maintainer owns
 one YubiKey alone. By it, a new card takes the Nano's place
