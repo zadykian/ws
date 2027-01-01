@@ -229,6 +229,27 @@ func TestServersAddCloudPrintsTheConfigAlone(t *testing.T) {
 	}
 }
 
+// A second add refuses the name that the Mac then holds, so the error names ws macos setup.
+func TestServersAddNamesSetupWhereTheMacsBootstrapFails(t *testing.T) {
+	t.Parallel()
+	for target, flags := range map[string][]string{
+		"metal": {"--volume", "/Volumes/CIDATA"},
+		"cloud": nil,
+	} {
+		t.Run(target, func(t *testing.T) {
+			t.Parallel()
+			p, m := serverAddFixture(t)
+			m.Results[strings.TrimPrefix(macBootstrapCall, "run ")] = effecttest.Result{Err: effecttest.ExitError(1)}
+			args := []string{"macos", "servers", "add", "lab", "--target", target, "--address", "203.0.113.7", "--port", "22022"}
+			status, _, stderr := runWs(p, append(args, flags...)...)
+			want := "mise -C /opt/ws/macos bootstrap: exit status 1: run ws macos setup, which writes ssh's config for lab\n"
+			if status != 1 || !strings.HasSuffix(stderr, want) {
+				t.Errorf("status = %d, stderr = %q; want 1 and %q last", status, stderr, want)
+			}
+		})
+	}
+}
+
 func TestServersAddKeepsThePasswordOutOfEveryWrite(t *testing.T) {
 	t.Parallel()
 	p, m := serverAddFixture(t)

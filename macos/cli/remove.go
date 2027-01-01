@@ -96,7 +96,7 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 		return err
 	}
 	// The bootstrap takes the rest off: ssh's unit takes the host.
-	err = bootstrapMac(c, p, "run it again to take "+name+"'s host off")
+	err = bootstrapMac(c, p, "run ws macos setup, which takes "+name+"'s host off")
 	for _, line := range byHand {
 		_, _ = fmt.Fprintln(c.OutOrStdout(), line)
 	}

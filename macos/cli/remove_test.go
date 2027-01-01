@@ -161,12 +161,12 @@ func TestRemoveWithNoKnownHostsHasNoKeyToDrop(t *testing.T) {
 }
 
 // TestRemoveRunsTheBootstrap checks that the bootstrap takes the rest of the server off, and that
-// its failure says to run it again.
+// its failure names ws macos setup, as a second remove finds no lab.
 func TestRemoveRunsTheBootstrap(t *testing.T) {
 	t.Parallel()
 	p, _ := removeFixture()
 	status, _, stderr := runWs(p, "macos", "servers", "remove", "lab")
-	if want := "mise -C /opt/ws/macos bootstrap: "; status != 1 || !strings.Contains(stderr, want) || !strings.Contains(stderr, "run it again to take lab's host off") {
+	if want := "mise -C /opt/ws/macos bootstrap: "; status != 1 || !strings.Contains(stderr, want) || !strings.Contains(stderr, "run ws macos setup, which takes lab's host off") {
 		t.Errorf("status = %d, stderr = %q; want 1 and %q", status, stderr, want)
 	}
 	p, m := removeFixture()

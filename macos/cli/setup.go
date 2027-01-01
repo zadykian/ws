@@ -19,7 +19,6 @@ import (
 	"github.com/zadykian/ws/engine/core/resource/file"
 	"github.com/zadykian/ws/internal/setup"
 	"github.com/zadykian/ws/macos/facts"
-	"github.com/zadykian/ws/macos/values"
 )
 
 const (
@@ -98,7 +97,7 @@ func newSetupCmd(p enginecli.Env, server *string, cfg setupConfig) *cobra.Comman
 		if err := setup.CheckInstalled(c.Context(), p.Machine, p.Version); err != nil {
 			return err
 		}
-		if err := values.Check(p.Machine, values.ServersDir(p.Getenv, p.Pwd)); err != nil {
+		if err := checkValues(p); err != nil {
 			return err
 		}
 		term := effect.NewTerminal(c.ErrOrStderr())
