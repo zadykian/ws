@@ -153,10 +153,11 @@ echo "$free $(zpool list -Ho health ws) $fits"`
 // hostAndTPM is the ID that starts a seal by both keys, as systemd's source defines it.
 const hostAndTPM = "93a894094874449090caf2fc93cab553"
 
-// sealedKeys opens the host's key and each guest's, and prints the ID that starts each one's seal.
-const sealedKeys = `for key in host/deploy guests/main/sign guests/review/sign; do
-    cred=/var/lib/ws/keys/$key.cred
-    systemd-creds decrypt --name="${key##*/}" "$cred" - >/dev/null || exit 1
+// sealedKeys opens the host's key and each guest's by the name in its seal, and prints the ID that
+// starts each one's seal.
+const sealedKeys = `for key in deploy:host/deploy sign-main:guests/main/sign sign-review:guests/review/sign; do
+    cred=/var/lib/ws/keys/${key#*:}.cred
+    systemd-creds decrypt --name="${key%%:*}" "$cred" - >/dev/null || exit 1
     base64 -d "$cred" | od -An -tx1 -N16 | tr -d ' '
 done`
 

@@ -3,7 +3,6 @@ package sshagent
 import (
 	"context"
 	"errors"
-	"path"
 	"slices"
 	"strings"
 	"testing"
@@ -30,23 +29,24 @@ func keysMachine(tpm bool) *effecttest.Machine {
 		m.Files["/dev/tpmrm0"] = nil
 		by = "host+tpm2"
 	}
-	for _, name := range []string{"sign", "deploy"} {
+	for _, name := range []string{"sign-ci", "deploy"} {
 		m.Results["systemd-creds encrypt --with-key="+by+" --name="+name+" - -"] = effecttest.Result{Out: []byte("c2VhbGVk\n")}
 	}
 	return m
 }
 
-// opens gives the command that opens the seal at cred.
-func opens(cred string) string {
-	return "systemd-creds decrypt --name=" + strings.TrimSuffix(path.Base(cred), ".cred") + " " + cred + " -"
-}
+// The commands that open the host's seal and ci's, each by the name in it.
+const (
+	openDeploy = "systemd-creds decrypt --name=deploy " + hostDir + "/deploy.cred -"
+	openSign   = "systemd-creds decrypt --name=sign-ci " + ciDir + "/sign.cred -"
+)
 
 // openSeals lets each seal of an earlier run open once, as ws clears what it read: the host's key was
 // sealed first, and ci's next.
 func openSeals(m *effecttest.Machine) {
-	for i, cred := range []string{hostDir + "/deploy.cred", ciDir + "/sign.cred"} {
+	for i, open := range []string{openDeploy, openSign} {
 		if i < len(m.Inputs) {
-			m.Results[opens(cred)] = effecttest.Result{Out: []byte(m.Inputs[i])}
+			m.Results[open] = effecttest.Result{Out: []byte(m.Inputs[i])}
 		}
 	}
 }

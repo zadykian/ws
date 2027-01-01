@@ -16,6 +16,8 @@ const dirMode fs.FileMode = 0o700
 // Key is one key of the host's, at Dir/Name.cred, sealed, and Dir/Name.pub.
 type Key struct {
 	Dir, Name string
+	// Seal is the name in the seal, which systemd opens it by alone.
+	Seal string
 	// Comment names the key in its .pub and in its agent's list.
 	Comment string
 	// Service is the agent that serves the key, empty for a key that none serves.
@@ -24,14 +26,14 @@ type Key struct {
 
 // GuestKey is the key that the host serves to the guest name, for its commits and its pushes.
 func GuestKey(name string) Key {
-	return Key{Dir: path.Join(values.SSHAgentKeyDir, "guests", name), Name: "sign", Comment: name,
+	return Key{Dir: path.Join(values.SSHAgentKeyDir, "guests", name), Name: "sign", Seal: "sign-" + name, Comment: name,
 		Service: Sockets.Service(name)}
 }
 
 // HostKey is the host's own key, the deploy key that fetches the secrets. The task secrets opens it
 // itself, so no agent serves it.
 func HostKey() Key {
-	return Key{Dir: path.Join(values.SSHAgentKeyDir, "host"), Name: "deploy", Comment: "deploy"}
+	return Key{Dir: path.Join(values.SSHAgentKeyDir, "host"), Name: "deploy", Seal: "deploy", Comment: "deploy"}
 }
 
 func (k Key) cred() string { return path.Join(k.Dir, k.Name+".cred") }

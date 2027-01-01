@@ -60,7 +60,7 @@ func TestKeysFailsOnASealThatDoesNotOpen(t *testing.T) {
 		}
 		made, pub := len(m.Inputs), string(m.Files[ciDir+"/sign.pub"])
 		openSeals(m)
-		m.Results[opens(ciDir+"/sign.cred")] = result
+		m.Results[openSign] = result
 		got, err := run(m, u, "ci")
 		if len(m.Inputs) != made || string(m.Files[ciDir+"/sign.cred"]) != "c2VhbGVk\n" || string(m.Files[ciDir+"/sign.pub"]) != pub {
 			t.Errorf("%s: the run made a new key over the seal", name)

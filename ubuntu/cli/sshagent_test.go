@@ -9,7 +9,6 @@ import (
 	"errors"
 	"io"
 	"net"
-	"path"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -41,7 +40,7 @@ func runServe(ctx context.Context, m *effecttest.Machine, dir string, listeners 
 	return c.ExecuteContext(ctx)
 }
 
-// sealedKey puts a made-up P-256 key in the credential sign, and returns its public half.
+// sealedKey puts a made-up P-256 key in the credential sign-ci, and returns its public half.
 func sealedKey(t *testing.T, m *effecttest.Machine) ssh.PublicKey {
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
@@ -51,7 +50,7 @@ func sealedKey(t *testing.T, m *effecttest.Machine) ssh.PublicKey {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m.Files[credDir+"/sign"] = pem.EncodeToMemory(block)
+	m.Files[credDir+"/sign-ci"] = pem.EncodeToMemory(block)
 	pub, err := ssh.NewPublicKey(&key.PublicKey)
 	if err != nil {
 		t.Fatal(err)
@@ -70,7 +69,7 @@ func TestSSHAgentServesTheCredentialOnThePassedSocket(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() {
-		done <- runServe(ctx, m, credDir, func() ([]net.Listener, error) { return []net.Listener{l}, nil }, "sign", "--comment", "ci")
+		done <- runServe(ctx, m, credDir, func() ([]net.Listener, error) { return []net.Listener{l}, nil }, "sign-ci", "--comment", "ci")
 	}()
 	conn, err := net.Dial("unix", l.Addr().String())
 	if err != nil {
@@ -100,10 +99,10 @@ func TestSSHAgentServeRefusesWhatSystemdDidNotGive(t *testing.T) {
 	for _, tc := range []struct {
 		name, dir, cred, want string
 	}{
-		{"no directory", "", "sign", "no CREDENTIALS_DIRECTORY"},
+		{"no directory", "", "sign-ci", "no CREDENTIALS_DIRECTORY"},
 		{"a path for a name", credDir, "../sign", "is not of the form"},
 		{"no such credential", credDir, "deploy", "deploy"},
-		{"no socket", credDir, "sign", "systemd passed 0 sockets"},
+		{"no socket", credDir, "sign-ci", "systemd passed 0 sockets"},
 	} {
 		err := runServe(context.Background(), m, tc.dir, none, tc.cred)
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
@@ -117,7 +116,7 @@ func TestSSHAgentKeysChecksThenMakesTheValuesGuestsKeys(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
 	m.Dirs["/var/lib/ws"] = 0o755
-	for _, name := range []string{"sign", "deploy"} {
+	for _, name := range []string{"sign-lab", "deploy"} {
 		m.Results["systemd-creds encrypt --with-key=host --name="+name+" - -"] = effecttest.Result{Out: []byte("c2VhbGVk\n")}
 	}
 	u := &effecttest.Units{}
@@ -138,8 +137,8 @@ func TestSSHAgentKeysChecksThenMakesTheValuesGuestsKeys(t *testing.T) {
 	if err := run(); err != nil {
 		t.Fatal(err)
 	}
-	for i, key := range []string{"host/deploy", "guests/lab/sign"} {
-		m.Results["systemd-creds decrypt --name="+path.Base(key)+" /var/lib/ws/keys/"+key+".cred -"] = effecttest.Result{Out: []byte(m.Inputs[i])}
+	for i, seal := range []string{"deploy /var/lib/ws/keys/host/deploy.cred", "sign-lab /var/lib/ws/keys/guests/lab/sign.cred"} {
+		m.Results["systemd-creds decrypt --name="+seal+" -"] = effecttest.Result{Out: []byte(m.Inputs[i])}
 	}
 	if err := run("--check"); err != nil {
 		t.Errorf("keys --check after a run = %v, want nothing due", err)

@@ -70,7 +70,7 @@ func (r keyFile) Plan(ctx context.Context) ([]resource.Change, error) {
 // open opens the seal, and returns the .pub's line of its key. The key passes through ws's memory
 // alone, as it did when ws made it.
 func (r keyFile) open(ctx context.Context) (string, error) {
-	text, err := r.m.Run(ctx, "systemd-creds", "decrypt", "--name="+r.k.Name, r.k.cred(), "-")
+	text, err := r.m.Run(ctx, "systemd-creds", "decrypt", "--name="+r.k.Seal, r.k.cred(), "-")
 	defer clear(text)
 	if err != nil {
 		return "", fmt.Errorf("the key %s does not open, and stays: %w: %s", r.k.cred(), err, reset)
@@ -97,7 +97,7 @@ func (c makeKey) String() string {
 }
 
 // Apply makes a P-256 key in memory and seals it. systemd-creds reads it on stdin, so no clear copy
-// touches a disk. The seal's name is the key's, as the service's is.
+// touches a disk.
 func (c makeKey) Apply(ctx context.Context) error {
 	r := c.r
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
@@ -110,7 +110,7 @@ func (c makeKey) Apply(ctx context.Context) error {
 	}
 	plain := pem.EncodeToMemory(block)
 	defer clear(plain)
-	cred, err := r.m.RunInput(ctx, plain, "systemd-creds", "encrypt", "--with-key="+c.by, "--name="+r.k.Name, "-", "-")
+	cred, err := r.m.RunInput(ctx, plain, "systemd-creds", "encrypt", "--with-key="+c.by, "--name="+r.k.Seal, "-", "-")
 	if err != nil {
 		return err
 	}
