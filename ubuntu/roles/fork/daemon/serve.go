@@ -76,7 +76,7 @@ type Service struct {
 
 	// childLocks holds each guest's and fork's lock of its children, so that no fork is made below
 	// one that goes. A create holds its parent's, which keeps its numbers and labels in order.
-	// Remove, prune and run --rm hold the fork's and those below it, the idle stop the fork's.
+	// Remove, the keep pass and run --rm hold the fork's and those below it, the idle stop the fork's.
 	childLocks keyedLock
 	// forkLocks holds each fork's lock, so that one change of the fork runs at a time. Its start,
 	// stop and removal take it, as do a create's pick, the idle stop and a reload's push of ws.
