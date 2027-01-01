@@ -24,9 +24,9 @@ const (
 )
 
 // failingPlans holds where each plan that must fail does, on the tree in /opt/ws. mise's plan asks
-// ws for its units' state before it renders a file, so ws unit read refuses a bad value there.
-// mise's plan exits 2 where a part or a unit would change, and 1 where it cannot tell. The values
-// file and frame's config, which the plans change, are put back as they were.
+// ws for its units' state, so ws unit read refuses a bad value there. mise's plan exits 2 where a
+// part or a unit would change, and 1 where it cannot tell. The values file and frame's config,
+// which the plans change, are put back as they were.
 func failingPlans(ctx context.Context) (err error) {
 	r := e2e.Cmd{Args: []string{"mise", "-C", "/opt/ws", "bootstrap", "plan"}, Bound: planBound, Show: io.Discard}.Run(ctx)
 	if err := failsNaming(r, regexp.MustCompile(regexp.QuoteMeta("run it as mise -C /opt/ws/ubuntu/guest")),
@@ -55,7 +55,7 @@ func failingPlans(ctx context.Context) (err error) {
 	if err := restoreValues(); err != nil {
 		return err
 	}
-	if err := failsNaming(r, regexp.MustCompile(`ws (unit read|ubuntu guest values check): .*WS_SWAPPINESS is 400`),
+	if err := failsNaming(r, regexp.MustCompile(`ws unit read: .*WS_SWAPPINESS is 400`),
 		"the plan with a bad value must exit 1 by ws naming WS_SWAPPINESS"); err != nil {
 		return err
 	}

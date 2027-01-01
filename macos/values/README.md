@@ -28,8 +28,8 @@ host.
      to the host's 22. A cloud VM's are its name or address and SSH port. Every server names both,
      with no default.
 
-3. Run `ws macos values check`, which names each bad or missing key with its file. Setup and each
-   plan run it first too.
+3. Run `ws macos values check`, which names each bad or missing key with its file. Setup and its
+   plan run it first too, and so does the bootstrap that ends `servers add`, `enroll` and `remove`.
 
 `WS_SERVERS` names another directory for the files, the user's.
 
@@ -56,7 +56,7 @@ takes no cloud-config has no written path.
    would answer for a new server of that name, and after step 2 ssh knows no name to end it by
    ([One login to a machine](../roles/ssh/README.md#one-login-to-a-machine)).
 2. Run `ws macos servers remove NAME`. It changes nothing on the server. Where its bootstrap fails,
-   run it again to end the removal.
+   run `ws macos setup` to end the removal.
 3. Make anew what the host opened, and delete its node of the tailnet and its public record
    ([After remove](../roles/secrets/README.md#after-remove)).
 4. At home, delete the router's rules for it ([The router](../../ubuntu/bare-metal.md#the-router)).

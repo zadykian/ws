@@ -1,6 +1,5 @@
 # The Mac's frame. mise reads its own files of root's through sudo on every run, so the Mac holds
-# none, but the user's file of the check below. Its root paths are ws's units alone, which read as
-# the user and ask no password.
+# none. Its root paths are ws's units alone, which read as the user and ask no password.
 
 # ws's units, `"ws:KIND/NAME" = "in-sync"` under [bootstrap.packages], go to the plugin ws, which
 # no [bootstrap.plugins] entry names: mise installs an entry again on every run, with a warning.
@@ -12,15 +11,6 @@
 # directory, with its units in sync too, and names that directory.
 [bootstrap.packages]
 "ws:state/ws-binary" = "in-sync"
-
-# ws macos values check fails the plan and the run before any unit reads a value. mise reads a file
-# of root's through sudo, so the file is the user's, in Library/Caches, which macOS always has. A
-# template renders before the packages' phase, where a unit would run. A pass prints one line, so
-# that the next plan finds the file unchanged.
-[bootstrap.files."~/Library/Caches/ws-values.checked"]
-template = true
-content = '''{{ exec(command="[ -x /usr/local/bin/ws ] || { echo '/usr/local/bin/ws is missing: install.sh writes it' >&2; exit 1; }; /usr/local/bin/ws macos values check") }}
-'''
 
 # ws macos doctor's check of the values, which names each bad key where a person runs it.
 [doctor.checks.values]

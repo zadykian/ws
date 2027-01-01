@@ -106,8 +106,8 @@ func refused(ctx context.Context, at string, whys ...string) error {
 	return fmt.Errorf("servers add --target metal --volume %s printed none of %q:\n%s", at, whys, r.Stdout)
 }
 
-// valuesCheck checks that the frame's check of the values fails the plan of mise bootstrap, and
-// names the key and its file, as ws macos values check does.
+// valuesCheck checks that a bad value fails the plan of mise bootstrap by ws unit read, which names
+// the key and its file, as ws macos values check does.
 func (m *mac) valuesCheck(t *testing.T) {
 	ctx := t.Context()
 	e2e.Cleanup(t, e2e.Bound, func(ctx context.Context) {

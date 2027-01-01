@@ -8,9 +8,11 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/internal/setup"
 	"github.com/zadykian/ws/internal/sshcfg"
 	"github.com/zadykian/ws/internal/tailnet"
 	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
+	"github.com/zadykian/ws/macos/values"
 )
 
 const strayLine = "By hand: the secrets hold " + olderKey + " under ws-a, a key of no host in known_hosts"
@@ -43,7 +45,7 @@ var labOnTailnet = labAt("100.64.0.7")
 type bootstrapping struct{ *secretstest.Mac }
 
 func (m bootstrapping) Pass(ctx context.Context, root bool, name string, args ...string) error {
-	if name == "mise" {
+	if name == setup.MisePath {
 		m.Machine.Files[sshcfg.File] = []byte(labOnTailnet)
 		m.Results[tailnetLine] = effecttest.Result{Out: nodesOf(tailnet.Peer{HostName: "lab"})}
 	}
@@ -148,5 +150,21 @@ func TestEnrollKeepsTheHostsExitWhereTheMacsBootstrapFails(t *testing.T) { //nol
 	inOrder(t, stdout, strayLine, "ssh host.lab has the public path alone", failed)
 	if !strings.HasSuffix(stdout, failed) {
 		t.Errorf("stdout = %q, want %q last", stdout, failed)
+	}
+}
+
+// enroll reads its own server's file alone, so another's bad value shows first at the Mac's
+// bootstrap. mise does not run then, as it might write files before a unit reads a value.
+func TestEnrollRunsNoBootstrapOverABadValue(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
+	p, mac, _, _ := enrollFixture(t, heldBy(olderKey))
+	writeWsValues(mac.Machine, values.Text("WS_SLOT", "999"))
+	status, stdout, stderr := enrollWs(p, "")
+	if status != 0 {
+		t.Errorf("status = %d, stderr = %q; want the host's 0", status, stderr)
+	}
+	inOrder(t, stdout, "the Mac's bootstrap failed: server srv: ", "servers/srv/values.yml, line 1: WS_SLOT=999 is not a number",
+		"run ws macos setup, which finishes it\n")
+	if callAt(mac.Calls, macBootstrapCall) >= 0 {
+		t.Errorf("calls %q: want no bootstrap over a bad value", mac.Calls)
 	}
 }

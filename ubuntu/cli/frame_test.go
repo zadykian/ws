@@ -26,12 +26,7 @@ func TestNoRoleSetsAFramesKey(t *testing.T) {
 // checkCommand returns the shell command of the frame's check against a silent skip, as mise's
 // template gives it to sh, run in dir.
 func checkCommand(t *testing.T, side, dir string) string {
-	return frameCommand(t, side, "/etc/ws/units.verified", dir)
-}
-
-// frameCommand returns the shell command of the template that the side's frame renders at target,
-// as mise gives it to sh. It names dir where the template names the run's directory.
-func frameCommand(t *testing.T, side, target, dir string) string {
+	const target = "/etc/ws/units.verified"
 	text, err := os.ReadFile(treeRoot + "/mise." + side + ".toml") //nolint:gosec // a root file of the tree, named by the test
 	if err != nil {
 		t.Fatal(err)

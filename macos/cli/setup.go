@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path"
 	"slices"
 	"strings"
 	"syscall"
@@ -19,7 +18,7 @@ import (
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/file"
 	"github.com/zadykian/ws/internal/setup"
-	"github.com/zadykian/ws/macos/values"
+	"github.com/zadykian/ws/macos/facts"
 )
 
 const (
@@ -32,8 +31,6 @@ const (
 	// apps, whose files install the apps. The plan and the status read them too, so they cover both.
 	appsEnvs = "ws,apps"
 )
-
-var macosRoles = path.Join(setup.TreeDir, "macos")
 
 // macDirs are the directories that setup writes below, which a Mac may lack.
 var macDirs = []string{"/usr/local", "/usr/local/bin", "/usr/local/share", "/opt"}
@@ -100,7 +97,7 @@ func newSetupCmd(p enginecli.Env, server *string, cfg setupConfig) *cobra.Comman
 		if err := setup.CheckInstalled(c.Context(), p.Machine, p.Version); err != nil {
 			return err
 		}
-		if err := values.Check(p.Machine, values.ServersDir(p.Getenv, p.Pwd)); err != nil {
+		if err := checkValues(p); err != nil {
 			return err
 		}
 		term := effect.NewTerminal(c.ErrOrStderr())
@@ -174,7 +171,7 @@ func planSetup(ctx context.Context, m effect.Machine, out effect.Out, first, res
 	if err != nil {
 		return err
 	}
-	differs, err := setup.StatusDiffers(ctx, m, out, "-C", macosRoles, "-E", appsEnvs)
+	differs, err := setup.StatusDiffers(ctx, m, out, "-C", facts.RunDir, "-E", appsEnvs)
 	if differs {
 		return engine.ExitStatus{Code: 2}
 	}
@@ -196,5 +193,5 @@ func runBootstrap(ctx context.Context, m effect.Machine) error {
 // runMise runs the mise that setup installs, in the Mac's roles, as the user. mise gets ws's own
 // standard input, as gh's login, a unit's command, asks a person at the terminal.
 func runMise(ctx context.Context, m effect.Machine, args ...string) error {
-	return m.Pass(ctx, false, setup.MisePath, append([]string{"-C", macosRoles}, args...)...)
+	return m.Pass(ctx, false, setup.MisePath, append([]string{"-C", facts.RunDir}, args...)...)
 }

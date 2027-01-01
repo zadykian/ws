@@ -12,6 +12,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/internal/fresh"
 	"github.com/zadykian/ws/internal/loginkeys"
+	"github.com/zadykian/ws/internal/setup"
 	"github.com/zadykian/ws/internal/sshcfg"
 	"github.com/zadykian/ws/macos/internal/card"
 	"github.com/zadykian/ws/macos/internal/vm"
@@ -21,6 +22,9 @@ import (
 	"github.com/zadykian/ws/macos/roles/tailscale"
 	"github.com/zadykian/ws/macos/values"
 )
+
+// RunDir is the directory that mise runs in on the Mac: the Mac's roles, in the tree.
+const RunDir = setup.TreeDir + "/macos"
 
 // Mac is the data of the Mac's specs. A spec names a field as {{ .User }}.
 type Mac struct {
@@ -168,10 +172,10 @@ func (f Mac) readSSH(ctx context.Context, m effect.Machine) (SSH, error) {
 	return SSH{Config: text}, err
 }
 
-// toolFrom returns where mise installed the tool name for the tree, as the user's mise finds it,
-// which is on no shell's PATH. A mise that has none yet gives none.
+// toolFrom returns where the mise that setup installs put the tool name for the tree, a path that
+// is on no shell's PATH. A mise that has none yet gives none.
 func toolFrom(ctx context.Context, m effect.Machine, name string) string {
-	out, err := m.Run(ctx, "mise", "-C", "/opt/ws/macos", "which", name)
+	out, err := m.Run(ctx, setup.MisePath, "-C", RunDir, "which", name)
 	if err != nil {
 		return ""
 	}

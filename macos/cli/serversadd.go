@@ -14,6 +14,7 @@ import (
 	"github.com/zadykian/ws/internal/autoinstall"
 	"github.com/zadykian/ws/internal/loginkeys"
 	"github.com/zadykian/ws/internal/slot"
+	"github.com/zadykian/ws/macos/facts"
 	"github.com/zadykian/ws/macos/values"
 )
 
@@ -100,7 +101,7 @@ func runAdd(c *cobra.Command, p enginecli.Env, server, name string, f serverFlag
 		name, f.volume, s, f.port, name); err != nil {
 		return err
 	}
-	return bootstrapMac(c, p, "run it again to write ssh's config for "+name)
+	return bootstrapMac(c, p, "run ws macos setup, which writes ssh's config for "+name)
 }
 
 // addCloud writes the Mac's file of a cloud VM, and its cloud-config on stdout alone. The
@@ -121,7 +122,7 @@ func addCloud(c *cobra.Command, p enginecli.Env, dir, name, mac string, r autoin
 		"form, then run ws macos servers enroll --server %s once the VM has booted\n", name, name); err != nil {
 		return err
 	}
-	return bootstrapMac(c, p, "run it again to write ssh's config for "+name)
+	return bootstrapMac(c, p, "run ws macos setup, which writes ssh's config for "+name)
 }
 
 func (f serverFlags) cloud() bool { return f.target == "cloud" }
@@ -200,11 +201,14 @@ func askPassword(c *cobra.Command, p enginecli.Env) (string, error) {
 	return autoinstall.HashPassword(first)
 }
 
-// bootstrapMac runs the Mac's bootstrap, which writes ssh's config from the servers' files. why
-// ends its error, the way out.
+// bootstrapMac runs the Mac's bootstrap, which writes ssh's config from the servers' files, once
+// their values pass. why ends its error, the way out.
 func bootstrapMac(c *cobra.Command, p enginecli.Env, why string) error {
-	if err := p.Machine.Pass(c.Context(), false, "mise", "-C", "/opt/ws/macos", "bootstrap", "--yes"); err != nil {
-		return fmt.Errorf("mise -C /opt/ws/macos bootstrap: %w: %s", err, why)
+	if err := checkValues(p); err != nil {
+		return fmt.Errorf("%w: %s", err, why)
+	}
+	if err := runMise(c.Context(), p.Machine, "bootstrap", "--yes"); err != nil {
+		return fmt.Errorf("mise -C %s bootstrap: %w: %s", facts.RunDir, err, why)
 	}
 	return nil
 }

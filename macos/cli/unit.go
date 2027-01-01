@@ -13,7 +13,7 @@ import (
 )
 
 // unitsDir is the root of the Mac's specs, in the tree that mise's bootstrap runs in.
-const unitsDir = "/opt/ws/macos/roles"
+const unitsDir = facts.RunDir + "/roles"
 
 // UnitCmd returns ws unit with the Mac's specs and facts. It runs as the user, as mise does on the
 // Mac: a change to root's paths goes through sudo, and a read of them asks no password.
