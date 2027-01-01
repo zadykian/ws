@@ -15,19 +15,16 @@ import (
 
 // NameForm says what a server's name looks like, in the words of each refusal of a bad one.
 const NameForm = "a lower-case letter, then up to 11 lower-case letters, digits and -, " +
-	"other than direct, first, key and local, and no top-level domain such as dev"
+	"with no - at the end, other than local, and no top-level domain such as dev"
 
 // maxName is the longest a server's name goes: NameForm words it.
 const maxName = 12
 
-// IsName reports whether s is a server's name. No top-level domain is, nor are four words. Direct,
-// first and key name ssh's direct master socket, ws's first-server file and the key reader's link
-// beside the servers'. Local ends a host's mDNS name, which a guests' pattern `*.local` would catch.
+// IsName reports whether s is a server's name, which its host takes as its hostname, a DNS label. No
+// top-level domain is, nor is local: it ends a host's mDNS name, which a guests' pattern `*.local`
+// would catch.
 func IsName(s string) bool {
-	if s == "direct" || s == "first" || s == "key" || s == "local" {
-		return false
-	}
-	if s == "" || len(s) > maxName || s[0] < 'a' || s[0] > 'z' {
+	if s == "" || s == "local" || len(s) > maxName || s[0] < 'a' || s[0] > 'z' || strings.HasSuffix(s, "-") {
 		return false
 	}
 	for _, r := range s {
