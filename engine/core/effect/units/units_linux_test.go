@@ -77,8 +77,8 @@ func (instances) needsReload(context.Context, string) (bool, error) { return fal
 
 func TestReadStateEnabledInstance(t *testing.T) {
 	t.Parallel()
-	m := instances{enabled: map[string]bool{"ws-ssh-agent@g.socket": true}}
-	for name, want := range map[string]bool{"ws-ssh-agent@g.socket": true, "ws-ssh-agent@h.socket": false} {
+	m := instances{enabled: map[string]bool{"ws-apt-cache@g.socket": true}}
+	for name, want := range map[string]bool{"ws-apt-cache@g.socket": true, "ws-apt-cache@h.socket": false} {
 		got, err := readState(context.Background(), m, name)
 		if err != nil || got.Enabled != want {
 			t.Errorf("readState(%s) = %+v, %v; want Enabled %v", name, got, err, want)

@@ -1,15 +1,10 @@
 package cli
 
 import (
-	"errors"
 	"io"
 	"net"
-	"os"
-	"os/exec"
 	"path/filepath"
-	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -44,8 +39,8 @@ func gitProxyMachine(yml string) *effecttest.Machine {
 	return m
 }
 
-// gitProxySpecs loads the host's specs from m's values, on systemd's units u.
-func gitProxySpecs(t *testing.T, m *effecttest.Machine, u *effecttest.Units) []kind.Unit {
+// valuesSpecs loads the host's specs from m's values, on systemd's units u.
+func valuesSpecs(t *testing.T, m *effecttest.Machine, u *effecttest.Units) []kind.Unit {
 	t.Helper()
 	h, err := values.LoadHost(m, hostVars)
 	if err != nil {
@@ -55,7 +50,7 @@ func gitProxySpecs(t *testing.T, m *effecttest.Machine, u *effecttest.Units) []k
 }
 
 // The git proxy stands, with its credentials and servers, before the guests' setups, which clone
-// through it, and after the agents' keys, whose `/run/ws/guests` it needs.
+// through it, and after the guests' keys, whose `/run/ws/guests` it needs.
 func TestTheGitProxyComesBeforeTheGuests(t *testing.T) {
 	t.Parallel()
 	before(t, "state/sshagent-keys", "service/gitproxy")
@@ -72,7 +67,7 @@ func TestTheGitProxyServesEveryGuest(t *testing.T) {
 	t.Parallel()
 	m, u := gitProxyMachine(gitProxyTwo), &effecttest.Units{}
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_REVIEW: {}\n")
-	specs := gitProxySpecs(t, m, u)
+	specs := valuesSpecs(t, m, u)
 	applyUnit(t, specs, "service/gitproxy")
 	applyUnit(t, specs, "service/gitproxy-daemon")
 	want := "[Socket]\nListenStream=/run/ws/guests/lab/git-proxy-gh.sock\nListenStream=/run/ws/guests/lab/git-proxy-git.sock\n" +
@@ -97,7 +92,7 @@ func TestTheGitProxyServesEveryGuest(t *testing.T) {
 		}
 	}
 	for _, name := range []string{"service/gitproxy", "service/gitproxy-daemon", "state/gitproxy-links"} {
-		if got := applyUnit(t, gitProxySpecs(t, m, u), name); len(got) != 0 {
+		if got := applyUnit(t, valuesSpecs(t, m, u), name); len(got) != 0 {
 			t.Errorf("the second run of %s: %q, want nothing", name, got)
 		}
 	}
@@ -109,7 +104,7 @@ func TestTheGitProxyDialsTheFloorsOfAVPNThatIsOn(t *testing.T) {
 	const floors = "WS_VPN_FLOORS: [10.20.0.0/16, 10.30.0.0/16]\n"
 	for yml, allowed := range map[string]bool{guestsFile + vpnOn + floors + vpnResolver: true, guestsFile + floors + vpnResolver: false} {
 		m := gitProxyMachine(yml)
-		applyUnit(t, gitProxySpecs(t, m, &effecttest.Units{}), "service/gitproxy")
+		applyUnit(t, valuesSpecs(t, m, &effecttest.Units{}), "service/gitproxy")
 		const want = "\nIPAddressAllow=10.20.0.0/16 10.30.0.0/16\nEnvironment=\"WS_GIT_PROXY_ALLOW=10.20.0.0/16 10.30.0.0/16\"\n"
 		if got := string(m.Files[gitProxyServiceFile]); strings.Contains(got, want) != allowed || strings.Contains(got, "10.20.") != allowed {
 			t.Errorf("the VPN on %t: the service %q, want the floors %t", allowed, got, allowed)
@@ -123,9 +118,9 @@ func TestTheGitProxyFailsOnAGuestsBadFile(t *testing.T) {
 	t.Parallel()
 	m, u := gitProxyMachine(guestsFile), &effecttest.Units{}
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_REVIEW: {}\n")
-	applyUnit(t, gitProxySpecs(t, m, u), "service/gitproxy")
+	applyUnit(t, valuesSpecs(t, m, u), "service/gitproxy")
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_REVIEW: {parallel: 0}\n")
-	specs := gitProxySpecs(t, m, u)
+	specs := valuesSpecs(t, m, u)
 	at := slices.IndexFunc(specs, func(s kind.Unit) bool { return s.Name == "service/gitproxy" })
 	if _, err := specs[at].Step.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "WS_REVIEW.parallel is 0") {
 		t.Errorf("plan = %v, want the reason of lab's bad file", err)
@@ -145,7 +140,7 @@ func TestTheGitProxyRestartsOnWhatItLacks(t *testing.T) {
 		{"service/gitproxy-daemon", gitProxyAgeCheck, "/usr/local/bin/ws\nws-git-tokens left the store\n", "ws-git-proxy.service"},
 	} {
 		m, u := gitProxyMachine(guestsFile), &effecttest.Units{}
-		specs := gitProxySpecs(t, m, u)
+		specs := valuesSpecs(t, m, u)
 		applyUnit(t, specs, "service/gitproxy")
 		applyUnit(t, specs, "service/gitproxy-daemon")
 		u.Calls = nil
@@ -164,14 +159,14 @@ func TestTheGitProxyOfNoGuestIsGone(t *testing.T) {
 	m, u := gitProxyMachine(guestsFile), &effecttest.Units{}
 	units := []string{"service/gitproxy", "service/gitproxy-daemon", "state/gitproxy-links"}
 	for _, name := range units {
-		applyUnit(t, gitProxySpecs(t, m, u), name)
+		applyUnit(t, valuesSpecs(t, m, u), name)
 	}
 	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS: []\n")
 	const links = "/etc/systemd/system/sockets.target.wants/ws-git-proxy.socket /etc/systemd/system/multi-user.target.wants/ws-git-proxy.service"
 	m.Starts[asRoot+"sh -c for l; do [ ! -L "] = effecttest.Result{Err: effecttest.ExitError(1)}
 	m.Results[asRoot+"rm -f -- "+links] = effecttest.Result{}
 	for _, name := range units {
-		applyUnit(t, gitProxySpecs(t, m, u), name)
+		applyUnit(t, valuesSpecs(t, m, u), name)
 	}
 	for _, file := range []string{gitProxySocketFile, gitProxyServiceFile} {
 		if text, ok := m.Files[file]; ok {
@@ -188,52 +183,15 @@ func TestTheGitProxyOfNoGuestIsGone(t *testing.T) {
 	}
 }
 
-// script gives the shell script of the role's spec whose text holds part.
-func script(t *testing.T, part string) string {
-	t.Helper()
-	text, err := os.ReadFile(rolesDir + "/gitproxy/units.toml.tmpl")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, found := range regexp.MustCompile(`(?s)"sh", "-c", (?:'''\n(.*?)'''|'(.*?)')`).FindAllStringSubmatch(string(text), -1) {
-		if s := found[1] + found[2]; strings.Contains(s, part) {
-			return s
-		}
-	}
-	t.Fatalf("no script holds %q", part)
-	return ""
-}
-
-// shell runs the script with args and gives what it prints. A script that fails would count as a
-// restart due on each run.
-func shell(t *testing.T, path, script string, args ...string) string {
-	t.Helper()
-	c := exec.CommandContext(t.Context(), "/bin/sh", append([]string{"-c", script, "sh"}, args...)...) //nolint:gosec // G204: the role's own script
-	c.Env = []string{"PATH=" + path}
-	out, err := c.Output()
-	if err != nil {
-		t.Errorf("sh -c %q with %q: %v", script, args, err)
-	}
-	return string(out)
-}
-
 // The script prints the running binary, then each credential that the service holds older than the
 // store, holds though the store lacks it, or lacks though the store has it. Here the running
 // process is the test's own.
 func TestTheGitProxyComparesItsCredentialsWithTheStore(t *testing.T) {
 	t.Parallel()
-	bin, held, store := t.TempDir(), t.TempDir(), t.TempDir()
-	stand := "#!/bin/sh\necho " + strconv.Itoa(os.Getpid()) + "\n"
-	if err := os.WriteFile(filepath.Join(bin, "systemctl"), []byte(stand), 0o700); err != nil { //nolint:gosec // G306: a program the test runs
-		t.Fatal(err)
-	}
+	held, store := t.TempDir(), t.TempDir()
+	bins, self := ownPID(t)
 	now := time.Now()
-	put := func(dir, name string, at time.Time) {
-		p := filepath.Join(dir, name)
-		if err := errors.Join(os.WriteFile(p, []byte("made-up"), 0o600), os.Chtimes(p, at, at)); err != nil {
-			t.Fatal(err)
-		}
-	}
+	put := func(dir, name string, at time.Time) { dated(t, filepath.Join(dir, name), at) }
 	put(held, "fresh", now)
 	put(store, "fresh", now.Add(-time.Minute))
 	put(held, "same", now)
@@ -242,17 +200,12 @@ func TestTheGitProxyComparesItsCredentialsWithTheStore(t *testing.T) {
 	put(store, "old", now)
 	put(held, "gone", now)
 	put(store, "new", now)
-	self, err := os.Readlink("/proc/self/exe")
-	if err != nil {
-		t.Fatal(err)
-	}
-	s := script(t, "MainPID")
-	path := bin + ":/usr/bin:/bin"
-	got := shell(t, path, s, held, store, "fresh", "same", "old", "gone", "new", "none")
+	s := script(t, "gitproxy", "MainPID")
+	got := shell(t, bins, s, held, store, "fresh", "same", "old", "gone", "new", "none")
 	if want := self + "\nold is newer in the store\ngone left the store\nnew is not loaded\n"; got != want {
 		t.Errorf("the script printed %q, want %q", got, want)
 	}
-	if got := shell(t, path, s, held, store, "fresh", "same", "none"); got != self+"\n" {
+	if got := shell(t, bins, s, held, store, "fresh", "same", "none"); got != self+"\n" {
 		t.Errorf("with each credential in step, the script printed %q, want the binary alone", got)
 	}
 }
@@ -266,7 +219,7 @@ func TestTheGitProxyFindsAMissingSocket(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = l.Close() }()
-	s := script(t, "-S")
+	s := script(t, "gitproxy", "-S")
 	if got := shell(t, "/usr/bin:/bin", s, dir+"/a.sock", dir+"/b.sock"); got != dir+"/b.sock is missing\n" {
 		t.Errorf("the script printed %q, want b.sock alone", got)
 	}

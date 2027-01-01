@@ -133,7 +133,7 @@ func serve(ctx context.Context, l net.Listener, a One, log func(string), lim lim
 				return fmt.Errorf("accept: %w", err)
 			}
 			// Any other failure may pass, as the host's limit of files or its memory: an exit would
-			// leave the guest no agent once systemd's start limit trips. So it waits, and tries again.
+			// cut every guest's connections. So it waits, and tries again.
 			wait = min(max(2*wait, 5*time.Millisecond), time.Second)
 			log(fmt.Sprintf("accept: %v: again in %v", err, wait))
 			select {

@@ -238,7 +238,7 @@ Each guest's sockets on the host sit in `/run/ws/guests/NAME`, root's and `0710`
 id as its group. So a guest passes its own directory alone. A link or a file at its path fails the
 run. The id has no passwd entry, so systemd takes it by number, and a socket unit cannot take it as
 `SocketUser=`. The sockets inside are root's and `0666`. `ws ubuntu host guests remove NAME` stops
-the agent's and the cache's, then takes the directory away, which stays where one does not stop.
+the cache's, then takes the directory away. The next setup drops the guest from the units it shares.
 
 ### The link to SigNoz
 

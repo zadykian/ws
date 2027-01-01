@@ -2,7 +2,6 @@ package sshagent
 
 import (
 	"context"
-	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -51,31 +50,17 @@ func openSeals(m *effecttest.Machine) {
 	}
 }
 
-// namedUnits refuses a unit with no name, as systemd does.
-type namedUnits struct{ *effecttest.Units }
-
-func (u namedUnits) State(ctx context.Context, name string) (effect.UnitState, error) {
-	if name == "" {
-		return effect.UnitState{}, errors.New("no unit is named")
-	}
-	return u.Units.State(ctx, name)
-}
-
 // settle is a run that opens each seal.
-func settle(m *effecttest.Machine, u effect.Units, guests ...string) ([]string, error) {
+func settle(m *effecttest.Machine, guests ...string) ([]string, error) {
 	openSeals(m)
-	return run(m, u, guests...)
+	return run(m, guests...)
 }
 
 // run plans each resource of Keys for guests, and applies its changes, as a run does. It returns the
 // headlines, or the first error.
-func run(m *effecttest.Machine, u effect.Units, guests ...string) ([]string, error) {
-	rs, err := Keys(m, u, guests)
-	if err != nil {
-		return nil, err
-	}
+func run(m *effecttest.Machine, guests ...string) ([]string, error) {
 	var got []string
-	for _, r := range rs {
+	for _, r := range Keys(m, guests) {
 		cs, err := r.Plan(context.Background())
 		if err != nil {
 			return got, err
@@ -112,14 +97,13 @@ func TestKeysMakesSealedKeysOnce(t *testing.T) {
 // nothing to do.
 func sealedOnce(t *testing.T, m *effecttest.Machine, by string) {
 	t.Helper()
-	u := namedUnits{&effecttest.Units{}}
-	got, err := settle(m, u, "ci")
+	got, err := settle(m, "ci")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
 		"make the key " + hostDir + "/deploy.cred, sealed by the key " + by,
-		"make the key " + ciDir + "/sign.cred, sealed by the key " + by + ", and stop ws-ssh-agent@ci.service first where it runs",
+		"make the key " + ciDir + "/sign.cred, sealed by the key " + by,
 	} {
 		if !slices.Contains(got, want) {
 			t.Errorf("plan %q lacks %q", got, want)
@@ -148,7 +132,7 @@ func sealedOnce(t *testing.T, m *effecttest.Machine, by string) {
 	if string(m.Files[ciDir+"/sign.pub"]) != pub || string(m.Files[ciDir+"/sign.cred"]) != "c2VhbGVk\n" {
 		t.Errorf("sign.pub %q, sign.cred %q; want the key's P-256 .pub named ci, and the seal", m.Files[ciDir+"/sign.pub"], m.Files[ciDir+"/sign.cred"])
 	}
-	if got, err := settle(m, u, "ci"); err != nil || got != nil {
+	if got, err := settle(m, "ci"); err != nil || got != nil {
 		t.Errorf("second run: %q, %v; want nothing", got, err)
 	}
 }
@@ -157,7 +141,7 @@ func TestKeysReplacesALonePub(t *testing.T) {
 	t.Parallel()
 	m := keysMachine(false)
 	m.Files[ciDir+"/sign.pub"] = []byte("ecdsa-sha2-nistp256 AAAA old\n")
-	if _, err := settle(m, &effecttest.Units{}, "ci"); err != nil {
+	if _, err := settle(m, "ci"); err != nil {
 		t.Fatal(err)
 	}
 	if got, want := string(m.Files[ciDir+"/sign.pub"]), pubOf(t, m.Inputs[1], "ci"); got != want {
@@ -169,8 +153,8 @@ func TestKeysRefusesALinkAtAKeysPath(t *testing.T) {
 	t.Parallel()
 	// A link's own mode, 0777, never matches, and a change of its mode would reach its target.
 	for _, p := range []string{ciDir + "/sign.cred", ciDir + "/sign.pub"} {
-		m, u := keysMachine(false), &effecttest.Units{}
-		if _, err := settle(m, u, "ci"); err != nil {
+		m := keysMachine(false)
+		if _, err := settle(m, "ci"); err != nil {
 			t.Fatal(err)
 		}
 		m.Files["/srv/target"] = m.Files[p]
@@ -178,7 +162,7 @@ func TestKeysRefusesALinkAtAKeysPath(t *testing.T) {
 		m.Links[p] = "/srv/target"
 		m.Root[p] = effect.Attrs{Mode: 0o777}
 		m.Calls = nil
-		_, err := settle(m, u, "ci")
+		_, err := settle(m, "ci")
 		if err == nil || !strings.Contains(err.Error(), p+" is a link to /srv/target") {
 			t.Errorf("a link at %s: %v, want it refused by name", p, err)
 		}
@@ -192,13 +176,13 @@ func TestKeysRefusesALinkAtAKeysPath(t *testing.T) {
 
 func TestKeysSetsTheModesBack(t *testing.T) {
 	t.Parallel()
-	m, u := keysMachine(false), &effecttest.Units{}
-	if _, err := settle(m, u, "ci"); err != nil {
+	m := keysMachine(false)
+	if _, err := settle(m, "ci"); err != nil {
 		t.Fatal(err)
 	}
 	_ = m.Chmod(ciDir+"/sign.cred", 0o644)
 	_ = m.Chmod(ciDir+"/sign.pub", 0o600)
-	got, err := settle(m, u, "ci")
+	got, err := settle(m, "ci")
 	want := []string{
 		"set owner 0:0 and mode 600 of " + ciDir + "/sign.cred",
 		"set owner 0:0 and mode 644 of " + ciDir + "/sign.pub",
@@ -212,12 +196,44 @@ func TestKeysMakesTheDirectoryAboveTheKeys(t *testing.T) {
 	t.Parallel()
 	m := keysMachine(false)
 	delete(m.Dirs, "/var/lib/ws")
-	got, err := settle(m, &effecttest.Units{}, "ci")
+	got, err := settle(m, "ci")
 	if err != nil {
 		t.Fatal(err)
 	}
 	above, keys := slices.Index(got, "create directory /var/lib/ws, owner 0:0, mode 755"), slices.Index(got, "create directory /var/lib/ws/keys, owner 0:0, mode 700")
 	if above < 0 || keys < above {
 		t.Errorf("plan %q: want /var/lib/ws made before /var/lib/ws/keys", got)
+	}
+}
+
+func TestKeysKeepsTheKeyOfAGuestThatLeftTheList(t *testing.T) {
+	t.Parallel()
+	m := keysMachine(false)
+	if _, err := settle(m, "ci"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := settle(m); err != nil || got != nil {
+		t.Errorf("a run with no guest: %q, %v; want nothing", got, err)
+	}
+	if _, ok := m.Files[ciDir+"/sign.cred"]; !ok {
+		t.Error("the seal of the guest that left is gone, want it kept")
+	}
+}
+
+// A socket unit that made the two directories would have left them 0700, shut to a guest's id.
+func TestKeysOpensTheDirectoriesAboveTheSockets(t *testing.T) {
+	t.Parallel()
+	m := keysMachine(false)
+	got, err := settle(m, "ci")
+	if err != nil {
+		t.Fatal(err)
+	}
+	above, guests := slices.Index(got, "create directory /run/ws, owner 0:0, mode 755"), slices.Index(got, "create directory /run/ws/guests, owner 0:0, mode 755")
+	if above < 0 || guests < above {
+		t.Errorf("plan %q: want /run/ws made before /run/ws/guests", got)
+	}
+	m.Dirs["/run/ws/guests"] = 0o700
+	if got, err := settle(m, "ci"); err != nil || !slices.Equal(got, []string{"set owner 0:0 and mode 755 of /run/ws/guests"}) {
+		t.Errorf("a closed /run/ws/guests: %q, %v; want its mode set", got, err)
 	}
 }

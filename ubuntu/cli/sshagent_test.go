@@ -10,6 +10,7 @@ import (
 	"io"
 	"net"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -21,27 +22,23 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-// credDir is the service's directory of credentials in these tests.
-const credDir = "/run/credentials/ws-ssh-agent@ci.service"
+// agentCreds is the service's directory of credentials in these tests.
+const agentCreds = "/run/credentials/ws-ssh-agent.service"
 
-// runServe runs ws ubuntu host sshagent serve ARGS on m, with $CREDENTIALS_DIRECTORY at dir and
-// listeners as the sockets that systemd passed, until ctx ends. Its standard error goes to stderr.
-func runServe(ctx context.Context, m *effecttest.Machine, dir string, stderr io.Writer, listeners func() ([]net.Listener, error), args ...string) error {
-	getenv := func(name string) string {
-		if name == "CREDENTIALS_DIRECTORY" {
-			return dir
-		}
-		return ""
-	}
-	c := newSSHAgentCmd(enginecli.Env{Machine: m, Getenv: getenv}, &effecttest.Units{}, listeners)
-	c.SetArgs(append([]string{"serve"}, args...))
+// runAgentServe runs ws ubuntu host sshagent serve on m, with $CREDENTIALS_DIRECTORY at dir and ls as
+// the sockets that systemd passed, until ctx ends. Its standard error goes to stderr.
+func runAgentServe(ctx context.Context, m *effecttest.Machine, dir string, stderr io.Writer, ls ...net.Listener) error {
+	getenv := func(name string) string { return map[string]string{"CREDENTIALS_DIRECTORY": dir}[name] }
+	c := newSSHAgentCmd(enginecli.Env{Machine: m, Getenv: getenv}, func() ([]net.Listener, error) { return ls, nil })
+	c.SetArgs([]string{"serve"})
 	c.SetOut(io.Discard)
 	c.SetErr(stderr)
 	return c.ExecuteContext(ctx)
 }
 
-// sealedKey puts a made-up P-256 key in the credential sign-ci, and returns its public half.
-func sealedKey(t *testing.T, m *effecttest.Machine) ssh.PublicKey {
+// loadedKey puts a made-up P-256 key in the guest's credential, and returns its public half.
+func loadedKey(t *testing.T, m *effecttest.Machine, guest string) ssh.PublicKey {
+	t.Helper()
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		t.Fatal(err)
@@ -50,7 +47,7 @@ func sealedKey(t *testing.T, m *effecttest.Machine) ssh.PublicKey {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m.Files[credDir+"/sign-ci"] = pem.EncodeToMemory(block)
+	m.Files[agentCreds+"/sign-"+guest] = pem.EncodeToMemory(block)
 	pub, err := ssh.NewPublicKey(&key.PublicKey)
 	if err != nil {
 		t.Fatal(err)
@@ -58,69 +55,168 @@ func sealedKey(t *testing.T, m *effecttest.Machine) ssh.PublicKey {
 	return pub
 }
 
-func TestSSHAgentServesTheCredentialOnThePassedSocket(t *testing.T) {
+// agentOfTwo is the service of ci and lab, with each guest's key and socket.
+type agentOfTwo struct {
+	keys map[string]ssh.PublicKey
+	// sockets listen at real paths of the test's own, and name /run's to the service.
+	sockets map[string]net.Listener
+	stderr  syncBuffer
+	// ended gives serve's error, once.
+	ended chan error
+	stop  context.CancelFunc
+}
+
+// serveTwo runs the service until the test ends.
+func serveTwo(t *testing.T) *agentOfTwo {
+	t.Helper()
+	m, dir := effecttest.NewMachine(), t.TempDir()
+	ctx, stop := context.WithCancel(t.Context())
+	s := &agentOfTwo{keys: map[string]ssh.PublicKey{}, sockets: map[string]net.Listener{}, ended: make(chan error, 1), stop: stop}
+	t.Cleanup(stop)
+	var ls []net.Listener
+	for _, guest := range []string{"ci", "lab"} {
+		l, err := net.Listen("unix", filepath.Join(dir, guest))
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.keys[guest], s.sockets[guest] = loadedKey(t, m, guest), l
+		ls = append(ls, passed{Listener: l, at: "/run/ws/guests/" + guest + "/ssh-agent.sock"})
+	}
+	go func() { s.ended <- runAgentServe(ctx, m, agentCreds, &s.stderr, ls...) }()
+	return s
+}
+
+// end gives serve's error, which must come soon.
+func (s *agentOfTwo) end(t *testing.T) error {
+	t.Helper()
+	select {
+	case err := <-s.ended:
+		return err
+	case <-time.After(10 * time.Second):
+		t.Fatal("serve did not end")
+		return nil
+	}
+}
+
+// dial connects to the guest's socket until the test ends. Its reads end after wait.
+func (s *agentOfTwo) dial(t *testing.T, guest string, wait time.Duration) agent.ExtendedAgent {
+	t.Helper()
+	conn, err := net.Dial("unix", s.sockets[guest].Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = conn.Close() })
+	if err := conn.SetDeadline(time.Now().Add(wait)); err != nil {
+		t.Fatal(err)
+	}
+	return agent.NewClient(conn)
+}
+
+// Each socket lists and signs by its own guest's key alone, and the journal names the guest whose
+// request the agent refused.
+func TestSSHAgentServesEachGuestItsOwnKey(t *testing.T) {
 	t.Parallel()
-	m := effecttest.NewMachine()
-	pub := sealedKey(t, m)
-	l, err := net.Listen("unix", filepath.Join(t.TempDir(), "agent.sock"))
-	if err != nil {
-		t.Fatal(err)
+	s := serveTwo(t)
+	data := []byte("a commit")
+	for guest, other := range map[string]string{"ci": "lab", "lab": "ci"} {
+		client, pub := s.dial(t, guest, 10*time.Second), s.keys[guest]
+		keys, err := client.List()
+		if err != nil || len(keys) != 1 || keys[0].Comment != guest || string(keys[0].Blob) != string(pub.Marshal()) {
+			t.Errorf("%s: List = %v, %v; want its own key alone", guest, keys, err)
+		}
+		if sig, err := client.Sign(pub, data); err != nil || pub.Verify(data, sig) != nil {
+			t.Errorf("%s: Sign = %v, want a signature by its key", guest, err)
+		}
+		if _, err := client.Sign(s.keys[other], data); err == nil {
+			t.Errorf("%s signs by %s's key, want it refused", guest, other)
+		}
+		// An answer on the same connection comes after the refusal's line.
+		if _, err := client.List(); err != nil {
+			t.Errorf("%s: List after the refusal = %v, want the key", guest, err)
+		}
 	}
-	ctx, cancel := context.WithCancel(context.Background())
-	var stderr syncBuffer
-	done := make(chan error, 1)
-	go func() {
-		done <- runServe(ctx, m, credDir, &stderr, func() ([]net.Listener, error) { return []net.Listener{l}, nil }, "sign-ci", "--comment", "ci")
-	}()
-	conn, err := net.Dial("unix", l.Addr().String())
-	if err != nil {
-		t.Fatal(err)
+	s.stop()
+	if err := s.end(t); err != nil {
+		t.Errorf("serve = %v, want nil once it stops", err)
 	}
-	client := agent.NewClient(conn)
-	keys, err := client.List()
-	if err != nil || len(keys) != 1 || keys[0].Comment != "ci" || string(keys[0].Blob) != string(pub.Marshal()) {
-		t.Errorf("List = %v, %v; want the credential's key, named ci", keys, err)
+	lines := strings.Split(strings.TrimSpace(s.stderr.String()), "\n")
+	slices.Sort(lines)
+	if want := []string{"guest=ci refused a request of type 13", "guest=lab refused a request of type 13"}; !slices.Equal(lines, want) {
+		t.Errorf("the journal took %q, want %q", lines, want)
 	}
-	// An extension that the agent lacks is no refusal, as ssh asks for one at each login.
+}
+
+// ssh asks for an extension at each login, so a line for each would use up the journal's limit.
+func TestSSHAgentLogsARefusedLockAndNoExtension(t *testing.T) {
+	t.Parallel()
+	s := serveTwo(t)
+	client := s.dial(t, "ci", 10*time.Second)
 	if _, err := client.Extension("session-bind@openssh.com", nil); !errors.Is(err, agent.ErrExtensionUnsupported) {
 		t.Errorf("Extension = %v, want it unsupported", err)
 	}
 	if err := client.Lock([]byte("x")); err == nil {
 		t.Error("Lock passed, want it refused")
 	}
-	// An answer on the same connection comes after the refusal's line.
 	if _, err := client.List(); err != nil {
 		t.Errorf("List after the refusal = %v, want the key", err)
 	}
-	_ = conn.Close()
-	cancel()
-	select {
-	case err := <-done:
-		if err != nil {
-			t.Errorf("serve = %v, want nil once it stops", err)
-		}
-	case <-time.After(10 * time.Second):
-		t.Fatal("serve did not stop with its context")
-	}
-	if got := stderr.String(); got != "guest=ci refused a request of type 22\n" {
+	if got := s.stderr.String(); got != "guest=ci refused a request of type 22\n" {
 		t.Errorf("the journal took %q, want the refused lock's line alone", got)
+	}
+}
+
+// ci's root holds all the connections that its socket serves at once, and lab's agent still answers.
+func TestSSHAgentServesAGuestBesideAFullOne(t *testing.T) {
+	t.Parallel()
+	s := serveTwo(t)
+	for i := range 64 {
+		if _, err := s.dial(t, "ci", 10*time.Second).List(); err != nil {
+			t.Fatalf("ci's connection %d: %v, want the list", i+1, err)
+		}
+	}
+	if _, err := s.dial(t, "ci", 200*time.Millisecond).List(); err == nil {
+		t.Error("ci's connection 65 got the list, want it to wait")
+	}
+	if keys, err := s.dial(t, "lab", 10*time.Second).List(); err != nil || len(keys) != 1 {
+		t.Errorf("lab's List beside a full ci = %v, %v; want its key", keys, err)
+	}
+}
+
+// A socket that closes under the service ends it whole, so that systemd starts it on them all again.
+func TestSSHAgentEndsWhereOneSocketFails(t *testing.T) {
+	t.Parallel()
+	s := serveTwo(t)
+	if _, err := s.dial(t, "lab", 10*time.Second).List(); err != nil {
+		t.Fatal(err)
+	}
+	_ = s.sockets["ci"].Close()
+	if err := s.end(t); err == nil || !strings.Contains(err.Error(), "guest=ci: accept: ") {
+		t.Errorf("serve = %v, want ci's accept to fail it", err)
+	}
+	if conn, err := net.Dial("unix", s.sockets["lab"].Addr().String()); err == nil {
+		_ = conn.Close()
+		t.Error("lab's socket listens on after the service ended")
 	}
 }
 
 func TestSSHAgentServeRefusesWhatSystemdDidNotGive(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	sealedKey(t, m)
-	none := func() ([]net.Listener, error) { return nil, nil }
+	loadedKey(t, m, "ci")
+	m.Files[agentCreds+"/sign-bad"] = []byte("no key")
+	good := passed{at: "/run/ws/guests/ci/ssh-agent.sock"}
 	for _, tc := range []struct {
-		name, dir, cred, want string
+		name, dir string
+		ls        []net.Listener
+		want      string
 	}{
-		{"no directory", "", "sign-ci", "no CREDENTIALS_DIRECTORY"},
-		{"a path for a name", credDir, "../sign", "is not of the form"},
-		{"no such credential", credDir, "deploy", "deploy"},
-		{"no socket", credDir, "sign-ci", "systemd passed 0 sockets"},
+		{"no directory", "", []net.Listener{good}, "no CREDENTIALS_DIRECTORY"},
+		{"no socket", agentCreds, nil, "systemd passed no socket"},
+		{"another socket of a guest's", agentCreds, []net.Listener{good, passed{at: "/run/ws/guests/ci/git-proxy-gh.sock"}}, "is not /run/ws/guests/GUEST/ssh-agent.sock"},
+		{"a guest with no credential", agentCreds, []net.Listener{good, passed{at: "/run/ws/guests/lab/ssh-agent.sock"}}, "sign-lab"},
+		{"a credential that is no key", agentCreds, []net.Listener{passed{at: "/run/ws/guests/bad/ssh-agent.sock"}}, "the credential sign-bad: parse the key"},
 	} {
-		err := runServe(context.Background(), m, tc.dir, io.Discard, none, tc.cred)
+		err := runAgentServe(t.Context(), m, tc.dir, io.Discard, tc.ls...)
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: serve = %v, want an error with %q", tc.name, err, tc.want)
 		}
@@ -135,9 +231,8 @@ func TestSSHAgentKeysChecksThenMakesTheValuesGuestsKeys(t *testing.T) {
 	for _, name := range []string{"sign-lab", "deploy"} {
 		m.Results["systemd-creds encrypt --with-key=host --name="+name+" - -"] = effecttest.Result{Out: []byte("c2VhbGVk\n")}
 	}
-	u := &effecttest.Units{}
 	run := func(args ...string) error {
-		c := newSSHAgentCmd(enginecli.Env{Machine: m}, u, nil)
+		c := newSSHAgentCmd(enginecli.Env{Machine: m}, nil)
 		c.SetArgs(append([]string{"keys"}, args...))
 		c.SetOut(io.Discard)
 		c.SetErr(io.Discard)
@@ -147,8 +242,8 @@ func TestSSHAgentKeysChecksThenMakesTheValuesGuestsKeys(t *testing.T) {
 	if !errors.Is(err, enginecli.ErrDue) || !strings.Contains(err.Error(), "/var/lib/ws/keys/guests/lab/sign.cred") {
 		t.Fatalf("keys --check = %v, want lab's key due", err)
 	}
-	if len(m.Inputs) != 0 || len(u.Calls) != 0 {
-		t.Errorf("keys --check sealed %d keys and called %q, want nothing", len(m.Inputs), u.Calls)
+	if len(m.Inputs) != 0 {
+		t.Errorf("keys --check sealed %d keys, want none", len(m.Inputs))
 	}
 	if err := run(); err != nil {
 		t.Fatal(err)

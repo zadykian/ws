@@ -1,0 +1,17 @@
+{{- if .Incus.Guests -}}
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. A guest's proxy
+# connects as the guest's id, which has no user. So each socket is open to all, and its directory,
+# 0710 to the guest's group alone, is the gate. The service reads the guest from the path.
+[Unit]
+Description=The sockets of the guests' ssh agents
+
+[Socket]
+{{- range .Incus.Guests }}
+ListenStream=/run/ws/guests/{{ .Name }}/ssh-agent.sock
+{{- end }}
+SocketMode=0666
+DirectoryMode=0700
+
+[Install]
+WantedBy=sockets.target
+{{ end -}}

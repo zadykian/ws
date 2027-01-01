@@ -135,11 +135,11 @@ func (w *secretsWork) gitProxyAdded(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	// The ingress ACL and the agents' keys read the list too, and run before the git proxy, which a
-	// write skips while one of them has changes left.
+	// The ingress ACL, the keys and the ssh agent read the list too, and run before the git proxy, which
+	// a write skips while one of them has changes left.
 	apply := func(ctx context.Context) error {
-		return e2e.Cmd{Args: []string{ws, "unit", "write", "state/incus-ingress", "state/sshagent-keys", "service/gitproxy",
-			"service/gitproxy-daemon"}, Dir: "/opt/ws/ubuntu/host"}.Run(ctx).Exits(0)
+		return e2e.Cmd{Args: []string{ws, "unit", "write", "state/incus-ingress", "state/sshagent-keys", "service/sshagent",
+			"service/sshagent-daemon", "service/gitproxy", "service/gitproxy-daemon"}, Dir: "/opt/ws/ubuntu/host"}.Run(ctx).Exits(0)
 	}
 	// The job's values hold no list, so the line names the two default guests too.
 	values, err := os.OpenFile(secretsValues, os.O_APPEND|os.O_WRONLY, 0)
@@ -170,7 +170,7 @@ func (w *secretsWork) gitProxyAdded(t *testing.T) {
 	e2e.Check(t, "no one answers at the socket of the guest off the list", exits(7, "curl", "-s", "--unix-socket",
 		dir+"/git-proxy-gh.sock", "http://added.invalid/"))
 	e2e.Check(t, "main's socket answers on", gitProxyStatus(gitProxySock, "http://added.invalid/", "403"))
-	// The agents' unit keeps a key whose guest left the list.
+	// The keys' unit keeps a key whose guest left the list.
 	e2e.Fatal(t, e2e.Run(ctx, "rm", "-rf", dir, keyDir+"/guests/added").Exits(0))
 }
 

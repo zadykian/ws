@@ -34,7 +34,6 @@ const reset = "where this key alone does not open, remove it and its .pub, run w
 // new key over it would not match GitHub's copy.
 type keyFile struct {
 	m effect.Machine
-	u effect.Units
 	k Key
 }
 
@@ -89,11 +88,7 @@ type makeKey struct {
 }
 
 func (c makeKey) String() string {
-	text := "make the key " + c.r.k.cred() + ", sealed by the key " + c.by
-	if c.r.k.Service == "" {
-		return text
-	}
-	return text + ", and stop " + c.r.k.Service + " first where it runs"
+	return "make the key " + c.r.k.cred() + ", sealed by the key " + c.by
 }
 
 // Apply makes a P-256 key in memory and seals it. systemd-creds reads it on stdin, so no clear copy
@@ -114,10 +109,6 @@ func (c makeKey) Apply(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	// A stop that fails leaves no seal, so the next run makes the key again.
-	if err := r.stopAgent(ctx); err != nil {
-		return err
-	}
 	if err := r.m.WriteAtomic(r.k.cred(), cred, effect.Attrs{Mode: credMode}); err != nil {
 		return err
 	}
@@ -126,19 +117,6 @@ func (c makeKey) Apply(ctx context.Context) error {
 		return err
 	}
 	return writePub{r: r, line: r.pubLine(pub)}.Apply(ctx)
-}
-
-// stopAgent stops the key's agent where one runs. An agent loads its key once, and its socket starts
-// it again on the new key.
-func (r keyFile) stopAgent(ctx context.Context) error {
-	if r.k.Service == "" {
-		return nil
-	}
-	st, err := r.u.State(ctx, r.k.Service)
-	if err != nil || !st.Active {
-		return err
-	}
-	return r.u.Stop(ctx, r.k.Service)
 }
 
 // pubLine is the .pub's line of pub, with the key's comment.

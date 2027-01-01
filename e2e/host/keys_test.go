@@ -59,8 +59,8 @@ func statIs(file, want string) func(context.Context) error {
 var guestsList = regexp.MustCompile(`^(main[[:space:]]+10.99.2.10|review[[:space:]]+10.99.2.11)[[:space:]]+Running`)
 
 // keys checks the host's keys: with no TPM, each is sealed by the host's key, and ws's agent serves
-// main its own. The agent lists the key of its .pub. main reaches its agent by its device ssh-agent, as its
-// id, and holds the .pub that the host pushed (ubuntu/roles/incus/README.md#the-link-to-the-agent).
+// each guest its own. main reaches the agent by its device ssh-agent, as its id, and holds the .pub
+// that the host pushed (ubuntu/roles/incus/README.md#the-link-to-the-agent).
 func keys(t *testing.T) {
 	t.Helper()
 	sign := keyDir + "/guests/main/sign.pub"
@@ -74,8 +74,8 @@ func keys(t *testing.T) {
 		return holds(regexp.MustCompile(`.`), "find", keyDir, "-name", "*.cred")(ctx)
 	})
 	e2e.Check(t, "no file of the keys holds a private key in the clear", exits(1, "grep", "-rqF", "PRIVATE KEY", keyDir))
-	e2e.Check(t, "main's agent holds 64 MiB, no swap and 20 lines a burst", unitHolds("ws-ssh-agent@main.service",
-		"LogRateLimitBurst=20", "MemoryMax=67108864", "MemorySwapMax=0"))
+	e2e.Check(t, "the agent of two guests holds 96 MiB, no swap and 20 lines a burst", unitHolds("ws-ssh-agent.service",
+		"LogRateLimitBurst=20", "MemoryMax=100663296", "MemorySwapMax=0"))
 	e2e.Check(t, "main's device ssh-agent connects to its own directory as its id", func(ctx context.Context) error {
 		return deviceIs(ctx, "main", "ssh-agent", "connect", "unix:"+guestDir+"/ssh-agent.sock",
 			"security.uid", "900001", "security.gid", "900001")

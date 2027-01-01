@@ -88,11 +88,11 @@ func TestCases(t *testing.T) {
 		"od -An -tu1 -j4 -N1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c | tr -d ' '"))
 	e2e.Check(t, "each key opens, sealed by the host's key and the TPM's",
 		m.prints(strings.TrimSpace(strings.Repeat(hostAndTPM+"\n", 3)), sealedKeys))
-	e2e.Must(t, "main's agent stops", m.does("systemctl stop "+mainAgent))
-	e2e.Check(t, "main's agent signs the request that starts it", m.mainSignsFirst)
+	e2e.Must(t, "the guests' ssh agent stops", m.does("systemctl stop "+agent))
+	e2e.Check(t, "the agent signs main's request that starts it", m.mainSignsFrom("inactive"))
 	e2e.Must(t, "the host comes back from a reboot", m.reboots)
 	e2e.Check(t, "no stop timed out in the first boot, its reboot included", m.lateStops)
-	e2e.Check(t, "main's agent signs its first request after the reboot", m.mainSignsFirst)
+	e2e.Check(t, "the agent runs after the reboot, and signs main's first request", m.mainSignsFrom("active"))
 	e2e.Check(t, "a second enroll still reads the first boot as one that passed", m.secondEnroll)
 	e2e.Check(t, "ws ubuntu host setup --plan leaves nothing to do", func(ctx context.Context) error {
 		return planLeft(m.on(ctx, m.left(readBound), "ws ubuntu host setup --plan"))

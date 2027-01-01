@@ -1,5 +1,5 @@
 # It runs after mise's packages, which make acng's group. It follows the git proxy's units, the
-# last before the agents' and incus's, so that the guests' units below keep one chain.
+# last before incus's, so that the guests' units below keep one chain.
 [state.aptcache-auth]
 after = "state/gitproxy-servers"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "apt-cache", "auth"], check = ["{{ self }}", "ubuntu", "host", "apt-cache", "auth", "--check"] }

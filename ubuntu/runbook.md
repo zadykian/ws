@@ -47,9 +47,11 @@ NAME is the server's name, which is the host's hostname, and GUEST a guest's.
 5. To take a guest away, take it out of `WS_INCUS_GUESTS`, then run
    `ws ubuntu host guests remove GUEST`. Where it fails or is cut off, run it again to finish. It
    keeps the guest's keys in `/var/lib/ws/keys/guests/GUEST`, and its values in
-   `/etc/ws/guests/GUEST`, for a guest launched anew under its name. For a guest gone for good,
-   remove both directories. On the Mac, drop its host key by `ssh-keygen -R GUEST.NAME`. The next
-   `ws macos servers enroll NAME` asks before it deletes the guest's signing key at GitHub.
+   `/etc/ws/guests/GUEST`, for a guest launched anew under its name.
+6. For a guest gone for good, run `ws ubuntu host setup`, then remove both directories. Until the
+   setup drops the guest's key from the ssh agent's unit, the agent of every guest fails its next
+   start where that key is missing. On the Mac, drop its host key by `ssh-keygen -R GUEST.NAME`. The
+   next `ws macos servers enroll NAME` asks before it deletes the guest's signing key at GitHub.
 
 ### The tailnet
 
