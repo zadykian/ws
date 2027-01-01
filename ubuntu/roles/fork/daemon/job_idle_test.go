@@ -224,18 +224,6 @@ func TestOneForksFailureLeavesTheSweep(t *testing.T) {
 	}
 }
 
-// An idle of 0 sweeps nothing.
-func TestNoIdleNoSweep(t *testing.T) {
-	t.Parallel()
-	h := newIdleHost(t)
-	h.svc.limits.Idle = 0
-	h.sweepAt(t, 0)
-	h.sweepAt(t, 24*time.Hour)
-	if len(h.m.Calls) != 0 {
-		t.Errorf("calls = %q, want none", h.m.Calls)
-	}
-}
-
 // stopping runs during as Incus stops the fork, so that a test acts while the stop runs.
 type stopping struct {
 	*copying

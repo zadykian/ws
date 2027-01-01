@@ -79,9 +79,6 @@ func (s *Service) watchIdle(ctx context.Context) {
 // upgrade, waits for its end. A fork that fails leaves the rest to it.
 func (s *Service) sweep(ctx context.Context) {
 	idle := s.Limits().Idle
-	if idle <= 0 {
-		return
-	}
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
 		s.Log(fmt.Sprintf("fork: the idle sweep does not read the forks: %v", err))
