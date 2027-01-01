@@ -41,14 +41,6 @@ The env `apps` loads each role's `mise.apps.toml`, and no other run does. Setup 
 with the env `macos`, then with `-E ws,apps`: mise ends a run at its first failed step, so a
 failed cask stops none of ws's units. The plan and the status read both envs.
 
-### The check of the values
-
-A template in the root's [`mise.macos.toml`](../../../mise.macos.toml) runs
-`ws macos values check` before any unit reads a value. So a plan or a run fails at a bad or
-missing key, and names it with its file. A template runs it, as a template renders before the
-units' phase. The same file holds `ws macos doctor`'s check `values`, which runs it too, as the
-values are the frame's and no role's.
-
 ## Limits
 
 - A line gone from a role's `mise.macos.toml` is a unit that no run sets up, with no error of
@@ -56,7 +48,9 @@ values are the frame's and no role's.
   unit already in sync passes.
 - Run mise in `/opt/ws/macos`. Elsewhere ws's read fails every line, and names that directory.
 - Each unit's read checks every server's values. A bad value, a bad name or a clash between two
-  servers fails every unit, and mise's plan stops before a change.
+  servers fails every unit, and mise's plan stops before a change. Setup and the `servers` commands
+  check them before mise runs. A `mise bootstrap` by hand does not, and may write mise's own files
+  first.
 - mise refuses the plugin where anyone but root or the user may change it, or a directory on its
   way. A plugin that mise does not load drops every unit, with mise's warning alone.
 - mise runs `/usr/local/bin/ws`, which a unit keeps root's, as root runs it. A missing file fails

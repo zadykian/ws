@@ -154,12 +154,15 @@ names.
 
 ### The check of the values
 
-A bad value in `/etc/ws/values.yml` stops a plan or a run before any write, naming its key and its
-rule. On a host, a key that the host writes in a guest's own file does too: `WS_KEYS`,
-`WS_NIGHTLY_UPGRADES_ENABLED` or the VPN's keys. So do `WS_REVIEW` in two guests and a bad
-value of the VPN's file. The error ends with the mend,
-which is by hand: `values set` writes the side's own file alone, and refuses while a value there is
-bad. A missing file passes.
+Setup checks the values before mise runs: a bad value in `/etc/ws/values.yml` stops its run or
+plan before any write, naming its key and its rule. So does, on a host, a key that the host writes
+in a guest's own file: `WS_KEYS`, `WS_NIGHTLY_UPGRADES_ENABLED` or the VPN's keys. `WS_REVIEW` in
+two guests and a bad value of the VPN's file stop it too. The error ends with the mend, which is
+by hand: `values set` writes the side's own file alone, and refuses while a value there is bad. A
+missing file passes.
+
+In a `mise bootstrap` by hand, ws's units refuse the value, and mise may have written files of its
+own by then.
 
 ### The check against a silent skip
 

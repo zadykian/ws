@@ -10,8 +10,7 @@ import (
 	"github.com/zadykian/ws/macos/values"
 )
 
-// valuesChecked is the line of a pass. The frame's file holds it, and so does its fallback for a
-// run with no ws yet, so the next plan finds the file unchanged.
+// valuesChecked is the line of a pass.
 const valuesChecked = "ws values: checked"
 
 func newValuesCheckCmd(p enginecli.Env, server *string) *cobra.Command {

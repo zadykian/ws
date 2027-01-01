@@ -28,8 +28,8 @@ host.
      to the host's 22. A cloud VM's are its name or address and SSH port. Every server names both,
      with no default.
 
-3. Run `ws macos values check`, which names each bad or missing key with its file. Setup and each
-   plan run it first too.
+3. Run `ws macos values check`, which names each bad or missing key with its file. Setup and its
+   plan run it first too, and so does the bootstrap that ends `servers add`, `enroll` and `remove`.
 
 `WS_SERVERS` names another directory for the files, the user's.
 

@@ -15,8 +15,7 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// valuesChecked is the line of a pass, which the frame's template keeps as the file's text.
-// The line never varies, so that the next plan finds the file unchanged.
+// valuesChecked is the line of a pass.
 const valuesChecked = "ws values: checked"
 
 // valuesSide is what ws ubuntu SIDE values needs of a side: the values' file, how the file loads,
@@ -59,7 +58,7 @@ func newValuesCheckCmd(p enginecli.Env, side valuesSide) *cobra.Command {
 		Use:   "check",
 		Short: "refuse a bad value of " + side.file,
 		Long: "A missing file passes, with the defaults, and a bad value fails, naming its key and its rule. " +
-			"mise runs it as it renders the config, so that a bad value stops a plan or a run before any write.",
+			"Setup checks the values first, so that a bad one stops a run or a plan of it before any write.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if err := checkValues(p.Machine, side); err != nil {

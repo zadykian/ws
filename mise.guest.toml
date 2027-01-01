@@ -23,13 +23,6 @@ template = true
 content = '''{{ exec(command="cd '" ~ cwd ~ "' && { [ -f mise/conf.d/frame/mise.guest.toml ] || { echo 'mise runs in " ~ cwd ~ ", which loads no role of the guest: run it as mise -C /opt/ws/ubuntu/guest' >&2; exit 1; }; [ -x /usr/local/bin/ws ] || { echo '/usr/local/bin/ws is missing: install.sh writes it' >&2; exit 1; }; /usr/local/bin/ws unit verify; }") }}
 '''
 
-# ws ubuntu guest values check fails the plan and the run on a bad value, before any phase writes. A
-# pass prints one line, so that the next plan finds the file unchanged.
-[bootstrap.files."/etc/ws/values.checked"]
-template = true
-content = '''{{ exec(command="[ -x /usr/local/bin/ws ] || { echo '/usr/local/bin/ws is missing: install.sh writes it' >&2; exit 1; }; /usr/local/bin/ws ubuntu guest values check") }}
-'''
-
 # ws's own directory, which a first run with no values.yml lacks: mise makes no missing parent.
 [bootstrap.directories."/etc/ws"]
 mode = "0755"
