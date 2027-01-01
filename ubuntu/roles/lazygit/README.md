@@ -54,9 +54,7 @@ from. A change of theme goes to all three ([editors](../../../.claude/rules/edit
 - A commit always runs the hooks of `.githooks`: `w` is unbound, and no summary prefix skips them.
 - lazygit shows no tip and no note at its start. So a version's breaking changes are in its release
   notes alone.
-- `lazygit` and `delta` on the `PATH` are ws's, in `/usr/local/bin`. Ubuntu's packages of either,
-  which an older guest keeps, sit behind them
-  ([the runbook](../../runbook.md#lazygits-packages)).
+- `lazygit` and `delta` on the `PATH` are ws's, in `/usr/local/bin`.
 - The title may leave stray characters where it lands inside a frame that lazygit draws, until
   those cells change. Where a terminal keeps no stack of titles, the shell's next prompt sets its
   own.
