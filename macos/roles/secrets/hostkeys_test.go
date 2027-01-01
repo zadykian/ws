@@ -15,12 +15,11 @@ import (
 const labKnown = "lab " + labKey + "\n"
 
 const (
-	labKey         = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILab"
-	labDeploy      = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYLab"
-	olderDeploy    = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYOld"
-	olderRecipient = "age1seckeywsaprevqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
-	postKey        = secrets.GH + " api -X POST repos/o/n/keys -f title=ws-a -f key=" + labDeploy + " -F read_only=true"
-	sealed         = "fnox-age-batch-v1:c2VhbGVk"
+	labKey      = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILab"
+	labDeploy   = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYLab"
+	olderDeploy = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYOld"
+	postKey     = secrets.GH + " api -X POST repos/o/n/keys -f title=ws-a -f key=" + labDeploy + " -F read_only=true"
+	sealed      = "fnox-age-batch-v1:c2VhbGVk"
 )
 
 // startText is fnox.toml as init leaves it, with one value, and recipients that follow the nano's

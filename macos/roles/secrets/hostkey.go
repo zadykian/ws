@@ -14,44 +14,6 @@ var hostKeyForm = regexp.MustCompile(`^ssh-ed25519 [A-Za-z0-9+/]+={0,2}$`)
 // errNotSetUp stops a change to a repository that init has not set up.
 var errNotSetUp = errors.New("the secrets repository is not set up: run ws macos secrets init")
 
-// dropLabel takes the label hostname from every table of recipients, whatever key it holds, so that
-// a secrets key that the host changed since is out too. A file stays with its values. changed lists
-// the files it changed.
-func dropLabel(f Files, hostname string) (out Files, changed []string, err error) {
-	if err := CheckHostname(hostname); err != nil {
-		return nil, nil, err
-	}
-	return applyEverywhere(f, func(r map[string]string) { delete(r, hostname) })
-}
-
-// applyEverywhere runs change on the recipients of fnox.toml and of each profile file.
-func applyEverywhere(f Files, change func(map[string]string)) (Files, []string, error) {
-	e := edit{out: maps.Clone(f)}
-	if _, ok := f[SharedFile]; ok {
-		if err := e.apply(SharedFile, change); err != nil {
-			return nil, nil, err
-		}
-	}
-	for _, name := range profileFiles(f) {
-		if err := e.apply(name, change); err != nil {
-			return nil, nil, err
-		}
-	}
-	return e.out, sharedFirst(e.changed), nil
-}
-
-// profileFiles are the names of f's profile files, sorted.
-func profileFiles(f Files) []string {
-	var names []string
-	for name := range f {
-		if isProfileFile(name) {
-			names = append(names, name)
-		}
-	}
-	slices.Sort(names)
-	return names
-}
-
 // sharedFirst sorts names by name, with SharedFile first.
 func sharedFirst(names []string) []string {
 	slices.SortFunc(names, func(a, b string) int {

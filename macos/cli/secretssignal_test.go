@@ -35,7 +35,7 @@ func TestEnrollRemovesTheCloneOnASignal(t *testing.T) { //nolint:paralleltest //
 
 func TestRemoveRemovesTheCloneOnASignal(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	for _, sig := range stops {
-		p, mac, _ := removeSecretsFixture(t, heldBy(labRecipient))
+		p, mac, _ := removeSecretsFixture(t, nil)
 		mac.Results[checksLine] = effecttest.Result{Out: []byte(pending)}
 		p.Machine = &signaled{Mac: mac, sig: sig, at: checksLine}
 		status, _, stderr := runWs(p, "macos", "servers", "remove", "lab")

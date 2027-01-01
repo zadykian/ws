@@ -9,8 +9,8 @@ import (
 
 // Removal is a server that leaves the secrets, by Remove.
 type Removal struct {
-	// Server is the Mac's name of it. Hostname is its host's, which its label and its deploy key's
-	// title are: "" where ssh gave none, and the two stay.
+	// Server is the Mac's name of it. Hostname is its host's, which titles its deploy key:
+	// "" where ssh gave none, and the key stays.
 	Server, Hostname string
 	// Stays are the servers left, which Send gives the new fleet key.
 	Stays []string
@@ -22,9 +22,8 @@ type Removal struct {
 // Send gives the host of server the fleet identities ids, the new one first.
 type Send func(ctx context.Context, server string, ids []*age.X25519Identity) error
 
-// Remove takes r's label out of the recipients and gives the fleet a new key, by one pull request,
-// then deletes the deploy key titled by the hostname. Each run makes a new key, a rerun too, as
-// nothing records that the host lost the old one, and a host may hold it with no label.
+// Remove gives the fleet a new key by a pull request, then deletes the deploy key titled by the
+// hostname. Each run makes a new key, a rerun too, as nothing records that the host lost the old one.
 //
 // A server that Send fails on is unreached: its host opens no shared value once the change lands,
 // until enroll sends the key. It gives none where no pull request opened, as main keeps the old key.
@@ -36,17 +35,10 @@ func (h HostKeys) Remove(ctx context.Context, r Removal) (unreached []string, er
 	}
 	defer c.Close(ctx)
 	repo := c.clone.Repo
-	body := "The fleet's key is new."
 	var drop []DeployKey
 	if r.Hostname != "" {
-		held, err := c.DropLabel(r.Hostname)
-		if err != nil {
+		if err := CheckHostname(r.Hostname); err != nil {
 			return nil, err
-		}
-		if held {
-			body = "The label " + r.Hostname + " is out, and the fleet's key is new."
-		} else {
-			_, _ = fmt.Fprintf(h.Out, "the secrets' recipients hold no secrets key of %s\n", r.Server)
 		}
 		// The list needs gh's admin rights, so a login without them stops the removal before it lands.
 		keys, err := deployKeys(ctx, h.M, GH, repo.Slug())
@@ -80,7 +72,7 @@ func (h HostKeys) Remove(ctx context.Context, r Removal) (unreached []string, er
 		}
 	}
 	url, err := c.Land(ctx, h.Out, Landing{Topic: "remove-" + r.Server, Title: "chore: remove " + r.Server + ", with a new fleet key",
-		Body: body + " Removed by ws macos servers remove " + r.Server + "."})
+		Body: "The fleet's key is new. Removed by ws macos servers remove " + r.Server + "."})
 	if err != nil {
 		if url == "" {
 			return nil, err

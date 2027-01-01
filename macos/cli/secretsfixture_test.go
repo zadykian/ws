@@ -14,20 +14,18 @@ import (
 // The host lab, whose hostname is ws-a, and the lines that ws macos servers enroll --server lab runs
 // to read it and to register its deploy key.
 const (
-	labKey         = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILab"
-	olderKey       = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOld"
-	labRecipient   = "age1seckeywsaqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
-	olderRecipient = "age1seckeywsaprevqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
-	labDeploy      = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYLab"
-	fnoxKeyFile    = "/h/.config/fnox/age.txt"
-	knownHosts     = "/h/.ssh/known_hosts"
-	findLab        = "ssh-keygen -F host.lab -f " + knownHosts
-	hostnameLine   = "ssh host.lab hostname"
-	deployLine     = "ssh host.lab cat /var/lib/ws/keys/host/deploy.pub"
-	keysLine       = secrets.GH + " api --paginate repos/o/n/keys"
-	postLine       = secrets.GH + " api -X POST repos/o/n/keys -f title=ws-a -f key=" + labDeploy + " -F read_only=true"
-	sealed         = "fnox-age-batch-v1:c2VhbGVk"
-	fingerprint    = "256 SHA256:Zm9yIHRoZSB0ZXN0 no comment (ED25519)"
+	labKey       = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILab"
+	olderKey     = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOld"
+	labDeploy    = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYLab"
+	fnoxKeyFile  = "/h/.config/fnox/age.txt"
+	knownHosts   = "/h/.ssh/known_hosts"
+	findLab      = "ssh-keygen -F host.lab -f " + knownHosts
+	hostnameLine = "ssh host.lab hostname"
+	deployLine   = "ssh host.lab cat /var/lib/ws/keys/host/deploy.pub"
+	keysLine     = secrets.GH + " api --paginate repos/o/n/keys"
+	postLine     = secrets.GH + " api -X POST repos/o/n/keys -f title=ws-a -f key=" + labDeploy + " -F read_only=true"
+	sealed       = "fnox-age-batch-v1:c2VhbGVk"
+	fingerprint  = "256 SHA256:Zm9yIHRoZSB0ZXN0 no comment (ED25519)"
 )
 
 // sharedText is fnox.toml as init leaves it, with one value.
@@ -66,22 +64,6 @@ func labFixture(files map[string]string) (enginecli.Env, *secretstest.Mac) {
 	p.Machine = mac
 	p.Console = &clitest.Console{Terminal: true}
 	return p, mac
-}
-
-// heldBy is the repository's files once key is ws-a's recipient, ws-a's profile holding a value.
-// key is a secrets key, or a guest's host key that the tables still hold.
-func heldBy(key string) map[string]string {
-	return map[string]string{secrets.SharedFile: sharedText, secrets.ProfileFile("ws-a"): `[providers.host]
-type = "age"
-
-[providers.host.recipients]
-nano = "age1tag1qnano"
-backup = "age1qbackup"
-ws-a = "` + key + `"
-
-[secrets]
-A1 = { provider = "host", value = "` + sealed + `" }
-`}
 }
 
 // callAt is the index of the first call that holds part, or -1.

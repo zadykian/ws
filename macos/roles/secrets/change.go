@@ -159,15 +159,6 @@ func (c *Change) NewFleet(a Age) (*age.X25519Identity, error) {
 	return id, c.setRecipients(e.out, e.changed)
 }
 
-// DropLabel takes the label hostname out of every file's recipients, and says whether one held it.
-func (c *Change) DropLabel(hostname string) (held bool, err error) {
-	out, changed, err := dropLabel(c.files, hostname)
-	if err != nil {
-		return false, err
-	}
-	return len(changed) > 0, c.setRecipients(out, changed)
-}
-
 // Declare declares the input name in fnox.toml as an empty value. The values that an edit left stale
 // are encrypted first.
 func (c *Change) Declare(ctx context.Context, name string) error {

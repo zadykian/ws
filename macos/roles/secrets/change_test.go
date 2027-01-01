@@ -42,34 +42,29 @@ func TestOpenChangeRefusesWhileAnotherWaits(t *testing.T) {
 	}
 }
 
-// labelled is a fnox file of provider whose recipients hold the label ws-old, and end is its last
-// lines.
-func labelled(provider, end string) string {
-	return "[providers." + provider + "]\ntype = \"age\"\n\n[providers." + provider + ".recipients]\nnano = \"age1n\"\n" +
-		"backup = \"age1b\"\nws-old = \"age1o\"\n\n[secrets]\n" + end
+// labelled is a fnox.toml with the recipients nano and backup, and end is its last lines.
+func labelled(end string) string {
+	return "[providers.age]\ntype = \"age\"\n\n[providers.age.recipients]\nnano = \"age1n\"\n" +
+		"backup = \"age1b\"\n\n[secrets]\n" + end
 }
 
-// Land takes every edit and no other file. It encrypts each file that holds a value once, by its own
-// provider, though two edits changed it. fnox.local.toml is a checkout's own.
-func TestLandTakesEachEditedFileAndEncryptsItOnce(t *testing.T) {
+// Land takes the edited files and no other. It encrypts fnox.toml once, though two edits changed it.
+// fnox.local.toml is a checkout's own.
+func TestLandTakesTheEditedFilesAndEncryptsOnce(t *testing.T) {
 	t.Parallel()
 	mac := secretstest.New(effecttest.NewMachine(), map[string]string{
-		"fnox.toml":       labelled("age", "A = { provider = \"age\", value = \"YWdl\" }\n"),
-		"fnox.ws-a.toml":  labelled("host", "A = { provider = \"host\", value = \"YWdl\" }\n"),
-		"fnox.ws-b.toml":  labelled("host", ""),
-		"fnox.ws-c.toml":  strings.Replace(labelled("host", ""), "ws-old", "ws-c", 1),
-		"fnox.local.toml": labelled("host", ""), "fnox.toml.orig": labelled("age", ""),
+		"fnox.toml":       labelled("A = { provider = \"age\", value = \"YWdl\" }\n"),
+		"fnox.local.toml": labelled(""), "fnox.toml.orig": labelled(""),
 	})
 	c, err := secrets.OpenChange(t.Context(), mac, func(string) string { return "" }, keyFile, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if held, err := c.DropLabel("ws-old"); !held || err != nil {
-		t.Fatalf("DropLabel gives %v, %v, want the label out", held, err)
-	}
-	fleet, err := c.NewFleet(&sealAge{})
-	if err != nil {
-		t.Fatal(err)
+	var fleet *age.X25519Identity
+	for range 2 {
+		if fleet, err = c.NewFleet(&sealAge{}); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if len(mac.Fnoxed()) != 0 || !slices.Contains(mac.Calls, "write "+mac.Dir+"/fnox.toml 644") {
 		t.Errorf("the edits ran fnox, or left the clone as it was: %q", mac.Calls)
@@ -77,17 +72,31 @@ func TestLandTakesEachEditedFileAndEncryptsItOnce(t *testing.T) {
 	if _, err := c.Land(t.Context(), &strings.Builder{}, landing); err != nil {
 		t.Fatal(err)
 	}
-	want := [][]string{{"reencrypt", "-p", "age", "-f"}, {"-P", "ws-a", "reencrypt", "-p", "host", "-f"}}
-	if got := mac.Fnoxed(); !slices.EqualFunc(got, want, slices.Equal) {
-		t.Errorf("Land ran fnox %q, want %q: ws-b's file holds no value", got, want)
+	if got, want := mac.Fnoxed(), [][]string{{"reencrypt", "-p", "age", "-f"}}; !slices.EqualFunc(got, want, slices.Equal) {
+		t.Errorf("Land ran fnox %q, want %q", got, want)
 	}
-	files := []string{"fnox.toml", "fleet.age", "fnox.ws-a.toml", "fnox.ws-b.toml"}
+	files := []string{"fnox.toml", "fleet.age"}
 	if landed := mac.Landed(); len(landed) != 1 || !slices.Equal(landed[0].Files, files) {
 		t.Errorf("Land landed %+v, want the files %q", landed, files)
 	}
-	shared := mac.Files()["fnox.toml"]
-	if strings.Contains(shared, "ws-old") || !strings.Contains(shared, "fleet = \""+fleet.Recipient().String()+"\"\n") {
-		t.Errorf("fnox.toml is\n%s\nwant both edits in it", shared)
+	if shared := mac.Files()["fnox.toml"]; !strings.Contains(shared, "fleet = \""+fleet.Recipient().String()+"\"\n") {
+		t.Errorf("fnox.toml is\n%s\nwant the last fleet key's recipient in it", shared)
+	}
+}
+
+// A file of no value has nothing to encrypt, and fnox would ask for the Nano all the same.
+func TestLandRunsNoFnoxOnAFileOfNoValue(t *testing.T) {
+	t.Parallel()
+	mac := secretstest.New(effecttest.NewMachine(), map[string]string{"fnox.toml": labelled("")})
+	c, err := secrets.OpenChange(t.Context(), mac, func(string) string { return "" }, keyFile, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.NewFleet(&sealAge{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Land(t.Context(), &strings.Builder{}, landing); err != nil || len(mac.Fnoxed()) != 0 {
+		t.Errorf("Land gives %v and ran fnox %q, want none", err, mac.Fnoxed())
 	}
 }
 
@@ -96,7 +105,7 @@ func TestLandTakesEachEditedFileAndEncryptsItOnce(t *testing.T) {
 func TestDeclareEncryptsTheStaleValuesFirst(t *testing.T) {
 	t.Parallel()
 	mac := secretstest.New(effecttest.NewMachine(),
-		map[string]string{"fnox.toml": labelled("age", "A = { provider = \"age\", value = \"YWdl\" }\n")})
+		map[string]string{"fnox.toml": labelled("A = { provider = \"age\", value = \"YWdl\" }\n")})
 	c, err := secrets.OpenChange(t.Context(), mac, func(string) string { return "" }, keyFile, "")
 	if err != nil {
 		t.Fatal(err)
