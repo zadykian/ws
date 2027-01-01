@@ -115,6 +115,11 @@ func TestRecordHostKeyAppendsALine(t *testing.T) {
 	if got := string(m.Files[knownHosts]); got != want || m.Modes[knownHosts] != 0o600 {
 		t.Errorf("known_hosts is %q, %o, want %q, 600", got, m.Modes[knownHosts], want)
 	}
+	// Through a pending file, as ws's own user's: a failed write keeps every host's key.
+	if got := slices.DeleteFunc(slices.Clone(m.Calls), func(c string) bool { return !written(c) }); !slices.Equal(got,
+		[]string{"atomic " + knownHosts + " 600", "atomic " + knownHosts + " 600"}) || m.Owners[knownHosts] != [2]int{-1, -1} {
+		t.Errorf("RecordHostKey wrote known_hosts in place, or as another's: %q, owner %v", got, m.Owners[knownHosts])
+	}
 }
 
 func TestRecordHostKeyRefusesALink(t *testing.T) {
@@ -126,7 +131,7 @@ func TestRecordHostKeyRefusesALink(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "by hand") {
 		t.Errorf("RecordHostKey gives %v, want the link left by hand", err)
 	}
-	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, "write") }) {
+	if slices.ContainsFunc(m.Calls, written) {
 		t.Errorf("RecordHostKey wrote through a link: %q", m.Calls)
 	}
 }
