@@ -53,16 +53,14 @@ func TestMacDoctorRefuses(t *testing.T) {
 	for _, c := range []struct {
 		name, uname string
 		euid        int
-		args        []string
 		want        string
 	}{
-		{"root", "Darwin arm64", 0, nil, "ws macos doctor: run it as yourself, not root"},
-		{"a server", "Darwin arm64", 501, []string{"--server", "srv"}, "ws macos doctor: doctor takes no --server"},
-		{"Linux", "Linux x86_64", 501, nil, `not "Linux x86_64"`},
+		{"root", "Darwin arm64", 0, "ws macos doctor: run it as yourself, not root"},
+		{"Linux", "Linux x86_64", 501, `not "Linux x86_64"`},
 	} {
 		m := doctorMac(macDoctorCmd, effecttest.Result{})
 		m.Results["uname -sm"] = effecttest.Result{Out: []byte(c.uname + "\n")}
-		status, _, stderr := runMacDoctor(m, c.euid, c.args...)
+		status, _, stderr := runMacDoctor(m, c.euid)
 		if status != 1 || !strings.Contains(stderr, c.want) || strings.Contains(strings.Join(m.Calls, "\n"), "mise") {
 			t.Errorf("%s: status = %d, stderr %q, calls %q; want 1 and %q, with no run of mise", c.name, status, stderr, m.Calls, c.want)
 		}

@@ -32,7 +32,7 @@ func TestRemoveNamesEnrollWhereALaterStepFails(t *testing.T) { //nolint:parallel
 		mac.Results[c.line] = c.res
 		status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
 		if status != 1 || !strings.Contains(stderr, c.want) || !strings.Contains(stderr, "lab stays on the Mac") ||
-			!strings.HasSuffix(stdout, "run ws macos servers enroll --server srv\n") {
+			!strings.HasSuffix(stdout, "run ws macos servers enroll srv\n") {
 			t.Errorf("%s: status = %d, stdout = %q, stderr = %q; want %q, lab kept and srv's enroll named", c.name, status,
 				stdout, stderr, c.want)
 		}

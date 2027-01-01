@@ -135,10 +135,10 @@ func TestPagesRunCommandsThatExist(t *testing.T) {
 
 func TestPageCommandsReadSpansAndBlocks(t *testing.T) {
 	t.Parallel()
-	text := "Run `ws macos servers enroll --server\n   NAME`, then `ssh NAME` and `ws`.\n\n" +
+	text := "Run `ws macos servers enroll\n   NAME`, then `ssh NAME` and `ws`.\n\n" +
 		"   ```sh\n   ws ubuntu host setup --plan\n   ssh host.NAME\n   ```\n\nAnd `ws unit list`.\n"
 	want := [][]string{
-		{"macos", "servers", "enroll", "--server", "NAME"},
+		{"macos", "servers", "enroll", "NAME"},
 		{"ubuntu", "host", "setup", "--plan"},
 		{"unit", "list"},
 	}
@@ -152,17 +152,17 @@ func TestPageCommandFailsOnWhatTheTreeLacks(t *testing.T) {
 	roots := Roots(fakeProcess())
 	for line, fails := range map[string]bool{
 		"macos servers add NAME --target cloud --address ADDRESS --pool-source DEV": false,
-		"macos servers enroll --server NAME":                                        false,
-		"ubuntu host setup --secrets --plan":                                        false,
-		"update --version X.Y.Z":                                                    false,
-		"ubuntu host values set KEY VALUE":                                          false,
-		"macos servers add NAME --rewrite --volume=/Volumes/CIDATA":                 false,
-		"macos servers join NAME":                                                   true,
-		"macos servers add NAME --pool PATH":                                        true,
-		"macos servers add":                                                         true,
-		"macos servers enroll NAME":                                                 true,
-		"macos servers add NAME --volume":                                           true,
-		"ubuntu host setup -z":                                                      true,
+		"macos servers enroll NAME":                                 false,
+		"ubuntu host setup --secrets --plan":                        false,
+		"update --version X.Y.Z":                                    false,
+		"ubuntu host values set KEY VALUE":                          false,
+		"macos servers add NAME --rewrite --volume=/Volumes/CIDATA": false,
+		"macos servers join NAME":                                   true,
+		"macos servers add NAME --pool PATH":                        true,
+		"macos servers add":                                         true,
+		"macos servers enroll":                                      true,
+		"macos servers add NAME --volume":                           true,
+		"ubuntu host setup -z":                                      true,
 	} {
 		if why := pageCommandFails(roots, strings.Fields(line)); (why != "") != fails {
 			t.Errorf("ws %s: fails %q, want a failure %v", line, why, fails)

@@ -38,15 +38,3 @@ func TestValuesCheckNamesTheBadKeyWithItsFile(t *testing.T) {
 		}
 	}
 }
-
-func TestValuesCheckRefusesAServerFlag(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	writeWsValues(m, slotted("0"))
-	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": ""})
-	p.Machine = m
-	status, stdout, stderr := runWs(p, "macos", "--server", "srv", "values", "check")
-	if want := "values check takes no --server\n"; status != 1 || stdout != "" || !strings.HasSuffix(stderr, want) {
-		t.Errorf("status = %d, stdout = %q, stderr = %q; want 1, none, an error ending %q", status, stdout, stderr, want)
-	}
-}

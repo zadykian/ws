@@ -2,7 +2,6 @@ package values
 
 import (
 	"errors"
-	"fmt"
 	"slices"
 
 	"github.com/zadykian/ws/engine/core/effect"
@@ -147,20 +146,6 @@ func (f Fleet) Refused() error {
 // own file.
 func (f Fleet) Refusal() error {
 	return errors.Join(f.NamesErr, f.Refused())
-}
-
-// Load returns the values of the server called name, as a command for one server reads them. Where
-// its file is refused, it returns the refusal in the file's words. Else it returns the server's
-// clash, if any. No other server's bad file refuses it.
-func (f Fleet) Load(name string) (Conf, error) {
-	s, ok := f.Server(name)
-	if !ok {
-		return Conf{}, fmt.Errorf("no server named %s", name)
-	}
-	if s.fileErr != nil {
-		return Conf{}, s.fileErr
-	}
-	return s.Conf, s.Err
 }
 
 // Slot returns the slot that the server's own file gives, 0 where it sets none. It refuses a file

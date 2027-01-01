@@ -157,7 +157,7 @@ func TestRemoveNamesEnrollForAHostOutOfReach(t *testing.T) { //nolint:parallelte
 	p, mac, _ := removeSecretsFixture(t, nil)
 	mac.Results[srvSealLine] = effecttest.Result{Err: effecttest.ExitError(255)}
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
-	want := "By hand: srv took no new fleet key, and opens no shared value once it lands: run ws macos servers enroll --server srv\n" + recordLine
+	want := "By hand: srv took no new fleet key, and opens no shared value once it lands: run ws macos servers enroll srv\n" + recordLine
 	if status != 0 || !strings.HasSuffix(stdout, want) || len(mac.Landed()) != 1 {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want 0, the change landed and %q", status, stdout, stderr, want)
 	}

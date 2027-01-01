@@ -26,12 +26,12 @@ var macAge = func(errOut io.Writer) secrets.Age {
 	return secrets.NewPluginAge(errOut)
 }
 
-func newSecretsCmd(p enginecli.Env, server *string) *cobra.Command {
+func newSecretsCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("secrets", "the commands of the secrets repository, which fnox keeps",
-		newSecretsInitCmd(p, server))
+		newSecretsInitCmd(p))
 }
 
-func newSecretsInitCmd(p enginecli.Env, server *string) *cobra.Command {
+func newSecretsInitCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "init",
 		Short: "set the secrets repository up with the Nano, a backup key and the fleet key",
@@ -42,9 +42,6 @@ func newSecretsInitCmd(p enginecli.Env, server *string) *cobra.Command {
 		RunE: func(c *cobra.Command, _ []string) error {
 			if p.Euid == 0 {
 				return errors.New("run it as yourself, not root")
-			}
-			if *server != "" {
-				return errors.New("init takes no --server")
 			}
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that init still removes its clone.
 			ctx, stop := signal.NotifyContext(c.Context(), syscall.SIGINT, syscall.SIGTERM)

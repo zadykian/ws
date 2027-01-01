@@ -25,7 +25,7 @@ type serverFlags struct {
 	rewrite                                   bool
 }
 
-func newAddCmd(p enginecli.Env, server *string) *cobra.Command {
+func newAddCmd(p enginecli.Env) *cobra.Command {
 	var f serverFlags
 	c := &cobra.Command{
 		Use:   "add NAME",
@@ -36,7 +36,7 @@ func newAddCmd(p enginecli.Env, server *string) *cobra.Command {
 			"ws macos servers enroll gives the host its secrets once it has booted.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
-			return runAdd(c, p, *server, args[0], f)
+			return runAdd(c, p, args[0], f)
 		},
 	}
 	c.Flags().StringVar(&f.volume, "volume", "", "the mounted volume, FAT and labelled CIDATA, that the installer reads")
@@ -52,8 +52,8 @@ func newAddCmd(p enginecli.Env, server *string) *cobra.Command {
 
 // runAdd writes the server called name's answers and its file on the Mac, once every refusal has
 // passed, and then runs the Mac's bootstrap.
-func runAdd(c *cobra.Command, p enginecli.Env, server, name string, f serverFlags) error {
-	if err := addRefusal(p, server, name, f); err != nil {
+func runAdd(c *cobra.Command, p enginecli.Env, name string, f serverFlags) error {
+	if err := addRefusal(p, name, f); err != nil {
 		return err
 	}
 	if !f.cloud() {
@@ -97,7 +97,7 @@ func runAdd(c *cobra.Command, p enginecli.Env, server, name string, f serverFlag
 		return err
 	}
 	if _, err := fmt.Fprintf(c.OutOrStdout(), "wrote %s's answers to %s, at slot %d: boot the installer with "+
-		"them, forward the router's TCP port %s to the host's 22, then run ws macos servers enroll --server %s\n",
+		"them, forward the router's TCP port %s to the host's 22, then run ws macos servers enroll %s\n",
 		name, f.volume, s, f.port, name); err != nil {
 		return err
 	}
@@ -119,7 +119,7 @@ func addCloud(c *cobra.Command, p enginecli.Env, dir, name, mac string, r autoin
 		return err
 	}
 	if _, err := fmt.Fprintf(c.ErrOrStderr(), "wrote %s's cloud-config to stdout: paste it into the provider's "+
-		"form, then run ws macos servers enroll --server %s once the VM has booted\n", name, name); err != nil {
+		"form, then run ws macos servers enroll %s once the VM has booted\n", name, name); err != nil {
 		return err
 	}
 	return bootstrapMac(c, p, "run ws macos setup, which writes ssh's config for "+name)
@@ -128,12 +128,10 @@ func addCloud(c *cobra.Command, p enginecli.Env, dir, name, mac string, r autoin
 func (f serverFlags) cloud() bool { return f.target == "cloud" }
 
 // addRefusal refuses the user, the name and the flags, before ws reads anything.
-func addRefusal(p enginecli.Env, server, name string, f serverFlags) error {
+func addRefusal(p enginecli.Env, name string, f serverFlags) error {
 	switch {
 	case p.Euid == 0:
 		return errors.New("run it as yourself, not root")
-	case server != "":
-		return errors.New("servers add takes the server's name alone, not --server")
 	case !values.IsName(name):
 		return fmt.Errorf("%s is not a server's name: %s", name, values.NameForm)
 	case f.target == "":

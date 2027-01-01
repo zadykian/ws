@@ -133,7 +133,7 @@ func TestServersAddWritesTheAnswersToTheVolume(t *testing.T) {
 		t.Errorf("the Mac's file is not root's at 0644: %v", m.Root["/etc/ws/servers/lab/values.yml"])
 	}
 	if !strings.Contains(stdout, "forward the router's TCP port 22022 to the host's 22, then run ws macos servers "+
-		"enroll --server lab") {
+		"enroll lab") {
 		t.Errorf("stdout %q names no forward and enroll", stdout)
 	}
 	if m.Calls[len(m.Calls)-1] != macBootstrapCall {
@@ -225,7 +225,7 @@ func TestServersAddCloudPrintsTheConfigAlone(t *testing.T) {
 	}) {
 		t.Error("a cloud VM's add read or wrote a volume")
 	}
-	if !strings.Contains(stderr, "ws macos servers enroll --server lab") || m.Calls[len(m.Calls)-1] != macBootstrapCall {
+	if !strings.Contains(stderr, "ws macos servers enroll lab") || m.Calls[len(m.Calls)-1] != macBootstrapCall {
 		t.Errorf("stderr %q, calls %q; want enroll named and the bootstrap last", stderr, m.Calls)
 	}
 }

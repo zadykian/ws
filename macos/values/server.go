@@ -14,16 +14,6 @@ func ServerPath(dir, name string) string {
 	return path.Join(dir, name, "values.yml")
 }
 
-// LoadLines reads the server's file at file. It checks each line alone, as Lines does, so a pair of
-// keys may stand apart.
-func LoadLines(m effect.Machine, file string) (Conf, error) {
-	c, errs, err := readLines(m, file)
-	if err != nil {
-		return Conf{}, err
-	}
-	return c, inFile(file, errs)
-}
-
 // readLines reads the file at file, with the refusals of its lines apart from the read's error.
 func readLines(m effect.Machine, file string) (Conf, []Error, error) {
 	text, err := m.ReadFile(file)

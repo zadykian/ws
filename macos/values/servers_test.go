@@ -80,41 +80,17 @@ func TestServersRefusesABadNameThatHoldsAServerFile(t *testing.T) {
 		t.Errorf("Servers = %v, %v; a bad name with no values.yml is not a server", got, err)
 	}
 }
-func TestPickTakesTheOneServerOrTheNamedOne(t *testing.T) {
-	t.Parallel()
-	for _, tc := range []struct {
-		names []string
-		flag  string
-		want  string
-	}{
-		{[]string{"hub"}, "", "hub"},
-		{[]string{"hub"}, "hub", "hub"},
-		{[]string{"hub", "srv"}, "srv", "srv"},
-	} {
-		got, err := Pick(machineWith(tc.names...), dirPath, tc.flag)
-		if err != nil || got != tc.want {
-			t.Errorf("Pick(%v, %q) = %q, %v; want %q", tc.names, tc.flag, got, err, tc.want)
-		}
-	}
-}
 
-func TestPickRefuses(t *testing.T) {
+func TestListJoinsNamesAsProse(t *testing.T) {
 	t.Parallel()
-	for _, tc := range []struct {
-		names []string
-		flag  string
-		want  string
-	}{
-		{nil, "Lab", "--server Lab is not a server's name: " + NameForm},
-		{[]string{"hub", "srv"}, "lab", "no server named lab in " + dirPath + ", which holds hub and srv"},
-		{nil, "lab", "no server named lab in " + dirPath + ", which holds none"},
-		{nil, "", "no server in " + dirPath + ": add one by ws macos servers add NAME"},
-		{[]string{"hub", "lab", "srv"}, "", "several servers in " + dirPath + ", hub, lab and srv: name one by --server"},
-		{[]string{"hub", "srv"}, "", "several servers in " + dirPath + ", hub and srv: name one by --server"},
+	for want, names := range map[string][]string{
+		"none":             nil,
+		"hub":              {"hub"},
+		"hub and srv":      {"hub", "srv"},
+		"hub, lab and srv": {"hub", "lab", "srv"},
 	} {
-		_, err := Pick(machineWith(tc.names...), dirPath, tc.flag)
-		if err == nil || err.Error() != tc.want {
-			t.Errorf("Pick(%v, %q) error = %v, want %q", tc.names, tc.flag, err, tc.want)
+		if got := List(names); got != want {
+			t.Errorf("List(%q) = %q, want %q", names, got, want)
 		}
 	}
 }

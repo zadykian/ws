@@ -28,7 +28,7 @@ func nodesOf(nodes ...tailnet.Peer) []byte {
 
 // serversFixture is srv on the LAN with a direct node, whose names resolve, and lab in the cloud
 // with neither.
-func serversFixture() (*effecttest.Machine, func(...string) (int, string, string)) {
+func serversFixture() (*effecttest.Machine, func() (int, string, string)) {
 	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": "/e/servers"})
 	m := p.Machine.(*effecttest.Machine)
 	m.Files["/e/servers/srv/values.yml"] = []byte(slotted("0"))
@@ -40,8 +40,8 @@ func serversFixture() (*effecttest.Machine, func(...string) (int, string, string
 	withServerDirs(m)
 	m.Results[tailnetLine] = effecttest.Result{Out: nodesOf(
 		tailnet.Peer{HostName: "srv", Online: true, CurAddr: "198.51.100.7:41641"})}
-	return m, func(args ...string) (int, string, string) {
-		return runWs(p, append([]string{"macos", "servers", "list"}, args...)...)
+	return m, func() (int, string, string) {
+		return runWs(p, "macos", "servers", "list")
 	}
 }
 
@@ -100,15 +100,6 @@ func TestServersOnAVMReadNoTailnetAndShowEachOffline(t *testing.T) {
 	status, stdout, _ := run()
 	if status != 0 || strings.Count(stdout, "offline\n") != 2 || slices.Contains(m.Calls, "run "+tailnetLine) {
 		t.Errorf("status = %d, stdout = %q, calls %q; want both offline, and no run of the app", status, stdout, m.Calls)
-	}
-}
-
-func TestServersRefusesAServerFlag(t *testing.T) {
-	t.Parallel()
-	_, run := serversFixture()
-	status, stdout, stderr := run("--server", "srv")
-	if want := "ws macos servers list: servers list takes no --server\n"; status != 1 || stdout != "" || stderr != want {
-		t.Errorf("status = %d, stdout = %q, stderr = %q; want 1, %q", status, stdout, stderr, want)
 	}
 }
 

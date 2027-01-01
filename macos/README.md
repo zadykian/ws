@@ -73,8 +73,8 @@ files and the server's answers.
 ### The servers' values
 
 ws is public and names no server, so each server's values go in a file on the Mac alone
-([The Mac's values](values/README.md)). `--server NAME` picks the server that a `ws macos` command
-acts on, and may be left out where the Mac has one. Copy the files off the Mac before you erase it
+([The Mac's values](values/README.md)). `ws macos servers add`, `enroll` and `remove` each take the
+server's name as their argument. Copy the files off the Mac before you erase it
 ([Before the erase](runbook.md#before-the-erase)).
 
 ## Limits

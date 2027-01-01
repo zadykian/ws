@@ -19,7 +19,7 @@ import (
 // stickFlags are servers stick's flags: the disk to erase, or a volume erased already.
 type stickFlags struct{ disk, volume string }
 
-func newStickCmd(p enginecli.Env, server *string) *cobra.Command {
+func newStickCmd(p enginecli.Env) *cobra.Command {
 	var f stickFlags
 	c := &cobra.Command{
 		Use:   "stick",
@@ -29,7 +29,7 @@ func newStickCmd(p enginecli.Env, server *string) *cobra.Command {
 			"ws macos servers add writes a server's answers beside the files.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
-			return runStick(c, p, *server, f)
+			return runStick(c, p, f)
 		},
 	}
 	c.Flags().StringVar(&f.disk, "disk", "", "the external USB disk to erase, as disk4, where the Mac has several")
@@ -39,8 +39,8 @@ func newStickCmd(p enginecli.Env, server *string) *cobra.Command {
 }
 
 // runStick makes the installer's stick. Nothing is erased before the ISO is at hand and known to fit.
-func runStick(c *cobra.Command, p enginecli.Env, server string, f stickFlags) error {
-	if err := stickRefusal(p, server, f); err != nil {
+func runStick(c *cobra.Command, p enginecli.Env, f stickFlags) error {
+	if err := stickRefusal(p, f); err != nil {
 		return err
 	}
 	// An end by a signal takes the unfinished download away too.
@@ -92,12 +92,10 @@ func runStick(c *cobra.Command, p enginecli.Env, server string, f stickFlags) er
 }
 
 // stickRefusal refuses the user and the flags, before ws reads a disk.
-func stickRefusal(p enginecli.Env, server string, f stickFlags) error {
+func stickRefusal(p enginecli.Env, f stickFlags) error {
 	switch {
 	case p.Euid == 0:
 		return errors.New("run it as yourself, not root")
-	case server != "":
-		return errors.New("servers stick takes no --server: one stick installs any server")
 	case f.disk != "" && f.volume != "":
 		return errors.New("--disk is erased and --volume is not: pass one of them")
 	case f.disk != "" && !diskID.MatchString(f.disk):

@@ -15,9 +15,10 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/macos/roles/secrets"
 	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
+	"github.com/zadykian/ws/macos/values"
 )
 
-// The lines that ws macos servers enroll --server lab runs on lab.
+// The lines that ws macos servers enroll lab runs on lab.
 const (
 	bootLine   = "ssh host.lab " + firstBootLine
 	sealLine   = "ssh host.lab /usr/local/bin/ws ubuntu host secrets-key fleet"
@@ -80,9 +81,8 @@ func enrollFixture(t *testing.T) (enginecli.Env, *secretstest.Mac, *age.X25519Id
 	return p, mac, fleet, touches
 }
 
-func enrollWs(p enginecli.Env, stdin string, args ...string) (status int, stdout, stderr string) {
-	return clitest.Run(p, []*cobra.Command{Command(p)}, stdin,
-		append([]string{"macos", "servers", "enroll", "--server", "lab"}, args...)...)
+func enrollWs(p enginecli.Env, stdin string) (status int, stdout, stderr string) {
+	return clitest.Run(p, []*cobra.Command{Command(p)}, stdin, "macos", "servers", "enroll", "lab")
 }
 
 func TestEnrollSendsTheFleetKeyOnStdinAlone(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
@@ -167,48 +167,68 @@ func TestEnrollExitsWithTheRunsResult(t *testing.T) { //nolint:paralleltest // i
 func TestEnrollRefuses(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	for _, c := range []struct {
 		name, want string
-		args       []string
 		set        func(p *enginecli.Env, m *secretstest.Mac)
 	}{
-		{"root", "not root", nil, func(p *enginecli.Env, _ *secretstest.Mac) { p.Euid = 0 }},
-		{"an argument", "unknown command", []string{"hub"}, nil},
-		{"no fnox key file", "secrets init first", nil,
+		{"root", "not root", func(p *enginecli.Env, _ *secretstest.Mac) { p.Euid = 0 }},
+		{"a bad file of its own", "servers/lab/values.yml, line 1: WS_SLOT=999 is not a number",
+			func(_ *enginecli.Env, m *secretstest.Mac) {
+				m.Machine.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "999"))
+			}},
+		{"no fnox key file", "secrets init first",
 			func(_ *enginecli.Env, m *secretstest.Mac) { delete(m.Machine.Files, fnoxKeyFile) }},
 		{"a change that waits", "waits in https://github.com/o/n/pull/9: merge it once its checks pass, or close it, " +
-			"then enroll again", nil, func(_ *enginecli.Env, m *secretstest.Mac) {
+			"then enroll again", func(_ *enginecli.Env, m *secretstest.Mac) {
 			m.Results[secretstest.PullsLine] = effecttest.Result{Out: []byte("ws/fleet-20261212-101010\thttps://github.com/o/n/pull/9\n")}
 		}},
-		{"no fleet.age", "fleet.age is gone: restore it from the repository's history", nil,
+		{"no fleet.age", "fleet.age is gone: restore it from the repository's history",
 			func(_ *enginecli.Env, m *secretstest.Mac) { delete(m.Machine.Files, m.Dir+"/"+secrets.FleetFile) }},
-		{"no recipient fleet", "fnox.toml has no recipient fleet: run ws macos secrets init first", nil,
+		{"no recipient fleet", "fnox.toml has no recipient fleet: run ws macos secrets init first",
 			func(_ *enginecli.Env, m *secretstest.Mac) {
 				m.Machine.Files[m.Dir+"/"+secrets.SharedFile] = []byte(noFleetText)
 			}},
-		{"a fleet key of another recipient", "fleet.age holds another key than the recipient fleet of fnox.toml", nil,
+		{"a fleet key of another recipient", "fleet.age holds another key than the recipient fleet of fnox.toml",
 			func(_ *enginecli.Env, m *secretstest.Mac) {
 				m.Machine.Files[m.Dir+"/"+secrets.SharedFile] = []byte(sharedText)
 			}},
-		{"an ed25519 deploy key", "deploy.pub holds no key of the form ecdsa-sha2-nistp256", nil,
+		{"an ed25519 deploy key", "deploy.pub holds no key of the form ecdsa-sha2-nistp256",
 			func(_ *enginecli.Env, m *secretstest.Mac) {
 				m.Results[deployLine] = effecttest.Result{Out: []byte(labKey + " root@lab\n")}
 			}},
-		{"a seal that fails", "cannot seal the fleet key on lab", nil, func(_ *enginecli.Env, m *secretstest.Mac) {
+		{"a seal that fails", "cannot seal the fleet key on lab", func(_ *enginecli.Env, m *secretstest.Mac) {
 			m.Results[sealLine] = effecttest.Result{Err: effecttest.ExitError(1)}
 		}},
 	} {
 		p, mac, _, _ := enrollFixture(t)
-		if c.set != nil {
-			c.set(&p, mac)
-		}
-		status, _, stderr := enrollWs(p, "", c.args...)
+		c.set(&p, mac)
+		status, _, stderr := enrollWs(p, "")
 		if status == 0 || !strings.Contains(stderr, c.want) || callAt(mac.Calls, followRun) >= 0 {
 			t.Errorf("%s: status = %d, stderr = %q; want a refusal %q and no run", c.name, status, stderr, c.want)
 		}
 	}
-	p, _, _, _ := enrollFixture(t)
-	status, _, stderr := runWs(p, "macos", "servers", "enroll")
-	if status != 1 || !strings.Contains(stderr, "several servers") {
-		t.Errorf("enroll of no server among two: status = %d, stderr = %q", status, stderr)
+}
+
+func TestEnrollRefusesAnArgumentThatNamesNoServer(t *testing.T) {
+	t.Parallel()
+	for want, args := range map[string][]string{
+		"accepts 1 arg(s), received 0":                                    nil,
+		"accepts 1 arg(s), received 2":                                    {"lab", "srv"},
+		"Lab is not a server's name: " + values.NameForm:                  {"Lab"},
+		"no server named hub in /etc/ws/servers, which holds lab and srv": {"hub"},
+	} {
+		p, m := removeFixture()
+		status, _, stderr := runWs(p, append([]string{"macos", "servers", "enroll"}, args...)...)
+		if status == 0 || !strings.Contains(stderr, want) || len(called(m, "run")) != 0 {
+			t.Errorf("enroll %q: status = %d, stderr = %q, calls %q; want a refusal %q and no run", args, status, stderr, m.Calls, want)
+		}
+	}
+}
+
+func TestEnrollWithNoServerSaysHowToAddOne(t *testing.T) {
+	t.Parallel()
+	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": "/e/servers"})
+	status, _, stderr := runWs(p, "macos", "servers", "enroll", "lab")
+	if status != 1 || !strings.Contains(stderr, "no server in /e/servers: add one by ws macos servers add NAME") {
+		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}
 }
 

@@ -107,7 +107,7 @@ own error.
    host's 22 with NAT loopback ([The router](ubuntu/bare-metal.md#the-router)). Enroll reaches the
    host there, before it joins the tailnet. On the Mac, `nc -z -G 1 PUBLIC PORT` must exit 0 at
    home, and from another network, as a phone's hotspot. A cloud VM's port was let in at step 2.
-4. On the Mac, at a terminal with the Nano, run `ws macos servers enroll --server NAME`, which
+4. On the Mac, at a terminal with the Nano, run `ws macos servers enroll NAME`, which
    must exit 0. It waits for the first boot, gives the host the fleet key and GitHub its keys, and
    runs its setup under the secrets. On a new host that takes 20 to 40 minutes, and then the Mac's
    sudo asks for you. Where nobody answered it, the last line says so: run `ws macos setup`

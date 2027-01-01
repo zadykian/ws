@@ -16,7 +16,7 @@ import (
 // runLine and enrollHint are the words of the task's refusals that a caller acts on.
 const (
 	runLine    = "ws ubuntu host setup --secrets"
-	enrollHint = "ws macos servers enroll --server NAME"
+	enrollHint = "ws macos servers enroll NAME"
 )
 
 // The host's paths under the fixture's prefix.

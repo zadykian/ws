@@ -60,7 +60,7 @@ func liveSetup() setupConfig {
 	}}
 }
 
-func newSetupCmd(p enginecli.Env, server *string, cfg setupConfig) *cobra.Command {
+func newSetupCmd(p enginecli.Env, cfg setupConfig) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "setup",
 		Short: "set the Mac up, as its user",
@@ -75,9 +75,6 @@ func newSetupCmd(p enginecli.Env, server *string, cfg setupConfig) *cobra.Comman
 	c.RunE = func(c *cobra.Command, _ []string) error {
 		if p.Euid == 0 {
 			return errors.New("run it as yourself, not root")
-		}
-		if *server != "" {
-			return errors.New("setup takes no --server")
 		}
 		if err := macOnARM(c.Context(), p.Machine); err != nil {
 			return err

@@ -108,7 +108,7 @@ puts another card in a started repository, so this goes by hand, after
    backup, encrypts each value again and lands the change. Until step 7, each host's hourly
    fetch fails, as it opens no value, and the bot says so. The host runs on what it has.
 6. Take the backup's line out of the key file, and keep it where no card is needed to read it.
-7. For each server, run `ws macos servers enroll --server NAME`, which must exit 0. It opens `fleet.age`
+7. For each server, run `ws macos servers enroll NAME`, which must exit 0. It opens `fleet.age`
    by the new card's PIN and touch, which proves the card, and sends the host the new fleet key.
 
 ## Limits

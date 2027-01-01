@@ -63,7 +63,7 @@ func TestEnrollStopsAtTheFingerprintOnASignal(t *testing.T) { //nolint:parallelt
 		done := make(chan int, 1)
 		go func() {
 			done <- enginecli.Execute(context.Background(), enginecli.Root(p, Command(p)),
-				[]string{"macos", "servers", "enroll", "--server", "lab"}, in, &out, &errs)
+				[]string{"macos", "servers", "enroll", "lab"}, in, &out, &errs)
 		}()
 		select {
 		case status := <-done:

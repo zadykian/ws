@@ -71,7 +71,7 @@ func caddyCheck(p enginecli.Env, check caddyChecker, record recordChecker) *cobr
 				return err
 			}
 			if _, err := p.Machine.RootAttrs(caddy.TokenPath); errors.Is(err, fs.ErrNotExist) {
-				_, err := fmt.Fprintf(c.OutOrStdout(), "caddy: off, as no DNS token is sealed at %s: ws macos servers enroll brings it\n", caddy.TokenPath)
+				_, err := fmt.Fprintf(c.OutOrStdout(), "caddy: off, as no DNS token is sealed at %s: on the Mac, ws macos servers enroll NAME brings it\n", caddy.TokenPath)
 				return err
 			} else if err != nil {
 				return err
