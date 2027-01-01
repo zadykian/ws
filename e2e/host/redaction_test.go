@@ -1,6 +1,7 @@
 package host
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -27,15 +28,18 @@ const (
 // personal token, a user's and a refresh token. Each side's lines carry its mark.
 type shapes struct {
 	mark, token, user, refresh string
-	now                        int64
+	now                        time.Time
+}
+
+// randomBytes gives n random bytes.
+func randomBytes(n int) []byte {
+	b := make([]byte, n)
+	_, _ = rand.Read(b)
+	return b
 }
 
 // randomHex gives 32 random hex digits, as a UUID less its dashes.
-func randomHex() string {
-	b := make([]byte, 16)
-	_, _ = rand.Read(b)
-	return hex.EncodeToString(b)
-}
+func randomHex() string { return hex.EncodeToString(randomBytes(16)) }
 
 // redaction checks that the collectors, a guest's and the host's own, mask a token's shape
 // (ubuntu/roles/otelcol/README.md#the-tokens-shapes). main and the host send tokens' shapes in a
@@ -48,7 +52,7 @@ func redaction(t *testing.T) {
 			token:   "ghp_" + randomHex() + "abcd",
 			user:    "ghu_" + randomHex() + "abcd",
 			refresh: "ghr_" + randomHex() + randomHex() + "abcdefghijkl",
-			now:     time.Now().UnixNano(),
+			now:     time.Now(),
 		}
 		e2e.Fatal(t, s.send(t.Context(), "main"))
 		e2e.Fatal(t, s.send(t.Context(), "host"))
@@ -82,31 +86,31 @@ func on(where string, args ...string) []string {
 	return append([]string{"incus", "exec", where, "--"}, args...)
 }
 
-// post sends body to the collector's OTLP/HTTP receiver of kind, from where.
-func post(ctx context.Context, where, kind, body string) error {
-	return e2e.Cmd{Args: on(where, "curl", "--silent", "--show-error", "--fail", "--max-time", "10",
-		"-H", "Content-Type: application/json", "--data-binary", "@-", "http://127.0.0.1:4318/v1/"+kind),
-		Stdin: strings.NewReader(body)}.Run(ctx).Exits(0)
+// post sends the request of the signal to the collector from where: by gRPC from a guest, and by
+// HTTP on the host.
+func post(ctx context.Context, where string, signal otlpSignal, request []byte) error {
+	if where != "host" {
+		return exportTaken(ctx, e2e.Cmd{Args: on(where, grpcExport("127.0.0.1:4317", signal)...)}, request)
+	}
+	return e2e.Cmd{Args: []string{"curl", "--silent", "--show-error", "--fail", "--max-time", "10",
+		"-H", "Content-Type: application/x-protobuf", "--data-binary", "@-", "http://127.0.0.1:4318" + signal.path},
+		Stdin: bytes.NewReader(request)}.Run(ctx).Exits(0)
 }
 
 // send sends each shape from where. The logs name the host as their source, which a guest's must not
 // keep, and one holds the token inside a list.
 func (s shapes) send(ctx context.Context, where string) error {
 	m := s.mark + "-" + where
-	logs := fmt.Sprintf(`{"resourceLogs":[{"resource":{"attributes":[{"key":"ws.source","value":{"stringValue":"host"}}]},
- "scopeLogs":[{"logRecords":[{"timeUnixNano":"%[2]d","body":{"stringValue":"%[1]s-log %[3]s"}},
- {"timeUnixNano":"%[2]d","body":{"stringValue":"%[1]s-shapes %[4]s %[5]s"}},
- {"timeUnixNano":"%[2]d","body":{"stringValue":"%[1]s-list"},"attributes":[{"key":"ws.list",
-  "value":{"arrayValue":{"values":[{"stringValue":"token %[3]s"}]}}}]}]}]}]}
-`, m, s.now, s.token, s.user, s.refresh)
-	if err := post(ctx, where, "logs", logs); err != nil {
+	logs := otlpRequest(attribute("ws.source", textValue("host")),
+		logRecord(m+"-log "+s.token, s.now),
+		logRecord(m+"-shapes "+s.user+" "+s.refresh, s.now),
+		logRecord(m+"-list", s.now, attribute("ws.list", listValue("token "+s.token))))
+	if err := post(ctx, where, otlpLogs, logs); err != nil {
 		return err
 	}
-	traces := fmt.Sprintf(`{"resourceSpans":[{"scopeSpans":[{"spans":[{"traceId":"%s","spanId":"%s",
- "name":"%s-span","kind":1,"startTimeUnixNano":"%d","endTimeUnixNano":"%d",
- "attributes":[{"key":"ws.check","value":{"stringValue":"token %s"}}]}]}]}]}
-`, randomHex(), randomHex()[:16], m, s.now, s.now+1000000, s.token)
-	if err := post(ctx, where, "traces", traces); err != nil {
+	traces := otlpRequest(nil, span(m+"-span", randomBytes(16), randomBytes(8), s.now,
+		attribute("ws.check", textValue("token "+s.token))))
+	if err := post(ctx, where, otlpTraces, traces); err != nil {
 		return err
 	}
 	if err := e2e.Run(ctx, on(where, "logger", "-p", "user.info", "-t", "ws-redact", m+"-journal "+s.token)...).Exits(0); err != nil {
