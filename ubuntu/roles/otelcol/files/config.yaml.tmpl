@@ -58,9 +58,8 @@ receivers:
             - targets: [127.0.0.1:9100]
 
 processors:
-  # Past 384 MiB (512 less the spike), the collector refuses new data rather than grow until the
-  # kernel kills another process. That happens, for one, when SigNoz is down and the exporter's
-  # queue fills.
+  # Past 384 MiB (512 less the spike), the collector refuses new data, as when SigNoz is down and the
+  # exporter's queues fill. It looks once a second, and the unit's MemoryMax= bounds a burst between.
   memory_limiter:
     check_interval: 1s
     limit_mib: 512

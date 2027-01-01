@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -136,6 +137,23 @@ func fileIs(file, want string) func(context.Context) error {
 			return fmt.Errorf("%s: %w", file, err)
 		}
 		return nil
+	}
+}
+
+// unitHolds is a case whose unit holds each setting, a NAME=VALUE as systemctl show prints it.
+func unitHolds(unit string, settings ...string) func(context.Context) error {
+	return func(ctx context.Context) error {
+		names := make([]string, len(settings))
+		for i, s := range settings {
+			names[i], _, _ = strings.Cut(s, "=")
+		}
+		shown, err := text(ctx, "systemctl", "show", "-p", strings.Join(names, ","), unit)
+		if err != nil {
+			return err
+		}
+		got := strings.Split(shown, "\n")
+		slices.Sort(got)
+		return e2e.Equal(strings.Join(got, " "), strings.Join(slices.Sorted(slices.Values(settings)), " "))
 	}
 }
 

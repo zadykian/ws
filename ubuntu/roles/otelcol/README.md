@@ -56,7 +56,8 @@ empty input stops the second pipeline.
 - It sends batches of at most 3 MB, as SigNoz refuses a request over 4 MiB. A log record over 3 MB is
   dropped alone. A span or a metric's point that large takes all that follows it in its request with
   it. The journal names both.
-- It takes a request of up to 64 MiB by gRPC.
+- It takes a request of up to 64 MiB by gRPC. Where a burst of them takes it past 2 GiB, the kernel
+  ends it, what its queues hold is lost, and systemd starts it again.
 - The remote collector of claude's metrics gets a batch again for five minutes alone.
 - A guest's or a fork's journal, CPU, memory, disk and network do not reach SigNoz: the Host
   dashboard shows the host alone.
