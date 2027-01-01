@@ -10,8 +10,8 @@ import (
 )
 
 // Dir is the one directory of a guest's sockets. A guest's proxy device makes its socket, never its
-// directory, so the image holds it. It sits outside /run and /tmp, which a guest mounts after its
-// devices start. Each socket there is named as the host's end is, where that is a socket.
+// directory, so the image holds it. It sits outside /run, which a guest mounts after its devices
+// start. Each socket there is named as the host's end is, where that is a socket.
 const Dir = "/var/lib/ws/handles"
 
 const (

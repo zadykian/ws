@@ -277,11 +277,11 @@ build warms its parent's next.
 
 ### The image's files
 
-The image makes `/var/lib/ws/handles` as Incus makes a guest, outside `/run` and `/tmp`, which a
-guest mounts over after its devices start. A device makes its socket and no directory. A guest
-made from an image that lacks it stops at its start: take it out of `WS_INCUS_GUESTS`, run
-`ws ubuntu host guests remove NAME`, and list it again. It empties `/etc/fstab`, as Incus mounts a
-guest's disks, and masks `console-getty.service`, as no account of a guest has a password.
+The image makes `/var/lib/ws/handles`, as a device makes its socket alone. A guest whose image lacks
+it fails to start: drop it from `WS_INCUS_GUESTS`, run `guests remove NAME`, and list it again. The
+image empties `/etc/fstab`, as Incus mounts the disks. It masks `console-getty.service`, as no
+account has a password, and `tmp.mount`. So `/tmp` is on the pool, not memory, outlives a stop, and
+goes into each snapshot and fork. systemd removes files untouched there for 10 days, stopped or not.
 
 ### A guest's setup
 

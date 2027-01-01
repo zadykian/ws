@@ -53,14 +53,19 @@ var seeds = []struct{ file, key, fallback string }{
 const socketMark = "sockets.tpl"
 
 // The files that a container boots with in place of the cloud image's, so that no unit fails at
-// boot. maskedUnit is empty, which systemd takes as masked: no account of a guest has a password
-// for the console's getty, and incus exec serves in its place.
+// boot and a guest's /tmp outlives its stop. maskedUnit is empty, which systemd takes as masked.
 const (
 	fstabFile  = "fstab.tpl"
 	maskedUnit = "masked.tpl"
 )
 
-var bootFiles = map[string]string{"/etc/fstab": fstabFile, "/etc/systemd/system/console-getty.service": maskedUnit}
+var bootFiles = map[string]string{
+	"/etc/fstab": fstabFile,
+	// No account of a guest has a password for the console's getty, and incus exec serves in its place.
+	"/etc/systemd/system/console-getty.service": maskedUnit,
+	// systemd's own unit mounts a tmpfs over /tmp, which each stop of a guest or a fork empties.
+	"/etc/systemd/system/tmp.mount": maskedUnit,
+}
 
 // incusArch names the architectures of an image as Incus does, by dpkg's name.
 var incusArch = map[string]string{"amd64": "x86_64", "arm64": "aarch64"}

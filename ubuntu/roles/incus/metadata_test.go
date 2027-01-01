@@ -55,8 +55,8 @@ func TestMetadataDescribesAContainerImageWithTheSeedsTemplates(t *testing.T) {
 	if err := yaml.Unmarshal([]byte(files["metadata.yaml"]), &meta); err != nil {
 		t.Fatal(err)
 	}
-	if meta.Architecture != "x86_64" || len(meta.Templates) != 7 {
-		t.Fatalf("metadata = %+v, want x86_64, the four seed files, the one directory of the sockets and the two boot files", meta)
+	if meta.Architecture != "x86_64" || len(meta.Templates) != 8 {
+		t.Fatalf("metadata = %+v, want x86_64, the four seed files, the one directory of the sockets and the three boot files", meta)
 	}
 	for _, name := range []string{"meta-data", "user-data", "vendor-data", "network-config"} {
 		entry, ok := meta.Templates["/var/lib/cloud/seed/nocloud-net/"+name]
@@ -105,14 +105,14 @@ func TestMetadataHoldsTheDirectoryOfEachSocket(t *testing.T) {
 		}
 	}
 	if handles.Dir != "/var/lib/ws/handles" {
-		t.Errorf("the directory is %s: a guest mounts /run and /tmp after its devices start", handles.Dir)
+		t.Errorf("the directory is %s: a guest mounts /run after its devices start", handles.Dir)
 	}
 }
 
 // A guest boots with no failed unit. Its fstab holds no entry, as the cloud image's line for /
-// fails systemd-remount-fs in a container. Its console-getty.service is an empty file, which
-// systemd takes as masked.
-func TestMetadataEmptiesFstabAndMasksTheConsoleGetty(t *testing.T) {
+// fails systemd-remount-fs in a container. Its console-getty.service and its tmp.mount are empty
+// files, which systemd takes as masked: with no mount, /tmp lies on the root disk.
+func TestMetadataEmptiesFstabAndMasksTheConsoleGettyAndTmp(t *testing.T) {
 	t.Parallel()
 	tarball, _, err := Metadata("amd64")
 	if err != nil {
@@ -150,8 +150,10 @@ func TestMetadataEmptiesFstabAndMasksTheConsoleGetty(t *testing.T) {
 			t.Errorf("fstab = %q, want no tag of Incus's templates", text)
 		}
 	}
-	if text, ok := body("/etc/systemd/system/console-getty.service"); ok && text != "" {
-		t.Errorf("console-getty.service = %q, want it empty, which masks it", text)
+	for _, unit := range []string{"console-getty.service", "tmp.mount"} {
+		if text, ok := body("/etc/systemd/system/" + unit); ok && text != "" {
+			t.Errorf("%s = %q, want it empty, which masks it", unit, text)
+		}
 	}
 }
 

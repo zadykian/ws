@@ -48,8 +48,14 @@ func forkExec(t *testing.T) {
 	e2e.Check(t, "the exit code is the command's", func(ctx context.Context) error {
 		return inFork(ctx, name, "sh", "-c", "exit 7").Exits(7)
 	})
+	e2e.Must(t, "a command leaves a file in the fork's /tmp", func(ctx context.Context) error {
+		return inFork(ctx, name, "sh", "-c", "echo kept >/tmp/kept").Exits(0)
+	})
 	e2e.Must(t, "the fork stops", ran("incus", "stop", name))
 	e2e.Must(t, "an exec starts a stopped fork", func(ctx context.Context) error { return started(ctx, name) })
+	e2e.Check(t, "the file in the fork's /tmp outlived the stop", func(ctx context.Context) error {
+		return printed(inFork(ctx, name, "cat", "/tmp/kept"), "kept")
+	})
 	e2e.Must(t, "a command that detaches a process returns", func(ctx context.Context) error {
 		return detached(ctx, name)
 	})
