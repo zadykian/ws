@@ -227,7 +227,7 @@ func TestRemoveHoldsItsForks(t *testing.T) {
 	if _, err := svc.RemoveForks(t.Context(), wire.RemoveRequest{Name: "a-1"}); failIn(err).Code != "busy" {
 		t.Errorf("RemoveForks = %v, want busy", err)
 	}
-	if err := svc.ready(&Call{Ctx: t.Context()}, "a-1", ""); failIn(err).Code != "busy" {
+	if err := svc.ready(&Call{Ctx: t.Context()}, "a-1"); failIn(err).Code != "busy" {
 		t.Errorf("ready = %v, want busy", err)
 	}
 	if _, err := svc.StopFork(t.Context(), wire.StopRequest{Name: "a-1"}); failIn(err).Code != "busy" {

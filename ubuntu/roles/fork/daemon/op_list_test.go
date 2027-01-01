@@ -36,7 +36,7 @@ func TestListShowsOnlyTheSubtree(t *testing.T) {
 	}
 }
 
-func TestListStateAndFirstDirectory(t *testing.T) {
+func TestListStateAndDirectory(t *testing.T) {
 	t.Parallel()
 	got := listFor(t, Caller{Name: "a"})
 	want := []wire.Entry{

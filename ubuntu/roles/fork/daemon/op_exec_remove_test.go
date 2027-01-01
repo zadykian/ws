@@ -146,7 +146,7 @@ func TestExecRemovalHoldsTheForksStarts(t *testing.T) {
 	readied := make(chan struct{})
 	go func() {
 		defer close(readied)
-		readyErr = h.svc.ready(&Call{Ctx: t.Context(), Note: func(string) {}}, "a-1-1", "")
+		readyErr = h.svc.ready(&Call{Ctx: t.Context(), Note: func(string) {}}, "a-1-1")
 	}()
 	select {
 	case <-readied:

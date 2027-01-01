@@ -10,7 +10,7 @@ import (
 const listBound = 30 * time.Second
 
 // listOp is list: the forks below the caller, or every fork for the host's root, with each one's
-// state and the first directory that a command started in.
+// state and the directory that its create named.
 func listOp() Operation {
 	op := Handle(wire.OpList, OnNone, nil, func(c *Call, _ struct{}) (any, error) {
 		names := c.Tree.Forks()

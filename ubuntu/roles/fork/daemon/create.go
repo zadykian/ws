@@ -168,9 +168,6 @@ func stoppedBelow(tree *Tree, caller string) string {
 // entryOf is the fork name as list shows it.
 func entryOf(tree *Tree, name string) wire.Entry {
 	n, _ := tree.Node(name)
-	e := wire.Entry{Name: name, Parent: n.State.Parent, Label: n.State.Label, State: strings.ToLower(n.Status), Depth: tree.Depth(name)}
-	if len(n.State.Dirs) > 0 {
-		e.Dir = n.State.Dirs[0]
-	}
-	return e
+	return wire.Entry{Name: name, Parent: n.State.Parent, Label: n.State.Label, State: strings.ToLower(n.Status),
+		Dir: n.State.Dir, Depth: tree.Depth(name)}
 }

@@ -120,26 +120,6 @@ func worktrees(out string) ([]worktree, error) {
 // errCutSearch is an answer of the search that does not read.
 var errCutSearch = errors.New("the search's answer ends amid a repository")
 
-// git runs git in the fork, on the repository at dir, for the record of directories alone, and
-// returns its exit code and its output. LC_ALL keeps git's message of no repository in one
-// language, and safe.directory lets root read a repository of another owner.
-func (s *Service) git(ctx context.Context, name, dir string, args ...string) (int, []byte, error) {
-	argv := append([]string{"env", "LC_ALL=C", "git", "-c", "safe.directory=*", "-c", "core.fsmonitor=false", "--no-optional-locks", "-C", dir}, args...)
-	out, err := s.in(name).Run(ctx, incusrole.Probe, argv...)
-	var exit *incusrole.Exit
-	switch {
-	case err == nil:
-		return 0, out, nil
-	case errors.As(err, &exit) && exit.Code == gitNoRepo && strings.Contains(exit.Stderr, "fatal: not a git repository (or any"):
-		return exit.Code, out, nil
-	}
-	return -1, nil, fmt.Errorf("git %s: %w", args[0], err)
-}
-
-// gitNoRepo is git's exit code where a directory holds no repository. A directory that is gone and
-// a broken repository exit so too, which only git's message tells apart.
-const gitNoRepo = 128
-
 // statusPaths reads the records of git status --porcelain=v1 -z: XY and a path. A rename or a copy,
 // in the index or in the worktree, has its first path after it.
 func statusPaths(fields []string) []string {

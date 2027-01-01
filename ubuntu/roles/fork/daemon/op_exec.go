@@ -77,7 +77,7 @@ func checkExec(args wire.ExecRequest) error {
 // exec readies the fork, says Started, and streams the command. It returns the command's exit
 // code, and whether the fork was readied for it, as a client gone before Started leaves it running.
 func (s *Service) exec(c *Call, args wire.ExecRequest) (int, bool, error) {
-	if err := s.ready(c, args.Name, args.Dir); err != nil {
+	if err := s.ready(c, args.Name); err != nil {
 		return 0, false, err
 	}
 	unit, err := scopeUnit()
@@ -150,11 +150,7 @@ func (s *Service) removeAfter(c *Call, name string) {
 	}
 }
 
-// nodeFork is the fork that a node of the tree holds, as the hooks take it.
+// nodeFork is the fork that a node of the tree holds, as the hooks take it past the create.
 func nodeFork(n Node) Fork {
-	f := Fork{Name: n.Name, ID: n.State.ID, Parent: n.State.Parent, Label: n.State.Label, Born: n.State.Born}
-	if len(n.State.Dirs) > 0 {
-		f.Dir = n.State.Dirs[0]
-	}
-	return f
+	return Fork{Name: n.Name, ID: n.State.ID, Parent: n.State.Parent, Label: n.State.Label, Born: n.State.Born}
 }

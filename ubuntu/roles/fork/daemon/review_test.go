@@ -55,13 +55,12 @@ func (r *rounding) Stream(ctx context.Context, spec effect.StreamSpec, name stri
 }
 
 // reviewHost is a service whose guest b reviews. Its fork b-1 is acme/ws#7's, and b-2 acme/ws#8's,
-// each running and with /root in its record.
+// each running and made for /root.
 func reviewHost(t *testing.T, review Review, play func(context.Context, effect.StreamSpec) (int, error)) (*host, *rounding) {
 	t.Helper()
-	root := map[string]bool{"/root": false}
 	list := incusList(t, held{name: "a", id: 900001}, held{name: "b", id: 900002},
-		held{name: "b-1", id: 900003, parent: "b", label: roundLabel(pr7), dirs: []string{"/root"}, inRepo: root},
-		held{name: "b-2", id: 900004, parent: "b", label: roundLabel(pr8), dirs: []string{"/root"}, inRepo: root})
+		held{name: "b-1", id: 900003, parent: "b", label: roundLabel(pr7), dir: "/root"},
+		held{name: "b-2", id: 900004, parent: "b", label: roundLabel(pr8), dir: "/root"})
 	h := newHost(t, list, "a", "b", "b-1")
 	r := &rounding{Machine: h.m, play: play, execs: make(chan roundExec, 8)}
 	h.svc.M = r

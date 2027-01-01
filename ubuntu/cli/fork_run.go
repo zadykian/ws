@@ -49,7 +49,7 @@ func forkRun(p enginecli.Env, socket string) *cobra.Command {
 	}
 	c.Flags().SetInterspersed(false)
 	c.Flags().StringVar(&label, "label", "", "the label of the fork that runs CMD")
-	c.Flags().StringVar(&dir, "dir", "", "the directory CMD starts in, recorded on the fork")
+	c.Flags().StringVar(&dir, "dir", "", "the directory CMD starts in, the current one by default, which fork list shows for a new fork")
 	c.Flags().BoolVar(&remove, "rm", false, "remove the fork once CMD ends, whatever it holds")
 	return c
 }

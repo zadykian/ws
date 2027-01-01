@@ -10,10 +10,8 @@ const listCommand = "incus list --format json"
 
 // held is an instance as incus lists it: a guest holds an id, a fork a parent too.
 type held struct {
-	name, status, parent, label string
-	id                          int
-	dirs                        []string
-	inRepo                      map[string]bool
+	name, status, parent, label, dir string
+	id                               int
 }
 
 // incusList is the output of incus list for the instances.
@@ -31,13 +29,8 @@ func incusList(t *testing.T, all ...held) []byte {
 		if h.label != "" {
 			config[KeyLabel] = h.label
 		}
-		if h.dirs != nil {
-			text, _ := json.Marshal(h.dirs)
-			config[KeyDirs] = string(text)
-		}
-		if h.inRepo != nil {
-			text, _ := json.Marshal(h.inRepo)
-			config[KeyInRepo] = string(text)
+		if h.dir != "" {
+			config[KeyDir] = h.dir
 		}
 		status := h.status
 		if status == "" {
@@ -52,7 +45,7 @@ func incusList(t *testing.T, all ...held) []byte {
 func family(t *testing.T) []byte {
 	return incusList(t,
 		held{name: "a", id: 900001}, held{name: "b", id: 900002},
-		held{name: "a-1", id: 900003, parent: "a", label: "first", dirs: []string{"/forks/a-1", "/tmp"}},
+		held{name: "a-1", id: 900003, parent: "a", label: "first", dir: "/forks/a-1"},
 		held{name: "a-2", id: 900004, parent: "a", status: "Stopped"},
 		held{name: "a-1-1", id: 900005, parent: "a-1"},
 		held{name: "b-1", id: 900006, parent: "b"})

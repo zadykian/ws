@@ -7,17 +7,11 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
-// ready starts a stopped fork, within WS_FORKS running, and records dir.
-func (s *Service) ready(c *Call, name, dir string) error {
+// ready starts a stopped fork for a command, within WS_FORKS running, under the fork's lock.
+func (s *Service) ready(c *Call, name string) error {
 	unlock := s.forkLocks.Lock(name)
 	defer unlock()
-	if err := s.startHeld(c.Ctx, c.Note, name); err != nil {
-		return err
-	}
-	if err := s.recordDir(c.Ctx, name, dir); err != nil {
-		return fmt.Errorf("record the directory of %s: %w", name, err)
-	}
-	return nil
+	return s.startHeld(c.Ctx, c.Note, name)
 }
 
 // startHeld starts the fork where stopped, within WS_FORKS running. The caller holds the
