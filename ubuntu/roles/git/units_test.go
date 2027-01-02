@@ -10,15 +10,12 @@ import (
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/resource/file"
 	"github.com/zadykian/ws/ubuntu/handles"
+	"github.com/zadykian/ws/ubuntu/roles/rolestest"
 )
 
 func TestGitConfigLeadsGitHubToTheProxy(t *testing.T) {
 	t.Parallel()
-	m, e := machine(t)
-	if err := write(t, e, units(t, e, "file/git-config")); err != nil {
-		t.Fatal(err)
-	}
-	got := string(m.Files["/etc/ws/gitconfig"])
+	got := string(gitConfig(t, ""))
 	if strings.Contains(got, "[credential") {
 		t.Errorf("gitconfig = %q, want no credential program", got)
 	}
@@ -36,13 +33,11 @@ func TestGitConfigLeadsGitHubToTheProxy(t *testing.T) {
 
 func TestGitIncludeGoesOnTopOnce(t *testing.T) {
 	t.Parallel()
-	m, e := machine(t)
+	m, us := units(t, "")
 	const rc = "/root/.gitconfig"
 	m.Files[rc], m.Owners[rc] = []byte("[core]\n\teditor = vi\n"), [2]int{}
 	m.Results[included] = effecttest.Result{Err: exits(t, 1, "")}
-	if err := apply(t, units(t, e, "file/git-include")[0]); err != nil {
-		t.Fatal(err)
-	}
+	rolestest.Apply(t, rolestest.Unit(t, us, "file/git-include"))
 	if got := string(m.Files[rc]); !strings.HasPrefix(got, include) || !strings.HasSuffix(got, "[core]\n\teditor = vi\n") {
 		t.Errorf(".gitconfig = %q, want the include on top of the account's settings", got)
 	}
@@ -50,7 +45,7 @@ func TestGitIncludeGoesOnTopOnce(t *testing.T) {
 		t.Errorf("owner %v, want the account's", m.Owners[rc])
 	}
 	m.Results[included] = effecttest.Result{}
-	if got := changes(t, units(t, e, "file/git-include")[0]); got != nil {
+	if got := rolestest.Changes(t, rolestest.Unit(t, us, "file/git-include")); got != nil {
 		t.Errorf("second plan = %q, want none", got)
 	}
 	if i := slices.Index(m.Inputs, string(m.Files[rc])); i < 0 {
@@ -60,12 +55,16 @@ func TestGitIncludeGoesOnTopOnce(t *testing.T) {
 
 func TestGitIncludeRefusedLeavesTheFile(t *testing.T) {
 	t.Parallel()
-	m, e := machine(t)
+	m, us := units(t, "")
 	const rc = "/root/.gitconfig"
 	text := "[user]\n\tname = me\n" + include
 	m.Files[rc], m.Owners[rc] = []byte(text), [2]int{}
 	m.Results[included] = effecttest.Result{Err: exits(t, 2, "the include sits below")}
-	err := apply(t, units(t, e, "file/git-include")[0])
+	u := rolestest.Unit(t, us, "file/git-include")
+	p, err := u.Step.Plan(t.Context())
+	if err == nil {
+		err = u.Step.Apply(t.Context(), p)
+	}
 	if err == nil || !strings.Contains(err.Error(), "the include sits below") {
 		t.Errorf("write = %v, want included's refusal", err)
 	}
@@ -78,17 +77,16 @@ func TestGitIncludeRefusedLeavesTheFile(t *testing.T) {
 // comes before it.
 func TestGitCheckStopsAllButSigning(t *testing.T) {
 	t.Parallel()
-	m, e := machine(t)
+	m, us := units(t, "")
 	m.Results[check] = effecttest.Result{Out: []byte("a clone holds a token\n"), Err: errors.New("exit status 1")}
 	m.Results[included] = effecttest.Result{Err: exits(t, 1, "")}
 	m.Dirs["/root/.ssh"], m.Owners["/root/.ssh"] = 0o700, [2]int{}
 	m.Files["/root/.ssh/ws-sign.pub"] = []byte(pub)
-	us := units(t, e)
 	names := kind.Names(us)
 	if g := slices.Index(names, "guard/git-check"); slices.Index(names, "file/git-signers") > g {
 		t.Errorf("order = %q, want the signers before the check", names)
 	}
-	if err := write(t, e, us); err == nil {
+	if err := write(t, us...); err == nil {
 		t.Fatal("write = nil, want the check's failure")
 	}
 	for _, c := range m.Calls {
@@ -108,8 +106,8 @@ func TestGitCheckStopsAllButSigning(t *testing.T) {
 // git signs through the script, which names the guest's socket of the host's agent.
 func TestGitKeygenGivesSshKeygenTheHostsAgent(t *testing.T) {
 	t.Parallel()
-	m, e := machine(t)
-	if err := write(t, e, units(t, e, "file/git-keygen")); err != nil {
+	m, us := units(t, "")
+	if err := write(t, rolestest.Unit(t, us, "file/git-keygen")); err != nil {
 		t.Fatal(err)
 	}
 	const p = "/etc/ws/agent-ssh-keygen"
@@ -125,24 +123,20 @@ func TestGitKeygenGivesSshKeygenTheHostsAgent(t *testing.T) {
 
 func TestGitSignersTrustTheKey(t *testing.T) {
 	t.Parallel()
-	m, e := machine(t)
+	m, us := units(t, "")
 	const p = "/etc/ws/allowed_signers"
-	if err := apply(t, units(t, e, "file/git-signers")[0]); err != nil {
-		t.Fatal(err)
-	}
+	rolestest.Apply(t, rolestest.Unit(t, us, "file/git-signers"))
 	if got := string(m.Files[p]); got != file.Header("#")+"\n" {
 		t.Errorf("without the key: %s = %q, want the header alone", p, got)
 	}
 	m.Dirs["/root/.ssh"], m.Owners["/root/.ssh"] = 0o700, [2]int{}
 	m.Files["/root/.ssh/ws-sign.pub"] = []byte(pub)
-	if err := apply(t, units(t, e, "file/git-signers")[0]); err != nil {
-		t.Fatal(err)
-	}
+	rolestest.Apply(t, rolestest.Unit(t, us, "file/git-signers"))
 	want := file.Header("#") + "\nme@zadykian.dev ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGit\n"
 	if got := string(m.Files[p]); got != want || m.Modes[p] != 0o644 {
 		t.Errorf("%s = %q, mode %o; want %q, 644", p, got, m.Modes[p], want)
 	}
-	if got := changes(t, units(t, e, "file/git-signers")[0]); got != nil {
+	if got := rolestest.Changes(t, rolestest.Unit(t, us, "file/git-signers")); got != nil {
 		t.Errorf("second plan = %q, want none", got)
 	}
 }

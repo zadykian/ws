@@ -1,7 +1,7 @@
 // Package rolestest holds what the unit tests of the roles share: their specs, loaded on a fake
 // machine with root's account, and a unit's plan. Units gives the specs a guest's values, which
-// suit a host's role that reads none, and HostUnits the host's. A failure names the call that made
-// it, as no test function hides a frame.
+// suit a host's role that reads none, HostUnits the host's, and UnitsOn the test's own. A failure
+// names the call that made it, as no test function hides a frame.
 package rolestest
 
 import (
@@ -41,31 +41,44 @@ func Units(t testing.TB, specs fs.FS) (*effecttest.Machine, []kind.Unit) {
 	if err != nil {
 		t.Fatalf("rolestest.Units: %v", err)
 	}
-	return load(t, "rolestest.Units", specs, v, "")
+	m := effecttest.NewMachine()
+	return m, load(t, "rolestest.Units", m, kind.Env{Data: v}, specs)
 }
 
 // HostUnits loads specs as Units does, on the host's side, with the host's default values.
 func HostUnits(t testing.TB, specs fs.FS) (*effecttest.Machine, []kind.Unit) {
-	return load(t, "rolestest.HostUnits", specs, values.DefaultHost(), "host")
+	m := effecttest.NewMachine()
+	return m, load(t, "rolestest.HostUnits", m, kind.Env{Data: values.DefaultHost(), Side: "host"}, specs)
 }
 
-// load loads specs with data, for side, on a machine that knows root's account. A failure names
-// call.
-func load(t testing.TB, call string, specs fs.FS, data any, side string) (*effecttest.Machine, []kind.Unit) {
-	m := effecttest.NewMachine()
+// UnitsOn loads specs as Units does, on m, which the test has prepared, with the values of e. A
+// test gives e a side, a U, an Out or the run's inputs too, where it needs its own. Each load of an
+// e with no U gets a new systemd.
+func UnitsOn(t testing.TB, m *effecttest.Machine, e kind.Env, specs fs.FS) []kind.Unit {
+	return load(t, "rolestest.UnitsOn", m, e, specs)
+}
+
+// load loads specs by e on m, which it gives root's account. A failure names call.
+func load(t testing.TB, call string, m *effecttest.Machine, e kind.Env, specs fs.FS) []kind.Unit {
 	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0:root:/root:/bin/bash\n")}
+	e.M, e.Self = m, Self
+	if e.U == nil {
+		e.U = &effecttest.Units{}
+	}
+	if e.Out == nil {
+		e.Out = &effecttest.Out{}
+	}
 	// A spec's tool reads its role's mise files on the side: mise.toml, and a guest's
 	// mise.guest.toml or a host's mise.host.toml.
-	tools := []string{"mise.toml", "mise.guest.toml"}
-	if side == "host" {
-		tools[1] = "mise.host.toml"
+	e.ToolsFiles = []string{"mise.toml", "mise.guest.toml"}
+	if e.Side == "host" {
+		e.ToolsFiles[1] = "mise.host.toml"
 	}
-	e := kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: data, Side: side, Self: Self, ToolsFiles: tools}
 	us, err := kind.Load(e, specs)
 	if err != nil {
 		t.Fatalf("%s: %v", call, err)
 	}
-	return m, us
+	return us
 }
 
 // Unit returns the unit of the name in us.
@@ -93,4 +106,14 @@ func Changes(t testing.TB, u kind.Unit) []string {
 		got = append(got, step.Headline(c))
 	}
 	return got
+}
+
+// Apply plans and applies each unit of us once, in order. step.Run plans a unit again once it has
+// applied it, which fails where a fake command answers alike whatever a file holds.
+func Apply(t testing.TB, us ...kind.Unit) {
+	for _, u := range us {
+		if err := u.Step.Apply(t.Context(), Plan(t, u)); err != nil {
+			t.Fatalf("rolestest.Apply: %s: %v", u.Name, err)
+		}
+	}
 }

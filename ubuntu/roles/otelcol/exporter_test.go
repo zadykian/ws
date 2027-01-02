@@ -8,6 +8,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
 )
@@ -22,7 +23,7 @@ func exporter(config map[string]any, name string) map[string]any {
 // that it writes.
 func rendered(t *testing.T, env string) map[string]any {
 	m, e := hostMachine(t, env)
-	if _, err := step.Run(t.Context(), kind.Steps(collector(t, e)), e.Out, false); err != nil {
+	if _, err := step.Run(t.Context(), kind.Steps(collector(t, m, e)), &effecttest.Out{}, false); err != nil {
 		t.Fatal(err)
 	}
 	var parsed map[string]any
@@ -109,7 +110,7 @@ func TestTheHostsMetricsTakeNodeExporter(t *testing.T) {
 func TestCollectorSendsEachPipelineToSigNozButClaudes(t *testing.T) {
 	t.Parallel()
 	m, e := hostMachine(t, variable+"=https://c.example:4317\n")
-	if _, err := step.Run(t.Context(), kind.Steps(collector(t, e)), e.Out, false); err != nil {
+	if _, err := step.Run(t.Context(), kind.Steps(collector(t, m, e)), &effecttest.Out{}, false); err != nil {
 		t.Fatal(err)
 	}
 	var parsed map[string]any

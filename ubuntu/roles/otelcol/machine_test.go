@@ -9,37 +9,25 @@ import (
 )
 
 // hostMachine is a host with the collector's directories and claude.env holding env, and the
-// environment that loads the role's units over it.
+// env that gives the role's units its values.
 func hostMachine(t *testing.T, env string) (*effecttest.Machine, kind.Env) {
-	v, err := values.ParseHost(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	m, e := machineOf(v, "host")
+	m := machine()
 	if env != "" {
 		m.Files[envFile] = []byte(env)
 	}
 	for _, p := range []string{envFile, config} {
 		m.Results[checkLine(t, p)] = effecttest.Result{}
 	}
-	return m, e
+	return m, kind.Env{U: &effecttest.Units{}, Data: values.DefaultHost(), Side: "host"}
 }
 
-// guestMachine is a guest, which holds nothing of the collector's.
-func guestMachine(t *testing.T) (*effecttest.Machine, kind.Env) {
-	v, err := values.Parse(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return machineOf(v, "guest")
-}
-
-func machineOf(data any, side string) (*effecttest.Machine, kind.Env) {
+// machine is a machine with the directories that the collector's files go in.
+func machine() *effecttest.Machine {
 	m := effecttest.NewMachine()
 	for _, d := range []string{"/etc", "/etc/systemd", "/etc/systemd/system", "/etc/otelcol-contrib"} {
 		m.Dirs[d] = 0o755
 	}
-	return m, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: data, Side: side}
+	return m
 }
 
 // secretsRun is e in the secrets task's run, whose env sets the input to endpoint.

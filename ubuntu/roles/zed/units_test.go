@@ -1,55 +1,38 @@
 package zed_test
 
 import (
-	"os"
+	"slices"
 	"strings"
 	"testing"
-	"testing/fstest"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
 	"github.com/zadykian/ws/ubuntu/roles/devtools"
+	"github.com/zadykian/ws/ubuntu/roles/rolestest"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
 const limitsPath = "/etc/security/limits.d/ws-zed.conf"
 
-// loadUnits builds a machine with root's empty home, and loads the role's units for the values that
-// yaml gives.
-func loadUnits(t *testing.T, yaml string) (*effecttest.Machine, map[string]kind.Unit) {
-	fsys := fstest.MapFS{}
-	for _, name := range []string{"units.toml.tmpl", "files/settings.json", "files/limits.conf.tmpl"} {
-		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
-		if err != nil {
-			t.Fatal(err)
-		}
-		fsys["zed/"+name] = &fstest.MapFile{Data: text}
-	}
+// loadUnits loads the role's units on a guest with root's empty home, for the values that yaml gives.
+func loadUnits(t *testing.T, yaml string) (*effecttest.Machine, []kind.Unit) {
 	v, err := values.Parse([]byte(yaml))
 	if err != nil {
 		t.Fatal(err)
 	}
 	m := effecttest.NewMachine()
-	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0::/root:/bin/bash\n")}
 	m.Dirs["/root"] = 0o750
-	e := kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v}
-	us, err := kind.Load(e, fsys)
-	if err != nil {
-		t.Fatal(err)
+	us := rolestest.UnitsOn(t, m, kind.Env{Data: v},
+		rolestest.Specs(t, "zed/units.toml.tmpl", "zed/files/settings.json", "zed/files/limits.conf.tmpl"))
+	if got, want := kind.Names(us), []string{"file/zed-nofile", "file/zed-settings"}; !slices.Equal(got, want) {
+		t.Fatalf("units = %v; want %v", got, want)
 	}
-	byName := map[string]kind.Unit{}
-	for _, u := range us {
-		byName[u.Name] = u
-	}
-	if len(byName) != 2 || byName["file/zed-settings"].Name == "" || byName["file/zed-nofile"].Name == "" {
-		t.Fatalf("units = %v; want file/zed-nofile and file/zed-settings", kind.Names(us))
-	}
-	return m, byName
+	return m, us
 }
 
-func runUnits(t *testing.T, us map[string]kind.Unit) error {
-	_, err := step.Run(t.Context(), kind.Steps([]kind.Unit{us["file/zed-nofile"], us["file/zed-settings"]}), &effecttest.Out{}, false)
+func runUnits(t *testing.T, us []kind.Unit) error {
+	_, err := step.Run(t.Context(), kind.Steps(us), &effecttest.Out{}, false)
 	return err
 }
 
@@ -88,9 +71,9 @@ func TestZedSettingsOnAnEmptyHome(t *testing.T) {
 	if err := runUnits(t, us); err != nil {
 		t.Fatal(err)
 	}
-	for name, u := range us {
-		if p, err := u.Step.Plan(t.Context()); err != nil || len(p.Changes) != 0 {
-			t.Errorf("%s: second plan = %v, %v; want none", name, p.Changes, err)
+	for _, u := range us {
+		if got := rolestest.Changes(t, u); len(got) != 0 {
+			t.Errorf("%s: second plan = %q, want none", u.Name, got)
 		}
 	}
 }

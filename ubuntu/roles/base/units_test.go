@@ -159,9 +159,7 @@ func TestNeedrestartDefersTheNightsUnit(t *testing.T) {
 	for _, side := range []string{"host", "guest"} {
 		m, us := sideUnits(t, side)
 		u := rolestest.Unit(t, us, "file/base-needrestart")
-		if err := u.Step.Apply(t.Context(), rolestest.Plan(t, u)); err != nil {
-			t.Fatal(err)
-		}
+		rolestest.Apply(t, u)
 		var pattern [][]byte
 		for file, conf := range m.Files {
 			if ok, err := path.Match("/etc/needrestart/conf.d/*.conf", file); err != nil {
@@ -181,7 +179,7 @@ func TestNeedrestartDefersTheNightsUnit(t *testing.T) {
 }
 
 // sideUnits loads the role's spec, with its files, on a fake machine of side, host or guest, with
-// the values of an empty file.
+// the default values.
 func sideUnits(t *testing.T, side string) (*effecttest.Machine, []kind.Unit) {
 	specs := rolestest.Specs(t, "base/units.toml.tmpl", "base/files/20auto-upgrades",
 		"base/files/51unattended-upgrades-reboot", "base/files/journald-syslog.conf",
@@ -189,23 +187,11 @@ func sideUnits(t *testing.T, side string) (*effecttest.Machine, []kind.Unit) {
 		"base/files/99-swappiness.conf.tmpl", "base/files/99-cores.conf", "base/files/99-core-limit.conf",
 		"base/files/99-tcp.conf", "base/files/ws-upgrade.guest.service", "base/files/ws-upgrade.host.service",
 		"base/files/ws-upgrade.timer")
-	var data any
-	var err error
 	if side == "host" {
-		data, err = values.ParseHost(nil)
-	} else {
-		data, err = values.Parse(nil)
-	}
-	if err != nil {
-		t.Fatal(err)
+		return rolestest.HostUnits(t, specs)
 	}
 	m := effecttest.NewMachine()
-	e := kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: data, Side: side, Self: rolestest.Self}
-	us, err := kind.Load(e, specs)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return m, us
+	return m, rolestest.UnitsOn(t, m, kind.Env{Data: values.Default(), Side: side}, specs)
 }
 
 // Ubuntu names fd's program fdfind, so the host and each guest link fd's name to it, as the Mac's
@@ -218,13 +204,10 @@ func TestFdLinksToFdfindOnEachSide(t *testing.T) {
 			m.Dirs[d] = 0o755
 		}
 		u := rolestest.Unit(t, us, "file/base-fd")
-		p := rolestest.Plan(t, u)
 		if got := rolestest.Changes(t, u); !slices.Equal(got, []string{"link /usr/local/bin/fd to /usr/bin/fdfind"}) {
 			t.Fatalf("a %s's first plan = %q, want the link", side, got)
 		}
-		if err := u.Step.Apply(t.Context(), p); err != nil {
-			t.Fatal(err)
-		}
+		rolestest.Apply(t, u)
 		if got := m.Links["/usr/local/bin/fd"]; got != "/usr/bin/fdfind" {
 			t.Errorf("a %s's /usr/local/bin/fd links to %q, want /usr/bin/fdfind", side, got)
 		}

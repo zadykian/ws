@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/internal/gitcfg"
-	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // The settings that one side alone may hold, by git's names for them.
@@ -41,16 +40,7 @@ func settings(t *testing.T, text []byte) map[string][]string {
 // guestSettings reads the git config that the role writes on a guest of these values.
 func guestSettings(t *testing.T, text string) map[string][]string {
 	t.Helper()
-	m, e := machine(t)
-	v, err := values.Parse([]byte(text))
-	if err != nil {
-		t.Fatal(err)
-	}
-	e.Data = v
-	if err := write(t, e, units(t, e, "file/git-config")); err != nil {
-		t.Fatal(err)
-	}
-	return settings(t, m.Files["/etc/ws/gitconfig"])
+	return settings(t, gitConfig(t, text))
 }
 
 // Each side holds its git config in a file of its own. A setting that one side changes alone fails

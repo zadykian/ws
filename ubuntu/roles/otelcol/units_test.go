@@ -1,6 +1,7 @@
 package otelcol_test
 
 import (
+	"bytes"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,8 +13,10 @@ import (
 	"github.com/pelletier/go-toml/v2"
 	"go.yaml.in/yaml/v3"
 
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
+	"github.com/zadykian/ws/ubuntu/roles/rolestest"
 )
 
 const (
@@ -129,30 +132,26 @@ func checkLine(t *testing.T, path string) string {
 }
 
 // collector loads otelcol's units and returns the collector's service unit.
-func collector(t *testing.T, e kind.Env) []kind.Unit { return only(loaded(t, e), "service/otelcol") }
+func collector(t *testing.T, m *effecttest.Machine, e kind.Env) []kind.Unit {
+	return only(loaded(t, m, e), "service/otelcol")
+}
 
 func only(all []kind.Unit, names ...string) []kind.Unit {
 	return slices.DeleteFunc(all, func(u kind.Unit) bool { return !slices.Contains(names, u.Name) })
 }
 
-// loaded loads every one of otelcol's units, with a stand-in for signoz's sync, which the .deb waits on.
-func loaded(t *testing.T, e kind.Env) []kind.Unit {
-	fsys := fstest.MapFS{
-		"signoz/units.toml.tmpl": {Data: []byte("[state.signoz-sync.run]\nuser = \"root\"\ncommand = [\"true\"]\ncreates = [\"/etc\"]\n")},
-	}
-	for _, name := range []string{"files/journal.conf", "files/claude.conf", "files/tokens.conf", "files/oom.conf",
-		"files/claude.env.tmpl", "files/config.yaml.tmpl",
-		"files/otelcol-docker.service", "files/otelcol-docker.socket.tmpl"} {
-		fsys["otelcol/"+name] = &fstest.MapFile{Data: specText(t, name)}
-	}
+// loaded loads every one of otelcol's units by e on m, with a stand-in for signoz's sync, which the
+// .deb waits on.
+func loaded(t *testing.T, m *effecttest.Machine, e kind.Env) []kind.Unit {
+	fsys := rolestest.Specs(t, "otelcol/units.toml.tmpl", "otelcol/files/journal.conf", "otelcol/files/claude.conf",
+		"otelcol/files/tokens.conf", "otelcol/files/oom.conf", "otelcol/files/claude.env.tmpl", "otelcol/files/config.yaml.tmpl",
+		"otelcol/files/otelcol-docker.service", "otelcol/files/otelcol-docker.socket.tmpl")
 	// The .deb's install is apt's, which the test leaves out: the service waits on nothing here.
-	spec := strings.Replace(string(specText(t, "units.toml.tmpl")), "after = \"deb/otelcol\"\n", "", 1)
-	fsys["otelcol/units.toml.tmpl"] = &fstest.MapFile{Data: []byte(spec)}
-	all, err := kind.Load(e, fsys)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return all
+	spec := fsys["otelcol/units.toml.tmpl"]
+	spec.Data = bytes.Replace(spec.Data, []byte("after = \"deb/otelcol\"\n"), nil, 1)
+	fsys["signoz/units.toml.tmpl"] = &fstest.MapFile{
+		Data: []byte("[state.signoz-sync.run]\nuser = \"root\"\ncommand = [\"true\"]\ncreates = [\"/etc\"]\n")}
+	return rolestest.UnitsOn(t, m, e, fsys)
 }
 
 func TestCollectorFilesFollowTheEndpoint(t *testing.T) {
@@ -167,8 +166,8 @@ func TestCollectorFilesFollowTheEndpoint(t *testing.T) {
 		{"export " + variable + "='http://c.example:4317'\n", "http://c.example:4317", true, true},
 	} {
 		m, e := hostMachine(t, c.env)
-		units := collector(t, e)
-		if _, err := step.Run(t.Context(), kind.Steps(units), e.Out, false); err != nil {
+		units := collector(t, m, e)
+		if _, err := step.Run(t.Context(), kind.Steps(units), &effecttest.Out{}, false); err != nil {
 			t.Fatalf("env %q: %v", c.env, err)
 		}
 		config := m.Files[config]
@@ -204,11 +203,11 @@ func TestCollectorFilesFollowTheEndpoint(t *testing.T) {
 func TestEndpointGoneRemovesClaudeEnv(t *testing.T) {
 	t.Parallel()
 	m, e := hostMachine(t, variable+"=https://c.example:4317\n")
-	if _, err := step.Run(t.Context(), kind.Steps(collector(t, e)), e.Out, false); err != nil {
+	if _, err := step.Run(t.Context(), kind.Steps(collector(t, m, e)), &effecttest.Out{}, false); err != nil {
 		t.Fatal(err)
 	}
-	units := collector(t, secretsRun(e, ""))
-	if _, err := step.Run(t.Context(), kind.Steps(units), e.Out, false); err != nil {
+	units := collector(t, m, secretsRun(e, ""))
+	if _, err := step.Run(t.Context(), kind.Steps(units), &effecttest.Out{}, false); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := m.Files[envFile]; ok {

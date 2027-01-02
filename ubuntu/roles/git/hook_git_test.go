@@ -10,6 +10,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/internal/gitcfg"
+	"github.com/zadykian/ws/ubuntu/roles/rolestest"
 )
 
 // trailer is the line that each commit on ws holds once: the maintainer's identity.
@@ -50,10 +51,6 @@ func (r gitRepo) count() int {
 // signing off, which needs a key. Neither the host's config nor its environment reaches git. The
 // test's binary stands for ws in the hooks (TestMain).
 func newGitRepo(t *testing.T) gitRepo {
-	m, e := machine(t)
-	if err := write(t, e, units(t, e, "file/git-config")); err != nil {
-		t.Fatal(err)
-	}
 	ownBinary, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
@@ -62,7 +59,7 @@ func newGitRepo(t *testing.T) gitRepo {
 	ws := filepath.Join(home, "ws.gitconfig")
 	global := filepath.Join(home, "gitconfig")
 	for path, text := range map[string]string{
-		ws:     strings.ReplaceAll(string(m.Files["/etc/ws/gitconfig"]), self, ownBinary),
+		ws:     strings.ReplaceAll(string(gitConfig(t, "")), rolestest.Self, ownBinary),
 		global: "[include]\n\tpath = " + ws + "\n[commit]\n\tgpgsign = false\n[tag]\n\tgpgsign = false\n[init]\n\tdefaultBranch = main\n",
 	} {
 		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
