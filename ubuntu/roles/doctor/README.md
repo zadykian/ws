@@ -122,5 +122,4 @@ subjects of the others.
 ## See also
 
 - [The frame](../frame/README.md), for how a role's mise files load.
-- [The host job](../../../.github/workflows/README.md#the-host-job), which runs the doctor after
-  setup.
+- [doctor_test.go](../../../e2e/host/doctor_test.go), CI's run of the doctor after setup.

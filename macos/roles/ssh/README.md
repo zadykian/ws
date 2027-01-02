@@ -41,12 +41,8 @@ YubiKey's light alone says that it waits. ssh starts a dead agent itself, by a `
    host before that.
 3. Where macOS asks whether Rex, Zed or another app may find devices on the local network, allow
    it. Only a login by hand at `NAME.local` and a direct way need it.
-4. Run `ws macos servers check` with a card plugged in, and touch the card where it says so. It then
-   logs in by ssh with `BatchMode` to each `host.NAME` by each path, and to `NAME`. It names each
-   path and login that fails with ssh's last line. Where no card signs, it tries no login. Where
-   known_hosts lacks a host's key, it prints one line and tries no login of that server's: run
-   enroll as the line says. A login to a `main` whose key ssh does not know yet fails: log in once
-   by `ssh NAME`, which asks to trust it.
+4. Run `ws macos servers check` with a card plugged in, and touch the card where it says so
+   ([The check](#the-check)).
 
 ssh tries a host's tailnet address, then its `WS_PUBLIC_ADDRESS` at `WS_PUBLIC_SSH_PORT`. These
 are a home router's, which forwards the port to the host with NAT loopback, or a cloud VM's
@@ -105,21 +101,13 @@ that ssh has ended. Without ws, each session logs in.
 ws gives github.com no such block: git goes there over HTTPS, and the account holds no login key of
 the Mac's.
 
-### The doctor's checks
+### The check
 
-`ws macos doctor` runs two checks of this role's. `agent` fails where gpg's agent lists no card's key
-of `WS_KEYS`, as with none plugged in. It lists them alone, as a sign may ask for a touch.
-
-`servers` runs `ws macos servers check`, within 100 s. A card signs once first, within 60 s, as the
-logins run at once with 15 s each, too short for a PIN and a touch. Set the card's touch to `cached`,
-which holds one for 15 s, or each login waits for a touch of its own.
-
-The check logs in by each path, as ssh takes the first that answers and would hide a router's lost
-forward. It rides no live connection, which would answer for a refused key or a lost forward. So a
-check that runs past 15 s asks for another touch.
-
-A host's tailnet path fails where the app lists no node of it, as every host's does while Tailscale
-is down. A new server gets the one line of its host's key until its enroll.
+`ws macos servers check` logs in to each `host.NAME` by each path, and to `NAME`, and `ws macos doctor`
+runs it too. Each path gets a login of its own, as ssh takes the first that answers and would hide a
+router's lost forward. None rides a live connection, which would hide a refused key. A card signs
+once first, by its PIN and a touch. Set the card's touch to `cached`, which holds one for 15 s, or
+each login waits for a touch of its own. A doctor's run past those 15 s asks for another touch.
 
 ## Limits
 

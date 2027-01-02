@@ -22,6 +22,7 @@ type hostRun struct {
 // for Ubuntu's own upgrade and suspends needrestart, as either could restart the unit amid a step.
 var firstRun = hostRun{
 	unit: "ws-first-setup.service",
+	// RemainAfterExit keeps a run that passed from a second start, until a reboot drops the unit.
 	create: `[ -n "$(systemctl show -P FragmentPath "$u")" ] ||
     systemd-run -q --no-block --unit="$u" -p Type=oneshot -p RemainAfterExit=yes \
         -p After=apt-daily-upgrade.service -E HOME=/root -E NEEDRESTART_SUSPEND=1 \
