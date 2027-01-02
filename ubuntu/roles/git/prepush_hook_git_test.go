@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/roles/rolestest"
 )
 
 // The hook's script stands for ws: it logs its arguments and its standard input, and exits as the
@@ -16,16 +17,12 @@ func TestGitHookRunsWsPrePushOnAPush(t *testing.T) {
 	t.Parallel()
 	skipBelowHooks(t)
 	r := newRepo(t)
-	m, e := machine(t)
-	if err := write(t, e, units(t, e, "file/git-config")); err != nil {
-		t.Fatal(err)
-	}
 	home := filepath.Dir(r.dir)
 	log := filepath.Join(home, "log")
 	script := filepath.Join(home, "ws-stub")
 	body := "#!/bin/sh\necho \"$@\" >" + log + "\ncat >>" + log + "\nexit \"${STATUS-0}\"\n"
 	effecttest.WriteProgram(t, script, body)
-	config := strings.ReplaceAll(string(m.Files["/etc/ws/gitconfig"]), "/usr/local/bin/ws", script)
+	config := strings.ReplaceAll(string(gitConfig(t, "")), rolestest.Self, script)
 	if strings.Contains(config, "/etc/ws/routes.gitconfig") {
 		config = strings.ReplaceAll(config, "/etc/ws/routes.gitconfig", filepath.Join(home, "none"))
 	}
