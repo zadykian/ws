@@ -17,7 +17,7 @@ func TestOffReadsTheFactsOfAWhen(t *testing.T) {
 		facts map[string]string
 		want  string
 	}{
-		{"each holds", map[string]string{"board_vendor": acme, "side": "host", "container": "!yes"}, ""},
+		{"each holds", map[string]string{"board_vendor": acme, "side": "host", "wireless": "!yes"}, ""},
 		{"another board", map[string]string{"board_vendor": "Other"}, `its board_vendor is not "Other"`},
 		{"an empty want", map[string]string{"board_vendor": ""}, "its when gives no board_vendor"},
 		{"another side", map[string]string{"side": "guest"}, `its side is not "guest"`},
