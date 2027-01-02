@@ -7,6 +7,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/internal/tailnet"
+	"github.com/zadykian/ws/ubuntu/fault"
 )
 
 // route is a host's slot, and floor a range of the VPN's, a documentation range.
@@ -23,20 +24,25 @@ func checkOf(t *testing.T, status string) ([]string, bool, error) {
 }
 
 // checkRoutes runs Check of routes on a node whose status is status, after a run of up that held a
-// key.
+// key, and returns its lines.
 func checkRoutes(t *testing.T, status string, routes ...string) ([]string, bool, error) {
 	t.Helper()
 	m := effecttest.NewMachine()
 	m.Files[Mark] = []byte(markText)
 	m.Results[statusCmd] = effecttest.Result{Out: []byte(status)}
-	return Check(t.Context(), m, routes)
+	var held []Route
+	for _, r := range routes {
+		held = append(held, Route{Prefix: r})
+	}
+	faults, checked, err := Check(t.Context(), m, held)
+	return fault.Texts(faults), checked, err
 }
 
 // A host that no run of up joined with a key, as CI's, goes unchecked, and runs no client.
 func TestCheckPassesWithoutTheMark(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	problems, checked, err := Check(t.Context(), m, []string{route})
+	problems, checked, err := Check(t.Context(), m, []Route{{Prefix: route}})
 	if err != nil || checked || problems != nil {
 		t.Errorf("Check = %q, %v, %v; want unchecked", problems, checked, err)
 	}

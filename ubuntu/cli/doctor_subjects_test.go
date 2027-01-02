@@ -66,6 +66,13 @@ func TestAChecksLineWritesItsSubjects(t *testing.T) {
 	nights.Files[hostVars], nights.Files[bootIDFile] = []byte(guestsFile), []byte("one\n")
 	nights.Files[base.WaitsFile], nights.Files[docker.StoppedFile] = []byte(old), []byte("aaa store left-down\n")
 	nights.Starts = map[string]effecttest.Result{"incus exec lab -- sh -c ": {}}
+	guests := effecttest.NewMachine()
+	guests.Files[hostVars] = []byte(guestsFile)
+	guests.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running"}]`)}
+	guests.Starts = map[string]effecttest.Result{"incus exec lab -- sh -c ": {Err: effecttest.ExitError(1)}}
+	guests.Results["incus exec lab -- sh -c true sh"] = effecttest.Result{}
+	node := loggedOutHost()
+	vpnHostFiles(node, vpnOn+"WS_SLOT: 2\nWS_VPN_FLOORS: [10.20.0.0/16, 10.20.9.0/16, 198.51.100.0/24]\n"+vpnResolver)
 
 	checks := doctorChecks(t)
 	for name, c := range map[string]struct {
@@ -75,6 +82,8 @@ func TestAChecksLineWritesItsSubjects(t *testing.T) {
 		"disks-smart":     {smart, "/dev/sda\n"},
 		"disks-space":     {spaceHost("9", "40"), "/\nthe pool ws\n"},
 		"disks-snapshots": {snapshots, "lab\n"},
+		"guests":          {guests, "lab: no answer\nlab: wrong mise env\n"},
+		"tailnet":         {node, "node\nsubnet\nVPN floor 1\nVPN floor 3\nexit node\n"},
 		"reboot":          {nights, "host: upgrade\nhost: containers down\n"},
 	} {
 		args, ok := strings.CutPrefix(checks[name].Run, selfPath+" ")
