@@ -82,7 +82,7 @@ them.
 - mise never removes a source or a package. A source that a vendor's own instructions added, such
   as gh's, conflicts with mise's: remove it by hand.
 - roslyn-language-server is pinned by its version alone, as nuget.org refuses a second upload of a
-  version.
+  version, and is outside the SHA-256 rule.
 
 ### The language servers
 

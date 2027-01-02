@@ -18,8 +18,8 @@ env `apps`, alone loads it ([The apps' env](../frame/README.md#the-apps-env)).
 
 ### The casks
 
-Each cask takes `latest`, as a cask exists at its current version alone. They are outside the rule
-of the pinned downloads:
+Each cask takes `latest`, as a cask exists at its current version alone. So the casks are
+outside the SHA-256 rule of the pinned downloads:
 
 - mise strips the quarantine from every cask's download and app, and checks no signature, so
   Gatekeeper assesses none.

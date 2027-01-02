@@ -57,6 +57,13 @@ entry of `extraKnownMarketplaces` from `~/.claude/settings.json` by hand.
 - Bypass mode stays off: claude refuses it as root, and ws lifts no refusal.
 - ws sets up no MCP server for claude, on a guest or on the Mac.
 
+### The downloads
+
+- claude's installer is fetched at its latest, outside the SHA-256 rule. It runs only where claude is
+  missing, as claude updates itself.
+- claude clones the toolkit's marketplace at its default branch, outside the SHA-256 rule
+  ([The toolkit](../../../internal/claudecfg/README.md#the-toolkit)).
+
 ### Attribution
 
 claude's attribution stays at its defaults: its `Co-Authored-By` trailer on each commit, and its

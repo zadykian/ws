@@ -65,8 +65,8 @@ and the first fork. The unit is due while the marketplace or a plugin has no dir
 installs a plugin that the choices gain. Where the clone is older than the plugin, the run fails and
 names the command that updates it.
 
-claude clones the marketplace at its default branch, with no digest to check it against. By
-`autoUpdate`, a session fetches that branch again in the background.
+claude clones the marketplace at its default branch, outside the SHA-256 rule, as the branch has no
+digest to check. By `autoUpdate`, a session fetches that branch again in the background.
 
 ### The rules
 
