@@ -9,7 +9,6 @@ import (
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
 	"github.com/zadykian/ws/ubuntu/roles/rolestest"
-	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // The roles that need hardware, a GPU or a board, are tried on the fake machine alone. No machine
@@ -17,18 +16,6 @@ import (
 
 // pciDevices holds a directory per PCI device, as sysfs lists them.
 const pciDevices = "/sys/bus/pci/devices"
-
-// hostUnits loads the host's specs for the values in yml on m, and returns their units in the
-// order they run, with what they say on out.
-func hostUnits(t *testing.T, m *effecttest.Machine, yml string) ([]kind.Unit, *effecttest.Out) {
-	v := hostParsed(t, yml)
-	var err error
-	if v.Incus, err = v.Incus.Place(values.Held{}); err != nil {
-		t.Fatal(err)
-	}
-	out := &effecttest.Out{}
-	return loadSpecs(t, kind.Env{M: m, U: &effecttest.Units{}, Out: out, Data: v, Side: "host", Self: selfPath}), out
-}
 
 // applyUnit plans the unit name of units and applies its plan, and returns its changes' headlines.
 func applyUnit(t *testing.T, units []kind.Unit, name string) []string {
