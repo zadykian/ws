@@ -12,6 +12,8 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
+	"github.com/zadykian/ws/ubuntu/roles/rolestest"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // sdkTar is a tarball of one file, ./sdk, that holds body.
@@ -35,7 +37,7 @@ func sdkTar(t *testing.T, body string) []byte {
 func TestDotnetUnpacksTheSharedFilesSDKs(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct{ arch, platform string }{{"amd64", "linux-x64"}, {"arm64", "linux-arm64"}} {
-		m, e := machine(t)
+		m := effecttest.NewMachine()
 		m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte(c.arch + "\n")}
 		m.Dirs["/usr/local/share"] = 0o755
 		data, urls := "", []string{}
@@ -53,15 +55,8 @@ func TestDotnetUnpacksTheSharedFilesSDKs(t *testing.T) {
 		}
 		fsys := role(t)
 		fsys["devtools/files/dotnet/sdks.toml"] = &fstest.MapFile{Data: []byte(data + "[roslyn]\nversion = \"0.1.0\"\n")}
-		all, err := kind.Load(e, fsys)
-		if err != nil {
-			t.Fatal(err)
-		}
-		i := slices.IndexFunc(all, func(u kind.Unit) bool { return u.Name == "tree/devtools-dotnet" })
-		if i < 0 {
-			t.Fatalf("no tree/devtools-dotnet in %q", kind.Names(all))
-		}
-		write(t, e, all[i:i+1])
+		us := rolestest.UnitsOn(t, m, kind.Env{Data: values.Default()}, fsys)
+		write(t, rolestest.Unit(t, us, "tree/devtools-dotnet"))
 		for _, url := range urls {
 			if !slices.Contains(m.Calls, "download "+url) {
 				t.Errorf("%s: calls %q, want the download of %s", c.arch, m.Calls, url)
