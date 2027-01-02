@@ -6,15 +6,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/engine/core/step"
+	"github.com/zadykian/ws/ubuntu/roles/rolestest"
 )
 
 // configFile is the config that file/fresh-config writes on a guest, with the theme beside it. A
 // second plan of either changes nothing.
 func configFile(t *testing.T) []byte {
-	m, us := loadUnits(t)
+	m, us := guestUnits(t)
 	if err := runUnits(t, us, "file/fresh-config", "file/fresh-theme"); err != nil {
 		t.Fatal(err)
 	}
@@ -22,8 +20,8 @@ func configFile(t *testing.T) []byte {
 		t.Error("no theme")
 	}
 	for _, name := range []string{"file/fresh-config", "file/fresh-theme"} {
-		if p, err := us[name].Step.Plan(t.Context()); err != nil || len(p.Changes) != 0 {
-			t.Errorf("%s: second plan = %v, %v; want none", name, p.Changes, err)
+		if got := rolestest.Changes(t, rolestest.Unit(t, us, name)); len(got) != 0 {
+			t.Errorf("%s: second plan = %q, want none", name, got)
 		}
 	}
 	return m.Files["/root/.config/fresh/config.json"]
@@ -55,12 +53,12 @@ func TestTheServersSitUnderRootsHome(t *testing.T) {
 // The host writes the guest's files, as its shells edit by the same Fresh.
 func TestTheHostWritesTheGuestsFiles(t *testing.T) {
 	t.Parallel()
-	guest, gus := loadUnits(t)
+	guest, gus := guestUnits(t)
 	if err := runUnits(t, gus, "file/fresh-config", "file/fresh-theme", "file/fresh-wrapper", "file/fresh-profile"); err != nil {
 		t.Fatal(err)
 	}
-	host, us := hostUnits(t)
-	if _, err := step.Run(t.Context(), kind.Steps(us), &effecttest.Out{}, false); err != nil {
+	host, us := rolestest.HostUnits(t, pinned(t))
+	if err := runUnits(t, us); err != nil {
 		t.Fatal(err)
 	}
 	if len(host.Files) != len(guest.Files) {

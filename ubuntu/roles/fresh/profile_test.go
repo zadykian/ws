@@ -5,11 +5,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
-	"testing/fstest"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/engine/core/step"
 	"github.com/zadykian/ws/ubuntu/roles/rolestest"
 )
 
@@ -18,33 +16,15 @@ const (
 	wrapperPath = "/usr/local/bin/fresh"
 )
 
-// hostUnits loads the role's units on the host's side, with fakePins as the role's mise.toml.
-func hostUnits(t *testing.T) (*effecttest.Machine, []kind.Unit) {
-	specs := hostSpecs(t)
-	specs["fresh/mise.toml"] = &fstest.MapFile{Data: []byte(fakePins)}
-	return rolestest.HostUnits(t, specs)
-}
-
-// hostSpecs reads the role's files that the host loads, its own mise.toml among them.
-func hostSpecs(t *testing.T) fstest.MapFS {
-	return rolestest.Specs(t, "fresh/units.toml.tmpl", "fresh/files/config.json.tmpl",
-		"fresh/files/themes/jetbrains-dark.json", "fresh/files/fresh.tmpl", "fresh/files/ws-editor.sh", "fresh/mise.toml")
-}
-
 // The role's own mise.toml, the shared file, pins the Fresh that the wrapper names, on each side.
 func TestTheRolesPinsNameFresh(t *testing.T) {
 	t.Parallel()
-	pins, err := os.ReadFile("mise.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, gus := loadRole(t, pins)
-	if err := runUnits(t, gus, "file/fresh-wrapper"); err != nil {
-		t.Errorf("the guest's wrapper: %v", err)
-	}
-	_, hus := rolestest.HostUnits(t, hostSpecs(t))
-	if _, err := step.Run(t.Context(), kind.Steps([]kind.Unit{rolestest.Unit(t, hus, "file/fresh-wrapper")}), &effecttest.Out{}, false); err != nil {
-		t.Errorf("the host's wrapper: %v", err)
+	_, gus := rolestest.Units(t, specs(t))
+	_, hus := rolestest.HostUnits(t, specs(t))
+	for side, us := range map[string][]kind.Unit{"guest": gus, "host": hus} {
+		if err := runUnits(t, us, "file/fresh-wrapper"); err != nil {
+			t.Errorf("the %s's wrapper: %v", side, err)
+		}
 	}
 }
 
@@ -68,12 +48,12 @@ func editors(t *testing.T, profile []byte) string {
 // variables, and the side writes the wrapper in /usr/local/bin. A second plan changes nothing.
 func TestTheProfileNamesWsWrapper(t *testing.T) {
 	t.Parallel()
-	gm, gus := loadUnits(t)
+	gm, gus := guestUnits(t)
 	if err := runUnits(t, gus, "file/fresh-wrapper", "file/fresh-profile"); err != nil {
 		t.Fatal(err)
 	}
-	hm, hus := hostUnits(t)
-	if _, err := step.Run(t.Context(), kind.Steps(hus), &effecttest.Out{}, false); err != nil {
+	hm, hus := rolestest.HostUnits(t, pinned(t))
+	if err := runUnits(t, hus); err != nil {
 		t.Fatal(err)
 	}
 	name := filepath.Base(wrapperPath)
@@ -88,9 +68,9 @@ func TestTheProfileNamesWsWrapper(t *testing.T) {
 			t.Errorf("%s: %s is not the role's wrapper at 755", side, wrapperPath)
 		}
 	}
-	for side, u := range map[string]kind.Unit{"guest": gus["file/fresh-profile"], "host": rolestest.Unit(t, hus, "file/fresh-profile")} {
-		if p := rolestest.Plan(t, u); len(p.Changes) != 0 {
-			t.Errorf("%s: second plan = %v; want none", side, p.Changes)
+	for side, us := range map[string][]kind.Unit{"guest": gus, "host": hus} {
+		if got := rolestest.Changes(t, rolestest.Unit(t, us, "file/fresh-profile")); len(got) != 0 {
+			t.Errorf("%s: second plan = %q, want none", side, got)
 		}
 	}
 }
