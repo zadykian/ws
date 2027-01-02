@@ -109,9 +109,6 @@ func TestEachServerIsNamedInBothFiles(t *testing.T) {
 	for name, path := range devtools.ServerPaths("/root") {
 		for editor, file := range map[string]map[string]any{"Zed": zed, "Fresh": fresh} {
 			text, _ := json.Marshal(file)
-			if editor == "Fresh" && name == "ansible-language-server" {
-				continue // Fresh has no ansible server.
-			}
 			if !strings.Contains(string(text), path) {
 				t.Errorf("%s's file lacks %s at %s", editor, name, path)
 			}

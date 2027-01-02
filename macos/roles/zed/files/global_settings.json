@@ -28,7 +28,6 @@
     "postgres-language-server": true,
     "dockerfile": true,
     "make": true,
-    "ansible": true,
     "html": true,
     // Its latest release attaches a Compose server to every YAML file
     "docker-compose": false

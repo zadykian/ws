@@ -34,11 +34,11 @@ meets the same servers on both sides. gopls, `postgres-language-server` and
 path, which `mise -C /opt/ws/macos which NAME` prints. Zed's extensions still fetch their own.
 
 The npm servers come from a guest's lock, in [langservers](../../../internal/langservers/README.md),
-under the Node that `tools.toml` pins: `vscode-html-language-server`, `docker-langserver`, the
-ansible server and `sql-formatter`, in `~/.local/lib/language-servers`. The unit runs `npm ci` as
-the user, by `mise exec`, where the stamp of the two files' sums fails its check. Each server
-starts by `env node`, so `/usr/local/bin/node` links to mise's Node: `/etc/paths` names
-`/usr/local/bin` for a login shell.
+under the Node that `tools.toml` pins: `vscode-html-language-server`, `docker-langserver` and
+`sql-formatter`, in `~/.local/lib/language-servers`. The unit runs `npm ci` as the user, by
+`mise exec`, where the stamp of the two files' sums fails its check. Each server starts by
+`env node`, so `/usr/local/bin/node` links to mise's Node: `/etc/paths` names `/usr/local/bin` for
+a login shell.
 
 ### The PATH
 
