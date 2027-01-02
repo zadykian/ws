@@ -89,7 +89,7 @@ func TestTheWaitAsksForWsAlone(t *testing.T) {
 }
 
 // The first setup gets a unit where the host has none of the name, and a host that has one joins it or
-// runs it again. The exit is the run's. The run under the secrets makes no unit. The setup re-executes
+// runs it again. The exit is the run's. The run under the secrets makes no unit. An upgrade may re-exec
 // systemd, which then refuses a question and cuts off a start that waits: neither ends the follow.
 func TestARunIsItsUnits(t *testing.T) {
 	t.Parallel()
