@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // The slices' drop-ins, which the host's units of incus write.
@@ -32,7 +33,7 @@ func TestTheHostsSlicesOutweighTheGuests(t *testing.T) {
 			t.Errorf("%s =\n%s\nwant the header, then the comment, then\n%s", path, got, lines)
 		}
 	}
-	guest := specLines(t, "guest", sideValues(t)["guest"])
+	guest := specLines(t, "guest", values.Default())
 	for _, unit := range []string{"file/incus-slice", "file/incus-docker-slice"} {
 		if slices.Contains(guest, unit) {
 			t.Errorf("a guest loads %s", unit)

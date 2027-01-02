@@ -18,7 +18,7 @@ import (
 // baseUnits loads the specs of side for its default values on m and u, and returns their units in
 // the order they run.
 func baseUnits(t *testing.T, side string, m *effecttest.Machine, u *effecttest.Units) []kind.Unit {
-	return loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: sideValues(t)[side], Side: side, Self: selfPath})
+	return loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: sideValues()[side], Side: side, Self: selfPath})
 }
 
 const (

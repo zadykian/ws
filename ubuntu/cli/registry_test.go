@@ -16,7 +16,7 @@ import (
 // The registry's units are the host's alone: a guest reads the mirrors through its handles.
 func TestRegistryIsTheHostsAlone(t *testing.T) {
 	t.Parallel()
-	for side, v := range sideValues(t) {
+	for side, v := range sideValues() {
 		for _, name := range []string{"tree/registry", "state/registry-datasets", "service/registry-mount", "service/registry", "state/registry-instances", "service/registry-wipe"} {
 			if has := slices.Contains(specLines(t, side, v), name); has != (side == "host") {
 				t.Errorf("the %s has %s = %v", side, name, has)

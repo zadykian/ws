@@ -40,44 +40,36 @@ func sideOf(name string) enginecli.UnitSide {
 	return unitSide("")
 }
 
-// specNames returns the names of the units that the roles' specs give the side for v, the side's
-// values.
-func specNames(side string, v any) ([]string, error) {
-	s := sideOf(side)
-	e := kind.Env{M: effecttest.NewMachine(), U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Side: s.Name, Self: selfPath,
-		Hidden: secretInputs, ToolsFiles: s.ToolsFiles}
-	units, err := kind.Load(e, enginecli.SideRoles(os.DirFS(rolesDir), s.RoleFile))
-	if err != nil {
-		return nil, err
-	}
-	return kind.Names(units), nil
-}
+// loadHost loads the host's specs on e for v, as loadSide does.
+func loadHost(t *testing.T, e kind.Env, v values.Host) []kind.Unit { return loadSide(t, "host", e, v) }
 
-// specLines returns specNames for v, and fails the test where the specs do not load.
-func specLines(t *testing.T, side string, v any) []string {
-	names, err := specNames(side, v)
+// loadSide loads the specs of the side's roles for v, the side's values, and returns their units in
+// the order they run. e holds the test's machine, and its systemd, output or inputs where it reads
+// them. A test of one side takes that side's loader, which takes no other side's values.
+func loadSide(t *testing.T, side string, e kind.Env, v any) []kind.Unit {
+	s := sideOf(side)
+	e.Data, e.Side, e.Self, e.Hidden, e.ToolsFiles = v, s.Name, selfPath, s.Hidden, s.ToolsFiles
+	if e.U == nil {
+		e.U = &effecttest.Units{}
+	}
+	if e.Out == nil {
+		e.Out = &effecttest.Out{}
+	}
+	units, err := kind.Load(e, enginecli.SideRoles(os.DirFS(rolesDir), s.RoleFile))
 	if err != nil {
 		t.Fatalf("the specs of the %s: %v", side, err)
 	}
-	return names
+	return units
+}
+
+// specLines returns the names of the units that the side's specs give for v, the side's values.
+func specLines(t *testing.T, side string, v any) []string {
+	return kind.Names(loadSide(t, side, kind.Env{M: effecttest.NewMachine()}, v))
 }
 
 // sideValues returns the defaults of each side, by its name: what an empty values file gives.
-func sideValues(t *testing.T) map[string]any {
-	host, err := values.ParseHost(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return map[string]any{"guest": defaults(t), "host": host}
-}
-
-// defaults returns the values of an empty file, which fills each key's default.
-func defaults(t *testing.T) values.Values {
-	v, err := values.Parse(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return v
+func sideValues() map[string]any {
+	return map[string]any{"guest": values.Default(), "host": values.DefaultHost()}
 }
 
 // hostOwn are the units of SigNoz. A guest under a host takes SigNoz from the host, so no guest
@@ -88,7 +80,7 @@ var hostOwn = []string{
 
 func TestOnlyAHostRunsSigNoz(t *testing.T) {
 	t.Parallel()
-	for side, v := range sideValues(t) {
+	for side, v := range sideValues() {
 		names := specLines(t, side, v)
 		for _, unit := range hostOwn {
 			if slices.Contains(names, unit) != (side == "host") {
@@ -108,7 +100,7 @@ var kernelOwn = []string{
 
 func TestOnlyAHostRunsTheKernelsUnits(t *testing.T) {
 	t.Parallel()
-	for side, v := range sideValues(t) {
+	for side, v := range sideValues() {
 		names := specLines(t, side, v)
 		for _, unit := range kernelOwn {
 			if slices.Contains(names, unit) != (side == "host") {

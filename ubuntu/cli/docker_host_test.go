@@ -9,13 +9,14 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // A host holds the DNS rule where a ufw routes, and not the forward policy that a guest needs
 // where no ufw does.
 func TestHostHoldsTheDNSRuleAndNoForwardPolicy(t *testing.T) {
 	t.Parallel()
-	host := kind.Names(hostSpecs(t, effecttest.NewMachine()))
+	host := specLines(t, "host", values.DefaultHost())
 	if !slices.Contains(host, "state/docker-dns") {
 		t.Error("the host lacks state/docker-dns")
 	}
@@ -26,7 +27,7 @@ func TestHostHoldsTheDNSRuleAndNoForwardPolicy(t *testing.T) {
 
 func TestHostLetsDockersContainersAskTheResolver(t *testing.T) {
 	t.Parallel()
-	got, err := planned(t, hostSpecs(t, effecttest.NewMachine()), "state/docker-dns")
+	got, err := planned(t, loadHost(t, kind.Env{M: effecttest.NewMachine()}, values.DefaultHost()), "state/docker-dns")
 	want := []string{
 		"ufw allow in on docker0 from any to 172.17.0.1 port 53",
 		"ufw allow in on br-+ from any to 172.17.0.1 port 53",
@@ -39,7 +40,7 @@ func TestHostLetsDockersContainersAskTheResolver(t *testing.T) {
 // The rule is in before Docker starts, so that no container asks the resolver before it may.
 func TestHostLetsTheResolverInBeforeDockerStarts(t *testing.T) {
 	t.Parallel()
-	names := specLines(t, "host", sideValues(t)["host"])
+	names := specLines(t, "host", values.DefaultHost())
 	rule, start := slices.Index(names, "state/docker-dns"), slices.Index(names, "service/docker")
 	if rule < 0 || start < 0 || rule > start {
 		t.Errorf("state/docker-dns at %d, service/docker at %d; want the rule first", rule, start)

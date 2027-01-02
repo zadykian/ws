@@ -13,7 +13,7 @@ import (
 // The host's sshd and its fail2ban are the guest's, and it holds the units of both.
 func TestHostHoldsSecuritysUnits(t *testing.T) {
 	t.Parallel()
-	host := kind.Names(hostSpecs(t, effecttest.NewMachine()))
+	host := specLines(t, "host", values.DefaultHost())
 	for _, name := range []string{"keys/security-root", "guard/security-keys", "service/security-sshd"} {
 		if !slices.Contains(host, name) {
 			t.Errorf("the host lacks %s", name)

@@ -112,7 +112,7 @@ const asRoot = "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRES
 // that no ufw drops stays.
 func TestGuestHoldsTheForwardPolicyAndNoDNSRule(t *testing.T) {
 	t.Parallel()
-	names := specLines(t, "guest", defaults(t))
+	names := specLines(t, "guest", values.Default())
 	if slices.Contains(names, "state/docker-dns") || !slices.Contains(names, "state/docker-forward-policy") {
 		t.Errorf("the guest's units are %v: want the forward policy and no DNS rule", names)
 	}

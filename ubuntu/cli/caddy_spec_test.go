@@ -43,7 +43,7 @@ func caddyMachine(name string) *effecttest.Machine {
 // Caddy ends TLS on the host: a guest runs none.
 func TestCaddyRunsOnTheHostAlone(t *testing.T) {
 	t.Parallel()
-	for side, v := range sideValues(t) {
+	for side, v := range sideValues() {
 		names := specLines(t, side, v)
 		for _, name := range caddyUnits {
 			if slices.Contains(names, name) != (side == "host") {

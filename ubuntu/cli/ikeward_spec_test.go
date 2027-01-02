@@ -17,7 +17,7 @@ var ikewardUnits = []string{"guard/ikeward", "binary/ikeward", "file/ikeward-jou
 // The VPN is a host's: a guest loads none of its units.
 func TestIkewardRunsOnTheHostAlone(t *testing.T) {
 	t.Parallel()
-	for side, v := range sideValues(t) {
+	for side, v := range sideValues() {
 		names := specLines(t, side, v)
 		for _, name := range ikewardUnits {
 			if slices.Contains(names, name) != (side == "host") {

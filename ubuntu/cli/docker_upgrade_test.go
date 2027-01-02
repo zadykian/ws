@@ -121,7 +121,7 @@ func TestDockerUpgradesAllowTheRepositoryBesideTheHook(t *testing.T) {
 // A boot after a cut upgrade starts what the list holds, once Docker is up.
 func TestDockerStartRunsAtBootWhereTheListStands(t *testing.T) {
 	t.Parallel()
-	for side, v := range sideValues(t) {
+	for side, v := range sideValues() {
 		m, u := dockerMachine(), &effecttest.Units{}
 		e := kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: side, Self: selfPath}
 		if side == "host" {
