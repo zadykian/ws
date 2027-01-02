@@ -1,16 +1,8 @@
 {{- /* A guest's switch is the guest's own value. The host's file has none, and holds no such unit. */ -}}
 {{- $gpu := false }}{{ if eq side "guest" }}{{ $gpu = .Nvidia.GPU }}{{ end -}}
 # A container shares its host's kernel and loads no module: it takes the userspace alone, and the
-# host's card by a device. The branch 595-server is named in packages.tmpl, archive.tmpl,
-# userspace.tmpl, pin.tmpl and the reboot's package.
-
-# apt finds each name of the branch, on a machine without the GPU, so that CI fails where the
-# archive drops one. The GPU's machine installs its own flavor's names whatever the archive holds of
-# the others, so the check never blocks its driver.
-[packages.nvidia-archive]
-template = "archive.tmpl"
-simulate = true
-when = { gpu_vendor = "!0x10de" }
+# host's card by a device. The branch 595-server is named in packages.tmpl, userspace.tmpl,
+# pin.tmpl, the reboot's package and the host job's case (e2e/host/hardware_test.go).
 
 # A container shows its host's PCI devices, so its own kernel decides here, not the card: a host
 # alone installs the driver, as every guest is a container.
