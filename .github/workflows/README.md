@@ -63,10 +63,7 @@ release.
 | `fork-review` | `main` | `10-list`, `95-review` and `96-night` | 15 to 19 |
 | `secrets` | `main`, `review` | `second`, then `TestSecretsKey` | 14 to 21 |
 
-The minutes are the lowest and the highest of the jobs that passed in `main`'s 17 runs from
-50600303760 to 51549554317. In them `fork-review` ran `81-pool`, whose minute the table
-gives to `fork-moves`, and no `96-night`, whose 6 are run 51647995863's. A first setup takes 6 to
-11 of them.
+The minutes are those of jobs that passed in `main`'s runs. A first setup takes 6 to 11 of them.
 
 - `second` runs `ws ubuntu host setup` again, and `main`'s setup again by force, and the plan must
   exit 0 after each. It starts Caddy, which `os` and the secrets' cases need.
@@ -91,38 +88,8 @@ gives to `fork-moves`, and no `96-night`, whose 6 are run 51647995863's. A first
 - Add a case to the file of its part, in the order of the state it needs. A part that adds a `Try`
   lists it under [The try cases](host.md#the-try-cases), with the service that it waits on.
 - No step of the job is a `Try`, as its cases share the machine's state.
-- [caddy_test.go](../../e2e/host/caddy_test.go) opens a page server of `main` and SigNoz's readyz
-  through Caddy, by names of the host's zone, and `main` must reach neither. Caddy must refuse a
-  request to SigNoz that another site's page sends. `/usr/bin/caddy` must hold the DNS modules,
-  beside the package's own. CI joins no tailnet, so Caddy must find no address and write no public
-  record to the real zone. A namespace across a link stands in for a device, with the role's table
-  of ports loaded for that link. It must open `main`'s port by its own number, and Caddy by 443.
-  No case proves the record, or the Mac's and the iPad's trust.
-- `os` runs `unattended-upgrade --dry-run --debug`, which downloads each waiting upgrade and installs
-  none ([base_test.go](../../e2e/host/base_test.go)). No case upgrades Incus or Docker for real.
-- `ws ubuntu host doctor` must pass after the guests' cases. The job prints and resets the
-  runner's failed units before ws's setup, so its check `failed` counts ws's alone. The timer's
-  service must run it and pass there too, as the verdict's line in that run's journal says
-  ([The timer](../../ubuntu/roles/doctor/README.md#the-timer)).
-- The runner's values and `metal`'s answers turn ws's
-  [night upgrade](../../ubuntu/roles/base/README.md#unattended-upgrades) off, so that none meets
-  a case. Each guest takes its host's `WS_NIGHTLY_UPGRADES_ENABLED`.
-- The last of `host`'s `TestCases` load `review`, which holds the runner's cores, on each CPU. The
-  host's services must keep up ([pressure_load_test.go](../../e2e/host/pressure_load_test.go)). No
-  case fills the RAM, as on a runner the fill ends the job.
-  `TestRexRestart` wrecks `review` and restores it from an older snapshot.
-- The disks' cases expect smartd's unit to skip itself, as the runner is a virtual machine. Each
-  read of `ws ubuntu host disks` must pass, as the guests are new and the pool is healthy. The
-  runner's root holds its image's tools, so its floor is 5%
-  ([disks_test.go](../../e2e/host/disks_test.go), [disks](../../ubuntu/roles/disks/README.md)).
-- `secrets` builds `age-keygen` from go.sum's module, which makes the fleet key of its
-  stand-in repository ([secrets_key_test.go](../../e2e/host/secrets_key_test.go)). Its test pushes
-  [e2e/guest](../../e2e/guest)'s binary into `main` and `review`, where its `TestScan` seeks the
-  made-up values.
-- The bot's cases stand a fake of Telegram's Bot API on the runner's loopback, which
-  `WS_NOTIFY_API` names, and seed a made-up token and chat. A unit that fails, and a change of the
-  doctor's verdict, must reach it, with no token in the journal
-  ([notify_test.go](../../e2e/host/notify_test.go), [notify](../../ubuntu/roles/notify/README.md)).
+- No case proves Caddy's public record, as CI joins no tailnet, or that the Mac and the iPad trust its
+  certificate. None upgrades Incus or Docker for real.
 
 ## The Mac
 
