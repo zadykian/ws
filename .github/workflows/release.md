@@ -105,10 +105,10 @@ the branch before it lands on `main`.
    git tag -s v1.1.0-rc.1 -m v1.1.0-rc.1 && git push origin v1.1.0-rc.1
    ```
 
-1. Install it by its own `install.sh` and `WS_VERSION`, in place of each line that runs
-   `install.sh` in [the server's runbook](../../ubuntu/runbook.md) and
-   [the Mac's](../../macos/runbook.md). Then run the side's setup, which unpacks the tree of
-   that tag:
+1. On a server, run `ws update --version 1.1.0-rc.1`, which runs its setup too. On the Mac, install
+   it by its own `install.sh` and `WS_VERSION`, in place of the lines that run `install.sh` in
+   [the Mac's runbook](../../macos/runbook.md#tools). Then run `ws macos setup`, which unpacks the
+   tree of that tag:
 
    ```sh
    set -o pipefail

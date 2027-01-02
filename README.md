@@ -1,6 +1,6 @@
 # ws
 
-ws sets up the maintainer's development server, and the Mac that works on it, from code. A host,
+ws sets up the maintainer's development servers, and the Mac that works on them, from code. A host,
 bare metal or a cloud VM, runs guests: Incus's system containers, each a machine to develop on.
 Each part is a role, made of mise's config and ws's own units, so one run of mise's bootstrap sets
 up the machine it runs on. A second run changes nothing, and a plan shows how a machine differs
@@ -243,9 +243,9 @@ Secrets are never in this repository. Beside the steps above, these stay by hand
   `after` and that unit, and plans nothing more.
 - A plan runs no file's check, such as `sshd -G` or `nft -c`: a unit runs it only as it writes the
   file.
-- No CI runner is a host of the real kind: it has no GPU, Wi-Fi, VPN or LAN. One job, run by hand,
-  boots the installer in QEMU, with a TPM of software's and a reboot
-  ([Limits](.github/workflows/README.md#limits)).
+- No CI runner is a host of the real kind: it has no GPU, Wi-Fi, VPN or LAN. The job `metal`
+  boots the installer in QEMU, with a TPM of software's and a reboot, in each run that names no
+  other jobs ([Limits](.github/workflows/README.md#limits)).
 
 ## See also
 

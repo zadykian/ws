@@ -65,8 +65,9 @@ The units are off on a virtual machine, which holds no login and no browser, as 
 - git reads `~/.config/git/config` before `~/.gitconfig`, so ws's settings win over that file's.
 - gh's login waits on a person at a terminal: with none, its unit fails and says to run setup in
   one. Each check asks GitHub, so `--plan` fails where GitHub gives gh no answer in 30 s.
-- The private key never leaves the card, so with every card lost no commit can be signed until a new
-  card's key is in `WS_KEYS`.
+- The private key never leaves the card, so with every card lost the Mac signs no commit until a new
+  card's key is in `WS_KEYS`. A guest signs by its own key
+  ([Signing](../../../ubuntu/roles/git/README.md#signing)).
 
 ## See also
 

@@ -184,7 +184,11 @@ Telegram bot ([notify](roles/notify/README.md)). A host with no token sends noth
 
 4. Set the token and the id by `ws macos secrets set WS_TELEGRAM_TOKEN WS_TELEGRAM_CHAT`. Every host
    shares the one bot, as each message starts with the host's name.
-5. On the host, `ws ubuntu host notify test` sends a message.
+5. On each host, once it has taken them by its hourly fetch or an enroll, run
+   `ws ubuntu host notify test`, whose message must reach your phone.
+6. Take step 5 again after each change of the bot, and every few months. It proves the token, the
+   chat, the way out and the phone at once. A host that is well sends nothing, and a failed send ends
+   in its journal, so a dead bot looks like a host with no fault.
 
 ### The keys' reset
 

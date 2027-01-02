@@ -112,6 +112,7 @@ file of 1 MiB at most.
 
 ## See also
 
-- [The runbook](../../runbook.md), for the keys and the provider's firewall.
+- [The runbook](../../runbook.md), for the keys, and step 2 of
+  [A new server](../../../README.md#a-new-server), for the provider's firewall.
 - [tailscale](../tailscale/README.md#the-port) and [docker](../docker/README.md), whose rules sit
   beside ufw's.
