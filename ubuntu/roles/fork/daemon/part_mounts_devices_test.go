@@ -27,8 +27,7 @@ func aShows(m *effecttest.Machine, names ...string) {
 
 // addDevice is the call that gives anc the device of the fork name, whose id is id.
 func addDevice(anc, name string, id int) string {
-	return "run " + patchStart(anc) + fmt.Sprintf(`{"devices":{"fork-%d":{"path":"/forks/%s","readonly":"true","shift":"true","source":"/var/lib/ws/forks/%s/rootfs","type":"disk"}}}`,
-		id-handles.IDBase, name, name)
+	return patchDevices(anc, shownDevice{fork: name, id: id})
 }
 
 // patchStart starts the command line of a patch of the instance.
@@ -43,6 +42,16 @@ func removeDevice(instance string, ids ...int) string {
 		line += fmt.Sprintf(" fork-%d", id-handles.IDBase)
 	}
 	return line
+}
+
+// patchDevices is the call that gives anc the devices of the forks at once.
+func patchDevices(anc string, forks ...shownDevice) string {
+	var devs []string
+	for _, f := range forks {
+		devs = append(devs, fmt.Sprintf(`"fork-%d":{"path":"/forks/%s","readonly":"true","shift":"true","source":"/var/lib/ws/forks/%s/rootfs","type":"disk"}`,
+			f.id-handles.IDBase, f.fork, f.fork))
+	}
+	return "run " + patchStart(anc) + `{"devices":{` + strings.Join(devs, ",") + "}}"
 }
 
 func devicesOf(calls []string) []string {

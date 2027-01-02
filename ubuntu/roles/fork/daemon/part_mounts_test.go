@@ -16,7 +16,7 @@ const (
 )
 
 // mountResults gives the machine an empty mountinfo, the pool's zpool ws, and the answers of the
-// mount and the removal of name's. Each ancestor's device of it adds and goes too.
+// mount and the removal of name's. Each ancestor's device of it adds and goes too, alone or in a patch.
 func mountResults(m *effecttest.Machine, name string, id int, ancestors ...string) {
 	m.Files[mountinfo] = []byte{}
 	m.Results["incus storage get ws zfs.pool_name"] = effecttest.Result{Out: []byte("ws\n")}
@@ -26,8 +26,8 @@ func mountResults(m *effecttest.Machine, name string, id int, ancestors ...strin
 		m.Results[line] = effecttest.Result{}
 	}
 	for _, anc := range ancestors {
-		m.Results[strings.TrimPrefix(addDevice(anc, name, id), "run ")] = effecttest.Result{}
 		m.Results[strings.TrimPrefix(removeDevice(anc, id), "run ")] = effecttest.Result{}
+		m.Starts[patchStart(anc)] = effecttest.Result{}
 	}
 }
 

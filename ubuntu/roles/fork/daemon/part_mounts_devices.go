@@ -51,10 +51,15 @@ func instancesByName(all []Instance) map[string]Instance {
 // attach gives anc the fork's device, where it holds none or another under that name, as a fork
 // gone before the service's restart left. A running ancestor takes it as it runs.
 func (m *mounts) attach(ctx context.Context, anc Instance, name string, id int) error {
-	if have, held := anc.Devices[deviceName(id)]; held {
-		if maps.Equal(have, deviceKeys(name)) {
-			return nil
-		}
+	if maps.Equal(anc.Devices[deviceName(id)], deviceKeys(name)) {
+		return nil
+	}
+	return m.replace(ctx, anc, name, id)
+}
+
+// replace adds the fork's device to anc, which drops one that it holds under that name first.
+func (m *mounts) replace(ctx context.Context, anc Instance, name string, id int) error {
+	if _, held := anc.Devices[deviceName(id)]; held {
 		if err := m.detach(ctx, anc.Name, deviceName(id)); err != nil {
 			return err
 		}

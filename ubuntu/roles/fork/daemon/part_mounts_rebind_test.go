@@ -88,19 +88,20 @@ func TestAFailedReadOfAnInitFailsThePass(t *testing.T) {
 	}
 }
 
-// After a boot Incus started a with no mount on the host: each device of a goes and comes back,
-// so that a binds the mount. Once a shows each root, a reconcile changes none.
+// After a boot Incus started a with no mount on the host: each device of a goes and comes back, all
+// at once, so that a binds the mounts. Once a shows each root, a reconcile changes none.
 func TestReconcileRebindsAfterABoot(t *testing.T) {
 	t.Parallel()
 	all := tree3()
 	all[0].Devices = map[string]map[string]string{"fork-3": shown("a-1"), "fork-7": shown("a-2"), "fork-9": shown("a-2-1")}
 	all[2].Devices = map[string]map[string]string{"fork-9": shown("a-2-1")}
 	m, part := devicesHost(t, all)
+	m.Results[strings.TrimPrefix(removeDevice("a", 900003, 900007, 900009), "run ")] = effecttest.Result{}
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{removeDevice("a", 900003), addDevice("a", "a-1", 900003), removeDevice("a", 900007), addDevice("a", "a-2", 900007),
-		removeDevice("a", 900009), addDevice("a", "a-2-1", 900009)}
+	want := []string{removeDevice("a", 900003, 900007, 900009), patchDevices("a", shownDevice{fork: "a-1", id: 900003},
+		shownDevice{fork: "a-2", id: 900007}, shownDevice{fork: "a-2-1", id: 900009})}
 	if got := devicesOf(m.Calls); !slices.Equal(got, want) {
 		t.Errorf("devices = %q, want %q: a-2 is stopped, so it takes none again", got, want)
 	}

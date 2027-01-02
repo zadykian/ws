@@ -7,7 +7,6 @@ import (
 	"io/fs"
 	"path/filepath"
 	"slices"
-	"sync"
 )
 
 // forksDir holds a directory a fork, where the service mounts the fork's root dataset. It lasts
@@ -29,7 +28,7 @@ const rootfs = "rootfs"
 // reconcile shows again.
 type mounts struct {
 	s     *Service
-	mu    sync.Mutex
+	mu    fairLock
 	pool  string
 	going map[string]bool
 }
@@ -37,7 +36,7 @@ type mounts struct {
 // mountsPart gives each ancestor a device of a fork's root at its create, and takes them at its
 // removal. Between the two, it binds the device again in an ancestor that shows none of the root.
 func mountsPart(s *Service) Part {
-	m := &mounts{s: s, going: map[string]bool{}}
+	m := &mounts{s: s, mu: newFairLock(), going: map[string]bool{}}
 	return Part{Name: "mounts", Created: m.created, Started: m.forkStarted, Removing: m.removing, Removed: m.removed,
 		InstanceStarted: m.started, Reconcile: func(ctx context.Context, _ *Tree) error { return m.reconcile(ctx) },
 		Drift: m.drift}
@@ -107,22 +106,26 @@ func (m *mounts) removed(_ context.Context, f Fork) error {
 	return nil
 }
 
-// reconcile mends the forks' directories. Then it brings the ancestors' devices in line, and unmounts
-// and removes the directory of each name that no fork holds. It lists Incus under mu, so a create's
-// device is either in the list or not yet made.
+// reconcile mends the forks' directories. Then it brings the ancestors' devices in line, in batches,
+// and removes the directory of each name that no fork holds. It tells those by the last batch's list,
+// as an older one lacks the fork of a create that came between two batches.
 func (m *mounts) reconcile(ctx context.Context) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	all, err := Instances(ctx, m.s.M)
-	if err != nil {
-		return err
-	}
-	// A device that stays names its directory, whose loss fails a stopped ancestor's start.
-	err = m.mend(ctx, all)
-	if aerr := m.align(ctx, all); aerr != nil {
-		return errors.Join(err, aerr)
-	}
-	return errors.Join(err, m.sweep(ctx, all))
+	p, begun, failed := m.newPass(""), false, false
+	return m.batches(ctx, func(all []Instance) (more bool, err error) {
+		var mended error
+		if !begun {
+			begun, mended = true, m.mend(ctx, all)
+		}
+		if more, err = p.next(ctx, all); !more {
+			err = errors.Join(err, m.dropStrays(ctx, all))
+		}
+		failed = failed || err != nil
+		// A device that stays names its directory, whose loss fails a stopped ancestor's start.
+		if !more && !failed {
+			err = m.sweep(ctx, all)
+		}
+		return more, errors.Join(mended, err)
+	})
 }
 
 // mend makes a born fork's lost directory again, and takes down a mount that a crash left there,
