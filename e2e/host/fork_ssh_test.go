@@ -20,7 +20,7 @@ import (
 
 const (
 	// mainAddress is main's address in the host's slot, where the host's ssh jumps.
-	mainAddress = "10.99.2.10"
+	mainAddress = "10.99.16.10"
 	// tunnelPort is the local port of ssh -L.
 	tunnelPort = "127.0.0.1:47022"
 	// tunnelBound bounds the wait for the tunnel's banner.

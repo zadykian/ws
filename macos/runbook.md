@@ -241,7 +241,7 @@ other key logs in, so prove it on the cloud VM, before the home server.
 4. Add a server for the host's public path: `ssh://root@PUBLIC:PORT`, the host's `WS_PUBLIC_ADDRESS`
    and `WS_PUBLIC_SSH_PORT`. Turn Tailscale off on the iPad: the login must show a shell by it too,
    with the same host key. Turn Tailscale on again.
-5. Add a server for each guest: `ssh://root@10.99.H.G`, its address in the host's slot H
+5. Add a server for each guest: `ssh://root@ADDRESS`, its address in the host's slot
    ([The host's slot](../ubuntu/roles/incus/README.md#the-hosts-slot)). On the host,
    `ws ubuntu host guests list` prints each guest's address. With Tailscale on, the login must
    show a shell there.

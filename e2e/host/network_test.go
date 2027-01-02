@@ -131,7 +131,7 @@ func (r *runner) pool(t *testing.T) {
 		if err := valueIs(ctx, []string{"incus", "network", "show", "incusbr0"}, "managed", "true"); err != nil {
 			return err
 		}
-		return prints(ctx, "10.99.2.1/24", "incus", "network", "get", "incusbr0", "ipv4.address")
+		return prints(ctx, "10.99.16.1/21", "incus", "network", "get", "incusbr0", "ipv4.address")
 	})
 }
 

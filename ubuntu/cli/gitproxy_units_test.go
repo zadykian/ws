@@ -19,7 +19,7 @@ const (
 	gitProxySocketFile  = "/etc/systemd/system/ws-git-proxy.socket"
 	gitProxyServiceFile = "/etc/systemd/system/ws-git-proxy.service"
 	// gitProxyTwo lists ci and lab.
-	gitProxyTwo = guestsFile + "  - {name: ci, address: 10.99.9.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}\n"
+	gitProxyTwo = guestsFile + "  - {name: ci, address: 10.99.72.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}\n"
 	// gitProxySocksCheck and gitProxyAgeCheck start the live commands of the role's two services.
 	gitProxySocksCheck = "sh -c for s; do [ -S "
 	gitProxyAgeCheck   = "sh -c readlink \"/proc/$(systemctl show -P MainPID ws-git-proxy.service)/exe\""

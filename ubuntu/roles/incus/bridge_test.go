@@ -26,7 +26,7 @@ func TestAMissingBridgeIsCreatedManagedNATedAndWithNoIPv6(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"ipv4.address: 10.99.0.1/24", `ipv4.nat: "true"`, "ipv6.address: none", "dns.nameservers: 9.9.9.9,1.1.1.1",
+		"ipv4.address: 10.99.0.1/21", `ipv4.nat: "true"`, "ipv6.address: none", "dns.nameservers: 9.9.9.9,1.1.1.1",
 	} {
 		if !strings.Contains(m.Inputs[0], want) {
 			t.Errorf("the bridge's YAML lacks %q:\n%s", want, m.Inputs[0])
@@ -40,7 +40,7 @@ func TestAMissingBridgeIsCreatedManagedNATedAndWithNoIPv6(t *testing.T) {
 // oneBridge is what incus lists for a bridge it made, with the keys that it fills.
 const oneBridge = `[{"name":"eth0","type":"physical","managed":false,"config":{}},
 {"name":"incusbr0","description":"ws's bridge for the guests","type":"bridge","managed":true,"status":"Created","used_by":["/1.0/profiles/ws"],
-"config":{"ipv4.address":"10.99.0.1/24","ipv4.nat":"true","ipv6.address":"none","dns.nameservers":"9.9.9.9,1.1.1.1",
+"config":{"ipv4.address":"10.99.0.1/21","ipv4.nat":"true","ipv6.address":"none","dns.nameservers":"9.9.9.9,1.1.1.1",
 "volatile.network.ipv4.address":"10.99.0.1"}}]`
 
 func TestABridgeThatHoldsItsKeysIsLeftAlone(t *testing.T) {
@@ -66,7 +66,7 @@ func TestABridgeMovesNotUnderAnInstance(t *testing.T) {
 	}
 	moved := bridgeValues
 	moved.Slot = 4
-	want := "holds 10.99.0.1/24, not WS_SLOT's 10.99.4.1/24, and these instances join it: lab, lab-1. " +
+	want := "holds 10.99.0.1/21, not WS_SLOT's 10.99.32.1/21, and these instances join it: lab, lab-1. " +
 		"Set the old WS_SLOT, or take each guest out of WS_INCUS_GUESTS and run ws ubuntu host guests remove, which removes its forks too"
 	if _, err := Bridge(m, moved).Plan(context.Background()); err == nil || !strings.HasSuffix(err.Error(), want) {
 		t.Errorf("at another slot: err = %v, want %q", err, want)

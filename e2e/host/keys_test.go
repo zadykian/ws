@@ -58,7 +58,7 @@ func statIs(file, want string) func(context.Context) error {
 
 // guestsList matches a line of ws's list of guests that names main or review at its address,
 // running.
-var guestsList = regexp.MustCompile(`^(main[[:space:]]+10.99.2.10|review[[:space:]]+10.99.2.11)[[:space:]]+Running`)
+var guestsList = regexp.MustCompile(`^(main[[:space:]]+10.99.16.10|review[[:space:]]+10.99.16.11)[[:space:]]+Running`)
 
 // keys checks the host's keys: with no TPM, each is sealed by the host's key, and ws's agent serves
 // each guest its own. main reaches the agent by its device ssh-agent, as its id, and holds the .pub

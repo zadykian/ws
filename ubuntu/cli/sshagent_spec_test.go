@@ -17,7 +17,7 @@ const (
 	// agentAgeCheck starts the live command of the agent's service. The socket's is the git proxy's.
 	agentAgeCheck = "sh -c readlink \"/proc/$(systemctl show -P MainPID ws-ssh-agent.service)/exe\""
 	// agentTwo lists ci after lab.
-	agentTwo = guestsFile + "  - {name: ci, address: 10.99.9.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}\n"
+	agentTwo = guestsFile + "  - {name: ci, address: 10.99.72.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}\n"
 )
 
 // agentUnits are the units that run the agent, in their order.

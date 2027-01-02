@@ -38,14 +38,14 @@ func forkTables(t *testing.T) {
 	e2e.Check(t, "Incus lets the fork send from its address alone", f.filtered)
 	e2e.Check(t, "the fork reaches the bridge's resolver from its own address",
 		ran("incus", "exec", name, "--", "nc", "-z", "-w", "5", resolver, "53"))
-	e2e.Must(t, "the fork takes a second address", ran("incus", "exec", name, "--", "ip", "address", "add", second+"/24", "dev", "eth0"))
+	e2e.Must(t, "the fork takes a second address", ran("incus", "exec", name, "--", "ip", "address", "add", second+"/21", "dev", "eth0"))
 	e2e.Check(t, "a connection from the second address gets no answer", func(ctx context.Context) error {
 		if err := e2e.Run(ctx, "incus", "exec", name, "--", "nc", "-z", "-w", "3", "-s", second, resolver, "53").Refused(); err != nil {
 			return fmt.Errorf("want no answer from %s to %s: %w", second, resolver, err)
 		}
 		return nil
 	})
-	e2e.Must(t, "the fork drops the second address", ran("incus", "exec", name, "--", "ip", "address", "del", second+"/24", "dev", "eth0"))
+	e2e.Must(t, "the fork drops the second address", ran("incus", "exec", name, "--", "ip", "address", "del", second+"/21", "dev", "eth0"))
 	e2e.Must(t, "the guests' way out reloads", ran("systemctl", "reload", "incus-guest-out.service"))
 	e2e.Check(t, "Incus's rules outlive the reload", f.filtered)
 	e2e.Check(t, "the fork reaches the resolver after the reload", ran("incus", "exec", name, "--", "nc", "-z", "-w", "5", resolver, "53"))

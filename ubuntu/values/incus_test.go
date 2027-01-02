@@ -46,8 +46,8 @@ func TestParseHostTakesTheHostsSlot(t *testing.T) {
 	if err != nil || h.Incus.Slot != 2 {
 		t.Fatalf("Slot = %v, err = %v, want 2", h.Incus.Slot, err)
 	}
-	if s := h.Incus.HostSlot(); s.Net().String() != "10.99.2.0/24" {
-		t.Errorf("HostSlot = %v, want 10.99.2.0/24", s)
+	if s := h.Incus.HostSlot(); s.Net().String() != "10.99.16.0/21" {
+		t.Errorf("HostSlot = %v, want 10.99.16.0/21", s)
 	}
 }
 
@@ -110,9 +110,9 @@ func TestAGuestsFileRefusesTheSlotAndIncusKeys(t *testing.T) {
 func TestTheBridgeTakesTheSlotsFirstAddress(t *testing.T) {
 	t.Parallel()
 	for file, want := range map[string][3]string{
-		"":              {"10.99.0.1/24", "10.99.0.1", "10.99.0.0/24"},
-		"WS_SLOT: 2\n":  {"10.99.2.1/24", "10.99.2.1", "10.99.2.0/24"},
-		"WS_SLOT: 15\n": {"10.99.15.1/24", "10.99.15.1", "10.99.15.0/24"},
+		"":              {"10.99.0.1/21", "10.99.0.1", "10.99.0.0/21"},
+		"WS_SLOT: 2\n":  {"10.99.16.1/21", "10.99.16.1", "10.99.16.0/21"},
+		"WS_SLOT: 15\n": {"10.99.120.1/21", "10.99.120.1", "10.99.120.0/21"},
 	} {
 		h, err := ParseHost([]byte(file))
 		if err != nil {

@@ -24,7 +24,7 @@ secret never expires, and a node under a tag holds no key that expires, where an
 controls. ws never sends it.
 
 - A member's device reaches each port of any node and of any route that the console approved.
-  Those are the hosts, their slots in `10.99.0.0/20`, and the VPN's floors that a host relays
+  Those are the hosts, their slots in `10.99.0.0/17`, and the VPN's floors that a host relays
   ([The relay](../ikeward/README.md#the-relay)). Members reach one another too, which the
   maintainer accepts. SSH stays sshd's, by key.
 - A member's device reaches the internet through a host's exit node, by `autogroup:internet`.
@@ -37,9 +37,9 @@ controls. ws never sends it.
 
 ### The routes
 
-A host advertises its slot's `10.99.H.0/24`, H its `WS_SLOT`, and a device of the tailnet reaches a
-guest at its address in it ([the guests' addresses](../incus/README.md#the-hosts-slot)). Nothing
-masquerades what goes to a guest, so a guest sees the device's own address
+A host advertises the /21 of its slot, `WS_SLOT`, and a device of the tailnet reaches a guest at its
+address in it ([the guests' addresses](../incus/README.md#the-hosts-slot)). Nothing masquerades what
+goes to a guest, so a guest sees the device's own address
 ([what reaches it](../incus/README.md#what-reaches-it)).
 
 A host whose VPN is on advertises its `WS_VPN_FLOORS` too, and relays the VPN to the tailnet's

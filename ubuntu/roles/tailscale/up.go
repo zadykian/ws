@@ -54,7 +54,7 @@ type Up struct {
 	Out effect.Out
 	// AuthKey is the secret, empty where the run holds none.
 	AuthKey string
-	// Routes are the prefixes that the node advertises to the tailnet: the host's slot's /24, then
+	// Routes are the prefixes that the node advertises to the tailnet: the host's slot's /21, then
 	// the VPN's floors where the host runs one.
 	Routes []string
 }

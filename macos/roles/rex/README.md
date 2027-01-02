@@ -36,8 +36,8 @@ server, so add none.
 Rex's iPad app logs in as root by its own key, from the iPad's Secure Enclave. Root on a host
 and on each guest takes it from `WS_KEYS`, as `rex-ipad`
 ([SSH](../../../ubuntu/roles/security/README.md#ssh)). The app
-reaches the host at its tailnet address, and each guest at `ssh://root@10.99.H.G`
-([The routes](../../../ubuntu/roles/tailscale/README.md#the-routes)).
+reaches the host at its tailnet address, and each guest at `ssh://root@ADDRESS`, its address in the
+host's slot ([The routes](../../../ubuntu/roles/tailscale/README.md#the-routes)).
 [The runbook](../../runbook.md#the-ipad) gives the steps.
 
 - The tailnet is its one way to a guest. A host's public address is its backup way to that host, as

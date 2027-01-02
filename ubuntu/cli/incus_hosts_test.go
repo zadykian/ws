@@ -22,7 +22,7 @@ func TestHostsFileNamesEachGuestAtItsAddressInTheHostsSlot(t *testing.T) {
 		t.Fatalf("first plan %q, want the one write", got)
 	}
 	text := string(m.Files[hostsFile])
-	want := "127.0.0.1 localhost\n127.0.1.1 box\n10.99.9.10 lab.box\n10.99.9.11 build.box\n\n# The following lines"
+	want := "127.0.0.1 localhost\n127.0.1.1 box\n10.99.72.10 lab.box\n10.99.72.11 build.box\n\n# The following lines"
 	if !strings.HasPrefix(text, "# Written by github.com/zadykian/ws") || !strings.Contains(text, want) ||
 		!strings.Contains(text, "\nff02::3 ip6-allhosts\n") ||
 		!strings.Contains(text, "\n::1 localhost ip6-localhost ip6-loopback\n") {
@@ -75,7 +75,7 @@ func TestCloudInitsTemplateHoldsTheGuestsNamesWhereItsDirectoryIsThere(t *testin
 	for _, dir := range []string{"/etc", "/etc/cloud", "/etc/cloud/templates"} {
 		m.Dirs[dir] = 0o755
 	}
-	if got := applyUnit(t, units, "file/incus-cloud-hosts"); len(got) != 1 || !strings.Contains(string(m.Files[cloudHostsFile]), "10.99.9.10 lab.box\n") {
+	if got := applyUnit(t, units, "file/incus-cloud-hosts"); len(got) != 1 || !strings.Contains(string(m.Files[cloudHostsFile]), "10.99.72.10 lab.box\n") {
 		t.Errorf("with the directory: plan %q, file %q, want the guests' names", got, m.Files[cloudHostsFile])
 	}
 	if strings.Contains(string(m.Files[cloudHostsFile]), "$") || strings.Contains(string(m.Files[cloudHostsFile]), "{{") {

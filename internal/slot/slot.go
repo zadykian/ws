@@ -11,7 +11,7 @@ import (
 const Last = 15
 
 // Range holds every slot's subnet. A LAN and the networks that a host advertises stay clear of it.
-var Range = netip.MustParsePrefix("10.99.0.0/20")
+var Range = netip.MustParsePrefix("10.99.0.0/17")
 
 // Of gives the slot of a number, and false where it lies outside 0 to Last.
 func Of(n int) (Slot, bool) {
@@ -33,16 +33,10 @@ func Parse(text string) (Slot, bool) {
 	return Slot(n), true
 }
 
-// Net is the slot's subnet.
+// Net is the slot's subnet, a /21: its third octets are 8 times the slot and the 7 above it. It has
+// room for the guests and 1024 forks, as a stopped fork keeps its address.
 func (s Slot) Net() netip.Prefix {
 	a := Range.Addr().As4()
-	a[2] += byte(s)
-	return netip.PrefixFrom(netip.AddrFrom4(a), 24)
-}
-
-// At is the address of the slot's subnet that ends in last, as a guest's in its host's slot.
-func (s Slot) At(last byte) netip.Addr {
-	a := s.Net().Addr().As4()
-	a[3] = last
-	return netip.AddrFrom4(a)
+	a[2] += 8 * byte(s)
+	return netip.PrefixFrom(netip.AddrFrom4(a), 21)
 }

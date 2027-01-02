@@ -124,7 +124,7 @@ func TestDifferencesAreOneForEachSetting(t *testing.T) {
 		"auto-update":    {prefsJSON(0, false, false, `"unset"`), "auto-update is not off"},
 		"auto-update on": {prefsJSON(0, false, false, "true"), "auto-update is not off"},
 		"snat off":       {prefsWith(`"NoSNAT": true, "AdvertiseRoutes": [` + exitJSON + `]`), "snat-subnet-routes is off"},
-		"other routes":   {prefsWith(`"NoSNAT": false, "AdvertiseRoutes": ["10.99.3.0/24", ` + exitJSON + `]`), "the advertised routes are others"},
+		"other routes":   {prefsWith(`"NoSNAT": false, "AdvertiseRoutes": ["10.99.24.0/21", ` + exitJSON + `]`), "the advertised routes are others"},
 		"no exit node":   {prefsWith(`"NoSNAT": false, "AdvertiseRoutes": null`), "the advertised routes are others"},
 	} {
 		n, err := read(t.Context(), nodeMachine(statusJSON("Running", tailnet.HostTag), c.prefs))

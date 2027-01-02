@@ -35,8 +35,8 @@ func TestStartGivesAFreeAddressOutsideTheList(t *testing.T) {
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = []Part{addressPart(svc)}
 	startResults(t, m, "")
-	svc.limits.Reserved = append(svc.limits.Reserved, netip.MustParseAddr("10.99.0.254"))
-	set := "incus config device set a-2 eth0 ipv4.address=10.99.0.253"
+	svc.limits.Reserved = append(svc.limits.Reserved, netip.MustParseAddr("10.99.7.254"))
+	set := "incus config device set a-2 eth0 ipv4.address=10.99.7.253"
 	m.Results[set] = effecttest.Result{}
 	if err := svc.Start(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
@@ -66,7 +66,7 @@ func TestAStoppedForkKeepsItsAddress(t *testing.T) {
 	t.Parallel()
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = []Part{addressPart(svc)}
-	startResults(t, m, "10.99.0.254")
+	startResults(t, m, "10.99.7.254")
 	if err := svc.Stop(t.Context(), forkOf); err != nil {
 		t.Fatal(err)
 	}
@@ -76,12 +76,12 @@ func TestAStoppedForkKeepsItsAddress(t *testing.T) {
 	if called(m.Calls, "run incus config device") >= 0 {
 		t.Errorf("calls = %q, want the address kept", m.Calls)
 	}
-	second := "incus config device set a-3 eth0 ipv4.address=10.99.0.253"
+	second := "incus config device set a-3 eth0 ipv4.address=10.99.7.253"
 	for _, c := range []string{second, "incus start a-3"} {
 		m.Results[c] = effecttest.Result{}
 	}
 	m.Starts[readyLine("a-3")] = effecttest.Result{}
-	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), addressed("a-2", "10.99.0.254"), addressed("a-3", ""))}
+	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), addressed("a-2", "10.99.7.254"), addressed("a-3", ""))}
 	if err := svc.Start(t.Context(), Fork{Name: "a-3", ID: 900006, Parent: "a"}); err != nil || called(m.Calls, "run "+second) < 0 {
 		t.Errorf("Start = %v, calls = %q, want %s", err, m.Calls, second)
 	}
@@ -93,7 +93,7 @@ func TestAFailedStartLeavesTheAddress(t *testing.T) {
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = []Part{addressPart(svc)}
 	startResults(t, m, "")
-	m.Results["incus config device set a-2 eth0 ipv4.address=10.99.0.254"] = effecttest.Result{}
+	m.Results["incus config device set a-2 eth0 ipv4.address=10.99.7.254"] = effecttest.Result{}
 	m.Results["incus start a-2"] = effecttest.Result{Err: effecttest.ExitError(1)}
 	if err := svc.Start(t.Context(), forkOf); err == nil || called(m.Calls, "run incus config device unset") >= 0 {
 		t.Errorf("Start = %v, calls = %q, want its failure and the address kept", err, m.Calls)
@@ -125,10 +125,10 @@ func TestAStartWithNoFreeAddressSaysToRemoveAFork(t *testing.T) {
 // so a fork that starts between two of its units leaves that pick free.
 func TestFreeAddressTakesTheHighest(t *testing.T) {
 	t.Parallel()
-	bridge := netip.MustParsePrefix("10.99.0.1/24")
-	held := map[netip.Addr]bool{netip.MustParseAddr("10.99.0.1"): true, netip.MustParseAddr("10.99.0.254"): true}
-	if got, err := freeAddress(bridge, held); err != nil || got.String() != "10.99.0.253" {
-		t.Errorf("freeAddress = %v, %v, want 10.99.0.253", got, err)
+	bridge := netip.MustParsePrefix("10.99.0.1/21")
+	held := map[netip.Addr]bool{netip.MustParseAddr("10.99.0.1"): true, netip.MustParseAddr("10.99.7.254"): true}
+	if got, err := freeAddress(bridge, held); err != nil || got.String() != "10.99.7.253" {
+		t.Errorf("freeAddress = %v, %v, want 10.99.7.253", got, err)
 	}
 }
 
