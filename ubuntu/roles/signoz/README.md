@@ -89,8 +89,7 @@ stops ClickHouse's inserts and never fills the root.
   root at once, and the run refuses a size that leaves the root under 10% free.
 - A larger size grows it online: raise the smaller of the two. With the percent unset, the share
   is no more than the GiB value's default, so a growth past it takes a set percent. A smaller size
-  is refused, as a shrink may lose data: follow
-  [the steps of a shrink by hand](../../runbook.md#signozs-volume).
+  is refused: [make the volume anew](../../runbook.md#signozs-volume), which loses its telemetry.
 - Unmounted, the volume leaves ClickHouse's container unable to start, rather than write to the
   root. A failed mount fails no boot.
 - An ext4 error stops the volume's writes, and the root goes on. Nothing checks the volume at boot:

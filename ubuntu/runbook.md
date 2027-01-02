@@ -210,25 +210,26 @@ make every key anew:
 ### SigNoz's volume
 
 ClickHouse's data sits on a volume of fixed size ([The volume](roles/signoz/README.md#the-volume)).
-Take each step as root, on the host.
+Run each command as root, on the host.
 
 - **To grow it**, raise the smaller of `WS_SIGNOZ_STORAGE_CAP_GIB` and the share in
   `/etc/ws/values.yml`, and run `ws ubuntu host setup`. With no
   `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT`, the share is an eighth of the drive up to 256 GiB, or 25%
   of root where `WS_INCUS_POOL_SOURCE` is set, which a set percent of root alone raises.
-- **To shrink it**, as setup refuses a lower size, which may lose data:
-    1. Bring the data under the new size's mark: `ws ubuntu host signoz trim --mark-bytes N`, with
-       N under that mark. Then wait ten minutes, as ClickHouse removes a dropped part's files
-       eight minutes after the drop.
-    2. Stop ClickHouse and the mount: `docker stop signoz-telemetrystore-clickhouse-0-0`, then
-       `systemctl stop var-lib-ws-signoz-clickhouse.mount`.
-    3. Shrink the filesystem, then the file, to the same size NEWM in MiB, and never the file
-       alone: `e2fsck -f /var/lib/ws/signoz/clickhouse.img`,
-       `resize2fs /var/lib/ws/signoz/clickhouse.img NEWMM`, then
-       `truncate -s NEWMM /var/lib/ws/signoz/clickhouse.img`.
-    4. Lower the value, and run `ws ubuntu host setup`, which starts the mount and the stack.
-       Take NEWM at or under the size that the lower value gives, in whole 128 MiB: setup grows
-       an image under that size to it, and refuses one over it.
+- **To shrink it**, make it anew, as setup refuses a lower size. This loses all the telemetry that
+  SigNoz holds. Its dashboards and users stay, as they sit outside this volume.
+    1. In `/etc/ws/values.yml`, set `WS_SIGNOZ_STORAGE_CAP_GIB` to the new size in GiB, below the
+       image's size now, which `ls -lh /var/lib/ws/signoz/clickhouse.img` shows. Until step 4, each
+       setup refuses the larger image before it reaches the retention, so none undoes step 2.
+    2. In SigNoz, under Settings › General, set the retention of the logs to 15 days. The new
+       tables start at 15, and SigNoz would go on answering 90, so setup would find nothing to set.
+    3. Take the stack down with `docker compose -p signoz down`. Never add `--volumes`, which also
+       deletes the dashboards, users and alert rules made in SigNoz's pages.
+    4. Stop the mount, then remove the image:
+       `systemctl stop var-lib-ws-signoz-clickhouse.mount`, then
+       `rm /var/lib/ws/signoz/clickhouse.img`.
+    5. Run `ws ubuntu host setup`. It makes the image at the new size, starts the stack, and sets
+       the 90 days again on the traces, metrics and logs.
 - **To free a full volume** at once, which stops the inserts, drop a partition of today's by hand,
   with its table and its `partition_id` from `system.parts`:
   `docker exec signoz-telemetrystore-clickhouse-0-0 clickhouse-client --query "ALTER TABLE
