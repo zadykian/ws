@@ -29,6 +29,9 @@ var treeFiles = map[string]string{"mise.toml": "", "ubuntu/guest/mise.toml": ""}
 // unpack is how the tree's unpack starts, which the fake answers whatever the script.
 const unpack = "sh -c set -e\nstaging="
 
+// containerMark is the file by which systemd marks a container, as each guest is.
+const containerMark = "/run/systemd/container"
+
 // setupProcess returns a root process on an Ubuntu 26.04 container on amd64 that serves miseBody
 // and has no tree yet. The process is of ws v1.2.3, as is the installed ws.
 func setupProcess(rel setup.MiseRelease) (enginecli.Env, *effecttest.Machine) {
@@ -41,7 +44,7 @@ func setupProcess(rel setup.MiseRelease) (enginecli.Env, *effecttest.Machine) {
 	m.Starts[unpack] = effecttest.Result{}
 	m.Results[bootstrapLine] = effecttest.Result{}
 	m.Files[osRelease] = []byte("ID=ubuntu\nVERSION_ID=\"26.04\"\n")
-	m.Files["/run/systemd/container"] = []byte("lxc\n")
+	m.Files[containerMark] = []byte("lxc\n")
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results[installedWs+" version"] = effecttest.Result{Out: []byte(p.Version + "\n")}
 	m.Pages[rel.URL("linux-x64")] = setuptest.MiseArchive(miseBody)
@@ -110,14 +113,16 @@ func TestSetupRefusesABadValueBeforeAnyWrite(t *testing.T) {
 }
 
 // A guest runs under a host, so setup refuses a machine outside a container, before any write,
-// and names the host's setup.
+// and names the host's setup. The machine holds a host's values, one of whose keys a guest's file
+// refuses.
 func TestSetupRefusesAMachineOutsideAContainer(t *testing.T) {
 	t.Parallel()
 	for _, args := range [][]string{nil, {"--plan"}} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			rel := setupRelease(miseBody)
 			p, m := setupProcess(rel)
-			delete(m.Files, "/run/systemd/container")
+			delete(m.Files, containerMark)
+			m.Files[hostVars] = []byte("WS_SLOT: 2\n")
 			status, stderr := runSetup(p, rel, args...)
 			if status != 1 || !strings.Contains(stderr, "no container") || !strings.Contains(stderr, "ws ubuntu host setup") {
 				t.Errorf("status = %d, stderr = %q", status, stderr)
