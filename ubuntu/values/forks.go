@@ -30,7 +30,7 @@ const maxDepth = 8
 
 // defaultForks is what a host runs with where its file names none.
 func defaultForks() Forks {
-	return Forks{Running: 32, Total: 256, Depth: 3, Idle: "60m", Keep: "14d"}
+	return Forks{Running: 32, Total: 1024, Depth: 3, Idle: "60m", Keep: "14d"}
 }
 
 // maxSpan bounds idle and keep, so that a span's length holds in a time.Duration.

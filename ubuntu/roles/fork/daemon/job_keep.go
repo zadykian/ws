@@ -35,20 +35,25 @@ func (s *Service) passKeep(ctx context.Context, pace *keepPace) {
 		return
 	}
 	var stay []string
+	gone := map[string]bool{}
 	for _, name := range slices.Backward(tree.Forks()) {
-		if n, _ := tree.Node(name); !s.pastKeep(n) {
-			continue
-		}
 		if ctx.Err() != nil {
 			return
 		}
-		why, err := s.keepOut(ctx, name)
-		// A fork that fails, or that a create's room holds, keeps none after it from the pass.
-		if err != nil {
-			s.Log(fmt.Sprintf("fork: %s is past WS_FORKS keep, and its removal failed: %v", name, err))
+		n, _ := tree.Node(name)
+		held := slices.ContainsFunc(tree.Children(name), func(child string) bool { return !gone[child] })
+		if held || !s.pastKeep(n) {
+			continue
 		}
-		if why != "" {
+		// The pass's one list answers for each fork that stays, as a host may hold a thousand. Only a
+		// stop changes the answer, and it starts keep again.
+		if why := staysFor(n); why != "" {
 			stay = append(stay, fmt.Sprintf("fork: kept %s past WS_FORKS keep, as %s", name, why))
+			continue
+		}
+		// A fork that fails, or that a create's room holds, keeps none after it from the pass.
+		if gone[name], err = s.keepOut(ctx, name); err != nil {
+			s.Log(fmt.Sprintf("fork: %s is past WS_FORKS keep, and its removal failed: %v", name, err))
 		}
 	}
 	if len(stay) == 0 || now.Sub(pace.named) < keepNamesEvery {
@@ -60,38 +65,45 @@ func (s *Service) passKeep(ctx context.Context, pace *keepPace) {
 	}
 }
 
-// keepOut removes the fork where it still is past keep, clean and without forks of its own. It
-// returns why a fork stays that holds work or is unchecked. One that holds forks waits for them to
-// go, and the pass holds its own locks alone, so that commands in those forks go on.
-func (s *Service) keepOut(ctx context.Context, name string) (why string, err error) {
+// staysFor returns why a fork past keep stays, as it holds work or is unchecked. A clean one has no
+// reason to.
+func staysFor(n Node) string {
+	switch g := kept(n); {
+	case g.Unchecked:
+		return "it is unchecked: " + g.Fault
+	case !g.Clean:
+		return "it holds work"
+	}
+	return ""
+}
+
+// keepOut removes the fork where a new list still finds it past keep, clean and without forks of its
+// own, and reports whether it did. It holds the fork's own locks alone, so that commands in a fork
+// made from it since go on.
+func (s *Service) keepOut(ctx context.Context, name string) (removed bool, err error) {
 	for _, unlock := range []func(){s.childLocks.Lock(name), s.forkLocks.Lock(name)} {
 		defer unlock()
 	}
 	tree, err := s.reader.Tree(ctx)
 	// The service may end during the wait for the locks or the read: no removal failed then.
 	if ctx.Err() != nil {
-		return "", nil
+		return false, nil
 	}
 	if err != nil {
-		return "", err
+		return false, err
 	}
 	n, ok := tree.Node(name)
-	if !ok || len(tree.Children(name)) > 0 || !s.pastKeep(n) {
-		return "", nil
-	}
-	if g := kept(n); g.Unchecked {
-		return "it is unchecked: " + g.Fault, nil
-	} else if !g.Clean {
-		return "it holds work", nil
+	if !ok || len(tree.Children(name)) > 0 || !s.pastKeep(n) || staysFor(n) != "" {
+		return false, nil
 	}
 	// A removal cut by a restart would leave the fork's share.
 	act, cancel := context.WithTimeout(context.WithoutCancel(ctx), idleActBound)
 	defer cancel()
 	if _, err := s.removeAll(act, []string{name}); err != nil {
-		return "", err
+		return false, err
 	}
 	s.Log(fmt.Sprintf("fork: removed %s, clean and stopped past WS_FORKS keep", name))
-	return "", nil
+	return true, nil
 }
 
 // pastKeep reports whether the fork is stopped, and was stopped longer than WS_FORKS keep ago. A

@@ -13,7 +13,7 @@ import (
 	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
-// The bounds of Incus's commands: a list of 256 forks and a copy may take a while.
+// The bounds of Incus's commands: a list of 1024 forks and a copy may take a while.
 const (
 	listLimit   = 60 * time.Second
 	copyLimit   = 10 * time.Minute
