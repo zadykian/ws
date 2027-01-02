@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/ubuntu/values"
 )
@@ -16,7 +15,7 @@ const containerdDropIn = "/etc/systemd/system/containerd.service.d/ws.conf"
 func TestGuestsContainerdKeepsItsRootOnDockersVolume(t *testing.T) {
 	t.Parallel()
 	m := dockerMachine()
-	units := loadSpecs(t, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: values.Default(), Side: "guest", Self: selfPath})
+	units := loadGuest(t, kind.Env{M: m}, values.Default())
 	applyUnit(t, units, "service/containerd")
 	got := string(m.Files[containerdDropIn])
 	if !strings.Contains(got, "\nExecStart=\nExecStart=/usr/bin/containerd --root /var/lib/docker/containerd\n") {

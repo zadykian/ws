@@ -123,11 +123,7 @@ func TestDockerStartRunsAtBootWhereTheListStands(t *testing.T) {
 	t.Parallel()
 	for side, v := range sideValues() {
 		m, u := dockerMachine(), &effecttest.Units{}
-		e := kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: side, Self: selfPath}
-		if side == "host" {
-			e.ToolsFiles = hostSide("").ToolsFiles
-		}
-		applyUnit(t, loadSpecs(t, e), "service/docker-start")
+		applyUnit(t, loadSide(t, side, kind.Env{M: m, U: u}, v), "service/docker-start")
 		if calls := strings.Join(u.Calls, "\n"); !strings.Contains(calls, "enable ws-docker-start.service") || strings.Contains(calls, "\nstart") {
 			t.Errorf("the %s's calls are %q, want the unit enabled and not started", side, u.Calls)
 		}

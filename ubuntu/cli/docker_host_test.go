@@ -63,7 +63,7 @@ func TestHostsBuildCacheIsSizedForTheGrownRoot(t *testing.T) {
 		lvm + " --check": {},
 		size:             {Out: []byte("4096 32505856\n")},
 	}}
-	units, _ := hostUnits(t, m, "---\n")
+	units := loadHost(t, kind.Env{M: m}, values.DefaultHost())
 	for _, u := range units {
 		if u.Name == "state/incus-lvm" || u.Name == "service/docker" {
 			applyUnit(t, units, u.Name)

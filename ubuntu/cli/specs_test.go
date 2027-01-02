@@ -40,6 +40,11 @@ func sideOf(name string) enginecli.UnitSide {
 	return unitSide("")
 }
 
+// loadGuest loads the guest's specs on e for v, as loadSide does.
+func loadGuest(t *testing.T, e kind.Env, v values.Values) []kind.Unit {
+	return loadSide(t, "guest", e, v)
+}
+
 // loadHost loads the host's specs on e for v, as loadSide does.
 func loadHost(t *testing.T, e kind.Env, v values.Host) []kind.Unit { return loadSide(t, "host", e, v) }
 
@@ -65,6 +70,16 @@ func loadSide(t *testing.T, side string, e kind.Env, v any) []kind.Unit {
 // specLines returns the names of the units that the side's specs give for v, the side's values.
 func specLines(t *testing.T, side string, v any) []string {
 	return kind.Names(loadSide(t, side, kind.Env{M: effecttest.NewMachine()}, v))
+}
+
+// guestParsed is the guest's values from yml, over the defaults.
+func guestParsed(t *testing.T, yml string) values.Values {
+	t.Helper()
+	v, err := values.Parse([]byte(yml))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return v
 }
 
 // sideValues returns the defaults of each side, by its name: what an empty values file gives.
