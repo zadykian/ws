@@ -81,28 +81,21 @@ func (a answers) check(ctx context.Context) error {
 	return a.fetch(ctx, late)
 }
 
-// file checks the file of the answers: its one run of install.sh, no guest's setup at the first
-// boot, and cloud-init's schema.
+// file checks the file of the answers: its one run of install.sh, and cloud-init's schema.
 func (a answers) file(ctx context.Context, name string) error {
 	path := filepath.Join(a.dir, name)
 	text, err := os.ReadFile(path) //nolint:gosec // the step's own directory
 	if err != nil {
 		return err
 	}
-	runs, guest := 0, ""
+	runs := 0
 	for line := range strings.Lines(string(text)) {
 		if strings.Contains(line, "WS_VERSION="+tag+" ") {
 			runs++
 		}
-		if strings.Contains(line, "guest, setup]") {
-			guest = line
-		}
 	}
 	if err := e2e.Equal(runs, 1); err != nil {
 		return fmt.Errorf("%s does not run install.sh once with WS_VERSION=%s: %w", name, tag, err)
-	}
-	if guest != "" {
-		return fmt.Errorf("%s's first boot runs a guest's setup on the host: %q", name, guest)
 	}
 	if err := run(ctx, "cloud-init", "schema", "--config-file", path); err != nil {
 		return fmt.Errorf("cloud-init refuses %s: %w", name, err)
@@ -111,8 +104,8 @@ func (a answers) file(ctx context.Context, name string) error {
 }
 
 // split reads the answers, and writes the user-data's cloud-config and each late command as a file
-// of its own. It checks that the cloud-config takes the installer's keys and commands, and that
-// the first boot ends with the host's setup.
+// of its own. It checks that the cloud-config takes the installer's keys and commands, and that the
+// installed host's first boot runs none.
 func (a answers) split(ctx context.Context) error {
 	r := e2e.Run(ctx, "python3", "-c", split,
 		filepath.Join(a.dir, "user-data"), filepath.Join(a.dir, "cloud-config"), filepath.Join(a.tmp, "machine-data"))
@@ -156,29 +149,24 @@ func (a answers) split(ctx context.Context) error {
 			return err
 		}
 	}
-	if len(runcmd) == 0 || !slices.Equal(runcmd[len(runcmd)-1], []string{"env", "HOME=/root", "ws", "ubuntu", "host", "setup"}) {
-		return fmt.Errorf("the first boot does not end with the host's setup: got %q", runcmd)
+	if runcmd != nil {
+		return fmt.Errorf("the installed host's first boot runs commands: got %q", runcmd)
 	}
-	// A cloud VM's cloud-config: the same keys at the top, and the installer's late commands first
-	// in runcmd. The firewall's ends with a restart of ufw, which loads its rules. So
-	// install.sh runs before ws update.
+	// A cloud VM's cloud-config: the same keys at the top, and the installer's late commands as the one
+	// script of runcmd. Between them, a restart of ufw loads the firewall's rules.
 	for _, key := range []string{"users", "disable_root", "allow_public_ssh_keys", "hostname", "chpasswd", "write_files"} {
 		got, want := keys.CloudConfig[key], keys.UserData.Autoinstall.UserData[key]
 		if !reflect.DeepEqual(got, want) {
 			return fmt.Errorf("the cloud-config's %s is not the installer's: got %#v, want %#v", key, got, want)
 		}
 	}
-	if len(late) == 0 {
-		return errors.New("the answers hold no late command")
+	if len(late) != 2 {
+		return fmt.Errorf("the answers hold %d late commands, not the firewall and the fetch", len(late))
 	}
-	want := make([][]string, 0, len(late)+len(runcmd))
-	for _, argv := range late {
-		want = append(want, []string{"sh", "-ec", argv[len(argv)-1]})
-	}
-	want[0][2] += "systemctl restart ufw\n"
-	want = append(want, runcmd...)
+	firewall, fetch := late[0], late[1]
+	want := [][]string{{"sh", "-ec", firewall[len(firewall)-1] + "systemctl restart ufw\n" + fetch[len(fetch)-1]}}
 	if got := commands.CloudConfig.Runcmd; !slices.EqualFunc(got, want, slices.Equal) {
-		return fmt.Errorf("the cloud-config's runcmd is not the late commands, then the first boot's: got %q, want %q", got, want)
+		return fmt.Errorf("the cloud-config's runcmd is not the late commands as one script: got %q, want %q", got, want)
 	}
 	return nil
 }

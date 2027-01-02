@@ -23,8 +23,7 @@ func TestMetal(t *testing.T) {
 	}
 	user := string(files["user-data"])
 	for _, part := range []string{
-		"/releases/download/v1.2.3/install.sh", sum, "\n      - path: /etc/docker/certs.d/docker.io/hosts.toml\n",
-		"WS_KEYS: [{name: ci, key: " + key + "}]",
+		"/releases/download/v1.2.3/install.sh", sum, "WS_KEYS: [{name: ci, key: " + key + "}]",
 	} {
 		if !strings.Contains(user, part) {
 			t.Errorf("the answers hold no %q:\n%s", part, user)
@@ -74,25 +73,6 @@ WS_VERSION=v1.2.3 sh "$dir/install.sh"
 	} {
 		if _, err := fromRunner([]byte(text), "http://10.0.2.2:8000", "v1.2.3"); err == nil || !strings.Contains(err.Error(), "not once") {
 			t.Errorf("%s: fromRunner = %v, want the refusal", name, err)
-		}
-	}
-}
-
-// TestHubMirror wants the mirror's file as the one line block that the answers gain, and answers
-// with no one list of files refused.
-func TestHubMirror(t *testing.T) {
-	t.Parallel()
-	const head, tail = "a:\n    write_files:\n", "      - path: /x\n"
-	got, err := hubMirror([]byte(head + tail))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if text := string(got); !strings.HasPrefix(text, head+"      - path: /etc/docker/") || !strings.HasSuffix(text, "\n"+tail) {
-		t.Errorf("got %q", text)
-	}
-	for _, user := range []string{"a:\n", head + head} {
-		if _, err := hubMirror([]byte(user)); err == nil {
-			t.Errorf("%q passes, want an error", user)
 		}
 	}
 }

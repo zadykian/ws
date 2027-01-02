@@ -168,7 +168,7 @@ tree's build (`16-install` in [runner_test.go](../../e2e/client/runner_test.go))
 `metal` installs the commit's own build on a made-up server in QEMU, as
 [the README](../../README.md#a-new-server) installs a real one, and `TestCases` of
 [e2e/metal](../../e2e/metal) follows it. The installer boots from its one stick with Secure Boot on
-and a TPM of swtpm's, the first boot sets the host up, and the host reboots once.
+and a TPM of swtpm's. Then enroll's own command runs the first setup, and the host reboots once.
 
 - It runs in every run of `e2e.yml` that names no jobs, and alone by `-f jobs=metal` ([Use](#use)).
   The machine is a guest of the runner, so it fails at once where that has no `/dev/kvm`.
@@ -179,8 +179,8 @@ and a TPM of swtpm's, the first boot sets the host up, and the host reboots once
 - A release's ws holds its tree, and a build at no release's tag holds none
   ([Releases](release.md)). So the job tags the commit `v0.0.0-rc.1` in its own checkout, and
   never pushes the tag. A release's run builds at its own tag.
-- Its answers are ws's own, for the host `metal` and a key made in the job. The differences are
-  the runner's releases and Docker's file for [Docker Hub's mirror](host.md#docker-hubs-limit).
+- Its answers are ws's own but for the runner's releases, for the host `metal` and the job's key. The
+  test writes Docker's file for [its mirror](host.md#docker-hubs-limit) before the first setup.
 - The test makes the stick's image from Ubuntu's ISO: an MBR with one FAT32 volume named `CIDATA`,
   as macOS erases a stick. It holds the ISO's files, less the symlinks, which FAT cannot hold, and
   ws's answers at its top. The machine takes it as a USB drive, and has the installer nowhere else.
@@ -284,9 +284,9 @@ server. So the plugin runs them only on a tree that the maintainer vouches for, 
 - `metal` alone boots the installer, takes Secure Boot and a TPM, and reboots. It shows neither
   the two screens by hand nor the pick among several drives. Linux's tools make its stick, not
   `ws macos servers stick`. It has no GPU module under Secure Boot, Wi-Fi, fan, drive's SMART data
-  or real TPM. It enrolls on no Mac, but waits for the first boot by enroll's own command. It takes
-  ws from the runner by plain HTTP. So no job runs the fetch that a real server's answers hold:
-  GitHub's, by HTTPS and its redirect.
+  or real TPM. It enrolls on no Mac, but runs enroll's own commands for the first boot and the first
+  setup. It takes ws from the runner by plain HTTP. So no job runs the fetch that a real server's
+  answers hold: GitHub's, by HTTPS and its redirect.
 - `client` drops the role `apps` and desktop's wallpaper: no run needs the casks, and the runner has
   no screen. It holds no tailnet, no YubiKey and no Touch ID, and cannot approve Tailscale's
   extension: case 62 reads sudo's file alone. No case tries these. Its setup runs in place, so no

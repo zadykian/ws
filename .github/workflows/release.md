@@ -29,13 +29,13 @@ included.
 ## The installer's answers
 
 `ws macos servers add` writes a new server's answers: the installer's user-data, or a cloud VM's
-cloud-config ([A new server](../../README.md#a-new-server)). They install the release of the
-ws that wrote them. First they set ufw to deny what comes in but TCP 22, and to start at boot
-([The host's firewall](../../ubuntu/roles/security/README.md#the-hosts-firewall)). The installer
-fetches that tag's `install.sh`, or a cloud VM's first boot does, and checks it against the
-SHA-256 that `.tools/build` stamps into each ws. The answers hold root's keys, ws's own list, and the
-first boot writes them before it runs a command, so root's login needs no download. Then the first
-boot runs `ws update --version TAG` and `ws ubuntu host setup`, which writes root the keys of
+cloud-config ([A new server](../../README.md#a-new-server)). They install the release of the ws that
+wrote them. First they set ufw to deny what comes in but TCP 22, and to start at boot ([The host's
+firewall](../../ubuntu/roles/security/README.md#the-hosts-firewall)). The installer fetches that
+tag's `install.sh`, or a cloud VM's first boot does, and checks it against the SHA-256 that
+`.tools/build` stamps into each ws. The answers hold the host's values and root's keys, ws's own
+list. The first boot writes them before it runs a command, so root's login needs no download. They
+set nothing else up. `ws macos servers enroll` runs the first setup, which writes root the keys of
 `WS_KEYS` ([SSH](../../ubuntu/roles/security/README.md#ssh)).
 
 - The answers name GitHub's releases, whatever `WS_RELEASES_URL` is: the variable is `install.sh`'s

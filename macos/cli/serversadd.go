@@ -29,11 +29,11 @@ func newAddCmd(p enginecli.Env) *cobra.Command {
 	var f serverFlags
 	c := &cobra.Command{
 		Use:   "add NAME",
-		Short: "add a server to the Mac, with the answers that set up its host at the first boot",
+		Short: "add a server to the Mac, with the answers that bring its host to a first boot",
 		Long: "It writes NAME's file at the smallest free slot, then the answers: user-data on --volume for " +
 			"--target metal, or a cloud-config on stdout for cloud. They hold ws's own login keys, root's " +
 			"console password hash and no secret. Then it runs the Mac's bootstrap, so that ssh reaches the host as host.NAME, and " +
-			"ws macos servers enroll gives the host its secrets once it has booted.",
+			"ws macos servers enroll sets the host up once it has booted.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			return runAdd(c, p, args[0], f)

@@ -145,7 +145,7 @@ func newSetupCmd(p enginecli.Env, cfg setupConfig, side setupSide) *cobra.Comman
 			return err
 		}
 		if side.host {
-			// The pages name the line as the sign that the first boot's setup ended.
+			// The last line of the journal that ws macos servers enroll shows.
 			_, err := fmt.Fprintln(c.OutOrStdout(), "the host is set up")
 			return err
 		}
