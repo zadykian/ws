@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/ubuntu/values"
 )
@@ -33,7 +32,7 @@ func TestHostGuardLetsEachDevicesKeyIn(t *testing.T) {
 	} {
 		m := securityMachine()
 		m.Files[keysOfRoot] = []byte(c.keys)
-		units := loadSpecs(t, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: values.DefaultHost(), Side: "host", Self: selfPath})
+		units := loadHost(t, kind.Env{M: m}, values.DefaultHost())
 		_, err := planned(t, units, "guard/security-keys")
 		if c.want == "" && err != nil || c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)) {
 			t.Errorf("%s: plan = %v, want %q", name, err, c.want)

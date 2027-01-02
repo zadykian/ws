@@ -37,11 +37,7 @@ func securityMachine() *effecttest.Machine {
 // securityUnits loads the specs for the default values on m and u, and returns the security role's
 // units in the order they run.
 func securityUnits(t *testing.T, m *effecttest.Machine, u *effecttest.Units) []kind.Unit {
-	v, err := values.Parse(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	all := loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "guest", Self: selfPath})
+	all := loadGuest(t, kind.Env{M: m, U: u}, values.Default())
 	return slices.DeleteFunc(all, func(u kind.Unit) bool { return !strings.Contains(u.Name, "/security-") })
 }
 

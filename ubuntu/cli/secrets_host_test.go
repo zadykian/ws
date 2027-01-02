@@ -6,28 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/ubuntu/roles/secrets"
 	"github.com/zadykian/ws/ubuntu/values"
 )
-
-// taskSpecs loads the host's specs as the secrets task's run does: the side hides the inputs, and
-// lookup gives their values.
-func taskSpecs(t *testing.T, m *effecttest.Machine, lookup func(string) (string, bool)) []kind.Unit {
-	v, err := values.ParseHost(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	e := kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Side: "host", Self: selfPath,
-		Hidden: secretInputs, LookupEnv: lookup, ToolsFiles: hostSide("").ToolsFiles}
-	units, err := kind.Load(e, enginecli.SideRoles(os.DirFS(rolesDir), "mise.host.toml"))
-	if err != nil {
-		t.Fatalf("the host's specs: %v", err)
-	}
-	return units
-}
 
 // The task's run seals the App's key and git's tokens for the host's services, by
 // the host's key where there is no TPM. A run outside the task reads no input and seals nothing.
@@ -44,7 +27,7 @@ func TestHostSealsItsInputsInTheTasksRun(t *testing.T) {
 		{"task", task, []string{"seal WS_GITHUB_APP_PRIVATE_KEY as /etc/credstore.encrypted/ws-github-app-private-key, by the key host"}},
 		{"outside", none, nil},
 	} {
-		units := taskSpecs(t, effecttest.NewMachine(), tc.lookup)
+		units := loadHost(t, kind.Env{M: effecttest.NewMachine(), LookupEnv: tc.lookup}, values.DefaultHost())
 		got, err := planned(t, units, "credential/ws-github-app-private-key")
 		if err != nil || !slices.Equal(got, tc.want) {
 			t.Errorf("%s: plan = %q, %v; want %q", tc.name, got, err, tc.want)
@@ -100,7 +83,7 @@ func TestHostSealsTheAppsKeyWholeWithItsNewlines(t *testing.T) {
 	lookup := func(name string) (string, bool) { return pem, name == "WS_GITHUB_APP_PRIVATE_KEY" }
 	m := effecttest.NewMachine()
 	m.Results["systemd-creds encrypt --with-key=host --name=ws-github-app-private-key - -"] = effecttest.Result{Out: []byte("sealed")}
-	units := taskSpecs(t, m, lookup)
+	units := loadHost(t, kind.Env{M: m, LookupEnv: lookup}, values.DefaultHost())
 	applyUnit(t, units, "credential/ws-github-app-private-key")
 	if !slices.Equal(m.Inputs, []string{pem}) {
 		t.Errorf("systemd-creds took %q on stdin, want the PEM whole", m.Inputs)
