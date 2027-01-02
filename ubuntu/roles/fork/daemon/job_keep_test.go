@@ -57,6 +57,38 @@ func TestKeepPassRemovesTheCleanPastKeep(t *testing.T) {
 	}
 }
 
+// The pass lists the forks once for all that stay, as a list costs more with each fork. Here stay two
+// with work, an unchecked one, and a clean one that holds a fork.
+func TestKeepPassListsOnceForTheForksThatStay(t *testing.T) {
+	t.Parallel()
+	svc, m, logs := keepHost(t, checked(forkNode("a-1", "a", "Stopped", 900002, 1, ""), false),
+		forkNode("a-2", "a", "Stopped", 900003, 2, ""), checked(forkNode("a-3", "a", "Stopped", 900004, 3, ""), true),
+		checked(forkNode("a-3-1", "a-3", "Stopped", 900005, 4, ""), false))
+	svc.passKeep(t.Context(), &keepPace{})
+	if got := callsWith(m.Calls, "run "+listCommand); len(got) != 1 {
+		t.Errorf("%d lists, want one", len(got))
+	}
+	if got := keptLines(*logs); len(got) != 3 {
+		t.Errorf("kept %q, want a-3-1, a-2 and a-1", got)
+	}
+}
+
+// A clean fork goes in the same pass as the last fork made from it.
+func TestKeepPassRemovesAParentAfterItsChild(t *testing.T) {
+	t.Parallel()
+	parent := checked(forkNode("a-1", "a", "Stopped", 900002, 1, ""), true)
+	svc, m, _ := keepHost(t, parent, checked(forkNode("a-1-1", "a-1", "Stopped", 900003, 2, ""), true))
+	svc.reader.M = &listing{copying: m, during: func() {
+		if len(deletes(m.Calls)) > 0 {
+			m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), parent)}
+		}
+	}}
+	svc.passKeep(t.Context(), &keepPace{})
+	if got := deletes(m.Calls); !slices.Equal(got, []string{"a-1-1", "a-1"}) {
+		t.Errorf("deletes = %q, want a-1-1, then a-1", got)
+	}
+}
+
 // A fork that root started and stopped since its stop's check stays, by Incus's last start, which
 // postdates the answer. The service's own start does not. A copy that root made of a fork stays
 // too: it holds the fork's answer, and no start.
@@ -140,13 +172,15 @@ func (c *listing) Run(ctx context.Context, name string, args ...string) ([]byte,
 	return c.copying.Run(ctx, name, args...)
 }
 
-// A stopped parent's turn holds its own locks alone, so that a command in a fork below it goes on.
+// A fork made from a clean one while the pass waited for its locks keeps it. The turn holds the
+// parent's own locks alone, so that a command in the new fork goes on.
 func TestKeepPassLeavesTheChildFree(t *testing.T) {
 	t.Parallel()
-	svc, m, _ := keepHost(t, checked(forkNode("a-1", "a", "Stopped", 900002, 1, ""), true),
-		forkNode("a-1-1", "a-1", "Running", 900003, 2, ""))
+	parent := checked(forkNode("a-1", "a", "Stopped", 900002, 1, ""), true)
+	svc, m, _ := keepHost(t, parent)
 	held := map[string]bool{}
 	svc.reader.M = &listing{copying: m, skip: 1, during: func() {
+		m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), parent, forkNode("a-1-1", "a-1", "Running", 900003, 2, ""))}
 		for what, k := range map[string]*keyedLock{"fork": &svc.forkLocks, "child": &svc.childLocks} {
 			k.mu.Lock()
 			for name := range k.names {
@@ -158,6 +192,9 @@ func TestKeepPassLeavesTheChildFree(t *testing.T) {
 	svc.passKeep(t.Context(), &keepPace{})
 	if want := map[string]bool{"fork a-1": true, "child a-1": true}; !maps.Equal(held, want) {
 		t.Errorf("locks held = %v, want %v", held, want)
+	}
+	if got := deletes(m.Calls); len(got) > 0 {
+		t.Errorf("deletes = %q, want a-1 kept, as it holds a fork", got)
 	}
 }
 
