@@ -9,9 +9,10 @@ tailnet's members, reach its networks through the host.
 
 ### The profile
 
-1. Set `WS_VPN_ENABLED: true` in the `/etc/ws/values.yml` of the one host that runs the VPN.
-2. Put the profile's inputs and the VPN's values in the shared values of the secrets, below.
-3. Remove the profile's plain files, which hold the client's key.
+1. Put the profile's inputs and the VPN's values in the shared values of the secrets, below.
+2. Remove the profile's plain files, which hold the client's key.
+3. Set `WS_VPN_ENABLED: true` in the `/etc/ws/values.yml` of the one host that runs the VPN. Set
+   before the values, it fails that host's hourly fetch until the last of them is in.
 4. On that host, run `ws ubuntu host setup --secrets`.
 
 ### The switch
