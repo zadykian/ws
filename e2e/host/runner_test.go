@@ -155,7 +155,6 @@ func poolDevice(t *testing.T) string {
 // value read. Let's Encrypt's staging signs Caddy's certificate, as its limits stand each run.
 var hostValues = []string{
 	"---",
-	"WS_SWAP_SIZE_MIB: 64",
 	"WS_SLOT: 2",
 	"WS_KEYS: [{name: ci, key: %KEY%}]",
 	"WS_INCUS_POOL_SOURCE: %LOOP%",

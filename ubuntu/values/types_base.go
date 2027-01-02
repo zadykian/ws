@@ -4,9 +4,6 @@ package values
 type Base struct {
 	// Locale is the system locale, as en_US.UTF-8.
 	Locale string `yaml:"WS_LOCALE"`
-	// SwapSizeMiB is the zram device's size in MiB, and 0 is none. Nil, unset, is the RAM rounded up
-	// to a whole GiB.
-	SwapSizeMiB *int `yaml:"WS_SWAP_SIZE_MIB,omitempty"`
 	// Swappiness is vm.swappiness.
 	Swappiness int `yaml:"WS_SWAPPINESS"`
 	// NightlyUpgrades turns on the timer of the night's upgrades. The host writes its own into each

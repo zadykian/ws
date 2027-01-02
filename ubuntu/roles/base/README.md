@@ -7,9 +7,8 @@ the host's TCP timers too, for a Mac that sleeps.
 
 ## Use
 
-1. On the host, set `WS_LOCALE`, `WS_SWAP_SIZE_MIB` or `WS_SWAPPINESS` in the machine's
-   [values file](../frame/README.md#the-values-file). They are `en_US.UTF-8`, the RAM rounded up
-   to a whole GiB, and 10 by default. A swap size of 0 turns the swap off.
+1. On the host, set `WS_LOCALE` or `WS_SWAPPINESS` in the machine's
+   [values file](../frame/README.md#the-values-file). They are `en_US.UTF-8` and 10 by default.
    `WS_NIGHTLY_UPGRADES_ENABLED`, true by default, is a host's: it writes its own into each
    guest's values. The time zone is UTC on every machine, and no value names another.
 2. Run `ws ubuntu host setup`, which sets the guests up too. A locale that glibc lacks fails the
@@ -82,8 +81,8 @@ before stay until logrotate ends them.
   removes the installer's `/swap.img`. Another image's swap file stays on its disk, off.
 - An Azure image that turns its agent's swap on gets that swap file back at each boot, until the
   next setup.
-- A guest shares its host's kernel, and so its swap and its swappiness. Its own values for either
-  change nothing.
+- A guest shares its host's kernel, and so its swap and its swappiness. Its own value for the
+  swappiness changes nothing.
 - A change to the swappiness applies every file of `/etc/sysctl.d`, so a key changed there by hand
   takes effect too.
 
