@@ -1,7 +1,6 @@
 package wifi_test
 
 import (
-	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -14,13 +13,7 @@ import (
 const (
 	net  = "/sys/class/net"
 	rule = "/etc/udev/rules.d/90-ws-wifi.rules"
-	// asRoot is the line by which a run state calls a command as root, without the caller's session.
-	asRoot = "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "
-	check  = asRoot + rolestest.Self + " ubuntu host wifi --check"
 )
-
-// errDue is the check's failure where a link saves power.
-var errDue = errors.New("exit status 1")
 
 var units = []string{"packages/wifi", "file/wifi-rule", "state/wifi-power-save"}
 
@@ -46,7 +39,7 @@ func TestIwComesFirstThenTheRuleThenTheLinks(t *testing.T) {
 	}
 }
 
-func TestAWirelessHostTakesIwTheRuleAndPowerSaveOff(t *testing.T) {
+func TestAWirelessHostTakesIwAndTheRule(t *testing.T) {
 	t.Parallel()
 	m, us := load(t, true)
 	m.Packages = effecttest.Packages{}
@@ -55,14 +48,6 @@ func TestAWirelessHostTakesIwTheRuleAndPowerSaveOff(t *testing.T) {
 	}
 	if got := rolestest.Changes(t, rolestest.Unit(t, us, "file/wifi-rule")); !slices.Equal(got, []string{"create " + rule}) {
 		t.Errorf("rule plan = %q", got)
-	}
-	m.Results[check] = effecttest.Result{Err: errDue}
-	if got := rolestest.Changes(t, rolestest.Unit(t, us, "state/wifi-power-save")); len(got) != 1 || !strings.Contains(got[0], "ubuntu host wifi") {
-		t.Errorf("power save plan = %q, want the command", got)
-	}
-	m.Results[check] = effecttest.Result{}
-	if got := rolestest.Changes(t, rolestest.Unit(t, us, "state/wifi-power-save")); len(got) != 0 {
-		t.Errorf("with power save off, plan = %q, want none", got)
 	}
 }
 

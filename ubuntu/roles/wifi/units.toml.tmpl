@@ -12,8 +12,23 @@ source = "files/ws-wifi.rules"
 after = "packages/wifi"
 when = { wireless = "yes" }
 
-# The links there now, which came before the rule, so that a first run needs no boot.
+# The links there now, which came before the rule, so that a first run needs no boot. The check needs
+# its -e, as a loop ends with its last link's status. iw's own error names no link, so the run does.
 [state.wifi-power-save]
 after = "file/wifi-rule"
-run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "wifi"], check = ["{{ self }}", "ubuntu", "host", "wifi", "--check"] }
 when = { wireless = "yes" }
+
+[state.wifi-power-save.run]
+user = "root"
+command = ["sh", "-ec", '''
+for l in /sys/class/net/*/wireless; do
+    l=${l%/wireless}
+    iw dev "${l##*/}" set power_save off || { echo "iw sets no power save on ${l##*/}" >&2; exit 1; }
+done
+''']
+check = ["sh", "-ec", '''
+for l in /sys/class/net/*/wireless; do
+    l=${l%/wireless}
+    iw dev "${l##*/}" get power_save | grep -qx "Power save: off"
+done
+''']

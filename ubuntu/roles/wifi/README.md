@@ -12,9 +12,8 @@ off wherever it runs. It sets up:
 - the package `iw`, which holds the kernel's switch;
 - `/etc/udev/rules.d/90-ws-wifi.rules`, which turns power save off on each wireless link that the
   kernel adds, so that a boot and a new card get it;
-- `ws ubuntu host wifi`, run by the unit `state/wifi-power-save`, which reads each link's power
-  save by `iw dev LINK get power_save` and turns it off where on. A first run needs no boot,
-  and a second changes nothing.
+- the unit `state/wifi-power-save`, which turns power save off by `iw` on each wireless link there
+  already. A first run needs no boot, and a second changes nothing.
 
 A wireless link is one of `/sys/class/net` that holds `wireless`, the when-fact `wireless`. A host
 without one, as a cloud VM or CI's runner, takes neither the package nor the rule. There,
@@ -28,7 +27,8 @@ guest loads a unit of the role.
   ([The Wi-Fi](../../bare-metal.md#the-wi-fi)). No value of ws names them.
 - The regulatory country is left to the driver, as the installer sets none.
 - A link whose power save `iw` cannot read or set, such as one whose driver lacks the switch,
-  fails the run and names the link.
+  fails the run and names the link. `ws ubuntu host setup --plan` shows it as due, and names the
+  unit alone.
 - A driver that turns power save back on by itself, as at a resume, keeps it on until the next
   run.
 - CI's `host` job has no wireless link, so it checks the skip alone, by `ws unit read`. The home
@@ -36,5 +36,4 @@ guest loads a unit of the role.
 
 ## See also
 
-- `ws ubuntu host wifi --help`: the step.
 - [The kind's facts](../../../engine/core/kind/README.md#the-specs), `wireless` among them.
