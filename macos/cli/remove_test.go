@@ -39,8 +39,8 @@ func (m rmMachine) take(name string, args []string, err error) {
 }
 
 // removeFixture is srv and the host lab on a Mac, whose known_hosts holds both, with the commands
-// that a removal of lab runs. lab answers with its hostname, ws-a. The Mac has no fnox key file, as
-// where init never ran.
+// that a removal of lab runs. lab's host answers no ssh. The Mac has no fnox key file, as where init
+// never ran.
 func removeFixture() (enginecli.Env, *effecttest.Machine) {
 	m := effecttest.NewMachine()
 	oneServer(m)
@@ -54,7 +54,6 @@ func removeFixture() (enginecli.Env, *effecttest.Machine) {
 	for _, file := range []string{"new", "whole"} {
 		m.Results["ssh -T -G -F /tmp/x/"+file+" srv"] = effecttest.Result{}
 	}
-	m.Results[removeHostnameLine] = effecttest.Result{Out: []byte("ws-a\n")}
 	m.Results["rm -rf /etc/ws/servers/lab"] = effecttest.Result{}
 	holdsAlone(m, "host.lab")
 	p := withEnv(fakeProcess(), map[string]string{"HOME": "/h"})

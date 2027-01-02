@@ -14,13 +14,11 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
 )
 
-// The bootstrap that remove runs last, and the question that it asks a host: ssh may not prompt, nor
-// take a key that known_hosts lacks.
+// The bootstrap that remove runs last, and the command that sends srv the fleet key: ssh may not
+// prompt, nor take a key that known_hosts lacks.
 const (
-	bootstrapLine      = "/usr/local/bin/mise -C /opt/ws/macos bootstrap --yes"
-	removeHostnameLine = "ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 " +
-		"host.lab hostname"
-	srvSealLine = "ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 host.srv " +
+	bootstrapLine = "/usr/local/bin/mise -C /opt/ws/macos bootstrap --yes"
+	srvSealLine   = "ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 host.srv " +
 		"/usr/local/bin/ws ubuntu host secrets-key fleet"
 )
 
@@ -43,17 +41,18 @@ func removeSecretsFixture(t *testing.T, files map[string]string) (enginecli.Env,
 	return p, mac, fleet
 }
 
-// The fleet's new key lands before the host's deploy key goes, by its hostname, and the host last.
+// The fleet's new key lands before the deploy key titled lab goes, and the host last. lab answers no
+// ssh here, as a dead host does.
 func TestRemoveChangesTheSecretsBeforeTheHost(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	p, mac, _ := removeSecretsFixture(t, nil)
-	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
+	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "lab", Key: labDeploy, ReadOnly: true},
+		{ID: 6, Title: "lab2", Key: olderDeploy, ReadOnly: true}}
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	if status != 0 {
 		t.Fatalf("remove lab: status = %d, stderr = %q", status, stderr)
 	}
 	at := -1
-	for _, part := range []string{removeHostnameLine, secrets.GH + " pr merge", secrets.GH + " api -X DELETE repos/o/n/keys/5",
-		"run " + dropLine("host.lab"), "rm -rf /etc/ws/servers/lab"} {
+	for _, part := range []string{secrets.GH + " pr merge", secrets.GH + " api -X DELETE repos/o/n/keys/5", "run " + dropLine("host.lab"), "rm -rf /etc/ws/servers/lab"} {
 		i := callAt(mac.Calls, part)
 		if i <= at {
 			t.Fatalf("%q comes at %d, after %d, in\n%q", part, i, at, mac.Calls)
@@ -64,6 +63,9 @@ func TestRemoveChangesTheSecretsBeforeTheHost(t *testing.T) { //nolint:parallelt
 		!recordAlone(stdout) {
 		t.Errorf("stdout = %q, want the card's signature, the pull request and the record alone by hand", stdout)
 	}
+	if callAt(mac.Calls, "repos/o/n/keys/6") >= 0 {
+		t.Errorf("remove of lab deleted lab2's deploy key: %q", mac.Calls)
+	}
 	if callAt(mac.Calls, findLab) < callAt(mac.Calls, " -X DELETE ") {
 		t.Errorf("remove of a host read its key in known_hosts before the secrets went: %q", mac.Calls)
 	}
@@ -71,7 +73,7 @@ func TestRemoveChangesTheSecretsBeforeTheHost(t *testing.T) { //nolint:parallelt
 
 func TestRemoveKeepsTheServerWhereTheSecretsFail(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	p, mac, _ := removeSecretsFixture(t, nil)
-	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
+	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "lab", Key: labDeploy, ReadOnly: true}}
 	mac.Results[secrets.GH+" pr checks "+secretstest.Pull+" --json name,bucket"] = effecttest.Result{
 		Out: []byte(`[{"name":"values","bucket":"fail"},{"name":"gitleaks","bucket":"pass"}]`)}
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")

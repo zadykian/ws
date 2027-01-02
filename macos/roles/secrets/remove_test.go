@@ -11,9 +11,9 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
 )
 
-// removeLab runs the removal of lab, whose host is hostname, on a Mac whose repository has the deploy
-// keys keys. No server is left to send the new fleet key to.
-func removeLab(t *testing.T, hostname string, keys ...secrets.DeployKey) (*secretstest.Mac, error) {
+// removeLab runs the removal of lab on a Mac whose repository has the deploy keys keys. No server is
+// left to send the new fleet key to.
+func removeLab(t *testing.T, keys ...secrets.DeployKey) (*secretstest.Mac, error) {
 	t.Helper()
 	nano := newIdentity(t)
 	id, sealed, err := secrets.NewFleet(secrets.PluginAge{}, nano.Recipient().String(), newIdentity(t).Recipient().String())
@@ -24,7 +24,7 @@ func removeLab(t *testing.T, hostname string, keys ...secrets.DeployKey) (*secre
 	mac.Machine.Files[mac.Dir+"/"+secrets.FleetFile] = sealed
 	mac.Keys = keys
 	mac.Machine.Files["/h/.config/fnox/age.txt"] = []byte(nano.String() + "\n")
-	_, err = hostKeysOn(mac, io.Discard).Remove(context.Background(), secrets.Removal{Server: "lab", Hostname: hostname, Age: openAge{}})
+	_, err = hostKeysOn(mac, io.Discard).Remove(context.Background(), secrets.Removal{Server: "lab", Age: openAge{}})
 	return mac, err
 }
 
@@ -38,9 +38,9 @@ func (openAge) Encrypt(plain []byte, to []string) ([]byte, error) {
 // The fleet's new key lands first, and the deploy key goes by its title after it: another's stays.
 func TestRemoveLandsANewFleetKeyAndDeletesTheDeployKey(t *testing.T) {
 	t.Parallel()
-	mac, err := removeLab(t, "ws-a",
-		secrets.DeployKey{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true},
-		secrets.DeployKey{ID: 6, Title: "ws-b", Key: olderDeploy, ReadOnly: true})
+	mac, err := removeLab(t,
+		secrets.DeployKey{ID: 5, Title: "lab", Key: labDeploy, ReadOnly: true},
+		secrets.DeployKey{ID: 6, Title: "lab2", Key: olderDeploy, ReadOnly: true})
 	if err != nil {
 		t.Fatalf("Remove: %v", err)
 	}
@@ -54,18 +54,6 @@ func TestRemoveLandsANewFleetKeyAndDeletesTheDeployKey(t *testing.T) {
 	}
 	merged, deleted := callAt(mac.Calls, " pr merge "), callAt(mac.Calls, "-X DELETE repos/o/n/keys/5")
 	if deleted < merged || callAt(mac.Calls, "keys/6") >= 0 {
-		t.Errorf("Remove must delete ws-a's deploy key alone, after the merge: %q", mac.Calls)
-	}
-}
-
-// A hostname that ws refuses titles no host's deploy key.
-func TestRemoveRefusesAHostnameOfNoHost(t *testing.T) {
-	t.Parallel()
-	for _, hostname := range []string{"ws-", "ws.lan"} {
-		mac, err := removeLab(t, hostname)
-		if err == nil || len(mac.Landed()) != 0 || callAt(mac.Calls, " -X DELETE ") >= 0 {
-			t.Errorf("Remove of %q = %v, landed %v, calls %q: want a refusal and no change", hostname, err,
-				mac.Landed(), mac.Calls)
-		}
+		t.Errorf("Remove must delete lab's deploy key alone, after the merge: %q", mac.Calls)
 	}
 }

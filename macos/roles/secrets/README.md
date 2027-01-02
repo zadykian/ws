@@ -114,12 +114,12 @@ A second run changes nothing but the run.
 `ws macos servers remove NAME` gives the fleet a new key, and deletes the host's deploy key and its
 guests' signing keys, titled `GUEST@NAME`, before it touches the Mac's files. Without gh's scope
 `admin:ssh_signing_key`, it names each signing key to delete by hand. A failure stops it with the
-Mac's files of the server whole: run it again. Where it cannot reach the host, or known_hosts lacks
-the host's key, its deploy key stays, and it prints what to delete by hand. `--skip-secrets` leaves
-the secrets where the network, gh's login or the Nano cannot serve. Each removal ends by naming the
-host's node of the tailnet and its public record, which no command deletes.
+Mac's files of the server whole: run it again. It asks the host nothing, and finds the deploy key by
+the title NAME, so a dead host's goes too. `--skip-secrets` leaves the secrets where the network,
+gh's login or the Nano cannot serve. Each removal ends by naming the host's node of the tailnet and
+its public record, which no command deletes.
 
-The removed host keeps the fleet key, so remove gives the fleet a new one, reached or not:
+The removed host keeps the fleet key, so remove gives the fleet a new one:
 
 1. It refuses while any change of the secrets waits ([How a change lands](#how-a-change-lands)).
 2. It lists the deploy keys, which takes gh's admin rights.
@@ -161,9 +161,9 @@ sealed. Where the host may be lost to another, make each value that it opened an
    client at its server ([The fleet's VPN](../../../ubuntu/roles/ikeward/README.md#the-fleets-vpn)).
 2. Run `ws macos servers enroll NAME` for each server left, so that its setup seals the new
    values, or wait for its hourly fetch. Then revoke the old ones.
-3. Where no host takes the hostname again, delete the host's public record, `*.HOSTNAME`, at
-   Cloudflare ([The record](../../../ubuntu/roles/caddy/README.md#the-record)). A host that still
-   runs may write it again until the old DNS token is revoked, at step 2.
+3. Where no host takes the name again, delete the host's public record, `*.NAME`, at Cloudflare
+   ([The record](../../../ubuntu/roles/caddy/README.md#the-record)). A host that still runs may
+   write it again until the old DNS token is revoked, at step 2.
 4. In Tailscale's console, on the Machines page, delete the host's node. A node under a tag never
    expires, so a lost host stays on the tailnet until then.
 5. At home, delete the router's rules for the host: its port forward, its masquerade and its
