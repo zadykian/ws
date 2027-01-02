@@ -20,22 +20,33 @@ import (
 // again over a new mount, its again true, a bounded number of times.
 func (m *mounts) during(ctx context.Context, name string, give func(again bool) error) error {
 	for try := range 3 {
-		if err := m.mount(ctx, name); err != nil {
-			return err
-		}
-		err := give(try > 0)
-		_, uerr := m.s.M.Run(ctx, "umount", mountDir(name))
-		if uerr == nil {
-			return err
-		}
-		if still, merr := m.mounted(mountDir(name)); merr != nil || still {
-			return errors.Join(err, fmt.Errorf("unmount the root of the fork %s: %w", name, uerr), merr)
-		}
+		table, err := m.mountLines(mountinfo)
 		if err != nil {
 			return err
 		}
+		if err := m.mount(ctx, table, name); err != nil {
+			return err
+		}
+		err = give(try > 0)
+		fell, uerr := m.release(ctx, name)
+		if err != nil || uerr != nil || !fell {
+			return errors.Join(err, uerr)
+		}
 	}
 	return fmt.Errorf("the mount of the fork %s's root went down at each of three tries", name)
+}
+
+// release takes down the mount that stood over a give, and reports whether it fell before.
+func (m *mounts) release(ctx context.Context, name string) (fell bool, err error) {
+	_, uerr := m.s.M.Run(ctx, "umount", mountDir(name))
+	if uerr == nil {
+		return false, nil
+	}
+	table, err := m.mountLines(mountinfo)
+	if err != nil || mounted(table, mountDir(name)) {
+		return false, errors.Join(fmt.Errorf("unmount the root of the fork %s: %w", name, uerr), err)
+	}
+	return true, nil
 }
 
 // dirs makes the fork's directory and the empty rootfs in it, which a device names as its source.
@@ -54,16 +65,17 @@ func (m *mounts) dirs(name string) error {
 
 // mount mounts the fork's dataset at its directory, then makes that mount read-only. ZFS refuses
 // a second mount of a dataset whose read-only flag differs from Incus's own. So the dataset mounts
-// as Incus does, and the bind takes ro, nosuid and nodev. A mount that stayed there is kept.
-func (m *mounts) mount(ctx context.Context, name string) error {
+// as Incus does, and the bind takes ro, nosuid and nodev. A mount that the host's table holds there
+// is kept.
+func (m *mounts) mount(ctx context.Context, table []mounttable.Mount, name string) error {
 	dataset, err := m.dataset(ctx, name)
 	if err != nil {
 		return err
 	}
 	dir := mountDir(name)
-	held, ro, err := m.held(dir, dataset)
-	if err != nil || (held && ro) {
-		return err
+	held, ro := mountOf(table, dir, dataset)
+	if held && ro {
+		return nil
 	}
 	if !held {
 		if err := m.dirs(name); err != nil {
@@ -80,10 +92,10 @@ func (m *mounts) mount(ctx context.Context, name string) error {
 	return nil
 }
 
-// down takes the fork's mount down where one stands.
-func (m *mounts) down(ctx context.Context, name string) error {
-	if mounted, err := m.mounted(mountDir(name)); err != nil || !mounted {
-		return err
+// down takes the fork's mount down where the host's table holds one.
+func (m *mounts) down(ctx context.Context, table []mounttable.Mount, name string) error {
+	if !mounted(table, mountDir(name)) {
+		return nil
 	}
 	if _, err := m.s.M.Run(ctx, "umount", mountDir(name)); err != nil {
 		return fmt.Errorf("unmount the root of the fork %s: %w", name, err)
@@ -93,8 +105,8 @@ func (m *mounts) down(ctx context.Context, name string) error {
 
 // unmount takes the fork's mount down, then removes its directory. A mount or a directory already
 // gone is no error. rmdir removes no file, so a mount that stayed loses nothing.
-func (m *mounts) unmount(ctx context.Context, name string) error {
-	if err := m.down(ctx, name); err != nil {
+func (m *mounts) unmount(ctx context.Context, table []mounttable.Mount, name string) error {
+	if err := m.down(ctx, table, name); err != nil {
 		return err
 	}
 	for _, p := range []string{filepath.Join(mountDir(name), rootfs), mountDir(name)} {
@@ -131,18 +143,16 @@ func (m *mounts) mountLines(path string) ([]mounttable.Mount, error) {
 	return mounttable.Parse(string(data)), nil
 }
 
-// held reports whether the dataset is mounted at dir, and whether that mount is read-only.
-func (m *mounts) held(dir, dataset string) (held, ro bool, err error) {
-	lines, err := m.mountLines(mountinfo)
-	for _, l := range lines {
+// mountOf reports whether the table holds the dataset at dir, and whether that mount is read-only.
+func mountOf(table []mounttable.Mount, dir, dataset string) (held, ro bool) {
+	for _, l := range table {
 		if l.Point == dir && l.Source == dataset {
 			held, ro = true, ro || slices.Contains(l.Options, "ro")
 		}
 	}
-	return held, ro, err
+	return held, ro
 }
 
-func (m *mounts) mounted(dir string) (bool, error) {
-	lines, err := m.mountLines(mountinfo)
-	return slices.ContainsFunc(lines, func(l mounttable.Mount) bool { return l.Point == dir }), err
+func mounted(table []mounttable.Mount, dir string) bool {
+	return slices.ContainsFunc(table, func(l mounttable.Mount) bool { return l.Point == dir })
 }

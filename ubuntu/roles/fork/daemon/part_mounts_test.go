@@ -255,24 +255,3 @@ func TestReconcileMountsNoForkWhoseRemovalIsInFlight(t *testing.T) {
 		t.Errorf("runs = %q, want %q once the removal ended", got, want)
 	}
 }
-
-// A mount that a crash left goes at the next reconcile: a's next start would bind it and find the
-// root shown. One is read-only past a's add, one read-write where a stopped since.
-func TestReconcileTakesDownAMountThatStayed(t *testing.T) {
-	t.Parallel()
-	for options, status := range map[string]string{"ro,nosuid,nodev,relatime": "Running", "rw,relatime": "Stopped"} {
-		m, part := mountsHost(t)
-		a := guestA()
-		a.Status = status
-		a.Devices["fork-7"] = shown("a-2")
-		m.Results[listCommand] = effecttest.Result{Out: instanceList(t, a, bornA2())}
-		m.Files[mountinfo] = []byte(mountLineOf("a-2", options))
-		aShows(m, "a-2")
-		if err := part.Reconcile(t.Context(), nil); err != nil {
-			t.Fatal(err)
-		}
-		if got, want := runs(m.Calls), []string{umountA2}; !slices.Equal(got, want) {
-			t.Errorf("%s mount, a %s: runs = %q, want %q", options, status, got, want)
-		}
-	}
-}

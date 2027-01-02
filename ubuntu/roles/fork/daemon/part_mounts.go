@@ -92,7 +92,11 @@ func (m *mounts) removing(ctx context.Context, f Fork) error {
 			}
 		}
 	}
-	return m.unmount(ctx, f.Name)
+	table, err := m.mountLines(mountinfo)
+	if err != nil {
+		return err
+	}
+	return m.unmount(ctx, table, f.Name)
 }
 
 // removed ends the removal that removing began, as Incus has deleted the fork or kept it.
@@ -103,10 +107,9 @@ func (m *mounts) removed(_ context.Context, f Fork) error {
 	return nil
 }
 
-// reconcile makes a born fork's lost directory again, and takes down a mount that a crash left
-// there, which an ancestor's next start would bind and keep. Then it brings the ancestors' devices
-// in line, and unmounts and removes the directory of each name that no fork holds. It lists Incus
-// under mu, so a create's device is either in the list or not yet made, and no during runs.
+// reconcile mends the forks' directories. Then it brings the ancestors' devices in line, and unmounts
+// and removes the directory of each name that no fork holds. It lists Incus under mu, so a create's
+// device is either in the list or not yet made.
 func (m *mounts) reconcile(ctx context.Context) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -114,30 +117,56 @@ func (m *mounts) reconcile(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	forks := map[string]bool{}
+	// A device that stays names its directory, whose loss fails a stopped ancestor's start.
+	err = m.mend(ctx, all)
+	if aerr := m.align(ctx, all); aerr != nil {
+		return errors.Join(err, aerr)
+	}
+	return errors.Join(err, m.sweep(ctx, all))
+}
+
+// mend makes a born fork's lost directory again, and takes down a mount that a crash left there,
+// which an ancestor's next start would bind and keep. The caller holds mu, so no during runs.
+func (m *mounts) mend(ctx context.Context, all []Instance) error {
+	var born []string
 	var errs []error
 	for _, i := range all {
-		st := ParseState(i.Config)
-		if !st.IsFork() {
-			continue
-		}
-		forks[i.Name] = true
-		if !st.Born.IsZero() && !m.going[i.Name] {
-			errs = append(errs, m.dirs(i.Name), m.down(ctx, i.Name))
+		if st := ParseState(i.Config); st.IsFork() && !st.Born.IsZero() && !m.going[i.Name] {
+			born = append(born, i.Name)
+			errs = append(errs, m.dirs(i.Name))
 		}
 	}
-	if err := m.align(ctx, all); err != nil {
-		// A device that stays names its directory, whose loss fails a stopped ancestor's start.
+	table, err := m.mountLines(mountinfo)
+	if err != nil {
 		return errors.Join(append(errs, err)...)
 	}
+	for _, name := range born {
+		errs = append(errs, m.down(ctx, table, name))
+	}
+	return errors.Join(errs...)
+}
+
+// sweep unmounts and removes the directory of each name that no fork of the list holds.
+func (m *mounts) sweep(ctx context.Context, all []Instance) error {
 	names, err := m.s.M.ReadDir(forksDir)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return errors.Join(append(errs, err)...)
+		return err
 	}
-	for _, name := range names {
-		if !forks[name] {
-			errs = append(errs, m.unmount(ctx, name))
-		}
+	forks := map[string]bool{}
+	for _, i := range all {
+		forks[i.Name] = ParseState(i.Config).IsFork()
+	}
+	gone := slices.DeleteFunc(names, func(name string) bool { return forks[name] })
+	if len(gone) == 0 {
+		return nil
+	}
+	table, err := m.mountLines(mountinfo)
+	if err != nil {
+		return err
+	}
+	var errs []error
+	for _, name := range gone {
+		errs = append(errs, m.unmount(ctx, table, name))
 	}
 	return errors.Join(errs...)
 }
