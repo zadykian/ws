@@ -1,10 +1,8 @@
 package cli
 
 import (
-	"os"
 	"testing"
 
-	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
@@ -25,18 +23,6 @@ func applyUnit(t *testing.T, units []kind.Unit, name string) []string {
 		t.Fatalf("apply %s: %v", name, err)
 	}
 	return headlines(p)
-}
-
-// loadSpecs loads the specs of the roles that hold the mise file of e's side, on e, and returns
-// their units in the order they run.
-func loadSpecs(t *testing.T, e kind.Env) []kind.Unit {
-	s := sideOf(e.Side)
-	e.ToolsFiles = s.ToolsFiles
-	units, err := kind.Load(e, enginecli.SideRoles(os.DirFS(rolesDir), s.RoleFile))
-	if err != nil {
-		t.Fatalf("the specs: %v", err)
-	}
-	return units
 }
 
 // planned plans the unit name of units, and returns its changes' headlines.

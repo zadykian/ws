@@ -65,17 +65,9 @@ func TestDoctorRefusesAnyoneButRoot(t *testing.T) {
 // leaves clean. Its unit writes both files and starts the timer, and a second run changes nothing.
 func TestDoctorTimerRunsTheDoctorHourly(t *testing.T) {
 	t.Parallel()
-	v, err := values.ParseHost(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
 	m, u := effecttest.NewMachine(), &effecttest.Units{}
 	m.Dirs["/etc/systemd/system"] = 0o755
-	e := kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "host", Self: selfPath, ToolsFiles: hostSide("").ToolsFiles}
-	units, err := kind.Load(e, enginecli.SideRoles(os.DirFS(rolesDir), "mise.host.toml"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	units := loadHost(t, kind.Env{M: m, U: u}, values.DefaultHost())
 	applyUnit(t, units, "service/doctor")
 	for path, wants := range map[string][]string{
 		"/etc/systemd/system/ws-doctor.service": {"\nType=oneshot\n", "\nExecCondition=/usr/bin/awk '{ exit ($$1 < 600) }' /proc/uptime\n",

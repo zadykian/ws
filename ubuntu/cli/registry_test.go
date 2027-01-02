@@ -145,11 +145,7 @@ func TestRegistryTargetRestartsOnANewBinary(t *testing.T) {
 	)
 	m, u := effecttest.NewMachine(), &effecttest.Units{}
 	m.Dirs["/etc"], m.Dirs["/etc/systemd"], m.Dirs["/etc/systemd/system"] = 0o755, 0o755, 0o755
-	v, err := values.ParseHost(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	units := loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "host", Self: selfPath})
+	units := loadHost(t, kind.Env{M: m, U: u}, values.DefaultHost())
 	applyUnit(t, units, "service/registry")
 	if !u.States["ws-registry.target"].Active {
 		t.Fatalf("after the first run the target is %+v, want it running", u.States["ws-registry.target"])
