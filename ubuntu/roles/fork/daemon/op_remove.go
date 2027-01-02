@@ -216,7 +216,7 @@ func (s *Service) guarded(ctx context.Context, tree *Tree, names []string, fault
 	return out
 }
 
-// workOf is the work that keeps a fork, as a removal and a prune report it.
+// workOf is the work that keeps a fork, as a removal reports it.
 func workOf(name string, g Guard) wire.Work {
 	return wire.Work{Name: name, Unchecked: g.Unchecked, Fault: g.Fault, Repos: g.Repos}
 }

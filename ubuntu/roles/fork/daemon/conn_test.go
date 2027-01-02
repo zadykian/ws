@@ -98,9 +98,9 @@ func listsOf(h *host) int {
 	return n
 }
 
-// Create and prune read their own trees, so the dispatcher lists none for them: a refused create
-// lists no instance, and a prune that removes none lists them once.
-func TestCreateAndPruneListOnlyTheirOwn(t *testing.T) {
+// Create and reload read their own trees, so the dispatcher lists none for them: a refused create
+// lists no instance, and a reload's check lists them once.
+func TestCreateAndReloadListOnlyTheirOwn(t *testing.T) {
 	t.Parallel()
 	h := newHost(t, family(t), "a")
 	h.svc.Load = limitsOf(Limits{Running: 2, Total: 4, Depth: 3, Idle: time.Minute})
@@ -117,14 +117,14 @@ func TestCreateAndPruneListOnlyTheirOwn(t *testing.T) {
 		t.Errorf("a refused create listed the instances %d times, want none", got)
 	}
 	before = listsOf(h)
-	if payload, err = wire.Call(wire.OpPrune, struct{}{}); err != nil {
+	if payload, err = wire.Call(wire.OpReload, wire.ReloadRequest{Check: true}); err != nil {
 		t.Fatal(err)
 	}
 	if frames := call(t, h.svc.RootSocket, payload); len(frames) != 1 || frames[0].Type != wire.TypeReply {
-		t.Fatalf("prune = %v", frames)
+		t.Fatalf("reload = %v", frames)
 	}
 	if got := listsOf(h) - before; got != 1 {
-		t.Errorf("prune listed the instances %d times, want once", got)
+		t.Errorf("a reload's check listed the instances %d times, want once", got)
 	}
 }
 

@@ -195,13 +195,13 @@ func TestIdleCountsFromTheLastLiveCommand(t *testing.T) {
 }
 
 // A sweep cut by the service's end during incus stop still keeps the stop's answer, so that the
-// prune finds the fork checked.
+// keep pass finds the fork checked.
 func TestIdleStopOutlivesTheService(t *testing.T) {
 	t.Parallel()
 	h := newIdleHost(t)
 	h.sweepAt(t, 0)
 	ctx, cancel := context.WithCancel(t.Context())
-	h.svc.M = &cutting{copying: h.m, cancel: cancel}
+	h.svc.M = &cutting{copying: h.m, at: "stop", cancel: cancel}
 	h.now = idleT0.Add(time.Hour)
 	h.svc.sweep(ctx)
 	if called(h.m.Calls, "run "+stopWrite("a-3", h.now)) < 0 {
@@ -221,18 +221,6 @@ func TestOneForksFailureLeavesTheSweep(t *testing.T) {
 	}
 	if !slices.ContainsFunc(h.logs, func(l string) bool { return strings.Contains(l, "a-3") && strings.Contains(l, "exit") }) {
 		t.Errorf("logs = %q, want a-3's failure", h.logs)
-	}
-}
-
-// An idle of 0 sweeps nothing.
-func TestNoIdleNoSweep(t *testing.T) {
-	t.Parallel()
-	h := newIdleHost(t)
-	h.svc.limits.Idle = 0
-	h.sweepAt(t, 0)
-	h.sweepAt(t, 24*time.Hour)
-	if len(h.m.Calls) != 0 {
-		t.Errorf("calls = %q, want none", h.m.Calls)
 	}
 }
 

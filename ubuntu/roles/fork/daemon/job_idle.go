@@ -59,8 +59,10 @@ func sweepEvery(idle time.Duration) time.Duration {
 	return min(max(idle/4, 5*time.Second), time.Minute)
 }
 
-// watchIdle sweeps the forks until ctx ends, the gap read from the limits each time.
+// watchIdle sweeps the forks until ctx ends, the gap read from the limits each time. Each turn ends
+// with the keep pass, which keeps a pace of its own.
 func (s *Service) watchIdle(ctx context.Context) {
+	var pace keepPace
 	for {
 		select {
 		case <-ctx.Done():
@@ -68,6 +70,7 @@ func (s *Service) watchIdle(ctx context.Context) {
 		case <-time.After(sweepEvery(s.Limits().Idle)):
 		}
 		s.sweep(ctx)
+		s.passKeep(ctx, &pace)
 	}
 }
 
@@ -76,9 +79,6 @@ func (s *Service) watchIdle(ctx context.Context) {
 // upgrade, waits for its end. A fork that fails leaves the rest to it.
 func (s *Service) sweep(ctx context.Context) {
 	idle := s.Limits().Idle
-	if idle <= 0 {
-		return
-	}
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
 		s.Log(fmt.Sprintf("fork: the idle sweep does not read the forks: %v", err))
@@ -115,7 +115,8 @@ func (s *Service) sweep(ctx context.Context) {
 	}
 }
 
-// idleActBound bounds an idle fork's stop or removal, which outlives the service's end.
+// idleActBound bounds the stop or the removal of an idle fork, and the removal of one past keep. Each
+// outlives the service's end.
 const idleActBound = 15 * time.Minute
 
 // idleOut stops or removes the idle fork, where it still sits idle and runs neither a command nor

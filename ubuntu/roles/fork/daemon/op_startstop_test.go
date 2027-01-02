@@ -140,10 +140,11 @@ func TestRootStartsAnyFork(t *testing.T) {
 	}
 }
 
-// cutting ends a context as Incus stops a fork, as a client's close or the service's restart would.
-// Each later call under it fails, as a killed command would.
+// cutting ends a context during the command at of Incus, its stop or its delete, as a client's close
+// or the service's restart would. Each later call under it fails, as a killed command would.
 type cutting struct {
 	*copying
+	at     string
 	cancel context.CancelFunc
 }
 
@@ -152,19 +153,19 @@ func (c *cutting) Run(ctx context.Context, name string, args ...string) ([]byte,
 		return nil, err
 	}
 	out, err := c.copying.Run(ctx, name, args...)
-	if name == "incus" && len(args) > 0 && args[0] == "stop" {
+	if name == "incus" && len(args) > 0 && args[0] == c.at {
 		c.cancel()
 	}
 	return out, err
 }
 
-// A stop whose client goes during incus stop still keeps its answer, so that the prune finds it
-// checked.
+// A stop whose client goes during incus stop still keeps its answer, so that the keep pass
+// finds it checked.
 func TestStopOutlivesItsClient(t *testing.T) {
 	t.Parallel()
 	svc, m := stopHost(t)
 	ctx, cancel := context.WithCancel(t.Context())
-	svc.M = &cutting{copying: m, cancel: cancel}
+	svc.M = &cutting{copying: m, at: "stop", cancel: cancel}
 	op, _ := find(operations(), wire.OpStop)
 	call := &Call{Ctx: ctx, Caller: Caller{Root: true}, Tree: treeOf(t, m.Results[listCommand].Out), Svc: svc, Note: func(string) {}}
 	_, _ = op.run(call, json.RawMessage(`{"name":"a-1","force":true}`))

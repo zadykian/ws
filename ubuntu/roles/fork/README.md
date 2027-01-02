@@ -144,8 +144,9 @@ returns the fork.
   package half installed. The upgrade starts no idle again, so the next sweep takes the fork. A
   person's `fork stop` or `fork remove` does not wait, nor does a create that removes a clean fork
   at `WS_FORKS` total.
-- A daily prune removes a clean fork stopped past `WS_FORKS` keep. One with work, or one that ran
-  outside the service, stays, and the prune's output names it.
+- A clean fork stopped past `WS_FORKS` keep, and that holds no fork, is removed within about an
+  hour. One with work, or one that ran outside the service, stays. `journalctl -u ws-forks.service`
+  names it once a day, and is the one place that tells of a removal that failed.
 - A fork holds no autostart, so the host's reboot brings it back to its last state. Start a stopped
   one by `ws ubuntu guest fork start NAME`, or by its next `fork exec`
   ([Forked sessions](../rex/README.md#forked-sessions)).
