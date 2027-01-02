@@ -43,9 +43,10 @@ The profile reaches the run as two of mise's secret inputs
 | `WS_VPN_SSWAN` | The `.sswan`, whole. It holds the client's key, in `local.p12`. |
 | `WS_VPN_PASSWORD` | The password of that `.p12`, empty where it has none. |
 
-They are shared values of `fnox.toml`, which the fleet key opens on every host. In a clone of the
-secrets' repository, run `fnox set NAME --provider age` for each, the value on standard input, and
-land the change on its `main` by a pull request.
+They are shared values of `fnox.toml`, which the fleet key opens on every host. On the Mac, set
+the file by `ws macos secrets set WS_VPN_SSWAN < client.sswan`, and the `.p12`'s password, where it
+has one, by `ws macos secrets set WS_VPN_PASSWORD`
+([ws macos secrets set](../../../macos/roles/secrets/README.md#ws-macos-secrets-set)).
 
 ### The VPN's values
 

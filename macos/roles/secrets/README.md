@@ -2,7 +2,8 @@
 
 The Mac keeps ws's secrets in fnox, in the private secrets' repository. fnox encrypts them to the
 YubiKey 5C Nano, to a backup key and to the fleet key, which every host holds. This role installs
-fnox and age-plugin-yubikey, and `ws macos secrets init` sets the repository up.
+fnox and age-plugin-yubikey. `ws macos secrets init` sets the repository up, and
+`ws macos secrets set` gives the inputs their values.
 
 ## Use
 
@@ -10,7 +11,8 @@ fnox and age-plugin-yubikey, and `ws macos secrets init` sets the repository up.
 
 1. Make the private repository that `WS_SECRETS_REPO` names in `mise.toml`, as
    [the runbook](../../runbook.md#the-secrets) says.
-2. Plug the Nano in, and run `ws macos secrets init` as yourself.
+2. Plug the Nano in, and run `ws macos secrets init` as yourself. A Nano with no age identity asks
+   for its PIN and a touch.
 3. Keep the backup's secret line that it prints, on paper or in a password manager, then press
    Enter. init shows the line once and writes it nowhere. An end of input or a commit that no card
    signs stops it before the push. The next run makes a new backup, so throw the old line away.
@@ -27,6 +29,26 @@ Its identity sits in `fleet.age`, armored and sealed to the Nano and the backup 
 On a `fnox.toml` that predates the key, init adds its recipient and encrypts each value again, which
 takes the Nano's touch, in the same pull request as `fleet.age`. It refuses a recipient `fleet`
 whose `fleet.age` is gone: restore the file from the repository's history.
+
+### ws macos secrets set
+
+`ws macos secrets set NAME...` gives each input a new value, all by one pull request:
+
+1. It refuses a name that no role of `/opt/ws` declares, as no host would read it. An input that
+   `fnox.toml` lacks is added, so it needs no run of init first.
+2. It asks for each value with no echo. Paste it, several lines too, then press Enter. Without a
+   terminal it takes one NAME and the whole of standard input, as for a file:
+
+   ```sh
+   ws macos secrets set WS_GITHUB_APP_PRIVATE_KEY < key.pem
+   ```
+
+   An empty value is refused: turn an optional input off
+   [by hand](../../runbook.md#a-change-by-hand). A Ctrl-C up to here leaves nothing done.
+3. It lands the change ([How a change lands](#how-a-change-lands)), whose commit takes a card's PIN
+   and a touch. A `default` that stood beside the old value goes too.
+
+Each host takes the change at its next hourly fetch, or at once by `ws macos servers enroll NAME`.
 
 ### ws macos servers enroll
 
@@ -120,7 +142,8 @@ removal that fails before its change lands, which a rerun finishes. Without that
 give the fleet a new key:
 
 - The next `ws macos servers remove` of another server, which makes a new key as above.
-- Drop the recipient `fleet` from `fnox.toml` by a pull request to the secrets' repository. Then
+- Drop the recipient `fleet` from `fnox.toml` by a pull request
+  ([A change by hand](../../runbook.md#a-change-by-hand)). Then
   `ws macos secrets init` makes a new fleet key, encrypts the shared values again, and lands them.
   Then run `ws macos servers enroll NAME` for each server.
 
@@ -133,7 +156,7 @@ A removed host keeps what it opened: the old fleet key, its clone of the secrets
 sealed. Where the host may be lost to another, make each value that it opened anew:
 
 1. Make each value of `fnox.toml` anew at its source, such as a token at GitHub, and set it by
-   `fnox set NAME --provider age` ([The secrets](../../runbook.md#the-secrets)). The VPN's is a new
+   [`ws macos secrets set NAME`](#ws-macos-secrets-set). The VPN's is a new
    client at its server ([The fleet's VPN](../../../ubuntu/roles/ikeward/README.md#the-fleets-vpn)).
 2. Run `ws macos servers enroll NAME` for each server left, so that its setup seals the new
    values, or wait for its hourly fetch. Then revoke the old ones.
@@ -181,6 +204,8 @@ PIN.
 ## Limits
 
 - Each decrypt asks for the Nano and a touch, and each fnox process for its PIN once.
+- A terminal that marks no paste ends a value at its first line, and cuts that line at 4,096
+  characters. Give such a value by standard input.
 - A change's commit is signed by a card, which asks for its OpenPGP PIN, another than the age
   identity's, and a touch ([The signing key](../git/README.md#the-signing-key)). ws says so before
   it commits. A refused one pushes nothing: run the command again.
@@ -201,11 +226,11 @@ ws changes the secrets' repository by a pull request from a temporary clone, as 
 `main` refuses a push and requires its checks. It merges the pull request once the checks pass.
 A failed check or a wait of 15 minutes stops it, and leaves the pull request open.
 
-While any pull request of a branch `ws/*` is open there, remove, init and enroll refuse, and name
+While any pull request of a branch `ws/*` is open there, remove, init, set and enroll refuse, and name
 it. So a change that is stuck for one host holds up work on another. Merge it once its checks
 pass, or close it, then go on:
 
-- init and enroll: run the command again. Where init's first pull request was closed, the next
+- init, set and enroll: run the command again. Where init's first pull request was closed, the next
   run makes a new backup, so throw the old line away.
 - remove: run it again, or give it `--skip-secrets` and do by hand what it prints.
 

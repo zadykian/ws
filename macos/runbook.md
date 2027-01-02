@@ -134,23 +134,23 @@ new PIN. After three wrong Admin PINs, only step 1's reset is left.
 
 1. Once, create the secrets' repository as a private repository, with its README, license and
    `check` workflow, whose jobs `values` and `gitleaks` its ruleset on `main` requires.
-2. With the Nano plugged in, run `ws macos secrets init`. Where the Nano holds no age identity, it
-   asks for the Nano's PIN and a touch. It prints the backup key's secret line once: keep it on
-   paper or in a password manager, then press Enter
-   ([ws macos secrets init](roles/secrets/README.md#ws-macos-secrets-init)).
-3. Where a later release declares a new input, run it again at any time to list the input in
-   `fnox.toml`, empty. No server waits for that, and step 4 sets a value without it.
-4. To set a value, such as `WS_GITHUB_APP_PRIVATE_KEY`, clone the repository by `gh repo clone`,
-   and switch to a new branch in the clone. Run `fnox set NAME --provider age`, as every host shares
-   each value. Give the value on standard input, never as an argument:
-   a PEM goes whole, by `< key.pem`. Where the line then holds a `default` beside the value, take the
-   `default` out, as a host refuses the pair
-   ([References](../ubuntu/roles/secrets/README.md#references)).
-5. Commit the changed file, signed, push the branch and open a pull request by `gh pr create`. Once
-   `values` and `gitleaks` pass, merge it by `gh pr merge --merge --delete-branch`.
-6. For each host that takes the value, run `ws macos servers enroll NAME`, or wait for the
-   host's hourly fetch
-   ([The task](../ubuntu/roles/secrets/README.md#the-task)).
+2. With the Nano plugged in, run `ws macos secrets init`, and keep the backup key's secret line that
+   it prints once ([ws macos secrets init](roles/secrets/README.md#ws-macos-secrets-init)).
+3. To set or change values, such as `WS_GITHUB_APP_PRIVATE_KEY`, run `ws macos secrets set NAME...`
+   ([ws macos secrets set](roles/secrets/README.md#ws-macos-secrets-set)).
+4. For each host that takes the value, run `ws macos servers enroll NAME`, or wait for its hourly
+   fetch ([The task](../ubuntu/roles/secrets/README.md#the-task)).
+
+### A change by hand
+
+An optional input turned off, a [reference](../ubuntu/roles/secrets/README.md#references) to another
+input and [a new card's recipient](lost-yubikey.md#give-the-secrets-a-new-card) go by hand:
+
+1. Clone the secrets' repository by `gh repo clone`, and switch to a new branch in the clone.
+2. Make the edit. To turn an optional input off, run `fnox set NAME --provider age < /dev/null`. No
+   value goes in an argument. Take out a `default` beside a value, as a host refuses the pair.
+3. Commit the changed file, signed, push the branch, and open a pull request by `gh pr create`.
+4. Once `values` and `gitleaks` pass, merge it by `gh pr merge --merge --delete-branch`.
 
 ### A host's key
 

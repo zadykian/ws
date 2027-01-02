@@ -127,8 +127,8 @@ func vpnKeysCheck(data []byte) error {
 	pairs := doc.Content[0].Content
 	for i := 0; i+1 < len(pairs); i += 2 {
 		if key := pairs[i].Value; slices.Contains(vpnKeys, key) {
-			return fmt.Errorf("%s is a value of the secrets: take it out, and set it there "+
-				"by fnox set %s --provider age", key, key)
+			return fmt.Errorf("%s is a value of the secrets: take it out, and set it on the Mac "+
+				"by ws macos secrets set %s", key, key)
 		}
 	}
 	return nil

@@ -95,6 +95,19 @@ func (c *Change) recipients() (map[string]string, error) {
 	return conf.Recipients, nil
 }
 
+// allRecipients are the recipients with the fleet key's among them, without which no host opens a
+// value.
+func (c *Change) allRecipients() (map[string]string, error) {
+	recipients, err := c.recipients()
+	if err != nil {
+		return nil, err
+	}
+	if recipients[FleetLabel] == "" {
+		return nil, fmt.Errorf("%s has no recipient %s: run ws macos secrets init first", SharedFile, FleetLabel)
+	}
+	return recipients, nil
+}
+
 // refuseWaiting refuses while another change waits to land. A second one could undo it, or have a
 // host sent a key that main may never take.
 func (c *Change) refuseWaiting(ctx context.Context, then string) error {
@@ -116,12 +129,9 @@ func (c *Change) Close(ctx context.Context) { c.clone.Close(ctx) }
 // for its PIN and a touch. It refuses a key that is not fnox.toml's recipient fleet, as it opens no
 // shared value. The identity stays in memory, and no error quotes it.
 func (c *Change) Fleet(a Age) (*age.X25519Identity, error) {
-	recipients, err := c.recipients()
+	recipients, err := c.allRecipients()
 	if err != nil {
 		return nil, err
-	}
-	if recipients[FleetLabel] == "" {
-		return nil, fmt.Errorf("%s has no recipient %s: run ws macos secrets init first", SharedFile, FleetLabel)
 	}
 	if err := c.holdsFleet(); err != nil {
 		return nil, err
@@ -197,9 +207,41 @@ func (c *Change) Declare(ctx context.Context, name string) error {
 	if err := c.encrypt(ctx); err != nil {
 		return err
 	}
-	// fnox set reads the value from stdin, and stores none as an empty one.
-	if _, err := c.clone.Fnox(ctx, []byte{}, "set", name, "--provider", SharedProvider); err != nil {
+	// fnox set stores an empty stdin as an empty value.
+	if err := c.fnoxSet(ctx, name, []byte{}); err != nil {
 		return fmt.Errorf("cannot declare the input %s in %s: %w", name, SharedFile, err)
+	}
+	return nil
+}
+
+// Set gives the input name the value in fnox.toml, which may lack the name. Stale values are
+// encrypted first. A name that the file holds is removed before, as fnox set keeps its default.
+func (c *Change) Set(ctx context.Context, name string, value []byte) error {
+	if _, err := c.allRecipients(); err != nil {
+		return err
+	}
+	if err := c.encrypt(ctx); err != nil {
+		return err
+	}
+	conf, _, err := c.config()
+	if err != nil {
+		return err
+	}
+	if slices.Contains(conf.Secrets, name) {
+		if _, err := c.clone.Fnox(ctx, nil, "remove", name); err != nil {
+			return fmt.Errorf("cannot take the old %s out of %s: %w", name, SharedFile, err)
+		}
+	}
+	if err := c.fnoxSet(ctx, name, value); err != nil {
+		return fmt.Errorf("cannot set the input %s in %s: %w", name, SharedFile, err)
+	}
+	return nil
+}
+
+// fnoxSet runs fnox set of name in fnox.toml, which reads the value from stdin.
+func (c *Change) fnoxSet(ctx context.Context, name string, value []byte) error {
+	if _, err := c.clone.Fnox(ctx, value, "set", name, "--provider", SharedProvider); err != nil {
+		return err
 	}
 	c.markEdited(SharedFile)
 	return c.read()

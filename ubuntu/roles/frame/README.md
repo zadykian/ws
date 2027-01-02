@@ -52,8 +52,8 @@ WS_GIT_TOKENS = { env = "WS_GIT_TOKENS", allow_empty = true, description = "git'
 1. Name the input as fnox and the variable name it. One role declares it.
 2. Seal it for the host's services by a `credential` unit
    ([credential](../../../engine/core/kind/credential.go)).
-3. Add its value to the secrets' repository
-   ([The repository](../secrets/README.md#the-repository)).
+3. Once a release declares it, set its value on the Mac by `ws macos secrets set NAME`
+   ([ws macos secrets set](../../../macos/roles/secrets/README.md#ws-macos-secrets-set)).
 
 The `description` says what an empty value means:
 

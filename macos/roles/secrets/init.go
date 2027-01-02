@@ -53,10 +53,8 @@ func (i Init) Run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	for _, tool := range []string{fnoxBin, Plugin, tagPlugin} {
-		if _, err := i.M.Stat(tool); err != nil {
-			return fmt.Errorf("no %s: run ws macos setup first", tool)
-		}
+	if err := needTools(i.M); err != nil {
+		return err
 	}
 	keyFile, err := KeyFile(i.Getenv)
 	if err != nil {
@@ -142,6 +140,16 @@ func (i Init) Run(ctx context.Context) error {
 			repo.Slug(), strings.Join(added, ", "))
 	}
 	return err
+}
+
+// needTools refuses a Mac without fnox or the plugin, by which fnox encrypts to the Nano.
+func needTools(m effect.Machine) error {
+	for _, tool := range []string{fnoxBin, Plugin, tagPlugin} {
+		if _, err := m.Stat(tool); err != nil {
+			return fmt.Errorf("no %s: run ws macos setup first", tool)
+		}
+	}
+	return nil
 }
 
 // lackedLabels are the labels of the Nano's and the backup's recipients that conf lacks.

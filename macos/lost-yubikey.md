@@ -92,8 +92,8 @@ puts another card in a started repository, so this goes by hand, after
    age-plugin-yubikey --list
    ```
 
-3. Clone the secrets' repository and switch to a new branch, as step 4 of
-   [The secrets](runbook.md#the-secrets) says. In `fnox.toml`, put the new recipient in place of
+3. Clone the secrets' repository and switch to a new branch, as step 1 of
+   [A change by hand](runbook.md#a-change-by-hand) says. In `fnox.toml`, put the new recipient in place of
    `nano`'s, and delete the line `fleet`. `fleet.age` is sealed to the lost card, so step 5 seals a
    new one:
 
@@ -103,8 +103,8 @@ puts another card in a started repository, so this goes by hand, after
    backup = "age1..."
    ```
 
-4. Commit `fnox.toml`, signed by the new card, and land it by step 5 of
-   [The secrets](runbook.md#the-secrets).
+4. Commit `fnox.toml`, signed by the new card, and land it by steps 3 and 4 of
+   [A change by hand](runbook.md#a-change-by-hand).
 5. Run `ws macos secrets init`. It makes a new fleet key, seals `fleet.age` to the new card and the
    backup, encrypts each value again and lands the change. Until step 7, each host's hourly
    fetch fails, as it opens no value, and the bot says so. The host runs on what it has.

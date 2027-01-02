@@ -139,7 +139,7 @@ func TestTheHostsFileRefusesTheVPNsValues(t *testing.T) {
 		name, _, _ := strings.Cut(line, ":")
 		_, err := ParseHost([]byte("WS_SLOT: 9\n" + line + "\n"))
 		if err == nil || !strings.Contains(err.Error(), name+" is a value of the secrets") ||
-			!strings.Contains(err.Error(), "fnox set "+name+" --provider age") {
+			!strings.Contains(err.Error(), "ws macos secrets set "+name) {
 			t.Errorf("ParseHost of %s = %v, want it refused, naming the input", name, err)
 		}
 	}

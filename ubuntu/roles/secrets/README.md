@@ -109,9 +109,9 @@ NAME = { default = "${OTHER}" }
 - OTHER is an input too, never a secret of its own, as the run hides the inputs alone from a
   command that is not ws's. A host refuses a file whose input refers to any other name.
 - A host refuses a reference to a name that the file lacks, and a loop.
-- `fnox set` over a reference keeps its `default` beside the new value. A host refuses the pair, as
-  fnox falls back to the `default` where the value does not open, though the check `values` passes it.
-  So take the `default` out after the set.
+- `fnox set` by hand over a reference keeps its `default` beside the new value. A host refuses the
+  pair, as fnox falls back to the `default` where the value does not open, though the check `values`
+  passes it. So take the `default` out after it. `ws macos secrets set` leaves none.
 
 #### Changes
 
@@ -123,9 +123,9 @@ Every change lands on `main` by a pull request, from a clone
 - `ws macos servers enroll` registers a host's own key as its deploy key, which changes nothing in
   the repository.
 - `ws macos servers remove HOST` gives the fleet a new key, and deletes the host's deploy key.
-- A value or a reference goes in by hand, on a branch: `fnox set NAME --provider age`, the value on
-  standard input
-  ([The secrets](../../../macos/runbook.md#the-secrets)).
+- `ws macos secrets set NAME...` gives inputs their values.
+- A reference goes in by hand, and so does an empty value that turns an input off
+  ([A change by hand](../../../macos/runbook.md#a-change-by-hand)).
 
 The repository's ruleset on `main` takes signed merge commits alone, and requires the checks
 `values` and `gitleaks`. `values` fails where a value is not an age ciphertext, or a `default` holds

@@ -13,6 +13,8 @@ import (
 // elsewhere, as in a fork, takes its keys raw and its size.
 type Console interface {
 	IsTerminal() bool
+	// Shows reports whether w is a file on a terminal, as a redirected output is not.
+	Shows(w io.Writer) bool
 	// Raw sets the terminal raw, and restore gives back its modes.
 	Raw() (restore func() error, err error)
 	Size() (rows, cols uint16, err error)
@@ -26,6 +28,11 @@ type Console interface {
 type stdinConsole struct{ fd int }
 
 func (c stdinConsole) IsTerminal() bool { return term.IsTerminal(c.fd) }
+
+func (stdinConsole) Shows(w io.Writer) bool {
+	f, ok := w.(*os.File)
+	return ok && term.IsTerminal(int(f.Fd()))
+}
 
 func (c stdinConsole) Raw() (func() error, error) {
 	old, err := term.MakeRaw(c.fd)
@@ -45,12 +52,6 @@ func (c stdinConsole) ReadPassword() ([]byte, error) {
 func (c stdinConsole) Size() (rows, cols uint16, err error) {
 	w, h, err := term.GetSize(c.fd)
 	return clampSize(h), clampSize(w), err
-}
-
-// IsTerminal reports whether w is a file on a terminal, as a command's standard output may be.
-func IsTerminal(w io.Writer) bool {
-	f, ok := w.(*os.File)
-	return ok && term.IsTerminal(int(f.Fd()))
 }
 
 // clampSize keeps a terminal's side within what a size frame holds.
