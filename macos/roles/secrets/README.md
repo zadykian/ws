@@ -94,7 +94,7 @@ guests' signing keys, titled `GUEST@NAME`, before it touches the Mac's files. Wi
 Mac's files of the server whole: run it again. Where it cannot reach the host, or known_hosts lacks
 the host's key, its deploy key stays, and it prints what to delete by hand. `--skip-secrets` leaves
 the secrets where the network, gh's login or the Nano cannot serve. Each removal ends by naming the
-host's public record, which no command deletes.
+host's node of the tailnet and its public record, which no command deletes.
 
 The removed host keeps the fleet key, so remove gives the fleet a new one, reached or not:
 

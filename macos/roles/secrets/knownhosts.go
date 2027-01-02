@@ -168,8 +168,8 @@ func Forget(ctx context.Context, m effect.Machine, home, name string) (byHand st
 			continue
 		}
 		if _, err := m.Run(ctx, "ssh-keygen", "-R", known, "-f", file); err != nil {
-			return "", fmt.Errorf("cannot drop %s from %s: %w: where ssh-keygen names an invalid line, delete it, "+
-				"then run this again", known, file, err)
+			return "", fmt.Errorf("cannot drop %s from %s: %w: where ssh-keygen names an invalid line, delete it",
+				known, file, err)
 		}
 	}
 	return "", nil

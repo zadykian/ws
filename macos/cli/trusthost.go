@@ -76,7 +76,7 @@ func confirmHostKey(c *cobra.Command, p enginecli.Env, r reach, addr string, cha
 func replaceHostKey(c *cobra.Command, m effect.Machine, home string, r reach, key string) error {
 	byHand, err := secrets.Forget(c.Context(), m, home, r.name)
 	if err != nil {
-		return err
+		return fmt.Errorf("%w: enroll again", err)
 	}
 	if byHand != "" {
 		return fmt.Errorf("%s, append the line %s %s, then enroll again", byHand, r.ssh, key)

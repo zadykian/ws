@@ -214,7 +214,7 @@ func TestRemoveDeletesTheSigningKeysOfTheServer(t *testing.T) { //nolint:paralle
 	mac.Results[signingList] = effecttest.Result{Out: []byte("3\tmain@lab\t" + mainSign + "\n4\tmain@srv\t" + devSign +
 		"\n5\tlab\t" + devSign + "\n6\tMy Mac@lab\t" + devSign + "\n7\tme.work@lab\t" + devSign + "\n")}
 	mac.Results[scopesLine] = scopes("repo, admin:ssh_signing_key")
-	mac.Results[secrets.GH+" api -X DELETE user/ssh_signing_keys/3"] = effecttest.Result{}
+	mac.Results[deleteSign] = effecttest.Result{}
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	if status != 0 || !strings.Contains(stdout, "deleted the signing key main@lab\n") || !recordAlone(stdout) {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want main@lab deleted", status, stdout, stderr)

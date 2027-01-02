@@ -10,8 +10,11 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
 )
 
-// srv took no new key, and the change is open or landed, so a later failure that keeps lab names
-// srv's enroll all the same.
+// deleteSign is the command that deletes main@lab's signing key at GitHub.
+const deleteSign = secrets.GH + " api -X DELETE user/ssh_signing_keys/3"
+
+// srv took no new key, and the change is open or landed, so a later failure names srv's enroll all
+// the same, and once. lab's node and record wait for the removal that ends.
 func TestRemoveNamesEnrollWhereALaterStepFails(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	for _, c := range []struct {
 		name, line, want string
@@ -21,20 +24,25 @@ func TestRemoveNamesEnrollWhereALaterStepFails(t *testing.T) { //nolint:parallel
 			"the check values failed", effecttest.Result{Out: []byte(`[{"name":"values","bucket":"fail"}]`)}},
 		{"the deploy key's deletion", secrets.GH + " api -X DELETE repos/o/n/keys/5", "cannot delete the deploy key 5",
 			effecttest.Result{Err: effecttest.ExitError(1)}},
-		{"the signing key's deletion", secrets.GH + " api -X DELETE user/ssh_signing_keys/3", "cannot delete the signing key",
+		{"the signing key's deletion", deleteSign, "cannot delete the signing key",
+			effecttest.Result{Err: effecttest.ExitError(1)}},
+		{"the host's key in known_hosts", dropLine("host.lab"), "cannot drop host.lab from " + knownHosts,
+			effecttest.Result{Err: effecttest.ExitError(1)}},
+		{"the server's files", "rm -rf /etc/ws/servers/lab", "cannot remove the files of lab",
 			effecttest.Result{Err: effecttest.ExitError(1)}},
 	} {
 		p, mac, _ := removeSecretsFixture(t, nil)
 		mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
 		mac.Results[signingList] = effecttest.Result{Out: []byte("3\tmain@lab\t" + mainSign + "\n")}
 		mac.Results[scopesLine] = scopes("repo, admin:ssh_signing_key")
+		mac.Results[deleteSign] = effecttest.Result{}
 		mac.Results[srvSealLine] = effecttest.Result{Err: effecttest.ExitError(255)}
 		mac.Results[c.line] = c.res
 		status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
-		if status != 1 || !strings.Contains(stderr, c.want) || !strings.Contains(stderr, "lab stays on the Mac") ||
-			!strings.HasSuffix(stdout, "run ws macos servers enroll srv\n") {
-			t.Errorf("%s: status = %d, stdout = %q, stderr = %q; want %q, lab kept and srv's enroll named", c.name, status,
-				stdout, stderr, c.want)
+		if status != 1 || !strings.Contains(stderr, c.want) || !strings.HasSuffix(stderr, ": run remove again\n") ||
+			strings.Count(stdout, "By hand") != 1 || !strings.HasSuffix(stdout, "run ws macos servers enroll srv\n") {
+			t.Errorf("%s: status = %d, stdout = %q, stderr = %q; want %q, remove named again and srv's enroll alone by hand",
+				c.name, status, stdout, stderr, c.want)
 		}
 	}
 }

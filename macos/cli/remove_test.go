@@ -80,11 +80,12 @@ func holdsAlone(m *effecttest.Machine, held ...string) {
 	}
 }
 
-// recordLine ends each removal of lab, as nothing deletes the public record of its host.
-const recordLine = "By hand: where no host takes lab's hostname again, delete its public record, *.HOSTNAME, at Cloudflare, " +
-	"once lab is off or its DNS token revoked: see ubuntu/roles/caddy/README.md#the-record\n"
+// recordLine ends each removal of lab, as ws deletes neither its host's node nor its public record.
+const recordLine = "By hand: once lab is off, delete its node on the Machines page of Tailscale's console and, " +
+	"where no host takes the name again, its public record *.lab at Cloudflare: " +
+	"see ubuntu/roles/caddy/README.md#the-record\n"
 
-// recordAlone reports whether stdout leaves the record by hand, last, and nothing else.
+// recordAlone reports whether stdout leaves the node and the record by hand, last, and nothing else.
 func recordAlone(stdout string) bool {
 	return strings.HasSuffix(stdout, recordLine) && strings.Count(stdout, "By hand") == 1
 }
@@ -134,8 +135,8 @@ func TestRemoveLeavesAKnownHostsThatIsALink(t *testing.T) {
 	m.Files["/d/known_hosts"] = []byte("host.lab ssh-ed25519 BBBB\n")
 	_, stdout, _ := runWs(p, "macos", "servers", "remove", "lab")
 	if want := "By hand: /h/.ssh/known_hosts is a link to /d/known_hosts: delete the lines of host.lab and of its " +
-		"guests, GUEST.lab, there\nremoved lab\n"; !strings.HasPrefix(stdout, want) {
-		t.Errorf("stdout = %q, want it to start with %q", stdout, want)
+		"guests, GUEST.lab, there\n" + recordLine; !strings.HasPrefix(stdout, "removed lab\n") || !strings.HasSuffix(stdout, want) {
+		t.Errorf("stdout = %q, want removed lab first and %q last", stdout, want)
 	}
 	if slices.Contains(m.Calls, "run "+dropLine("host.lab")) {
 		t.Error("remove ran ssh-keygen over a link")
@@ -151,12 +152,15 @@ func TestRemoveWithNoKnownHostsHasNoKeyToDrop(t *testing.T) {
 	}
 }
 
-// TestRemoveRunsTheBootstrap checks that the bootstrap takes the rest of the server off, and that
-// its failure names ws macos setup, as a second remove finds no lab.
+// TestRemoveRunsTheBootstrap checks that the bootstrap takes the rest of the server off. Its failure
+// names ws macos setup, as a second remove finds no lab, and keeps the lines by hand.
 func TestRemoveRunsTheBootstrap(t *testing.T) {
 	t.Parallel()
 	p, _ := removeFixture()
-	status, _, stderr := runWs(p, "macos", "servers", "remove", "lab")
+	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
+	if !strings.HasSuffix(stdout, recordLine) {
+		t.Errorf("stdout = %q; want it to end with %q", stdout, recordLine)
+	}
 	if want := "mise -C /opt/ws/macos bootstrap: "; status != 1 || !strings.Contains(stderr, want) || !strings.Contains(stderr, "run ws macos setup, which takes lab's host off") {
 		t.Errorf("status = %d, stderr = %q; want 1 and %q", status, stderr, want)
 	}
