@@ -62,10 +62,8 @@ func (m *mounts) created(ctx context.Context, f Fork) error {
 	if at < 0 {
 		return fmt.Errorf("the fork %s is not in Incus's list after its copy", f.Name)
 	}
-	for _, dev := range forkDevices(all[at].Devices) {
-		if err := m.detach(ctx, f.Name, dev); err != nil {
-			return err
-		}
+	if err := m.detach(ctx, f.Name, forkDevices(all[at].Devices)...); err != nil {
+		return err
 	}
 	byName := instancesByName(all)
 	return m.during(ctx, f.Name, func(again bool) error {
