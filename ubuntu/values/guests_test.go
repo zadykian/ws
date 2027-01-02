@@ -1,6 +1,7 @@
 package values
 
 import (
+	"net/netip"
 	"slices"
 	"strings"
 	"testing"
@@ -68,8 +69,8 @@ func TestParseHostRefusesABadGuest(t *testing.T) {
 		"too long for its NIC": {strings.Replace(good, "lab", "abcdefghijklm", 1), "name"},
 		"in another slot":      {strings.Replace(good, "10.99.0.10", "10.99.1.10", 1), "not in the bridge's subnet 10.99.0.0/24"},
 		"the bridge's own":     {strings.Replace(good, "10.99.0.10", "10.99.0.1", 1), "the bridge's own"},
-		"the broadcast":        {strings.Replace(good, "10.99.0.10", "10.99.0.255", 1), "ends in .255"},
-		"the subnet's own":     {strings.Replace(good, "10.99.0.10", "10.99.0.0", 1), "ends in .0"},
+		"the broadcast":        {strings.Replace(good, "10.99.0.10", "10.99.0.255", 1), "the first or the last of 10.99.0.0/24"},
+		"the subnet's own":     {strings.Replace(good, "10.99.0.10", "10.99.0.0", 1), "the first or the last of 10.99.0.0/24"},
 		"a negative CPU":       {strings.Replace(good, "cpu: 4", "cpu: -1", 1), "cpu"},
 		"a memory in bytes":    {strings.Replace(good, "8GiB", "8000", 1), "memory"},
 		"a disk in tenths":     {strings.Replace(good, "200GiB", "2.5%", 1), "disk"},
@@ -82,6 +83,19 @@ func TestParseHostRefusesABadGuest(t *testing.T) {
 		data := "WS_INCUS_GUESTS:\n  - {" + tc.guest + "}\n"
 		if _, err := ParseHost([]byte(data)); err == nil || !strings.Contains(err.Error(), "WS_INCUS_GUESTS") || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: ParseHost = %v, want WS_INCUS_GUESTS and %q", name, err, tc.want)
+		}
+	}
+}
+
+// A subnet wider than a /24 holds addresses that end in .0 or .255 and that a guest may take.
+func TestAGuestTakesEachAddressBetweenTheSubnetsEnds(t *testing.T) {
+	t.Parallel()
+	bridge := netip.MustParsePrefix("10.99.16.1/21")
+	for address, taken := range map[string]bool{
+		"10.99.16.0": false, "10.99.16.255": true, "10.99.17.0": true, "10.99.23.254": true, "10.99.23.255": false,
+	} {
+		if got := (Guest{Address: address}).addressProblem(bridge); (got == "") != taken {
+			t.Errorf("addressProblem of %s = %q, want it taken %t", address, got, taken)
 		}
 	}
 }
