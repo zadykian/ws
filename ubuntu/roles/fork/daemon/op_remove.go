@@ -64,7 +64,7 @@ func (s *Service) refuse(ctx context.Context, tree *Tree, names []string) error 
 	commands, faults := s.countCommands(ctx, tree, names)
 	if len(commands) > 0 {
 		return fail("busy", wire.ExitRunning, "%s of fork exec or fork run, which the removal ends. --force removes it with its work. "+
-			"To keep the check of its work, run ws ubuntu guest fork stop --force first",
+			"To keep the check of its work, run ws ubuntu guest fork stop --force first, or on the host ws ubuntu host forks stop --force",
 			DescribeCommands(names, commands))
 	}
 	if work := s.guarded(ctx, tree, names, faults); len(work) > 0 {

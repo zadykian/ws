@@ -44,6 +44,36 @@ NAME is the server's name, which is the host's hostname, and GUEST a guest's.
    start where that key is missing. On the Mac, drop its host key by `ssh-keygen -R GUEST.NAME`. The
    next `ws macos servers enroll NAME` asks before it deletes the guest's signing key at GitHub.
 
+### Restore a guest
+
+A restore deletes each newer snapshot of the guest, and all work on its disk since the one it
+restores. Docker's volume, the claude volume and the shell's history stay as they are. Incus takes a
+snapshot of each listed guest every day, and keeps it for two weeks. On the host:
+
+1. Run `incus snapshot list GUEST`, and choose the SNAPSHOT to go back to.
+2. For a few files alone, run `mount -t zfs -o ro POOL/containers/GUEST@snapshot-SNAPSHOT /mnt`, with
+   POOL from `incus storage get ws zfs.pool_name`. Copy them from `/mnt/rootfs`, run `umount /mnt`,
+   and stop here.
+3. To keep today's state, push the work, or run `incus export GUEST FILE --instance-only`, with FILE
+   on a disk that has room for the guest's whole tree. Without the flag, the file holds each daily
+   snapshot's tree too.
+4. Run `incus stop --force GUEST`, so that the guest makes no fork from here on.
+5. Remove each fork that was cut from the guest since the snapshot, as Incus restores none past a
+   younger fork. `ws ubuntu host forks list` names the forks and their parents, and
+   `incus list --columns nc` gives their times. Run `ws ubuntu host forks remove NAME` for each, with
+   `--tree` where it has forks of its own. It refuses one that holds work or runs a
+   command: push that work first, or pass `--force` to lose it.
+6. Run `incus snapshot restore GUEST SNAPSHOT`, then `ws ubuntu host forks reload`. Repeat
+   `ws ubuntu host forks reload --check` until it exits 0, then run `incus start GUEST`.
+7. Run `ws ubuntu host setup`, as the restore brings back the guest's old config and devices, which
+   `ws ubuntu host guests setup GUEST` does not write.
+8. Where SNAPSHOT is over two days old, run `incus snapshot create GUEST`. The doctor's check
+   `disks-snapshots` fails until the guest holds a fresh one, and the next daily one may be a day off.
+
+The restore brings back the device of each fork that the guest had at the snapshot, and Incus starts
+no guest whose device leads to a fork that is gone. The reload drops those devices. The restore sets
+the guest's count of forks back too, so a new fork can take an old name.
+
 ### The tailnet
 
 The maintainer takes these steps once for the tailnet, and 4 and 6 for each host

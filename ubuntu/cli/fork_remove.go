@@ -10,11 +10,24 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
+// forkRemove returns ws ubuntu guest fork remove, which reaches the forks below its caller.
 func forkRemove(socket string) *cobra.Command {
+	return removeCmd(socket, "remove a fork below this guest, by its name or its label, where it runs no command and holds no work")
+}
+
+// forksRemove returns ws ubuntu host forks remove, which reaches every fork by root's socket, an
+// orphan too. The service resolves no label for root, as labels are unique among one parent's forks alone.
+func forksRemove(socket string) *cobra.Command {
+	return removeCmd(socket, "remove a fork of any guest, by its name, where it runs no command and holds no work")
+}
+
+// removeCmd returns a remove command that asks the service at socket. The guest's and the host's
+// differ in their short help alone.
+func removeCmd(socket, short string) *cobra.Command {
 	var req wire.RemoveRequest
 	c := &cobra.Command{
 		Use:   "remove NAME [--force] [--tree]",
-		Short: "remove a fork below this guest, by its name or its label, where it runs no command and holds no work",
+		Short: short,
 		Long: "It refuses a fork that runs a command, with exit " + strconv.Itoa(wire.ExitRunning) + ", and one with " +
 			"commits that no remote holds, or files changed since its birth, with exit " + strconv.Itoa(wire.ExitGuarded) + ". " +
 			"A fork with forks of its own needs --tree, and none goes where one is refused. The fork's volumes go " +

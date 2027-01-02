@@ -82,7 +82,7 @@ func (s *Service) Create(ctx context.Context, caller, label, dir string) (wire.C
 func guestAbove(tree *Tree, parent string) (Node, error) {
 	root, ok := tree.Root(parent)
 	if !ok {
-		return Node{}, fail("no-guest", wire.ExitSoftware, "the fork %s has no listed guest above it: remove it from the host", parent)
+		return Node{}, fail("no-guest", wire.ExitSoftware, "the fork %s has no listed guest above it: remove it on the host by ws ubuntu host forks remove %s", parent, parent)
 	}
 	guest, _ := tree.Node(root)
 	return guest, nil

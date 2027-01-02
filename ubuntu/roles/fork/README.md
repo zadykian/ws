@@ -79,6 +79,10 @@ that asks ([review](../review/README.md#asking-for-a-round)):
 Run `ws ubuntu host forks stop --all` before the host's maintenance. It stops every fork that
 runs, the deepest first.
 
+Run `ws ubuntu host forks remove NAME` to remove a fork of any guest, as before
+[a guest's restore](../../runbook.md#restore-a-guest). It takes the fork's name alone, never its
+label, and its checks are those of a guest's `fork remove`.
+
 ## Limits
 
 ### The guard

@@ -35,15 +35,15 @@ jobs:
   # The host's cases run in five jobs at once, each aiming at 20 minutes, a share of e2e/host's
   # TestCases each (README.md#the-host-job). Each sets a booted runner up as a host, as Docker's
   # forward policy and its published ports need systemd. A run by hand runs the jobs that its
-  # input jobs names, and every job where it names none. Each step's -test.timeout ends
-  # within 29 of the job's 30 minutes, past the steps before it, so a failure's steps still print.
+  # input jobs names, and every job where it names none. Each step's -test.timeout ends a
+  # minute or more before its job does, past the steps before it, so a failure's steps still print.
   #
   # host and secrets take the second setup, which starts Caddy by the DNS token of the environment
   # dns. A run on a branch that dns does not admit fails there (host.md#the-dns-token-of-ci).
   host:
     if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' host ') }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 32
     environment: dns
     permissions:
       contents: read
@@ -88,17 +88,18 @@ jobs:
           build-go-key: ${{ steps.prepare.outputs.build-go-key }}
           build-go-matched-key: ${{ steps.prepare.outputs.build-go-matched-key }}
       # e2e/guest's test runs in main as root, so its probes read main's files and units directly.
-      # Its timeout and Rex's cover one bound each, and end within 29 of the job's 30 minutes.
+      # Its timeout and the next step's cover one bound each, and leave 2 of the job's 32 minutes.
       - name: The guest's cases
         run: |
           sudo incus file push --mode 0700 "$RUNNER_TEMP/e2e-guest" main/root/e2e-guest
           sudo incus exec main --env "GITHUB_ACTIONS=$GITHUB_ACTIONS" -- \
               /root/e2e-guest -e2e -test.v -test.run '^TestCases$' -test.timeout 2m
-      # Last, as the cases above count on a guest main that never restarted.
+      # Last, as the cases above count on a guest main that never restarted. Its restore of review
+      # cuts two forks, each a boot of 12 seconds, past the 30 seconds of the rest.
       - name: Rex across main's restart
         run: |
           sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
-              -test.run '^TestRexRestart$' -test.timeout 3m
+              -test.run '^TestRexRestart$' -test.timeout 5m
       - name: The host's failure
         if: failure()
         uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/

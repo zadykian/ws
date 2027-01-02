@@ -78,9 +78,9 @@ The minutes are those of jobs that passed in `main`'s runs. A first setup takes 
   saves the caches that it restored, in `host` alone.
 - [The host's cases](host.md) says more of the DNS token, the fork cases, the runner's skel and
   GitHub's caches.
-- Each of the five aims at 20 minutes, and runs out at 30. A job's step gives its test a `-test.timeout`
-  that ends before the job does, so a failure's steps still print. Time a new case first, and give
-  its job the minutes, or a job of its own.
+- Each of the five aims at 20 minutes, and runs out at 30, `host` at 32. A job's step gives its test
+  a `-test.timeout` that ends before the job does, so a failure's steps still print. Time a new case
+  first, and give its job the minutes, or a job of its own.
 - A case is a subtest of its step's test, by the harness [internal/e2e](../../internal/e2e). A
   `Must` changes state, and stops the test where it fails. A `Check` only reads, and the test goes
   on past it. A case waits on a service outside the runner only as a `Try`, which warns alone.
