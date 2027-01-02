@@ -32,7 +32,7 @@ type roundExec struct {
 // rounding is the fake machine whose decrypt gives the token anew each time, as the service clears
 // what it read, and whose fork commands play.
 type rounding struct {
-	*effecttest.Machine
+	quiet
 	play  func(ctx context.Context, spec effect.StreamSpec) (int, error)
 	execs chan roundExec
 }
@@ -62,7 +62,7 @@ func reviewHost(t *testing.T, review Review, play func(context.Context, effect.S
 		held{name: "b-1", id: 900003, parent: "b", label: roundLabel(pr7), dir: "/root"},
 		held{name: "b-2", id: 900004, parent: "b", label: roundLabel(pr8), dir: "/root"})
 	h := newHost(t, list, "a", "b", "b-1")
-	r := &rounding{Machine: h.m, play: play, execs: make(chan roundExec, 8)}
+	r := &rounding{quiet: quiet{h.m}, play: play, execs: make(chan roundExec, 8)}
 	h.svc.M = r
 	h.svc.Load = limitsOf(Limits{Running: 8, Total: 16, Depth: 3, Idle: time.Minute, Keep: time.Hour, Review: review})
 	h.m.Files[reviewToken] = []byte("sealed")

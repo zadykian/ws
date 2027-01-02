@@ -18,6 +18,15 @@ func limitsOf(l Limits) func(context.Context) (Limits, error) {
 	return func(context.Context) (Limits, error) { return l, nil }
 }
 
+// quiet is a machine whose stream of Incus's events brings no line until ctx ends, so that a test may
+// change its machine while the service runs.
+type quiet struct{ *effecttest.Machine }
+
+func (quiet) PassLines(ctx context.Context, _ []byte, _ func(string) bool, _ string, _ ...string) error {
+	<-ctx.Done()
+	return ctx.Err()
+}
+
 // host is a service on real sockets under a short directory, with the instances of the list. Each
 // name in dirs has its directory on disk and on the fake machine.
 type host struct {
@@ -44,12 +53,13 @@ func newHost(t *testing.T, list []byte, dirs ...string) *host {
 		}
 		m.Dirs[filepath.Join(dir, d)] = 0o710
 	}
-	svc := New(m, ListenUnix, limitsOf(Limits{Running: 2, Total: 4, Depth: 3, Idle: time.Minute, Keep: time.Hour}))
+	svc := New(quiet{m}, ListenUnix, limitsOf(Limits{Running: 2, Total: 4, Depth: 3, Idle: time.Minute, Keep: time.Hour}))
 	svc.Dir, svc.RootSocket = dir, filepath.Join(dir, "root.sock")
 	// A part's reconcile reads the machine at the start, which the tests change as the service runs.
 	svc.Parts = slices.DeleteFunc(svc.Parts, func(p Part) bool { return p.Reconcile != nil })
-	// A test's machine plays no stream of events, so the service follows none.
-	svc.events.off = true
+	// With no part to reconcile, a settle still reads Incus's list and the service's parts, which a test
+	// changes as the service runs.
+	svc.events.settle = time.Hour
 	h := &host{svc: svc, m: m, dir: dir, done: make(chan struct{})}
 	return h
 }

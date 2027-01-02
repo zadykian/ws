@@ -155,9 +155,7 @@ func (s *Service) Run(ctx context.Context) error {
 		return err
 	}
 	s.reconcile(tree, true)
-	if !s.events.off {
-		s.wg.Go(func() { s.follow(ctx) })
-	}
+	s.wg.Go(func() { s.follow(ctx) })
 	if s.Ready != nil {
 		s.Ready()
 	}
