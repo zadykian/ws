@@ -78,10 +78,10 @@ Beyond those:
   [iso.go](../internal/iso/iso.go), and both URLs in `metal.yml`.
 - It leaves a pin whose latest GitHub release is older, and the body names it. GitHub's latest is
   the newest by its commit's date, which a patch of an older line can be.
-- It keeps a gate's or a unit's pin whole where the latest release lacks one of its files, or has a
-  tag of another form. The body names the pin, and the file or the tag. The other pins still move.
-  A SigNoz tag of another form gets such a note too. The same fault in a release of mise's own
-  fails the run, and so does a missing file of a gate that follows a tool.
+- It keeps the pin of a gate, a unit or mise itself whole where the latest release lacks one of its
+  files, or has a tag of another form. The body names the pin, and the file or the tag. The other
+  pins still move. A SigNoz tag of another form gets such a note too. A missing file of a gate that
+  follows a tool fails the run.
 
 ## A pin by hand
 
