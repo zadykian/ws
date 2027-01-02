@@ -143,20 +143,13 @@ func TestUnattendedUpgradesRebootsNoHost(t *testing.T) {
 	}
 }
 
-// needrestart reads each .conf of its conf.d, and restarts no unit that a pattern there matches. On each
-// side ws writes one that matches the night's run, whose file the spec writes.
-func TestNeedrestartDefersTheNightsUnit(t *testing.T) {
+// needrestart reads each .conf of its conf.d, and restarts no unit that a pattern there matches. ws
+// writes one that matches the night's run, and on a host the secrets' fetch too.
+func TestNeedrestartDefersTheNightsUnitAndTheFetch(t *testing.T) {
 	t.Parallel()
-	spec, err := os.ReadFile("units.toml.tmpl")
-	if err != nil {
-		t.Fatal(err)
-	}
-	units := regexp.MustCompile(`(?m)^path = "/etc/systemd/system/(.+\.service)"$`).FindAllSubmatch(spec, -1)
-	if len(units) != 1 {
-		t.Fatalf("units.toml.tmpl writes %d services, want the night's alone", len(units))
-	}
+	night, fetch := specService(t, "units.toml.tmpl"), specService(t, "../secrets/units.toml.tmpl")
 	deferred := regexp.MustCompile(`(?m)^\$nrconf\{override_rc\}\{qr\((.+)\)\} = 0;$`)
-	for _, side := range []string{"host", "guest"} {
+	for side, services := range map[string][]string{"host": {night, fetch}, "guest": {night}} {
 		m, us := sideUnits(t, side)
 		u := rolestest.Unit(t, us, "file/base-needrestart")
 		rolestest.Apply(t, u)
@@ -172,10 +165,26 @@ func TestNeedrestartDefersTheNightsUnit(t *testing.T) {
 			t.Errorf("a %s's /etc/needrestart/conf.d defers no unit", side)
 			continue
 		}
-		if ok, err := regexp.Match(string(pattern[1]), units[0][1]); err != nil || !ok {
-			t.Errorf("a %s's pattern %s matches %s: %v, %v; want a match", side, pattern[1], units[0][1], ok, err)
+		for _, service := range services {
+			if ok, err := regexp.MatchString(string(pattern[1]), service); err != nil || !ok {
+				t.Errorf("a %s's pattern %s matches %s: %v, %v; want a match", side, pattern[1], service, ok, err)
+			}
 		}
 	}
+}
+
+// specService names the one service whose file the spec at file writes.
+func specService(t *testing.T, file string) string {
+	t.Helper()
+	spec, err := os.ReadFile(file) //nolint:gosec // a spec of a role, named by the test
+	if err != nil {
+		t.Fatal(err)
+	}
+	units := regexp.MustCompile(`(?m)^path = "/etc/systemd/system/(.+\.service)"$`).FindAllSubmatch(spec, -1)
+	if len(units) != 1 {
+		t.Fatalf("%s writes %d services, want one", file, len(units))
+	}
+	return string(units[0][1])
 }
 
 // sideUnits loads the role's spec, with its files, on a fake machine of side, host or guest, with
@@ -183,7 +192,7 @@ func TestNeedrestartDefersTheNightsUnit(t *testing.T) {
 func sideUnits(t *testing.T, side string) (*effecttest.Machine, []kind.Unit) {
 	specs := rolestest.Specs(t, "base/units.toml.tmpl", "base/files/20auto-upgrades",
 		"base/files/51unattended-upgrades-reboot", "base/files/journald-syslog.conf",
-		"base/files/needrestart-ws-upgrade.conf",
+		"base/files/needrestart-ws.conf",
 		"base/files/99-ws.conf", "base/files/ws-upgrade.guest.service", "base/files/ws-upgrade.host.service",
 		"base/files/ws-upgrade.timer")
 	if side == "host" {

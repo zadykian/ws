@@ -26,10 +26,11 @@ path = "/etc/apt/apt.conf.d/51unattended-upgrades-reboot"
 source = "files/51unattended-upgrades-reboot"
 when = { side = "host" }
 
-# needrestart restarts no night's run from within the upgrade that the run waits for.
+# needrestart restarts neither the night's run, from within the upgrade that the run waits for, nor
+# the secrets' fetch, which runs the host's setup.
 [file.base-needrestart]
-path = "/etc/needrestart/conf.d/ws-upgrade.conf"
-source = "files/needrestart-ws-upgrade.conf"
+path = "/etc/needrestart/conf.d/ws.conf"
+source = "files/needrestart-ws.conf"
 
 # The night's upgrade, which waits until nothing works on the machine (README.md#unattended-upgrades).
 # WS_NIGHTLY_UPGRADES_ENABLED turns the timer off, and the files stay for a run by hand.
