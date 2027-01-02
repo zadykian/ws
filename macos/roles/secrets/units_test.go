@@ -1,15 +1,14 @@
 package secrets_test
 
 import (
-	"os"
 	"os/exec"
 	"testing"
-	"testing/fstest"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
 	"github.com/zadykian/ws/macos/facts"
+	"github.com/zadykian/ws/macos/roles/rolestest"
 	"github.com/zadykian/ws/macos/roles/secrets"
 )
 
@@ -20,16 +19,8 @@ func misesTool(name string) string {
 
 // macUnits loads the role's units on a Mac of the user v, with mise's tools.
 func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
-	text, err := os.ReadFile("units.toml.tmpl")
-	if err != nil {
-		t.Fatal(err)
-	}
-	fsys := fstest.MapFS{"secrets/units.toml.tmpl": &fstest.MapFile{Data: text}}
-	units, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, System: kind.MacOS, User: "v",
-		Data: facts.Mac{User: "v", Home: "/Users/v", ToolPath: misesTool}}, fsys)
-	if err != nil {
-		t.Fatal(err)
-	}
+	units, _ := rolestest.Units(t, m, facts.Mac{User: "v", Home: "/Users/v", ToolPath: misesTool},
+		rolestest.Specs(t, "secrets/units.toml.tmpl"))
 	return units
 }
 
