@@ -107,7 +107,7 @@ func TestTheLockfilePinsEachPackageOfPackageJSON(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 	}
-	if len(pkg.Dependencies) != 4 || lock.LockfileVersion != 3 {
+	if len(pkg.Dependencies) != 3 || lock.LockfileVersion != 3 {
 		t.Fatalf("%d dependencies, lockfileVersion %d", len(pkg.Dependencies), lock.LockfileVersion)
 	}
 	for name, version := range pkg.Dependencies {

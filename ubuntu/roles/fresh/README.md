@@ -67,7 +67,6 @@ skips this guard.
   role's tests hold the file to its rules.
 - The run fails where `~/.config`, Fresh's directory or its config is a link, as the user owns
   them.
-- Ansible has no server: no pattern tells a playbook from YAML, so `.yml` playbooks stay YAML.
 - Roslyn starts, but its project load and navigation in Fresh are unproven.
 - Fresh lacks a debugger, a git panel and a task runner.
 
