@@ -5,12 +5,12 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"testing/fstest"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
 	"github.com/zadykian/ws/macos/facts"
+	"github.com/zadykian/ws/macos/roles/rolestest"
 )
 
 const dir = "/Users/v/.config/zed"
@@ -18,29 +18,14 @@ const dir = "/Users/v/.config/zed"
 // macUnits loads the role's units on a Mac of the user v with the servers named, and returns them
 // with the lines they print.
 func macUnits(t *testing.T, m *effecttest.Machine, servers ...string) ([]kind.Unit, *effecttest.Out) {
-	fsys := fstest.MapFS{}
-	for _, name := range []string{"units.toml.tmpl", "files/global_settings.json", "files/keymap.json", "files/settings.json.tmpl"} {
-		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
-		if err != nil {
-			t.Fatal(err)
-		}
-		fsys["zed/"+name] = &fstest.MapFile{Data: text}
-	}
-	m.Results["id -u v"] = effecttest.Result{Out: []byte("501\n")}
-	m.Results["id -g v"] = effecttest.Result{Out: []byte("20\n")}
-	m.Results["dscl . -read /Users/v NFSHomeDirectory"] = effecttest.Result{Out: []byte("NFSHomeDirectory: /Users/v\n")}
 	m.Dirs["/Users/v"] = 0o750
 	m.Owners["/Users/v"] = [2]int{501, 20}
 	f := facts.Mac{User: "v", Home: "/Users/v"}
 	for _, s := range servers {
 		f.Servers = append(f.Servers, facts.Server{Name: s})
 	}
-	out := &effecttest.Out{}
-	units, err := kind.Load(kind.Env{M: m, Out: out, Data: f, System: kind.MacOS, User: "v"}, fsys)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return units, out
+	return rolestest.Units(t, m, f, rolestest.Specs(t, "zed/units.toml.tmpl", "zed/files/global_settings.json",
+		"zed/files/keymap.json", "zed/files/settings.json.tmpl"))
 }
 
 func run(t *testing.T, units []kind.Unit) {
@@ -72,8 +57,8 @@ func TestZedSeedRenders(t *testing.T) {
 	}
 	m.Files[dir+"/settings.json"] = []byte("{ \"theme\": \"mine\" }\n")
 	for _, u := range units {
-		if p, err := u.Step.Plan(t.Context()); err != nil || len(p.Changes) > 0 {
-			t.Errorf("%s: second plan = %v, %v; want none", u.Name, p.Changes, err)
+		if got := rolestest.Changes(t, u); len(got) > 0 {
+			t.Errorf("%s: second plan = %q, want none", u.Name, got)
 		}
 	}
 }
