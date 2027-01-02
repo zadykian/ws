@@ -13,8 +13,8 @@ pulls through its host's mirrors.
    `daemon.json`, as `50G`, `50GB` or `50GiB`.
 2. Run `ws ubuntu host setup`, which sets the guests up too.
 3. After a change of `WS_DOCKER_BRIDGE_IP` or `WS_DOCKER_BRIDGE_PREFIX_LENGTH`, the run stops once
-   it restarts Docker. Reboot, or stop every container and restart Docker, as
-   [the runbook](../../runbook.md) writes it. Then run the setup again.
+   it restarts Docker. Reboot, or stop every container and restart Docker. Then run the setup again.
+   A host's reboot stops its guests too.
 
 On a machine that holds Docker's apt source already, as a cloud image with Docker, remove each
 file of `/etc/apt/sources.list.d` but mise's that names `download.docker.com` before the first
