@@ -2,13 +2,9 @@ package lazygit_test
 
 import (
 	"os"
-	"os/exec"
 	"slices"
-	"strings"
 	"testing"
 	"testing/fstest"
-
-	"github.com/pelletier/go-toml/v2"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
@@ -16,25 +12,22 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-const (
-	misesDelta = "/Users/v/.local/share/mise/installs/github-dandavison-delta/VERSION/delta"
-	configPath = "/Users/v/Library/Application Support/lazygit/config.yml"
-)
+const configPath = "/Users/v/Library/Application Support/lazygit/config.yml"
 
 // all is the role's units, in the order of its mise file.
-var all = []string{"state/lazygit-delta", "file/lazygit-wrapper", "file/lazygit-config"}
+var all = []string{"file/lazygit-delta", "file/lazygit-wrapper", "file/lazygit-config"}
 
 // fakePins is the role's mise.toml that the tests load: lazygit at a version of its own.
 const fakePins = "[tools]\n\"github:jesseduffield/lazygit\" = \"VERSION\"\n"
 
 // macUnits loads the role's units as macRole does, with fakePins as the role's mise.toml.
-func macUnits(t *testing.T, m *effecttest.Machine, from string) map[string]kind.Unit {
-	return macRole(t, m, from, []byte(fakePins))
+func macUnits(t *testing.T, m *effecttest.Machine) map[string]kind.Unit {
+	return macRole(t, m, []byte(fakePins))
 }
 
-// macRole loads the role's units on a Mac of the user v, with mise's delta at from and pins as the
-// role's mise.toml.
-func macRole(t *testing.T, m *effecttest.Machine, from string, pins []byte) map[string]kind.Unit {
+// macRole loads the role's units on a Mac of the user v, with pins as the role's mise.toml. It
+// has no delta of mise's, as no test here applies the copy.
+func macRole(t *testing.T, m *effecttest.Machine, pins []byte) map[string]kind.Unit {
 	fsys := fstest.MapFS{"lazygit/mise.toml": &fstest.MapFile{Data: pins}}
 	for _, name := range []string{"units.toml.tmpl", "files/lazygit.tmpl", "files/config.yml.tmpl"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
@@ -51,7 +44,8 @@ func macRole(t *testing.T, m *effecttest.Machine, from string, pins []byte) map[
 	m.Dirs["/Users/v/Library"], m.Dirs["/Users/v/Library/Application Support"] = 0o700, 0o700
 	m.Owners["/Users/v/Library"], m.Owners["/Users/v/Library/Application Support"] = [2]int{501, 20}, [2]int{501, 20}
 	units, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, System: kind.MacOS, User: "v",
-		ToolsFiles: []string{"mise.toml", "mise.macos.toml"}, Data: facts.Mac{User: "v", Home: "/Users/v", Lazygit: facts.Lazygit{DeltaFrom: from}}}, fsys)
+		ToolsFiles: []string{"mise.toml", "mise.macos.toml"},
+		Data:       facts.Mac{User: "v", Home: "/Users/v", ToolPath: func(string) string { return "" }}}, fsys)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,57 +72,11 @@ func apply(t *testing.T, us map[string]kind.Unit, names ...string) {
 	}
 }
 
-// copyRuns says whether the spec's command of delta's copy exits 0 with mise's delta at from. Its
-// programs that write to /usr/local/bin are stood in for.
-func copyRuns(t *testing.T, from string) bool {
-	text, err := os.ReadFile("units.toml.tmpl")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var spec struct {
-		State map[string]struct {
-			Run struct{ Command []string }
-		}
-	}
-	if err := toml.Unmarshal(text, &spec); err != nil {
-		t.Fatal(err)
-	}
-	command := spec.State["lazygit-delta"].Run.Command
-	if len(command) == 0 {
-		t.Fatal("units.toml.tmpl holds no command of state/lazygit-delta")
-	}
-	for i, arg := range command {
-		command[i] = strings.ReplaceAll(arg, "{{ .Lazygit.DeltaFrom }}", from)
-	}
-	dir := t.TempDir()
-	for _, name := range []string{"install", "mkdir", "mv"} {
-		effecttest.WriteProgram(t, dir+"/"+name, "#!/bin/sh\n")
-	}
-	cmd := exec.CommandContext(t.Context(), command[0], command[1:]...) //nolint:gosec // the unit's own command, run on stand-ins
-	cmd.Env = []string{"PATH=" + dir}
-	return cmd.Run() == nil
-}
-
-// With no delta of mise's, the copy fails, and the other units stand.
-func TestDeltaCopyFailsWithNoMiseDelta(t *testing.T) {
-	t.Parallel()
-	mises := t.TempDir() + "/delta"
-	effecttest.WriteProgram(t, mises, "#!/bin/sh\n")
-	if !copyRuns(t, mises) {
-		t.Error("the copy with a delta of mise's failed")
-	}
-	if copyRuns(t, "") {
-		t.Error("the copy with no delta of mise's passed")
-	}
-	us := macUnits(t, effecttest.NewMachine(), "")
-	apply(t, us, "file/lazygit-wrapper", "file/lazygit-config")
-}
-
 // The Mac's config opens a link in the browser, as lazygit does on macOS by default.
 func TestTheMacsConfigOpensALink(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	us := macUnits(t, m, misesDelta)
+	us := macUnits(t, m)
 	apply(t, us, "file/lazygit-config")
 	var c struct {
 		OS struct {
@@ -150,5 +98,5 @@ func TestTheMacsPinsNameLazygit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	apply(t, macRole(t, effecttest.NewMachine(), misesDelta, pins), "file/lazygit-wrapper")
+	apply(t, macRole(t, effecttest.NewMachine(), pins), "file/lazygit-wrapper")
 }

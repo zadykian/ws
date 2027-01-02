@@ -2,8 +2,6 @@ package git_test
 
 import (
 	"os"
-	"os/exec"
-	"slices"
 	"testing"
 	"testing/fstest"
 
@@ -16,16 +14,6 @@ import (
 // misesGh is where mise installs the tree's gh.
 const misesGh = "/Users/v/.local/share/mise/installs/gh/VERSION/gh_VERSION_macOS_arm64/bin/gh"
 
-// The run state's lines of gh: its check, which runs as the user, and its command, which runs as
-// root.
-const (
-	ghCheck = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin sh -c cmp -s \"$1\" " +
-		"/usr/local/bin/gh && [ \"$(stat -f %u:%g:%Lp /usr/local/bin/gh)\" = 0:0:755 ] sh " + misesGh
-	ghCopy = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin sh -c test -x \"$1\" && " +
-		"mkdir -p /usr/local/bin && install -o root -g wheel -m 0755 \"$1\" /usr/local/bin/.gh.new && " +
-		"mv -f /usr/local/bin/.gh.new /usr/local/bin/gh sh " + misesGh
-)
-
 // ghChecks are the checks of the units that ask GitHub, which pass.
 var ghChecks = []string{runPath + " /ws macos git login --check", runPath + " /ws macos git sign-key --check"}
 
@@ -35,12 +23,13 @@ const runPath = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbi
 // macUnits loads the role's units on a Mac of the user v, whose ws is /ws, with git's texts. A
 // stand-in holds state/ssh-cards, which ssh's role has and state/gh-login waits on.
 func macUnits(t *testing.T, m *effecttest.Machine, texts git.Texts) []kind.Unit {
-	return loadUnits(t, m, facts.Mac{User: "v", Home: "/Users/v", Git: facts.Git{Texts: texts, GhFrom: misesGh}},
-		&effecttest.Out{})
+	return loadUnits(t, m, facts.Mac{User: "v", Home: "/Users/v", Git: texts}, &effecttest.Out{})
 }
 
-// loadUnits loads the role's units on a Mac of the facts f, whose lines go to out.
+// loadUnits loads the role's units on a Mac of the facts f, with mise's gh. Its lines go to out.
 func loadUnits(t *testing.T, m *effecttest.Machine, f facts.Mac, out *effecttest.Out) []kind.Unit {
+	f.ToolPath = func(string) string { return misesGh }
+	m.Files[misesGh] = []byte("gh")
 	for _, line := range ghChecks {
 		m.Results[line] = effecttest.Result{}
 	}
@@ -80,32 +69,15 @@ func apply(t *testing.T, units []kind.Unit) {
 	}
 }
 
-func exitOne() error {
-	return exec.Command("sh", "-c", "exit 1").Run()
-}
-
 func TestGitsScriptsAreExecutable(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["/ws macos git included"] = effecttest.Result{}
-	m.Results[ghCheck] = effecttest.Result{}
 	apply(t, macUnits(t, m, git.Texts{Config: "[gpg]\n", Keygen: "#!/bin/sh\nexec ssh-keygen \"$@\"\n",
 		CardKey: "#!/bin/sh\nexit 1\n"}))
 	for _, script := range []string{"/etc/ws/agent-ssh-keygen", "/etc/ws/card-signing-key"} {
 		if m.Modes[script]&0o777 != 0o755 {
 			t.Errorf("the mode of %s = %v, want 0755", script, m.Modes[script])
 		}
-	}
-}
-
-func TestGhUnitCopiesMisesGh(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Results["/ws macos git included"] = effecttest.Result{}
-	m.Results[ghCheck] = effecttest.Result{Err: exitOne()}
-	m.Results[ghCopy] = effecttest.Result{}
-	apply(t, macUnits(t, m, git.Texts{Config: "[gpg]\n"}))
-	if !slices.Contains(m.Calls, "run "+ghCheck) || !slices.Contains(m.Calls, "root "+ghCopy) {
-		t.Errorf("calls = %q, want the check as the user and the copy through sudo", m.Calls)
 	}
 }

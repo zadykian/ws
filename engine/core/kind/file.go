@@ -33,6 +33,10 @@ type filePart struct {
 	// Source names a file in the role's directory, copied unchanged. A file takes a template or a
 	// source.
 	Source string `toml:"source"`
+	// Copy is a path on the machine whose bytes the file gets, in place of a template or a source.
+	// An empty one, or one where nothing is, leaves the unit due, and its apply fails. It takes
+	// path, owner, mode, after and when alone, and no service.
+	Copy *string `toml:"copy"`
 	// Check is a command that refuses a bad file, {} standing for the new file's path. The new file
 	// is written beside the live one and moves over it once the check passes, so a refusal leaves
 	// the live file, and a service its restart owed.
@@ -74,6 +78,8 @@ func (f filePart) check(dir fs.FS) error {
 		return fmt.Errorf("path %q is not a clean absolute path", f.Path)
 	case f.Mode > 0o777:
 		return fmt.Errorf("mode %o is not a file's permission bits", f.Mode)
+	case f.Copy != nil:
+		return f.checkCopy()
 	case f.Link != "":
 		return f.checkLink()
 	case f.Line != "" || len(f.Has) > 0:
@@ -92,13 +98,15 @@ func (f filePart) check(dir fs.FS) error {
 }
 
 // checkService refuses the fields that a file a service watches cannot take. A line's file is its
-// owner's, and a link has no content to change.
+// owner's, a link has no content to change, and a copy is a program that no service reads.
 func (f filePart) checkService() error {
 	switch {
 	case f.Line != "":
 		return errors.New("a line takes no service")
 	case f.Link != "":
 		return errors.New("a link takes no service")
+	case f.Copy != nil:
+		return errors.New("a copy takes no service")
 	}
 	return nil
 }
@@ -147,7 +155,7 @@ func (f filePart) resources(ctx context.Context, e Env, dir fs.FS) (built, error
 	}
 	var content []byte
 	var gone bool
-	if f.Line == "" {
+	if f.Line == "" && f.Copy == nil {
 		content, err = f.content(ctx, e, dir)
 		if err != nil {
 			return built{}, err
@@ -177,7 +185,7 @@ func (f filePart) resources(ctx context.Context, e Env, dir fs.FS) (built, error
 	return b, nil
 }
 
-// written is the file with its content, behind its check where it has one.
+// written is the file with its content, behind its check where it has one, or the copy of its source.
 func (f filePart) written(e Env, owner account.Account, rel string, content []byte) resource.Resource {
 	mode := fs.FileMode(f.Mode)
 	if mode == 0 {
@@ -186,6 +194,9 @@ func (f filePart) written(e Env, owner account.Account, rel string, content []by
 	w := file.File{M: e.M, Path: f.Path, Content: content, Mode: mode}
 	if owner.Home != "" {
 		w = owner.File(e.M, rel, content, mode)
+	}
+	if f.Copy != nil {
+		return file.Copy{File: w, From: *f.Copy}
 	}
 	w.Secret = f.Secret
 	w.Backup = f.Backup

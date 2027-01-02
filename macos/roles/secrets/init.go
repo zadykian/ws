@@ -16,7 +16,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 )
 
-// fnoxBin is fnox where state.fnox copies it. ws runs it by PATH, with /usr/local/bin first.
+// fnoxBin is fnox where file/fnox copies it. ws runs it by PATH, with /usr/local/bin first.
 const fnoxBin = "/usr/local/bin/fnox"
 
 // The topic of init's branches, and the titles of its pull requests: the first run's, then a later

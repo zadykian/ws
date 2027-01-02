@@ -13,7 +13,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 )
 
-// Plugin is age-plugin-yubikey where state.age-plugin-yubikey copies it, first on the PATH that
+// Plugin is age-plugin-yubikey where file/age-plugin-yubikey copies it, first on the PATH that
 // fnox and ws's own age find it by.
 const Plugin = "/usr/local/bin/age-plugin-yubikey"
 

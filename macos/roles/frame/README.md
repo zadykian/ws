@@ -18,6 +18,23 @@ shares `mise.toml` alone with the server.
 3. Put casks in `mise.apps.toml` ([The apps' env](#the-apps-env)).
 4. Run `go test ./macos/...`. Its tests fail on a path of root's in mise's config.
 
+### A copied tool
+
+mise installs a tool under the user's home, on no shell's `PATH`, and the user may write it. A tool
+that a shell, root or a daemon runs takes a copy of root's in `/usr/local/bin`, by a unit of its
+role's:
+
+```toml
+[file.gh]
+path = "/usr/local/bin/gh"
+mode = 0o755
+copy = '{{ call .ToolPath "gh" }}'
+```
+
+ws reads mise's file as the user. Where mise has no such tool, a plan shows the unit as
+due, and a run stops there. `mise -C /opt/ws/macos which gh` then says why. A tool of Homebrew's
+does not serve.
+
 ### Root's paths
 
 mise's config holds no path of root's: no `[bootstrap.files]` or `[bootstrap.directories]` with

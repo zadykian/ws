@@ -1,4 +1,4 @@
 # gh, which git's credential command runs. No shell has the tree's tools on its PATH, so the unit
-# state/gh copies it into /usr/local/bin.
+# file/gh copies it into /usr/local/bin.
 [tools]
 gh = "2.104.0"

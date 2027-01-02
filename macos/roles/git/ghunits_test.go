@@ -27,8 +27,7 @@ func unitNamed(t *testing.T, units []kind.Unit, name string) kind.Unit {
 func TestGhUnitsAreOffOnAVirtualMachine(t *testing.T) {
 	t.Parallel()
 	m, out := effecttest.NewMachine(), &effecttest.Out{}
-	units := loadUnits(t, m, facts.Mac{User: "v", Home: "/Users/v", VM: true, Git: facts.Git{Texts: git.Texts{Config: "[gpg]\n"},
-		GhFrom: misesGh}}, out)
+	units := loadUnits(t, m, facts.Mac{User: "v", Home: "/Users/v", VM: true, Git: git.Texts{Config: "[gpg]\n"}}, out)
 	for _, name := range ghUnits {
 		p, err := unitNamed(t, units, name).Step.Plan(t.Context())
 		if err != nil || len(p.Changes) > 0 {

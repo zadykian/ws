@@ -41,8 +41,9 @@ func macMiseFiles(t *testing.T) []string {
 	return files
 }
 
+// macFacts are the facts of a fresh Mac, where mise has installed no tool yet.
 func macFacts(servers ...facts.Server) facts.Mac {
-	return facts.Mac{User: "v", Home: "/Users/v", Servers: servers}
+	return facts.Mac{User: "v", Home: "/Users/v", Servers: servers, ToolPath: func(string) string { return "" }}
 }
 
 // twoServerFacts are the facts of a Mac with two servers, so that a spec's loop over them shows.

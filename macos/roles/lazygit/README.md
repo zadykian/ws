@@ -18,10 +18,8 @@ macOS, `~/Library/Application Support/lazygit/config.yml`.
 
 ### The copy and the wrapper
 
-mise installs both tools under the user's home, which no shell's `PATH` holds. lazygit's pager
-runs `delta` by its name, so the unit copies mise's delta to a file of root's, 0755. The check
-reads as the user, and the copy alone asks for sudo. Without a delta of mise's, this unit alone
-fails.
+lazygit's pager runs `delta` by its name, so a unit copies mise's delta to where every shell finds
+it ([A copied tool](../frame/README.md#a-copied-tool)).
 
 The wrapper runs mise's lazygit by its path. It refuses a lazygit of another user's, so `sudo
 lazygit` fails: root runs no file of the user's ([The Mac's frame](../frame/README.md#roots-paths)).

@@ -17,11 +17,12 @@ var partFields = map[string]struct {
 	toml  string
 	takes string
 }{
-	"path":              {"path = \"/root/.rc\"\n", "line link seed service"},
-	"mode":              {"mode = 0o600\n", "line seed service"},
-	"owner":             {"owner = \"root\"\n", "line link seed service"},
+	"path":              {"path = \"/root/.rc\"\n", "line link copy seed service"},
+	"mode":              {"mode = 0o600\n", "line copy seed service"},
+	"owner":             {"owner = \"root\"\n", "line link copy seed service"},
 	"template":          {"template = \"f.tmpl\"\n", "seed service"},
 	"source":            {"source = \"f\"\n", "seed service"},
+	"copy":              {"copy = \"/opt/x\"\n", "copy"},
 	"check":             {"check = [\"/bin/true\"]\n", "line service"},
 	"secret":            {"secret = true\n", "seed service"},
 	"line":              {"line = \"x\"\n", "line"},
@@ -45,6 +46,7 @@ var partModes = []struct {
 }{
 	{"line", "path = \"/root/.profile\"\nowner = \"root\"\nline = \". /etc/x\"\n", []string{"path", "owner", "line"}, false},
 	{"link", "path = \"/root/.l\"\nlink = \"/opt/x\"\n", []string{"path", "link"}, false},
+	{"copy", "path = \"/root/.c\"\ncopy = \"/opt/x\"\n", []string{"path", "copy"}, false},
 	{"seed", "path = \"/root/.s\"\nseed = true\n", []string{"path", "seed"}, true},
 }
 
@@ -95,7 +97,7 @@ func TestEachModeRefusesEveryFieldOutsideItsList(t *testing.T) {
 	}
 }
 
-func TestServiceCheckRefusesALineAndALink(t *testing.T) {
+func TestServiceCheckRefusesALineALinkAndACopy(t *testing.T) {
 	t.Parallel()
 	for _, tag := range tags(reflect.TypeFor[filePart]()) {
 		var part filePart
@@ -109,11 +111,11 @@ func TestServiceCheckRefusesALineAndALink(t *testing.T) {
 	}
 }
 
-func TestServiceFileRefusesALineAndALink(t *testing.T) {
+func TestServiceFileRefusesALineALinkAndACopy(t *testing.T) {
 	t.Parallel()
 	e, _, _, _ := testEnv()
 	const base = "[service.a]\nunit = \"a.service\"\n[[service.a.file]]\npath = \"/root/.a\"\nowner = \"root\"\n"
-	for _, tag := range []string{"line", "link"} {
+	for _, tag := range []string{"line", "link", "copy"} {
 		_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": base + partFields[tag].toml, "r/f": ""}))
 		if err == nil || !strings.Contains(err.Error(), "takes no service") {
 			t.Errorf("a service's file with %s: load = %v, want it to take no service", tag, err)
