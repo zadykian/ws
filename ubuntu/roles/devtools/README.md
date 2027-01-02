@@ -93,7 +93,8 @@ them.
 
 ### The language servers
 
-- Zed and Fresh name each server by its path, so Zed downloads none, nor Node, nor Prettier.
+- Zed and Fresh name each of these servers by its path, so Zed downloads none of them, nor Node. Its
+  own JSON, CSS and YAML servers and Prettier are its downloads.
 - docker-language-server's experimental `removeOverlappingIssues` drops the diagnostics that
   rcjsuen's server also gives. Check the option on each bump.
 - A bumped postgres-language-server may need its daemon stopped.
