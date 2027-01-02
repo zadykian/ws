@@ -91,13 +91,16 @@ each session. The ssh that logs in stands in a `.login` file of `~/.ssh/ws`, whi
 that ssh has ended. Without ws, each session logs in.
 
 - `ssh -O exit NAME` ends a connection with every session on it, NAME as you log in: `host.NAME`,
-  `NAME` or `GUEST.NAME`. A host's takes its guests' along. No command of ws's ends one.
-- For `host.NAME`, it ends the connection of the path that answers now, or says `No such file or
+  `NAME` or `GUEST.NAME`. A host's takes its guests' along.
+- For `host.NAME`, it ends the connection of the path that ssh takes now, or says `No such file or
   directory` where that path has none. To end one of the other path, run
   `ssh -O exit -o HostName=ADDRESS -o Port=PORT host.NAME`, with that path's address and port in
   `/etc/ws/ssh_config`.
-- Run it for `NAME` and each `GUEST.NAME` before `ws macos servers remove NAME`, after which ssh knows
-  no name of the server. A guest's connection left open would answer for a new server of that name.
+- `ws macos servers remove NAME` ends the server's connections, as one left open would answer for a
+  new server of that name. It misses a host's on the path that ssh does not take now, as the public
+  one once the tailnet answers again. With it stays that of a guest that known_hosts holds hashed
+  alone, other than `main` and `review`. Each of those ends by itself, 30 minutes after its last
+  session.
 - To prove a host's key or path, run `ssh -o ControlPath=none host.NAME`, which logs in anew.
 - A forward such as `-L` stays open as long as the connection, past the end of its command. Give a
   tunnel `-o ControlPath=none`, and Ctrl-C closes it.

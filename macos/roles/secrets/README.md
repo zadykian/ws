@@ -114,10 +114,11 @@ A second run changes nothing but the run.
 `ws macos servers remove NAME` gives the fleet a new key, and deletes the host's deploy key and its
 guests' signing keys, titled `GUEST@NAME`, before it touches the Mac's files. Without gh's scope
 `admin:ssh_signing_key`, it names each signing key to delete by hand. A failure stops it with the
-Mac's files of the server whole: run it again. It asks the host nothing, and finds the deploy key by
-the title NAME, so a dead host's goes too. `--skip-secrets` leaves the secrets where the network,
-gh's login or the Nano cannot serve. Each removal ends by naming the host's node of the tailnet and
-its public record, which no command deletes.
+Mac's files of the server whole: run it again. Past the secrets it ends the Mac's ssh connections to
+the server ([One login to a machine](../ssh/README.md#one-login-to-a-machine)). It asks the host
+nothing, and finds the deploy key by the title NAME, so a dead host's goes too. `--skip-secrets`
+leaves the secrets where the network, gh's login or the Nano cannot serve. Each removal ends by
+naming the host's node of the tailnet and its public record, which no command deletes.
 
 The removed host keeps the fleet key, so remove gives the fleet a new one:
 

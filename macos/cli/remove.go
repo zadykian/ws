@@ -21,8 +21,8 @@ func newRemoveCmd(p enginecli.Env) *cobra.Command {
 		Use:   "remove NAME",
 		Short: "remove a server from the Mac",
 		Long: "It gives the fleet a new key, sent to each server left, which asks the Nano, and deletes the deploy key " +
-			"of NAME's host. Then it deletes the Mac's files of NAME. The argument is the consent: " +
-			"it asks nothing, and refuses the Mac's last server.",
+			"of NAME's host. Then it ends each ssh session open on NAME, and deletes the Mac's files of NAME. " +
+			"The argument is the consent: it asks nothing, and refuses the Mac's last server.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that remove still removes its clone.
@@ -37,7 +37,8 @@ func newRemoveCmd(p enginecli.Env) *cobra.Command {
 }
 
 // runRemove drops the server called name from the Mac's files. Where skip is false,
-// it gives the fleet a new key and deletes the host's deploy key first.
+// it gives the fleet a new key and deletes the host's deploy key first. It ends the Mac's open
+// connections to the server.
 func runRemove(c *cobra.Command, p enginecli.Env, name string, skip bool) error {
 	if p.Euid == 0 {
 		return errors.New("run it as yourself, not root")
@@ -70,6 +71,8 @@ func runRemove(c *cobra.Command, p enginecli.Env, name string, skip bool) error 
 	if err != nil {
 		return fmt.Errorf("%w: %s stays on the Mac: run remove again", err, name)
 	}
+	// known_hosts names the guests, and ssh's config the connections, so both are still whole here.
+	secrets.EndConnections(c.Context(), p.Machine, p.Getenv("HOME"), name)
 	known, err := secrets.Forget(c.Context(), p.Machine, p.Getenv("HOME"), name)
 	if err != nil {
 		return fmt.Errorf("%w: %s stays on the Mac: run remove again", err, name)
