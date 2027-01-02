@@ -1,7 +1,7 @@
 # ws
 
-ws sets up one development server from code, for one user, root, and the Mac that works
-on it. These are the words its code and its docs use, for the server's side and for the Mac's.
+ws sets up development servers from code, for one user, root, and the Mac that works on
+them. These are the words its code and its docs use, for the server's side and for the Mac's.
 
 ## Language
 

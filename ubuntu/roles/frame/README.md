@@ -11,8 +11,7 @@ and a spec of units, and adds no file that another role shares.
 
 To add a role:
 
-1. Make its directory, `ubuntu/roles/NAME/`, with its page, `README.md`, and its line in the root
-   README.
+1. Make its directory, `ubuntu/roles/NAME/`, with its page, `README.md`.
 2. Write its mise files by env: `mise.guest.toml` for what every guest gets, `mise.host.toml` for
    what every host gets, or both. They say which side runs the role, so a role of ws's units alone
    holds one too, with a comment alone in it. A plain `mise.toml` loads in every env. A role holds

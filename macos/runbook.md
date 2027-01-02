@@ -69,7 +69,10 @@ these in order:
 7. Reboot, as Logi's installer asks.
 8. Run `ws macos setup --plan`: it must exit 0, as a run then changes nothing and asks no password.
 9. For each server put back, trust its host's key again ([A host's key](#a-hosts-key)).
-10. Once the Mac has a server, plug the YubiKey in and run `ws macos doctor`: it must exit 0. Run it
+10. After an erase, with the YubiKey plugged in, run `ws macos secrets init`, which writes fnox's key
+    file on this Mac again. Do it before the next `ws macos servers enroll NAME` or
+    `ws macos servers remove NAME`.
+11. Once the Mac has a server, plug the YubiKey in and run `ws macos doctor`: it must exit 0. Run it
     again whenever something is off ([The doctor](README.md#the-doctor)).
 
 ### GitHub
