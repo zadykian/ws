@@ -169,8 +169,8 @@ check = [
 ]
 
 # rustup and Rust's stable toolchain, in ~/.cargo and ~/.rustup, where missing: rustup updates
-# itself and its toolchains. Its flag leaves PATH to /etc/ws/profile, which sources rustup's env
-# file.
+# itself and its toolchains. So its installer is fetched at its latest, outside the SHA-256 rule.
+# Its flag leaves PATH to /etc/ws/profile, which sources rustup's env file.
 [state.devtools-rustup.run]
 user = "root"
 creates = ["/root/.cargo/bin/rustup"]

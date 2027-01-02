@@ -51,10 +51,12 @@ The keys are the host's and a guest's too
 - **`z NAME`** enters the directory, among those you entered before, that zoxide ranks first for
   NAME, a part of its own name. Words before it match its parents, as in `z repo ws`.
 
-Ctrl+T and Alt+C list by fd, which skips what git ignores, and shows hidden files but `.git`. Both
-are Homebrew's formulae, at their latest. fzf's lines leave Ctrl+R alone, which is atuin's: the
-zshrc sets `FZF_CTRL_R_COMMAND` empty before them. A shell open before a run takes the keys at its
-next start.
+Ctrl+T and Alt+C list by fd, which skips what git ignores, and shows hidden files but `.git`. fzf's
+lines leave Ctrl+R alone, which is atuin's: the zshrc sets `FZF_CTRL_R_COMMAND` empty before them. A
+shell open before a run takes the keys at its next start.
+
+fzf, zoxide and fd are Homebrew's formulae, at their latest, outside the SHA-256 rule
+([The formulae](../devtools/README.md#the-formulae)).
 
 ### The editor
 

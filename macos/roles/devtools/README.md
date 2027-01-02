@@ -20,8 +20,8 @@ guest's language servers too.
 
 mise installs the formulae by its `brew` manager, which needs no Homebrew. It pours Homebrew's
 bottles, and checks each against the SHA-256 that Homebrew's API gives at run time. A formula takes
-the latest alone, as Homebrew keeps the current bottle only. So the formulae are outside the
-SHA-256 rule of the pinned downloads.
+the latest alone, as Homebrew keeps the current bottle only. So the formulae are
+outside the SHA-256 rule of the pinned downloads.
 
 `fd`, `ripgrep` and `tokei` stay formulae. A tool of mise's is on no `PATH` on the Mac, and each
 would take a link of ws's. `tokei` has no build to lock either: mise's registry builds it by cargo.

@@ -38,6 +38,8 @@ The two hold 60 lines at most, which `rules_test.go` sums.
 ## Limits
 
 - The settings need no claude: where none is there yet, the file waits for it.
+- claude clones the toolkit's marketplace at its default branch, outside the SHA-256 rule
+  ([The toolkit](../../../internal/claudecfg/README.md#the-toolkit)).
 - The Mac takes neither the guest's telemetry nor its timer of the prompts' history. claude's sweep
   deletes a transcript past [the days](../../../internal/claudecfg/README.md#the-days), and
   `~/.claude/history.jsonl` keeps its lines.
