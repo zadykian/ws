@@ -112,6 +112,27 @@ func TestTheChoicesHoldNoRule(t *testing.T) {
 	}
 }
 
+// The choices name one marketplace, and turn on plugins of it alone: claude loads none
+// whose id names another.
+func TestTheChoicesTurnOnTheToolkitsPlugins(t *testing.T) {
+	t.Parallel()
+	_, choices := readPart(t, "choices.json")
+	markets, _ := choices["extraKnownMarketplaces"].(map[string]any)
+	if len(markets) != 1 {
+		t.Fatalf("the choices name %d marketplaces, want the toolkit's alone", len(markets))
+	}
+	plugins, _ := choices["enabledPlugins"].(map[string]any)
+	if len(plugins) == 0 {
+		t.Error("the choices turn on no plugin")
+	}
+	for id, on := range plugins {
+		_, market, _ := strings.Cut(id, "@")
+		if _, known := markets[market]; !known || on != true {
+			t.Errorf("the choices set the plugin %s to %v, want it on and from %v", id, on, slices.Collect(maps.Keys(markets)))
+		}
+	}
+}
+
 // The held keys' source holds cleanupPeriodDays at KeepDays, which the history's cut takes too, and
 // both caps at mise's count of the cores.
 func TestTheHeldKeysTakeKeepDays(t *testing.T) {

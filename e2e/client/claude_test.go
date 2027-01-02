@@ -76,7 +76,7 @@ func (m *mac) claudeToolkit(t *testing.T) {
 		e2e.Fatal(t, fmt.Errorf("ws macos setup with claude in place failed: %w", err))
 	}
 	if err := probe.Toolkit(ctx, bin, m.home, "."); err != nil {
-		e2e.Error(t, fmt.Errorf("claude lacks the toolkit's marketplace, or one of its plugins on at user scope: %w", err))
+		e2e.Error(t, fmt.Errorf("claude lacks the toolkit's marketplace, or did not load one of its plugins: %w", err))
 	}
 	// The plan below runs the unit's check too, but lets it print: this asks for no output.
 	if err := joined(ctx, ws, "macos", "claude", "plugins", "--check").Empty(); err != nil {

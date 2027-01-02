@@ -87,10 +87,11 @@ func TestClaudeSettingsComparesTheSetsDenies(t *testing.T) {
 	}
 }
 
-func TestToolkitListsTheMarketplaceAndEachPluginOn(t *testing.T) {
+func TestToolkitListsTheMarketplaceAndLoadsEachPlugin(t *testing.T) {
 	t.Parallel()
 	var k toolkit
-	if err := json.Unmarshal([]byte(`{"marketplace": {"name": "m", "source": "o/r"}, "plugins": ["a", "b"]}`), &k); err != nil {
+	if err := json.Unmarshal([]byte(`{"extraKnownMarketplaces": {"m": {"source": {"source": "github", "repo": "o/r"}}},
+		"enabledPlugins": {"a@m": true, "b@m": true}}`), &k); err != nil {
 		t.Fatal(err)
 	}
 	if err := k.listed(`[{"name": "other", "repo": "o/r"}, {"name": "m", "repo": "o/r"}]`); err != nil {
@@ -99,18 +100,22 @@ func TestToolkitListsTheMarketplaceAndEachPluginOn(t *testing.T) {
 	if err := k.listed(`[{"name": "m", "repo": "o/fork"}]`); err == nil {
 		t.Error("a marketplace of another source passed")
 	}
-	on := `[{"id": "a@m", "scope": "user", "enabled": true}, {"id": "b@m", "scope": "user", "enabled": true}]`
-	if err := k.on(on); err != nil {
-		t.Errorf("both plugins on: %v", err)
+	const other = `{"type": "system", "subtype": "hook_started"}` + "\n"
+	start := func(plugins string) string {
+		return other + `{"type": "system", "subtype": "init", "plugins": [` + plugins + "]}\n" + `{"type": "result"}` + "\n"
 	}
-	for name, out := range map[string]string{
-		"off":           `[{"id": "a@m", "scope": "user", "enabled": true}, {"id": "b@m", "scope": "user", "enabled": false}]`,
-		"project scope": `[{"id": "a@m", "scope": "user", "enabled": true}, {"id": "b@m", "scope": "project", "enabled": true}]`,
-		"missing":       `[{"id": "a@m", "scope": "user", "enabled": true}]`,
+	const a, b = `{"name": "a", "source": "a@m"}`, `{"name": "b", "source": "b@m"}`
+	if err := k.loaded(start(a + ", " + b)); err != nil {
+		t.Errorf("both plugins loaded: %v", err)
+	}
+	for out, want := range map[string]string{
+		start(a): "loaded no plugin b@m",
+		start(a + `, {"name": "b", "source": "b@other"}`): "loaded no plugin b@m",
+		other:          "no init line",
+		"Total cost\n": "stream-json",
 	} {
-		err := k.on(out)
-		if err == nil || !strings.Contains(err.Error(), "no plugin b@m on at user scope") {
-			t.Errorf("plugin b %s: got %v", name, err)
+		if err := k.loaded(out); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: got %v, want an error that holds %q", out, err, want)
 		}
 	}
 }

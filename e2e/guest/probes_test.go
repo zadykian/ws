@@ -45,7 +45,7 @@ func claude(t *testing.T) {
 			}
 			return probe.ClaudeSettings(tree, "/root", "developer", cores)
 		})
-	e2e.Check(t, "claude lists the toolkit and its plugins on at user scope", func(ctx context.Context) error {
+	e2e.Check(t, "claude lists the toolkit and loads its plugins", func(ctx context.Context) error {
 		return probe.Toolkit(ctx, "/root/.local/bin/claude", "/root", tree)
 	})
 }
