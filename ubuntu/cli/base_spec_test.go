@@ -12,10 +12,8 @@ import (
 	"github.com/zadykian/ws/engine/core/kind"
 )
 
-// The swap and vm.swappiness are the kernel's, which a guest shares with its host, so base's
-// units that set them are tried on the fake machine alone.
-
-const swappinessFile = "/etc/sysctl.d/99-swappiness.conf"
+// The swap is the kernel's, which a guest shares with its host, so base's units that set it are
+// tried on the fake machine alone.
 
 // baseUnits loads the specs of side for its default values on m and u, and returns their units in
 // the order they run.
@@ -153,16 +151,5 @@ func (s swapTrial) holds(t *testing.T, areas, lines, calls string, file bool) {
 	}
 	if _, err := os.Stat(s.file); errors.Is(err, os.ErrNotExist) == file {
 		t.Errorf("the installer's file: %v, want it to stand: %t", err, file)
-	}
-}
-
-func TestBaseSwappinessFile(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	units := baseUnits(t, "guest", m, &effecttest.Units{})
-	applyUnit(t, units, "file/base-swappiness")
-	got := string(m.Files[swappinessFile])
-	if !strings.HasPrefix(got, "# Written by github.com/zadykian/ws") || !strings.HasSuffix(got, "\nvm.swappiness = 10\n") {
-		t.Errorf("the file:\n%s\nwant the header and vm.swappiness = 10", got)
 	}
 }

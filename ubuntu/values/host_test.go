@@ -39,14 +39,3 @@ func TestParseHostRefusesAGuestsKey(t *testing.T) {
 		}
 	}
 }
-
-func TestParseHostChecksTheSectionsItHolds(t *testing.T) {
-	t.Parallel()
-	for in, want := range map[string]string{
-		"WS_SWAPPINESS: 400\n": "WS_SWAPPINESS is 400",
-	} {
-		if _, err := ParseHost([]byte(in)); err == nil || !strings.Contains(err.Error(), want) {
-			t.Errorf("ParseHost(%q) = %v, want it to say %q", in, err, want)
-		}
-	}
-}

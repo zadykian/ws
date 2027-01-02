@@ -99,20 +99,6 @@ check = ["sh", "-c", '''
     [ ! -e "$3" ]
 ''', "sh", "/proc/swaps", "/etc/fstab", "/swap.img"]
 
-# systemd-sysctl's restart applies every file of sysctl.d, as boot does. In a container
-# vm.swappiness is the host's, so a host alone restarts it.
-[file.base-swappiness]
-path = "/etc/sysctl.d/99-swappiness.conf"
-template = "files/99-swappiness.conf.tmpl"
-
-[service.base-sysctl]
-unit = "systemd-sysctl.service"
-run = "running"
-live = ["cat", "/proc/sys/vm/swappiness"]
-configured = ["awk", "-F", " *= *", '$1 == "vm.swappiness" { print $2 }', "/etc/sysctl.d/99-swappiness.conf"]
-when = { side = "host" }
-after = "file/base-swappiness"
-
 # Cores off on a host: a core writes a process's memory to disk, secrets included. A guest's
 # core_pattern and suid_dumpable are its host's, as is the program that a pipe runs.
 [file.base-cores]

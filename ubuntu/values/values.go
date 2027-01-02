@@ -39,9 +39,6 @@ func parseOver(v Values, data []byte) (Values, error) {
 	if err := decodeOne(data, &v); err != nil {
 		return Values{}, err
 	}
-	if err := v.Base.check(); err != nil {
-		return Values{}, err
-	}
 	if err := v.Claude.Marketplaces.check(); err != nil {
 		return Values{}, err
 	}

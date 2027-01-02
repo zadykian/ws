@@ -4,8 +4,6 @@ package values
 type Base struct {
 	// Locale is the system locale, as en_US.UTF-8.
 	Locale string `yaml:"WS_LOCALE"`
-	// Swappiness is vm.swappiness.
-	Swappiness int `yaml:"WS_SWAPPINESS"`
 	// NightlyUpgrades turns on the timer of the night's upgrades. The host writes its own into each
 	// guest's copy, so that one key turns a host and its guests off, as for a job of CI.
 	NightlyUpgrades bool `yaml:"WS_NIGHTLY_UPGRADES_ENABLED"`
