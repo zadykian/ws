@@ -32,7 +32,7 @@ func TestRemoveNamesEnrollWhereALaterStepFails(t *testing.T) { //nolint:parallel
 			effecttest.Result{Err: effecttest.ExitError(1)}},
 	} {
 		p, mac, _ := removeSecretsFixture(t, nil)
-		mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
+		mac.Keys = []secrets.DeployKey{{ID: 5, Title: "lab", Key: labDeploy, ReadOnly: true}}
 		mac.Results[signingList] = effecttest.Result{Out: []byte("3\tmain@lab\t" + mainSign + "\n")}
 		mac.Results[scopesLine] = scopes("repo, admin:ssh_signing_key")
 		mac.Results[deleteSign] = effecttest.Result{}
@@ -69,7 +69,7 @@ func TestRemoveRefusedLeavesNothingDone(t *testing.T) { //nolint:paralleltest //
 	}{
 		{"a change that waits", "a change of the secrets waits in https://github.com/o/n/pull/9: merge it once its checks " +
 			"pass, or close it: mend it, or run remove --skip-secrets", func(m *secretstest.Mac) {
-			m.Results[secretstest.PullsLine] = effecttest.Result{Out: []byte("ws/remove-ws-b-20261212-101010\thttps://github.com/o/n/pull/9\n")}
+			m.Results[secretstest.PullsLine] = effecttest.Result{Out: []byte("ws/remove-box-20261212-101010\thttps://github.com/o/n/pull/9\n")}
 		}},
 		{"no admin rights of gh's", "cannot list the deploy keys of o/n", func(m *secretstest.Mac) {
 			m.Results[keysLine+" --jq .[] | [.id, .title, .key, .read_only] | @tsv"] = effecttest.Result{Err: effecttest.ExitError(1)}
@@ -80,7 +80,7 @@ func TestRemoveRefusedLeavesNothingDone(t *testing.T) { //nolint:paralleltest //
 			func(m *secretstest.Mac) { m.FnoxErr = errors.New("exit status 1") }},
 	} {
 		p, mac, _ := removeSecretsFixture(t, nil)
-		mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
+		mac.Keys = []secrets.DeployKey{{ID: 5, Title: "lab", Key: labDeploy, ReadOnly: true}}
 		mac.Results[signingList] = effecttest.Result{Out: []byte("3\tmain@lab\t" + mainSign + "\n")}
 		c.set(mac)
 		status, _, stderr := runWs(p, "macos", "servers", "remove", "lab")

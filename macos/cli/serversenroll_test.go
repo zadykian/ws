@@ -28,7 +28,7 @@ const (
 		"-mindepth 2 -maxdepth 2 -name sign.pub"
 	guestDirs  = "/var/lib/ws/keys/guests/"
 	sealedText = "-----BEGIN AGE ENCRYPTED FILE-----\nthe fleet key\n-----END AGE ENCRYPTED FILE-----\n"
-	// olderDeploy is the deploy key of the host that ws-a named before.
+	// olderDeploy is the deploy key of the host that lab named before.
 	olderDeploy = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYOld"
 )
 
@@ -126,20 +126,21 @@ func TestEnrollRunsItsStepsInOrder(t *testing.T) { //nolint:paralleltest // it s
 		t.Errorf("enroll landed or ran fnox: %q", mac.Calls)
 	}
 	p, mac, _, _ = enrollFixture(t)
-	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy, ReadOnly: true}}
+	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "lab", Key: labDeploy, ReadOnly: true}}
 	if status, _, stderr := enrollWs(p, ""); status != 0 || callAt(mac.Calls, " -X ") >= 0 {
 		t.Errorf("a second enroll: status = %d, stderr = %q, calls %q", status, stderr, mac.Calls)
 	}
 }
 
-// ws-a's deploy key holds another key, which the question names. A no changes no deploy key, and
+// The deploy key titled lab holds another key, which the question names. A no changes no deploy key, and
 // seals no fleet key, which would start the host's fetch, and runs nothing.
 func TestEnrollAsksBeforeItTakesADeployKey(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	for stdin, ok := range map[string]bool{"yes\n": true, "no\n": false} {
 		p, mac, _, _ := enrollFixture(t)
-		mac.Keys = []secrets.DeployKey{{ID: 7, Title: "ws-a", Key: olderDeploy, ReadOnly: true}}
+		mac.Keys = []secrets.DeployKey{{ID: 7, Title: "lab", Key: olderDeploy, ReadOnly: true}}
 		status, _, stderr := enrollWs(p, stdin)
-		for _, part := range []string{"The deploy key of lab, titled ws-a,", "the deploy key ws-a, of another key, goes"} {
+		for _, part := range []string{"The deploy key of lab replaces:",
+			"the deploy key lab, of another key, goes, and a host that still holds it fetches the secrets no more", "May they go?"} {
 			if !strings.Contains(stderr, part) {
 				t.Errorf("the answer %q: stderr = %q, want %q in it", stdin, stderr, part)
 			}

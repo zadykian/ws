@@ -73,8 +73,8 @@ so no value that the VM opened is made anew. VM is the VM's name:
 2. On the VM, push the branches of each guest, and of each fork that `ws ubuntu guest fork list`
    names there. The volume's end deletes them.
 3. Run `ssh -O exit VM`, and `ssh -O exit GUEST.VM` for each other guest, then
-   `ws macos servers remove VM`, while the VM is still up. It must exit 0, and `ws macos values check`
-   then names no fault. It prints what is left by hand.
+   `ws macos servers remove VM`. It must exit 0, and `ws macos values check` then names no fault. It
+   prints what is left by hand.
 4. At the provider, stop the VM, as its Caddy may write its record again while it runs.
 5. In Tailscale's console, on the Machines page, delete the node called VM. A node under a tag never
    expires, so it would stay.

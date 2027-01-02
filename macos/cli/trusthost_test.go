@@ -156,7 +156,7 @@ func TestEnrollAsksAboutTheHostKeyThenTheDeployKey(t *testing.T) { //nolint:para
 	for stdin, want := range map[string]int{"yes\nyes\n": 0, "yes\nno\n": 1} {
 		p, mac, _, _ := enrollFixture(t)
 		scannable(mac)
-		mac.Keys = []secrets.DeployKey{{ID: 7, Title: "ws-a", Key: olderDeploy, ReadOnly: true}}
+		mac.Keys = []secrets.DeployKey{{ID: 7, Title: "lab", Key: olderDeploy, ReadOnly: true}}
 		status, _, stderr := enrollWs(p, stdin)
 		if status != want || strings.Count(stderr, "(yes/no)") != 2 {
 			t.Errorf("the answers %q: status = %d, stderr = %q; want %d after two questions", stdin, status, stderr, want)
@@ -181,7 +181,7 @@ func TestEnrollAsksAtATerminalAlone(t *testing.T) { //nolint:paralleltest // it 
 		{"the host key", scannable},
 		{"the host key", reinstalled},
 		{"the deploy key", func(mac *secretstest.Mac) {
-			mac.Keys = []secrets.DeployKey{{ID: 7, Title: "ws-a", Key: olderDeploy, ReadOnly: true}}
+			mac.Keys = []secrets.DeployKey{{ID: 7, Title: "lab", Key: olderDeploy, ReadOnly: true}}
 		}},
 	} {
 		name := c.name
@@ -206,8 +206,10 @@ func TestEnrollRefusesWhatTheHostAnswers(t *testing.T) { //nolint:paralleltest /
 		name, line, want string
 		answer           effecttest.Result
 	}{
-		{"a dotted hostname", hostnameLine, "one label", effecttest.Result{Out: []byte("ws.lan\n")}},
-		{"a hostname that ends in -", hostnameLine, "one label", effecttest.Result{Out: []byte("lab-\n")}},
+		{"another hostname", hostnameLine, `the hostname of lab is "ws-a": run hostnamectl hostname lab on the host, then enroll again`,
+			effecttest.Result{Out: []byte("ws-a\n")}},
+		{"lab's name with a domain", hostnameLine, `the hostname of lab is "lab.lan": run hostnamectl`,
+			effecttest.Result{Out: []byte("lab.lan\n")}},
 		{"a hostname that ssh cannot read", hostnameLine, "cannot read the hostname of lab by ssh: exit status 255: enroll again",
 			effecttest.Result{Err: errors.New("exit status 255")}},
 		{"no deploy key", deployLine, "lab holds no /var/lib/ws/keys/host/deploy.pub: run ws ubuntu host setup there first",

@@ -57,8 +57,8 @@ func runRemove(c *cobra.Command, p enginecli.Env, name string, skip bool) error 
 	if err := stays.Refused(); err != nil {
 		return err
 	}
-	// The secrets go first, as ssh still reaches the host, then the host. A failure of either leaves
-	// the server whole, and remove runs again.
+	// The secrets go first, then the host. A failure of either leaves the server whole, and remove runs
+	// again.
 	byHand, err := dropSecrets(c, p, name, skip, stays)
 	// Each way out from here prints the lines by hand, last, as the bootstrap's output is long. The
 	// servers that took no new key stay without the secrets even where a later step fails.

@@ -11,8 +11,8 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets/secretstest"
 )
 
-// The host lab, whose hostname is ws-a, and the lines that ws macos servers enroll lab runs
-// to read it and to register its deploy key.
+// The host lab, and the lines that ws macos servers enroll lab runs to read it and to register its
+// deploy key.
 const (
 	labKey       = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILab"
 	olderKey     = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOld"
@@ -24,7 +24,7 @@ const (
 	hostnameLine = "ssh host.lab hostname"
 	deployLine   = "ssh host.lab cat /var/lib/ws/keys/host/deploy.pub"
 	keysLine     = secrets.GH + " api --paginate repos/o/n/keys"
-	postLine     = secrets.GH + " api -X POST repos/o/n/keys -f title=ws-a -f key=" + labDeploy + " -F read_only=true"
+	postLine     = secrets.GH + " api -X POST repos/o/n/keys -f title=lab -f key=" + labDeploy + " -F read_only=true"
 	sealed       = "fnox-age-batch-v1:c2VhbGVk"
 	fingerprint  = "256 SHA256:Zm9yIHRoZSB0ZXN0 no comment (ED25519)"
 )
@@ -58,7 +58,7 @@ func labFixture(files map[string]string) (enginecli.Env, *secretstest.Mac) {
 	m.Files[fnoxKeyFile] = []byte("AGE-PLUGIN-YUBIKEY-1QQQ\n")
 	m.Files[knownHosts] = []byte("host.srv ssh-ed25519 AAAA\nhost.lab " + labKey + "\n")
 	m.Results[findLab] = effecttest.Result{Out: []byte("# Host host.lab found: line 2\nhost.lab " + labKey + "\n")}
-	m.Results[hostnameLine] = effecttest.Result{Out: []byte("ws-a\n")}
+	m.Results[hostnameLine] = effecttest.Result{Out: []byte("lab\n")}
 	m.Results[deployLine] = effecttest.Result{Out: []byte(labDeploy + " deploy\n")}
 	mac := secretstest.New(m, files)
 	p := withEnv(fakeProcess(), map[string]string{"HOME": "/h"})

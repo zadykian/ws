@@ -49,8 +49,8 @@ func hostKeysOn(mac *secretstest.Mac, out io.Writer) secrets.HostKeys {
 	return secrets.HostKeys{M: mac, Getenv: home, Out: out, KeyFile: "/h/.config/fnox/age.txt"}
 }
 
-// deploy runs Deploy of labDeploy as hostname in a change of mac's repository.
-func deploy(t *testing.T, h secrets.HostKeys, mac *secretstest.Mac, hostname string) error {
+// deploy runs Deploy of labDeploy as the server name in a change of mac's repository.
+func deploy(t *testing.T, h secrets.HostKeys, mac *secretstest.Mac, name string) error {
 	t.Helper()
 	ctx := context.Background()
 	c, err := secrets.OpenChange(ctx, mac, h.Getenv, h.KeyFile, "")
@@ -58,7 +58,7 @@ func deploy(t *testing.T, h secrets.HostKeys, mac *secretstest.Mac, hostname str
 		t.Fatal(err)
 	}
 	defer c.Close(ctx)
-	return h.Deploy(ctx, c, hostname, labDeploy)
+	return h.Deploy(ctx, c, name, labDeploy)
 }
 
 func callAt(calls []string, part string) int {

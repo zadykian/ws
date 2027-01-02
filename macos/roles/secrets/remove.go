@@ -9,9 +9,8 @@ import (
 
 // Removal is a server that leaves the secrets, by Remove.
 type Removal struct {
-	// Server is the Mac's name of it. Hostname is its host's, which titles its deploy key:
-	// "" where ssh gave none, and the key stays.
-	Server, Hostname string
+	// Server is its name, which titles its host's deploy key.
+	Server string
 	// Stays are the servers left, which Send gives the new fleet key.
 	Stays []string
 	Send  Send
@@ -22,8 +21,8 @@ type Removal struct {
 // Send gives the host of server the fleet identities ids, the new one first.
 type Send func(ctx context.Context, server string, ids []*age.X25519Identity) error
 
-// Remove gives the fleet a new key by a pull request, then deletes the deploy key titled by the
-// hostname. Each run makes a new key, a rerun too, as nothing records that the host lost the old one.
+// Remove gives the fleet a new key by a pull request, then deletes the server's deploy key.
+// Each run makes a new key, a rerun too, as nothing records that the host lost the old one.
 //
 // A server that Send fails on is unreached: its host opens no shared value once the change lands,
 // until enroll sends the key. It gives none where no pull request opened, as main keeps the old key.
@@ -35,20 +34,15 @@ func (h HostKeys) Remove(ctx context.Context, r Removal) (unreached []string, er
 	}
 	defer c.Close(ctx)
 	repo := c.clone.Repo
+	// The list needs gh's admin rights, so a login without them stops the removal before it lands.
+	keys, err := deployKeys(ctx, h.M, GH, repo.Slug())
+	if err != nil {
+		return nil, err
+	}
 	var drop []DeployKey
-	if r.Hostname != "" {
-		if err := CheckHostname(r.Hostname); err != nil {
-			return nil, err
-		}
-		// The list needs gh's admin rights, so a login without them stops the removal before it lands.
-		keys, err := deployKeys(ctx, h.M, GH, repo.Slug())
-		if err != nil {
-			return nil, err
-		}
-		for _, k := range keys {
-			if k.Title == r.Hostname {
-				drop = append(drop, k)
-			}
+	for _, k := range keys {
+		if k.Title == r.Server {
+			drop = append(drop, k)
 		}
 	}
 	old, err := c.Fleet(r.Age)

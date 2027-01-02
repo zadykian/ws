@@ -67,12 +67,13 @@ the Nano at hand:
    - Where the host gives no key to the scan, it says so, and goes on with the one that
      `known_hosts` holds.
 2. It waits for the first boot's cloud-init to end. It fails where that boot did, until the host
-   reboots.
+   reboots. Then it refuses a host whose hostname is not NAME: run `hostnamectl hostname NAME` on
+   the host, and enroll again.
 3. It opens `fleet.age` by the Nano's touch. It refuses while any change of the secrets waits
    ([How a change lands](#how-a-change-lands)), and a fleet key that is not `fnox.toml`'s recipient
    `fleet` ([A new fleet key by hand](#a-new-fleet-key-by-hand)).
-4. It registers the host's deploy key, read-only, by gh's admin rights. It asks first where the
-   hostname's title holds another key.
+4. It registers the host's deploy key, titled NAME and read-only, by gh's admin rights. It asks
+   first where that title holds another key, or another title holds the host's.
 5. It sends the fleet's identity on the standard input of `ws ubuntu host secrets-key fleet`
    there, which starts the host's hourly fetch. So a no at step 4 changes nothing on the host.
 6. It starts `ws-secrets-fetch.service`, the setup under the secrets, and shows its journal. It
@@ -113,12 +114,12 @@ A second run changes nothing but the run.
 `ws macos servers remove NAME` gives the fleet a new key, and deletes the host's deploy key and its
 guests' signing keys, titled `GUEST@NAME`, before it touches the Mac's files. Without gh's scope
 `admin:ssh_signing_key`, it names each signing key to delete by hand. A failure stops it with the
-Mac's files of the server whole: run it again. Where it cannot reach the host, or known_hosts lacks
-the host's key, its deploy key stays, and it prints what to delete by hand. `--skip-secrets` leaves
-the secrets where the network, gh's login or the Nano cannot serve. Each removal ends by naming the
-host's node of the tailnet and its public record, which no command deletes.
+Mac's files of the server whole: run it again. It asks the host nothing, and finds the deploy key by
+the title NAME, so a dead host's goes too. `--skip-secrets` leaves the secrets where the network,
+gh's login or the Nano cannot serve. Each removal ends by naming the host's node of the tailnet and
+its public record, which no command deletes.
 
-The removed host keeps the fleet key, so remove gives the fleet a new one, reached or not:
+The removed host keeps the fleet key, so remove gives the fleet a new one:
 
 1. It refuses while any change of the secrets waits ([How a change lands](#how-a-change-lands)).
 2. It lists the deploy keys, which takes gh's admin rights.
@@ -160,9 +161,9 @@ sealed. Where the host may be lost to another, make each value that it opened an
    client at its server ([The fleet's VPN](../../../ubuntu/roles/ikeward/README.md#the-fleets-vpn)).
 2. Run `ws macos servers enroll NAME` for each server left, so that its setup seals the new
    values, or wait for its hourly fetch. Then revoke the old ones.
-3. Where no host takes the hostname again, delete the host's public record, `*.HOSTNAME`, at
-   Cloudflare ([The record](../../../ubuntu/roles/caddy/README.md#the-record)). A host that still
-   runs may write it again until the old DNS token is revoked, at step 2.
+3. Where no host takes the name again, delete the host's public record, `*.NAME`, at Cloudflare
+   ([The record](../../../ubuntu/roles/caddy/README.md#the-record)). A host that still runs may
+   write it again until the old DNS token is revoked, at step 2.
 4. In Tailscale's console, on the Machines page, delete the host's node. A node under a tag never
    expires, so a lost host stays on the tailnet until then.
 5. At home, delete the router's rules for the host: its port forward, its masquerade and its
@@ -212,7 +213,8 @@ PIN.
 - Neither tool's publisher lists a checksum, so the lock holds GitHub's digest of each file.
 - fnox's pin names mise's `github` backend. The registry's default asks GitHub's API for the release
   unauthenticated, and a CI runner meets the API's limit there.
-- A host's hostname serves as its deploy key's title, so it must be one DNS label.
+- A host's hostname is its server's NAME, as the Mac finds the host's deploy key and its node of the
+  tailnet by that name.
 - gh's login adds the deploy keys, and needs admin on the repository. Where that login is revoked,
   GitHub deletes every deploy key it added, and each host's fetch fails until enroll runs again.
 - Each command looks for an open pull request once, as it starts, so two that start together both go

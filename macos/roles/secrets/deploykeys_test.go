@@ -100,17 +100,17 @@ func TestAddDeployKeyIsReadOnly(t *testing.T) {
 	}
 }
 
-func TestAddDeployKeyRefusesABadKeyOrTitle(t *testing.T) {
+func TestAddDeployKeyRefusesABadKey(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	// A host key is ed25519, and a deploy key P-256.
-	for _, tc := range [][2]string{{"ws-a", "ssh-rsa AAAAB3"}, {"ws-a", hostKey}, {"@title", deployKey}, {"ws-", deployKey}} {
-		if err := secrets.AddDeployKey(context.Background(), m, secrets.GH, "o/n", tc[0], tc[1]); err == nil {
-			t.Errorf("AddDeployKey of %q passes, want a refusal", tc)
+	for _, key := range []string{"ssh-rsa AAAAB3", hostKey} {
+		if err := secrets.AddDeployKey(context.Background(), m, secrets.GH, "o/n", "ws-a", key); err == nil {
+			t.Errorf("AddDeployKey of %q passes, want a refusal", key)
 		}
 	}
 	if len(m.Calls) > 0 {
-		t.Errorf("AddDeployKey of a bad key or title ran %q", m.Calls)
+		t.Errorf("AddDeployKey of a bad key ran %q", m.Calls)
 	}
 }
 
