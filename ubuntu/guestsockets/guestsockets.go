@@ -18,8 +18,8 @@ import (
 // wantsDir holds a link to each socket that boot starts, by which a gone guest's is found.
 const wantsDir = "/etc/systemd/system/sockets.target.wants"
 
-// Prefix names one service's units, whose instance is the guest's name: ws-ssh-agent stands for
-// ws-ssh-agent@GUEST.socket and ws-ssh-agent@GUEST.service.
+// Prefix names one service's units, whose instance is the guest's name: ws-apt-cache stands for
+// ws-apt-cache@GUEST.socket and ws-apt-cache@GUEST.service.
 type Prefix string
 
 // Socket is the unit of the guest's socket.

@@ -34,7 +34,6 @@ const reset = "where this key alone does not open, remove it and its .pub, run w
 // new key over it would not match GitHub's copy.
 type keyFile struct {
 	m effect.Machine
-	u effect.Units
 	k Key
 }
 
@@ -70,7 +69,7 @@ func (r keyFile) Plan(ctx context.Context) ([]resource.Change, error) {
 // open opens the seal, and returns the .pub's line of its key. The key passes through ws's memory
 // alone, as it did when ws made it.
 func (r keyFile) open(ctx context.Context) (string, error) {
-	text, err := r.m.Run(ctx, "systemd-creds", "decrypt", "--name="+r.k.Name, r.k.cred(), "-")
+	text, err := r.m.Run(ctx, "systemd-creds", "decrypt", "--name="+r.k.Seal, r.k.cred(), "-")
 	defer clear(text)
 	if err != nil {
 		return "", fmt.Errorf("the key %s does not open, and stays: %w: %s", r.k.cred(), err, reset)
@@ -89,15 +88,11 @@ type makeKey struct {
 }
 
 func (c makeKey) String() string {
-	text := "make the key " + c.r.k.cred() + ", sealed by the key " + c.by
-	if c.r.k.Service == "" {
-		return text
-	}
-	return text + ", and stop " + c.r.k.Service + " first where it runs"
+	return "make the key " + c.r.k.cred() + ", sealed by the key " + c.by
 }
 
 // Apply makes a P-256 key in memory and seals it. systemd-creds reads it on stdin, so no clear copy
-// touches a disk. The seal's name is the key's, as the service's is.
+// touches a disk.
 func (c makeKey) Apply(ctx context.Context) error {
 	r := c.r
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
@@ -110,12 +105,8 @@ func (c makeKey) Apply(ctx context.Context) error {
 	}
 	plain := pem.EncodeToMemory(block)
 	defer clear(plain)
-	cred, err := r.m.RunInput(ctx, plain, "systemd-creds", "encrypt", "--with-key="+c.by, "--name="+r.k.Name, "-", "-")
+	cred, err := r.m.RunInput(ctx, plain, "systemd-creds", "encrypt", "--with-key="+c.by, "--name="+r.k.Seal, "-", "-")
 	if err != nil {
-		return err
-	}
-	// A stop that fails leaves no seal, so the next run makes the key again.
-	if err := r.stopAgent(ctx); err != nil {
 		return err
 	}
 	if err := r.m.WriteAtomic(r.k.cred(), cred, effect.Attrs{Mode: credMode}); err != nil {
@@ -126,19 +117,6 @@ func (c makeKey) Apply(ctx context.Context) error {
 		return err
 	}
 	return writePub{r: r, line: r.pubLine(pub)}.Apply(ctx)
-}
-
-// stopAgent stops the key's agent where one runs. An agent loads its key once, and its socket starts
-// it again on the new key.
-func (r keyFile) stopAgent(ctx context.Context) error {
-	if r.k.Service == "" {
-		return nil
-	}
-	st, err := r.u.State(ctx, r.k.Service)
-	if err != nil || !st.Active {
-		return err
-	}
-	return r.u.Stop(ctx, r.k.Service)
 }
 
 // pubLine is the .pub's line of pub, with the key's comment.

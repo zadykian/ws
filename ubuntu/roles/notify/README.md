@@ -69,9 +69,9 @@ after it sends that.
 
 ### A unit in a loop
 
-systemd starts the `OnFailure=` unit at each failure of a unit that restarts, as ws-fans,
-ws-forks, ws-git-proxy and ws-registry@ do 5 s after one. Its own limit, 5 starts in 10 s, bounds no
-such loop. So `ws-notify@.service` takes `StartLimitIntervalSec=1h` and `StartLimitBurst=3`:
+systemd starts the `OnFailure=` unit at each failure of a unit that restarts. ws-fans, ws-forks,
+ws-git-proxy, ws-registry@ and ws-ssh-agent restart 5 s after one. Its own limit, 5 starts in 10 s,
+bounds no such loop. So `ws-notify@.service` takes `StartLimitIntervalSec=1h` and `StartLimitBurst=3`:
 3 messages an hour at most for each unit. The fourth start in the hour fails the instance, which the
 doctor's check `failed` then lists. It stays failed until a start that the limit lets through, or
 until `systemctl reset-failed`. The failing unit keeps its own restarts.

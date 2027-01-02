@@ -88,11 +88,11 @@ func TestCases(t *testing.T) {
 		"od -An -tu1 -j4 -N1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c | tr -d ' '"))
 	e2e.Check(t, "each key opens, sealed by the host's key and the TPM's",
 		m.prints(strings.TrimSpace(strings.Repeat(hostAndTPM+"\n", 3)), sealedKeys))
-	e2e.Must(t, "main's agent stops", m.does("systemctl stop "+mainAgent))
-	e2e.Check(t, "main's agent signs the request that starts it", m.mainSignsFirst)
+	e2e.Must(t, "the guests' ssh agent stops", m.does("systemctl stop "+agent))
+	e2e.Check(t, "the agent signs main's request that starts it", m.mainSignsFrom("inactive"))
 	e2e.Must(t, "the host comes back from a reboot", m.reboots)
 	e2e.Check(t, "no stop timed out in the first boot, its reboot included", m.lateStops)
-	e2e.Check(t, "main's agent signs its first request after the reboot", m.mainSignsFirst)
+	e2e.Check(t, "the agent runs after the reboot, and signs main's first request", m.mainSignsFrom("active"))
 	e2e.Check(t, "a second enroll still reads the first boot as one that passed", m.secondEnroll)
 	e2e.Check(t, "ws ubuntu host setup --plan leaves nothing to do", func(ctx context.Context) error {
 		return planLeft(m.on(ctx, m.left(readBound), "ws ubuntu host setup --plan"))
@@ -153,10 +153,11 @@ echo "$free $(zpool list -Ho health ws) $fits"`
 // hostAndTPM is the ID that starts a seal by both keys, as systemd's source defines it.
 const hostAndTPM = "93a894094874449090caf2fc93cab553"
 
-// sealedKeys opens the host's key and each guest's, and prints the ID that starts each one's seal.
-const sealedKeys = `for key in host/deploy guests/main/sign guests/review/sign; do
-    cred=/var/lib/ws/keys/$key.cred
-    systemd-creds decrypt --name="${key##*/}" "$cred" - >/dev/null || exit 1
+// sealedKeys opens the host's key and each guest's by the name in its seal, and prints the ID that
+// starts each one's seal.
+const sealedKeys = `for key in deploy:host/deploy sign-main:guests/main/sign sign-review:guests/review/sign; do
+    cred=/var/lib/ws/keys/${key#*:}.cred
+    systemd-creds decrypt --name="${key%%:*}" "$cred" - >/dev/null || exit 1
     base64 -d "$cred" | od -An -tx1 -N16 | tr -d ' '
 done`
 

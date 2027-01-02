@@ -158,39 +158,19 @@ func (h gitProxyHost) config(guest string) gitproxydaemon.Config {
 
 // serve gives each socket the handler of the guest and the kind that its path names.
 func (h gitProxyHost) serve(ls []net.Listener) ([]served, error) {
-	if len(ls) == 0 {
-		return nil, errors.New("systemd passed no socket: run it from its socket unit")
+	all, err := callers(ls, handles.GitProxyGH.HostFile, handles.GitProxyGit.HostFile)
+	if err != nil {
+		return nil, err
 	}
-	var all []served
-	for _, l := range ls {
-		guest, git, err := gitProxyCaller(l)
-		if err != nil {
-			return nil, err
-		}
+	var answered []served
+	for _, c := range all {
 		answer := gitproxydaemon.New
-		if git {
+		if c.file == handles.GitProxyGit.HostFile {
 			answer = gitproxydaemon.NewGit
 		}
-		all = append(all, served{l, answer(h.config(guest))})
+		answered = append(answered, served{c.Listener, answer(h.config(c.guest))})
 	}
-	return all, nil
-}
-
-// gitProxyCaller reads the guest from the path of its socket, and whether the socket is git's or
-// gh's. The path is the one proof of the caller, as each guest reaches its own directory alone, so
-// a path of another form is refused.
-func gitProxyCaller(l net.Listener) (guest string, git bool, err error) {
-	if l == nil {
-		return "", false, errors.New("systemd passed a file that is no listening socket")
-	}
-	at := l.Addr().String()
-	rest, below := strings.CutPrefix(at, handles.GuestsDir+"/")
-	guest, file, _ := strings.Cut(rest, "/")
-	git = file == handles.GitProxyGit.HostFile
-	if !below || !values.IsGuestName(guest) || !git && file != handles.GitProxyGH.HostFile {
-		return "", false, fmt.Errorf("the socket %q is not %s/GUEST/%s or %s", at, handles.GuestsDir, handles.GitProxyGH.HostFile, handles.GitProxyGit.HostFile)
-	}
-	return guest, git, nil
+	return answered, nil
 }
 
 // served is a socket and the handler that answers on it.

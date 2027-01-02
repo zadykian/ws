@@ -1,0 +1,39 @@
+{{- if .Incus.Guests -}}
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. ws's agent serves
+# each guest its own key, which systemd opens from its seal into the service's credentials.
+[Unit]
+Description=The ssh agents of the guests' keys
+# A restart of the socket restarts this too, its stop first, as systemd refuses to listen while its
+# service runs.
+Requires=ws-ssh-agent.socket
+After=ws-ssh-agent.socket
+
+[Service]
+ExecStart=/usr/local/bin/ws ubuntu host sshagent serve
+Restart=on-failure
+# At systemd's 100 ms, a fault of a second reaches 5 starts in 10 s, and every guest's socket fails
+# with the service. At 5 s it never does.
+RestartSec=5
+OOMScoreAdjust=-500
+# A seal that is missing, or that does not open, fails the start, so a damaged key is told. The ID
+# must give the name in the seal.
+{{- range .Incus.Guests }}
+LoadCredentialEncrypted=sign-{{ .Name }}:/var/lib/ws/keys/guests/{{ .Name }}/sign.cred
+{{- end }}
+DynamicUser=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX
+# A guest's root makes the host hold what its agent holds: 16M of requests at once, and their garbage.
+# Go collects that near its limit of 32M a guest. Past MemoryMax= the kernel ends this service alone.
+# The swap's 0 keeps the cap off zram.
+Environment=GOMEMLIMIT={{ mul 32 (len .Incus.Guests) }}MiB
+MemoryMax={{ add 32 (mul 32 (len .Incus.Guests)) }}M
+MemorySwapMax=0
+# Each request the agent refuses writes a line to the host's journal, and an honest client's write
+# none. So the guests write 20 in ten minutes together, times journald's factor of its free disk.
+LogRateLimitIntervalSec=10min
+LogRateLimitBurst=20
+
+[Install]
+WantedBy=multi-user.target
+{{ end -}}

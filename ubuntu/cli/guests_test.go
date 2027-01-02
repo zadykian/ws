@@ -172,16 +172,14 @@ func removeMachine() *effecttest.Machine {
 	m.Results["incus storage volume delete ws old-history"] = effecttest.Result{}
 	m.Dirs["/run/ws/guests/old"] = 0o710
 	m.Dirs[wantsDir] = 0o755
-	for _, socket := range oldSockets {
-		m.Links[wantsDir+"/"+socket] = "/etc/systemd/system/" + socket
-	}
+	m.Links[wantsDir+"/"+oldSocket] = "/etc/systemd/system/" + oldSocket
 	return m
 }
 
-// wantsDir holds the links of the sockets that are enabled, and oldSockets are old's.
+// wantsDir holds the links of the sockets that are enabled, and oldSocket is the one of old's own.
 const wantsDir = "/etc/systemd/system/sockets.target.wants"
 
-var oldSockets = []string{"ws-ssh-agent@old.socket", "ws-apt-cache@old.socket"}
+const oldSocket = "ws-apt-cache@old.socket"
 
 // removeOld runs ws ubuntu host guests remove old with the answer, and returns its standard
 // output, its standard error and its error.
@@ -199,19 +197,16 @@ func removeOldWith(m *effecttest.Machine, u effect.Units, answer string) (string
 	return removeOldForks(m, u, &fakeForks{}, answer)
 }
 
-func TestGuestsRemoveStopsTheSocketsBeforeTheirDirectory(t *testing.T) {
+func TestGuestsRemoveStopsTheSocketBeforeItsDirectory(t *testing.T) {
 	t.Parallel()
 	m, u := removeMachine(), &effecttest.Units{}
 	out, _, err := removeOldWith(m, u, "yes\n")
-	if err != nil || !strings.Contains(out, "stopped and disabled its agent's socket ws-ssh-agent@old.socket") ||
-		!strings.Contains(out, "stopped and disabled its apt cache's socket ws-apt-cache@old.socket") {
+	if err != nil || !strings.Contains(out, "stopped and disabled its apt cache's socket ws-apt-cache@old.socket") {
 		t.Fatalf("remove = %q, %v", out, err)
 	}
-	for _, unit := range []string{"ws-ssh-agent@old", "ws-apt-cache@old"} {
-		for _, call := range []string{"stop " + unit + ".socket", "stop " + unit + ".service", "disable " + unit + ".socket"} {
-			if !slices.Contains(u.Calls, call) {
-				t.Errorf("calls %q lack %q", u.Calls, call)
-			}
+	for _, call := range []string{"stop ws-apt-cache@old.socket", "stop ws-apt-cache@old.service", "disable ws-apt-cache@old.socket"} {
+		if !slices.Contains(u.Calls, call) {
+			t.Errorf("calls %q lack %q", u.Calls, call)
 		}
 	}
 	// A socket that does not stop keeps its directory.
