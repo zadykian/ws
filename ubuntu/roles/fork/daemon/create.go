@@ -101,7 +101,9 @@ func (s *Service) nextName(ctx context.Context, tree *Tree, parent Node) (string
 	if !ValidName(name) {
 		return "", fail("name", wire.ExitNoPerm, "the fork's name %s is past 63 characters", name)
 	}
-	if _, err := incus(ctx, s.M, editLimit, "config", "set", parent.Name, KeySeq+"="+strconv.Itoa(n)); err != nil {
+	// incus config set fails where another write comes between its read and its update, as a batch of the
+	// mounts may.
+	if err := patch(ctx, s.M, parent.Name, edit{Config: map[string]string{KeySeq: strconv.Itoa(n)}}); err != nil {
 		return "", err
 	}
 	return name, nil

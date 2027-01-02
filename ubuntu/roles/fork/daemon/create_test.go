@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 	"testing"
@@ -33,11 +34,16 @@ func createHost(t *testing.T, l Limits, all ...Instance) (*Service, *copying) {
 	for _, i := range all {
 		m.Results[searchLine(i.Name, ParseState(i.Config).Born)] = effecttest.Result{}
 		for n := 1; n < 9; n++ {
-			m.Results["incus config set "+i.Name+" user.ws.seq="+strconv.Itoa(n)] = effecttest.Result{}
+			m.Results[seqWrite(i.Name, n)] = effecttest.Result{}
 			m.Results["incus config set "+i.Name+"-"+strconv.Itoa(n)+" user.ws.born=2026-12-05T10:00:00Z"] = effecttest.Result{}
 		}
 	}
 	return svc, m
+}
+
+// seqWrite is the command line that writes the number of the parent's newest fork, and no other key.
+func seqWrite(parent string, n int) string {
+	return fmt.Sprintf(`incus query -X PATCH /1.0/instances/%s -d {"config":{"user.ws.seq":"%d"}}`, parent, n)
 }
 
 // roomy is limits that refuse no create.
@@ -54,7 +60,7 @@ func TestNameNeverReusesN(t *testing.T) {
 	if _, err := svc.Create(t.Context(), "a", "", ""); err == nil {
 		t.Fatal("a failed copy made a fork")
 	}
-	set := called(m.Calls, "run incus config set a user.ws.seq=5")
+	set := called(m.Calls, "run "+seqWrite("a", 5))
 	if set < 0 || set > called(m.Calls, "run incus copy") || m.copies[0][2] != "a-5" {
 		t.Errorf("calls = %q, copies %q, want seq 5 written before the copy of a-5", m.Calls, m.copies)
 	}
