@@ -77,13 +77,6 @@ unit copies it into `/usr/local/bin`, as starship's.
 zsh's own history is the session's, as the zshrc sets no `HISTFILE`: Up walks the shell's own
 commands. `~/.zsh_history` stays, and no shell reads it.
 
-### Without oh-my-zsh
-
-`~/.oh-my-zsh` stays, and no shell loads it. Its `git` plugin's aliases, such as `gst`, went with
-it. So did the rest of its lib: Up's search by the line's start, Shift+Tab and Ctrl+X Ctrl+E,
-`interactivecomments`, `hist_ignore_space`, `auto_cd`, the directory stack, and `ls`'s aliases and
-colours.
-
 ## Limits
 
 - mise matches ws's line in `~/.zshrc` exactly: the same line with a space more or less is another,
