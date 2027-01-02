@@ -5,11 +5,11 @@ import (
 	"testing"
 )
 
-func TestSignozKeepsNinetyDaysUnderTheSmallerOfTwoCaps(t *testing.T) {
+func TestSignozCapsTheTelemetryAt256GiB(t *testing.T) {
 	t.Parallel()
 	s := DefaultHost().Signoz
-	if s.RetentionDays != 90 || s.StorageCapGiB != 256 || s.StorageCapDiskPercent != 0 {
-		t.Errorf("defaults = %d days, %d GiB, %d%%, want 90, 256, unset", s.RetentionDays, s.StorageCapGiB, s.StorageCapDiskPercent)
+	if s.StorageCapGiB != 256 || s.StorageCapDiskPercent != 0 {
+		t.Errorf("defaults = %d GiB, %d%%, want 256, unset", s.StorageCapGiB, s.StorageCapDiskPercent)
 	}
 }
 

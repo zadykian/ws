@@ -57,7 +57,7 @@ func DefaultHost() Host {
 
 // defaultSignoz returns SigNoz's keys as the host's own SigNoz takes them.
 func defaultSignoz() Signoz {
-	return Signoz{URL: "http://127.0.0.1:3301", RetentionDays: 90, StorageCapGiB: 256, Dashboards: []string{"host", "claude"}}
+	return Signoz{StorageCapGiB: 256}
 }
 
 // ParseHost returns the values that data gives over DefaultHost, each guest's left-out sizes
