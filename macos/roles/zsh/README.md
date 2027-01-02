@@ -31,9 +31,9 @@ off. It leaves the alternate screen only after `ssh` exits 255, as a drop makes 
 starship draws the prompt from `/etc/ws/starship.toml`, the host's and a guest's config too: what
 it shows is [the shells' config](../../../internal/shellcfg/README.md#the-prompt). mise installs
 starship's release for the tree alone, by the role's `mise.toml`, which links the host's and a
-guest's pins. A unit copies it into `/usr/local/bin`, root's and 0755, as the secrets' role does
-fnox. Homebrew's formula is its latest, which the one config would meet beside the host's and a
-guest's.
+guest's pins. A unit copies it into `/usr/local/bin`
+([A copied tool](../frame/README.md#a-copied-tool)). Homebrew's formula is its latest, which the one
+config would meet beside the host's and a guest's.
 
 A shell open before a run shows the new prompt at its next start.
 

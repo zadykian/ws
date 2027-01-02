@@ -11,7 +11,7 @@ import (
 	"github.com/zadykian/ws/macos/internal/ghcli"
 )
 
-// GH is gh where state/gh copies it.
+// GH is gh where file/gh copies it.
 const GH = ghcli.GH
 
 // checkWorkflow is the secrets repository's workflow of the checks values and gitleaks, which its

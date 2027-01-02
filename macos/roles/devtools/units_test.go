@@ -21,12 +21,16 @@ node = "VERSION"
 "github:docker/docker-language-server" = "VERSION"
 `
 
+// misesPinward is where mise installs the tree's pinward.
+const misesPinward = "/Users/v/.local/share/mise/installs/github-zadykian-pinward/VERSION/pinward"
+
 // macUnits loads the role's units as macRole does, with fakePins as the role's mise.toml.
 func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 	return macRole(t, m, []byte(fakePins))
 }
 
-// macRole loads the role's units on a Mac of the user v, with pins as the role's mise.toml.
+// macRole loads the role's units on a Mac of the user v, with mise's pinward and with pins as the
+// role's mise.toml.
 func macRole(t *testing.T, m *effecttest.Machine, pins []byte) []kind.Unit {
 	fsys := fstest.MapFS{"devtools/mise.toml": &fstest.MapFile{Data: pins}}
 	for _, name := range []string{"units.toml.tmpl", "mise.macos.toml", "files/gpg-agent.conf", "files/npm/package.json",
@@ -42,8 +46,9 @@ func macRole(t *testing.T, m *effecttest.Machine, pins []byte) []kind.Unit {
 	m.Results["dscl . -read /Users/v NFSHomeDirectory"] = effecttest.Result{Out: []byte("NFSHomeDirectory: /Users/v\n")}
 	m.Dirs["/Users/v"], m.Dirs["/usr/local"], m.Dirs["/etc/paths.d"] = 0o750, 0o755, 0o755
 	m.Owners["/Users/v"] = [2]int{501, 20}
+	m.Files[misesPinward] = []byte("pinward")
 	units, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, System: kind.MacOS, User: "v",
-		Data:       facts.Mac{User: "v", Home: "/Users/v", Devtools: facts.Devtools{PinwardFrom: misesPinward}},
+		Data:       facts.Mac{User: "v", Home: "/Users/v", ToolPath: func(string) string { return misesPinward }},
 		ToolsFiles: []string{"mise.toml", "mise.macos.toml"}}, fsys)
 	if err != nil {
 		t.Fatal(err)

@@ -6,44 +6,9 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-	"testing/fstest"
 
 	"github.com/pelletier/go-toml/v2"
-
-	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/macos/facts"
 )
-
-// misesStarship and misesAtuin are where mise installs the tree's starship and atuin.
-const (
-	misesStarship = "/Users/v/.local/share/mise/installs/github-starship-starship/VERSION/starship"
-	misesAtuin    = "/Users/v/.local/share/mise/installs/github-atuinsh-atuin/VERSION/atuin"
-)
-
-// macUnits loads the role's units on a Mac of the user v, with mise's starship and atuin.
-func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
-	fsys := fstest.MapFS{}
-	for _, name := range []string{"units.toml.tmpl", "files/zshrc", "files/zshrc.side", "files/starship.toml", "files/atuin.toml"} {
-		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
-		if err != nil {
-			t.Fatal(err)
-		}
-		fsys["zsh/"+name] = &fstest.MapFile{Data: text}
-	}
-	m.Results["id -u v"] = effecttest.Result{Out: []byte("501\n")}
-	m.Results["id -g v"] = effecttest.Result{Out: []byte("20\n")}
-	m.Results["dscl . -read /Users/v NFSHomeDirectory"] = effecttest.Result{Out: []byte("NFSHomeDirectory: /Users/v\n")}
-	m.Dirs["/Users/v"], m.Dirs["/etc"] = 0o750, 0o755
-	m.Owners["/Users/v"] = [2]int{501, 20}
-	units, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, Data: facts.Mac{User: "v", Home: "/Users/v",
-		Zsh: facts.Zsh{StarshipFrom: misesStarship, AtuinFrom: misesAtuin}},
-		System: kind.MacOS, User: "v"}, fsys)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return units
-}
 
 // spec is what the tests read of mise.macos.toml.
 type spec struct {
@@ -99,22 +64,6 @@ func TestMiseClonesThePluginsThatTheZshrcSources(t *testing.T) {
 		}
 	}
 }
-
-// runs is the prefix of each line that a state unit runs, with the PATH it gives.
-const runs = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin sh -c "
-
-// toolCopy returns the lines that copy mise's program from into /usr/local/bin/name. The check runs
-// as the user, and the copy as root.
-func toolCopy(name, from string) (check, cp string) {
-	dst, tmp := "/usr/local/bin/"+name, "/usr/local/bin/."+name+".new"
-	check = runs + "cmp -s \"$1\" " + dst + " && [ \"$(stat -f %u:%g:%Lp " + dst + ")\" = 0:0:755 ] sh " + from
-	cp = runs + "test -x \"$1\" && mkdir -p /usr/local/bin && install -o root -g wheel -m 0755 \"$1\" " + tmp +
-		" && mv -f " + tmp + " " + dst + " sh " + from
-	return check, cp
-}
-
-// atuinCopy is the lines of atuin's copy.
-func atuinCopy() (check, cp string) { return toolCopy("atuin", misesAtuin) }
 
 // exports returns each NAME=VALUE that the side's export lines give, the last one of a name.
 func exports(rc string) map[string]string {

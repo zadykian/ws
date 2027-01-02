@@ -2,7 +2,7 @@
 # YubiKey's key, a file trusts each card's, and git's credential command runs gh, which mise
 # installs for the tree. README.md says why each stands.
 
-# ws's settings, root's and readable by all (facts.Git): git's identity, how it signs, and gh as
+# ws's settings, root's and readable by all (git.Texts): git's identity, how it signs, and gh as
 # GitHub's credential command.
 [file.git-config]
 path = "/etc/ws/gitconfig"
@@ -32,30 +32,17 @@ mode = 0o755
 template = "files/agent-ssh-keygen.tmpl"
 
 # The file that trusts each card's key for git's email, in git verify-commit. Its text holds each line
-# of the file as it stands whose key is no card's of WS_KEYS (facts.Git).
+# of the file as it stands whose key is no card's of WS_KEYS (git.Texts).
 [file.git-signers]
 path = "/etc/ws/allowed_signers"
 template = "files/allowed_signers.tmpl"
 
 # gh, which mise installs for the tree alone, on no shell's PATH. Its copy goes in /usr/local/bin,
-# which /etc/paths puts on every shell's PATH, as the frame keeps ws's. With no gh of mise's this
-# unit alone fails. The check runs as the user.
-[state.gh.run]
-user = "root"
-command = [
-    "sh",
-    "-c",
-    "test -x \"$1\" && mkdir -p /usr/local/bin && install -o root -g wheel -m 0755 \"$1\" /usr/local/bin/.gh.new && mv -f /usr/local/bin/.gh.new /usr/local/bin/gh",
-    "sh",
-    "{{ .Git.GhFrom }}",
-]
-check = [
-    "sh",
-    "-c",
-    "cmp -s \"$1\" /usr/local/bin/gh && [ \"$(stat -f %u:%g:%Lp /usr/local/bin/gh)\" = 0:0:755 ]",
-    "sh",
-    "{{ .Git.GhFrom }}",
-]
+# which /etc/paths puts on every shell's PATH, as the frame keeps ws's.
+[file.gh]
+path = "/usr/local/bin/gh"
+mode = 0o755
+copy = '{{ call .ToolPath "gh" }}'
 
 # gh's login at GitHub with ws's scopes, which waits on a person in the browser, as the runbook's
 # GitHub section says. A run with no person stops here, so it follows the cards' .pub, behind most of
