@@ -11,6 +11,7 @@ import (
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
 	"github.com/zadykian/ws/internal/loginkeys"
+	"github.com/zadykian/ws/ubuntu/roles/rolestest"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -36,11 +37,7 @@ func securityMachine() *effecttest.Machine {
 // securityUnits loads the specs for the default values on m and u, and returns the security role's
 // units in the order they run.
 func securityUnits(t *testing.T, m *effecttest.Machine, u *effecttest.Units) []kind.Unit {
-	v, err := values.Parse(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	all := loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "guest", Self: selfPath})
+	all := loadGuest(t, kind.Env{M: m, U: u}, values.Default())
 	return slices.DeleteFunc(all, func(u kind.Unit) bool { return !strings.Contains(u.Name, "/security-") })
 }
 
@@ -119,10 +116,10 @@ func TestSecuritySshdRefusedLeavesTheLiveFile(t *testing.T) {
 	m.Results["/usr/sbin/sshd -G -f "+sshdDropIn+".ws-check"] = effecttest.Result{Err: errors.New("exit status 255")}
 	u := &effecttest.Units{States: map[string]effect.UnitState{"ssh.service": {Active: true}}}
 	units := securityUnits(t, m, u)
-	i := slices.IndexFunc(units, func(u kind.Unit) bool { return u.Name == "service/security-sshd" })
-	p, err := units[i].Step.Plan(t.Context())
+	sshd := rolestest.Unit(t, units, "service/security-sshd").Step
+	p, err := sshd.Plan(t.Context())
 	if err == nil {
-		err = units[i].Step.Apply(t.Context(), p)
+		err = sshd.Apply(t.Context(), p)
 	}
 	if err == nil || string(m.Files[sshdDropIn]) != "old\n" || slices.Contains(u.Calls, "reload ssh.service") {
 		t.Errorf("apply = %v, drop-in %q, calls %q; want the refusal, the old file and no reload", err, m.Files[sshdDropIn], u.Calls)

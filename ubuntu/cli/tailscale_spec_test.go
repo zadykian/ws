@@ -16,7 +16,7 @@ var tailscaleUnits = []string{"state/tailscale-up", "file/tailscaled-oom"}
 // A guest runs no tailscaled: the tailnet is the host's, and a guest has the host's node.
 func TestTailscaleRunsOnTheHostAlone(t *testing.T) {
 	t.Parallel()
-	for side, v := range sideValues(t) {
+	for side, v := range sideValues() {
 		names := specLines(t, side, v)
 		for _, name := range tailscaleUnits {
 			if slices.Contains(names, name) != (side == "host") {

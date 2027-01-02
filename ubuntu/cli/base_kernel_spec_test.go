@@ -7,6 +7,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 const (
@@ -21,7 +22,7 @@ func TestBaseApportMaskedBeforeTheKernelsKeys(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Results[apportCheck] = effecttest.Result{Out: []byte("enabled\n")}
 	m.Results[apportMask] = effecttest.Result{}
-	units := baseUnits(t, "host", m, &effecttest.Units{})
+	units := loadHost(t, kind.Env{M: m}, values.DefaultHost())
 	names := kind.Names(units)
 	if a, k := slices.Index(names, "state/base-apport"), slices.Index(names, "service/base-kernel"); a < 0 || a > k {
 		t.Errorf("order %q: want state/base-apport before service/base-kernel", names)

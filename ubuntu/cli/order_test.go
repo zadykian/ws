@@ -6,6 +6,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // before fails the test where a unit of first does not run ahead of every unit of then, in the
@@ -18,7 +19,7 @@ func before(t *testing.T, first string, then ...string) {
 // beforeOn is before in the order of a side.
 func beforeOn(t *testing.T, side, first string, then ...string) {
 	t.Helper()
-	names := specLines(t, side, sideValues(t)[side])
+	names := specLines(t, side, sideValues()[side])
 	i := slices.Index(names, first)
 	for _, n := range then {
 		if j := slices.Index(names, n); i < 0 || j < 0 || i > j {
@@ -81,8 +82,8 @@ func TestClaudeSkillRunsAfterTheShare(t *testing.T) {
 // collector starts after SigNoz's sync, so its chain holds it.
 func TestOtelcolWaitsOnSignoz(t *testing.T) {
 	t.Parallel()
-	e := kind.Env{M: effecttest.NewMachine(), U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: sideValues(t)["host"], Side: "host", Self: selfPath}
-	chain, err := kind.Closure(loadSpecs(t, e), []string{"service/otelcol"})
+	units := loadHost(t, kind.Env{M: effecttest.NewMachine()}, values.DefaultHost())
+	chain, err := kind.Closure(units, []string{"service/otelcol"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +157,7 @@ func TestSignozTrimTimerRunsAfterTheProject(t *testing.T) {
 // the group and the service before any unit, so the unit's after names the git proxy's last unit.
 func TestAptCacheAuthIsTheHostsAlone(t *testing.T) {
 	t.Parallel()
-	for side, v := range sideValues(t) {
+	for side, v := range sideValues() {
 		if has := slices.Contains(specLines(t, side, v), "state/aptcache-auth"); has != (side == "host") {
 			t.Errorf("the %s has state/aptcache-auth = %v", side, has)
 		}

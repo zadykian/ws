@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/kind"
 )
 
 const (
@@ -53,7 +54,7 @@ func TestTheAgentServesEveryGuest(t *testing.T) {
 				"LoadCredentialEncrypted=sign-ci:/var/lib/ws/keys/guests/ci/sign.cred\n", "Environment=GOMEMLIMIT=64MiB", "MemoryMax=96M"},
 	} {
 		m, u := agentMachine(yml), &effecttest.Units{}
-		specs := valuesSpecs(t, m, u)
+		specs := loadHost(t, kind.Env{M: m, U: u}, hostLoaded(t, m))
 		applyUnit(t, specs, "service/sshagent")
 		applyUnit(t, specs, "service/sshagent-daemon")
 		if got := string(m.Files[agentSocketFile]); !strings.Contains(got, "[Socket]\n"+want.sockets+"SocketMode=0666\n") {
@@ -75,7 +76,7 @@ func TestTheAgentServesEveryGuest(t *testing.T) {
 			}
 		}
 		for _, name := range agentUnits {
-			if got := applyUnit(t, valuesSpecs(t, m, u), name); len(got) != 0 {
+			if got := applyUnit(t, loadHost(t, kind.Env{M: m, U: u}, hostLoaded(t, m)), name); len(got) != 0 {
 				t.Errorf("the second run of %s: %q, want nothing", name, got)
 			}
 		}
@@ -92,7 +93,7 @@ func TestTheAgentRestartsOnWhatItLacks(t *testing.T) {
 		{"service/sshagent-daemon", agentAgeCheck, "/usr/local/bin/ws\nthe key of lab is not loaded\n", "ws-ssh-agent.service"},
 	} {
 		m, u := agentMachine(guestsFile), &effecttest.Units{}
-		specs := valuesSpecs(t, m, u)
+		specs := loadHost(t, kind.Env{M: m, U: u}, hostLoaded(t, m))
 		applyUnit(t, specs, "service/sshagent")
 		applyUnit(t, specs, "service/sshagent-daemon")
 		u.Calls = nil
@@ -110,14 +111,14 @@ func TestTheAgentOfNoGuestIsGone(t *testing.T) {
 	t.Parallel()
 	m, u := agentMachine(guestsFile), &effecttest.Units{}
 	for _, name := range agentUnits {
-		applyUnit(t, valuesSpecs(t, m, u), name)
+		applyUnit(t, loadHost(t, kind.Env{M: m, U: u}, hostLoaded(t, m)), name)
 	}
 	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS: []\n")
 	const links = "/etc/systemd/system/sockets.target.wants/ws-ssh-agent.socket /etc/systemd/system/multi-user.target.wants/ws-ssh-agent.service"
 	m.Starts[asRoot+"sh -c for l; do [ ! -L "] = effecttest.Result{Err: effecttest.ExitError(1)}
 	m.Results[asRoot+"rm -f -- "+links] = effecttest.Result{}
 	for _, name := range agentUnits {
-		applyUnit(t, valuesSpecs(t, m, u), name)
+		applyUnit(t, loadHost(t, kind.Env{M: m, U: u}, hostLoaded(t, m)), name)
 	}
 	for _, file := range []string{agentSocketFile, agentServiceFile} {
 		if text, ok := m.Files[file]; ok {

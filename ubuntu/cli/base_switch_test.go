@@ -25,7 +25,7 @@ func TestBaseTurnsTheNightsTimerOffByItsValue(t *testing.T) {
 	for side, data := range map[string]any{"host": host, "guest": guest} {
 		m, u := effecttest.NewMachine(), &effecttest.Units{}
 		u.States = map[string]effect.UnitState{"ws-upgrade.timer": {Enabled: true, Active: true}}
-		units := loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: data, Side: side, Self: selfPath})
+		units := loadSide(t, side, kind.Env{M: m, U: u}, data)
 		applyUnit(t, units, "service/base-upgrade")
 		if s := u.States["ws-upgrade.timer"]; s.Enabled || s.Active {
 			t.Errorf("the %s's timer is %+v, want it disabled and stopped", side, s)

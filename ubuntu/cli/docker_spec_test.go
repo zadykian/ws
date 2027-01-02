@@ -33,32 +33,13 @@ func dockerMachine() *effecttest.Machine {
 	return m
 }
 
-// dockerValues returns the values with yaml's keys set over the defaults.
-func dockerValues(t *testing.T, yaml string) values.Values {
-	v, err := values.Parse([]byte(yaml))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return v
-}
-
 // dockerWrites runs docker's units that write files on a new dockerMachine with v, and returns
 // the machine.
 func dockerWrites(t *testing.T, v values.Values) *effecttest.Machine {
 	m := dockerMachine()
-	units := loadSpecs(t, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Side: "guest", Self: selfPath})
-	writes := map[string]bool{"file/docker-resolved": true, "file/docker-slice": true, "service/docker": true}
-	for _, u := range units {
-		if !writes[u.Name] {
-			continue
-		}
-		p, err := u.Step.Plan(t.Context())
-		if err != nil {
-			t.Fatalf("plan %s: %v", u.Name, err)
-		}
-		if err := u.Step.Apply(t.Context(), p); err != nil {
-			t.Fatalf("apply %s: %v", u.Name, err)
-		}
+	units := loadGuest(t, kind.Env{M: m}, v)
+	for _, name := range []string{"file/docker-resolved", "file/docker-slice", "service/docker"} {
+		applyUnit(t, units, name)
 	}
 	return m
 }
@@ -83,13 +64,13 @@ func sameJSON(t *testing.T, m *effecttest.Machine, path, golden string) {
 // disk in whole GiB plus one.
 func TestDockerDaemonJSONHasTheDefaults(t *testing.T) {
 	t.Parallel()
-	m := dockerWrites(t, dockerValues(t, ""))
+	m := dockerWrites(t, values.Default())
 	sameJSON(t, m, dockerDaemon, "docker-daemon.json")
 }
 
 func TestDockerSliceIsHalfTheMachine(t *testing.T) {
 	t.Parallel()
-	m := dockerWrites(t, dockerValues(t, ""))
+	m := dockerWrites(t, values.Default())
 	const want = "# Written by github.com/zadykian/ws, whose next run replaces any change made here.\n" +
 		"[Unit]\nDescription=Docker's daemon and its containers\n\n[Slice]\nMemoryMax=8192M\nCPUQuota=400%\nMemorySwapMax=0\n"
 	if got := string(m.Files[dockerSlice]); got != want {
@@ -99,7 +80,7 @@ func TestDockerSliceIsHalfTheMachine(t *testing.T) {
 
 func TestDockerResolvedListensOnTheBridge(t *testing.T) {
 	t.Parallel()
-	m := dockerWrites(t, dockerValues(t, "WS_DOCKER_BRIDGE_IP: 172.18.0.1\n"))
+	m := dockerWrites(t, guestParsed(t, "WS_DOCKER_BRIDGE_IP: 172.18.0.1\n"))
 	const want = "[Resolve]\nDNSStubListenerExtra=172.18.0.1\n"
 	if got := string(m.Files[dockerResolved]); len(got) < len(want) || got[len(got)-len(want):] != want {
 		t.Errorf("%s =\n%s\nwant it to end\n%s", dockerResolved, got, want)
@@ -122,7 +103,7 @@ const asRoot = "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRES
 // that no ufw drops stays.
 func TestGuestHoldsTheForwardPolicyAndNoDNSRule(t *testing.T) {
 	t.Parallel()
-	names := specLines(t, "guest", defaults(t))
+	names := specLines(t, "guest", values.Default())
 	if slices.Contains(names, "state/docker-dns") || !slices.Contains(names, "state/docker-forward-policy") {
 		t.Errorf("the guest's units are %v: want the forward policy and no DNS rule", names)
 	}

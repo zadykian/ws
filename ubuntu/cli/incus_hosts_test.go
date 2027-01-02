@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/kind"
 )
 
 const (
@@ -17,7 +18,7 @@ func TestHostsFileNamesEachGuestAtItsAddressInTheHostsSlot(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files["/etc/hostname"] = []byte("box\n")
 	m.Dirs["/etc"] = 0o755
-	units := slotUnits(t, m)
+	units := loadHost(t, kind.Env{M: m}, slotHost(t, m))
 	if got := applyUnit(t, units, "file/incus-hosts"); len(got) != 1 {
 		t.Fatalf("first plan %q, want the one write", got)
 	}
@@ -36,14 +37,9 @@ func TestHostsFileNamesEachGuestAtItsAddressInTheHostsSlot(t *testing.T) {
 func TestHostsFileFailsWhereTheHostsNameIsEmpty(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	units := slotUnits(t, m)
-	for _, u := range units {
-		if u.Name != "file/incus-hosts" {
-			continue
-		}
-		if _, err := u.Step.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "/etc/hostname is empty") {
-			t.Errorf("plan = %v, want the empty hostname refused", err)
-		}
+	units := loadHost(t, kind.Env{M: m}, slotHost(t, m))
+	if _, err := planned(t, units, "file/incus-hosts"); err == nil || !strings.Contains(err.Error(), "/etc/hostname is empty") {
+		t.Errorf("plan = %v, want the empty hostname refused", err)
 	}
 	if _, ok := m.Files[hostsFile]; ok {
 		t.Error("an empty hostname wrote /etc/hosts")
@@ -56,7 +52,7 @@ func TestHostsFileIsWrittenWhereNoSlotIsSet(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files["/etc/hostname"] = []byte("box\n")
 	m.Dirs["/etc"] = 0o755
-	if got := applyUnit(t, incusUnits(t, m), "file/incus-hosts"); len(got) != 1 || !strings.Contains(string(m.Files[hostsFile]), "127.0.1.1 box\n") {
+	if got := applyUnit(t, loadHost(t, kind.Env{M: m}, hostPlaced(t, "")), "file/incus-hosts"); len(got) != 1 || !strings.Contains(string(m.Files[hostsFile]), "127.0.1.1 box\n") {
 		t.Errorf("with no slot: plan %q, file %q, want the host's names written", got, m.Files[hostsFile])
 	}
 }
@@ -68,7 +64,7 @@ func TestCloudInitsTemplateHoldsTheGuestsNamesWhereItsDirectoryIsThere(t *testin
 	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files["/etc/hostname"] = []byte("box\n")
-	units := slotUnits(t, m)
+	units := loadHost(t, kind.Env{M: m}, slotHost(t, m))
 	if got := applyUnit(t, units, "file/incus-cloud-hosts"); got != nil || len(m.Files[cloudHostsFile]) != 0 {
 		t.Errorf("without the directory: plan %q, file %q, want none", got, m.Files[cloudHostsFile])
 	}

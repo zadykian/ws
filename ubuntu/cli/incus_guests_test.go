@@ -11,7 +11,6 @@ import (
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/ubuntu/roles/incus"
 	"github.com/zadykian/ws/ubuntu/values"
 )
@@ -105,15 +104,11 @@ func TestIncusGuestsMakesNoGuestWithoutItsImage(t *testing.T) {
 	})
 }
 
-// slotUnits loads the host's specs as a run of ws does, from a host file that names two guests.
-func slotUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
+// slotHost gives m a host file of slot 9 that names two guests, and returns the values from it.
+func slotHost(t *testing.T, m *effecttest.Machine) values.Host {
 	t.Helper()
 	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS:\n" +
 		"  - {name: lab, address: 10.99.72.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n" +
 		"  - {name: build, address: 10.99.72.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}\n")
-	h, err := values.LoadHost(m, hostVars)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return loadSpecs(t, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: h, Side: "host", Self: selfPath})
+	return hostLoaded(t, m)
 }

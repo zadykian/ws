@@ -15,6 +15,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // The score of each daemon that ws writes on a host: docker's own, under the guests' 0.
@@ -185,7 +186,7 @@ func TestEachRunningDaemonRestartsAtItsDropIn(t *testing.T) {
 		dropIn := "/etc/systemd/system/" + service + ".d/ws.conf"
 		m := effecttest.NewMachine()
 		u := &effecttest.Units{States: map[string]effect.UnitState{service: {Active: true, Enabled: true}}}
-		units := loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: sideValues(t)["host"], Side: "host", Self: selfPath})
+		units := loadHost(t, kind.Env{M: m, U: u}, values.DefaultHost())
 		applyUnit(t, units, unit)
 		if got := string(m.Files[dropIn]); !strings.HasSuffix(got, "[Service]\n"+hostScore+"\n") {
 			t.Errorf("%s =\n%s\nwant it to end in [Service] and %s", dropIn, got, hostScore)

@@ -17,7 +17,7 @@ var ikewardUnits = []string{"guard/ikeward", "binary/ikeward", "file/ikeward-jou
 // The VPN is a host's: a guest loads none of its units.
 func TestIkewardRunsOnTheHostAlone(t *testing.T) {
 	t.Parallel()
-	for side, v := range sideValues(t) {
+	for side, v := range sideValues() {
 		names := specLines(t, side, v)
 		for _, name := range ikewardUnits {
 			if slices.Contains(names, name) != (side == "host") {
@@ -38,8 +38,8 @@ func TestIkewardSpecOffWithTheVPNOff(t *testing.T) {
 
 func ikewardSpecOff(t *testing.T, yml string) {
 	t.Helper()
-	m := effecttest.NewMachine()
-	units, out := hostUnits(t, m, yml)
+	m, out := effecttest.NewMachine(), &effecttest.Out{}
+	units := loadHost(t, kind.Env{M: m, Out: out}, hostPlaced(t, yml))
 	for _, name := range ikewardUnits {
 		if got := applyUnit(t, units, name); got != nil {
 			t.Errorf("%s planned %q, want nothing", name, got)
@@ -55,8 +55,7 @@ func ikewardSpecOff(t *testing.T, yml string) {
 
 func TestIkewardOrder(t *testing.T) {
 	t.Parallel()
-	units, _ := hostUnits(t, effecttest.NewMachine(), ikewardValues)
-	names := kind.Names(units)
+	names := specLines(t, "host", hostPlaced(t, ikewardValues))
 	at := func(name string) int { return slices.Index(names, name) }
 	for _, pair := range [][2]string{
 		{"service/incus-guest-out", "guard/ikeward"},
@@ -92,8 +91,7 @@ func TestIkewardJournalFiltersTheDaemon(t *testing.T) {
 	}
 	m := effecttest.NewMachine()
 	u := &effecttest.Units{}
-	v := hostParsed(t, ikewardValues)
-	units := loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "host", Self: selfPath})
+	units := loadHost(t, kind.Env{M: m, U: u}, hostParsed(t, ikewardValues))
 	applyUnit(t, units, "file/ikeward-journal")
 	if got, want := patterns(m.Files[dropIn]), patterns(collector); len(got) != 5 || !slices.Equal(got, want) {
 		t.Errorf("%s denies %q, want the collector's %q", dropIn, got, want)

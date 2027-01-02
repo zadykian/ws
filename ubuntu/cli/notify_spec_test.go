@@ -22,22 +22,14 @@ var notifyUnits = []string{"file/notify-mask-notify", "file/notify-mask-doctor",
 // unit and a drop-in for each type, and reload systemd after the links. A second run changes nothing.
 func TestNotifyDropInsReachEachUnitButTheirOwn(t *testing.T) {
 	t.Parallel()
-	v, err := values.ParseHost(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
 	m, u := effecttest.NewMachine(), &effecttest.Units{}
 	m.Dirs["/etc/systemd/system"] = 0o755
-	e := kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "host", Self: selfPath, ToolsFiles: hostSide("").ToolsFiles}
-	all, err := kind.Load(e, enginecli.SideRoles(os.DirFS(rolesDir), "mise.host.toml"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	all := loadHost(t, kind.Env{M: m, U: u}, values.DefaultHost())
 	units := slices.DeleteFunc(all, func(u kind.Unit) bool { return !slices.Contains(notifyUnits, u.Name) })
 	if got := kind.Names(units); !slices.Equal(got, notifyUnits) {
 		t.Fatalf("the drop-ins' units run as %q, want %q", got, notifyUnits)
 	}
-	if _, err := step.Run(t.Context(), kind.Steps(units), e.Out, false); err != nil {
+	if _, err := step.Run(t.Context(), kind.Steps(units), &effecttest.Out{}, false); err != nil {
 		t.Fatal(err)
 	}
 	const dir = "/etc/systemd/system/"
