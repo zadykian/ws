@@ -127,7 +127,7 @@ func TestServersCheckSkipsTheLoginsOfAHostWithNoProvedKey(t *testing.T) {
 		find effecttest.Result
 		want string
 	}{
-		{"no key", effecttest.Result{Err: exec.Command("sh", "-c", "exit 1").Run()}, "/h/.ssh/known_hosts holds no ed25519 key of it: " +
+		{"no key", effecttest.Result{Err: effecttest.ExitError(1)}, "/h/.ssh/known_hosts holds no ed25519 key of it: " +
 			"run ws macos servers enroll lab"},
 		{"two keys", effecttest.Result{Out: []byte("host.lab " + labKey + "\nhost.lab " + olderKey + "\n")},
 			"/h/.ssh/known_hosts holds host.lab: two ed25519 keys: keep the server's one"},

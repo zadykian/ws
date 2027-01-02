@@ -1,7 +1,6 @@
 package secrets_test
 
 import (
-	"os/exec"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
@@ -22,10 +21,6 @@ func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 	units, _ := rolestest.Units(t, m, facts.Mac{User: "v", Home: "/Users/v", ToolPath: misesTool},
 		rolestest.Specs(t, "secrets/units.toml.tmpl"))
 	return units
-}
-
-func exitOne() error {
-	return exec.Command("sh", "-c", "exit 1").Run()
 }
 
 // fnox and ws's own age run age-plugin-tag for the Nano's recipient, which the plugin's copy serves.
