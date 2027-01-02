@@ -235,7 +235,8 @@ zpool status -v ws || true
 for check in "upgrades check" "tailscale check" "ikeward status" "disks smart" "disks space" "disks snapshots" \
     "caddy check" "nvidia check" "fans check" "guests check"; do
     sh -c "ws ubuntu host $check" || true
-done`
+done
+journalctl --no-pager -u 'ws-git-proxy*' -n 50 || true`
 
 // logs prints the machine's own logs. The installer opens a root shell at Ctrl-Z. The installed host
 // is asked by ssh, and on its console where ssh does not answer.

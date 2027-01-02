@@ -102,8 +102,8 @@ any stands.
 - mise runs the checks side by side. Each read of a guest stops after 10 s, so a guest that
   hangs fails `guests` and leaves the others their time.
 - A check of the same name in a later file replaces the whole entry. The notifier's cases of
-  CI's `host` job write `/opt/ws/ubuntu/host/mise.local.toml`, root's and 0644. It skips `units` and
-  adds the check `ci-notify` ([notify_test.go](../../../e2e/host/notify_test.go)).
+  CI's `secrets` job write `/opt/ws/ubuntu/host/mise.local.toml`, root's and 0644. It skips `units`
+  and `git-proxy`, and adds the check `ci-notify` ([notify_test.go](../../../e2e/host/notify_test.go)).
 
 ## See also
 

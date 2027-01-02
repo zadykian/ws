@@ -2,6 +2,7 @@ package host
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -98,26 +99,49 @@ func (w *secretsWork) gitProxy(t *testing.T) {
 		"repos/zadykian/ws")...))
 	e2e.Check(t, "main's git reaches the git proxy by the port", gitProxySays("502", inAt("main", "git", "ls-remote",
 		"https://github.com/zadykian/ws", "refs/heads/main")...))
+	e2e.Check(t, "the doctor's check git-proxy fails on a made-up key", gitProxyCheckFails)
 
 	// The journal: a line a call, and no value, compared and never printed.
 	r := e2e.Run(t.Context(), "journalctl", "-u", gitProxyUnit+".service", "-o", "cat", "--no-pager")
 	e2e.Fatal(t, secretsHidden(r))
 	journal := r.Stdout
-	holds := func(line string) func(context.Context) error {
+	holds := func(line, cause string) func(context.Context) error {
 		return func(context.Context) error {
-			if !strings.Contains(journal, line) {
-				return fmt.Errorf("the journal of %s holds no %s", gitProxyUnit, line)
+			for l := range strings.Lines(journal) {
+				if strings.Contains(l, line) && strings.Contains(l, cause) {
+					return nil
+				}
 			}
-			return nil
+			return fmt.Errorf("no line of %s's journal holds %s and %q", gitProxyUnit, line, cause)
 		}
 	}
 	e2e.Check(t, "the journal holds a line a call",
-		holds(`guest=main method="GET" host="raw.githubusercontent.com" path="/zadykian/ws/main/README.md" status=200`))
-	e2e.Check(t, "the journal names the refused mint",
-		holds(`host="api.github.com" path="/repos/zadykian/ws" status=502 error="GET /app/installations: GitHub answered 4`))
+		holds(`guest=main method="GET" host="raw.githubusercontent.com" path="/zadykian/ws/main/README.md" status=200`, ""))
+	// Where the hourly doctor asked just before, the error opens with the time of the next mint.
+	e2e.Check(t, "the journal names the refused mint", holds(`host="api.github.com" path="/repos/zadykian/ws" status=502 error="`,
+		"GET /app/installations: GitHub answered 4"))
 	e2e.Check(t, "the journal holds no value", func(context.Context) error {
 		return secretsNone("the git proxy's journal", journal, w.values)
 	})
+}
+
+// gitProxyCheckFails holds where the doctor's check git-proxy fails by its own exit, not by its
+// timeout. The checks beside it count for nothing.
+func gitProxyCheckFails(ctx context.Context) error {
+	r := e2e.Cmd{Args: []string{ws, "ubuntu", "host", "doctor", "--json"}, Bound: doctorBound}.Run(ctx)
+	if err := r.Exits(1); err != nil {
+		return err
+	}
+	var report doctorReport
+	if err := json.Unmarshal([]byte(r.Stdout), &report); err != nil {
+		return fmt.Errorf("the doctor's JSON: %w", err)
+	}
+	for _, c := range report.Checks {
+		if c.Name == "git-proxy" {
+			return e2e.Equal(c.Status, "fail")
+		}
+	}
+	return errors.New("the doctor lists no check git-proxy")
 }
 
 // gitProxyAdded holds the cases of a guest that joins the list with no launch. The role's units
