@@ -9,14 +9,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/engine/core/kind"
 )
-
-// incusUnits loads the host's units for the default values.
-func incusUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
-	units, _ := hostUnits(t, m, "---\n")
-	return units
-}
 
 // runIncus runs ws ubuntu host incus ARGS on m, with the host's default values.
 func runIncus(m *effecttest.Machine, args ...string) error {

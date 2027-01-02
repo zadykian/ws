@@ -9,7 +9,6 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // caddyUnits are the caddy role's units, a host's alone.
@@ -65,7 +64,7 @@ func TestCaddyUnitsRunInTheirOrder(t *testing.T) {
 func TestCaddyServesTheHostsZone(t *testing.T) {
 	t.Parallel()
 	m := caddyMachine("runner-1")
-	units := slotUnits(t, m)
+	units := loadHost(t, kind.Env{M: m}, slotHost(t, m))
 	if got := applyUnit(t, units, "service/caddy"); len(got) == 0 {
 		t.Fatal("first plan is empty, want the files written and Caddy started")
 	}
@@ -106,7 +105,7 @@ func TestCaddyIsOffUntilTheTokenIsSealed(t *testing.T) {
 	t.Parallel()
 	m := caddyMachine("box")
 	delete(m.Files, caddySealed)
-	units := slotUnits(t, m)
+	units := loadHost(t, kind.Env{M: m}, slotHost(t, m))
 	for _, name := range []string{"service/caddy", "file/signoz-route"} {
 		if got := applyUnit(t, units, name); got != nil {
 			t.Errorf("%s plans %q with no token sealed, want none", name, got)
@@ -119,12 +118,7 @@ func TestCaddyAsksTheDirectoryOfTheHostsValues(t *testing.T) {
 	t.Parallel()
 	m := caddyMachine("box")
 	m.Files[hostVars] = []byte("WS_DOMAIN: example.com\nWS_ACME_DIRECTORY: https://ca.example/directory\n")
-	h, err := values.LoadHost(m, hostVars)
-	if err != nil {
-		t.Fatal(err)
-	}
-	units := loadSpecs(t, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: h, Side: "host", Self: selfPath})
-	applyUnit(t, units, "service/caddy")
+	applyUnit(t, loadHost(t, kind.Env{M: m}, hostLoaded(t, m)), "service/caddy")
 	text := string(m.Files[caddyfile])
 	if !strings.Contains(text, "\tacme_ca https://ca.example/directory\n") || !strings.Contains(text, "\n*.box.example.com {\n") {
 		t.Errorf("%s:\n%s", caddyfile, text)
@@ -138,7 +132,7 @@ func TestCaddyRestartsWhereItRunsAnotherBinaryOrToken(t *testing.T) {
 	t.Parallel()
 	for _, runs := range []string{"/usr/bin/caddy (deleted)\ntoken", "/usr/bin/caddy.deb\ntoken", "/usr/bin/caddy\nold token"} {
 		m := caddyMachine("box")
-		units := slotUnits(t, m)
+		units := loadHost(t, kind.Env{M: m}, slotHost(t, m))
 		applyUnit(t, units, "service/caddy")
 		m.Results[caddyRuns] = effecttest.Result{Out: []byte(runs + "\n")}
 		if got := applyUnit(t, units, "service/caddy"); !slices.Contains(got, "restart caddy.service") {
@@ -153,7 +147,7 @@ func TestCaddyRestartsWhereItRunsAnotherBinaryOrToken(t *testing.T) {
 func TestCaddyTakesTheGuestAndThePortFromTheHost(t *testing.T) {
 	t.Parallel()
 	m := caddyMachine("box")
-	applyUnit(t, slotUnits(t, m), "service/caddy")
+	applyUnit(t, loadHost(t, kind.Env{M: m}, slotHost(t, m)), "service/caddy")
 	found := regexp.MustCompile(`@guest vars_regexp \{http\.request\.hostport\} (\S+)\n`).FindStringSubmatch(string(m.Files[caddyfile]))
 	if found == nil {
 		t.Fatalf("no matcher of a guest in:\n%s", m.Files[caddyfile])
@@ -178,7 +172,7 @@ func TestCaddyTakesTheGuestAndThePortFromTheHost(t *testing.T) {
 func TestCaddyImportsTheRolesRoutesBeforeTheGuests(t *testing.T) {
 	t.Parallel()
 	m := caddyMachine("box")
-	applyUnit(t, slotUnits(t, m), "service/caddy")
+	applyUnit(t, loadHost(t, kind.Env{M: m}, slotHost(t, m)), "service/caddy")
 	text := string(m.Files[caddyfile])
 	route, guest := strings.Index(text, "\timport /etc/caddy/routes.d/*.caddy\n"), strings.Index(text, "\thandle @guest {\n")
 	if route < 0 || guest < 0 || route > guest || route < strings.Index(text, "\n*.box.zadykian.work {\n") {
@@ -195,7 +189,7 @@ func TestCaddyRefusesAHostsNameThatIsNoLabel(t *testing.T) {
 		"":         "/etc/hostname is empty",
 	} {
 		m := caddyMachine(name)
-		units := slotUnits(t, m)
+		units := loadHost(t, kind.Env{M: m}, slotHost(t, m))
 		if _, err := planned(t, units, "service/caddy"); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%q: plan = %v, want %q", name, err, want)
 		}

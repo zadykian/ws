@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/kind"
 )
 
 // A LAN that holds the host's slot stops the run before the bridge takes the subnet. The bridge's
@@ -13,7 +14,7 @@ func TestALANOverTheHostsSlotIsRefused(t *testing.T) {
 	plan := func(routes string) error {
 		m := effecttest.NewMachine()
 		m.Results["ip -j -4 route show table all"] = effecttest.Result{Out: []byte(routes)}
-		_, err := planned(t, incusUnits(t, m), "state/incus-routes")
+		_, err := planned(t, loadHost(t, kind.Env{M: m}, hostPlaced(t, "")), "state/incus-routes")
 		return err
 	}
 	if err := plan(`[{"dst":"10.99.0.0/21","dev":"incusbr0","scope":"link"},{"dst":"10.99.8.0/21","dev":"eth0","scope":"link"}]`); err != nil {

@@ -82,6 +82,27 @@ func guestParsed(t *testing.T, yml string) values.Values {
 	return v
 }
 
+// hostPlaced is hostParsed with each guest placed, as on a host whose Incus holds none yet.
+func hostPlaced(t *testing.T, yml string) values.Host {
+	t.Helper()
+	h := hostParsed(t, yml)
+	var err error
+	if h.Incus, err = h.Incus.Place(values.Held{}); err != nil {
+		t.Fatal(err)
+	}
+	return h
+}
+
+// hostLoaded is the host's values from the files on m, as a run loads them.
+func hostLoaded(t *testing.T, m *effecttest.Machine) values.Host {
+	t.Helper()
+	h, err := values.LoadHost(m, hostVars)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return h
+}
+
 // sideValues returns the defaults of each side, by its name: what an empty values file gives.
 func sideValues() map[string]any {
 	return map[string]any{"guest": values.Default(), "host": values.DefaultHost()}

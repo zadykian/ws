@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -21,7 +22,7 @@ func TestTheHostsSlicesOutweighTheGuests(t *testing.T) {
 	t.Parallel()
 	const head = "# Written by github.com/zadykian/ws, whose next run replaces any change made here."
 	m := effecttest.NewMachine()
-	units := incusUnits(t, m)
+	units := loadHost(t, kind.Env{M: m}, hostPlaced(t, ""))
 	applyUnit(t, units, "file/incus-slice")
 	applyUnit(t, units, "file/incus-docker-slice")
 	for path, lines := range map[string]string{

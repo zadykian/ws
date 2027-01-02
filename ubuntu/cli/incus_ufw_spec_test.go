@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/resource/ufw"
 )
 
@@ -21,7 +22,7 @@ func TestIncusUFWLetsDHCPInAndRoutesTheBridgeAndTheTailnet(t *testing.T) {
 	for _, w := range want {
 		m.Results[w+" comment incus: DHCP and routes to and from the guests"] = effecttest.Result{}
 	}
-	got := applyUnit(t, incusUnits(t, m), "state/incus-ufw")
+	got := applyUnit(t, loadHost(t, kind.Env{M: m}, hostPlaced(t, "")), "state/incus-ufw")
 	if len(got) != len(want) {
 		t.Fatalf("plan %q, want the three rules", got)
 	}
@@ -48,7 +49,7 @@ func TestIncusUFWRoutesTheTailnetToTheVPNWhileItIsOn(t *testing.T) {
 		"ufw route allow in on tailscale0 out on incusbr0 from any to any", relay} {
 		m.Results[w+" comment incus: DHCP and routes to and from the guests"] = effecttest.Result{}
 	}
-	units, _ := hostUnits(t, m, ikewardValues)
+	units := loadHost(t, kind.Env{M: m}, hostPlaced(t, ikewardValues))
 	if got := applyUnit(t, units, "state/incus-ufw"); len(got) != 4 {
 		t.Fatalf("plan %q, want the three rules and the relay's", got)
 	}
