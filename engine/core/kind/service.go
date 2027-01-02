@@ -43,8 +43,8 @@ type serviceSpec struct {
 	// command that fails counts as a difference. It goes with live.
 	Configured []string `toml:"configured"`
 	// File are the service's files, written in order before the unit, each with a file's own
-	// fields but no line or link. One that absent_when_empty removes goes after the rest, so that
-	// a file never names one already gone.
+	// fields but no line, link or copy. One that absent_when_empty removes goes after the rest, so
+	// that a file never names one already gone.
 	File []filePart `toml:"file"`
 }
 
