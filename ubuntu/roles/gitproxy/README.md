@@ -58,7 +58,11 @@ journal. [The runbook](../../runbook.md#the-author) gives the App's permissions 
 
 - The App must have one installation, whose repositories are those a guest reaches.
 - While a mint fails, a call takes the held token until a minute before it ends, then gets 502,
-  with the cause in the journal.
+  with the cause in the journal. So a dead key shows within about two hours.
+- The doctor's check `git-proxy` asks GitHub each hour through each guest's socket, the reviewer's
+  too ([The checks](../doctor/README.md#the-checks)). It retries for a minute, so a longer fault of
+  GitHub's sends a message, which the next good hour takes back. It reads neither the tokens of
+  `WS_GIT_TOKENS` nor a socket that is missing, which `ws ubuntu host setup --plan` shows.
 - An empty key leaves the git proxy with no App, so its calls go with no token.
 
 ### The reviewer's token

@@ -29,7 +29,8 @@ const (
 
 // notify holds the cases of the Telegram notifier, which the first secrets run set up. The doctor's
 // timer would send verdicts of its own amid the cases', so it stops till their end, and a run under
-// way ends first. The cases' mise file skips the check units, which wants it.
+// way ends first. The cases' mise file skips the check units, which wants it, and git-proxy, which
+// the made-up key fails.
 func (w *secretsWork) notify(t *testing.T) {
 	t.Helper()
 	if _, err := os.Stat(notifyLocal); !errors.Is(err, os.ErrNotExist) {
@@ -121,8 +122,8 @@ func (w *secretsWork) failures(t *testing.T, b *notifyBot) {
 }
 
 // verdicts holds the cases of the doctor's verdict, by a check of the cases' own that fails while
-// notifyDown stands. The check units skips, as the timer stands stopped. The units that the cases
-// failed are reset first.
+// notifyDown stands. The check units skips, as the timer stands stopped, and git-proxy, as GitHub
+// refuses the made-up key. The units that the cases failed are reset first.
 func (w *secretsWork) verdicts(t *testing.T, b *notifyBot) {
 	t.Helper()
 	ctx := t.Context()
@@ -130,6 +131,8 @@ func (w *secretsWork) verdicts(t *testing.T, b *notifyBot) {
 	local := []byte("[doctor.checks.ci-notify]\ndescription = \"the cases hold the check up\"\n" +
 		"run = \"test ! -e " + notifyDown + "\"\nhint = \"ci\"\ntimeout = \"5s\"\n" +
 		"[doctor.checks.units]\ndescription = \"skipped while the timer stands stopped\"\nrun = \"true\"\n" +
+		"timeout = \"5s\"\nos = [\"macos\"]\n" +
+		"[doctor.checks.git-proxy]\ndescription = \"skipped under the made-up key\"\nrun = \"true\"\n" +
 		"timeout = \"5s\"\nos = [\"macos\"]\n")
 	e2e.Fatal(t, os.WriteFile(notifyLocal, local, 0o644)) //nolint:gosec // mise reads it, as the tree's own files
 	e2e.Fatal(t, os.Chmod(notifyLocal, 0o644))            //nolint:gosec // as install -m 0644 sets it

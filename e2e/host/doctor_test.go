@@ -29,6 +29,12 @@ const (
 // passes matches the doctor's line of a passing verdict.
 var passes = regexp.MustCompile(`^the doctor passes$`)
 
+// gitProxyAnswers prints the answer at each guest's socket of gh's, then the journal's cause of a 502.
+const gitProxyAnswers = `for s in /run/ws/guests/*/git-proxy-gh.sock; do
+	curl -sS -o /dev/null -m 10 -w "$s: %{http_code}\n" --unix-socket "$s" http://api.github.com/rate_limit
+done
+journalctl -u 'ws-git-proxy*' -n 50 -o cat --no-pager`
+
 // doctorReads are the checks that the host's doctor lists, each with the read that says why it fails,
 // as mise discards a check's own output.
 var doctorReads = map[string]e2e.Cmd{
@@ -40,6 +46,7 @@ var doctorReads = map[string]e2e.Cmd{
 	"guests":          {Args: []string{ws, "ubuntu", "host", "guests", "check"}},
 	"ikeward":         {Args: []string{ws, "ubuntu", "host", "ikeward", "status"}},
 	"caddy":           {Args: []string{ws, "ubuntu", "host", "caddy", "check"}},
+	"git-proxy":       {Args: []string{"sh", "-c", gitProxyAnswers}},
 	"gpu":             {Args: []string{ws, "ubuntu", "host", "nvidia", "check"}},
 	"fans":            {Args: []string{ws, "ubuntu", "host", "fans", "check"}},
 	"disks-smart":     {Args: []string{ws, "ubuntu", "host", "disks", "smart"}},

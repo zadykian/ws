@@ -17,7 +17,7 @@ import (
 const (
 	// trialUnit is the transient unit that a signal kills.
 	trialUnit = "ws-trial-notify.service"
-	// doctorRun bounds a run of the doctor's unit, whose checks take 30 seconds each at most.
+	// doctorRun bounds a run of the doctor's unit, whose checks run at once and take 2 minutes each at most.
 	doctorRun = 3 * time.Minute
 	// sentBound bounds the wait for the fake's message.
 	sentBound = 30 * time.Second
