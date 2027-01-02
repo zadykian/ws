@@ -48,7 +48,7 @@ func TestEveryStateFieldIsAState(t *testing.T) {
 func TestStateTakesExactlyOne(t *testing.T) {
 	t.Parallel()
 	e, _, _, _ := testEnv()
-	const keys = "exactly one of linger, http, ufw, routes, addr, run, reboot, locale, swap"
+	const keys = "exactly one of linger, http, ufw, routes, addr, run, reboot, locale"
 	stateRefused(t, e, "after = \"\"\n", keys+", and this one sets 0")
 	stateRefused(t, e, "linger = \"u\"\nhttp = \"u\"\n", keys+", and this one sets 2")
 	stateRefused(t, e, "ufw = {}\nlinger = \"u\"\n", "this one sets 2")

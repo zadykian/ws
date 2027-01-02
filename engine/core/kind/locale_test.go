@@ -5,10 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/pelletier/go-toml/v2"
-
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/engine/core/resource/swap"
 )
 
 // supportedLocales is glibc's list of the locales it can generate, as the locales package ships it.
@@ -44,33 +41,4 @@ func TestLocaleStateNamesItsHint(t *testing.T) {
 		t.Errorf("plan = %v, want a refusal that ends with the hint", err)
 	}
 	stateRefused(t, e, "locale = { hint = \"h\" }\n", "a locale state takes a name")
-}
-
-func TestSwapStateTakesTheRAMWithoutASize(t *testing.T) {
-	t.Parallel()
-	e, _, _, _ := testEnv()
-	// The swap's own tests plan the device, so this one reads the resource alone: its size, nil
-	// for the RAM's.
-	for text, want := range map[string]*int{
-		"swap = { hint = \"h\" }\n":                nil,
-		"swap = { size_mib = 0, hint = \"h\" }\n":  new(0),
-		"swap = { size_mib = 64, hint = \"h\" }\n": new(64),
-	} {
-		var s stateSpec
-		if err := toml.Unmarshal([]byte(text), &s); err != nil {
-			t.Fatal(err)
-		}
-		r, err := s.Swap.resource(e)
-		got, ok := r.(swap.Zram)
-		if err != nil || !ok || got.M != e.M || got.U != e.U || (got.SizeMiB == nil) != (want == nil) ||
-			want != nil && *got.SizeMiB != *want {
-			t.Errorf("%q: resource = %+v, %v; want a zram device of %v MiB", text, r, err, want)
-		}
-	}
-}
-
-func TestSwapStateRefusesANegativeSize(t *testing.T) {
-	t.Parallel()
-	e, _, _, _ := testEnv()
-	stateRefused(t, e, "swap = { size_mib = -1, hint = \"Set WS_X\" }\n", "swap: size_mib -1 is no size: it takes a whole number of MiB, or 0 for none. Set WS_X")
 }

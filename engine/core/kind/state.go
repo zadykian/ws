@@ -50,8 +50,6 @@ type stateSpec struct {
 	Reboot *rebootState `toml:"reboot"`
 	// Locale is the system's locale.
 	Locale *localeState `toml:"locale"`
-	// Swap is the system's one swap.
-	Swap *swapState `toml:"swap"`
 }
 
 // stateKeys are the keys of stateSpec's states, in their order.
