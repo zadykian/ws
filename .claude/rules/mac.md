@@ -23,6 +23,8 @@ The rules a change to the ws CLI keeps, each with its check or its reason
 - ws's lines in a user's file are `file.HomeLines`, on both sides. On the Mac the read is the
   user's, and follows a link whose target holds the lines
   ([homelines.go](../../engine/core/resource/file/homelines.go)).
+- A role of the Mac's is a directory of `macos/roles/`, with its page, `README.md`. One there is
+  no role: `rolestest` holds what the roles' tests share.
 - The Mac's units read as the user and never through sudo, so that a run that changes nothing asks
   no password. CI's `client` job fails on a sudo in its second run. Root runs no file of the
   user's, as one that did would let anything that runs as the user become root
