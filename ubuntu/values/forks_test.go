@@ -12,7 +12,7 @@ func TestForksDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Forks{Running: 32, Total: 256, Depth: 3, Idle: "60m", Keep: "14d"}
+	want := Forks{Running: 32, Total: 1024, Depth: 3, Idle: "60m", Keep: "14d"}
 	if h.Forks != want {
 		t.Errorf("Forks = %+v, want %+v", h.Forks, want)
 	}
@@ -49,7 +49,7 @@ func TestForksTakeSeconds(t *testing.T) {
 func TestForksRefuseBounds(t *testing.T) {
 	t.Parallel()
 	for in, want := range map[string]string{
-		"{running: 300}":                   "running takes 0 up to total",
+		"{running: 1025}":                  "running takes 0 up to total",
 		"{running: -1}":                    "running takes 0 up to total",
 		"{depth: 0}":                       "depth is 0",
 		"{depth: 9}":                       "depth is 9",

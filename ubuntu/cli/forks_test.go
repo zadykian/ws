@@ -78,7 +78,7 @@ func TestForksServeUsesTheValues(t *testing.T) {
 	got, err := load(t.Context())
 	bridge := netip.MustParsePrefix("10.99.0.1/21")
 	reserved := []netip.Addr{netip.MustParseAddr("10.99.0.10"), netip.MustParseAddr("10.99.0.11")}
-	want := daemon.Limits{Running: 32, Total: 256, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour, Bridge: bridge,
+	want := daemon.Limits{Running: 32, Total: 1024, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour, Bridge: bridge,
 		Reserved: reserved, Semaphores: map[string]int{}, Review: daemon.Review{Guest: "review", Parallel: 5}}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("defaults = %+v, %v, want %+v", got, err, want)
@@ -177,7 +177,7 @@ func TestForksReloadCheckExitsWhereADeviceIsOutOfLine(t *testing.T) {
 // unit's run. The default guests, main and review, reserve .10 and .11, and review runs the rounds.
 func TestForksReloadCheckExitsWhereTheLimitsDiffer(t *testing.T) {
 	t.Parallel()
-	same := daemon.Limits{Running: 32, Total: 256, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour,
+	same := daemon.Limits{Running: 32, Total: 1024, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour,
 		Bridge:   netip.MustParsePrefix("10.99.0.1/21"),
 		Reserved: []netip.Addr{netip.MustParseAddr("10.99.0.10"), netip.MustParseAddr("10.99.0.11")},
 		Review:   daemon.Review{Guest: "review", Parallel: 5}}.Wire()

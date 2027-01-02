@@ -49,7 +49,7 @@ var (
 	// Search reads a fork's whole root filesystem for repositories, and prints each path that git's
 	// status names in them.
 	Search = Work{name: "search", limit: 5 * time.Minute, most: 4 << 20}
-	// List is Incus's own list of its instances: one of 256 forks may take a while.
+	// List is Incus's own list of its instances: one of 1024 forks may take a while.
 	List = Work{name: "list", limit: time.Minute}
 	// setupRun is a guest's whole setup, whose lines show as they come.
 	setupRun = Work{name: "setup", limit: time.Hour}

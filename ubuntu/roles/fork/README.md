@@ -34,13 +34,19 @@ Host main-3
 ### Bounds
 
 1. Set `WS_FORKS` in the host's `values.yml`, whose default is
-   `WS_FORKS: {running: 32, total: 256, depth: 3, idle: 60m, keep: 14d}`. A `running` of 0 turns
+   `WS_FORKS: {running: 32, total: 1024, depth: 3, idle: 60m, keep: 14d}`. A `running` of 0 turns
    new forks off. A span, `idle` or `keep`, takes a whole number and `s`, `m`, `h` or `d`, as
    `40s`.
 2. Run `ws ubuntu host setup`, or `ws ubuntu host forks reload` to apply the bounds alone.
 
 At its total, a create removes the oldest clean fork that holds no fork. Where it finds none, it
 fails and names the stopped forks below the caller.
+
+The pool may fill before the total does: the forks share
+[the space that no guest reserves](../incus/README.md#the-pool). A full pool fails the forks'
+writes, and a create makes no room on one. Nobody has timed 1024 forks. Where the doctor's
+[`disks-space`](../disks/README.md#the-floors) finds the pool under its floor, or a create or a
+guest's start is slow, remove forks and set a lower `total`.
 
 A fork keeps the address of its first start until its removal. The host's subnet holds 2,045 for
 its guests and forks: with none free, a fork's first start fails and says to remove a fork.
