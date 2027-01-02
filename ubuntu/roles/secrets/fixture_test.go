@@ -30,76 +30,7 @@ const (
 	hostWs     = "/usr/local/bin/ws"
 )
 
-// fakes stand in for the commands of the task that would reach the machine, GitHub or a key: each
-// logs how the task called it under FAKE_LOG. fnox runs what follows its --, as fnox exec does.
-// The task's exec of true exits FAKE_DECRYPT. mise prints FAKE_INPUTS as the state of the inputs.
-// systemd-creds logs the deploy key's opens apart, as they come before ws judges the files.
-var fakes = map[string]string{ //nolint:gosec // the fakes of commands, as systemd-creds, hold no secret
-	"id": `echo "${FAKE_UID:-0}"`,
-	"mise": `if [ "$*" = "-C $FAKE_SIDE -E ws,secrets settings get locked" ]; then
-	echo "${FAKE_LOCKED-true}"
-	exit 0
-fi
-if [ "$*" = "-C $FAKE_SIDE -E ws,secrets bootstrap secrets status --json" ]; then
-	echo "$PWD" >>"$FAKE_LOG/mise-cwd"
-	echo "${FAKE_INPUTS-[]}"
-	exit "${FAKE_INPUTS_STATUS:-0}"
-fi
-echo "$*" >>"$FAKE_LOG/mise"
-echo "$PWD" >>"$FAKE_LOG/mise-cwd"
-echo "umask=$(umask) git=${GIT_SSH_COMMAND+s}${GIT_CONFIG_GLOBAL+g}${GIT_CONFIG_NOSYSTEM+n}${GIT_TERMINAL_PROMPT+p}" >>"$FAKE_LOG/mise-env"
-exit "${FAKE_STATUS:-0}"`,
-	"ssh": `echo "$*" >>"$FAKE_LOG/ssh"
-echo "$(stat -c %a -- "$4") $(cat -- "$4")" >>"$FAKE_LOG/ssh-key"
-echo 'git@github.com: Permission denied (publickey).' >&2
-exit 255`,
-	"fnox": `{
-	echo "cwd=$PWD"
-	echo "argv=$*"
-	echo "key=${FNOX_AGE_KEY_FILE-}"
-	echo "key_text=$(cat -- "$FNOX_AGE_KEY_FILE")"
-	echo "age_key=${FNOX_AGE_KEY+set}"
-	echo "age_identity=${FNOX_AGE_IDENTITY+set}"
-	echo "profile=${FNOX_PROFILE+set}"
-	echo "config_dir=${FNOX_CONFIG_DIR-}"
-	echo "config=$(ls -A -- "$FNOX_CONFIG_DIR")"
-	echo "daemon=${FNOX_DAEMON-}"
-	echo "missing=${WS_C-unset},${WS_D-unset}"
-} >>"$FAKE_LOG/fnox"
-while [ "$1" != -- ]; do shift; done
-shift
-[ "$1" != true ] || exit "${FAKE_DECRYPT:-0}"
-exec "$@"`,
-	"systemd-creds": `if [ "$2" = --name=deploy ]; then
-	echo "$*" >>"$FAKE_LOG/deploy-creds"
-	echo THE-FAKE-DEPLOY-KEY
-	exit "${FAKE_DEPLOY:-0}"
-fi
-echo "$*" >>"$FAKE_LOG/systemd-creds"
-[ -z "${FAKE_OPEN:-}" ] || exit "$FAKE_OPEN"
-echo IDENTITY-OF-THE-FAKE-FLEET-KEY`,
-	"findmnt": `echo "$*" >>"$FAKE_LOG/findmnt"
-echo "${FAKE_FSTYPE-tmpfs}"`,
-}
-
-// fakeWs stands in for /usr/local/bin/ws under the prefix. Its check of fnox.toml logs whether the
-// fleet key opened before it, and how many files the tmpfs at FAKE_KEEP holds. It prints FAKE_NAMES
-// and exits FAKE_CHECK. By default the file holds two inputs, and
-// lacks none. Its list of the empty inputs prints FAKE_EMPTY and exits FAKE_EMPTY_STATUS. Any other
-// call logs its arguments, and whether the bootstrap ran before it, and exits FAKE_WS.
-const fakeWs = `if [ "$1 $2 $3 $4" = "ubuntu host secrets inputs" ]; then
-	echo "${*:5} key=$([ -e "$FAKE_LOG/systemd-creds" ] && echo open || echo none) held=$(ls -A -- "$FAKE_KEEP" | wc -l)" >>"$FAKE_LOG/check"
-	printf '%b' "${FAKE_NAMES-WS_A,WS_B\\n\\n}"
-	exit "${FAKE_CHECK:-0}"
-fi
-if [ "$*" = "ubuntu host secrets empty" ]; then
-	printf '%b' "${FAKE_EMPTY-}"
-	exit "${FAKE_EMPTY_STATUS:-0}"
-fi
-echo "$* bootstrap=$([ -e "$FAKE_LOG/mise" ] && echo ran || echo none)" >>"$FAKE_LOG/ws"
-exit "${FAKE_WS:-0}"`
-
-// fixture is a host for the task under a temporary directory. A prefix stands for /, a bare
+// fixture is a host for a copy of the task under a temporary directory. A prefix stands for /, a bare
 // repository of secrets is on main, a work tree pushes to it, and the fakes come first in PATH.
 // The host's deploy key and tmpfs are in place, as setup makes them, and the fleet key, as enroll
 // seals it.
@@ -119,14 +50,12 @@ func newFixture(t *testing.T) *fixture {
 	if runtime.GOOS != "linux" {
 		t.Skip("the task runs on a Linux server alone")
 	}
-	root := t.TempDir()
-	side, err := filepath.Abs("../../host")
-	if err == nil {
-		side, err = filepath.EvalSymlinks(side)
-	}
+	// The task prints the real path of its directory.
+	root, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
+	side := filepath.Join(root, "host")
 	f := &fixture{
 		t: t, root: root, prefix: filepath.Join(root, "prefix"), origin: filepath.Join(root, "origin.git"),
 		seed: filepath.Join(root, "seed"), logs: filepath.Join(root, "logs"), side: side,
@@ -138,6 +67,7 @@ func newFixture(t *testing.T) *fixture {
 			t.Fatal(err)
 		}
 	}
+	f.copyTask()
 	f.hostParts()
 	for name, body := range fakes {
 		effecttest.WriteProgram(t, filepath.Join(bin, name), "#!/bin/bash\n"+body+"\n")
@@ -148,10 +78,52 @@ func newFixture(t *testing.T) *fixture {
 	f.push("root = true\n")
 	f.env = map[string]string{
 		"PATH": bin + ":/usr/bin:/bin", "HOME": filepath.Join(root, "home"), "TMPDIR": filepath.Join(root, "tmp"),
-		"WS_SECRETS_REPO": f.origin, "WS_SECRETS_TEST_ROOT": f.prefix, "FAKE_LOG": f.logs, "FAKE_SIDE": side,
+		"WS_SECRETS_REPO": f.origin, "FAKE_LOG": f.logs, "FAKE_SIDE": side,
 		"FAKE_KEEP": f.prefix + hostKeep,
 	}
 	return f
+}
+
+// copyTask copies the task beside a link to the roles, with the prefix before each of the host's
+// paths.
+func (f *fixture) copyTask() {
+	roles, err := filepath.Abs("..")
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	text, err := os.ReadFile("../../host/mise-tasks/secrets")
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	task := string(text)
+	// The quotes keep a prefix with a space one word of Bash.
+	quoted := "'" + f.prefix + "'"
+	forms := []string{"=/var/lib/ws/", "=/run/ws/", "=/usr/local/bin/ws"}
+	for _, form := range forms {
+		if !strings.Contains(task, form) {
+			f.t.Fatalf("the task holds no %s", form)
+		}
+		task = strings.ReplaceAll(task, form, "="+quoted+form[1:])
+	}
+	// The task deletes and moves files, and an agent runs this test as root: no path may stay bare.
+	for line := range strings.Lines(task) {
+		for _, form := range forms {
+			p := strings.TrimSuffix(form[1:], "/")
+			if !strings.HasPrefix(strings.TrimSpace(line), "#") &&
+				strings.Contains(strings.ReplaceAll(line, quoted+p, ""), p) {
+				f.t.Fatalf("the task holds %s in another form than %s: %s", p, form, line)
+			}
+		}
+	}
+	if err := os.MkdirAll(filepath.Dir(f.task), 0o700); err != nil {
+		f.t.Fatal(err)
+	}
+	if err := os.WriteFile(f.task, []byte(task), 0o600); err != nil { //nolint:gosec // the copy under the test's own directory
+		f.t.Fatal(err)
+	}
+	if err := os.Symlink(roles, filepath.Join(f.root, "roles")); err != nil {
+		f.t.Fatal(err)
+	}
 }
 
 // hostParts makes the host's parts that setup and the fleet key's command make before the task. They

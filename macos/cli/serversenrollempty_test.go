@@ -102,7 +102,7 @@ func TestTheHostsTaskWritesTheListThatEnrollReads(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := " empty=$root" + emptyInputs + "\n"; !strings.Contains(string(task), want) {
+	if want := " empty=" + emptyInputs + "\n"; !strings.Contains(string(task), want) {
 		t.Errorf("the host's secrets task holds no %q", want)
 	}
 }
