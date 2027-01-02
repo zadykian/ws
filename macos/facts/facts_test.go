@@ -226,12 +226,6 @@ func TestGitFactsSignWithACardsKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"!/usr/local/bin/gh auth git-credential", "\tdefaultKeyCommand = \"/etc/ws/card-signing-key\"\n",
-		"\tprogram = \"/etc/ws/agent-ssh-keygen\"\n"} {
-		if !strings.Contains(f.Git.Config, want) {
-			t.Errorf("gitconfig lacks %q:\n%s", want, f.Git.Config)
-		}
-	}
 	if !strings.Contains(f.Git.Keygen, "SSH_AUTH_SOCK='/Users/v/.gnupg/S.gpg-agent.ssh'") {
 		t.Errorf("keygen = %q, want gpg's socket", f.Git.Keygen)
 	}

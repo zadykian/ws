@@ -65,8 +65,12 @@ func (s signer) write(cards loginkeys.List) {
 	if err != nil {
 		s.t.Fatal(err)
 	}
+	config, err := os.ReadFile("files/gitconfig")
+	if err != nil {
+		s.t.Fatal(err)
+	}
 	place := strings.NewReplacer("/etc/ws/", s.home+"/", "/opt/homebrew/bin/gpgconf --launch gpg-agent", "echo launched >>'"+s.log+"'")
-	for name, text := range map[string]string{"gitconfig": texts.Config, "allowed_signers": texts.Signers} {
+	for name, text := range map[string]string{"gitconfig": string(config), "allowed_signers": texts.Signers} {
 		if err := os.WriteFile(filepath.Join(s.home, name), []byte(place.Replace(text)), 0o600); err != nil {
 			s.t.Fatal(err)
 		}

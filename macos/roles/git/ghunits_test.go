@@ -8,7 +8,6 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/macos/facts"
-	"github.com/zadykian/ws/macos/roles/git"
 )
 
 // ghUnits are the units that ask GitHub.
@@ -27,7 +26,7 @@ func unitNamed(t *testing.T, units []kind.Unit, name string) kind.Unit {
 func TestGhUnitsAreOffOnAVirtualMachine(t *testing.T) {
 	t.Parallel()
 	m, out := effecttest.NewMachine(), &effecttest.Out{}
-	units := loadUnits(t, m, facts.Mac{User: "v", Home: "/Users/v", VM: true, Git: git.Texts{Config: "[gpg]\n"}}, out)
+	units := loadUnits(t, m, facts.Mac{User: "v", Home: "/Users/v", VM: true}, out)
 	for _, name := range ghUnits {
 		p, err := unitNamed(t, units, name).Step.Plan(t.Context())
 		if err != nil || len(p.Changes) > 0 {

@@ -35,7 +35,7 @@ func loadUnits(t *testing.T, m *effecttest.Machine, f facts.Mac, out *effecttest
 	}
 	fsys := fstest.MapFS{"ssh/units.toml.tmpl": &fstest.MapFile{Data: []byte(
 		"[state.ssh-cards.run]\nuser = \"v\"\ncreates = [\"/\"]\ncommand = [\"true\"]\n")}}
-	for _, name := range []string{"units.toml.tmpl", "files/gitconfig.tmpl", "files/allowed_signers.tmpl",
+	for _, name := range []string{"units.toml.tmpl", "files/gitconfig", "files/allowed_signers.tmpl",
 		"files/agent-ssh-keygen.tmpl", "files/card-signing-key.tmpl"} {
 		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
 		if err != nil {
@@ -73,7 +73,7 @@ func TestGitsScriptsAreExecutable(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results["/ws macos git included"] = effecttest.Result{}
-	apply(t, macUnits(t, m, git.Texts{Config: "[gpg]\n", Keygen: "#!/bin/sh\nexec ssh-keygen \"$@\"\n",
+	apply(t, macUnits(t, m, git.Texts{Keygen: "#!/bin/sh\nexec ssh-keygen \"$@\"\n",
 		CardKey: "#!/bin/sh\nexit 1\n"}))
 	for _, script := range []string{"/etc/ws/agent-ssh-keygen", "/etc/ws/card-signing-key"} {
 		if m.Modes[script]&0o777 != 0o755 {

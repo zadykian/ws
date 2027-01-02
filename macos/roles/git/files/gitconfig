@@ -1,0 +1,30 @@
+# Written by github.com/zadykian/ws, whose next run replaces any change made here.
+# ~/.gitconfig includes it at its top, so that its own settings win where both set one.
+[user]
+	name = "zadykian"
+	email = me@zadykian.dev
+[gpg]
+	format = ssh
+[gpg "ssh"]
+	allowedSignersFile = "/etc/ws/allowed_signers"
+# Each commit and tag signed with the key that this command prints, which the allowed signers file
+# trusts. No user.signingkey names a key, as git would sign by it alone.
+	defaultKeyCommand = "/etc/ws/card-signing-key"
+# ssh-keygen with the agent that holds the key, which the program names, so that a shell, a
+# unit and an IDE sign alike, whatever agent their environment names.
+	program = "/etc/ws/agent-ssh-keygen"
+[commit]
+	gpgsign = true
+[tag]
+	gpgsign = true
+# A fetch drops the remote-tracking branches that the remote deleted, a landed pull request's
+# say, so that Zed's and lazygit's branch lists hold none.
+[fetch]
+	prune = true
+# GitHub's token comes from gh's login. The empty value drops any command set before it.
+[credential "https://github.com"]
+	helper =
+	helper = !/usr/local/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper =
+	helper = !/usr/local/bin/gh auth git-credential

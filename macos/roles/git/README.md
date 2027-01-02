@@ -1,9 +1,10 @@
 # git on the Mac
 
-The `git` role gives the Mac the git settings that ws's guests take, from `internal/gitcfg`, as the
-`git` role does on ws ([Signing](../../../ubuntu/roles/git/README.md#signing)). Commits are the
-maintainer's, signed by a YubiKey's key, and gh is GitHub's credential command, so that a push takes
-gh's login.
+The `git` role gives the Mac the git settings of ws's guests, by the plain file
+[`files/gitconfig`](files/gitconfig). A test of the guests' role holds the settings that both
+sides share equal. The author and the signing key are each side's own
+([Signing](../../../ubuntu/roles/git/README.md#signing)). Here commits are the maintainer's, signed
+by a YubiKey's key, and gh is GitHub's credential command, so that a push takes gh's login.
 
 ## Use
 

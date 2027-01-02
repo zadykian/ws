@@ -2,11 +2,11 @@
 # YubiKey's key, a file trusts each card's, and git's credential command runs gh, which mise
 # installs for the tree. README.md says why each stands.
 
-# ws's settings, root's and readable by all (git.Texts): git's identity, how it signs, and gh as
+# ws's settings, root's and readable by all: git's identity, how it signs, and gh as
 # GitHub's credential command.
 [file.git-config]
 path = "/etc/ws/gitconfig"
-template = "files/gitconfig.tmpl"
+source = "files/gitconfig"
 
 # The include at the top of ~/.gitconfig, which stays the user's, so that its own settings win. has
 # refuses an include below the file's own settings, or one that comes twice, and leaves the file
