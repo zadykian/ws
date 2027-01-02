@@ -23,8 +23,8 @@ The role adds these to `ws ubuntu host doctor`, whose verdict the bot hears
 read to run by hand, as root:
 
 - `disks-smart` runs `ws ubuntu host disks smart`, which reads each drive's health by smartctl and
-  prints each drive that fails. A drive with no status, as one in standby, is a note, as is a host
-  where smartd's unit skipped itself, which passes.
+  prints each drive that fails or gives no answer. A drive with no status, as one in standby, is a
+  note, as is a host where smartd's unit skipped itself, which passes.
 - `disks-pool` passes where `zpool status -x ws` reads the pool healthy: no device lost and no
   data error. zfsutils-linux scrubs each pool on a month's second Sunday by cron, which the role
   installs, as that package asks for none. So the check sees what a scrub finds within a month, and

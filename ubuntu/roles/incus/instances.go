@@ -10,6 +10,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
+	"github.com/zadykian/ws/ubuntu/fault"
 	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/values"
 )
@@ -124,12 +125,15 @@ const SnapshotAge = 48 * time.Hour
 // Stale names each guest of the list whose newest snapshot is older than SnapshotAge at now. A guest
 // with none is stale once its instance is that old, so a new guest passes till its first snapshot.
 // A guest that Incus lacks is a fault too. A fork takes no snapshot, and the list names none.
-func Stale(all []Instance, guests []string, now time.Time) []string {
-	var faults []string
+func Stale(all []Instance, guests []string, now time.Time) []fault.Fault {
+	var faults []fault.Fault
+	add := func(name, text string) {
+		faults = append(faults, fault.Fault{Subject: name, Text: name + ": " + text})
+	}
 	for _, name := range guests {
 		at := slices.IndexFunc(all, func(i Instance) bool { return i.Name == name })
 		if at < 0 {
-			faults = append(faults, name+": no instance")
+			add(name, "no instance")
 			continue
 		}
 		i := all[at]
@@ -143,9 +147,9 @@ func Stale(all []Instance, guests []string, now time.Time) []string {
 		switch {
 		case now.Sub(newest) <= SnapshotAge:
 		case len(i.Snapshots) == 0:
-			faults = append(faults, fmt.Sprintf("%s: no snapshot, %d hours after its create", name, hours))
+			add(name, fmt.Sprintf("no snapshot, %d hours after its create", hours))
 		default:
-			faults = append(faults, fmt.Sprintf("%s: its newest snapshot is %d hours old", name, hours))
+			add(name, fmt.Sprintf("its newest snapshot is %d hours old", hours))
 		}
 	}
 	return faults

@@ -1,7 +1,9 @@
 package notify_test
 
 import (
+	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
@@ -22,70 +24,107 @@ func TestVerdictListsTheFaults(t *testing.T) {
 		name, report string
 		code         int
 		want         []notify.Fault
+		checked      bool
 	}{
 		{"a fail and a timeout", report, 1, []notify.Fault{
 			{Name: "failed", Hint: "systemctl list-units --state=failed lists them"},
 			{Name: "tailnet", Hint: "ws ubuntu host tailscale check"},
-		}},
-		{"a pass", `{"errors":[],"checks":[{"name":"services","status":"pass"}]}`, 0, nil},
-		{"mise's error", `{"errors":["unknown depends x"],"checks":[]}`, 1, []notify.Fault{{Name: "mise", Hint: "unknown depends x"}}},
-		{"garbage", "mise: not found", 1, []notify.Fault{{Name: notify.NoReport}}},
-		{"nothing", "", 0, []notify.Fault{{Name: notify.NoReport}}},
-		{"an empty object", "{}", 0, []notify.Fault{{Name: notify.NoReport}}},
-		{"an exit with no fault", `{"errors":[],"checks":[]}`, 1, []notify.Fault{{Name: notify.NoReport}}},
+		}, true},
+		{"a pass", `{"errors":[],"checks":[{"name":"services","status":"pass"}]}`, 0, nil, true},
+		{"mise's error beside a check", `{"errors":["e"],"checks":[{"name":"services","status":"pass"}]}`, 1, []notify.Fault{{Name: "mise", Hint: "e"}}, true},
+		{"mise's error", `{"errors":["unknown depends x"],"checks":[]}`, 1, []notify.Fault{{Name: "mise", Hint: "unknown depends x"}}, false},
+		{"garbage", "mise: not found", 1, []notify.Fault{{Name: notify.NoReport}}, false},
+		{"nothing", "", 0, []notify.Fault{{Name: notify.NoReport}}, false},
+		{"no check", `{"errors":[],"checks":[]}`, 0, []notify.Fault{{Name: notify.NoReport}}, false},
+		{"an exit with no fault", `{"errors":[],"checks":[{"name":"services","status":"pass"}]}`, 1, []notify.Fault{{Name: notify.NoReport}}, false},
 	} {
-		if got := notify.Verdict([]byte(c.report), c.code); !slices.Equal(got, c.want) {
-			t.Errorf("%s: Verdict = %+v, want %+v", c.name, got, c.want)
+		if got, checked := notify.Verdict([]byte(c.report), c.code); !reflect.DeepEqual(got, c.want) || checked != c.checked {
+			t.Errorf("%s: Verdict = %+v, %v; want %+v, %v", c.name, got, checked, c.want, c.checked)
 		}
 	}
 }
 
+// The first fail, and one after a pass, hold no line of the change, as all is new.
 func TestMessageNamesEachFault(t *testing.T) {
 	t.Parallel()
-	got := notify.Message([]notify.Fault{{Name: "failed", Hint: "h"}, {Name: notify.NoReport}})
-	if want := "the doctor fails:\n- failed: h\n- no report"; got != want {
-		t.Errorf("Message = %q, want %q", got, want)
-	}
-	if got := notify.Message(nil); got != "the doctor passes again" {
-		t.Errorf("Message of a pass = %q", got)
+	lab := notify.Pair{Name: "guests", Subject: "lab: down"}
+	docker := notify.Pair{Name: "guests", Subject: "main: docker.service failed"}
+	guests := notify.Fault{Name: "guests", Hint: "h", Subjects: []string{docker.Subject, lab.Subject}}
+	failed := notify.Fault{Name: "failed", Hint: "h"}
+	long := strings.Repeat("a", 64)
+	for _, c := range []struct {
+		name   string
+		faults []notify.Fault
+		change notify.Change
+		want   string
+	}{
+		{"a pass", nil, notify.Change{Ended: []notify.Pair{lab}}, "the doctor passes again"},
+		{"a first fail", []notify.Fault{failed, guests, {Name: notify.NoReport}},
+			notify.Change{New: []notify.Pair{{Name: "failed"}, lab, docker, {Name: notify.NoReport}}},
+			"the doctor fails:\n- failed: h\n- guests (main: docker.service failed; lab: down): h\n- no report"},
+		{"a second fault", []notify.Fault{guests}, notify.Change{New: []notify.Pair{lab}, Stand: []notify.Pair{lab, docker}},
+			"new: guests (lab: down)\nthe doctor fails:\n- guests (main: docker.service failed; lab: down): h"},
+		{"no report under a standing fault", []notify.Fault{{Name: notify.NoReport}},
+			notify.Change{New: []notify.Pair{{Name: notify.NoReport}}, Stand: []notify.Pair{lab, {Name: notify.NoReport}}},
+			"new: no report\nthe doctor fails:\n- no report"},
+		{"one fault in another's place", []notify.Fault{failed}, notify.Change{New: []notify.Pair{{Name: "failed"}}, Ended: []notify.Pair{lab, docker}},
+			"new: failed\nended: guests (lab: down), guests (main: docker.service failed)\nthe doctor fails:\n- failed: h"},
+		{"over the bounds", []notify.Fault{{Name: "x", Subjects: []string{long, long + "a", "c", "d", "e"}}},
+			notify.Change{Ended: []notify.Pair{{Name: "x", Subject: long + "b"}, lab, lab, lab}},
+			"ended: x (" + long[:63] + "…), guests (lab: down), guests (lab: down) and 1 more\nthe doctor fails:\n" +
+				"- x (" + long + "; " + long[:63] + "…; c and 2 more)"},
+	} {
+		if got := notify.Message(c.faults, c.change); got != c.want {
+			t.Errorf("%s: Message = %q, want %q", c.name, got, c.want)
+		}
 	}
 }
 
-// The state compares names alone. A missing state is a pass, and Keep makes its directories.
+// The state compares each pair of name and subject. A missing state is a pass, and Keep makes its
+// directories.
 func TestKeepAndChanged(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	fail := []notify.Fault{{Name: "failed", Hint: "h"}, {Name: notify.NoReport}}
-	for _, c := range []struct {
-		name   string
-		faults []notify.Fault
-		want   bool
-	}{
-		{"a pass with no state", nil, false},
-		{"a fail with no state", fail, true},
-	} {
-		if got, err := notify.Changed(m, c.faults); err != nil || got != c.want {
-			t.Errorf("%s: Changed = %v, %v; want %v", c.name, got, err, c.want)
+	guests := func(subjects ...string) notify.Fault { return notify.Fault{Name: "guests", Subjects: subjects} }
+	pair := func(subject string) notify.Pair { return notify.Pair{Name: "guests", Subject: subject} }
+	bare := notify.Fault{Name: "units"}
+	fail := []notify.Fault{guests("main: down", "lab: down"), bare}
+	check := func(name string, faults []notify.Fault, want notify.Change) {
+		t.Helper()
+		got, err := notify.Changed(m, faults, true)
+		if err != nil || !slices.Equal(got.New, want.New) || !slices.Equal(got.Ended, want.Ended) {
+			t.Errorf("%s: Changed = %+v, %v; want %+v", name, got, err, want)
+		}
+		if got.None() != (len(want.New)+len(want.Ended) == 0) {
+			t.Errorf("%s: None = %v of %+v", name, got.None(), got)
 		}
 	}
-	if err := notify.Keep(m, fail); err != nil {
+	all := []notify.Pair{pair("lab: down"), pair("main: down"), {Name: "units"}}
+	check("a pass with no state", nil, notify.Change{})
+	check("a fail with no state", fail, notify.Change{New: all})
+	if err := notify.Keep(m, all); err != nil {
 		t.Fatal(err)
 	}
-	if got := string(m.Files[notify.StateFile]); got != "failed\nno report\n" || m.Dirs["/var/lib/ws/notify"] == 0 {
-		t.Errorf("the state is %q, dirs %v", got, m.Dirs)
+	if got, want := string(m.Files[notify.StateFile]), "guests (lab: down)\nguests (main: down)\nunits\n"; got != want || m.Dirs["/var/lib/ws/notify"] == 0 {
+		t.Errorf("the state is %q, want %q; dirs %v", got, want, m.Dirs)
 	}
-	for _, c := range []struct {
-		name   string
-		faults []notify.Fault
-		want   bool
-	}{
-		{"the same", fail, false},
-		{"a new hint alone", []notify.Fault{{Name: "failed", Hint: "other"}, {Name: notify.NoReport}}, false},
-		{"one cleared", fail[:1], true},
-		{"a pass", nil, true},
-	} {
-		if got, err := notify.Changed(m, c.faults); err != nil || got != c.want {
-			t.Errorf("%s: Changed = %v, %v; want %v", c.name, got, err, c.want)
-		}
+	check("the same in another order", []notify.Fault{bare, guests("lab: down", "main: down")}, notify.Change{})
+	check("a new hint alone", []notify.Fault{{Name: "guests", Hint: "h", Subjects: fail[0].Subjects}, bare}, notify.Change{})
+	check("one subject cleared", []notify.Fault{guests("main: down"), bare}, notify.Change{Ended: all[:1]})
+	check("no subject left", []notify.Fault{guests(), bare}, notify.Change{New: []notify.Pair{pair("")}, Ended: all[:2]})
+	check("a pass", nil, notify.Change{Ended: all})
+}
+
+// A run in which no check ran ends no fault of a check, as it read none. An error of the run before
+// ends, as that is mise's own.
+func TestChangedKeepsWhatNoCheckRead(t *testing.T) {
+	t.Parallel()
+	m := effecttest.NewMachine()
+	m.Files[notify.StateFile] = []byte("disks-pool\nguests (lab: down)\nmise\n")
+	got, err := notify.Changed(m, []notify.Fault{{Name: notify.NoReport}}, false)
+	want := notify.Change{New: []notify.Pair{{Name: notify.NoReport}}, Ended: []notify.Pair{{Name: "mise"}},
+		Stand: []notify.Pair{{Name: "disks-pool"}, {Name: "guests", Subject: "lab: down"}, {Name: notify.NoReport}}}
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("Changed = %+v, %v; want %+v", got, err, want)
 	}
 }

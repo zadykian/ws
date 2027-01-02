@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/fault"
 	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/values"
 )
@@ -109,14 +110,17 @@ func TestStaleNamesTheGuestsWithNoFreshSnapshot(t *testing.T) {
 		{Name: "fresh-1", CreatedAt: ago(500), Config: map[string]string{handles.ParentKey: "fresh"}},
 	}
 	got := Stale(all, []string{"fresh", "old", "newborn", "orphan", "nil", "gone"}, now)
-	want := []string{"old: its newest snapshot is 72 hours old", "orphan: no snapshot, 72 hours after its create", "gone: no instance"}
+	want := []fault.Fault{
+		{Subject: "old", Text: "old: its newest snapshot is 72 hours old"},
+		{Subject: "orphan", Text: "orphan: no snapshot, 72 hours after its create"}, {Subject: "gone", Text: "gone: no instance"},
+	}
 	if !slices.Equal(got, want) {
 		t.Errorf("stale = %q, want %q", got, want)
 	}
 	if got := Stale(all, []string{"fresh"}, ago(-28)); len(got) != 0 {
 		t.Errorf("stale at 48 hours = %q, want none: the age is a bound", got)
 	}
-	if got := Stale(all, []string{"fresh"}, ago(-29)); !slices.Equal(got, []string{"fresh: its newest snapshot is 49 hours old"}) {
+	if got := Stale(all, []string{"fresh"}, ago(-29)); !slices.Equal(got, []fault.Fault{{Subject: "fresh", Text: "fresh: its newest snapshot is 49 hours old"}}) {
 		t.Errorf("stale a day later = %q, want fresh's snapshot past 48 hours", got)
 	}
 }

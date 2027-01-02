@@ -9,7 +9,8 @@ stays the other question, whether the host differs from the tree.
 ## Use
 
 Run `ws ubuntu host doctor` as root on the host. It prints a line for each check, `PASS`, `FAIL`
-with its hint, or `SKIP`, and exits 0 where none fails, else 1. It changes nothing.
+with its hint, or `SKIP`, and exits 0 where none fails, else 1. It changes nothing but the files that
+its checks write in `/run/ws/doctor`.
 
 `ws ubuntu host doctor --json` prints mise's report: `errors`, and `checks`, sorted by name, each
 with its `name`, `description`, `source`, `status`, `message` and `hint`. A status is `pass`,
@@ -39,8 +40,11 @@ where a check that it `depends` on did not pass.
 
 ### Reading a fail
 
-mise discards a check's output, so a fail shows its hint alone. The hint names the read that
-says what fails, which you run by hand:
+mise discards a check's output, so a fail shows its hint alone. A check over several parts also
+writes a subject for each that failed to `/run/ws/doctor/NAME`, which the bot's message holds, as
+`main: docker.service failed`. The file is of the last run that failed: a run by hand that passes
+leaves it, and the timer's next run empties the directory. The hint names the read that says what
+fails, which you run by hand:
 
 - `ws unit active`, in `/opt/ws/ubuntu/host`, names each unit that is not active and each container
   at fault, by its service in `/opt/signoz/compose.yaml`. `docker compose -p signoz logs SERVICE`
@@ -89,6 +93,14 @@ may lack `/usr/local/bin`. A loop over sockets with one tool may stand in the TO
 `check` of the role's group, or `status` where `check` is taken. A role of several parts takes one
 for each, as `disks smart`. It prints a line for each problem, names no secret, and exits 1 where
 any stands.
+
+A check over several parts gives a subject for each that fails, or a second fault under a red
+check sends nothing. Its command hands `report` the check's own name and a `fault.Fault` for each
+([fault.go](../../fault/fault.go)). A subject goes to Telegram, and a change of it sends a message. So
+it holds ws's own words and names alone, as `lab: down`: no error's text, count, time or address. The
+name of a guest's failed unit is the guest's own word, so one that systemd allows no unit shows as
+`misnamed unit`. A failed read of one part is a fault of that part, as an error would lose the
+subjects of the others.
 
 ## Limits
 

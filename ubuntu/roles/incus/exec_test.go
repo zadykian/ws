@@ -60,7 +60,7 @@ func TestEachCommandInAGuestThatHangsEndsAtItsLimit(t *testing.T) {
 		"a file's push":   {push{file}.Apply, 2 * time.Minute},
 		"a push of lines": {push{lines}.Apply, 2 * time.Minute},
 		"the tree's push": {pushTree{t: Tree{M: m, Guest: "lab", Dir: "/opt/ws"}}.Apply, 2 * time.Minute},
-		"the doctor's":    {func(ctx context.Context) error { return errors.New(Inspect(ctx, m, labRunning, inspected)[0]) }, 10 * time.Second},
+		"the doctor's":    {func(ctx context.Context) error { return errors.New(Inspect(ctx, m, labRunning, inspected)[0].Text) }, 10 * time.Second},
 		"a setup's run":   {func(ctx context.Context) error { return setUpAfterBoot(ctx, m) }, time.Hour},
 	} {
 		t.Run(name, func(t *testing.T) {
