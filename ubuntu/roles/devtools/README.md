@@ -96,7 +96,6 @@ them.
 - Zed and Fresh name each server by its path, so Zed downloads none, nor Node, nor Prettier.
 - docker-language-server's experimental `removeOverlappingIssues` drops the diagnostics that
   rcjsuen's server also gives. Check the option on each bump.
-- The Mac's `file_types` must stay equal to ws's, as each side detects languages for itself.
 - ansible-language-server lacks the didSave fix (vscode-ansible#2765): reopen a file whose lint
   results vanish after an edit.
 - A bumped postgres-language-server may need its daemon stopped.
