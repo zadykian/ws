@@ -34,7 +34,8 @@ where a check that it `depends` on did not pass.
 | `disks-pool` | disks | the pool `ws` lost a device, or holds a data error |
 | `disks-space` | disks | root, or the pool's space outside the reservations, keeps less free than its floor |
 | `disks-snapshots` | disks | a guest of the list holds no snapshot under two days old, and is older |
-| `caddy` | caddy | a token is sealed, and Caddy serves no certificate of `HOST.DOMAIN`, or one that ends within 10 days, or the public record gives another address than `tailscale0`'s |
+| `caddy-certificate` | caddy | a token is sealed, and Caddy serves no certificate of `HOST.DOMAIN`, or one that ends within 10 days |
+| `caddy-record` | caddy | a token is sealed, the host is on the tailnet, and its resolver finds no public record of `*.HOST.DOMAIN`, or one that gives another address than `tailscale0`'s |
 
 ### Reading a fail
 
@@ -46,10 +47,10 @@ says what fails, which you run by hand:
   shows its log. `docker inspect --format '{{json .State.Health}}' CONTAINER`, by its name in
   `docker ps`, shows what the check of an unhealthy one printed. `ws ubuntu host setup` starts a
   stopped one.
-- `ws ubuntu host tailscale check`, `ws ubuntu host guests check`, `ws ubuntu host caddy check`,
-  `ws ubuntu host nvidia check`, `ws ubuntu host fans check`, `ws ubuntu host upgrades check`,
-  `ws ubuntu host ikeward status` and `ws ubuntu host disks smart`, `space` and `snapshots` print a
-  line for each problem.
+- `ws ubuntu host tailscale check`, `ws ubuntu host guests check`, `ws ubuntu host nvidia check`,
+  `ws ubuntu host fans check`, `ws ubuntu host upgrades check`, `ws ubuntu host ikeward status`,
+  `ws ubuntu host caddy certificate` and `record`, and `ws ubuntu host disks smart`, `space` and
+  `snapshots` print a line for each problem.
 - `journalctl -u 'ws-git-proxy*'` shows each call's guest and status, and why GitHub gave no token.
 - `zpool status -v ws` shows the pool's devices and the files that hold an error.
 - `systemctl list-units --state=failed` lists the failed units. `systemctl reset-failed UNIT`
@@ -92,8 +93,9 @@ any stands.
 ## Limits
 
 - A check reads the running host, and no value of the secrets. `git-proxy` also asks GitHub, and
-  `caddy` the host's resolver. So a fault of GitHub's, of DNS or of the link can fail them on a host
-  that works, `git-proxy` after a minute of retries. The next good hour's message takes it back.
+  `caddy-record` the host's resolver. So a fault of GitHub's, of DNS or of the link can fail them on
+  a host that works, `git-proxy` after a minute of retries. The next good hour's message takes it
+  back.
 - A host that no run joined to the tailnet with a key passes `tailnet` with a note, so the check
   holds where a run of `ws ubuntu host tailscale up` held the key.
 - `units` may fail in the minutes of SigNoz's first start, and for 5 minutes after Docker restarts a

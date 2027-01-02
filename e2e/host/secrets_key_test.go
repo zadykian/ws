@@ -71,7 +71,7 @@ func (w *secretsWork) key(t *testing.T) {
 	})
 	// The job runs no Caddy case, so the swap waits for staging's certificate first. Under the
 	// made-up token below, Caddy would never get it.
-	e2e.Fatal(t, e2e.Poll(ctx, certBound, e2e.Step, ran(ws, "ubuntu", "host", "caddy", "check")))
+	e2e.Fatal(t, e2e.Poll(ctx, certBound, e2e.Step, ran(ws, "ubuntu", "host", "caddy", "certificate")))
 	// The DNS token alone may not stay empty: the task names it and changes nothing. A made-up
 	// one, of Cloudflare's form, then takes the place of the job's, so Caddy renews nothing after
 	// this step.
@@ -115,7 +115,7 @@ func (w *secretsWork) key(t *testing.T) {
 		}
 		return nil
 	})
-	e2e.Check(t, "Caddy keeps its certificate", ran(ws, "ubuntu", "host", "caddy", "check"))
+	e2e.Check(t, "Caddy keeps its certificate", ran(ws, "ubuntu", "host", "caddy", "certificate"))
 	e2e.Check(t, "the App's key opens whole, with its newlines", secretsOpens("ws-github-app-private-key", w.seeded.key))
 	e2e.Check(t, "git's tokens open", secretsOpens("ws-git-tokens", w.seeded.gitTokens))
 	e2e.Check(t, "a shared value opens by the fleet key", secretsOpens("ws-review-claude-token", w.seeded.token))

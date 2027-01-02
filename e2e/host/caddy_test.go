@@ -191,7 +191,7 @@ func (c caddy) answers(code, nameport, path string, bound time.Duration) func(co
 // certificate holds where Caddy serves staging's certificate of the zone. Two runs at once each
 // write a record of their own.
 func (c caddy) certificate(ctx context.Context) error {
-	check := []string{ws, "ubuntu", "host", "caddy", "check"}
+	check := []string{ws, "ubuntu", "host", "caddy", "certificate"}
 	if err := e2e.Poll(ctx, certBound, e2e.Step, ran(check...)); err != nil {
 		_ = loud(ctx, e2e.Bound, check...)
 		_ = loud(ctx, e2e.Bound, "journalctl", "--unit", "caddy.service", "--no-pager", "--lines", "60")
