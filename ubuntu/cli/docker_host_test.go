@@ -8,17 +8,18 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/kind"
 )
 
 // A host holds the DNS rule where a ufw routes, and not the forward policy that a guest needs
 // where no ufw does.
 func TestHostHoldsTheDNSRuleAndNoForwardPolicy(t *testing.T) {
 	t.Parallel()
-	host := hostSpecs(t, effecttest.NewMachine())
-	if _, ok := host["state/docker-dns"]; !ok {
+	host := kind.Names(hostSpecs(t, effecttest.NewMachine()))
+	if !slices.Contains(host, "state/docker-dns") {
 		t.Error("the host lacks state/docker-dns")
 	}
-	if _, ok := host["state/docker-forward-policy"]; ok {
+	if slices.Contains(host, "state/docker-forward-policy") {
 		t.Error("the host holds the forward policy of a guest")
 	}
 }

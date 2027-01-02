@@ -3,7 +3,6 @@ package cli
 import (
 	"context"
 	"os"
-	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -128,18 +127,7 @@ func TestDockerStartRunsAtBootWhereTheListStands(t *testing.T) {
 		if side == "host" {
 			e.ToolsFiles = hostSide("").ToolsFiles
 		}
-		steps := loadSpecs(t, e)
-		i := slices.IndexFunc(steps, func(k kind.Unit) bool { return k.Name == "service/docker-start" })
-		if i < 0 {
-			t.Fatalf("the %s holds no service/docker-start", side)
-		}
-		p, err := steps[i].Step.Plan(t.Context())
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := steps[i].Step.Apply(t.Context(), p); err != nil {
-			t.Fatal(err)
-		}
+		applyUnit(t, loadSpecs(t, e), "service/docker-start")
 		if calls := strings.Join(u.Calls, "\n"); !strings.Contains(calls, "enable ws-docker-start.service") || strings.Contains(calls, "\nstart") {
 			t.Errorf("the %s's calls are %q, want the unit enabled and not started", side, u.Calls)
 		}

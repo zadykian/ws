@@ -32,8 +32,8 @@ func runNvidiaCheckOn(m *effecttest.Machine, roles string) (int, string, string)
 func unitOff(t *testing.T, m *effecttest.Machine, unit string) string {
 	t.Helper()
 	out := &effecttest.Out{}
-	steps := hostSteps(t, m, out)
-	_, _ = planned(t, steps, unit) // a unit that is on may fail its plan here, as m holds its facts alone
+	units := hostSteps(t, m, out)
+	_, _ = planned(t, units, unit) // a unit that is on may fail its plan here, as m holds its facts alone
 	for _, line := range out.Lines {
 		if why, off := strings.CutPrefix(line, "say: "+unit+": off on this machine, as "); off {
 			return why

@@ -76,18 +76,7 @@ func TestDoctorTimerRunsTheDoctorHourly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	i := slices.IndexFunc(units, func(u kind.Unit) bool { return u.Name == "service/doctor" })
-	if i < 0 {
-		t.Fatalf("the host's units %q lack service/doctor", kind.Names(units))
-	}
-	s := units[i].Step
-	p, err := s.Plan(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Apply(t.Context(), p); err != nil {
-		t.Fatal(err)
-	}
+	applyUnit(t, units, "service/doctor")
 	for path, wants := range map[string][]string{
 		"/etc/systemd/system/ws-doctor.service": {"\nType=oneshot\n", "\nExecCondition=/usr/bin/awk '{ exit ($$1 < 600) }' /proc/uptime\n",
 			"\nExecStart=" + selfPath + " ubuntu host notify doctor\n", "\nKillMode=process\n"},
@@ -104,8 +93,8 @@ func TestDoctorTimerRunsTheDoctorHourly(t *testing.T) {
 			t.Errorf("calls %q lack %q", u.Calls, want)
 		}
 	}
-	if p, err := s.Plan(t.Context()); err != nil || len(p.Changes) != 0 {
-		t.Errorf("second plan = %v, %v; want none", p.Changes, err)
+	if got := applyUnit(t, units, "service/doctor"); got != nil {
+		t.Errorf("second plan = %q, want none", got)
 	}
 }
 

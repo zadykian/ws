@@ -121,8 +121,7 @@ func TestTheGitProxyFailsOnAGuestsBadFile(t *testing.T) {
 	applyUnit(t, valuesSpecs(t, m, u), "service/gitproxy")
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_REVIEW: {parallel: 0}\n")
 	specs := valuesSpecs(t, m, u)
-	at := slices.IndexFunc(specs, func(s kind.Unit) bool { return s.Name == "service/gitproxy" })
-	if _, err := specs[at].Step.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "WS_REVIEW.parallel is 0") {
+	if _, err := planned(t, specs, "service/gitproxy"); err == nil || !strings.Contains(err.Error(), "WS_REVIEW.parallel is 0") {
 		t.Errorf("plan = %v, want the reason of lab's bad file", err)
 	}
 	if got := string(m.Files[gitProxyServiceFile]); !strings.Contains(got, "Environment=WS_GIT_PROXY_REVIEWER=lab\n") {

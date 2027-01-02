@@ -37,13 +37,8 @@ func TestHostsFileFailsWhereTheHostsNameIsEmpty(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	units := slotUnits(t, m)
-	for _, u := range units {
-		if u.Name != "file/incus-hosts" {
-			continue
-		}
-		if _, err := u.Step.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "/etc/hostname is empty") {
-			t.Errorf("plan = %v, want the empty hostname refused", err)
-		}
+	if _, err := planned(t, units, "file/incus-hosts"); err == nil || !strings.Contains(err.Error(), "/etc/hostname is empty") {
+		t.Errorf("plan = %v, want the empty hostname refused", err)
 	}
 	if _, ok := m.Files[hostsFile]; ok {
 		t.Error("an empty hostname wrote /etc/hosts")

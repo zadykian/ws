@@ -35,9 +35,9 @@ func TestNvidiaOffWithoutTheGPU(t *testing.T) {
 	for name, m := range map[string]*effecttest.Machine{"virtio's display": virtio, "NVIDIA's audio": audio,
 		"no PCI devices": effecttest.NewMachine()} {
 		out := &effecttest.Out{}
-		steps := hostSteps(t, m, out)
+		units := hostSteps(t, m, out)
 		for _, unit := range []string{"packages/nvidia", "state/nvidia-reboot"} {
-			if got, err := planned(t, steps, unit); err != nil || got != nil {
+			if got, err := planned(t, units, unit); err != nil || got != nil {
 				t.Errorf("%s: %s plans %q, %v; want none", name, unit, got, err)
 			}
 		}
@@ -122,8 +122,8 @@ func TestNvidiaNamesOneBranch(t *testing.T) {
 	for _, f := range nvidiaFlavors {
 		m.Packages["linux-image-"+f] = effecttest.Package{Version: "7.0.0-42.42", Status: "ii"}
 	}
-	steps := hostSteps(t, m, &effecttest.Out{})
-	got, err := planned(t, steps, "packages/nvidia")
+	units := hostSteps(t, m, &effecttest.Out{})
+	got, err := planned(t, units, "packages/nvidia")
 	if err != nil || len(got) != 1 {
 		t.Fatalf("plan = %q, %v; want one install", got, err)
 	}

@@ -10,7 +10,6 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/engine/core/step"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -51,24 +50,9 @@ func fansValues(t *testing.T) values.Host {
 	return v
 }
 
-// fansSpecs loads the specs with the values v on m, and returns each unit's step by its name.
-func fansSpecs(t *testing.T, m *effecttest.Machine, u *effecttest.Units, out *effecttest.Out, v values.Host) map[string]step.Step {
-	steps := map[string]step.Step{}
-	for _, unit := range loadSpecs(t, kind.Env{M: m, U: u, Out: out, Data: v, Side: "host", Self: selfPath}) {
-		steps[unit.Name] = unit.Step
-	}
-	return steps
-}
-
-// apply plans and applies the unit name of steps.
-func apply(t *testing.T, steps map[string]step.Step, name string) {
-	p, err := steps[name].Plan(t.Context())
-	if err != nil {
-		t.Fatalf("plan %s: %v", name, err)
-	}
-	if err := steps[name].Apply(t.Context(), p); err != nil {
-		t.Fatalf("apply %s: %v", name, err)
-	}
+// fansSpecs loads the specs with the values v on m, and returns their units in the order they run.
+func fansSpecs(t *testing.T, m *effecttest.Machine, u *effecttest.Units, out *effecttest.Out, v values.Host) []kind.Unit {
+	return loadSpecs(t, kind.Env{M: m, U: u, Out: out, Data: v, Side: "host", Self: selfPath})
 }
 
 func TestFansUnitsRunInOrder(t *testing.T) {
@@ -106,10 +90,10 @@ func TestFansOffOnAnotherBoard(t *testing.T) {
 		}
 		v := fansValues(t)
 		v.Fans.BoardVendor = tc.vendor
-		steps := fansSpecs(t, m, &effecttest.Units{}, out, v)
+		units := fansSpecs(t, m, &effecttest.Units{}, out, v)
 		var want []string
 		for _, unit := range fansUnits {
-			if got, err := planned(t, steps, unit); err != nil || got != nil {
+			if got, err := planned(t, units, unit); err != nil || got != nil {
 				t.Errorf("%s: %s plans %q, %v; want none", tc.name, unit, got, err)
 			}
 			want = append(want, "say: "+unit+": off on this machine, "+tc.why)
@@ -181,7 +165,7 @@ func TestFansDriverIsThePinnedSource(t *testing.T) {
 		"modprobe -r nct6683", "modprobe nct6687"} {
 		m.Results[c] = effecttest.Result{}
 	}
-	apply(t, hostSteps(t, m, &effecttest.Out{}), "dkms/fans")
+	applyUnit(t, hostSteps(t, m, &effecttest.Out{}), "dkms/fans")
 	if conf := string(m.Files[tree+"/dkms.conf"]); !strings.Contains(conf, "PACKAGE_VERSION=\""+version+"\"\n") {
 		t.Errorf("dkms.conf = %q, want the pin's version", conf)
 	}
@@ -200,7 +184,7 @@ func TestFansDriverIsThePinnedSource(t *testing.T) {
 // fansService applies service/fans with the defaults on m, and returns systemd's fake.
 func fansService(t *testing.T, m *effecttest.Machine) *effecttest.Units {
 	u := &effecttest.Units{}
-	apply(t, fansSpecs(t, m, u, &effecttest.Out{}, fansValues(t)), "service/fans")
+	applyUnit(t, fansSpecs(t, m, u, &effecttest.Out{}, fansValues(t)), "service/fans")
 	return u
 }
 
@@ -234,8 +218,8 @@ func TestFansServiceInstallsEnablesAndStartsThenChangesNothing(t *testing.T) {
 	}
 	m.Results[fansInForce] = effecttest.Result{Out: []byte("/usr/local/bin/ws\n")}
 	m.Results[fansLoads] = effecttest.Result{Out: []byte("/usr/local/bin/ws\n")}
-	steps := fansSpecs(t, m, u, &effecttest.Out{}, fansValues(t))
-	if got, err := planned(t, steps, "service/fans"); err != nil || got != nil {
+	units := fansSpecs(t, m, u, &effecttest.Out{}, fansValues(t))
+	if got, err := planned(t, units, "service/fans"); err != nil || got != nil {
 		t.Errorf("second plan = %q, %v; want none", got, err)
 	}
 }
@@ -247,7 +231,7 @@ func TestFansServiceRestartsOnANewWs(t *testing.T) {
 	u.Calls = nil
 	m.Results[fansInForce] = effecttest.Result{Out: []byte("/usr/local/bin/ws (deleted)\n")}
 	m.Results[fansLoads] = effecttest.Result{Out: []byte("/usr/local/bin/ws\n")}
-	apply(t, fansSpecs(t, m, u, &effecttest.Out{}, fansValues(t)), "service/fans")
+	applyUnit(t, fansSpecs(t, m, u, &effecttest.Out{}, fansValues(t)), "service/fans")
 	if !slices.Contains(u.Calls, "restart ws-fans.service") {
 		t.Errorf("calls = %q, want a restart on the new ws", u.Calls)
 	}

@@ -196,8 +196,7 @@ func TestCaddyRefusesAHostsNameThatIsNoLabel(t *testing.T) {
 	} {
 		m := caddyMachine(name)
 		units := slotUnits(t, m)
-		i := slices.IndexFunc(units, func(u kind.Unit) bool { return u.Name == "service/caddy" })
-		if _, err := units[i].Step.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), want) {
+		if _, err := planned(t, units, "service/caddy"); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%q: plan = %v, want %q", name, err, want)
 		}
 		if _, ok := m.Files[caddyfile]; ok {

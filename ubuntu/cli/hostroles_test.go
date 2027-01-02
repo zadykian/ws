@@ -9,13 +9,12 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/engine/core/step"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // hostSpecs loads the roles' specs for the host, over the host's default values, and returns its
-// units by name.
-func hostSpecs(t *testing.T, m *effecttest.Machine) map[string]step.Step {
+// units in the order they run.
+func hostSpecs(t *testing.T, m *effecttest.Machine) []kind.Unit {
 	v, err := values.ParseHost(nil)
 	if err != nil {
 		t.Fatal(err)
@@ -26,11 +25,7 @@ func hostSpecs(t *testing.T, m *effecttest.Machine) map[string]step.Step {
 	if err != nil {
 		t.Fatalf("the host's specs: %v", err)
 	}
-	steps := map[string]step.Step{}
-	for _, u := range units {
-		steps[u.Name] = u.Step
-	}
-	return steps
+	return units
 }
 
 // hostRoles are the roles that hold a mise.host.toml: the host runs these.

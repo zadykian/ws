@@ -10,7 +10,6 @@ import (
 	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/engine/core/step"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -150,24 +149,18 @@ func TestRegistryTargetRestartsOnANewBinary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	steps := map[string]step.Step{}
-	for _, unit := range loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "host", Self: selfPath}) {
-		steps[unit.Name] = unit.Step
-	}
-	p, err := steps["service/registry"].Plan(t.Context())
-	if err == nil {
-		err = steps["service/registry"].Apply(t.Context(), p)
-	}
-	if err != nil || !u.States["ws-registry.target"].Active {
-		t.Fatalf("first run = %v, target %+v; want it running", err, u.States["ws-registry.target"])
+	units := loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "host", Self: selfPath})
+	applyUnit(t, units, "service/registry")
+	if !u.States["ws-registry.target"].Active {
+		t.Fatalf("after the first run the target is %+v, want it running", u.States["ws-registry.target"])
 	}
 	m.Results[configured] = effecttest.Result{Out: []byte(binary + "\n")}
 	m.Results[live] = effecttest.Result{Out: []byte(binary + "\n")}
-	if got, err := planned(t, steps, "service/registry"); err != nil || got != nil {
+	if got, err := planned(t, units, "service/registry"); err != nil || got != nil {
 		t.Errorf("second plan = %q, %v; want none", got, err)
 	}
 	m.Results[live] = effecttest.Result{Out: []byte(binary + " (deleted)\n")}
-	if got, err := planned(t, steps, "service/registry"); err != nil || !slices.Contains(got, "restart ws-registry.target") {
+	if got, err := planned(t, units, "service/registry"); err != nil || !slices.Contains(got, "restart ws-registry.target") {
 		t.Errorf("plan on a new binary = %q, %v; want a restart of the target", got, err)
 	}
 }

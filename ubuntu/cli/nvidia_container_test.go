@@ -6,8 +6,6 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/engine/core/step"
 )
 
 const (
@@ -68,9 +66,8 @@ func TestNvidiaContainerWithTheSwitchOnInstallsTheUserspaceAtTheHostsModule(t *t
 	t.Parallel()
 	m := containerWithCard()
 	units, out := guestUnits(t, m, "---\nWS_NVIDIA_GPU_ENABLED: true\n")
-	steps := unitSteps(units)
 	userspace := userspaceAt("595.91.07")
-	if got, err := planned(t, steps, "packages/nvidia-userspace"); err != nil || !slices.Equal(got, []string{userspace}) {
+	if got, err := planned(t, units, "packages/nvidia-userspace"); err != nil || !slices.Equal(got, []string{userspace}) {
 		t.Errorf("userspace plan = %q, %v; want %q alone: no driver and no module", got, err, userspace)
 	}
 	for _, line := range out.Lines {
@@ -94,7 +91,7 @@ func TestNvidiaContainerFollowsTheHostsNewModule(t *testing.T) {
 	m := containerWithCard()
 	userspaceInstalled(m, "595.91.07")
 	units, _ := guestUnits(t, m, "---\nWS_NVIDIA_GPU_ENABLED: true\n")
-	if got, err := planned(t, unitSteps(units), "packages/nvidia-userspace"); err != nil || got != nil {
+	if got, err := planned(t, units, "packages/nvidia-userspace"); err != nil || got != nil {
 		t.Errorf("plan at the host's module = %q, %v; want none", got, err)
 	}
 	if got := applyUnit(t, units, "file/nvidia-userspace-pin"); !slices.Contains(got, "create "+nvidiaPin) {
@@ -102,8 +99,7 @@ func TestNvidiaContainerFollowsTheHostsNewModule(t *testing.T) {
 	}
 	m.Files[moduleVersion] = []byte("595.100.01\n")
 	units, _ = guestUnits(t, m, "---\nWS_NVIDIA_GPU_ENABLED: true\n")
-	steps := unitSteps(units)
-	if got, err := planned(t, steps, "packages/nvidia-userspace"); err != nil || !slices.Equal(got, []string{userspaceAt("595.100.01")}) {
+	if got, err := planned(t, units, "packages/nvidia-userspace"); err != nil || !slices.Equal(got, []string{userspaceAt("595.100.01")}) {
 		t.Errorf("plan after the host's reboot = %q, %v; want the userspace pinned again", got, err)
 	}
 	if got := applyUnit(t, units, "file/nvidia-userspace-pin"); len(got) != 1 || !strings.Contains(string(m.Files[nvidiaPin]), "595.100.01-*") {
@@ -116,21 +112,9 @@ func TestNvidiaContainerFailsWhereTheHostLoadsNoModule(t *testing.T) {
 	m := containerWithCard()
 	delete(m.Files, moduleVersion)
 	units, _ := guestUnits(t, m, "---\nWS_NVIDIA_GPU_ENABLED: true\n")
-	for _, u := range units {
-		if u.Name != "packages/nvidia-userspace" && u.Name != "file/nvidia-userspace-pin" {
-			continue
-		}
-		if _, err := u.Step.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "loads no nvidia module") {
-			t.Errorf("%s plan = %v, want the missing module named", u.Name, err)
+	for _, name := range nvidiaUnits {
+		if _, err := planned(t, units, name); err == nil || !strings.Contains(err.Error(), "loads no nvidia module") {
+			t.Errorf("%s plan = %v, want the missing module named", name, err)
 		}
 	}
-}
-
-// unitSteps maps each unit of units by its name.
-func unitSteps(units []kind.Unit) map[string]step.Step {
-	steps := map[string]step.Step{}
-	for _, u := range units {
-		steps[u.Name] = u.Step
-	}
-	return steps
 }

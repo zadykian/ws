@@ -47,18 +47,8 @@ func dockerValues(t *testing.T, yaml string) values.Values {
 func dockerWrites(t *testing.T, v values.Values) *effecttest.Machine {
 	m := dockerMachine()
 	units := loadSpecs(t, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Side: "guest", Self: selfPath})
-	writes := map[string]bool{"file/docker-resolved": true, "file/docker-slice": true, "service/docker": true}
-	for _, u := range units {
-		if !writes[u.Name] {
-			continue
-		}
-		p, err := u.Step.Plan(t.Context())
-		if err != nil {
-			t.Fatalf("plan %s: %v", u.Name, err)
-		}
-		if err := u.Step.Apply(t.Context(), p); err != nil {
-			t.Fatalf("apply %s: %v", u.Name, err)
-		}
+	for _, name := range []string{"file/docker-resolved", "file/docker-slice", "service/docker"} {
+		applyUnit(t, units, name)
 	}
 	return m
 }
