@@ -107,11 +107,15 @@ func TestTaskNamesEnrollWhereGitHubRefusesTheKey(t *testing.T) {
 	f.env["WS_SECRETS_REPO"] = "git@github.com:o/r.git"
 	code, out := f.run()
 	f.refused(code, out, enrollHint)
+	pin, err := filepath.EvalSymlinks(filepath.Join(f.root, "roles/secrets/github_known_hosts"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	ssh := f.log("ssh")
 	for _, want := range []string{
 		"-F /dev/null -i " + f.prefix + hostKeep + "/tmp.",
 		"-o IdentitiesOnly=yes", "-o IdentityAgent=none", "-o BatchMode=yes",
-		"-o UserKnownHostsFile=" + filepath.Join(f.side, "../roles/secrets/github_known_hosts"),
+		"-o UserKnownHostsFile=" + pin,
 		"-o GlobalKnownHostsFile=/dev/null", "-o StrictHostKeyChecking=yes", "-o UpdateHostKeys=no",
 		"-o ConnectTimeout=20",
 	} {
