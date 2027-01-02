@@ -11,7 +11,8 @@ import (
 
 const netList = "incus network list --format json"
 
-var bridgeValues = values.Incus{BridgeDNS: []string{"9.9.9.9", "1.1.1.1"}}
+// bridgeValues are a host's of slot 0.
+var bridgeValues = values.Incus{}
 
 func TestAMissingBridgeIsCreatedManagedNATedAndWithNoIPv6(t *testing.T) {
 	t.Parallel()

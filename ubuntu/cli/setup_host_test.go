@@ -122,7 +122,7 @@ func TestHostSetupPlansTheHostsBootstrap(t *testing.T) {
 
 func TestHostSetupChecksTheHostsValuesBeforeAnyWrite(t *testing.T) {
 	t.Parallel()
-	for _, file := range []string{"---\nWS_SWAPPINESS: 400\n", "---\nWS_ZED_NOFILE: 1\n"} {
+	for _, file := range []string{"---\nWS_SIGNOZ_STORAGE_CAP_GIB: 0\n", "---\nWS_NVIDIA_GPU_ENABLED: true\n"} {
 		rel := setupRelease(miseBody)
 		p, m := hostProcess(rel)
 		m.Files[hostVars] = []byte(file)
@@ -141,7 +141,7 @@ func TestHostSetupLeavesAGuestsBadValueToItsUnit(t *testing.T) {
 	rel := setupRelease(miseBody)
 	p, m := hostProcess(rel)
 	m.Files[hostVars] = []byte("WS_INCUS_GUESTS: [{name: lab, address: 10.99.0.10}]\n")
-	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_SWAPPINESS: 400\n")
+	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_REVIEW: {parallel: 0}\n")
 	if status, _, stderr := runHostSetup(p, rel); status != 0 || !ran(m, hostBootstrapLine) {
 		t.Errorf("status = %d, stderr = %q, calls = %q, want mise's bootstrap run", status, stderr, m.Calls)
 	}

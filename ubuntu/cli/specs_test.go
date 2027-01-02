@@ -101,7 +101,7 @@ func TestOnlyAHostRunsSigNoz(t *testing.T) {
 // kernelOwn are the units of a machine with a kernel of its own, a host's. Every guest is a
 // container, which shares its host's, so no guest loads them.
 var kernelOwn = []string{
-	"service/base-swap", "state/base-swap", "service/base-sysctl", "packages/nvidia", "state/nvidia-reboot",
+	"service/base-swap", "state/base-swap", "packages/nvidia", "state/nvidia-reboot",
 	"packages/wifi", "file/wifi-rule", "state/wifi-power-save",
 }
 

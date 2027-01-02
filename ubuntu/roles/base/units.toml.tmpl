@@ -1,7 +1,7 @@
 # mise installs the packages first, the locales and unattended-upgrades among them.
 
 [state.base-locale]
-locale = { name = "{{ .Base.Locale }}", hint = "Set WS_LOCALE to one it lists, such as en_US.UTF-8" }
+locale = { name = "en_US.UTF-8", hint = "Reinstall Ubuntu's package locales, which ships the list: apt-get install --reinstall locales" }
 
 # Every machine keeps UTC, wherever it stands, so a host, its guests and their logs share one clock.
 [file.base-timezone]
@@ -98,20 +98,6 @@ check = ["sh", "-c", '''
     ! grep -Eq '^[[:space:]]*[^#[:space:]][^[:space:]]*[[:space:]]+[^[:space:]]+[[:space:]]+swap([[:space:]]|$)' "$2" &&
     [ ! -e "$3" ]
 ''', "sh", "/proc/swaps", "/etc/fstab", "/swap.img"]
-
-# systemd-sysctl's restart applies every file of sysctl.d, as boot does. In a container
-# vm.swappiness is the host's, so a host alone restarts it.
-[file.base-swappiness]
-path = "/etc/sysctl.d/99-swappiness.conf"
-template = "files/99-swappiness.conf.tmpl"
-
-[service.base-sysctl]
-unit = "systemd-sysctl.service"
-run = "running"
-live = ["cat", "/proc/sys/vm/swappiness"]
-configured = ["awk", "-F", " *= *", '$1 == "vm.swappiness" { print $2 }', "/etc/sysctl.d/99-swappiness.conf"]
-when = { side = "host" }
-after = "file/base-swappiness"
 
 # Cores off on a host: a core writes a process's memory to disk, secrets included. A guest's
 # core_pattern and suid_dumpable are its host's, as is the program that a pipe runs.

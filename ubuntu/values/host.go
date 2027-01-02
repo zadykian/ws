@@ -57,7 +57,7 @@ func DefaultHost() Host {
 
 // defaultSignoz returns SigNoz's keys as the host's own SigNoz takes them.
 func defaultSignoz() Signoz {
-	return Signoz{URL: "http://127.0.0.1:3301", RetentionDays: 90, StorageCapGiB: 256, Dashboards: []string{"host", "claude"}}
+	return Signoz{StorageCapGiB: 256}
 }
 
 // ParseHost returns the values that data gives over DefaultHost, each guest's left-out sizes
@@ -75,7 +75,7 @@ func ParseHost(data []byte) (Host, error) {
 	for i, g := range h.Incus.Guests {
 		h.Incus.Guests[i] = g.withDefaults()
 	}
-	for _, check := range []func() error{h.Base.check, h.Docker.check, h.Fans.check, h.Signoz.check, h.Incus.check, h.Notify.check, h.Disks.check, h.Domain.check, h.Forks.check, h.Registry.check, h.Semaphores.check, h.sharesCheck} {
+	for _, check := range []func() error{h.Fans.check, h.Signoz.check, h.Incus.check, h.Notify.check, h.Disks.check, h.Domain.check, h.Forks.check, h.Registry.check, h.Semaphores.check, h.sharesCheck} {
 		if err := check(); err != nil {
 			return Host{}, err
 		}

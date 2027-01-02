@@ -178,9 +178,8 @@ instance leaves them out, and `guests remove` deletes them once the guest's fork
 The egress ACL drops the private ranges, `100.64.0.0/10`, link-local, multicast, the host's global
 addresses and Azure's platform address, then allows the rest of IPv4. So no guest reaches the LAN, a
 device of the tailnet, or a provider's metadata, and only [the floors](#the-vpns-floors) of the
-private ranges. So the bridge's DHCP hands out public resolvers, `WS_INCUS_BRIDGE_DNS`, `9.9.9.9`
-and `1.1.1.1` by default, and the values refuse a private one. A check of a drop needs an open twin,
-as a drop proves nothing where nothing listens.
+private ranges. So the bridge's DHCP hands out public resolvers, `9.9.9.9` and `1.1.1.1`. A check of
+a drop needs an open twin, as a drop proves nothing where nothing listens.
 A home host's guest still reaches the host's sshd at the router's `PUBLIC:PORT`: the ACL allows
 public IPv4, and the router's loopback returns it. Only the login is open, as the internet has it.
 

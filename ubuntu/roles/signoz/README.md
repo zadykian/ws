@@ -27,20 +27,16 @@ Without `ControlPath=none`, the Mac's ssh would leave the tunnel open on
 [a shared connection](../../../macos/roles/ssh/README.md#one-login-to-a-machine). On a device other
 than the Mac, a `LocalForward 3301 127.0.0.1:3301` in `~/.ssh/config` serves too.
 
-The host's values set the role, by its keys `WS_SIGNOZ_*`. ws reaches SigNoz's API at
-`WS_SIGNOZ_URL`, `http://127.0.0.1:3301` by default.
-
 ### Retention
 
-SigNoz keeps traces, metrics and logs for `WS_SIGNOZ_RETENTION_DAYS`, 90 days. Settings › General in
-the UI shows it, and keeps rules set there for some logs. The trim may cut the days short where the
-data passes the volume's mark.
+SigNoz keeps traces, metrics and logs for 90 days. Settings › General in the UI shows it, and
+keeps rules set there for some logs. The trim may cut the days short where the data passes the
+volume's mark.
 
 ### The dashboards
 
-The role keeps each dashboard that `WS_SIGNOZ_DASHBOARDS` names, as their
-[page](internal/dashboards/dashboards/README.md) says. It names both by default: Host, of the
-machine's metrics and temperatures, and Claude, of what claude on the server cost and did
+The role keeps two dashboards, as their [page](internal/dashboards/dashboards/README.md) says: Host,
+of the machine's metrics and temperatures, and Claude, of what claude on the server cost and did
 ([claude](../claude/README.md#telemetry)). A run replaces a dashboard that differs from its file,
 so an edit in the UI lasts until the next run. Edit a copy of it to keep your change.
 
@@ -77,8 +73,8 @@ with the casting.
   ClickHouse does not answer.
 - A shutdown stops ClickHouse with the collector, so a wait there would save nothing. At the other
   stops the loss is the price of a container that ends at SIGTERM.
-- A dashboard taken off the list stays in SigNoz. A run leaves a dashboard locked in the UI, and
-  says so where it differs.
+- A dashboard taken off the list in [sync.go](sync.go) stays in SigNoz. A run leaves a dashboard
+  locked in the UI, and says so where it differs.
 
 ### The volume
 

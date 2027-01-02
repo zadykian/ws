@@ -87,28 +87,13 @@ func TestDockerDaemonJSONHasTheDefaults(t *testing.T) {
 	sameJSON(t, m, dockerDaemon, "docker-daemon.json")
 }
 
-// An age of 0 days leaves the age's rule out, and set sizes stand in for the disk's share.
-func TestDockerDaemonJSONTakesTheCacheValues(t *testing.T) {
+func TestDockerSliceIsHalfTheMachine(t *testing.T) {
 	t.Parallel()
-	m := dockerWrites(t, dockerValues(t, "WS_DOCKER_BUILD_CACHE_KEEP_DAYS: 0\n"+
-		"WS_DOCKER_BUILD_CACHE_RESERVED_SPACE: 2GB\nWS_DOCKER_BUILD_CACHE_MAX_USED_SPACE: 9GB\n"+
-		"WS_DOCKER_BUILD_CACHE_MIN_FREE_SPACE: 3GB\n"))
-	sameJSON(t, m, dockerDaemon, "docker-daemon-set.json")
-}
-
-func TestDockerSliceIsHalfTheMachineOrTheValues(t *testing.T) {
-	t.Parallel()
-	const head = "# Written by github.com/zadykian/ws, whose next run replaces any change made here.\n" +
-		"[Unit]\nDescription=Docker's daemon and its containers\n\n[Slice]\n"
-	for _, c := range []struct{ yaml, limits string }{
-		{"", "MemoryMax=8192M\nCPUQuota=400%\nMemorySwapMax=0\n"},
-		{"WS_DOCKER_MEMORY_MAX: 1G\nWS_DOCKER_CPU_QUOTA: 50%\nWS_DOCKER_MEMORY_SWAP_MAX: 2G\n",
-			"MemoryMax=1G\nCPUQuota=50%\nMemorySwapMax=2G\n"},
-	} {
-		m := dockerWrites(t, dockerValues(t, c.yaml))
-		if got := string(m.Files[dockerSlice]); got != head+c.limits {
-			t.Errorf("values %q: %s =\n%s\nwant\n%s", c.yaml, dockerSlice, got, head+c.limits)
-		}
+	m := dockerWrites(t, dockerValues(t, ""))
+	const want = "# Written by github.com/zadykian/ws, whose next run replaces any change made here.\n" +
+		"[Unit]\nDescription=Docker's daemon and its containers\n\n[Slice]\nMemoryMax=8192M\nCPUQuota=400%\nMemorySwapMax=0\n"
+	if got := string(m.Files[dockerSlice]); got != want {
+		t.Errorf("%s =\n%s\nwant\n%s", dockerSlice, got, want)
 	}
 }
 

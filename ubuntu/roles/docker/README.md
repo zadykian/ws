@@ -7,10 +7,9 @@ pulls through its host's mirrors.
 
 ## Use
 
-1. On the host, set the `WS_DOCKER_` keys in the machine's
-   [values file](../frame/README.md#the-values-file). [The defaults](#the-defaults) names each
-   key's. Limits take systemd's syntax, as `16G` or `400%`, and the build cache's sizes that of
-   `daemon.json`, as `50G`, `50GB` or `50GiB`.
+1. Where a LAN or a VPN lies in Docker's networks, set the `WS_DOCKER_` keys clear of it in the
+   machine's [values file](../frame/README.md#the-values-file) on the host.
+   [The defaults](#the-defaults) names each key's.
 2. Run `ws ubuntu host setup`, which sets the guests up too.
 3. After a change of `WS_DOCKER_BRIDGE_IP` or `WS_DOCKER_BRIDGE_PREFIX_LENGTH`, the run stops once
    it restarts Docker. Reboot, or stop every container and restart Docker, as
@@ -24,17 +23,15 @@ setup. apt refuses one repository with two keys.
 
 | Key | Default |
 | --- | --- |
-| `WS_DOCKER_LOG_MAX_SIZE`, `WS_DOCKER_LOG_MAX_FILE` | `10m`, 3 |
-| `WS_DOCKER_MEMORY_MAX` | half the machine's RAM |
-| `WS_DOCKER_CPU_QUOTA` | 50% of each of the machine's CPUs |
-| `WS_DOCKER_MEMORY_SWAP_MAX` | `0`: no swap |
 | `WS_DOCKER_BRIDGE_IP`, `WS_DOCKER_BRIDGE_PREFIX_LENGTH` | `172.17.0.1`, 16 |
-| `WS_DOCKER_ADDRESS_POOL`, `WS_DOCKER_ADDRESS_POOL_SIZE` | `172.16.0.0/12`, 20 |
-| `WS_DOCKER_PUBLISH_IP` | `127.0.0.1` |
-| `WS_DOCKER_BUILD_CACHE_KEEP_DAYS` | 90 |
-| `WS_DOCKER_BUILD_CACHE_RESERVED_SPACE` | 10% of Docker's disk |
-| `WS_DOCKER_BUILD_CACHE_MAX_USED_SPACE` | 80% of Docker's disk |
-| `WS_DOCKER_BUILD_CACHE_MIN_FREE_SPACE` | 20% of Docker's disk |
+| `WS_DOCKER_ADDRESS_POOL`, cut into networks of a /20 | `172.16.0.0/12` |
+
+The rest is the same on every machine, and no key sets it:
+
+- Docker and its containers take half the machine's RAM and 50% of each CPU together, and no swap.
+- A container's log keeps three files of 10 MB.
+- The build cache drops what went unused for 90 days. It keeps 10% of Docker's disk, grows to 80% of
+  it at most, and leaves 20% of the disk free.
 
 A share of the disk is in whole GiB, plus one. Where ws grows a host's root
 ([The pool](../incus/README.md#the-pool)), the run grows it first. A disk that grows later moves the
@@ -43,14 +40,12 @@ shares, and the next run then restarts Docker.
 ## Limits
 
 - A running container keeps its log settings, its slice and its `dns` until it next starts.
-- A network created before a change of the pool or of the publish address keeps its own until
-  created again, as by `docker compose down` and `up`.
+- A network created before a change of the pool keeps its own until created again, as by
+  `docker compose down` and `up`.
 - containerd, which pulls and unpacks images, runs outside the slice's limits.
 - The run stops on a route into the pool or the default bridge's subnet that Docker would not
   avoid. A VPN's route in a table of its own is such a route. The run reads the routes of the
   moment: a VPN that is down shows none.
-- The build cache's size of another format, as `50Gi`, is refused by ws's check of the values, as
-  `dockerd --validate` skips that section.
 - Cache that an image shares frees no space until the image goes.
 - A container sends OTLP to the host's collector by gRPC alone
   ([otelcol](../otelcol/README.md#dockers-containers)).

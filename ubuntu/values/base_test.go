@@ -1,19 +1,6 @@
 package values
 
-import (
-	"strings"
-	"testing"
-)
-
-func TestBaseRefusesASwappinessOutOfRange(t *testing.T) {
-	t.Parallel()
-	for value, ok := range map[string]bool{"0": true, "200": true, "-1": false, "201": false} {
-		_, err := Parse([]byte("WS_SWAPPINESS: " + value + "\n"))
-		if ok != (err == nil) || !ok && !strings.Contains(err.Error(), "WS_SWAPPINESS is "+value+": it takes") {
-			t.Errorf("WS_SWAPPINESS %s: Parse = %v, want taken %v", value, err, ok)
-		}
-	}
-}
+import "testing"
 
 // Every guest's copy takes the host's switch, and its own file may not name one: a copy with the
 // key twice would not read in the guest.

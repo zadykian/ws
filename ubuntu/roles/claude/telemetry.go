@@ -9,7 +9,32 @@ import (
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/account"
 	"github.com/zadykian/ws/internal/claudecfg"
+	"github.com/zadykian/ws/ubuntu/handles"
 )
+
+// telemetryEnv are the env keys that Telemetry sets. Each OTEL_LOG_ key adds content that claude leaves
+// out by default, so that SigNoz holds a session whole. ENABLE_BETA_TRACING_DETAILED stays off: claude
+// calls it a debugging mode, outside its spans' schema. OTEL_RESOURCE_INCLUDE_HOST has claude name its
+// machine as it starts: a fixed OTEL_RESOURCE_ATTRIBUTES would give a fork its parent's name.
+var telemetryEnv = map[string]string{
+	"CLAUDE_CODE_ENABLE_TELEMETRY":        "1",
+	"OTEL_METRICS_EXPORTER":               "otlp",
+	"OTEL_EXPORTER_OTLP_PROTOCOL":         "grpc",
+	"OTEL_EXPORTER_OTLP_ENDPOINT":         "http://" + handles.OTLP.Port,
+	"OTEL_TRACES_EXPORTER":                "otlp",
+	"OTEL_LOGS_EXPORTER":                  "otlp",
+	"CLAUDE_CODE_ENHANCED_TELEMETRY_BETA": "1",
+	"OTEL_LOG_TOOL_DETAILS":               "1",
+	"OTEL_LOG_USER_PROMPTS":               "1",
+	"OTEL_LOG_ASSISTANT_RESPONSES":        "1",
+	"OTEL_LOG_TOOL_CONTENT":               "1",
+	"OTEL_LOG_RAW_API_BODIES":             "1",
+	"OTEL_LOG_MANAGED_SETTINGS":           "1",
+	"OTEL_METRICS_INCLUDE_VERSION":        "true",
+	"OTEL_METRICS_INCLUDE_ENTRYPOINT":     "true",
+	"OTEL_METRICS_INCLUDE_REPOSITORY":     "true",
+	"OTEL_RESOURCE_INCLUDE_HOST":          "1",
+}
 
 // telemetryRemoved are the env keys that Telemetry removes. A signal's own endpoint or protocol
 // would override the general one. The temporality key changes how claude sends its counters. The

@@ -23,7 +23,6 @@ type Values struct {
 	Ikeward  IkewardGuest `yaml:",inline"`
 	Git      Git          `yaml:",inline"`
 	Nvidia   Nvidia       `yaml:",inline"`
-	Zed      Zed          `yaml:",inline"`
 	Security Security     `yaml:",inline"`
 	// Review makes the guest the reviewer's, whose forks run the review rounds. Nil, no round runs here.
 	Review *Review `yaml:"WS_REVIEW,omitempty"`
@@ -39,13 +38,7 @@ func parseOver(v Values, data []byte) (Values, error) {
 	if err := decodeOne(data, &v); err != nil {
 		return Values{}, err
 	}
-	if err := v.Base.check(); err != nil {
-		return Values{}, err
-	}
 	if err := v.Claude.Marketplaces.check(); err != nil {
-		return Values{}, err
-	}
-	if err := v.Docker.check(); err != nil {
 		return Values{}, err
 	}
 	if err := v.Ikeward.check(); err != nil {

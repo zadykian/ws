@@ -181,9 +181,9 @@ func writeValues(t *testing.T, loop, key string) {
 		lines = append(lines, "WS_INCUS_GUESTS: [{name: main}]")
 	}
 	values := strings.NewReplacer("%LOOP%", loop, "%KEY%", key).Replace(strings.Join(lines, "\n") + "\n")
-	// main's file names the default locale, so that its copy joins a file with the host's keys.
+	// main's file names the default list of clones, so that its copy joins a file with the host's keys.
 	// review holds none, so it takes WS_REVIEW by default.
-	for file, body := range map[string]string{valuesFile: values, "/etc/ws/guests/main/values.yml": "---\nWS_LOCALE: en_US.UTF-8\n"} {
+	for file, body := range map[string]string{valuesFile: values, "/etc/ws/guests/main/values.yml": "---\nWS_GIT_CLONES: []\n"} {
 		install := e2e.Cmd{Args: []string{"install", "-m", "600", "/dev/stdin", file}, Stdin: strings.NewReader(body)}
 		e2e.Fatal(t, install.Run(ctx).Exits(0))
 	}
