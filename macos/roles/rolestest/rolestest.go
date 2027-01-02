@@ -76,3 +76,13 @@ func Changes(t testing.TB, u kind.Unit) []string {
 	}
 	return got
 }
+
+// Apply plans and applies each unit of us once, in order. step.Run plans a unit again once it has
+// applied it, which fails where a fake command answers alike whatever a file holds.
+func Apply(t testing.TB, us ...kind.Unit) {
+	for _, u := range us {
+		if err := u.Step.Apply(t.Context(), Plan(t, u)); err != nil {
+			t.Fatalf("rolestest.Apply: %s: %v", u.Name, err)
+		}
+	}
+}
