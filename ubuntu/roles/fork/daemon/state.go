@@ -19,7 +19,8 @@ const (
 	KeyParent = handles.ParentKey
 	// KeyLabel is the --label of a fork, unique among its parent's forks.
 	KeyLabel = "user.ws.label"
-	// KeySeq is the last number given to a child, which never goes back.
+	// KeySeq is the last number given to a child, which only a restore of the parent's snapshot
+	// sets back.
 	KeySeq = "user.ws.seq"
 	// KeyBorn is the time of the create, as RFC 3339.
 	KeyBorn = "user.ws.born"

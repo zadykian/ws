@@ -154,12 +154,12 @@ its plan, but the host's other units run. A missing file gives the guest its def
   the pool: in `/etc/modprobe.d/ws-zfs.conf` and in the loaded module.
 - A pool made on another device fails the run, as Incus never moves one and a create wipes the
   device. A loop file would not do, as nothing sets it up at boot.
-- The pool reserves each disk's and each Docker volume's quota. A share, as `25%`, resolves at the
-  unit to whole MiB of the pool's size by `zpool list`. ZFS keeps 1/32 of a pool that no quota
-  reserves. So the values refuse shares over 96% in sum, and the unit sizes over the pool less that
-  and 1 GiB. A guest's daily snapshots, kept two weeks, sit in the space that no guest reserves.
-- That space, 45% by the defaults, holds the shared volumes and the forks too. A full pool fails a
-  snapshot, and a fork's or a shared volume's write, but none to a disk.
+- The pool reserves each disk's and each Docker volume's quota. A share, as `25%`, resolves to whole
+  MiB of the pool's size by `zpool list`. ZFS keeps 1/32 of a pool that no quota reserves. So the
+  values refuse shares over 96% in sum, and the unit sizes over the pool less that and 1 GiB.
+- The space that no guest reserves, 45% by the defaults, holds the shared volumes, the forks and the
+  guests' daily snapshots, kept two weeks for [a restore](../../runbook.md#restore-a-guest). A full
+  pool fails a snapshot, and a fork's or a shared volume's write, but none to a disk.
 
 ### The Docker volume
 

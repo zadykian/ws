@@ -32,7 +32,7 @@ var poolKind = object.Kind{
 // create wipes the device, so a pool on another device is refused, not remade. Its volumes count a
 // quota by refquota, so that the snapshots stay out of a guest's disk quota. They reserve it too,
 // so that no guest's snapshots take another's space. A restore of an older snapshot drops the
-// newer ones, as ZFS restores the latest alone.
+// newer ones, as ZFS restores the latest alone, and Incus refuses it past a younger fork.
 func Pool(m effect.Machine, source string) object.Object {
 	return object.Object{
 		M: m, Kind: poolKind, Name: PoolName, Args: []string{"zfs"},
