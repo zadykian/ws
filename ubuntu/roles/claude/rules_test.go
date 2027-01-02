@@ -8,6 +8,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/resource/file"
 	"github.com/zadykian/ws/internal/gitcfg"
+	"github.com/zadykian/ws/ubuntu/roles/rolestest"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -22,9 +23,9 @@ var rulesHeader = file.Header("<!--") + " -->"
 
 // guestRulesOf writes ws-guest.md on a guest of the values yml, and returns it.
 func guestRulesOf(t *testing.T, yml string) string {
-	m, e := guest(t, yml)
-	apply(t, unit(t, e, "file/claude-rules-guest"))
-	if got := changes(t, unit(t, e, "file/claude-rules-guest")); got != nil {
+	m, us, _ := guest(t, yml)
+	rolestest.Apply(t, rolestest.Unit(t, us, "file/claude-rules-guest"))
+	if got := rolestest.Changes(t, rolestest.Unit(t, us, "file/claude-rules-guest")); got != nil {
 		t.Errorf("%q: second plan = %q, want none", yml, got)
 	}
 	if mode := m.Modes[guestRules]; mode != 0o644 {
