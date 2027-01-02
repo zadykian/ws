@@ -2,7 +2,6 @@ package lazygit_test
 
 import (
 	"bytes"
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -12,6 +11,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
+	"github.com/zadykian/ws/ubuntu/roles/rolestest"
 	"github.com/zadykian/ws/ubuntu/values"
 	"go.yaml.in/yaml/v3"
 )
@@ -23,54 +23,43 @@ const (
 	deltaPath   = "/usr/local/bin/delta"
 )
 
-// loadUnits loads the role's units as loadRole does, with fakePins as the role's mise.toml.
-func loadUnits(t *testing.T) (*effecttest.Machine, map[string]kind.Unit, []byte) {
-	return loadRole(t, []byte(fakePins))
+// specs reads the role's files, its own mise.toml among them.
+func specs(t *testing.T) fstest.MapFS {
+	return rolestest.Specs(t, "lazygit/units.toml.tmpl", "lazygit/files/config.yml.tmpl", "lazygit/files/lazygit.tmpl",
+		"lazygit/mise.toml")
 }
 
-// loadRole loads the role's units by name, on a machine with root's home and with pins as the
-// role's mise.toml. It returns the config that the template renders for a guest too.
-func loadRole(t *testing.T, pins []byte) (*effecttest.Machine, map[string]kind.Unit, []byte) {
-	fsys := fstest.MapFS{"lazygit/mise.toml": &fstest.MapFile{Data: pins}}
-	for _, name := range []string{"units.toml.tmpl", "files/config.yml.tmpl", "files/lazygit.tmpl"} {
-		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
-		if err != nil {
-			t.Fatal(err)
-		}
-		fsys["lazygit/"+name] = &fstest.MapFile{Data: text}
-	}
-	v, err := values.Parse(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	m := effecttest.NewMachine()
-	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0::/root:/bin/bash\n")}
+// loadUnits loads the role's units on a guest with root's home, with fakePins as the role's
+// mise.toml.
+func loadUnits(t *testing.T) (*effecttest.Machine, []kind.Unit) {
+	fsys := specs(t)
+	fsys["lazygit/mise.toml"] = &fstest.MapFile{Data: []byte(fakePins)}
+	m, us := rolestest.Units(t, fsys)
 	m.Dirs[home] = 0o750
-	e := kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, ToolsFiles: []string{"mise.toml", "mise.guest.toml"}}
-	us, err := kind.Load(e, fsys)
 	want := []string{"file/lazygit-config", "file/lazygit-delta", "file/lazygit-wrapper"}
-	if err != nil || !slices.Equal(kind.Names(us), want) {
-		t.Fatalf("units = %v, %v; want %v", kind.Names(us), err, want)
+	if got := kind.Names(us); !slices.Equal(got, want) {
+		t.Fatalf("units = %v; want %v", got, want)
 	}
-	byName := map[string]kind.Unit{}
-	for _, u := range us {
-		byName[u.Name] = u
-	}
-	tmpl, err := template.New("config").Parse(string(fsys["lazygit/files/config.yml.tmpl"].Data))
+	return m, us
+}
+
+// configUnit loads the role's units, and returns the config's.
+func configUnit(t *testing.T) (*effecttest.Machine, kind.Unit) {
+	m, us := loadUnits(t)
+	return m, rolestest.Unit(t, us, "file/lazygit-config")
+}
+
+// guestConfig is the config that the template renders for a guest.
+func guestConfig(t *testing.T) []byte {
+	tmpl, err := template.ParseFiles("files/config.yml.tmpl")
 	if err != nil {
 		t.Fatal(err)
 	}
 	var config bytes.Buffer
-	if err := tmpl.Execute(&config, v); err != nil {
+	if err := tmpl.Execute(&config, values.Default()); err != nil {
 		t.Fatal(err)
 	}
-	return m, byName, config.Bytes()
-}
-
-// configUnit loads the role's units, and returns the config's.
-func configUnit(t *testing.T) (*effecttest.Machine, kind.Unit, []byte) {
-	m, us, config := loadUnits(t)
-	return m, us["file/lazygit-config"], config
+	return config.Bytes()
 }
 
 func write(t *testing.T, u kind.Unit) error {
@@ -80,14 +69,14 @@ func write(t *testing.T, u kind.Unit) error {
 
 func TestLazygitConfigIsRootsAndKeepsACopy(t *testing.T) {
 	t.Parallel()
-	m, u, config := configUnit(t)
+	m, u := configUnit(t)
 	m.Dirs[home+"/.config"], m.Owners[home+"/.config"] = 0o755, [2]int{}
 	m.Dirs[home+"/.config/lazygit"], m.Owners[home+"/.config/lazygit"] = 0o755, [2]int{}
 	m.Files[configPath], m.Owners[configPath] = []byte("by hand\n"), [2]int{}
 	if err := write(t, u); err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(m.Files[configPath], config) || m.Owners[configPath] != [2]int{} {
+	if !bytes.Equal(m.Files[configPath], guestConfig(t)) || m.Owners[configPath] != [2]int{} {
 		t.Errorf("config = %d bytes, owner %v; want the guest's render, root's", len(m.Files[configPath]), m.Owners[configPath])
 	}
 	var copies int
@@ -99,14 +88,14 @@ func TestLazygitConfigIsRootsAndKeepsACopy(t *testing.T) {
 	if copies != 1 {
 		t.Errorf("%d copies of the old config, want 1", copies)
 	}
-	if p, err := u.Step.Plan(t.Context()); err != nil || len(p.Changes) != 0 {
-		t.Errorf("second plan = %v, %v; want none", p.Changes, err)
+	if got := rolestest.Changes(t, u); len(got) != 0 {
+		t.Errorf("second plan = %q, want none", got)
 	}
 }
 
 func TestLazygitConfigMakesItsDirectory(t *testing.T) {
 	t.Parallel()
-	m, u, _ := configUnit(t)
+	m, u := configUnit(t)
 	if err := write(t, u); err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +111,7 @@ func TestLazygitConfigMakesItsDirectory(t *testing.T) {
 
 func TestLazygitConfigRefusesALink(t *testing.T) {
 	t.Parallel()
-	m, u, _ := configUnit(t)
+	m, u := configUnit(t)
 	m.Links[home+"/.config"] = "/srv/target"
 	if err := write(t, u); err == nil || !strings.Contains(err.Error(), home+"/.config is a link to /srv/target") {
 		t.Errorf("write = %v, want the link refused", err)
@@ -136,13 +125,14 @@ func TestLazygitConfigRefusesALink(t *testing.T) {
 // mise's delta. A second plan of either changes nothing.
 func TestTheWrapperAndDeltaAreWrittenOnce(t *testing.T) {
 	t.Parallel()
-	m, us, _ := loadUnits(t)
+	m, us := loadUnits(t)
 	for _, name := range []string{"file/lazygit-wrapper", "file/lazygit-delta"} {
-		if err := write(t, us[name]); err != nil {
+		u := rolestest.Unit(t, us, name)
+		if err := write(t, u); err != nil {
 			t.Fatal(err)
 		}
-		if p, err := us[name].Step.Plan(t.Context()); err != nil || len(p.Changes) != 0 {
-			t.Errorf("%s: second plan = %v, %v; want none", name, p.Changes, err)
+		if got := rolestest.Changes(t, u); len(got) != 0 {
+			t.Errorf("%s: second plan = %q, want none", name, got)
 		}
 	}
 	owner, ok := m.Owners[wrapperPath]
@@ -160,7 +150,7 @@ func TestTheWrapperAndDeltaAreWrittenOnce(t *testing.T) {
 // A guest has no browser, so the config that its unit writes copies a link, as Values.OS gives.
 func TestTheGuestsConfigCopiesALink(t *testing.T) {
 	t.Parallel()
-	m, u, _ := configUnit(t)
+	m, u := configUnit(t)
 	if err := write(t, u); err != nil {
 		t.Fatal(err)
 	}
