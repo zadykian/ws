@@ -31,20 +31,16 @@ from. A change of theme goes to all three ([editors](../../../.claude/rules/edit
 
 ### A new version
 
-`make pins` bumps both tools, with each side's lock, and the SHA-256 of lazygit's schema, whose
-`lazygit-schema` in `.tools/gate-pins.txt` takes lazygit's version. Then do steps 3 and 4. By hand:
+`make pins` bumps both tools in [`tools.toml`](../../../internal/lazygit/tools.toml), which this
+role and the Mac's link as their `mise.toml`, or you do
+([A pin by hand](../../../.tools/README.md#a-pin-by-hand)). The wrapper and delta's link read the
+version by `tool`. For a new lazygit:
 
-1. Change the version in [`tools.toml`](../../../internal/lazygit/tools.toml), which this role and
-   the Mac's link as their `mise.toml`. The wrapper and delta's link read it by `tool`. In a copy
-   of the tree, lock each side that loads it:
-   `MISE_ENV=guest MISE_LOCKED=0 mise -C ubuntu/guest lock --platform linux-x64,linux-arm64`, the
-   same with `MISE_ENV=host` and `ubuntu/host`, and
-   `MISE_ENV=macos MISE_LOCKED=0 mise -C macos lock --platform macos-arm64`.
-2. For lazygit, give `lazygit-schema` in `.tools/gate-pins.txt` the SHA-256 of the new tag's
-   `schema/config.json`.
-3. Rename each key that the release notes rename: lazygit writes a migrated file back at its
+1. By hand alone, give `lazygit-schema` in `.tools/gate-pins.txt` the SHA-256 of the new tag's
+   `schema/config.json`, as `make pins` does. The entry takes lazygit's version.
+2. Rename each key that the release notes rename: lazygit writes a migrated file back at its
    start, and the next run plans a change.
-4. Run `make test`, which names each key or value of the config that the new schema refuses.
+3. Run `make test`, which names each key or value of the config that the new schema refuses.
 
 ## Limits
 

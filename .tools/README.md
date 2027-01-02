@@ -66,6 +66,10 @@ Beyond those:
   dashboards want a refresh by hand.
 - It never reads go.mod, the actions' SHAs, the npm lock or CI's image digests, each bumped by
   hand or by its own tool.
+- It never reads the commits of the zsh plugins. Change one by hand in the Mac's
+  [`mise.macos.toml`](../macos/roles/zsh/mise.macos.toml), and in the `mise.guest.toml` and
+  `mise.host.toml` of [`ubuntu/roles/shell`](../ubuntu/roles/shell/README.md). A test keeps the
+  three equal.
 - It never reads the ISO that `ws macos servers stick` puts on a stick and the `metal` job installs.
   A new point release takes its line of `https://releases.ubuntu.com/26.04/SHA256SUMS` into
   [ubuntu.sha256](../internal/iso/ubuntu.sha256) by hand. Put a space in place of the `*` before the
@@ -78,6 +82,36 @@ Beyond those:
   tag of another form. The body names the pin, and the file or the tag. The other pins still move.
   A SigNoz tag of another form gets such a note too. The same fault in a release of mise's own
   fails the run, and so does a missing file of a gate that follows a tool.
+
+## A pin by hand
+
+To bump a tool of mise's without `make pins`:
+
+1. Change its version in its file.
+2. In a copy of the tree, with git and the mise that ws pins, lock each side that loads the file. A
+   `tools.toml` of `internal/` takes all three lines, as every side loads it. A role's
+   `mise.guest.toml`, `mise.host.toml` or `mise.macos.toml` takes its own side's line alone.
+
+   ```sh
+   MISE_ENV=guest MISE_LOCKED=0 mise -C ubuntu/guest lock --platform linux-x64,linux-arm64
+   MISE_ENV=host MISE_LOCKED=0 mise -C ubuntu/host lock --platform linux-x64,linux-arm64
+   MISE_ENV=macos MISE_LOCKED=0 mise -C macos lock --platform macos-arm64
+   ```
+
+3. Take the tool's own step, where it has one:
+   [Delve](../ubuntu/roles/devtools/README.md#the-tools) with a new Go,
+   [docker-language-server and postgres-language-server](../ubuntu/roles/devtools/README.md#the-language-servers),
+   [Fresh](../ubuntu/roles/fresh/README.md#a-new-version),
+   [lazygit](../ubuntu/roles/lazygit/README.md#a-new-version),
+   [fnox](../ubuntu/roles/secrets/README.md#fnox) and
+   [the Mac's gh](../macos/roles/git/README.md#use).
+4. Run `go test ./ubuntu/... ./macos/...`, which fails where a lock and its file disagree.
+5. Once a machine runs the new version, delete the old ones there, after a bump by `make pins` too.
+   mise asks before each, and keeps one that still runs:
+   - on the host, `mise -C /opt/ws/ubuntu/host prune`;
+   - in each guest, `mise -C /opt/ws/ubuntu/guest prune`;
+   - on the Mac, `mise -C /opt/ws/macos prune`. There it also offers a version of your own that no
+     config names.
 
 ## The gates of one file
 

@@ -9,9 +9,9 @@ guest's language servers too.
 
 - Go, Node, gopls and the github servers are a guest's too, pinned once in
   [`tools.toml`](../../../internal/devtools/tools.toml), this role's `mise.toml`. `make pins`
-  bumps it and writes the locks ([The pins](../../../.tools/README.md#the-pins)). By hand, lock
-  each side that loads it ([The tools](../../../ubuntu/roles/devtools/README.md#the-tools)). The
-  links of Go and Node read the version by `tool`.
+  bumps it ([The pins](../../../.tools/README.md#the-pins)), or you do
+  ([A pin by hand](../../../.tools/README.md#a-pin-by-hand)). The links of Go and Node read the
+  version by `tool`.
 - To upgrade the formulae, run `ws macos upgrade`
   ([the runbook](../../runbook.md#what-stays-by-hand)), as mise never upgrades one by itself.
 - Make gpg's keys and the YubiKey's by hand.

@@ -1,6 +1,8 @@
-# fnox, which decrypts the guests' secrets on the host and keeps the Mac's values, by mise's github
-# backend. The github backend downloads from the lock's URL alone: mise's registry name, fnox, would
-# ask GitHub's API, which a shared IP's limit refuses. Each lock holds the URL of the release asset
-# for each platform and GitHub's digest of it, which mise checks before the install.
+# fnox, which decrypts the guests' secrets on the host and keeps the Mac's values. Ubuntu's secrets
+# role and the Mac's link this file as their mise.toml, which every side loads. So each guest
+# installs fnox too, and runs none.
 [tools]
+# The github backend downloads from the lock's URL alone: mise's registry name, fnox, would ask
+# GitHub's API, which a shared IP's limit refuses. Each lock holds the URL of the release asset for
+# each platform and GitHub's digest of it, which mise checks before the install.
 "github:jdx/fnox" = "1.50.0"
