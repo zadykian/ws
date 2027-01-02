@@ -99,50 +99,25 @@ check = ["sh", "-c", '''
     [ ! -e "$3" ]
 ''', "sh", "/proc/swaps", "/etc/fstab", "/swap.img"]
 
-# Cores off on a host: a core writes a process's memory to disk, secrets included. A guest's
-# core_pattern and suid_dumpable are its host's, as is the program that a pipe runs.
-[file.base-cores]
-path = "/etc/sysctl.d/99-cores.conf"
-source = "files/99-cores.conf"
-when = { side = "host" }
-
-[file.base-core-limit]
-path = "/etc/systemd/system.conf.d/99-cores.conf"
-source = "files/99-core-limit.conf"
-when = { side = "host" }
-
-# systemd reads its own defaults as it starts, so the limit takes a re-exec.
-[state.base-core-limit]
-run = { user = "root", command = ["systemctl", "daemon-reexec"], check = ["systemctl", "show", "--value", "--property=DefaultLimitCORE"], prints = "0" }
-when = { side = "host" }
-after = "file/base-core-limit"
-
 # apport writes its pipe back at each boot, so the run masks it, as ubuntu-server depends on it.
 # Its stop writes core and 0, so the restart of systemd-sysctl comes after it.
 [state.base-apport]
 run = { user = "root", command = ["systemctl", "mask", "--now", "apport.service"], check = ["systemctl", "is-enabled", "apport.service"], prints = "masked" }
 when = { side = "host" }
 
-[service.base-cores]
-unit = "systemd-sysctl.service"
-run = "running"
-live = ["cat", "/proc/sys/fs/suid_dumpable", "/proc/sys/kernel/core_pattern"]
-configured = ["awk", "-F", " *= *", '$1 == "fs.suid_dumpable" || $1 == "kernel.core_pattern" { print $2 }', "/etc/sysctl.d/99-cores.conf"]
+# The kernel's keys, which a host sets alone. A guest's keys for cores are its host's, and its ssh
+# sessions ride the host's socket by ProxyJump, whose timers the host's network namespace holds.
+[file.base-kernel]
+path = "/etc/sysctl.d/99-ws.conf"
+source = "files/99-ws.conf"
 when = { side = "host" }
 after = "state/base-apport"
 
-# A sleeping Mac's ssh session outlives the kernel's default timers. The host's network namespace
-# holds sshd's socket to the Mac, which a guest's session rides by ProxyJump, so a host alone takes
-# them.
-[file.base-tcp]
-path = "/etc/sysctl.d/99-tcp.conf"
-source = "files/99-tcp.conf"
-when = { side = "host" }
-
-[service.base-tcp]
+# The restart applies every file of sysctl.d, as boot does. live names the keys in the file's order.
+[service.base-kernel]
 unit = "systemd-sysctl.service"
 run = "running"
-live = ["cat", "/proc/sys/net/ipv4/tcp_keepalive_time", "/proc/sys/net/ipv4/tcp_retries2"]
-configured = ["awk", "-F", " *= *", '$1 == "net.ipv4.tcp_keepalive_time" || $1 == "net.ipv4.tcp_retries2" { print $2 }', "/etc/sysctl.d/99-tcp.conf"]
+live = ["cat", "/proc/sys/fs/suid_dumpable", "/proc/sys/kernel/core_pattern", "/proc/sys/net/ipv4/tcp_keepalive_time", "/proc/sys/net/ipv4/tcp_retries2"]
+configured = ["awk", "-F", " *= *", '/^[^#]/ { print $2 }', "/etc/sysctl.d/99-ws.conf"]
 when = { side = "host" }
-after = "file/base-tcp"
+after = "file/base-kernel"

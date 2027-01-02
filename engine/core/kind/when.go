@@ -56,7 +56,7 @@ var whenFacts = map[string]fact{
 	"set": {holds: anyWant, always: true},
 	// The side that ws unit serves, which Env.Side names. Load leaves a unit of another side out.
 	"side": {holds: sideFact, form: regexp.MustCompile(`^[a-z]+$`)},
-	// A wireless link, of any state, which WirelessLinks reads.
+	// A wireless link, of any state, which wirelessLinks reads.
 	"wireless": {holds: wirelessFact, form: regexp.MustCompile(`^yes$`)},
 }
 
@@ -197,9 +197,9 @@ func netInterface(_ context.Context, e Env, want string) (bool, error) {
 	return err == nil, err
 }
 
-// WirelessLinks returns the machine's wireless links: each of /sys/class/net that holds wireless,
+// wirelessLinks returns the machine's wireless links: each of /sys/class/net that holds wireless,
 // which cfg80211 gives each link of its own. A file there, as bonding_masters, is no link.
-func WirelessLinks(m effect.Machine) ([]string, error) {
+func wirelessLinks(m effect.Machine) ([]string, error) {
 	names, err := m.ReadDir(netDevices)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
@@ -223,7 +223,7 @@ func WirelessLinks(m effect.Machine) ([]string, error) {
 
 // wirelessFact holds where the machine has a wireless link.
 func wirelessFact(_ context.Context, e Env, _ string) (bool, error) {
-	links, err := WirelessLinks(e.M)
+	links, err := wirelessLinks(e.M)
 	return len(links) > 0, err
 }
 

@@ -85,7 +85,7 @@ func TestWirelessLinksListsTheWirelessOnesAlone(t *testing.T) {
 	t.Parallel()
 	m := sysfsNet([]string{"enp5s0", "lo"}, "wlx0a", "wlp4s0")
 	notDir := statFails{m, map[string]error{netDevices + "/bonding_masters/wireless": syscall.ENOTDIR}}
-	links, err := WirelessLinks(notDir)
+	links, err := wirelessLinks(notDir)
 	if want := []string{"wlp4s0", "wlx0a"}; err != nil || !slices.Equal(links, want) {
 		t.Errorf("links = %q, %v; want %q", links, err, want)
 	}
@@ -94,7 +94,7 @@ func TestWirelessLinksListsTheWirelessOnesAlone(t *testing.T) {
 func TestWirelessLinksFailsOnAnotherError(t *testing.T) {
 	t.Parallel()
 	m := statFails{sysfsNet([]string{"enp5s0"}), map[string]error{netDevices + "/enp5s0/wireless": syscall.EACCES}}
-	if links, err := WirelessLinks(m); err == nil || !strings.Contains(err.Error(), "enp5s0/wireless") {
+	if links, err := wirelessLinks(m); err == nil || !strings.Contains(err.Error(), "enp5s0/wireless") {
 		t.Errorf("links = %q, err = %v; want the stat's error", links, err)
 	}
 }

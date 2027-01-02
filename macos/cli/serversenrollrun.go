@@ -37,8 +37,8 @@ var fetchRun = hostRun{
 }
 
 // line starts the run or joins one that goes on, shows its journal until it ends, and exits with its
-// result. It asks for the unit's job each second, as the setup re-executes systemd, which cuts off a
-// systemctl that waits. e2e/metal/boot_test.go holds the first run's text.
+// result. It asks for the unit's job each second, as an upgrade of systemd or libc6 re-executes systemd,
+// which cuts off a systemctl that waits. e2e/metal/boot_test.go holds the first run's text.
 func (h hostRun) line() string {
 	return `u=` + h.unit + `; t=$(date +%s)
 ` + h.create + `journalctl -f -o cat -u "$u" --since "@$t" & j=$!

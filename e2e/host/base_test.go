@@ -105,8 +105,9 @@ func base(t *testing.T) {
 	e2e.Check(t, "a crash on the host leaves no core", ran("bash", "-c", noCore))
 	e2e.Check(t, "a crash in the guest leaves no core", ran(inMain("bash", "-c", noCore)...))
 	e2e.Check(t, "zram is the one swap", printing("/dev/zram0", "swapon", "--show=NAME", "--noheadings"))
-	e2e.Check(t, "the host's TCP timers outlast a sleeping Mac", printing("86400\n255",
-		"cat", "/proc/sys/net/ipv4/tcp_keepalive_time", "/proc/sys/net/ipv4/tcp_retries2"))
+	e2e.Check(t, "the kernel keeps no core, and its TCP timers outlast a sleeping Mac", printing("0\n|/bin/false\n86400\n255",
+		"cat", "/proc/sys/fs/suid_dumpable", "/proc/sys/kernel/core_pattern",
+		"/proc/sys/net/ipv4/tcp_keepalive_time", "/proc/sys/net/ipv4/tcp_retries2"))
 	e2e.Script(t, "Fresh loads its config, and a login shell names it the editor", func(t *testing.T) {
 		// Fresh loads a malformed config with its defaults and exits 0, so this reads what it loaded.
 		e2e.Check(t, "Fresh loads the config that ws wrote", func(ctx context.Context) error {
