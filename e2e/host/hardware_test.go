@@ -14,6 +14,17 @@ import (
 // wifiOff is what ws's read of the wifi role's last unit says on a machine with no wireless link.
 const wifiOff = `state/wifi-power-save: off on this machine, as its wireless is not "yes"`
 
+// nvidiaPackages are the names that packages.tmpl of the role nvidia gives over the kernel flavors.
+// A machine with the card installs the modules of its own flavors alone.
+var nvidiaPackages = []string{
+	"nvidia-headless-no-dkms-595-server-open",
+	"nvidia-utils-595-server",
+	"linux-modules-nvidia-595-server-open-generic",
+	"linux-modules-nvidia-595-server-open-generic-7.0",
+	"linux-modules-nvidia-595-server-open-generic-hwe-26.04",
+	"linux-modules-nvidia-595-server-open-generic-hwe-26.04-edge",
+}
+
 // hardware checks the roles of the hardware that the runner lacks.
 // The runner's board is no fans' board, so the fans' units are off by their fact: no service, no
 // config and no driver.
@@ -24,6 +35,28 @@ func hardware(t *testing.T) {
 	e2e.Check(t, "no fans driver", noFansDriver)
 	// A read of the role's last unit gives the reason.
 	e2e.Check(t, "the runner has no wireless link, so the wifi role is off", wifiRoleOff)
+	// The runner has no NVIDIA card, so no setup of the job's asks apt for the driver.
+	e2e.Check(t, "apt finds each of NVIDIA's packages", nvidiaInArchive)
+}
+
+// nvidiaInArchive holds where a simulated install, over the lists that the setup left, takes each
+// package by its own name. The exit alone proves less: apt-get takes an unknown name that holds a
+// dot for a regular expression. So the package with -edge could stand in for the one without it.
+func nvidiaInArchive(ctx context.Context) error {
+	r := e2e.Run(ctx, append([]string{"apt-get", "install", "-s"}, nvidiaPackages...)...)
+	if err := r.Exits(0); err != nil {
+		return err
+	}
+	var gone []string
+	for _, name := range nvidiaPackages {
+		if !strings.Contains("\n"+r.Stdout, "\nInst "+name+" ") {
+			gone = append(gone, name)
+		}
+	}
+	if len(gone) > 0 {
+		return fmt.Errorf("apt-get install -s exited 0 and installs no %s: %q", strings.Join(gone, ", "), r.Text())
+	}
+	return nil
 }
 
 // noFansDriver holds where DKMS lists no nct6687. A runner with no dkms lists none either, as the

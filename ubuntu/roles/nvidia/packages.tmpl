@@ -1,6 +1,8 @@
 {{- /* The driver without X, with nvidia-smi, and the modules of each kernel flavor installed.
 A flavor's modules go at the version of its linux-image metapackage: a newer one would pull a
 newer kernel without its headers, and DKMS would build no nct6687 for it. */ -}}
+{{- /* The host job's case "apt finds each of NVIDIA's packages", in e2e/host/hardware_test.go,
+holds these names too, so that CI fails where the archive drops one. */ -}}
 nvidia-headless-no-dkms-595-server-open
 nvidia-utils-595-server
 {{ $a := installed_version "linux-image-generic" -}}
