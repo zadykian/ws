@@ -213,7 +213,7 @@ VPN too. Incus waits for the table, so a failed load keeps every guest down.
 ### A guest's instance
 
 - The image's seed, its network and root's ssh keys, is the create's alone. A changed seed reaches a
-  guest made after, never one that exists.
+  guest made after, never one that exists. An offline host that lacks the image makes no guest.
 - The seed's keys are the host's `WS_KEYS` of the create. A later change of the list reaches the guest
   by its setup ([SSH](../security/README.md#ssh)).
 - An edit keeps the keys that Incus adds, as `volatile.*`. An instance of another profile fails the

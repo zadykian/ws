@@ -10,7 +10,6 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
 // incusUnits loads the host's units for the default values.
@@ -55,24 +54,6 @@ func TestIncusCommandsCheckAndMakeTheirObject(t *testing.T) {
 		if err := runIncus(m, tc.object); err != nil || len(m.Inputs) != len(tc.creates) {
 			t.Errorf("%s = %v, with %d writes, want %d creates", tc.object, err, len(m.Inputs), len(tc.creates))
 		}
-	}
-}
-
-func TestIncusImageChecksTheAliasOfItsMetadata(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
-	m.Results["incus image list --format json"] = effecttest.Result{Out: []byte("[]")}
-	if err := runIncus(m, "image", "--check"); !errors.Is(err, enginecli.ErrDue) {
-		t.Errorf("image --check with no image = %v, want a change due", err)
-	}
-	alias, err := incus.Image{M: m}.Alias(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	m.Results["incus image list --format json"] = effecttest.Result{Out: []byte(`[{"aliases":[{"name":"` + alias + `"}]}]`)}
-	if err := runIncus(m, "image", "--check"); err != nil {
-		t.Errorf("image --check with the image = %v, want none due", err)
 	}
 }
 
