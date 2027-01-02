@@ -7,7 +7,8 @@ NCT6687D, and leaves any other board alone.
 
 ## Use
 
-1. Set the fans in the host's `values.yml`, or keep [the defaults](#the-defaults):
+1. Set the fans in the host's `values.yml`, or keep
+   [the defaults](../../values/default_fans.go), which suit one MSI board:
    - `WS_FANS_SENSORS`: each a hwmon channel by its label, an NVIDIA GPU's temperature, the
      average of another sensor over a time, or the highest of several. A sensor names only
      sensors above it.
@@ -24,20 +25,6 @@ NCT6687D, and leaves any other board alone.
 `WS_FANS_BOARD_VENDOR` names the board's maker as DMI gives it, MSI's by default. On another
 board, or with the value empty, each unit reports itself off. `/sys/class/dmi/id/board_vendor`
 holds a host's.
-
-### The defaults
-
-The defaults suit one MSI board, and
-[default_fans.go](../../values/default_fans.go) gives them whole:
-
-- `WS_FANS_SENSORS`: `cpu`, coretemp's `Package id 0`, and `gpu`, the NVIDIA GPU 0; the average
-  of each over 60 seconds; and `cpu_gpu_max`, the higher of the two averages.
-- `WS_FANS_CURVES`: `cpu` and `cpu_gpu_max` from 30% at 50 °C to 60% at 80 °C, and `gpu` 20% up
-  to 50 °C, then to 60% at 80 °C. Each takes a hysteresis of 2 °C and a response of 5 seconds,
-  up and down.
-- `WS_FANS_CONTROLS`: `Pump Fan` on `cpu`, `CPU Fan` on `cpu_gpu_max`, `System Fan #1` on `gpu`,
-  and `System Fan #2` at 0%.
-- `WS_FANS_STEP` 10% a tick, up and down, and `WS_FANS_INTERVAL` 1 second.
 
 ### Secure Boot
 

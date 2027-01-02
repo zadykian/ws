@@ -206,17 +206,9 @@ need neither, and a guest that runs Remote Control keeps a direct login.
 
 ### Lighter ways
 
-A fork copies the guest whole, its root filesystem and its uncommitted trees included. Each
-lighter way gave up part of that, or failed:
-
-- A systemd unit per session inside the guest, with its own netns, PID, `/tmp` and dockerd, copies
-  neither. A second dockerd in an unprivileged Incus guest is unproved.
-- A fork nested in a guest cannot snapshot the guest's own root by `zfs.delegate`.
-- VMs and microVMs would share the host's one GPU.
-- A hosted sandbox holds no live state, and costs USD 700 to 2,700 a month.
-
-A second dockerd always takes `--containerd-namespace`, or it works in the first daemon's `moby`
-namespace.
+A fork copies the guest whole, its root filesystem and its uncommitted trees included. A systemd
+unit for each session copies neither. A guest cannot snapshot its own root, so the host
+makes each fork. Virtual machines would share the host's one GPU.
 
 ## See also
 
