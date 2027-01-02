@@ -133,6 +133,57 @@ func TestUnitsFailsOnAFailedDownload(t *testing.T) {
 	}
 }
 
+// The file missing is the last one read, so a sum written before it would show.
+func TestMiseReleaseKeepsAPinItsReleaseDoesNotFit(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		rel  fakeRelease
+		note string
+	}{
+		"a file missing": {
+			rel:  miseReleaseOf("2.0.0", "linux-x64"),
+			note: "mise stays at 1.0.0: release v2.0.0 of jdx/mise has no file mise-v2.0.0-macos-arm64.tar.zst.",
+		},
+		"a tag of another form": {
+			rel:  fakeRelease{tag: "release-2"},
+			note: "mise stays at 1.0.0: the tag release-2 does not fit the form v{version}.",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			root := writeTree(t, map[string]string{miseFile: fakeMiseFile})
+			tr := &tree{root: root, gh: newFakeGitHub(t, map[string]fakeRelease{"jdx/mise": c.rel}).client()}
+			if err := tr.miseRelease(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			if got := readFile(t, filepath.Join(root, miseFile)); got != fakeMiseFile {
+				t.Errorf("the file:\n%s\nwant:\n%s", got, fakeMiseFile)
+			}
+			if len(tr.r.moves) != 0 {
+				t.Errorf("moves %v; want none", tr.r.moves)
+			}
+			if want := []string{c.note}; !slices.Equal(tr.r.notes, want) {
+				t.Errorf("notes %q; want %q", tr.r.notes, want)
+			}
+		})
+	}
+}
+
+func TestMiseReleaseFailsOnAFailedDownload(t *testing.T) {
+	t.Parallel()
+	root := writeTree(t, map[string]string{miseFile: fakeMiseFile})
+	f := newFakeGitHub(t, nil)
+	tr := &tree{root: root, gh: f.client()}
+	tr.gh.releases["jdx/mise"] = release{Tag: "v2.0.0", Assets: []asset{{Name: "mise-v2.0.0-linux-x64.tar.zst", URL: f.srv.URL + "/dl/jdx/mise/gone"}}}
+	err := tr.miseRelease(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "mise: ") || !strings.Contains(err.Error(), "404") {
+		t.Errorf("miseRelease: %v; want mise and the status named", err)
+	}
+	if readFile(t, filepath.Join(root, miseFile)) != fakeMiseFile || len(tr.r.notes) != 0 {
+		t.Errorf("notes %q, or a failed bump wrote the file", tr.r.notes)
+	}
+}
+
 // "At its newest release" would be false of a pin that stays below one.
 func TestBodyOfNoMovePointsToThePinsThatStay(t *testing.T) {
 	t.Parallel()
