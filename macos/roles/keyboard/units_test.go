@@ -6,12 +6,12 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"testing/fstest"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
 	"github.com/zadykian/ws/macos/facts"
+	"github.com/zadykian/ws/macos/roles/rolestest"
 )
 
 // bundle is where the layout lives on the Mac, and where the role keeps its copy of the files.
@@ -41,28 +41,17 @@ func roleFile(t *testing.T, name string) []byte {
 
 // layoutUnits loads the role's units on a Mac of the user v, with the sources that the spec names.
 func layoutUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
-	fsys := fstest.MapFS{}
-	for _, name := range append([]string{"units.toml.tmpl"}, sources()...) {
-		fsys["keyboard/"+name] = &fstest.MapFile{Data: roleFile(t, name)}
-	}
-	m.Results["id -u v"] = effecttest.Result{Out: []byte("501\n")}
-	m.Results["id -g v"] = effecttest.Result{Out: []byte("20\n")}
-	m.Results["dscl . -read /Users/v NFSHomeDirectory"] = effecttest.Result{Out: []byte("NFSHomeDirectory: /Users/v\n")}
 	m.Dirs["/Users/v"] = 0o750
 	m.Owners["/Users/v"] = [2]int{501, 20}
-	f := facts.Mac{User: "v", Home: "/Users/v"}
-	units, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, Data: f, System: kind.MacOS, User: "v"}, fsys)
-	if err != nil {
-		t.Fatal(err)
-	}
+	units, _ := rolestest.Units(t, m, facts.Mac{User: "v", Home: "/Users/v"}, rolestest.Specs(t, specFiles()...))
 	return units
 }
 
-// sources lists the role's copies of the bundle's files, as the spec names them.
-func sources() []string {
-	var names []string
+// specFiles lists the role's spec and its copies of the bundle's files, as the spec names them.
+func specFiles() []string {
+	names := []string{"keyboard/units.toml.tmpl"}
 	for _, f := range layoutFiles {
-		names = append(names, source+f)
+		names = append(names, "keyboard/"+source+f)
 	}
 	return names
 }
@@ -94,9 +83,8 @@ func TestTheUnitsAreTheBundlesFiles(t *testing.T) {
 		}
 	}
 	for _, u := range units {
-		p, err := u.Step.Plan(t.Context())
-		if err != nil || len(p.Changes) > 0 {
-			t.Errorf("%s: second plan = %v, %v; want none", u.Name, p.Changes, err)
+		if got := rolestest.Changes(t, u); len(got) > 0 {
+			t.Errorf("%s: second plan = %q, want none", u.Name, got)
 		}
 	}
 }
