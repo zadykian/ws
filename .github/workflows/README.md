@@ -292,7 +292,7 @@ server. So the plugin runs them only on a tree that the maintainer vouches for, 
   extension: case 62 reads sudo's file alone. No case tries these. Its setup runs in place, so no
   job unpacks a tree through sudo.
 - `stick` has no USB disk: ws only refuses to erase, and the case runs its `diskutil eraseDisk`.
-- The fork cases run no claude and no Rex app: their stand-ins prove no real session.
+- The fork cases run a script in place of `claude`, and no Rex app, so they prove no real session.
 - `host`'s reviewer guest is `review`, by default, but the host holds no claude token before the
   secrets' step, so no review round runs in its fork cases.
 

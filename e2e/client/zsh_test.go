@@ -78,10 +78,11 @@ func (m *mac) zsh(t *testing.T) {
 	}
 
 	m.zshKeys(t)
+	// No server listens on port 1, so the refused ssh exits 255, as a dropped one does.
 	for _, c := range []struct {
 		command string
 		screens int
-	}{{"ssh srv", 1}, {"(exit 255)", 0}, {"true", 0}} {
+	}{{"ssh -F /dev/null -o BatchMode=yes -p 1 127.0.0.1", 1}, {"(exit 255)", 0}, {"true", 0}} {
 		e2e.Error(t, prompts(ctx, c.command, c.screens))
 	}
 	// A new shell asks a person nothing.
@@ -236,19 +237,19 @@ const (
 	screenReset = "\x1b[?25h\x1b7\x1b[?1049l\x1b"
 )
 
-// prompts runs the command in zsh -i, and checks that the resets come before each of its three
-// prompts: the stand-in's line, the command and exit. The alternate screen's reset comes screens
-// times, and the resets once more after each.
+// prompts runs the command in zsh -i, and checks that the resets come before each of its two
+// prompts, the command's and exit's. The alternate screen's reset comes screens times, and the
+// resets once more after each.
 func prompts(ctx context.Context, command string, screens int) error {
-	input := "ssh() { return 255; }\n" + command + "\nexit 0\n"
+	input := command + "\nexit 0\n"
 	r := e2e.Cmd{Args: []string{"zsh", "-i"}, Stdin: strings.NewReader(input)}.Run(ctx)
 	if err := r.Exits(0); err != nil {
 		return err
 	}
 	modes, got := strings.Count(r.Stdout, modeReset), strings.Count(r.Stdout, screenReset)
-	if modes != 3+screens || got != screens {
+	if modes != 2+screens || got != screens {
 		return fmt.Errorf("zsh -i on %q: %d resets and %d of the alternate screen; want %d and %d",
-			command, modes, got, 3+screens, screens)
+			command, modes, got, 2+screens, screens)
 	}
 	return nil
 }
