@@ -27,6 +27,7 @@ where a check that it `depends` on did not pass.
 | `tailnet` | tailscale | the node is not `Running`, or the tailnet serves not each of the host's routes and its exit node |
 | `guests` | incus | a guest is down, lists a failed unit, or holds a key, a token, the VPN or the host's files |
 | `ikeward` | ikeward | the host runs a VPN, and `ikeward status` fails |
+| `git-proxy` | gitproxy | GitHub refuses a guest's call through its git proxy, as where an App's key is dead or its installation is suspended, or gives no answer |
 | `gpu` | nvidia | the host takes NVIDIA's driver, and none is loaded, a new one waits for its reboot, or `nvidia-smi` fails or hangs |
 | `fans` | fans | on the board that the role drives, `nct6687` is not loaded, or a header or a hwmon sensor of `/etc/ws/fans.json` cannot be read |
 | `disks-smart` | disks | SMART reports a drive failing |
@@ -49,6 +50,7 @@ says what fails, which you run by hand:
   `ws ubuntu host nvidia check`, `ws ubuntu host fans check`, `ws ubuntu host upgrades check`,
   `ws ubuntu host ikeward status` and `ws ubuntu host disks smart`, `space` and `snapshots` print a
   line for each problem.
+- `journalctl -u 'ws-git-proxy*'` shows each call's guest and status, and why GitHub gave no token.
 - `zpool status -v ws` shows the pool's devices and the files that hold an error.
 - `systemctl list-units --state=failed` lists the failed units. `systemctl reset-failed UNIT`
   clears one that you mended.
@@ -81,14 +83,17 @@ the host's conf.d link loads. It sets each of these keys:
 
 `depends` names a check whose fail blocks it. `run`, `description` and `hint` are mise's
 templates, so none holds `{{`. A path in `run` is whole, `/usr/local/bin/ws`, as a timer's PATH
-may lack `/usr/local/bin`. A check that loops, or reads the values, calls a read of ws's. That is
-a subcommand `check` of the role's group, or `status` where `check` is taken. A role of several
-parts takes one for each, as `disks smart`. It prints a line for each problem, names no secret,
-and exits 1 where any stands.
+may lack `/usr/local/bin`. A loop over sockets with one tool may stand in the TOML, as
+`git-proxy`'s does. A check that reads the values calls a read of ws's. That is a subcommand
+`check` of the role's group, or `status` where `check` is taken. A role of several parts takes one
+for each, as `disks smart`. It prints a line for each problem, names no secret, and exits 1 where
+any stands.
 
 ## Limits
 
-- A check reads the running host alone, and no value of the secrets.
+- A check reads the running host, and no value of the secrets. `git-proxy` also asks GitHub, and
+  `caddy` the host's resolver. So a fault of GitHub's, of DNS or of the link can fail them on a host
+  that works, `git-proxy` after a minute of retries. The next good hour's message takes it back.
 - A host that no run joined to the tailnet with a key passes `tailnet` with a note, so the check
   holds where a run of `ws ubuntu host tailscale up` held the key.
 - `units` may fail in the minutes of SigNoz's first start, and for 5 minutes after Docker restarts a
