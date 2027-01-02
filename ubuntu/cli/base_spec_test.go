@@ -7,19 +7,10 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/engine/core/kind"
 )
 
 // The swap is the kernel's, which a guest shares with its host, so base's units that set it are
 // tried on the fake machine alone.
-
-// baseUnits loads the specs of side for its default values on m and u, and returns their units in
-// the order they run.
-func baseUnits(t *testing.T, side string, m *effecttest.Machine, u *effecttest.Units) []kind.Unit {
-	return loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: sideValues()[side], Side: side, Self: selfPath})
-}
 
 const (
 	swapsHead  = "Filename\tType\tSize\tUsed\tPriority\n"
