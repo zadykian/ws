@@ -11,7 +11,7 @@ import (
 )
 
 // DeployKey is a deploy key of a GitHub repository. A host fetches the secrets repository by its
-// own key, which is a read-only deploy key titled with its hostname.
+// own key, which is a read-only deploy key titled with its server's name.
 type DeployKey struct {
 	ID       int64
 	Title    string
@@ -84,9 +84,6 @@ func addDeployKey(ctx context.Context, m effect.Machine, gh, slug, title, key st
 	if !deployKeyForm.MatchString(key) {
 		return fmt.Errorf("the deploy key %s is not ecdsa-sha2-nistp256 BASE64", title)
 	}
-	if err := CheckHostname(title); err != nil {
-		return err
-	}
 	if _, err := m.Run(ctx, gh, "api", "-X", "POST", "repos/"+slug+"/keys", "-f", "title="+title,
 		"-f", "key="+key, "-F", "read_only=true"); err != nil {
 		return fmt.Errorf("cannot add the deploy key %s to %s by gh: %w", title, slug, err)
@@ -128,15 +125,12 @@ func DeployKeyOf(deploy []byte) (string, error) {
 	return f[0] + " " + f[1], nil
 }
 
-// Deploy makes deployKey the one read-only deploy key titled hostname of the repository,
-// which the host fetches the secrets by. It runs Confirm before it deletes a key that is not the
+// Deploy makes deployKey, by which the host of the server name fetches the secrets, the
+// repository's one read-only deploy key titled name. It runs Confirm before it deletes a key that is not the
 // host's own under its title. It takes gh's admin rights.
-func (h HostKeys) Deploy(ctx context.Context, c *Change, hostname, deployKey string) error {
-	if err := CheckHostname(hostname); err != nil {
-		return err
-	}
+func (h HostKeys) Deploy(ctx context.Context, c *Change, name, deployKey string) error {
 	if !deployKeyForm.MatchString(deployKey) {
-		return fmt.Errorf("the deploy key of %s is not ecdsa-sha2-nistp256 BASE64", hostname)
+		return fmt.Errorf("the deploy key of %s is not ecdsa-sha2-nistp256 BASE64", name)
 	}
 	repo := c.clone.Repo
 	keys, err := deployKeys(ctx, h.M, GH, repo.Slug())
@@ -144,10 +138,10 @@ func (h HostKeys) Deploy(ctx context.Context, c *Change, hostname, deployKey str
 		return err
 	}
 	// GitHub changes no deploy key in place, so an older key goes before the new one comes.
-	drop, add := planDeployKeys(keys, hostname, deployKey)
-	t := Taking{Label: hostname, DeployKey: deployKey}
+	drop, add := planDeployKeys(keys, name, deployKey)
+	t := Taking{DeployKey: deployKey}
 	for _, d := range drop {
-		if d.Title != hostname || d.Key != deployKey {
+		if d.Title != name || d.Key != deployKey {
 			t.DeployKeys = append(t.DeployKeys, d)
 		}
 	}
@@ -164,9 +158,9 @@ func (h HostKeys) Deploy(ctx context.Context, c *Change, hostname, deployKey str
 	if !add {
 		return nil
 	}
-	if err := addDeployKey(ctx, h.M, GH, repo.Slug(), hostname, deployKey); err != nil {
+	if err := addDeployKey(ctx, h.M, GH, repo.Slug(), name, deployKey); err != nil {
 		return err
 	}
-	_, _ = fmt.Fprintf(h.Out, "added the read-only deploy key %s to %s\n", hostname, repo.Slug())
+	_, _ = fmt.Fprintf(h.Out, "added the read-only deploy key %s to %s\n", name, repo.Slug())
 	return nil
 }

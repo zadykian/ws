@@ -29,9 +29,8 @@ func deployAnswering(t *testing.T, mac *secretstest.Mac, answer error) ([]secret
 	return asked, err
 }
 
-// Deploy shows the deploy keys that it takes from other hosts before any changes, and a no keeps
-// each of them.
-func TestDeployAsksBeforeItTakesFromAnotherHost(t *testing.T) {
+// Deploy shows the deploy keys that it replaces before any changes, and a no keeps each of them.
+func TestDeployAsksBeforeItReplacesAKey(t *testing.T) {
 	t.Parallel()
 	older := secrets.DeployKey{ID: 7, Title: "ws-a", Key: olderDeploy, ReadOnly: true}
 	underWsB := secrets.DeployKey{ID: 8, Title: "ws-b", Key: labDeploy, ReadOnly: true}
@@ -40,7 +39,7 @@ func TestDeployAsksBeforeItTakesFromAnotherHost(t *testing.T) {
 			mac := repositoryMac("")
 			mac.Keys = []secrets.DeployKey{key}
 			asked, err := deployAnswering(t, mac, answer)
-			want := secrets.Taking{Label: "ws-a", DeployKey: labDeploy, DeployKeys: []secrets.DeployKey{key}}
+			want := secrets.Taking{DeployKey: labDeploy, DeployKeys: []secrets.DeployKey{key}}
 			if !errors.Is(err, answer) || len(asked) != 1 || !reflect.DeepEqual(asked[0], want) {
 				t.Errorf("%s, answer %v: Deploy gives %v and showed %+v, want %+v", name, answer, err, asked, want)
 			}
@@ -51,9 +50,8 @@ func TestDeployAsksBeforeItTakesFromAnotherHost(t *testing.T) {
 	}
 }
 
-// The host's own deploy key with write access goes and comes back read-only, which takes from no
-// other host.
-func TestDeployAsksNothingWhereItTakesFromNoOtherHost(t *testing.T) {
+// The host's own deploy key with write access goes and comes back read-only, with no question.
+func TestDeployAsksNothingToMakeItsOwnKeyReadOnly(t *testing.T) {
 	t.Parallel()
 	mac := repositoryMac("")
 	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "ws-a", Key: labDeploy}}

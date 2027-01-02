@@ -17,8 +17,8 @@ type HostKeys struct {
 	Out io.Writer
 	// KeyFile is fnox's age key file, whose stub the Nano's PIN and touch open.
 	KeyFile string
-	// Confirm shows what Deploy takes from other hosts, where it takes a deploy key. Its error stops
-	// Deploy, and nothing changes. nil asks nothing.
+	// Confirm shows the deploy keys that Deploy replaces, where there are any. Its error stops Deploy,
+	// and nothing changes. nil asks nothing.
 	Confirm func(context.Context, Taking) error
 }
 

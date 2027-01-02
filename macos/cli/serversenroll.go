@@ -77,8 +77,7 @@ func runEnroll(c *cobra.Command, p enginecli.Env, name string) error {
 	if err := firstBoot(c, m, r); err != nil {
 		return err
 	}
-	hostname, err := hostnameOf(ctx, m, r)
-	if err != nil {
+	if err := checkHostname(ctx, m, r); err != nil {
 		return err
 	}
 	deployKey, err := deployKeyOf(ctx, m, r)
@@ -98,7 +97,7 @@ func runEnroll(c *cobra.Command, p enginecli.Env, name string) error {
 		Confirm: func(ctx context.Context, t secrets.Taking) error {
 			return confirmDeploy(ctx, c, p.Console.IsTerminal(), name, t)
 		}}
-	if err := keys.Deploy(ctx, change, hostname, deployKey); err != nil {
+	if err := keys.Deploy(ctx, change, name, deployKey); err != nil {
 		return err
 	}
 	// The fleet key starts the host's hourly fetch, which clones by the deploy key. So the key

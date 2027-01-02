@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -41,18 +40,18 @@ func (r reach) command(args ...string) []string {
 	return append(append([]string(nil), r.target...), args...)
 }
 
-// hostnameOf is the server's hostname, which titles its deploy key.
-func hostnameOf(ctx context.Context, m effect.Machine, r reach) (string, error) {
-	name := r.name
+// checkHostname refuses a host whose hostname is not its server's name, by which the Mac finds the
+// host's deploy key and its node of the tailnet.
+func checkHostname(ctx context.Context, m effect.Machine, r reach) error {
 	out, err := m.Run(ctx, "ssh", r.command("hostname")...)
 	if err != nil {
-		return "", fmt.Errorf("cannot read the hostname of %s by ssh: %w: enroll again once the host answers", name, err)
+		return fmt.Errorf("cannot read the hostname of %s by ssh: %w: enroll again once the host answers", r.name, err)
 	}
-	hostname := strings.TrimSpace(string(out))
-	if err := secrets.CheckHostname(hostname); err != nil {
-		return "", fmt.Errorf("%s: %w", name, err)
+	if hostname := strings.TrimSpace(string(out)); hostname != r.name {
+		return fmt.Errorf("the hostname of %s is %q: run hostnamectl hostname %s on the host, then enroll again",
+			r.name, hostname, r.name)
 	}
-	return hostname, nil
+	return nil
 }
 
 // deployKeyOf reads the host's deploy key by ssh, over the link that known_hosts trusts.
@@ -82,27 +81,23 @@ func hostFile(ctx context.Context, m effect.Machine, r reach, file string) ([]by
 	return out, nil
 }
 
-// confirmDeploy asks before Deploy changes the deploy keys of the server name. It names each key that
-// goes, with what its host loses, as a host may answer with any hostname.
+// confirmDeploy asks before Deploy replaces deploy keys of the server name. It names each key that
+// goes, with what a host that holds it loses.
 func confirmDeploy(ctx context.Context, c *cobra.Command, terminal bool, name string, t secrets.Taking) error {
 	var q strings.Builder
-	_, _ = fmt.Fprintf(&q, "\nThe deploy key of %s, titled %s, takes from other hosts:\n\n", name, t.Label)
-	var losers []string
+	_, _ = fmt.Fprintf(&q, "\nThe deploy key of %s replaces:\n\n", name)
 	for _, d := range t.DeployKeys {
 		if d.Key == t.DeployKey {
 			_, _ = fmt.Fprintf(&q, "    - the deploy key %s goes, as it holds this host's key, which comes back "+
-				"titled %s\n", d.Title, t.Label)
+				"titled %s\n", d.Title, name)
 		} else {
-			_, _ = fmt.Fprintf(&q, "    - the deploy key %s, of another key, goes, and its host fetches the secrets no "+
-				"more\n", d.Title)
+			_, _ = fmt.Fprintf(&q, "    - the deploy key %s, of another key, goes, and a host that still holds it "+
+				"fetches the secrets no more\n", d.Title)
 		}
-		losers = append(losers, d.Title)
 	}
-	slices.Sort(losers)
-	who := values.List(slices.Compact(losers))
-	_, _ = fmt.Fprintf(&q, "\nA rebuilt or renamed host's older keys go so.\n"+
-		"yes takes them, and any other answer changes nothing.\nMay %s lose them?", who)
-	return ask(ctx, c, terminal, q.String(), "the deploy key of "+name, who+" keep what they hold",
+	_, _ = fmt.Fprint(&q, "\nA rebuilt or renamed host's older keys go so.\n"+
+		"yes deletes them at GitHub, and any other answer changes nothing.\nMay they go?")
+	return ask(ctx, c, terminal, q.String(), "the deploy key of "+name, "the older deploy keys stay",
 		"nothing changed")
 }
 
