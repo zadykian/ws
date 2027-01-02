@@ -1,5 +1,6 @@
 # The checks of the host as a whole, which ws ubuntu host doctor runs (README.md). Each run's
-# output goes unseen, so its hint names the read that says what fails.
+# output goes unseen, so its hint names the read that says what fails. units writes its file of
+# subjects here, as ws unit active is the engine's, which knows no doctor.
 [doctor.checks.services]
 description = "each service of mise's bootstrap runs as its config says"
 run = "/usr/local/bin/mise -C /opt/ws/ubuntu/host bootstrap services status --missing"
@@ -8,7 +9,7 @@ timeout = "30s"
 
 [doctor.checks.units]
 description = "each systemd unit and container that ws keeps running is well"
-run = "cd /opt/ws/ubuntu/host && /usr/local/bin/ws unit active"
+run = "mkdir -p /run/ws/doctor && cd /opt/ws/ubuntu/host && /usr/local/bin/ws unit active >/run/ws/doctor/units"
 hint = "ws unit active, run in /opt/ws/ubuntu/host, names each unit that is not active and each container at fault"
 timeout = "30s"
 

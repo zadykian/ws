@@ -12,6 +12,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/internal/tailnet"
+	"github.com/zadykian/ws/ubuntu/fault"
 	"github.com/zadykian/ws/ubuntu/roles/tailscale"
 	"github.com/zadykian/ws/ubuntu/values"
 )
@@ -61,7 +62,7 @@ func tailscaleCheck(p enginecli.Env) *cobra.Command {
 		Use:   "check",
 		Short: "fail where the node is down, or the tailnet serves not each of the host's routes and its exit node",
 		Long: "It prints a line for each problem, and exits 1 where any stands. A host that no run of up joined " +
-			"with a key, as CI's, passes with a note. It changes nothing.",
+			"with a key, as CI's, passes with a note. As root it writes what failed to " + fault.Dir + ", and changes nothing else.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			h, err := values.LoadHost(p.Machine, hostVars)

@@ -50,6 +50,9 @@ func doctorChecks(t *testing.T) map[string]doctorCheck {
 	return checks
 }
 
+// subjectChecks are the checks whose fail names what failed. The name of each other check says it.
+var subjectChecks = []string{"disks-smart", "disks-snapshots", "disks-space", "guests", "reboot", "tailnet", "units"}
+
 // The line of each check that covers several parts writes their subjects to the file of the check's
 // own name, which the notifier reads. Another name would fail nothing, and lose the subjects.
 func TestAChecksLineWritesItsSubjects(t *testing.T) {
@@ -75,7 +78,7 @@ func TestAChecksLineWritesItsSubjects(t *testing.T) {
 	vpnHostFiles(node, vpnOn+"WS_SLOT: 2\nWS_VPN_FLOORS: [10.20.0.0/16, 10.20.9.0/16, 198.51.100.0/24]\n"+vpnResolver)
 
 	checks := doctorChecks(t)
-	for name, c := range map[string]struct {
+	faults := map[string]struct {
 		m    *effecttest.Machine
 		want string
 	}{
@@ -85,7 +88,12 @@ func TestAChecksLineWritesItsSubjects(t *testing.T) {
 		"guests":          {guests, "lab: no answer\nlab: wrong mise env\n"},
 		"tailnet":         {node, "node\nsubnet\nVPN floor 1\nVPN floor 3\nexit node\n"},
 		"reboot":          {nights, "host: upgrade\nhost: containers down\n"},
-	} {
+	}
+	for _, name := range subjectChecks {
+		if name == "units" {
+			continue // TestTheLineOfUnitsWritesItsSubjects runs its line, which writes the file itself.
+		}
+		c := faults[name]
 		args, ok := strings.CutPrefix(checks[name].Run, selfPath+" ")
 		if !ok {
 			t.Errorf("%s: its line %q runs no ws", name, checks[name].Run)

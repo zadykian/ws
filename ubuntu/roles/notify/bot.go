@@ -77,7 +77,7 @@ func HostName(m effect.Machine) string {
 // Send posts text to the chat, the host's name first, cut to maxRunes. The token sits in the URL's
 // path, which a *url.Error prints, so an error keeps the URL's cause alone.
 func (b Bot) Send(ctx context.Context, text string) error {
-	body, err := json.Marshal(map[string]string{"chat_id": b.Chat, "text": cut(b.Host + ": " + text)})
+	body, err := json.Marshal(map[string]string{"chat_id": b.Chat, "text": cut(b.Host+": "+text, maxRunes)})
 	if err != nil {
 		return err
 	}
@@ -120,11 +120,11 @@ func (b Bot) hide(err error) error {
 	return errors.New(strings.ReplaceAll(err.Error(), b.Token, "<token>"))
 }
 
-// cut ends a text over maxRunes with an ellipsis, at a rune's edge.
-func cut(text string) string {
+// cut ends a text of over most characters with an ellipsis, at a rune's edge.
+func cut(text string, most int) string {
 	runes := []rune(text)
-	if len(runes) <= maxRunes {
+	if len(runes) <= most {
 		return text
 	}
-	return string(runes[:maxRunes-1]) + "…"
+	return string(runes[:most-1]) + "…"
 }

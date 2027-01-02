@@ -3,6 +3,7 @@
 package fault
 
 import (
+	"context"
 	"errors"
 	"io/fs"
 	"path"
@@ -47,6 +48,23 @@ func Write(m effect.Machine, check string, faults []Fault) error {
 		return err
 	}
 	return m.WriteAtomic(path.Join(Dir, check), []byte(strings.Join(lines, "\n")+"\n"), effect.Attrs{Mode: 0o644})
+}
+
+// Read returns the subjects that check wrote, or none where it wrote no file, as one that timed out.
+func Read(m effect.Machine, check string) ([]string, error) {
+	text, err := m.ReadFile(path.Join(Dir, check))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	return strings.FieldsFunc(string(text), func(r rune) bool { return r == '\n' }), err
+}
+
+// Clear empties Dir ahead of a doctor's run, so that a check that times out leaves no older subject.
+func Clear(ctx context.Context, m effect.Machine) error {
+	if _, err := m.RunRoot(ctx, "rm", "-rf", "--", Dir); err != nil {
+		return err
+	}
+	return makeDir(m)
 }
 
 // printable keeps the printable ASCII of s, which holds each name of ws's. A word that ws does not

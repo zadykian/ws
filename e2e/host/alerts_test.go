@@ -61,7 +61,7 @@ func (w *secretsWork) stoppedUnit(t *testing.T, b *notifyBot) {
 		}
 		if err := e2e.Poll(ctx, sentBound, e2e.Step, func(context.Context) error {
 			got := b.count(func(s string) bool {
-				return strings.HasPrefix(s, w.host+": the doctor fails:\n") && strings.Contains(s, "\n- units")
+				return strings.HasPrefix(s, w.host+": the doctor fails:\n") && strings.Contains(s, "\n- units (ws-doctor.timer is not active")
 			})
 			return e2e.Equal(got, 1)
 		}); err != nil {

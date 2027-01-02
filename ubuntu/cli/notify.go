@@ -11,6 +11,7 @@ import (
 
 	"github.com/zadykian/ws/engine"
 	enginecli "github.com/zadykian/ws/engine/cli"
+	"github.com/zadykian/ws/ubuntu/fault"
 	"github.com/zadykian/ws/ubuntu/roles/notify"
 )
 
@@ -98,9 +99,9 @@ func notifyDoctor(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "doctor",
 		Short: "run the doctor, print its report, and send a change of its verdict to the host's bot",
-		Long: "It runs ws ubuntu host doctor --json, prints the report, and sends a change of the failed checks to " +
-			"the host's bot. " + notify.StateFile + " keeps the names last sent, so the same fail sends once. " +
-			"It exits 0 on any verdict, and 1 where the doctor gave no report.",
+		Long: "It runs ws ubuntu host doctor --json, prints the report, and sends the host's bot a change of what " +
+			"failed, by the checks' files in " + fault.Dir + ". " + notify.StateFile + " keeps what it last sent, so the same " +
+			"fail sends once. It exits 0 on any verdict, and 1 where the doctor gave no report.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if p.Euid != 0 {
@@ -109,17 +110,21 @@ func notifyDoctor(p enginecli.Env) *cobra.Command {
 			if err := ubuntu(p.Machine); err != nil {
 				return err
 			}
+			if err := fault.Clear(c.Context(), p.Machine); err != nil {
+				_, _ = fmt.Fprintf(c.ErrOrStderr(), "the last run's subjects may stand: %v\n", err)
+			}
 			out, code, err := doctorRun(c.Context(), p, true)
 			if _, werr := c.OutOrStdout().Write(out); werr != nil {
 				return werr
 			}
-			faults := notify.Verdict(out, code)
+			faults, checked := notify.Verdict(out, code)
 			if err != nil {
-				faults = []notify.Fault{{Name: notify.NoReport}}
+				faults, checked = []notify.Fault{{Name: notify.NoReport}}, false
 				_, _ = fmt.Fprintf(c.ErrOrStderr(), "the doctor gave no report: %v\n", err)
 			}
+			addSubjects(c.ErrOrStderr(), p, faults)
 			_, _ = fmt.Fprintln(c.ErrOrStderr(), verdictLine(faults))
-			if err := sendVerdict(c, p, faults); err != nil {
+			if err := sendVerdict(c, p, faults, checked); err != nil {
 				return err
 			}
 			if len(faults) == 1 && faults[0].Name == notify.NoReport {
@@ -130,9 +135,22 @@ func notifyDoctor(p enginecli.Env) *cobra.Command {
 	}
 }
 
+// addSubjects gives each fault the subjects that its check wrote. A failed read leaves the name
+// alone, as the message must still go.
+func addSubjects(w io.Writer, p enginecli.Env, faults []notify.Fault) {
+	for i := range faults {
+		subjects, err := fault.Read(p.Machine, faults[i].Name)
+		if err != nil {
+			_, _ = fmt.Fprintf(w, "the check %s goes with no subject: %v\n", faults[i].Name, err)
+			continue
+		}
+		faults[i].Subjects = subjects
+	}
+}
+
 // sendVerdict sends faults where they differ from the last verdict sent, and keeps them once sent.
 // A failed send keeps the old verdict, so that the next run sends again, and fails nothing.
-func sendVerdict(c *cobra.Command, p enginecli.Env, faults []notify.Fault) error {
+func sendVerdict(c *cobra.Command, p enginecli.Env, faults []notify.Fault, checked bool) error {
 	b, ok, err := notify.Load(p.Machine, notify.HostName(p.Machine))
 	if err != nil {
 		return err
@@ -141,15 +159,15 @@ func sendVerdict(c *cobra.Command, p enginecli.Env, faults []notify.Fault) error
 		_, err := fmt.Fprintf(c.ErrOrStderr(), "no bot: %s is missing, so nothing is sent\n", notify.EnvFile)
 		return err
 	}
-	changed, err := notify.Changed(p.Machine, faults)
-	if err != nil || !changed {
+	change, err := notify.Changed(p.Machine, faults, checked)
+	if err != nil || change.None() {
 		return err
 	}
-	if err := b.Send(c.Context(), notify.Message(faults)); err != nil {
+	if err := b.Send(c.Context(), notify.Message(faults, change)); err != nil {
 		_, err = fmt.Fprintf(c.ErrOrStderr(), "the verdict goes unsent, and the next run sends it: %v\n", err)
 		return err
 	}
-	if err := notify.Keep(p.Machine, faults); err != nil {
+	if err := notify.Keep(p.Machine, change.Stand); err != nil {
 		return err
 	}
 	_, err = fmt.Fprintln(c.ErrOrStderr(), "the verdict is sent to the host's bot")
