@@ -64,12 +64,12 @@ func TestParseReadsTheGPUSwitch(t *testing.T) {
 
 func TestParseKeepsDefaultsBesideAGivenKey(t *testing.T) {
 	t.Parallel()
-	got, err := Parse([]byte("WS_SWAP_SIZE_MIB: 64\nWS_SWAPPINESS: 20\n"))
+	got, err := Parse([]byte("WS_SWAPPINESS: 20\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Base.SwapSizeMiB == nil || *got.Base.SwapSizeMiB != 64 || got.Base.Swappiness != 20 {
-		t.Errorf("given keys not read: %v %v", got.Base.SwapSizeMiB, got.Base.Swappiness)
+	if got.Base.Swappiness != 20 {
+		t.Errorf("the given key's value = %d, want 20", got.Base.Swappiness)
 	}
 	if got.Base.Locale != "en_US.UTF-8" {
 		t.Error("a key left out lost its default")

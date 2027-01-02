@@ -11,9 +11,9 @@ runs:
       run: |
         sudo journalctl -n 80 --no-pager -u docker.service
         sudo incus exec main -- journalctl -n 80 --no-pager -u docker.service || true
-    # A guest that never came up says why in cloud-init's log, and a refused swap in its state. A
-    # guest that the host holds due says why in its plan and its upgrade. The step program
-    # e2e/host/failure prints them, where the preparation built it.
-    - name: The host's swap and its guests
+    # A guest that never came up says why in cloud-init's log, and one that the host holds due in its
+    # plan and its upgrade. The step program e2e/host/failure prints them, with the host's swap and
+    # its failed units, where the preparation built it.
+    - name: The host's failed units and its guests
       shell: bash
       run: sudo "$RUNNER_TEMP/host-failure" || true

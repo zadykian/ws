@@ -71,19 +71,34 @@ run = "running"
 path = "/etc/systemd/journald.conf.d/syslog.conf"
 source = "files/journald-syslog.conf"
 
-# The one swap, on zram, so that no swapped page reaches a disk. A container shares its host's
-# kernel, and so its swap: a host alone runs the unit, and one in a container skips it.
-[state.base-swap]
-swap = { {{ with .Base.SwapSizeMiB }}size_mib = {{ . }}, {{ end }}hint = "Set WS_SWAP_SIZE_MIB to 0 or more" }
+# The one swap, on zram, so that no swapped page reaches a disk. The package's install loads its unit
+# and starts nothing. A container shares its host's kernel, and so its swap: a host alone runs the
+# units, and one in a container skips them.
+[service.base-swap]
+unit = "dev-zram0.swap"
+run = "running"
 when = { side = "host", container = "!yes" }
 
-# Azure's waagent makes /mnt/swapfile again at each boot where its config turns its swap on, as
-# GitHub's runner image does. Its last setting of a key wins, and the run leaves one, at n. The
-# append comes before the delete: a delete of the last line ends the cycle before the append.
-[state.base-waagent-swap]
-run = { user = "root", command = ["sed", "-i", "-e", "$a ResourceDisk.EnableSwap=n", "-e", '/^[[:space:]]*ResourceDisk\.EnableSwap[[:space:]]*=/d', "/etc/waagent.conf"], check = ["awk", "-F", " *= *", '{ sub(/^[ \t]+/, "") } $1 == "ResourceDisk.EnableSwap" { v = $2 } END { print v }', "/etc/waagent.conf"], prints = "n" }
-when = { side = "host", exists = "/etc/waagent.conf" }
-after = "state/base-swap"
+# The installer's /swap.img and a cloud provider's swap go off, and out of /etc/fstab. The reload drops
+# the unit that systemd made of the line, which would fail on a file that is gone. The file goes last,
+# so a reload that fails leaves the unit due.
+[state.base-swap]
+when = { side = "host", container = "!yes" }
+after = "service/base-swap"
+
+[state.base-swap.run]
+user = "root"
+command = ["sh", "-c", '''
+awk 'NR > 1 && $1 !~ /zram/ { gsub(/\\040/, " ", $1); print $1 }' "$1" | xargs -rd '\n' swapoff &&
+    sed -Ei '/^[[:space:]]*[^#[:space:]][^[:space:]]*[[:space:]]+[^[:space:]]+[[:space:]]+swap([[:space:]]|$)/d' "$2" &&
+    systemctl daemon-reload &&
+    rm -f "$3"
+''', "sh", "/proc/swaps", "/etc/fstab", "/swap.img"]
+check = ["sh", "-c", '''
+! awk 'NR > 1 && $1 !~ /zram/ { print $1 }' "$1" | grep . &&
+    ! grep -Eq '^[[:space:]]*[^#[:space:]][^[:space:]]*[[:space:]]+[^[:space:]]+[[:space:]]+swap([[:space:]]|$)' "$2" &&
+    [ ! -e "$3" ]
+''', "sh", "/proc/swaps", "/etc/fstab", "/swap.img"]
 
 # systemd-sysctl's restart applies every file of sysctl.d, as boot does. In a container
 # vm.swappiness is the host's, so a host alone restarts it.

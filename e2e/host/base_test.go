@@ -107,7 +107,6 @@ func base(t *testing.T) {
 	e2e.Check(t, "zram is the one swap", printing("/dev/zram0", "swapon", "--show=NAME", "--noheadings"))
 	e2e.Check(t, "the host's TCP timers outlast a sleeping Mac", printing("86400\n255",
 		"cat", "/proc/sys/net/ipv4/tcp_keepalive_time", "/proc/sys/net/ipv4/tcp_retries2"))
-	e2e.Check(t, "13 waagent swaps to no file", noAgentSwap)
 	e2e.Script(t, "Fresh loads its config, and a login shell names it the editor", func(t *testing.T) {
 		// Fresh loads a malformed config with its defaults and exits 0, so this reads what it loaded.
 		e2e.Check(t, "Fresh loads the config that ws wrote", func(ctx context.Context) error {

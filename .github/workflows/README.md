@@ -32,7 +32,7 @@ CI tries ws as far as a runner can, in two workflows:
    `gh workflow run e2e.yml --ref BRANCH`, and some of its jobs by `-f jobs='forks fork-moves'`.
    No landing waits for one.
 1. Read a failure in its step's log. A job of the host that fails prints the system daemon's log, on
-   the host and in `main`, the host's swap, and `main`'s first boot.
+   the host and in `main`, the host's failed units, and `main`'s first boot.
 1. Rerun a job that a mirror's 503 failed. A rerun that ends green closes the issue too, unless a
    newer run is red.
 1. Add a case where its job runs it: see [The host job](#the-host-job) and [The Mac](#the-mac).
