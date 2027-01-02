@@ -66,22 +66,17 @@ func TestAWirelessHostTakesIwTheRuleAndPowerSaveOff(t *testing.T) {
 	}
 }
 
-// A host with no wireless link, as a cloud VM, and a container each take none of the role.
-func TestEachUnitIsOffWithoutAWirelessLinkOrInAContainer(t *testing.T) {
+// A host with no wireless link, as a cloud VM, takes none of the role.
+func TestEachUnitIsOffWithoutAWirelessLink(t *testing.T) {
 	t.Parallel()
-	for name, wireless := range map[string]bool{"no wireless link": false, "a container": true} {
-		m, us := load(t, wireless)
-		if name == "a container" {
-			m.Files["/run/systemd/container"] = []byte("lxc\n")
+	m, us := load(t, false)
+	for _, u := range units {
+		if got := rolestest.Changes(t, rolestest.Unit(t, us, u)); len(got) != 0 {
+			t.Errorf("%s plans %q, want nothing", u, got)
 		}
-		for _, u := range units {
-			if got := rolestest.Changes(t, rolestest.Unit(t, us, u)); len(got) != 0 {
-				t.Errorf("%s: %s plans %q, want nothing", name, u, got)
-			}
-		}
-		if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.Contains(c, "iw") || strings.Contains(c, "apt") }) {
-			t.Errorf("%s: calls %q, want no iw and no apt", name, m.Calls)
-		}
+	}
+	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.Contains(c, "iw") || strings.Contains(c, "apt") }) {
+		t.Errorf("calls %q, want no iw and no apt", m.Calls)
 	}
 }
 

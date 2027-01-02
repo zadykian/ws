@@ -43,7 +43,6 @@ var nvidiaUnits = []string{"packages/nvidia-userspace", "file/nvidia-userspace-p
 // the module that the host loads.
 func containerWithCard() *effecttest.Machine {
 	m := withNvidia()
-	m.Files["/run/systemd/container"] = []byte("lxc\n")
 	m.Files[moduleVersion] = []byte("595.91.07\n")
 	m.Packages = effecttest.Packages{"linux-image-generic": {Version: "7.0.0-42.42", Status: "ii"}}
 	return m

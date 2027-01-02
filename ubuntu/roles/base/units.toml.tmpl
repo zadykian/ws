@@ -72,18 +72,17 @@ path = "/etc/systemd/journald.conf.d/syslog.conf"
 source = "files/journald-syslog.conf"
 
 # The one swap, on zram, so that no swapped page reaches a disk. The package's install loads its unit
-# and starts nothing. A container shares its host's kernel, and so its swap: a host alone runs the
-# units, and one in a container skips them.
+# and starts nothing. A guest shares its host's kernel, and so its swap: a host alone runs the units.
 [service.base-swap]
 unit = "dev-zram0.swap"
 run = "running"
-when = { side = "host", container = "!yes" }
+when = { side = "host" }
 
 # The installer's /swap.img and a cloud provider's swap go off, and out of /etc/fstab. The reload drops
 # the unit that systemd made of the line, which would fail on a file that is gone. The file goes last,
 # so a reload that fails leaves the unit due.
 [state.base-swap]
-when = { side = "host", container = "!yes" }
+when = { side = "host" }
 after = "service/base-swap"
 
 [state.base-swap.run]
@@ -111,7 +110,7 @@ unit = "systemd-sysctl.service"
 run = "running"
 live = ["cat", "/proc/sys/vm/swappiness"]
 configured = ["awk", "-F", " *= *", '$1 == "vm.swappiness" { print $2 }', "/etc/sysctl.d/99-swappiness.conf"]
-when = { side = "host", container = "!yes" }
+when = { side = "host" }
 after = "file/base-swappiness"
 
 # Cores off on a host: a core writes a process's memory to disk, secrets included. A guest's
