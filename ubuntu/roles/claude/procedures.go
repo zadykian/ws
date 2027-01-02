@@ -41,8 +41,8 @@ func SettingsParts(v values.Values, a account.Account, m effect.Machine, _ effec
 // TelemetryParts sets claude's telemetry keys in its user settings. The user's own write makes
 // ~/.claude where claude's installer has not. An existing one keeps its mode: it holds claude's
 // credentials.
-func TelemetryParts(v values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
-	return []resource.Resource{Telemetry{M: m, User: a.User, Env: v.Claude.TelemetryEnv}}
+func TelemetryParts(_ values.Values, a account.Account, m effect.Machine, _ effect.Units, _ effect.Out) []resource.Resource {
+	return []resource.Resource{Telemetry{M: m, User: a.User, Env: telemetryEnv}}
 }
 
 // SharedParts links claude's transcripts, memory and login into the volume of the guest's tree.

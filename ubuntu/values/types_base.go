@@ -13,8 +13,6 @@ type Base struct {
 
 // Claude is roles/claude's keys.
 type Claude struct {
-	// TelemetryEnv is the environment that sends claude's telemetry to the collector.
-	TelemetryEnv map[string]string `yaml:"WS_CLAUDE_TELEMETRY_ENV"`
 	// Marketplaces are those that claude fetches beside the toolkit's.
 	Marketplaces Marketplaces `yaml:"WS_CLAUDE_MARKETPLACES"`
 }

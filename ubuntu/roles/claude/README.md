@@ -78,8 +78,6 @@ asked, what it ran and what came back, for 90 days ([Retention](../signoz/README
   In a fork both are the fork's own.
 - The role replaces an endpoint already in the settings' `env`. A key that it removes still
   applies where the shell exports it.
-- A copy of `WS_CLAUDE_TELEMETRY_ENV` without a key stops the role setting it, and leaves it in
-  `env` until you remove it.
 - claude reads the keys as it starts: a session started before a change keeps its old ones.
 
 ### What claude keeps

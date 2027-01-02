@@ -22,8 +22,8 @@ func newClaudeCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 				"WS_CLAUDE_MARKETPLACES, and keeps each value already there. "+
 				"--check names each key it would add by its path, as permissions.allow, never its value.", claude.SettingsParts),
 		claudeCommand(p, u, "telemetry", "set claude's telemetry keys in the env of its user settings",
-			"It sets the keys of WS_CLAUDE_TELEMETRY_ENV, removes those that would send elsewhere, and names "+
-				"each key, never its value.", claude.TelemetryParts),
+			"It sets the keys that send claude's telemetry to the host's collector, removes those that would "+
+				"send elsewhere, and names each key, never its value.", claude.TelemetryParts),
 		claudeCommand(p, u, "history", "drop the entries of claude's prompt history older than its transcripts",
 			"It drops each line of ~/.claude/history.jsonl older than "+strconv.Itoa(claudecfg.KeepDays)+
 				" days, and writes the file only where it drops one.", claude.HistoryParts),

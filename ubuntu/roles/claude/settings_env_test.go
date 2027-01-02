@@ -50,7 +50,7 @@ func TestSettingsAndTelemetryKeepEachOthersKeys(t *testing.T) {
 			write(t, m, append(telemetry, settings...))
 		}
 		env, _ := written(t, m)["env"].(map[string]any)
-		for key, want := range v.Claude.TelemetryEnv {
+		for key, want := range telemetryEnv {
 			if env[key] != want {
 				t.Errorf("%s: %s is %v, want %q", name, key, env[key], want)
 			}
