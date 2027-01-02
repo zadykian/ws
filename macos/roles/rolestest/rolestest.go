@@ -11,6 +11,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
@@ -37,15 +38,25 @@ func Specs(t testing.TB, names ...string) fstest.MapFS {
 // Units loads specs, in their order, with the facts f on m, which it gives the account of f's user.
 // The units print to the lines that it returns. The test gives m the directories and the files.
 func Units(t testing.TB, m *effecttest.Machine, f facts.Mac, specs fs.FS) ([]kind.Unit, *effecttest.Out) {
+	return load(t, "rolestest.Units", m, m, f, specs)
+}
+
+// UnitsBy loads specs as Units does, for units that act by a machine of the test's own over m.
+func UnitsBy(t testing.TB, m *effecttest.Machine, by effect.Machine, f facts.Mac, specs fs.FS) ([]kind.Unit, *effecttest.Out) {
+	return load(t, "rolestest.UnitsBy", m, by, f, specs)
+}
+
+// load loads specs for units that act by by, a machine over m. A failure names call.
+func load(t testing.TB, call string, m *effecttest.Machine, by effect.Machine, f facts.Mac, specs fs.FS) ([]kind.Unit, *effecttest.Out) {
 	m.Results["id -u "+f.User] = effecttest.Result{Out: []byte("501\n")}
 	m.Results["id -g "+f.User] = effecttest.Result{Out: []byte("20\n")}
 	m.Results["dscl . -read /Users/"+f.User+" NFSHomeDirectory"] = effecttest.Result{
 		Out: []byte("NFSHomeDirectory: " + f.Home + "\n")}
 	out := &effecttest.Out{}
-	us, err := kind.Load(kind.Env{M: m, Out: out, Data: f, System: kind.MacOS, Self: Self, User: f.User,
+	us, err := kind.Load(kind.Env{M: by, Out: out, Data: f, System: kind.MacOS, Self: Self, User: f.User,
 		ToolsFiles: []string{"mise.toml", "mise.macos.toml"}}, specs)
 	if err != nil {
-		t.Fatalf("rolestest.Units: %v", err)
+		t.Fatalf("%s: %v", call, err)
 	}
 	return us, out
 }
