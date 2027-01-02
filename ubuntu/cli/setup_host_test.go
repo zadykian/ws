@@ -29,7 +29,7 @@ func hostProcess(rel setup.MiseRelease) (enginecli.Env, *effecttest.Machine) {
 		m.Files[input] = []byte("made by the plain bootstrap")
 	}
 	m.Results[forksPID] = effecttest.Result{Out: []byte("0\n")}
-	m.Results["incus list --format json"] = effecttest.Result{Err: exec.ErrNotFound}
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Err: exec.ErrNotFound}
 	return p, m
 }
 

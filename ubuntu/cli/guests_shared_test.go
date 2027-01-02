@@ -106,7 +106,7 @@ func TestGuestsRemoveRerunDeletesTheVolumesLeft(t *testing.T) {
 // guestGone leaves m as a run does that deleted the guest old, its socket and its directory, and
 // kept the volumes vols.
 func guestGone(m *effecttest.Machine, vols ...string) {
-	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[]`)}
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[]`)}
 	m.Results["incus storage volume list ws type=custom --format csv --columns n"] = effecttest.Result{Out: []byte(strings.Join(vols, "\n"))}
 	delete(m.Dirs, "/run/ws/guests/old")
 	delete(m.Links, wantsDir+"/"+oldSocket)

@@ -16,6 +16,10 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
+// listWords list the instances by columns that need neither the state nor the snapshots, which the
+// list then leaves out. Incus would run two zfs processes for the state of each stopped one.
+var listWords = []string{"list", "--columns", "ns"}
+
 // Instance is what incus list prints of an instance that ws and the fork service read.
 type Instance struct {
 	Name     string            `json:"name"`
@@ -30,10 +34,10 @@ type Instance struct {
 	LastUsed time.Time `json:"last_used_at"`
 	// CreatedAt is the time of its create.
 	CreatedAt time.Time `json:"created_at"`
-	// Stopping marks an entry that the list gave in part, as incusd does while the instance stops.
-	// The rest is then the query's, whose Status is Running until the stop ends. Where the query
-	// failed too, the entry stays as listed: the Status Error, and no profile, config or device.
-	Stopping bool `json:"-"`
+	// Partial marks an entry that Incus gave in part, as it could not render the instance. The rest is
+	// then the query's. Where the query failed too, the entry stays as given: the Status Error, and no
+	// profile, config or device.
+	Partial bool `json:"-"`
 }
 
 // holds is whether a NIC of the instance holds the address.
@@ -63,11 +67,12 @@ type Snapshot struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
-// Instances lists every instance that Incus holds. An entry that the list gives in part is as reread
-// reads it, so that a reader misses neither its id nor its label, and is marked as Stopping. Where
-// that fails, it stays as listed: the fork service's check of ids after a copy then still sees it.
+// Instances lists every instance that Incus holds, and one that is stopping as Running. An entry that
+// the list gives in part is as reread reads it, so that a reader misses neither its id nor its label,
+// and is marked as Partial. Where that fails, it stays as listed: the fork service's check of ids
+// after a copy then still sees it.
 func Instances(ctx context.Context, m effect.Machine) ([]Instance, error) {
-	out, err := m.Run(ctx, "incus", "list", "--format", "json")
+	out, err := m.Run(ctx, "incus", append(slices.Clone(listWords), "--format", "json")...)
 	if err != nil {
 		return nil, err
 	}
@@ -84,13 +89,14 @@ func Instances(ctx context.Context, m effect.Machine) ([]Instance, error) {
 		if err == nil && json.Unmarshal(out, &again) == nil {
 			all[i] = again
 		}
-		all[i].Stopping = true
+		all[i].Partial = true
 	}
 	return all, nil
 }
 
 // ReadFull reads the one instance of the name, and reports whether Incus holds it. An entry that
-// Incus gives in part is marked as Stopping and holds its name and status alone.
+// Incus gives in part, as it does while the instance stops, is marked as Partial. It holds its name
+// and status alone.
 func ReadFull(ctx context.Context, m effect.Machine, name string) (Full, bool, error) {
 	// The filter name=NAME matches the whole name, where a bare NAME matches each that starts with it.
 	out, err := m.Run(ctx, "incus", "list", "name="+name, "--format", "json")
@@ -103,7 +109,7 @@ func ReadFull(ctx context.Context, m effect.Machine, name string) (Full, bool, e
 	}
 	for _, one := range all {
 		if one.Name == name {
-			one.Stopping = inPart(one.Status, len(one.Config))
+			one.Partial = inPart(one.Status, len(one.Config))
 			return one, true, nil
 		}
 	}
@@ -116,7 +122,7 @@ var ErrPartial = errors.New("incus cannot read it now, as while it stops")
 // Init returns the PID on the host of the instance's init, or 0 where it does not run or Incus lacks it.
 func Init(ctx context.Context, m effect.Machine, name string) (int, error) {
 	one, _, err := ReadFull(ctx, m, name)
-	if err == nil && one.Stopping {
+	if err == nil && one.Partial {
 		err = fmt.Errorf("the instance %s: %w", name, ErrPartial)
 	}
 	return one.State.PID, err
@@ -127,8 +133,7 @@ func Init(ctx context.Context, m effect.Machine, name string) (int, error) {
 func inPart(status string, keys int) bool { return status == "Error" && keys == 0 }
 
 // reread reads an instance again by its query, which renders no state, where the list gives it in
-// part. incusd lists one whose state it cannot render, as while it stops, by its name and the status
-// Error alone, with no key of its config. It returns the query's JSON, or nil for a whole entry.
+// part, as inPart tells. It returns the query's JSON, or nil for a whole entry.
 func reread(ctx context.Context, m effect.Machine, name, status string, keys int) ([]byte, error) {
 	if !inPart(status, keys) {
 		return nil, nil
@@ -182,7 +187,7 @@ func Stale(all []Full, guests []string, now time.Time) []fault.Fault {
 			continue
 		}
 		i := all[at]
-		if i.Stopping {
+		if i.Partial {
 			add(name, "incus cannot read its snapshots now, as while it stops: run again")
 			continue
 		}
@@ -211,8 +216,8 @@ type Running struct {
 	Name string
 }
 
-// Plan plans the start where the guest is stopped. It fails where the guest is stopping, as each
-// exec of the guest's setup would, with an error that names no stop.
+// Plan plans the start where the guest is stopped. It fails where Incus gives the guest in part, as
+// that entry does not tell whether the guest runs.
 func (r Running) Plan(ctx context.Context) ([]resource.Change, error) {
 	all, err := Instances(ctx, r.M)
 	if err != nil {
@@ -221,8 +226,8 @@ func (r Running) Plan(ctx context.Context) ([]resource.Change, error) {
 	for _, i := range all {
 		switch {
 		case i.Name != r.Name:
-		case i.Stopping:
-			return nil, fmt.Errorf("the guest %s is stopping: run again", r.Name)
+		case i.Partial:
+			return nil, fmt.Errorf("the guest %s: incus cannot read it now: run again", r.Name)
 		case i.Status == "Stopped":
 			return []resource.Change{start{r}}, nil
 		}

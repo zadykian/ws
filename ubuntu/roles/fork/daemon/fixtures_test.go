@@ -9,7 +9,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-const listCommand = "incus list --format json"
+const listCommand = "incus list --columns ns --format json"
 
 // readCommand is the full read of one instance, which alone gives its init's PID.
 func readCommand(name string) string { return "incus list name=" + name + " --format json" }

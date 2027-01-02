@@ -71,7 +71,7 @@ func TestAChecksLineWritesItsSubjects(t *testing.T) {
 	nights.Starts = map[string]effecttest.Result{"incus exec lab -- sh -c ": {}}
 	guests := effecttest.NewMachine()
 	guests.Files[hostVars] = []byte(guestsFile)
-	guests.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running"}]`)}
+	guests.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running"}]`)}
 	guests.Starts = map[string]effecttest.Result{"incus exec lab -- sh -c ": {Err: effecttest.ExitError(1)}}
 	guests.Results["incus exec lab -- sh -c true sh"] = effecttest.Result{}
 	node := loggedOutHost()

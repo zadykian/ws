@@ -166,7 +166,7 @@ func TestGuestsRemoveRerunTakesTheForksLeft(t *testing.T) {
 	if _, _, err := removeOldForks(m, &effecttest.Units{}, forks, "yes\n"); err == nil || !strings.Contains(err.Error(), "old-3") || !slices.Contains(forks.removed, "old-4") {
 		t.Fatalf("err %v, removed %q, want old-3's fault and old-4 removed", err, forks.removed)
 	}
-	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[]`)}
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[]`)}
 	forks.fails = nil
 	out, errs, err := removeOldForks(m, &effecttest.Units{}, forks, "yes\n")
 	if err != nil || !strings.Contains(errs, "old-3") || !strings.Contains(out, "removed the fork old-3\n") {
@@ -175,7 +175,7 @@ func TestGuestsRemoveRerunTakesTheForksLeft(t *testing.T) {
 	if n := slices.Index(m.Calls, "run incus delete --force old"); n < 0 || slices.Contains(m.Calls[n+1:], "run incus delete --force old") {
 		t.Errorf("calls %q, want the guest deleted once", m.Calls)
 	}
-	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","profiles":["default"]}]`)}
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","profiles":["default"]}]`)}
 	forks.entries = []wire.Entry{{Name: "old-5", Parent: "old"}}
 	if _, _, err := removeOldForks(m, &effecttest.Units{}, forks, "yes\n"); err == nil || !strings.Contains(err.Error(), "no guest of ws's") || slices.Contains(forks.removed, "old-5") {
 		t.Errorf("another profile's old: err %v, removed %q, want a refusal", err, forks.removed)
@@ -207,7 +207,7 @@ func TestGuestsRemoveNoKeepsTheForks(t *testing.T) {
 func TestGuestsRemoveRefusesWhereTheServiceIsDown(t *testing.T) {
 	t.Parallel()
 	m := removeMachine()
-	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Stopped","profiles":["ws"]},` +
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Stopped","profiles":["ws"]},` +
 		`{"name":"old-1","status":"Stopped","profiles":["ws-fork"],"config":{"user.ws.parent":"old"}}]`)}
 	_, _, err := removeOldForks(m, &effecttest.Units{}, &fakeForks{listErr: errors.New("down")}, "yes\n")
 	if err == nil || !strings.Contains(err.Error(), "forks of old stay in Incus, and the fork service that removes them does not answer") || slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, "run incus delete") }) {
@@ -220,7 +220,7 @@ func TestGuestsListShowsNoFork(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
-	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running","profiles":["ws"]},` +
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running","profiles":["ws"]},` +
 		`{"name":"lab-1","status":"Running","profiles":["ws"],"config":{"user.ws.parent":"lab"}},` +
 		`{"name":"lab-2","status":"Stopped","profiles":["ws-fork"],"config":{"user.ws.parent":"lab"}}]`)}
 	out, err := runGuests(m, "", "list")

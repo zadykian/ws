@@ -31,9 +31,9 @@ func TestAStoppedGuestIsStartedAndARunningOneIsLeftAlone(t *testing.T) {
 	}
 }
 
-// Incus still reads a stopping guest as running, so the run stops here, before an exec that fails.
-// The mark alone says so, whatever the query gives.
-func TestAStoppingGuestFailsTheRun(t *testing.T) {
+// The run stops at a guest that Incus lists in part, before an exec that fails. The mark alone says
+// so, whatever the query gives.
+func TestAGuestListedInPartFailsTheRun(t *testing.T) {
 	t.Parallel()
 	for name, answer := range map[string]effecttest.Result{
 		"a query that reads Running": {Out: []byte(`{"name":"lab","status":"Running","config":{"user.ws.uid":"900001"}}`)},
@@ -42,11 +42,11 @@ func TestAStoppingGuestFailsTheRun(t *testing.T) {
 		m := effecttest.NewMachine()
 		m.Results[guestList] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Error"},{"name":"b","status":"Stopped"}]`)}
 		m.Results["incus query /1.0/instances/lab"] = answer
-		if changes, err := (Running{M: m, Name: "lab"}).Plan(t.Context()); err == nil || err.Error() != "the guest lab is stopping: run again" {
-			t.Errorf("%s: changes = %v, err = %v, want the stop named", name, changes, err)
+		if changes, err := (Running{M: m, Name: "lab"}).Plan(t.Context()); err == nil || err.Error() != "the guest lab: incus cannot read it now: run again" {
+			t.Errorf("%s: changes = %v, err = %v, want the failed read named", name, changes, err)
 		}
 		if changes, err := (Running{M: m, Name: "b"}).Plan(t.Context()); err != nil || len(changes) != 1 {
-			t.Errorf("%s: b: changes = %v, err = %v, want its start: another guest's stop is no fault of it", name, changes, err)
+			t.Errorf("%s: b: changes = %v, err = %v, want its start: another guest's entry is no fault of it", name, changes, err)
 		}
 	}
 }
@@ -166,10 +166,9 @@ func TestStaleNamesAGuestReadInPart(t *testing.T) {
 	}
 }
 
-// incusd lists an instance whose state it cannot render, as during its stop, by its name and the
-// status Error alone. Its query reads it less its state and snapshots, and one that fails leaves
-// the entry as listed.
-func TestInstancesReadAStoppingInstanceByItsQuery(t *testing.T) {
+// incusd lists an instance that it cannot render by its name and the status Error alone. Its query
+// reads it, and one that fails leaves the entry as listed.
+func TestInstancesReadAnEntryInPartByItsQuery(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(`[{"name":"a","status":"Running","config":{"user.ws.uid":"900001"}},
@@ -181,13 +180,13 @@ func TestInstancesReadAStoppingInstanceByItsQuery(t *testing.T) {
 	if err != nil || len(all) != 4 {
 		t.Fatalf("all = %v, err = %v, want a, b, c and d", all, err)
 	}
-	if b := all[1]; !b.Stopping || b.Status != "Running" || b.Config[handles.IDKey] != "900002" || !slices.Equal(b.Profiles, []string{"ws"}) {
-		t.Errorf("b = %+v, want it as its query reads it, marked as stopping", b)
+	if b := all[1]; !b.Partial || b.Status != "Running" || b.Config[handles.IDKey] != "900002" || !slices.Equal(b.Profiles, []string{"ws"}) {
+		t.Errorf("b = %+v, want it as its query reads it, marked as partial", b)
 	}
-	if c := all[2]; !c.Stopping || c.Name != "c" || c.Status != "Error" || c.Config != nil {
-		t.Errorf("c = %+v, want it as listed and marked as stopping, as its query failed", c)
+	if c := all[2]; !c.Partial || c.Name != "c" || c.Status != "Error" || c.Config != nil {
+		t.Errorf("c = %+v, want it as listed and marked as partial, as its query failed", c)
 	}
-	if all[0].Stopping || all[3].Stopping {
+	if all[0].Partial || all[3].Partial {
 		t.Errorf("a = %+v, d = %+v, want no mark: the list gives each with its config", all[0], all[3])
 	}
 	want := []string{"run " + guestList, "run incus query /1.0/instances/b", "run incus query /1.0/instances/c"}

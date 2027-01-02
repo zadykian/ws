@@ -218,7 +218,9 @@ VPN too. Incus waits for the table, so a failed load keeps every guest down.
 - The seed's keys are the host's `WS_KEYS` of the create. A later change of the list reaches the guest
   by its setup ([SSH](../security/README.md#ssh)).
 - An edit keeps the keys that Incus adds, as `volatile.*`. An instance of another profile fails the
-  run: ws never turns it into a guest. A guest that is stopping fails the run too: run it again.
+  run: ws never turns it into a guest.
+- Incus lists a guest that is stopping as running, so a run beside the stop may fail at a command in
+  the guest: run it again.
 - A guest of ws's that the list lacks gets a warning, and no deletion.
 - A guest with `WS_NVIDIA_GPU_ENABLED` shares the card with any other, with no memory isolation
   ([nvidia](../nvidia/README.md#a-guests-card)).

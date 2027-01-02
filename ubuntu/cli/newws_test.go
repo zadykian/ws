@@ -35,7 +35,7 @@ func setUpHost(rel setup.MiseRelease, cgroup string) (enginecli.Env, *effecttest
 	m.Files[installedWs] = []byte("this ws")
 	m.Results[forksPID] = effecttest.Result{Out: []byte("77\n")}
 	m.Links["/proc/77/exe"] = installedWs
-	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"main","status":"Running","profiles":["ws"]}]`)}
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"main","status":"Running","profiles":["ws"]}]`)}
 	m.Results[mainsSum] = sumOf("this ws")
 	procsOf(m, cgroup)
 	return p, m
@@ -103,7 +103,7 @@ func TestHostSetupAsksNothingWhereItBringsNoNewWS(t *testing.T) {
 			return nil
 		},
 		"a stopped guest": func(m *effecttest.Machine) []string {
-			m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"main","status":"Stopped","profiles":["ws"]}]`)}
+			m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"main","status":"Stopped","profiles":["ws"]}]`)}
 			return nil
 		},
 		"a plan": func(m *effecttest.Machine) []string {
@@ -200,7 +200,7 @@ func TestGuestsSetupRefusesANewWSWhileTheGuestWorks(t *testing.T) {
 		m := effecttest.NewMachine()
 		m.Files[hostVars] = []byte(guestsFile)
 		m.Files[installedWs] = []byte("binary")
-		m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running","profiles":["ws"]}]`)}
+		m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running","profiles":["ws"]}]`)}
 		m.Results["incus list name=lab --format json"] = c.read
 		m.Results[labsSum] = c.sum
 		procsOf(m, c.cgroup)
