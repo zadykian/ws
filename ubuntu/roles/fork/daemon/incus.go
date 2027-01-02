@@ -2,6 +2,7 @@ package daemon
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strconv"
@@ -75,6 +76,24 @@ func incus(ctx context.Context, m effect.Machine, limit time.Duration, args ...s
 		return out, fmt.Errorf("incus %s: %w", strings.Join(args[:min(len(args), 4)], " "), err)
 	}
 	return out, nil
+}
+
+// edit is the keys and the devices that a patch writes, by Incus's names of them.
+type edit struct {
+	Config  map[string]string            `json:"config,omitempty"`
+	Devices map[string]map[string]string `json:"devices,omitempty"`
+}
+
+// patch writes e's keys and devices to the instance in one update, and keeps the rest as Incus holds
+// it then. It sends no ETag, so no other write fails it, and it undoes none. A write that sends one, as
+// incus config set and incus config device add, can fail beside a patch.
+func patch(ctx context.Context, m effect.Machine, name string, e edit) error {
+	body, err := json.Marshal(e)
+	if err != nil {
+		return err
+	}
+	_, err = incus(ctx, m, editLimit, "query", "-X", "PATCH", "/1.0/instances/"+name, "-d", string(body))
+	return err
 }
 
 // Instances lists every instance that Incus holds, by the incus role's list and its queries within

@@ -27,8 +27,13 @@ func aShows(m *effecttest.Machine, names ...string) {
 
 // addDevice is the call that gives anc the device of the fork name, whose id is id.
 func addDevice(anc, name string, id int) string {
-	return fmt.Sprintf("run incus config device add %s fork-%d disk path=/forks/%s readonly=true shift=true source=/var/lib/ws/forks/%s/rootfs",
-		anc, id-handles.IDBase, name, name)
+	return "run " + patchStart(anc) + fmt.Sprintf(`{"devices":{"fork-%d":{"path":"/forks/%s","readonly":"true","shift":"true","source":"/var/lib/ws/forks/%s/rootfs","type":"disk"}}}`,
+		id-handles.IDBase, name, name)
+}
+
+// patchStart starts the command line of a patch of the instance.
+func patchStart(instance string) string {
+	return "incus query -X PATCH /1.0/instances/" + instance + " -d "
 }
 
 // removeDevice is the call that takes the devices of the forks of the ids from the instance at once.
@@ -43,7 +48,7 @@ func removeDevice(instance string, ids ...int) string {
 func devicesOf(calls []string) []string {
 	var out []string
 	for _, c := range calls {
-		if strings.HasPrefix(c, "run incus config device ") {
+		if strings.HasPrefix(c, "run incus config device ") || strings.HasPrefix(c, "run incus query -X PATCH ") {
 			out = append(out, c)
 		}
 	}

@@ -54,7 +54,7 @@ func TestAStrayOutsideWsStays(t *testing.T) {
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
 	}
-	if got := devicesOf(m.Calls); slices.ContainsFunc(got, func(c string) bool { return strings.Contains(c, " lab ") }) {
+	if got := devicesOf(m.Calls); slices.ContainsFunc(got, func(c string) bool { return strings.Contains(c, "lab ") }) {
 		t.Errorf("devices = %q, want none of lab's", got)
 	}
 }
