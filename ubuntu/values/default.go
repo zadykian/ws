@@ -29,12 +29,7 @@ func Default() Values {
 				"OTEL_RESOURCE_INCLUDE_HOST":          "1",
 			},
 		},
-		Docker: Docker{
-			LogMaxSize: "10m", LogMaxFile: 3, MemorySwapMax: "0",
-			BridgeIP: "172.17.0.1", BridgePrefixLength: 16,
-			AddressPool: "172.16.0.0/12", AddressPoolSize: 20,
-			PublishIP: "127.0.0.1", BuildCacheKeepDays: 90,
-		},
+		Docker:  Docker{BridgeIP: "172.17.0.1", BridgePrefixLength: 16, AddressPool: "172.16.0.0/12"},
 		Ikeward: IkewardGuest{},
 		Zed:     Zed{Nofile: 65536},
 	}
