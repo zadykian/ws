@@ -146,6 +146,51 @@ func TestForksListExitsWithTheFailsExit(t *testing.T) {
 	}
 }
 
+// The host's remove sends the name and its flags by root's socket, and prints each fork that the
+// service removed, in its order.
+func TestForksRemoveUsesTheRootSocket(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		args []string
+		want wire.RemoveRequest
+	}{
+		{[]string{"remove", "lab-1"}, wire.RemoveRequest{Name: "lab-1"}},
+		{[]string{"remove", "--tree", "--force", "lab-1"}, wire.RemoveRequest{Name: "lab-1", Force: true, Tree: true}},
+	} {
+		asked := make(chan wire.RemoveRequest, 1)
+		sock := removeService(t, wire.RemoveReply{Forks: []string{"lab-1-1", "lab-1"}}, asked)
+		if out, err := runForks(t, sock, c.args...); err != nil || out != "fork: removed lab-1-1\nfork: removed lab-1\n" {
+			t.Errorf("forks %q = %q, %v, want both forks printed", c.args, out, err)
+		}
+		select {
+		case got := <-asked:
+			if got != c.want {
+				t.Errorf("forks %q asked %+v, want %+v", c.args, got, c.want)
+			}
+		default:
+			t.Errorf("forks %q sent the service no request", c.args)
+		}
+	}
+}
+
+// A refusal leaves with the service's code and words: 3 for a fork with work, 4 for one that runs
+// a command.
+func TestForksRemoveExitsWithTheRefusalsCode(t *testing.T) {
+	t.Parallel()
+	for _, f := range []wire.Fail{
+		{Code: "guarded", Exit: 3, Message: "lab-1 holds work in /src"},
+		{Code: "busy", Exit: 4, Message: "lab-1 runs 1 commands"},
+	} {
+		_, err := runForks(t, forkServer(t, wire.TypeFail, f), "remove", "lab-1")
+		if exitOf(err) != f.Exit || !strings.Contains(err.Error(), f.Message) {
+			t.Errorf("forks remove = %v, want exit %d with %q", err, f.Exit, f.Message)
+		}
+	}
+	if _, err := runForks(t, t.TempDir()+"/fork.sock", "remove"); err == nil {
+		t.Error("forks remove with no name went well, want a refusal")
+	}
+}
+
 func TestForksReloadCheckExitsWhereAGuestHasNoListener(t *testing.T) {
 	t.Parallel()
 	sock := forkServer(t, wire.TypeReply, reply(t, wire.ReloadReply{Missing: []string{"lab"}}))

@@ -53,7 +53,7 @@ func TestCreateThatCannotShareAVolumeMakesNoRoom(t *testing.T) {
 		parent, want string
 		all          []Instance
 	}
-	cases := []refusal{{"a-1", "the fork a-1 has no listed guest above it: remove it from the host",
+	cases := []refusal{{"a-1", "the fork a-1 has no listed guest above it: remove it on the host by ws ubuntu host forks remove a-1",
 		[]Instance{forkNode("a-1", "a", "Stopped", 900002, 2, "")}}}
 	for _, v := range shared {
 		bare, old := guestA(), forkNode("a-1", "a", "Stopped", 900002, 2, "")

@@ -46,8 +46,9 @@ func TestRemoveRefusesAForkThatRunsACommand(t *testing.T) {
 			defer svc.execs.enter("a-1")()
 		}
 		_, err := svc.RemoveForks(t.Context(), wire.RemoveRequest{Name: "a-1", Tree: true})
-		if f := failIn(err); f.Code != "busy" || f.Exit != wire.ExitRunning || !strings.HasPrefix(f.Message, c.want) || !strings.Contains(f.Message, "--force") {
-			t.Errorf("%s: RemoveForks = %v, want busy with exit 4, %q and --force", c.name, err, c.want)
+		if f := failIn(err); f.Code != "busy" || f.Exit != wire.ExitRunning || !strings.HasPrefix(f.Message, c.want) ||
+			!strings.Contains(f.Message, "ws ubuntu guest fork stop --force") || !strings.Contains(f.Message, "ws ubuntu host forks stop --force") {
+			t.Errorf("%s: RemoveForks = %v, want busy with exit 4, %q and each side's stop", c.name, err, c.want)
 		}
 		if searches := callsWith(m.Calls, "stream incus exec a-1 -- bash"); len(searches) > 0 || len(deletes(m.Calls)) > 0 {
 			t.Errorf("%s: calls = %q, want no search and no removal", c.name, m.Calls)
