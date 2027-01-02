@@ -170,6 +170,9 @@ A host that is not up yet stops enroll at the scan of its host key or at the fir
 it again once the host answers. Where ssh still fails, or the boot left no ws, go to the console
 ([A host with no ssh or no ws](ubuntu/runbook.md#a-host-with-no-ssh-or-no-ws)).
 
+A server that goes for good, as the cloud VM may once the home server stands, takes the steps of
+[A server's removal](macos/values/README.md#a-servers-removal).
+
 ### A new Mac
 
 A new Mac with Apple silicon follows [the Mac's runbook](macos/runbook.md): `install.sh` through
@@ -207,21 +210,9 @@ A server's values are files on the host alone
 
 ### By hand
 
-Secrets are never in this repository. Beside the steps above, these stay by hand:
+Secrets are never in this repository. Beside the steps above, these stay by hand, and on the Mac
+[the runbook's list](macos/runbook.md#what-stays-by-hand):
 
-- the end of the sessions of a key that left `WS_KEYS`, as they outlive it
-  ([SSH](ubuntu/roles/security/README.md#ssh));
-- what follows a lost YubiKey ([A lost YubiKey](macos/lost-yubikey.md));
-- a server's removal, and the cloud VM's once the home server stands
-  ([A server's removal](macos/values/README.md#a-servers-removal));
-- Rex's font, its Option key and its notifications, in the Mac's app
-  ([Rex](macos/runbook.md#rex));
-- Rex's iPad app and its servers ([The iPad](macos/runbook.md#the-ipad));
-- ikeward's VPN profile ([The profile](ubuntu/roles/ikeward/README.md#the-profile));
-- with Secure Boot on, DKMS's key, enrolled at the console
-  ([Secure Boot](ubuntu/roles/fans/README.md#secure-boot));
-- Fresh's trust, once per repository
-  ([Trust each project](ubuntu/roles/fresh/README.md#trust-each-project));
 - the ruleset on every branch of ws and ikeward, which requires signed commits
   ([The push check](ubuntu/roles/git/README.md#the-push-check));
 - the setting "Allow GitHub Actions to create and approve pull requests" on GitHub, by which
@@ -260,6 +251,7 @@ Secrets are never in this repository. Beside the steps above, these stay by hand
 ## See also
 
 - [The server's runbook](ubuntu/runbook.md) and [the Mac's](macos/runbook.md)
+- [A lost YubiKey](macos/lost-yubikey.md), to take the same day
 - [Checks](.github/workflows/README.md), CI's jobs, and [Releases](.github/workflows/release.md)
 
 ## License
