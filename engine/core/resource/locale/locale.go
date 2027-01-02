@@ -13,7 +13,7 @@ import (
 
 // Locale is the locale Name, generated and the system's. /etc/locale.gen names it, and locale-gen
 // makes it. /etc/locale.conf, where Ubuntu 26.04 keeps the system's locale, sets LANG to it.
-// /etc/default/locale links to that file. Hint ends a refusal of the name: how to give another.
+// /etc/default/locale links to that file. Hint ends a refusal of the name: what to do then.
 type Locale struct {
 	M    effect.Machine
 	Name string

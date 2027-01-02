@@ -12,7 +12,7 @@ type localeState struct {
 	// Name is the locale, generated where locale -a lacks it, and set as LANG. A name that glibc's
 	// SUPPORTED lacks fails the plan. A locale state takes it.
 	Name string `toml:"name"`
-	// Hint ends the refusal of a name that glibc does not list: how to give another.
+	// Hint ends the refusal of a name that glibc does not list: what to do then.
 	Hint string `toml:"hint"`
 }
 

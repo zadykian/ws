@@ -7,12 +7,13 @@ the host's TCP timers too, for a Mac that sleeps.
 
 ## Use
 
-1. On the host, set `WS_LOCALE` in the machine's
-   [values file](../frame/README.md#the-values-file). It is `en_US.UTF-8` by default.
-   `WS_NIGHTLY_UPGRADES_ENABLED`, true by default, is a host's: it writes its own into each
-   guest's values. The time zone is UTC on every machine, and no value names another.
-2. Run `ws ubuntu host setup`, which sets the guests up too. A locale that glibc lacks fails the
-   plan.
+1. To turn [the night's upgrade](#unattended-upgrades) off on a host and its guests, set
+   `WS_NIGHTLY_UPGRADES_ENABLED: false` in the host's
+   [values file](../frame/README.md#the-values-file). The host writes its own into each guest's
+   values.
+2. Run `ws ubuntu host setup`, which sets the guests up too.
+
+Every machine takes the locale `en_US.UTF-8` and the time zone UTC, and no value names another.
 
 The packages are mise's lines: another list is a change to `mise.guest.toml` and `mise.host.toml`.
 
