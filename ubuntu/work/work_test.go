@@ -167,8 +167,8 @@ func TestUpkeepOnHostNamesThatInstanceAlone(t *testing.T) {
 	}
 }
 
-// Upkeep names what apt's services and the secrets' fetch run, and each dpkg, on every machine. Work
-// names none of them.
+// Upkeep names what apt's services, the secrets' fetch and the first setup run, and each dpkg, on every
+// machine. Work names none of them.
 func TestUpkeepNamesWhatARebootWouldCut(t *testing.T) {
 	t.Parallel()
 	const upgrade = "/system.slice/apt-daily-upgrade.service"
@@ -178,9 +178,11 @@ func TestUpkeepNamesWhatARebootWouldCut(t *testing.T) {
 		proc{pid: 42, parent: 1, exe: "/usr/bin/dpkg", cgroup: fork + service},
 		proc{pid: 43, parent: 1, exe: "/usr/bin/python3.14", name: "unattended-upgr", cgroup: "/system.slice/unattended-upgrades.service"},
 		proc{pid: 44, parent: 1, exe: "/usr/local/bin/mise", cgroup: "/system.slice/ws-secrets-fetch.service"},
+		proc{pid: 45, parent: 1, exe: "/usr/local/bin/ws", cgroup: "/system.slice/ws-first-setup.service"},
 	)
 	want := []string{"this machine: apt-get, pid 41, changes packages",
-		"this machine: mise, pid 44, in the secrets' fetch, which may set the host up", "main: unattended-upgr, pid 40, changes packages",
+		"this machine: mise, pid 44, in the secrets' fetch, which may set the host up",
+		"this machine: ws, pid 45, in the host's first setup", "main: unattended-upgr, pid 40, changes packages",
 		"main-1: dpkg, pid 42, changes packages"}
 	if r := Upkeep(m); r.Err != nil || !slices.Equal(texts(r), want) {
 		t.Errorf("Upkeep = %q, %v; want %q", texts(r), r.Err, want)

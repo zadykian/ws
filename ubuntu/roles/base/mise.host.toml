@@ -22,6 +22,15 @@ group = "root"
 mode = "0644"
 notify = ["avahi-daemon"]
 
+# The size of the one swap, which service/base-swap starts. It stands over the package's own config,
+# so it goes in first.
+[bootstrap.files."/etc/systemd/zram-generator.conf"]
+source = "files/zram-generator.conf"
+phase = "pre-packages"
+owner = "root"
+group = "root"
+mode = "0644"
+
 [bootstrap.packages]
 "apt:avahi-daemon" = "latest"
 "apt:btop" = "latest"
@@ -53,27 +62,6 @@ notify = ["avahi-daemon"]
 "apt:wget" = "latest"
 "apt:xz-utils" = "latest"
 "apt:zip" = "latest"
-"ws:file/base-core-limit" = "in-sync"
-"ws:file/base-cores" = "in-sync"
-"ws:file/base-fd" = "in-sync"
-"ws:file/base-needrestart" = "in-sync"
-"ws:file/base-reboot" = "in-sync"
-"ws:file/base-swappiness" = "in-sync"
-"ws:file/base-tcp" = "in-sync"
-"ws:file/base-upgrades" = "in-sync"
-"ws:service/base-journald" = "in-sync"
-"ws:service/base-cores" = "in-sync"
-"ws:service/base-sysctl" = "in-sync"
-"ws:service/base-tcp" = "in-sync"
-"ws:service/base-unattended-upgrades" = "in-sync"
-"ws:service/base-upgrade" = "in-sync"
-"ws:state/base-apport" = "in-sync"
-"ws:state/base-apt-timers" = "in-sync"
-"ws:state/base-core-limit" = "in-sync"
-"ws:state/base-locale" = "in-sync"
-"ws:state/base-swap" = "in-sync"
-"ws:state/base-timezone" = "in-sync"
-"ws:state/base-waagent-swap" = "in-sync"
 
 [bootstrap.directories."/etc/avahi"]
 mode = "0755"

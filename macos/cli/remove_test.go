@@ -39,8 +39,8 @@ func (m rmMachine) take(name string, args []string, err error) {
 }
 
 // removeFixture is srv and the host lab on a Mac, whose known_hosts holds both, with the commands
-// that a removal of lab runs. lab answers with its hostname, ws-a. The Mac has no fnox key file, as
-// where init never ran.
+// that a removal of lab runs. lab's host answers no ssh. The Mac has no fnox key file, as where init
+// never ran.
 func removeFixture() (enginecli.Env, *effecttest.Machine) {
 	m := effecttest.NewMachine()
 	oneServer(m)
@@ -54,21 +54,37 @@ func removeFixture() (enginecli.Env, *effecttest.Machine) {
 	for _, file := range []string{"new", "whole"} {
 		m.Results["ssh -T -G -F /tmp/x/"+file+" srv"] = effecttest.Result{}
 	}
-	m.Results[removeHostnameLine] = effecttest.Result{Out: []byte("ws-a\n")}
-	for _, line := range []string{"rm -rf /etc/ws/servers/lab", "ssh-keygen -R host.lab", "ssh-keygen -R main.lab",
-		"ssh-keygen -R review.lab"} {
-		m.Results[line] = effecttest.Result{}
-	}
+	m.Results["rm -rf /etc/ws/servers/lab"] = effecttest.Result{}
+	holdsAlone(m, "host.lab")
 	p := withEnv(fakeProcess(), map[string]string{"HOME": "/h"})
 	p.Machine = rmMachine{m}
 	return p, m
 }
 
-// recordLine ends each removal of lab, as nothing deletes the public record of its host.
-const recordLine = "By hand: where no host takes lab's hostname again, delete its public record, *.HOSTNAME, at Cloudflare, " +
-	"once lab is off or its DNS token revoked: see ubuntu/roles/caddy/README.md#the-record\n"
+// findLine is the command that looks for known in known_hosts, and dropLine the one that takes its
+// lines out.
+func findLine(known string) string { return "ssh-keygen -F " + known + " -f " + knownHosts }
+func dropLine(known string) string { return "ssh-keygen -R " + known + " -f " + knownHosts }
 
-// recordAlone reports whether stdout leaves the record by hand, last, and nothing else.
+// holdsAlone has ssh-keygen find and drop each of held in known_hosts, and find no other name of lab's
+// host and its default guests.
+func holdsAlone(m *effecttest.Machine, held ...string) {
+	for _, known := range []string{"host.lab", "main.lab", "review.lab"} {
+		if !slices.Contains(held, known) {
+			m.Results[findLine(known)] = effecttest.Result{Err: effecttest.ExitError(1)}
+			continue
+		}
+		m.Results[findLine(known)] = effecttest.Result{Out: []byte("# Host " + known + " found: line 2\n" + known + " " + labKey + "\n")}
+		m.Results[dropLine(known)] = effecttest.Result{}
+	}
+}
+
+// recordLine ends each removal of lab, as ws deletes neither its host's node nor its public record.
+const recordLine = "By hand: once lab is off, delete its node on the Machines page of Tailscale's console and, " +
+	"where no host takes the name again, its public record *.lab at Cloudflare: " +
+	"see ubuntu/roles/caddy/README.md#the-record\n"
+
+// recordAlone reports whether stdout leaves the node and the record by hand, last, and nothing else.
 func recordAlone(stdout string) bool {
 	return strings.HasSuffix(stdout, recordLine) && strings.Count(stdout, "By hand") == 1
 }
@@ -80,7 +96,7 @@ func TestRemoveDeletesTheServersFilesAndItsHostKey(t *testing.T) {
 	if !strings.HasPrefix(stdout, "removed lab\n") {
 		t.Errorf("status = %d, stdout = %q, stderr = %q; want removed lab first", status, stdout, stderr)
 	}
-	for _, want := range []string{"root rm -rf /etc/ws/servers/lab", "run ssh-keygen -R host.lab"} {
+	for _, want := range []string{"root rm -rf /etc/ws/servers/lab", "run " + dropLine("host.lab")} {
 		if !slices.Contains(m.Calls, want) {
 			t.Errorf("calls %q lack %q", m.Calls, want)
 		}
@@ -90,37 +106,12 @@ func TestRemoveDeletesTheServersFilesAndItsHostKey(t *testing.T) {
 	}
 }
 
-// A new machine under the name offers other keys, so the guests' lines go with the host's. The
-// default guests' go by name, hashed or not, and another guest's where it stands in plain text.
-func TestRemoveDropsTheGuestsOfTheServerFromKnownHosts(t *testing.T) {
-	t.Parallel()
-	p, m := removeFixture()
-	m.Files["/h/.ssh/known_hosts"] = []byte("host.srv ssh-ed25519 AAAA\nhost.lab ssh-ed25519 BBBB\n" +
-		"main.srv ssh-ed25519 CCCC\nmain.lab ssh-ed25519 DDDD\n|1|c2FsdA==|aGFzaA== ssh-ed25519 EEEE\n" +
-		"[box.lab]:2222,10.0.0.9 ssh-ed25519 FFFF\n# old.lab ssh-ed25519 GGGG\n" +
-		"@cert-authority *.lab ssh-ed25519 HHHH\nbox.lab.example ssh-ed25519 IIII\n")
-	m.Results["ssh-keygen -R [box.lab]:2222"] = effecttest.Result{}
-	m.Results["mise -C /opt/ws/macos bootstrap --yes"] = effecttest.Result{}
-	if status, _, stderr := runWs(p, "macos", "servers", "remove", "lab"); status != 0 {
-		t.Fatalf("status = %d, stderr = %q", status, stderr)
-	}
-	var dropped []string
-	for _, call := range m.Calls {
-		if known, ok := strings.CutPrefix(call, "run ssh-keygen -R "); ok {
-			dropped = append(dropped, known)
-		}
-	}
-	if want := []string{"host.lab", "main.lab", "review.lab", "[box.lab]:2222"}; !slices.Equal(dropped, want) {
-		t.Errorf("remove dropped %q from known_hosts, want %q", dropped, want)
-	}
-}
-
 // TestRemoveKeepsTheServerWhereTheHostCannotBeForgotten checks that a failed ssh-keygen -R stops
 // remove before it deletes the server's files, so that a second remove finds the server whole.
 func TestRemoveKeepsTheServerWhereTheHostCannotBeForgotten(t *testing.T) {
 	t.Parallel()
 	p, m := removeFixture()
-	m.Results["ssh-keygen -R host.lab"] = effecttest.Result{Err: errors.New("exit 1")}
+	m.Results[dropLine("host.lab")] = effecttest.Result{Err: errors.New("exit 1")}
 	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
 	if status == 0 || !strings.Contains(stderr, "cannot drop host.lab from /h/.ssh/known_hosts") {
 		t.Errorf("status = %d, stderr = %q; want the host's failure", status, stderr)
@@ -143,10 +134,10 @@ func TestRemoveLeavesAKnownHostsThatIsALink(t *testing.T) {
 	m.Files["/d/known_hosts"] = []byte("host.lab ssh-ed25519 BBBB\n")
 	_, stdout, _ := runWs(p, "macos", "servers", "remove", "lab")
 	if want := "By hand: /h/.ssh/known_hosts is a link to /d/known_hosts: delete the lines of host.lab and of its " +
-		"guests, GUEST.lab, there\nremoved lab\n"; !strings.HasPrefix(stdout, want) {
-		t.Errorf("stdout = %q, want it to start with %q", stdout, want)
+		"guests, GUEST.lab, there\n" + recordLine; !strings.HasPrefix(stdout, "removed lab\n") || !strings.HasSuffix(stdout, want) {
+		t.Errorf("stdout = %q, want removed lab first and %q last", stdout, want)
 	}
-	if slices.Contains(m.Calls, "run ssh-keygen -R host.lab") {
+	if slices.Contains(m.Calls, "run "+dropLine("host.lab")) {
 		t.Error("remove ran ssh-keygen over a link")
 	}
 }
@@ -160,18 +151,21 @@ func TestRemoveWithNoKnownHostsHasNoKeyToDrop(t *testing.T) {
 	}
 }
 
-// TestRemoveRunsTheBootstrap checks that the bootstrap takes the rest of the server off, and that
-// its failure says to run it again.
+// TestRemoveRunsTheBootstrap checks that the bootstrap takes the rest of the server off. Its failure
+// names ws macos setup, as a second remove finds no lab, and keeps the lines by hand.
 func TestRemoveRunsTheBootstrap(t *testing.T) {
 	t.Parallel()
 	p, _ := removeFixture()
-	status, _, stderr := runWs(p, "macos", "servers", "remove", "lab")
-	if want := "mise -C /opt/ws/macos bootstrap: "; status != 1 || !strings.Contains(stderr, want) || !strings.Contains(stderr, "run it again to take lab's host off") {
+	status, stdout, stderr := runWs(p, "macos", "servers", "remove", "lab")
+	if !strings.HasSuffix(stdout, recordLine) {
+		t.Errorf("stdout = %q; want it to end with %q", stdout, recordLine)
+	}
+	if want := "mise -C /opt/ws/macos bootstrap: "; status != 1 || !strings.Contains(stderr, want) || !strings.Contains(stderr, "run ws macos setup, which takes lab's host off") {
 		t.Errorf("status = %d, stderr = %q; want 1 and %q", status, stderr, want)
 	}
 	p, m := removeFixture()
 	m.Results[bootstrapLine] = effecttest.Result{}
-	if status, _, stderr := runWs(p, "macos", "servers", "remove", "lab"); status != 0 || !slices.Contains(m.Calls, "run mise -C /opt/ws/macos bootstrap --yes") {
+	if status, _, stderr := runWs(p, "macos", "servers", "remove", "lab"); status != 0 || !slices.Contains(m.Calls, "run "+bootstrapLine) {
 		t.Errorf("status = %d, stderr = %q, calls %q; want 0, the bootstrap run", status, stderr, m.Calls)
 	}
 }
@@ -204,9 +198,15 @@ func TestRemoveHintsAtNoRemovalThatItRefuses(t *testing.T) {
 		!strings.Contains(stderr, "server srv: ") {
 		t.Errorf("status = %d, stderr = %q; want 1, srv's refusal and the hint to fix or remove it", status, stderr)
 	}
+	// With lab's own file bad too, remove srv is refused for lab's.
+	m.Files["/etc/ws/servers/lab/values.yml"] = []byte(values.Text("WS_SLOT", "99"))
+	status, _, stderr = runWs(p, "macos", "servers", "remove", "lab")
+	if status != 1 || !strings.Contains(stderr, "server srv: ") || strings.Contains(stderr, "or ws macos servers remove") {
+		t.Errorf("status = %d, stderr = %q; want 1, srv's refusal and no removal named", status, stderr)
+	}
 }
 
-func TestRemoveNamesTheFirstServerThatStaysAndIsRefused(t *testing.T) {
+func TestRemoveNamesEachServerThatStaysAndIsRefused(t *testing.T) {
 	t.Parallel()
 	p, m := removeFixture()
 	for _, name := range []string{"db", "def"} {
@@ -214,8 +214,9 @@ func TestRemoveNamesTheFirstServerThatStaysAndIsRefused(t *testing.T) {
 		m.Dirs["/etc/ws/servers/"+name] = 0o755
 	}
 	status, _, stderr := runWs(p, "macos", "servers", "remove", "lab")
-	if status != 1 || !strings.Contains(stderr, "server db: ") || strings.Contains(stderr, "server def: ") {
-		t.Errorf("status = %d, stderr = %q; want 1 and db's refusal alone", status, stderr)
+	if status != 1 || !strings.Contains(stderr, "server db: ") || !strings.Contains(stderr, "server def: ") ||
+		strings.Contains(stderr, "server srv: ") || strings.Contains(stderr, "or ws macos servers remove") {
+		t.Errorf("status = %d, stderr = %q; want 1, the refusals of db and def alone and no removal named", status, stderr)
 	}
 }
 

@@ -51,10 +51,15 @@ func instancesByName(all []Instance) map[string]Instance {
 // attach gives anc the fork's device, where it holds none or another under that name, as a fork
 // gone before the service's restart left. A running ancestor takes it as it runs.
 func (m *mounts) attach(ctx context.Context, anc Instance, name string, id int) error {
-	if have, held := anc.Devices[deviceName(id)]; held {
-		if maps.Equal(have, deviceKeys(name)) {
-			return nil
-		}
+	if maps.Equal(anc.Devices[deviceName(id)], deviceKeys(name)) {
+		return nil
+	}
+	return m.replace(ctx, anc, name, id)
+}
+
+// replace adds the fork's device to anc, which drops one that it holds under that name first.
+func (m *mounts) replace(ctx context.Context, anc Instance, name string, id int) error {
+	if _, held := anc.Devices[deviceName(id)]; held {
 		if err := m.detach(ctx, anc.Name, deviceName(id)); err != nil {
 			return err
 		}
@@ -62,20 +67,40 @@ func (m *mounts) attach(ctx context.Context, anc Instance, name string, id int) 
 	return m.add(ctx, anc, name, id)
 }
 
-// add adds the fork's device to anc. A running one binds the device's source as it takes it.
+// add adds the fork's device to anc by a patch, as incus config device add can fail beside a create
+// that numbers a fork of anc. A running one binds the device's source as it takes it.
 func (m *mounts) add(ctx context.Context, anc Instance, name string, id int) error {
-	args := []string{"config", "device", "add", anc.Name, deviceName(id), "disk"}
-	keys := deviceKeys(name)
-	for _, k := range slices.Sorted(maps.Keys(keys)) {
-		if k != "type" {
-			args = append(args, k+"="+keys[k])
-		}
-	}
-	_, err := incus(ctx, m.s.M, editLimit, args...)
-	return err
+	return patch(ctx, m.s.M, anc.Name, edit{Devices: map[string]map[string]string{deviceName(id): deviceKeys(name)}})
 }
 
-func (m *mounts) detach(ctx context.Context, instance, dev string) error {
-	_, err := incus(ctx, m.s.M, editLimit, "config", "device", "remove", instance, dev)
+// etagChanged is in the error of an edit that Incus refuses, as another write came between the
+// edit's read of the instance and its update.
+const etagChanged = "ETag doesn't match"
+
+// detach takes the devices from the instance in one command, which removes none where the instance
+// lacks one. It tries a changed ETag 3 times, then takes one device at a time.
+func (m *mounts) detach(ctx context.Context, instance string, devs ...string) error {
+	if len(devs) == 0 {
+		return nil
+	}
+	var err error
+	for range 3 {
+		if err = m.remove(ctx, instance, devs...); err == nil || !strings.Contains(err.Error(), etagChanged) {
+			return err
+		}
+	}
+	if len(devs) == 1 {
+		return err
+	}
+	for _, dev := range devs {
+		if err := m.detach(ctx, instance, dev); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (m *mounts) remove(ctx context.Context, instance string, devs ...string) error {
+	_, err := incus(ctx, m.s.M, editLimit, append([]string{"config", "device", "remove", instance}, devs...)...)
 	return err
 }

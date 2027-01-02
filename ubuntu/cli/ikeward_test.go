@@ -181,7 +181,7 @@ func TestIkewardCheckNeedsTheProfile(t *testing.T) {
 	}
 }
 
-// A run without the secrets key env leaves the VPN alone: install plans nothing and runs no
+// A run without the secrets env leaves the VPN alone: install plans nothing and runs no
 // ikeward.
 func TestIkewardInstallWithoutTheSecretsKeepsTheVPN(t *testing.T) {
 	t.Parallel()

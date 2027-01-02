@@ -17,17 +17,10 @@ A bump changes it there ([dotnet](../../../internal/dotnet/README.md#a-bump)).
 
 Go, Node, gopls and the github servers are the Mac's too, pinned once in
 [`tools.toml`](../../../internal/devtools/tools.toml), which this role and the Mac's link as their
-`mise.toml`. Delve is the guest's own, in `mise.guest.toml`. `make pins` bumps each, and writes
-the locks again ([The pins](../../../.tools/README.md#the-pins)). To bump one by hand:
-
-1. Change its version in its file. Its link in `units.toml.tmpl` reads the version by `tool`.
-2. In a copy of the tree, with git and mise, lock each side that loads the file:
-   `MISE_ENV=guest MISE_LOCKED=0 mise -C ubuntu/guest lock --platform linux-x64,linux-arm64`,
-   and for `tools.toml` the same with `MISE_ENV=host` and `ubuntu/host`, and
-   `MISE_ENV=macos MISE_LOCKED=0 mise -C macos lock --platform macos-arm64`.
-3. Run `go test ./ubuntu/... ./macos/...`, which fails where a lock and its file disagree.
-4. After the run, drop the old versions: on the host by `mise -C /opt/ws/ubuntu/host prune`, and
-   in each guest by `mise -C /opt/ws/ubuntu/guest prune`.
+`mise.toml`. Delve is the guest's own, in `mise.guest.toml`. `make pins` bumps each
+([The pins](../../../.tools/README.md#the-pins)), or you do
+([A pin by hand](../../../.tools/README.md#a-pin-by-hand)). Each link in `units.toml.tmpl` reads the
+version by `tool`.
 
 A new minor Go may need a newer Delve, as Delve supports a range of Go's versions.
 
@@ -51,18 +44,6 @@ server starts by `env node`.
    alone, rather than `PGPASSWORD`, which every libpq client reads.
 3. To let code actions run statements, name the schemas in `db.allowStatementExecutionsAgainst`.
 
-### The signing key
-
-The role does not register the key that signs a guest's commits
-([Signing](../git/README.md#signing)).
-
-1. Read the guest's key on the host, at `/var/lib/ws/keys/guests/NAME/sign.pub`.
-2. Add it in `@zadykian`'s settings on GitHub as a signing key
-   ([A guest's signing key](../../runbook.md#a-guests-signing-key)).
-
-Until then GitHub shows the guest's commits as unverified, and the ruleset on `main` refuses
-them.
-
 ## Limits
 
 ### gh
@@ -75,7 +56,6 @@ them.
 - A guest reaches the repositories that the App's installation names, bound by the App's
   permissions and GitHub's rulesets alone. The secrets' repository is none of them, and no guest
   makes a gist.
-- A file of gh's token at `/etc/ws/gh-token` that a person wrote stops the run, which keeps it.
 - mise calls GitHub with no token, within the hourly calls that GitHub allows the address that the
   host and its guests share. `mise lock`, `mise up` and an install that checks attestations fail
   past them until the hour turns.
@@ -90,16 +70,14 @@ them.
 - mise never removes a source or a package. A source that a vendor's own instructions added, such
   as gh's, conflicts with mise's: remove it by hand.
 - roslyn-language-server is pinned by its version alone, as nuget.org refuses a second upload of a
-  version.
+  version, and is outside the SHA-256 rule.
 
 ### The language servers
 
-- Zed and Fresh name each server by its path, so Zed downloads none, nor Node, nor Prettier.
+- Zed and Fresh name each of these servers by its path, so Zed downloads none of them, nor Node. Its
+  own JSON, CSS and YAML servers and Prettier are its downloads.
 - docker-language-server's experimental `removeOverlappingIssues` drops the diagnostics that
   rcjsuen's server also gives. Check the option on each bump.
-- The Mac's `file_types` must stay equal to ws's, as each side detects languages for itself.
-- ansible-language-server lacks the didSave fix (vscode-ansible#2765): reopen a file whose lint
-  results vanish after an edit.
 - A bumped postgres-language-server may need its daemon stopped.
 
 ## See also

@@ -9,7 +9,6 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/ubuntu/values"
 )
 
 const (
@@ -31,11 +30,7 @@ func portsHost(t *testing.T) (*effecttest.Machine, *effecttest.Units, []kind.Uni
 	m.Results["/usr/sbin/nft -c -f "+portsFile+".ws-check"] = effecttest.Result{}
 	m.Results[portsInForce] = effecttest.Result{Err: errors.New("no such table")}
 	m.Results[portsLoads] = effecttest.Result{Out: []byte(portsTable)}
-	h, err := values.LoadHost(m, hostVars)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return m, u, loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: h, Side: "host", Self: selfPath})
+	return m, u, loadHost(t, kind.Env{M: m, U: u}, hostLoaded(t, m))
 }
 
 // The table loads while Caddy is off, starts Caddy by nothing, and stays put on a second run.

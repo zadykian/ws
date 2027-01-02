@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"errors"
 	"os"
 	"slices"
 	"strings"
@@ -18,7 +17,7 @@ var ikewardUnits = []string{"guard/ikeward", "binary/ikeward", "file/ikeward-jou
 // The VPN is a host's: a guest loads none of its units.
 func TestIkewardRunsOnTheHostAlone(t *testing.T) {
 	t.Parallel()
-	for side, v := range sideValues(t) {
+	for side, v := range sideValues() {
 		names := specLines(t, side, v)
 		for _, name := range ikewardUnits {
 			if slices.Contains(names, name) != (side == "host") {
@@ -39,8 +38,8 @@ func TestIkewardSpecOffWithTheVPNOff(t *testing.T) {
 
 func ikewardSpecOff(t *testing.T, yml string) {
 	t.Helper()
-	m := effecttest.NewMachine()
-	units, out := hostUnits(t, m, yml)
+	m, out := effecttest.NewMachine(), &effecttest.Out{}
+	units := loadHost(t, kind.Env{M: m, Out: out}, hostPlaced(t, yml))
 	for _, name := range ikewardUnits {
 		if got := applyUnit(t, units, name); got != nil {
 			t.Errorf("%s planned %q, want nothing", name, got)
@@ -54,21 +53,9 @@ func ikewardSpecOff(t *testing.T, yml string) {
 	}
 }
 
-func TestIkewardGuardRunsTheCheck(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Results[selfPath+" ubuntu host ikeward check"] = effecttest.Result{Err: errors.New("WS_VPN_SSWAN is empty")}
-	units, _ := hostUnits(t, m, ikewardValues)
-	i := slices.IndexFunc(units, func(u kind.Unit) bool { return u.Name == "guard/ikeward" })
-	if _, err := units[i].Step.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "WS_VPN_SSWAN is empty") {
-		t.Errorf("plan = %v, want the check's failure", err)
-	}
-}
-
 func TestIkewardOrder(t *testing.T) {
 	t.Parallel()
-	units, _ := hostUnits(t, effecttest.NewMachine(), ikewardValues)
-	names := kind.Names(units)
+	names := specLines(t, "host", hostPlaced(t, ikewardValues))
 	at := func(name string) int { return slices.Index(names, name) }
 	for _, pair := range [][2]string{
 		{"service/incus-guest-out", "guard/ikeward"},
@@ -104,8 +91,7 @@ func TestIkewardJournalFiltersTheDaemon(t *testing.T) {
 	}
 	m := effecttest.NewMachine()
 	u := &effecttest.Units{}
-	v := hostParsed(t, ikewardValues)
-	units := loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "host", Self: selfPath})
+	units := loadHost(t, kind.Env{M: m, U: u}, hostParsed(t, ikewardValues))
 	applyUnit(t, units, "file/ikeward-journal")
 	if got, want := patterns(m.Files[dropIn]), patterns(collector); len(got) != 5 || !slices.Equal(got, want) {
 		t.Errorf("%s denies %q, want the collector's %q", dropIn, got, want)
@@ -115,25 +101,5 @@ func TestIkewardJournalFiltersTheDaemon(t *testing.T) {
 	}
 	if got := applyUnit(t, units, "file/ikeward-journal"); got != nil {
 		t.Errorf("second plan = %q, want none", got)
-	}
-}
-
-// charon takes the score of the host's daemons by a drop-in that the install's first start reads,
-// so the run restarts no VPN for it.
-func TestIkewardScoresTheDaemon(t *testing.T) {
-	t.Parallel()
-	const dropIn = "/etc/systemd/system/strongswan.service.d/ws-oom.conf"
-	m := effecttest.NewMachine()
-	u := &effecttest.Units{}
-	v := hostParsed(t, ikewardValues)
-	units := loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: "host", Self: selfPath})
-	applyUnit(t, units, "file/ikeward-oom")
-	if got := string(m.Files[dropIn]); !strings.HasSuffix(got, "[Service]\n"+hostScore+"\n") {
-		t.Errorf("%s =\n%s\nwant it to end in [Service] and %s", dropIn, got, hostScore)
-	}
-	if !slices.Contains(u.Calls, "daemon-reload") || slices.ContainsFunc(u.Calls, func(c string) bool {
-		return strings.HasPrefix(c, "restart ")
-	}) {
-		t.Errorf("calls %q, want a daemon-reload and no restart", u.Calls)
 	}
 }

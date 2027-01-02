@@ -1,55 +1,42 @@
 package values
 
-import "testing"
-
-// find returns the key named name.
-func find(t *testing.T, name string) key {
-	for _, k := range keys {
-		if k.name == name {
-			return k
-		}
-	}
-	t.Fatalf("no key %s", name)
-	return key{}
-}
+import (
+	"strings"
+	"testing"
+)
 
 func TestHostSlot(t *testing.T) {
 	t.Parallel()
-	for slot, want := range map[string]string{"": "10.99.0.0/24", "0": "10.99.0.0/24", "1": "10.99.1.0/24", "15": "10.99.15.0/24"} {
+	for slot, want := range map[string]string{"": "10.99.0.0/21", "0": "10.99.0.0/21", "1": "10.99.8.0/21", "15": "10.99.120.0/21"} {
 		if got := (Conf{Slot: slot}).HostSlot().Net().String(); got != want {
 			t.Errorf("slot %q: subnet %s, want %s", slot, got, want)
 		}
 	}
 }
 
-func TestKeys(t *testing.T) {
+func TestForms(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
-		key, value string
-		want       bool
+		conf Conf
+		want string
 	}{
-		{"WS_SLOT", "0", true},
-		{"WS_SLOT", "15", true},
-		{"WS_SLOT", "16", false},
-		{"WS_SLOT", "07", false},
-		{"WS_SLOT", "-1", false},
-		{"WS_SLOT", "+1", false},
-		{"WS_PUBLIC_ADDRESS", "vm.example.com", true},
-		{"WS_PUBLIC_SSH_PORT", "22", true},
+		{Conf{}, ""},
+		{Conf{Slot: "0", PublicAddress: "vm.example.com", PublicSSHPort: "22"}, ""},
+		{Conf{Slot: "15", PublicAddress: "203.0.113.7", PublicSSHPort: "65535"}, ""},
+		{Conf{Slot: "16"}, `WS_SLOT="16"` + slotForm},
+		{Conf{Slot: "07"}, `WS_SLOT="07"` + slotForm},
+		{Conf{Slot: "-1"}, `WS_SLOT="-1"` + slotForm},
+		{Conf{Slot: "+1"}, `WS_SLOT="+1"` + slotForm},
+		{Conf{PublicAddress: "a_b"}, `WS_PUBLIC_ADDRESS="a_b" is not a host name or an IPv4 address`},
+		{Conf{PublicSSHPort: "0"}, `WS_PUBLIC_SSH_PORT="0" is not a port, 1 to 65535`},
+		{Conf{PublicSSHPort: "65536"}, `WS_PUBLIC_SSH_PORT="65536" is not a port, 1 to 65535`},
 	}
 	for _, tt := range tests {
-		if got := find(t, tt.key).ok(tt.value); got != tt.want {
-			t.Errorf("%s=%q: %v, want %v", tt.key, tt.value, got, tt.want)
-		}
-	}
-}
-
-func TestTheDroppedKeysAreUnknown(t *testing.T) {
-	t.Parallel()
-	for _, name := range []string{"WS_PUBLIC_KEY", "WS_LAN", "WS_LAN_ADDRESS", "WS_TUNNEL_PORT"} {
-		_, errs := Parse(Text(name, "x") + "\n")
-		if want := "unknown key " + name; len(errs) != 1 || errs[0].Line != 1 || errs[0].Msg != want {
-			t.Errorf("%s: %+v, want line 1 %q", name, errs, want)
+		switch errs := tt.conf.forms(); {
+		case tt.want == "" && len(errs) != 0:
+			t.Errorf("%+v: refused: %+v", tt.conf, errs)
+		case tt.want != "" && (len(errs) != 1 || errs[0].Msg != tt.want || !strings.HasPrefix(tt.want, errs[0].Key+"=")):
+			t.Errorf("%+v: %+v, want %q", tt.conf, errs, tt.want)
 		}
 	}
 }

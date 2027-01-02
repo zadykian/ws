@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"encoding/json"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -33,17 +32,9 @@ func identityPart(s *Service) Part {
 			plan.Config[KeySeq] = "0"
 			// Copy writes the birth last, so that a fork with none is a create that stopped halfway.
 			plan.Config[KeyBorn] = ""
-			plan.Config[KeyDirs] = ""
-			if f.Dir != "" {
-				dirs, err := json.Marshal([]string{f.Dir})
-				if err != nil {
-					return err
-				}
-				plan.Config[KeyDirs] = string(dirs)
-			}
-			for _, k := range []string{KeyGuard, KeyStopped, KeyInRepo} {
-				plan.Config[k] = ""
-			}
+			plan.Config[KeyDir] = f.Dir
+			plan.Config[KeyGuard] = ""
+			plan.Config[KeyStopped] = ""
 			plan.Config[vendorKey] = forkVendor
 			own := strconv.Itoa(f.ID)
 			for name, dev := range plan.Parent.Devices {

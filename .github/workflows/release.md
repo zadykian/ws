@@ -29,13 +29,13 @@ included.
 ## The installer's answers
 
 `ws macos servers add` writes a new server's answers: the installer's user-data, or a cloud VM's
-cloud-config ([A new server](../../README.md#a-new-server)). They install the release of the
-ws that wrote them. First they set ufw to deny what comes in but TCP 22, and to start at boot
-([The host's firewall](../../ubuntu/roles/security/README.md#the-hosts-firewall)). The installer
-fetches that tag's `install.sh`, or a cloud VM's first boot does, and checks it against the
-SHA-256 that `.tools/build` stamps into each ws. The answers hold root's keys, ws's own list, and the
-first boot writes them before it runs a command, so root's login needs no download. Then the first
-boot runs `ws update --version TAG` and `ws ubuntu host setup`, which writes root the keys of
+cloud-config ([A new server](../../README.md#a-new-server)). They install the release of the ws that
+wrote them. First they set ufw to deny what comes in but TCP 22, and to start at boot ([The host's
+firewall](../../ubuntu/roles/security/README.md#the-hosts-firewall)). The installer fetches that
+tag's `install.sh`, or a cloud VM's first boot does, and checks it against the SHA-256 that
+`.tools/build` stamps into each ws. The answers hold the host's values and root's keys, ws's own
+list. The first boot writes them before it runs a command, so root's login needs no download. They
+set nothing else up. `ws macos servers enroll` runs the first setup, which writes root the keys of
 `WS_KEYS` ([SSH](../../ubuntu/roles/security/README.md#ssh)).
 
 - The answers name GitHub's releases, whatever `WS_RELEASES_URL` is: the variable is `install.sh`'s
@@ -89,7 +89,8 @@ a change that breaks a caller, marked `!`, bumps X, a `feat` bumps Y, and any ot
 
 1. Watch `release.yml`, which checks the tag, runs `ci.yml` and `e2e.yml` on it, builds, and
    publishes. A tag that fails a job publishes nothing, and the ruleset keeps the tag: fix the
-   branch, and tag the next patch version.
+   branch, and tag the next patch version. `publish` refuses a tag that is not above the latest
+   release, so never rerun the run of an older tag.
 
 `publish` checks the release's files and notes for the words of the secret `FORBIDDEN_WORDS`, as
 ws is public, by `.tools/words`. It fails where one holds a word, and on an empty secret.
@@ -104,10 +105,10 @@ the branch before it lands on `main`.
    git tag -s v1.1.0-rc.1 -m v1.1.0-rc.1 && git push origin v1.1.0-rc.1
    ```
 
-1. Install it by its own `install.sh` and `WS_VERSION`, in place of each line that runs
-   `install.sh` in [the server's runbook](../../ubuntu/runbook.md) and
-   [the Mac's](../../macos/runbook.md). Then run the side's setup, which unpacks the tree of
-   that tag:
+1. On a server, run `ws update --version 1.1.0-rc.1`, which runs its setup too. On the Mac, install
+   it by its own `install.sh` and `WS_VERSION`, in place of the lines that run `install.sh` in
+   [the Mac's runbook](../../macos/runbook.md#tools). Then run `ws macos setup`, which unpacks the
+   tree of that tag:
 
    ```sh
    set -o pipefail

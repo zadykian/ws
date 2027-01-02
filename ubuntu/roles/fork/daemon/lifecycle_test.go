@@ -34,12 +34,27 @@ func TestCopyFlagsDropTheParentsAddressAndVendorData(t *testing.T) {
 		"-d\x00eth0,ipv4.address=\x00", "-d\x00eth0,host_name=ws-f7\x00",
 		"-c\x00cloud-init.vendor-data=#cloud-config\x00",
 		"-c\x00user.ws.uid=900007\x00", "-c\x00user.ws.parent=a\x00", "-c\x00user.ws.label=fix\x00",
-		"-c\x00user.ws.seq=0\x00", "-c\x00user.ws.born=\x00", `-c` + "\x00" + `user.ws.dirs=["/src"]` + "\x00",
+		"-c\x00user.ws.seq=0\x00", "-c\x00user.ws.born=\x00", "-c\x00user.ws.dir=/src\x00",
 		"-c\x00user.ws.guard=\x00", "-c\x00user.ws.stopped=\x00",
 	} {
 		if !strings.Contains(args+"\x00", want) {
 			t.Errorf("incus copy lacks %q:\n%q", want, strings.Split(args, "\x00"))
 		}
+	}
+}
+
+// Incus copies each key of the parent, so a fork of a fork that names no directory drops the
+// parent's.
+func TestACopyTakesNoDirectoryOfItsParent(t *testing.T) {
+	t.Parallel()
+	svc, _, _ := lifecycleHost(t)
+	parent := Node{Name: "a-1", State: State{ID: 900003, Parent: "a", Dir: "/src"}}
+	plan := &CopyPlan{Guest: nodeOf(guestA()), Parent: parent, Config: map[string]string{}, Devices: map[string]map[string]string{}}
+	if err := identityPart(svc).Copy(t.Context(), plan, Fork{Name: "a-1-1", ID: 900008, Parent: "a-1"}); err != nil {
+		t.Fatal(err)
+	}
+	if args := plan.args("a-1-1"); !slices.Contains(args, "user.ws.dir=") {
+		t.Errorf("incus copy = %q, want user.ws.dir emptied", args)
 	}
 }
 

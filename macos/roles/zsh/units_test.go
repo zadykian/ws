@@ -6,82 +6,9 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-	"testing/fstest"
 
 	"github.com/pelletier/go-toml/v2"
-
-	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/engine/core/step"
-	"github.com/zadykian/ws/internal/shellcfg"
-	"github.com/zadykian/ws/macos/facts"
 )
-
-// misesStarship and misesAtuin are where mise installs the tree's starship and atuin.
-const (
-	misesStarship = "/Users/v/.local/share/mise/installs/github-starship-starship/VERSION/starship"
-	misesAtuin    = "/Users/v/.local/share/mise/installs/github-atuinsh-atuin/VERSION/atuin"
-)
-
-// macUnits loads the role's units on a Mac of the user v, with mise's starship and atuin.
-func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
-	fsys := fstest.MapFS{}
-	for _, name := range []string{"units.toml.tmpl", "files/zshrc", "files/zshrc.side", "files/starship.toml", "files/atuin.toml"} {
-		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
-		if err != nil {
-			t.Fatal(err)
-		}
-		fsys["zsh/"+name] = &fstest.MapFile{Data: text}
-	}
-	m.Results["id -u v"] = effecttest.Result{Out: []byte("501\n")}
-	m.Results["id -g v"] = effecttest.Result{Out: []byte("20\n")}
-	m.Results["dscl . -read /Users/v NFSHomeDirectory"] = effecttest.Result{Out: []byte("NFSHomeDirectory: /Users/v\n")}
-	m.Dirs["/Users/v"], m.Dirs["/etc"] = 0o750, 0o755
-	m.Owners["/Users/v"] = [2]int{501, 20}
-	units, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, Data: facts.Mac{User: "v", Home: "/Users/v",
-		Zsh: facts.Zsh{StarshipFrom: misesStarship, AtuinFrom: misesAtuin}},
-		System: kind.MacOS, User: "v"}, fsys)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return units
-}
-
-func TestZshUnitsWriteTheZshrcAndItsSide(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	check, _ := starshipCopy()
-	m.Results[check] = effecttest.Result{} // starship's copy is in place
-	check, _ = atuinCopy()
-	m.Results[check] = effecttest.Result{} // atuin's too
-	units := macUnits(t, m)
-	if _, err := step.Run(t.Context(), kind.Steps(units), &effecttest.Out{}, false); err != nil {
-		t.Fatal(err)
-	}
-	for path, source := range map[string]string{
-		shellcfg.Zshrc:                     "../../../internal/shellcfg/zshrc",
-		shellcfg.Side:                      "files/zshrc.side",
-		shellcfg.Starship:                  "files/starship.toml",
-		shellcfg.AtuinDir + "/config.toml": "files/atuin.toml",
-	} {
-		want, err := os.ReadFile(source) //nolint:gosec // a file of the tree, named above
-		if err != nil {
-			t.Fatal(err)
-		}
-		if got := m.Files[path]; string(got) != string(want) {
-			t.Errorf("%s = %q, want %s", path, got, source)
-		}
-	}
-	for _, u := range units {
-		if p, err := u.Step.Plan(t.Context()); err != nil || len(p.Changes) > 0 {
-			t.Errorf("%s: second plan = %v, %v; want none", u.Name, p.Changes, err)
-		}
-	}
-	// The line that mise adds to ~/.zshrc sources the file that the unit writes.
-	if got := readSpec(t).Dotfiles["~/.zshrc/ws"]["line"]; got != "source "+shellcfg.Zshrc {
-		t.Errorf("mise.macos.toml's line of ~/.zshrc = %q, want the one that sources %s", got, shellcfg.Zshrc)
-	}
-}
 
 // spec is what the tests read of mise.macos.toml.
 type spec struct {
@@ -134,33 +61,6 @@ func TestMiseClonesThePluginsThatTheZshrcSources(t *testing.T) {
 	for dir, repo := range repos {
 		if !want[dir] || !commit.MatchString(repo["ref"]) {
 			t.Errorf("mise.macos.toml clones %s at %q, want a plugin of the zshrc at a full commit", dir, repo["ref"])
-		}
-	}
-}
-
-// runs is the prefix of each line that a state unit runs, with the PATH it gives.
-const runs = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin sh -c "
-
-// toolCopy returns the lines that copy mise's program from into /usr/local/bin/name. The check runs
-// as the user, and the copy as root.
-func toolCopy(name, from string) (check, cp string) {
-	dst, tmp := "/usr/local/bin/"+name, "/usr/local/bin/."+name+".new"
-	check = runs + "cmp -s \"$1\" " + dst + " && [ \"$(stat -f %u:%g:%Lp " + dst + ")\" = 0:0:755 ] sh " + from
-	cp = runs + "test -x \"$1\" && mkdir -p /usr/local/bin && install -o root -g wheel -m 0755 \"$1\" " + tmp +
-		" && mv -f " + tmp + " " + dst + " sh " + from
-	return check, cp
-}
-
-// atuinCopy is the lines of atuin's copy.
-func atuinCopy() (check, cp string) { return toolCopy("atuin", misesAtuin) }
-
-// fzf and zoxide, whose lines the zshrc runs where they are installed, are Homebrew's.
-func TestZshInstallsFzfAndZoxide(t *testing.T) {
-	t.Parallel()
-	packages := readSpec(t).Bootstrap.Packages
-	for _, formula := range []string{"brew:fzf", "brew:zoxide"} {
-		if packages[formula] != "latest" {
-			t.Errorf("mise.macos.toml lacks %s", formula)
 		}
 	}
 }

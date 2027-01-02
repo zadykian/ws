@@ -100,7 +100,7 @@ func TestFileRestartIsOwedAfterAFailedRun(t *testing.T) {
 	e, m, u, _ := testEnv()
 	u.States = map[string]effect.UnitState{"a.service": {Enabled: true, Active: true}}
 	e.U = failingRestart{u}
-	units := loadOne(t, e, "[file.a]\npath = \"/etc/a.conf\"\nsource = \"a\"\nservice = \"a.service\"\nenabled = true\n",
+	units := loadOne(t, e, "[file.a]\npath = \"/etc/a.conf\"\nsource = \"a\"\nservice = \"a.service\"\n",
 		map[string]string{"a": "x"})
 	if err := run(t, e, units); err == nil {
 		t.Fatal("run succeeded, want the restart's failure")
@@ -109,7 +109,7 @@ func TestFileRestartIsOwedAfterAFailedRun(t *testing.T) {
 		t.Fatal("the file was not written")
 	}
 	e.U = u
-	units = loadOne(t, e, "[file.a]\npath = \"/etc/a.conf\"\nsource = \"a\"\nservice = \"a.service\"\nenabled = true\n",
+	units = loadOne(t, e, "[file.a]\npath = \"/etc/a.conf\"\nsource = \"a\"\nservice = \"a.service\"\n",
 		map[string]string{"a": "x"})
 	if got := headlines(t, units[0].Step); !slices.Equal(got, []string{"restart a.service"}) {
 		t.Errorf("plan after the failed run = %q, want the owed restart", got)
@@ -183,27 +183,10 @@ func TestFileOfAnotherOwnerOnMacOS(t *testing.T) {
 	}
 }
 
-func TestFileAbsentRemoves(t *testing.T) {
-	t.Parallel()
-	e, m, _, _ := testEnv()
-	m.Files["/etc/a.conf"] = []byte("x")
-	units := loadOne(t, e, "[file.a]\npath = \"/etc/a.conf\"\nabsent = true\n", nil)
-	if got := headlines(t, units[0].Step); !slices.Equal(got, []string{"remove /etc/a.conf"}) {
-		t.Errorf("plan = %q, want the removal alone", got)
-	}
-	if err := run(t, e, units); err != nil {
-		t.Fatal(err)
-	}
-	if _, ok := m.Files["/etc/a.conf"]; ok {
-		t.Error("the file stayed")
-	}
-}
-
 func TestFileRefusesFieldsNoPlanTakes(t *testing.T) {
 	t.Parallel()
 	e, _, _, _ := testEnv()
 	for spec, want := range map[string]string{
-		"path = \"/a\"\nabsent = true\ntemplate = \"f\"\n":  "an absent file takes a path, an owner and require_mark alone",
 		"path = \"a\"\nsource = \"f\"\n":                    "not a clean absolute path",
 		"path = \"/a/../b\"\nsource = \"f\"\n":              "not a clean absolute path",
 		"path = \"/a\"\n":                                   "a template or a source",
@@ -211,7 +194,7 @@ func TestFileRefusesFieldsNoPlanTakes(t *testing.T) {
 		"path = \"/a\"\nsource = \"none\"\n":                "none",
 		"path = \"/a\"\nsource = \"f\"\nmode = 0o4755\n":    "permission bits",
 		"path = \"/a\"\nsource = \"f\"\nservice = \"a\"\n":  "type's suffix",
-		"path = \"/a\"\nsource = \"f\"\nenabled = true\n":   "go with service",
+		"path = \"/a\"\nsource = \"f\"\nreload = true\n":    "reload goes with service",
 	} {
 		_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": "[file.a]\n" + spec, "r/f": ""}))
 		if err == nil || !strings.Contains(err.Error(), want) {

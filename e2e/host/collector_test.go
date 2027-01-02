@@ -53,6 +53,12 @@ func nodeExporter(t *testing.T) {
 	})
 }
 
+// collectorMemory checks the bounds that keep a burst from growing the collector into the guests' RAM.
+func collectorMemory(t *testing.T) {
+	t.Helper()
+	e2e.Check(t, "the collector holds 2 GiB and no swap", unitHolds(collectorUnit, "MemoryMax=2147483648", "MemorySwapMax=0"))
+}
+
 // collectorJournal checks that the host's journal keeps the collector's tokens out.
 func collectorJournal(t *testing.T) {
 	t.Helper()

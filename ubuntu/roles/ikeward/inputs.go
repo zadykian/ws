@@ -3,8 +3,8 @@ package ikeward
 // Binary is where ikeward goes: install refuses to run as any other program.
 const Binary = "/usr/local/sbin/ikeward"
 
-// The secret inputs of the profile, shared values of the secrets that a host's profile may
-// override. The .sswan holds the client's key, in local.p12.
+// The secret inputs of the profile, shared values of the secrets. The .sswan holds the client's key, in
+// local.p12.
 const (
 	SswanVar    = "WS_VPN_SSWAN"
 	PasswordVar = "WS_VPN_PASSWORD"

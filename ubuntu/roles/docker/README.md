@@ -7,14 +7,13 @@ pulls through its host's mirrors.
 
 ## Use
 
-1. Set the `WS_DOCKER_` keys of the machine's [values file](../frame/README.md#the-values-file),
-   or set one by `ws ubuntu guest values set KEY VALUE`. [The defaults](#the-defaults) names
-   each key's. Limits take systemd's syntax, as `16G` or `400%`, and the build cache's sizes
-   that of `daemon.json`, as `50G`, `50GB` or `50GiB`.
-2. Run `ws ubuntu guest setup`, or `ws ubuntu host setup` on a host.
+1. Where a LAN or a VPN lies in Docker's networks, set the `WS_DOCKER_` keys clear of it in the
+   machine's [values file](../frame/README.md#the-values-file) on the host.
+   [The defaults](#the-defaults) names each key's.
+2. Run `ws ubuntu host setup`, which sets the guests up too.
 3. After a change of `WS_DOCKER_BRIDGE_IP` or `WS_DOCKER_BRIDGE_PREFIX_LENGTH`, the run stops once
-   it restarts Docker. Reboot, or stop every container and restart Docker, as
-   [the runbook](../../runbook.md) writes it. Then run the setup again.
+   it restarts Docker. Reboot, or stop every container and restart Docker. Then run the setup again.
+   A host's reboot stops its guests too.
 
 On a machine that holds Docker's apt source already, as a cloud image with Docker, remove each
 file of `/etc/apt/sources.list.d` but mise's that names `download.docker.com` before the first
@@ -24,17 +23,15 @@ setup. apt refuses one repository with two keys.
 
 | Key | Default |
 | --- | --- |
-| `WS_DOCKER_LOG_MAX_SIZE`, `WS_DOCKER_LOG_MAX_FILE` | `10m`, 3 |
-| `WS_DOCKER_MEMORY_MAX` | half the machine's RAM |
-| `WS_DOCKER_CPU_QUOTA` | 50% of each of the machine's CPUs |
-| `WS_DOCKER_MEMORY_SWAP_MAX` | `0`: no swap |
 | `WS_DOCKER_BRIDGE_IP`, `WS_DOCKER_BRIDGE_PREFIX_LENGTH` | `172.17.0.1`, 16 |
-| `WS_DOCKER_ADDRESS_POOL`, `WS_DOCKER_ADDRESS_POOL_SIZE` | `172.16.0.0/12`, 20 |
-| `WS_DOCKER_PUBLISH_IP` | `127.0.0.1` |
-| `WS_DOCKER_BUILD_CACHE_KEEP_DAYS` | 90 |
-| `WS_DOCKER_BUILD_CACHE_RESERVED_SPACE` | 10% of Docker's disk |
-| `WS_DOCKER_BUILD_CACHE_MAX_USED_SPACE` | 80% of Docker's disk |
-| `WS_DOCKER_BUILD_CACHE_MIN_FREE_SPACE` | 20% of Docker's disk |
+| `WS_DOCKER_ADDRESS_POOL`, cut into networks of a /20 | `172.16.0.0/12` |
+
+The rest is the same on every machine, and no key sets it:
+
+- Docker and its containers take half the machine's RAM and 50% of each CPU together, and no swap.
+- A container's log keeps three files of 10 MB.
+- The build cache drops what went unused for 90 days. It keeps 10% of Docker's disk, grows to 80% of
+  it at most, and leaves 20% of the disk free.
 
 A share of the disk is in whole GiB, plus one. Where ws grows a host's root
 ([The pool](../incus/README.md#the-pool)), the run grows it first. A disk that grows later moves the
@@ -43,16 +40,14 @@ shares, and the next run then restarts Docker.
 ## Limits
 
 - A running container keeps its log settings, its slice and its `dns` until it next starts.
-- A network created before a change of the pool or of the publish address keeps its own until
-  created again, as by `docker compose down` and `up`.
+- A network created before a change of the pool keeps its own until created again, as by
+  `docker compose down` and `up`.
 - containerd, which pulls and unpacks images, runs outside the slice's limits.
 - The run stops on a route into the pool or the default bridge's subnet that Docker would not
   avoid. A VPN's route in a table of its own is such a route. The run reads the routes of the
   moment: a VPN that is down shows none.
-- The build cache's size of another format, as `50Gi`, is refused by ws's check of the values, as
-  `dockerd --validate` skips that section.
 - Cache that an image shares frees no space until the image goes.
-- A container sends OTLP to the machine's collector by gRPC alone
+- A container sends OTLP to the host's collector by gRPC alone
   ([otelcol](../otelcol/README.md#dockers-containers)).
 
 ### Published ports
@@ -86,8 +81,9 @@ through a patch release alone, so apt's hook stops each running one first and st
 after, also where the upgrade fails. An upgrade by hand passes the hook too.
 
 - On a host the containers are SigNoz's, and any you run there. While they are down, the
-  [collectors](../otelcol/README.md) queue the telemetry and send a batch again for five minutes.
-  A batch past that is lost, and so is what comes once the queue is full.
+  [collector](../otelcol/README.md) queues the telemetry and sends it until SigNoz is back.
+  What comes once the queue or the collector's memory is full is lost, and so is the queue where the
+  collector stops first.
 - A container of `docker run --rm` runs on, as Docker deletes one that stops, and so does a paused
   one. Docker may lose hold of either past a minor release: restart it then.
 - Where a container does not stop, or a Ctrl-C cuts in, the hook starts them all again and the
@@ -102,8 +98,7 @@ after, also where the upgrade fails. An upgrade by hand passes the hook too.
 
 ### The image store and the mirrors
 
-- Docker uses the containerd image store. Images that the older overlay2 store holds stay on disk,
-  hidden until a pull brings them back.
+- Docker uses the containerd image store.
 - A guest pulls through its host's [mirrors](../registry/README.md), and falls back to the
   registry's own server where a mirror fails. A private image never enters a mirror. The host's own
   Docker pulls direct.
@@ -112,5 +107,4 @@ after, also where the upgrade fails. An upgrade by hand passes the hook too.
 ## See also
 
 - `ws ubuntu guest docker --help`: the commands that the role's units and apt's hook run.
-- [The build cache](../registry/README.md#the-build-cache): a build's cache in the host's registry.
 - [The frame](../frame/README.md): how a role's mise files and units run.

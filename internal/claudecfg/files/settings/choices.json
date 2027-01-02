@@ -11,6 +11,22 @@
   "awaySummaryEnabled": false,
   "skipWorkflowUsageWarning": true,
   "agentPushNotifEnabled": true,
+  "extraKnownMarketplaces": {
+    "zadykian": {
+      "source": {
+        "source": "github",
+        "repo": "zadykian/toolkit"
+      },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": {
+    "design@zadykian": true,
+    "docs@zadykian": true,
+    "flow@zadykian": true,
+    "lean@zadykian": true,
+    "lint@zadykian": true
+  },
   "worktree": {
     "baseRef": "fresh"
   },

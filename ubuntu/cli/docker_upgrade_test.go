@@ -3,7 +3,6 @@ package cli
 import (
 	"context"
 	"os"
-	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -122,24 +121,9 @@ func TestDockerUpgradesAllowTheRepositoryBesideTheHook(t *testing.T) {
 // A boot after a cut upgrade starts what the list holds, once Docker is up.
 func TestDockerStartRunsAtBootWhereTheListStands(t *testing.T) {
 	t.Parallel()
-	for side, v := range sideValues(t) {
+	for side, v := range sideValues() {
 		m, u := dockerMachine(), &effecttest.Units{}
-		e := kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Side: side, Self: selfPath}
-		if side == "host" {
-			e.ToolsFiles = hostSide("").ToolsFiles
-		}
-		steps := loadSpecs(t, e)
-		i := slices.IndexFunc(steps, func(k kind.Unit) bool { return k.Name == "service/docker-start" })
-		if i < 0 {
-			t.Fatalf("the %s holds no service/docker-start", side)
-		}
-		p, err := steps[i].Step.Plan(t.Context())
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := steps[i].Step.Apply(t.Context(), p); err != nil {
-			t.Fatal(err)
-		}
+		applyUnit(t, loadSide(t, side, kind.Env{M: m, U: u}, v), "service/docker-start")
 		if calls := strings.Join(u.Calls, "\n"); !strings.Contains(calls, "enable ws-docker-start.service") || strings.Contains(calls, "\nstart") {
 			t.Errorf("the %s's calls are %q, want the unit enabled and not started", side, u.Calls)
 		}

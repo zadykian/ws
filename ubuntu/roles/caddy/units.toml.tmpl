@@ -19,7 +19,7 @@ when = { side = "host" }
 [credential.ws-dns-token]
 after = "state/caddy-build"
 envvar = "WS_DNS_TOKEN"
-hint = "a TPM turned on, off or cleared, or a new board, needs the reset of ubuntu/runbook.md#the-keys-reset"
+hint = "a TPM turned off or cleared, or a new board, needs the reset of ubuntu/runbook.md#the-keys-reset"
 when = { side = "host" }
 
 # Off until a run seals the token, as no site has a certificate without it. The service owns the

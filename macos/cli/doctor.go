@@ -8,10 +8,11 @@ import (
 	"github.com/zadykian/ws/engine"
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/internal/setup"
+	"github.com/zadykian/ws/macos/facts"
 )
 
 // newDoctorCmd returns ws macos doctor, which runs the roles' checks by mise's doctor.
-func newDoctorCmd(p enginecli.Env, server *string) *cobra.Command {
+func newDoctorCmd(p enginecli.Env) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "doctor",
 		Short: "check that the running Mac works, as yourself, by the roles' checks",
@@ -25,13 +26,10 @@ func newDoctorCmd(p enginecli.Env, server *string) *cobra.Command {
 		if p.Euid == 0 {
 			return errors.New("run it as yourself, not root")
 		}
-		if *server != "" {
-			return errors.New("doctor takes no --server")
-		}
 		if err := macOnARM(c.Context(), p.Machine); err != nil {
 			return err
 		}
-		args := []string{"-C", macosRoles, "doctor", "project"}
+		args := []string{"-C", facts.RunDir, "doctor", "project"}
 		if *asJSON {
 			args = append(args, "--json")
 		}

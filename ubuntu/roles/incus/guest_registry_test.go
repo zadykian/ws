@@ -28,20 +28,6 @@ func TestGuestHoldsADeviceAMirror(t *testing.T) {
 	}
 }
 
-// The build cache is a device of the guest as a mirror is, at port 14400 on both ends, and the
-// proxy runs as the guest's own id.
-func TestGuestHoldsTheCacheDevice(t *testing.T) {
-	t.Parallel()
-	devices := launchedDevices(t, lab, 900002, handles.RegistryCache)
-	want := map[string]string{
-		"type": "proxy", "bind": "instance", "listen": "tcp:127.0.0.1:14400", "connect": "tcp:127.0.0.1:14400",
-		"security.uid": "900002", "security.gid": "900002",
-	}
-	if got := devices["registry-cache"]; !maps.Equal(got, want) {
-		t.Errorf("devices.registry-cache = %v, want %v", got, want)
-	}
-}
-
 // A guest that holds a device for each of three mirrors loses the third where the list holds two,
 // and keeps the others as they stand. Incus keeps what an edit leaves out.
 func TestAGuestLosesTheDeviceOfAMirrorThatTheListDropped(t *testing.T) {

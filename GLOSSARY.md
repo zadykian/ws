@@ -1,7 +1,7 @@
 # ws
 
-ws sets up one development server from code, for one user, root, and the Mac that works
-on it. These are the words its code and its docs use, for the server's side and for the Mac's.
+ws sets up development servers from code, for one user, root, and the Mac that works on
+them. These are the words its code and its docs use, for the server's side and for the Mac's.
 
 ## Language
 
@@ -20,7 +20,8 @@ apt's `Proxy-Auto-Detect` script, which names the cache for Ubuntu's archive whe
 
 **Frame**:
 What each role of mise's config leans on: the config that every role shares, the plugin
-`plugins/ws`, the machine's miserc and the role `frame` ([The frame](ubuntu/roles/frame/README.md)).
+`plugins/ws`, the machine's miserc and the Mac's role `frame`
+([The frame](ubuntu/roles/frame/README.md)).
 _Avoid_: skeleton, scaffold
 
 **Fork**:
@@ -52,8 +53,8 @@ A Rex session whose shell runs claude in a fork of its own, which goes as claude
 _Avoid_: remote session
 
 **Guard**:
-What a fork holds that its birth did not, in the repositories that its commands started in:
-commits that no remote holds, and paths changed since its birth. A fork whose guard finds none is
+What a fork holds that its birth did not: commits that no remote holds, and paths changed since its
+birth. A search of its root disk finds the repositories to read. A fork whose guard finds none is
 clean ([The guard](ubuntu/roles/fork/README.md#the-guard)).
 _Avoid_: lock, dirty
 
@@ -123,29 +124,17 @@ a guest's Docker reads by a handle ([registry](ubuntu/roles/registry/README.md))
 credential.
 _Avoid_: cache, proxy
 
-**Build cache registry**:
-The one writable registry of a host, on its loopback. A guest's build pushes its images and
-BuildKit's cache there, and any guest reads them. It proxies nothing, so no mirror
-([registry](ubuntu/roles/registry/README.md#the-build-cache)).
-_Avoid_: mirror
-
-**Secrets key**:
-A host's age identity, sealed by `systemd-creds`, which opens its guests' secrets. Its recipient
-is the one the Mac seals the host's profile to
-([The secrets key](ubuntu/roles/secrets/README.md#the-secrets-key)).
-_Avoid_: keeper, vault key, master key
-
 **Fleet key**:
-The age identity that every host holds, beside its secrets key, which opens the shared values of
-`fnox.toml`. The Mac keeps it in the secrets' repository, sealed to the Nano and the backup alone
+The age identity that every enrolled host holds, sealed by `systemd-creds`, which opens every value
+of `fnox.toml`. The Mac keeps it in the secrets' repository, sealed to the Nano and the backup alone
 ([The fleet key](ubuntu/roles/secrets/README.md#the-fleet-key)).
-_Avoid_: shared key, group key
+_Avoid_: shared key, group key, secrets key, vault key, master key
 
 **Maintainer**:
 `zadykian <me@zadykian.dev>`, the owner of `@zadykian`: each commit's author and committer on the
 Mac, and its committer and co-author on ws. A guest's `sign.pub` is a signing key on `@zadykian`,
 so GitHub verifies the commit
-([The signing key](ubuntu/roles/devtools/README.md#the-signing-key)).
+([A guest's signing key](ubuntu/runbook.md#a-guests-signing-key)).
 _Avoid_: committer address, bot address
 
 **App's bot**:
@@ -160,15 +149,9 @@ the reviewer's. Its private key is the secret input `WS_GITHUB_APP_PRIVATE_KEY`,
 host's git proxy mints a token ([gh](ubuntu/roles/devtools/README.md#gh)).
 _Avoid_: service account
 
-**Upkeep App**:
-The GitHub App `ws-upkeep`, which commits `make pins`' moves and opens their weekly pull request
-on ws alone. Its private key is the Actions secret `WS_UPKEEP_PRIVATE_KEY`
-([The pins](.github/workflows/README.md#the-pins)).
-_Avoid_: pins bot
-
 **Reviewer guest**:
 The guest whose own values on the host take `WS_REVIEW`, one of a host at most: `review` by default.
-Its git proxy mints the tokens of the reviewer App `ws-review`, from the secret input
+The git proxy gives its calls the tokens of the reviewer App `ws-review`, from the secret input
 `WS_GITHUB_REVIEW_APP_PRIVATE_KEY`
 ([gitproxy](ubuntu/roles/gitproxy/README.md#the-reviewers-token)).
 _Avoid_: review VM
@@ -185,16 +168,9 @@ dpkg names it. ws checks it against a SHA-256 that the role pins or the unit fin
 binary is the pinned file at its destination; a package and a tree take one as their source.
 _Avoid_: download, release asset, artifact
 
-**Profile**:
-One server's values in the repository of ws's secrets, `fnox.HOSTNAME.toml`, by its hostname
-([The files](ubuntu/roles/secrets/README.md#the-files)). ikeward's VPN profile differs: its
-file goes in the shared values.
-_Avoid_: host file
-
 **Recipient**:
 A public key that fnox's age provider encrypts each value to. The provider `age` of `fnox.toml`
-names each: `nano` the Nano's, `backup` the backup key's and `fleet` the fleet key's. A host's
-hostname names its secrets key in its profile's provider `host` alone
+names each: `nano` the Nano's, `backup` the backup key's and `fleet` the fleet key's
 ([The recipients](ubuntu/roles/secrets/README.md#the-recipients)).
 _Avoid_: reader
 
@@ -204,9 +180,8 @@ kind and a key a unit.
 _Avoid_: manifest
 
 **Secrets repository**:
-The private repository that `WS_SECRETS_REPO` names: `fnox.toml`, the values that every server
-shares, and a profile per server, its own
-([The repository](ubuntu/roles/secrets/README.md#the-repository)). A change lands on its
+The private repository that `WS_SECRETS_REPO` names. Its `fnox.toml` holds the values that every
+server shares ([The repository](ubuntu/roles/secrets/README.md#the-repository)). A change lands on its
 `main` by a pull request ([How a change lands](macos/roles/secrets/README.md#how-a-change-lands)).
 _Avoid_: vault, store
 
@@ -240,8 +215,9 @@ last, and CI drops it ([The apps' env](macos/roles/frame/README.md#the-apps-env)
 _Avoid_: apps stage
 
 **Server's name**:
-What `--server` takes on the Mac, and the name of the directory that holds the server's file. ssh
-reaches the guest `main` by it, and the host by `host.NAME`.
+The NAME that `ws macos servers add`, `enroll` and `remove` take. It names the directory that holds
+the server's file on the Mac, and is the host's hostname. ssh reaches the guest `main` by it, and the
+host by `host.NAME`.
 
 **Slot**:
 A host's number, `WS_SLOT`, in its values and in the Mac's file of the server, which no other host

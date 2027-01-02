@@ -21,25 +21,31 @@ After a reboot, Rex brings each pane back as a shell, and
 
 ### Plugin marketplaces
 
-1. List the marketplaces in the machine's `values.yml`, none by default, each by the name its
-   own `marketplace.json` gives and a source that `claude plugin marketplace add` takes:
+1. On the host, list the marketplaces in `/etc/ws/guests/GUEST/values.yml`
+   ([The values file](../frame/README.md#the-values-file)), none by default. Give each by its own
+   `marketplace.json`'s name, with claude's `source` object, of `git` or `github`, which also takes
+   a `ref` and a `path`. The name `zadykian` is the toolkit's:
 
    ```yaml
    WS_CLAUDE_MARKETPLACES:
-     - name: acme-plugins
-       source: https://git.example.test/team/plugins.git
+     acme-plugins: {source: git, url: https://git.example.test/team/plugins.git}
+     other-plugins: {source: github, repo: OWNER/NAME}
    ```
 
-2. Run `ws ubuntu guest setup`.
+2. Run `ws ubuntu host setup` there.
 
-A git URL off GitHub ends in `.git`, as claude reads one without it as a hosted
-`marketplace.json`. A source that names a private server stays out of this repository. One behind
-the host's VPN is in reach of every guest ([The guests](../ikeward/README.md#the-guests)), and the
-host's git proxy adds its token ([Git's other servers](../gitproxy/README.md#gits-other-servers)).
+A source that names a private server stays out of this repository. One behind the host's VPN is in
+reach of every guest ([The guests](../ikeward/README.md#the-guests)), and the host's git proxy adds
+its token ([Git's other servers](../gitproxy/README.md#gits-other-servers)).
 
-The role adds marketplaces and never removes one, nor installs a plugin of the list. A name that
-claude already lists from another source fails the run: remove it first, by
-`claude plugin marketplace remove`.
+The role adds each marketplace to claude's settings, and one start of claude fetches it. A
+marketplace out of reach, or under a name that is not its own, fails the run. The role never removes
+one, nor installs a plugin of the list.
+
+A source changed in the values changes nothing while claude's settings hold the name. On the guest,
+run `claude plugin marketplace remove NAME`, then the host's setup again. The removal turns off the
+plugins that came from it. claude finds no marketplace there that it never fetched: delete that one's
+entry of `extraKnownMarketplaces` from `~/.claude/settings.json` by hand.
 
 ## Limits
 
@@ -50,6 +56,13 @@ claude already lists from another source fails the run: remove it first, by
 - The role adds what the file lacks, and keeps every other key and value but the held keys.
 - Bypass mode stays off: claude refuses it as root, and ws lifts no refusal.
 - ws sets up no MCP server for claude, on a guest or on the Mac.
+
+### The downloads
+
+- claude's installer is fetched at its latest, outside the SHA-256 rule. It runs only where claude is
+  missing, as claude updates itself.
+- claude clones the toolkit's marketplace at its default branch, outside the SHA-256 rule
+  ([The toolkit](../../../internal/claudecfg/README.md#the-toolkit)).
 
 ### Attribution
 
@@ -68,10 +81,10 @@ asked, what it ran and what came back, for 90 days ([Retention](../signoz/README
   ([otelcol](../otelcol/README.md#the-tokens-shapes)).
 - The logs and traces stay on the host. Only claude's metrics may go elsewhere, through the host's
   collector ([claude's metrics elsewhere](../otelcol/README.md#claudes-metrics-elsewhere)).
+- claude names the machine that it runs on, as `host.name`, and sends its machine-id as `host.id`.
+  In a fork both are the fork's own.
 - The role replaces an endpoint already in the settings' `env`. A key that it removes still
   applies where the shell exports it.
-- A copy of `WS_CLAUDE_TELEMETRY_ENV` without a key stops the role setting it, and leaves it in
-  `env` until you remove it.
 - claude reads the keys as it starts: a session started before a change keeps its old ones.
 
 ### What claude keeps
@@ -117,60 +130,25 @@ It writes `ws-guest.md` from the guest's values. That file says the guest holds 
 names the App that its calls act as and the address a port goes on. It says that the host's agent
 signs, and that the forks share the tree.
 
-- A change to one of those facts changes `files/ws-guest.md.tmpl` in the same commit, and the
-  texts it gives in `testdata/`, which `rules_test.go` holds it to and Vale reads.
-  `rules_test.go` ties the App's bot and the address to the code. The other facts follow their
-  pages:
-  - no token: [gitproxy](../gitproxy/README.md), and no token where the host holds no App's key:
-    [The App's token](../gitproxy/README.md#the-apps-token);
-  - `ws-author` and `ws-review`: [The App's token](../gitproxy/README.md#the-apps-token) and
-    [The reviewer's token](../gitproxy/README.md#the-reviewers-token);
-  - the host's agent: [sshagent](../sshagent/README.md);
-  - the address: [Published ports](../docker/README.md#published-ports);
-  - the shared tree: `Shared` in `share.go`.
 - The files of one machine hold 60 lines at most, which `rules_test.go` sums, as each session
   loads them whole.
 - A fork inherits both by its clone.
 
-### The fork skill
+### The skills
 
-The skill tells an agent when to fork and how. A command that may break the machine runs in a
-fork, and so does a builder that needs its own ports or Docker
-([Running in a fork](../fork/README.md#running-in-a-fork)). The agent decides: no hook starts a
-fork, as claude has none on a workflow's start, and a subagent runs in its parent's process. The
-skill is ws's file, no marketplace's, as it names commands that a guest alone holds.
+- **`fork`**, on every guest: when to fork and how
+  ([Running in a fork](../fork/README.md#running-in-a-fork)). The agent decides: no hook starts a
+  fork, as claude has none on a workflow's start, and a subagent runs in its parent's process.
+  The skill is ws's file, no marketplace's, as it names commands that a guest alone holds.
+- **`review-round`**, on the reviewer guest alone: the rules of the reviewer [R] for
+  [a round](../review/README.md#a-round), which runs in a fork of that guest. claude starts it by its
+  name alone, never by its own choice, so an author's session never takes it.
+- **`review-ask`**, on every other guest: the author's rules for
+  [asking for a round](../review/README.md#asking-for-a-round). claude offers it by its description.
+  The service refuses the reviewer guest's forks, so that guest holds none.
 
-### The review-round skill
-
-The reviewer guest, whose own values take `WS_REVIEW`, holds a second skill, `review-round`: the
-rules of the reviewer [R] for one round of a pull request. A round's session in a fork of that
-guest runs it, and no other guest holds it.
-
-- [R] posts each finding it proves, lows included, as a thread of one review. It resolves the
-  threads whose fix or reason holds, and approves once none is open.
-- It tags `@zadykian` in a thread past the replies that `WS_REVIEW`'s `exchanges` allows, and
-  once on the pull request on its last round. It never asks for changes, pushes or merges.
-- claude starts it by its name alone, never by its own choice, so an author's session never
-  takes it.
-- A guest that drops `WS_REVIEW` keeps the file, as a unit that its `when` turns off removes
-  nothing ([kind](../../../engine/core/kind/README.md)).
-
-### The review-ask skill
-
-Every guest but the reviewer's holds the skill `review-ask`: the author [A]'s rules for asking [R]
-for rounds of its pull request ([Asking for a round](../review/README.md#asking-for-a-round)).
-
-- [A] marks the pull request ready, asks `@zadykian` for a review, and runs
-  `ws ubuntu guest review round` in the background.
-- It answers each open thread with its fix's commit or a counter-argument, and tags `@zadykian`
-  where unsure. It leaves a thread where [R] tagged `@zadykian` to the maintainer. Then it pushes
-  and asks again: [R] takes a new round at a new head alone, so answers with no commit end in a
-  tag of `@zadykian` on the pull request.
-- It stops once [R] approves, stops after its rounds or opens its review with `@zadykian`, and on
-  a round that failed or met claude's usage limit. It never resolves [R]'s threads, and it reads
-  the comments of the author's bot, [R] and `@zadykian` alone.
-- claude offers it by its description. The reviewer guest's forks would ask the service, which
-  refuses them, so that guest holds none. A guest that takes `WS_REVIEW` later keeps the file.
+A guest that takes or drops `WS_REVIEW` later keeps the file of the skill it held, as a unit that its
+`when` turns off removes nothing ([kind](../../../engine/core/kind/README.md)).
 
 ## See also
 

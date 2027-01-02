@@ -3,12 +3,13 @@ package claude_test
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/resource/file"
 	"github.com/zadykian/ws/internal/gitcfg"
-	"github.com/zadykian/ws/ubuntu/values"
+	"github.com/zadykian/ws/ubuntu/roles/rolestest"
 )
 
 const (
@@ -22,9 +23,9 @@ var rulesHeader = file.Header("<!--") + " -->"
 
 // guestRulesOf writes ws-guest.md on a guest of the values yml, and returns it.
 func guestRulesOf(t *testing.T, yml string) string {
-	m, e := guest(t, yml)
-	apply(t, unit(t, e, "file/claude-rules-guest"))
-	if got := changes(t, unit(t, e, "file/claude-rules-guest")); got != nil {
+	m, us, _ := guest(t, yml)
+	rolestest.Apply(t, rolestest.Unit(t, us, "file/claude-rules-guest"))
+	if got := rolestest.Changes(t, rolestest.Unit(t, us, "file/claude-rules-guest")); got != nil {
 		t.Errorf("%q: second plan = %q, want none", yml, got)
 	}
 	if mode := m.Modes[guestRules]; mode != 0o644 {
@@ -45,24 +46,31 @@ func sharedRules(t *testing.T) string {
 func lines(text string) int { return strings.Count(text, "\n") }
 
 // Two facts are tied to a value in code. The bot that a guest's calls and commits name is
-// internal/gitcfg's, and the address a port goes on is the values'. The role's page lists the
-// others' sources.
+// internal/gitcfg's, and the address a port goes on is daemon.json's. The template's first
+// comment names the others' sources.
 func TestGuestRulesStateTheGuestsFacts(t *testing.T) {
 	t.Parallel()
-	const publish = "WS_DOCKER_PUBLISH_IP: 10.9.8.7\n"
+	daemon, err := os.ReadFile(filepath.Join("..", "docker", "files", "daemon.json.tmpl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	address := regexp.MustCompile(`"ip": "([^"]+)"`).FindSubmatch(daemon)
+	if address == nil {
+		t.Fatal("daemon.json.tmpl names no address to publish on")
+	}
 	for _, c := range []struct {
 		yml       string
 		bot, not  gitcfg.Identity
 		app, none string
 	}{
-		{publish, gitcfg.Bot(), gitcfg.ReviewBot(), "`ws-author`", "`ws-review`"},
-		{publish + "WS_REVIEW: {}\n", gitcfg.ReviewBot(), gitcfg.Bot(), "`ws-review`", "`ws-author`"},
+		{"", gitcfg.Bot(), gitcfg.ReviewBot(), "`ws-author`", "`ws-review`"},
+		{"WS_REVIEW: {}\n", gitcfg.ReviewBot(), gitcfg.Bot(), "`ws-review`", "`ws-author`"},
 	} {
 		text := guestRulesOf(t, c.yml)
 		if first, _, _ := strings.Cut(text, "\n"); first != rulesHeader {
 			t.Errorf("%q: first line %q, want %q", c.yml, first, rulesHeader)
 		}
-		for _, want := range []string{"10.9.8.7", "`" + c.bot.Name + "`", c.app, "gh auth login", "ssh agent", "memory"} {
+		for _, want := range []string{" goes on " + string(address[1]) + ".", "`" + c.bot.Name + "`", c.app, "gh auth login", "ssh agent", "memory"} {
 			if !strings.Contains(text, want) {
 				t.Errorf("%q: rules lack %q:\n%s", c.yml, want, text)
 			}
@@ -75,20 +83,8 @@ func TestGuestRulesStateTheGuestsFacts(t *testing.T) {
 	}
 }
 
-// A guest with no address of its own names the values' default.
-func TestGuestRulesNameTheDefaultAddress(t *testing.T) {
-	t.Parallel()
-	v, err := values.Parse(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if text := guestRulesOf(t, ""); v.Docker.PublishIP == "" || !strings.Contains(text, " "+v.Docker.PublishIP+".") {
-		t.Errorf("rules lack the default address %q:\n%s", v.Docker.PublishIP, text)
-	}
-}
-
-// The texts in testdata are ws-guest.md as a guest and the reviewer's guest get it at the default
-// address. Vale reads them, as it reads no template.
+// The texts in testdata are ws-guest.md as a guest and the reviewer's guest get it. Vale
+// reads them, as it reads no template.
 func TestGuestRulesMatchTheirTexts(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct{ yml, text string }{

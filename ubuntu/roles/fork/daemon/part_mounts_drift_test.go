@@ -40,7 +40,7 @@ func TestReconcileAddsNoDeviceOfAForkWhoseRemovalIsInFlight(t *testing.T) {
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
 	}
-	if got := devicesOf(m.Calls); slices.Contains(got, addDevice("a", "a-2", 900007)) {
+	if got := devicesOf(m.Calls); slices.ContainsFunc(got, func(c string) bool { return strings.Contains(c, devicePath("a-2")) }) {
 		t.Errorf("devices = %q, want no add of a-2's while it goes", got)
 	}
 }
@@ -54,7 +54,7 @@ func TestAStrayOutsideWsStays(t *testing.T) {
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
 	}
-	if got := devicesOf(m.Calls); slices.ContainsFunc(got, func(c string) bool { return strings.Contains(c, " lab ") }) {
+	if got := devicesOf(m.Calls); slices.ContainsFunc(got, func(c string) bool { return strings.Contains(c, "lab ") }) {
 		t.Errorf("devices = %q, want none of lab's", got)
 	}
 }

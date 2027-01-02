@@ -14,13 +14,12 @@ env `apps`, alone loads it ([The apps' env](../frame/README.md#the-apps-env)).
   after it changed: `version`, `support_ts`, `updater_check_ts`, `runAtLoginInitialized`,
   `remote_tokens_migrated_to_keychain`, the settings window's `NSWindow Frame` and
   `NSToolbar Configuration`, and `NSOSPLastRootDirectory`.
-- To upgrade the casks, run `ws macos upgrade`
-  ([the runbook](../../runbook.md#what-stays-by-hand)). A cask that updates itself is left to itself.
+- To upgrade the casks, run `ws macos upgrade` ([The upgrades](../../runbook.md#the-upgrades)).
 
 ### The casks
 
-Each cask takes `latest`, as a cask exists at its current version alone. They are outside the rule
-of the pinned downloads:
+Each cask takes `latest`, as a cask exists at its current version alone. So the casks are
+outside the SHA-256 rule of the pinned downloads:
 
 - mise strips the quarantine from every cask's download and app, and checks no signature, so
   Gatekeeper assesses none.

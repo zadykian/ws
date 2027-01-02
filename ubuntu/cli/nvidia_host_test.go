@@ -2,17 +2,20 @@ package cli
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/kind"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 func TestNvidiaHostWaitsForTheDeviceNodesBeforeIncus(t *testing.T) {
 	t.Parallel()
 	m := withNvidia()
-	steps := hostSteps(t, m, &effecttest.Out{})
-	got, err := planned(t, steps, "service/nvidia-devices")
+	units := loadHost(t, kind.Env{M: m}, values.DefaultHost())
+	got, err := planned(t, units, "service/nvidia-devices")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -23,11 +26,11 @@ func TestNvidiaHostWaitsForTheDeviceNodesBeforeIncus(t *testing.T) {
 		}
 	}
 	for _, name := range []string{"packages/nvidia-userspace", "file/nvidia-userspace-pin"} {
-		if _, ok := steps[name]; ok {
+		if slices.Contains(kind.Names(units), name) {
 			t.Errorf("the host holds the guest's unit %s", name)
 		}
 	}
-	bare := hostSteps(t, effecttest.NewMachine(), &effecttest.Out{})
+	bare := loadHost(t, kind.Env{M: effecttest.NewMachine()}, values.DefaultHost())
 	if got, err := planned(t, bare, "service/nvidia-devices"); err != nil || got != nil {
 		t.Errorf("without the card: plan = %q, %v; want nothing", got, err)
 	}

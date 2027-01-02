@@ -41,8 +41,9 @@ func macMiseFiles(t *testing.T) []string {
 	return files
 }
 
+// macFacts are the facts of a fresh Mac, where mise has installed no tool yet.
 func macFacts(servers ...facts.Server) facts.Mac {
-	return facts.Mac{User: "v", Home: "/Users/v", Servers: servers}
+	return facts.Mac{User: "v", Home: "/Users/v", Servers: servers, ToolPath: func(string) string { return "" }}
 }
 
 // twoServerFacts are the facts of a Mac with two servers, so that a spec's loop over them shows.
@@ -59,38 +60,6 @@ func macSpecNames(t *testing.T, f facts.Mac) []string {
 		t.Fatalf("the Mac's specs: %v", err)
 	}
 	return kind.Names(units)
-}
-
-// TestMacSpecsMatchMiseLines holds the Mac's lines and its specs together, as ws unit read
-// --whole-plan checks on a Mac. A Mac with no server and one with two give the same units, as the
-// lines do not follow the servers: a unit's spec loops over them within it.
-func TestMacSpecsMatchMiseLines(t *testing.T) {
-	t.Parallel()
-	want := macSpecNames(t, twoServerFacts())
-	if alone := macSpecNames(t, macFacts()); !slices.Equal(alone, want) {
-		t.Errorf("the units of a Mac with no server, %v, differ from those of two, %v", alone, want)
-	}
-	lines := clitest.MiseLines(t, macTreeRoot+"/"+macRoleFile)
-	if !lines["state/ws-binary"] {
-		t.Errorf("the root's %s lacks \"ws:state/ws-binary\": a run from /opt/ws loads no role, and "+
-			"calls the hook that fails it for a line of the root's alone", macRoleFile)
-	}
-	for name := range clitest.MiseLines(t, macRolesDir+"/*/"+macRoleFile) {
-		if lines[name] {
-			t.Errorf("\"ws:%s\" is in the root's %s and a role's", name, macRoleFile)
-		}
-		lines[name] = true
-	}
-	clitest.CompareLines(t, "the Mac (mise.macos.toml)", want, lines)
-}
-
-// TestTheAppsEnvHoldsNoUnit keeps ws's units out of the env apps' files. The units run in the first
-// bootstrap, and a unit's line that only the second loads would fail the run that lacks it.
-func TestTheAppsEnvHoldsNoUnit(t *testing.T) {
-	t.Parallel()
-	if lines := clitest.MiseLines(t, macRolesDir+"/*/"+appsFile); len(lines) > 0 {
-		t.Errorf("a file %s holds the units' lines %v: they belong in %s", appsFile, lines, macRoleFile)
-	}
 }
 
 // macRoleDirs returns the directories of the Mac's roles that hold a spec or a mise file. It
@@ -131,6 +100,13 @@ func TestTheMacLinksItsRoles(t *testing.T) {
 	if dirs := macRoleDirs(t); !slices.Contains(dirs, "frame") {
 		t.Errorf("the Mac's roles %v lack the frame", dirs)
 	}
+}
+
+// TestTheMacHoldsTheUnitsLine holds the Mac's root config to the one line that stands for its
+// units. No other mise file of the Mac's may name a package of ws's.
+func TestTheMacHoldsTheUnitsLine(t *testing.T) {
+	t.Parallel()
+	clitest.UnitsLine(t, filepath.Join(macTreeRoot, macRoleFile), macTreeRoot+"/mise.toml", macRolesDir+"/*/mise*.toml")
 }
 
 // TestNoMacRoleSetsAFramesKey keeps each of the Mac's roles off the keys of its frame, which loads

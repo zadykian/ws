@@ -26,8 +26,8 @@ Before you erase a Mac that worked on the servers, take off it what it alone hol
    The second command must list a `values.yml` for each server. The file holds the servers'
    addresses, so keep it out of every public place.
 4. Have a second factor for GitHub, Tailscale, Cloudflare and Apple outside this Mac. From another
-   device, log in to each. Open the password manager there too: it holds the secrets' backup line and
-   each host's TPM lockout, or a paper does.
+   device, log in to each. Open the password manager there too: it holds the secrets' backup line,
+   or a paper does.
 5. At <https://github.com/settings/keys>, delete the authentication key and the signing key that are
    titled with this Mac's name. ws adds the cards' signing keys and deletes none. Commits that GitHub
    verified by the deleted one stay verified.
@@ -69,7 +69,10 @@ these in order:
 7. Reboot, as Logi's installer asks.
 8. Run `ws macos setup --plan`: it must exit 0, as a run then changes nothing and asks no password.
 9. For each server put back, trust its host's key again ([A host's key](#a-hosts-key)).
-10. Once the Mac has a server, plug the YubiKey in and run `ws macos doctor`: it must exit 0. Run it
+10. After an erase, with the YubiKey plugged in, run `ws macos secrets init`, which writes fnox's key
+    file on this Mac again. Do it before the next `ws macos servers enroll NAME` or
+    `ws macos servers remove NAME`.
+11. Once the Mac has a server, plug the YubiKey in and run `ws macos doctor`: it must exit 0. Run it
     again whenever something is off ([The doctor](README.md#the-doctor)).
 
 ### GitHub
@@ -86,9 +89,7 @@ these in order:
 
 No server reads a login key from GitHub, as root takes the keys of `WS_KEYS` alone
 ([SSH](../ubuntu/roles/security/README.md#ssh)). So an account that still holds a Mac's own keys loses
-them, by step 5 of [Before the erase](#before-the-erase). On a Mac that was not erased, whose gh login
-predates the cards, run `gh auth refresh --remove-scopes admin:public_key`, as setup's own refresh
-keeps that scope. `gh auth status` must then list no `admin:public_key`.
+them, by step 5 of [Before the erase](#before-the-erase).
 
 ### The YubiKey
 
@@ -113,11 +114,7 @@ which installs gpg and ykman, and before [a new server](../README.md#a-new-serve
    SSH_AUTH_SOCK=$(gpgconf --list-dirs agent-ssh-socket) ssh-add -L
    ```
 
-   Put it in the old one's place in ws's own list,
-   [loginkeys](../internal/loginkeys/loginkeys.go), by a release, and run `ws update` on the Mac and
-   on each host. On a host whose values hold a list of their own, change it there, and keep every
-   other key ([SSH](../ubuntu/roles/security/README.md#ssh)). Log in to a host for it by the iPad or
-   at its console.
+   Then take the steps of [Change a key of WS_KEYS](#change-a-key-of-ws_keys).
 4. Once a server is added, run `ssh -o ControlPath=none host.NAME` in a terminal. The option makes a
    login of its own, as a live connection would answer with no key. Within 60 s, type the PIN in
    pinward's dialog, with "Keep this PIN on this Mac" checked where Touch ID is to give it from then
@@ -134,39 +131,39 @@ new PIN. After three wrong Admin PINs, only step 1's reset is left.
 
 1. Once, create the secrets' repository as a private repository, with its README, license and
    `check` workflow, whose jobs `values` and `gitleaks` its ruleset on `main` requires.
-2. With the Nano plugged in, run `ws macos secrets init`. Where the Nano holds no age identity, it
-   asks for the Nano's PIN and a touch. It prints the backup key's secret line once: keep it on
-   paper or in a password manager, then press Enter
-   ([ws macos secrets init](roles/secrets/README.md#ws-macos-secrets-init)).
-3. Run it again once `/opt/ws` moves to a release that declares a new input. Until then, a
-   server's run of that release fails before any change, and names the input.
-4. To set a value, such as `WS_GITHUB_APP_PRIVATE_KEY`, clone the repository by `gh repo clone`,
-   and switch to a new branch in the clone. Run `fnox set NAME --provider age` for a value that
-   every host shares, or `fnox -P HOSTNAME set NAME --provider host` for one host's. A guest has no
-   profile: a value that it reads is shared, or sits in its host's profile. Give the value on
-   standard input, never as an argument:
-   a PEM goes whole, by `< key.pem`. Where the line then holds a `default` beside the value, take the
-   `default` out, as a host refuses the pair
-   ([References](../ubuntu/roles/secrets/README.md#references)).
-5. Commit the changed file, signed, push the branch and open a pull request by `gh pr create`. Once
-   `values` and `gitleaks` pass, merge it by `gh pr merge --merge --delete-branch`.
-6. For each host whose profile or guests read the value, run `ws macos servers enroll --server
-   NAME`, or wait for the host's hourly fetch
-   ([The task](../ubuntu/roles/secrets/README.md#the-task)).
+2. With the Nano plugged in, run `ws macos secrets init`, and keep the backup key's secret line that
+   it prints once ([ws macos secrets init](roles/secrets/README.md#ws-macos-secrets-init)).
+3. To set or change values, such as `WS_GITHUB_APP_PRIVATE_KEY`, run `ws macos secrets set NAME...`
+   ([ws macos secrets set](roles/secrets/README.md#ws-macos-secrets-set)).
+4. For each host that takes the value, run `ws macos servers enroll NAME`, or wait for its hourly
+   fetch ([The task](../ubuntu/roles/secrets/README.md#the-task)).
+
+### A change by hand
+
+An optional input turned off, a [reference](../ubuntu/roles/secrets/README.md#references) to another
+input and [a new card's recipient](lost-yubikey.md#give-the-secrets-a-new-card) go by hand:
+
+1. Clone the secrets' repository by `gh repo clone`, and switch to a new branch in the clone.
+2. Make the edit. To turn an optional input off, run `fnox set NAME --provider age < /dev/null`. No
+   value goes in an argument. Take out a `default` beside a value, as a host refuses the pair.
+3. Commit the changed file, signed, push the branch, and open a pull request by `gh pr create`.
+4. Once `values` and `gitleaks` pass, merge it by `gh pr merge --merge --delete-branch`.
 
 ### A host's key
 
-`ws macos servers enroll` and `ws macos secrets add NAME` trust the host's key themselves, once you
-compare the fingerprint they print with the host's console. ssh refuses a host whose key it lacks,
-and never asks. A guest's key is trusted at its first login ([Login](#login)). To trust a host's
-key by hand:
+`ws macos servers enroll NAME` trusts the host's key itself, once you compare the fingerprint it
+prints with the host's console. It replaces a reinstalled host's key so too. ssh refuses a host whose
+key it lacks, and never asks. A guest's key is trusted at its first login ([Login](#login)). To trust
+a host's key by hand:
 
 1. Read its key with `ssh-keyscan -t ed25519 -p PORT ADDRESS`, at the server's `WS_PUBLIC_ADDRESS`
    and `WS_PUBLIC_SSH_PORT`.
 2. At the host's console, `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` prints its
    fingerprint. Compare it with the scan's, from `ssh-keygen -lf -`.
 3. Where they match, append the scan's line to `~/.ssh/known_hosts`, with `host.NAME`, NAME the
-   server's name, in place of the scan's first field.
+   server's name, in place of the scan's first field. Delete any older line of `host.NAME`. After a
+   reinstall, delete those of its guests, `GUEST.NAME`, too: enroll drops none once it finds the new
+   key there.
 
 ### Login
 
@@ -180,14 +177,12 @@ key by hand:
    A later session rides the first one's login, and waits for one under way
    ([One login to a machine](roles/ssh/README.md#one-login-to-a-machine)). A guest's login that fails
    may hide its host's cause: `ssh host.NAME true` shows it.
-3. Where ssh names another host key, as a new machine that reuses the name gives, drop the old one
-   with `ssh-keygen -R host.NAME` or `ssh-keygen -R GUEST.NAME`. Then trust the host's new one
-   ([A host's key](#a-hosts-key)).
+3. Where ssh names another host key of a guest, as a new guest that reuses the name gives, drop the
+   old one with `ssh-keygen -R GUEST.NAME`.
 
 ### Tailscale
 
 The first `ws macos setup` installs Tailscale's app and fails at its unit, as the login is by hand.
-The units after it wait for the second run ([The bootstrap](#the-bootstrap)).
 
 1. Open Tailscale from Applications. Allow its network extension and the VPN configuration where
    macOS asks, and log in to the tailnet in the menu bar.
@@ -229,10 +224,8 @@ other key logs in, so prove it on the cloud VM, before the home server.
 
 1. Install Rex from the App Store, and Tailscale by [its step](#tailscale).
 2. Make the app's ssh key, which it keeps in the iPad's Secure Enclave. Where its public key is not
-   the one that `rex-ipad` names, change that entry of ws's own list,
-   [loginkeys](../internal/loginkeys/loginkeys.go), by a release and `ws update` on each host. On a
-   host whose values hold a list of their own, change it there, keep every other key, and run
-   `ws ubuntu host setup`.
+   the one that `rex-ipad` names, take the steps of
+   [Change a key of WS_KEYS](#change-a-key-of-ws_keys).
 3. Add a server in the app for the host: `ssh://root@ADDRESS`, ADDRESS the host's tailnet
    address, which Tailscale's app lists under the server's name. At its first login, compare its
    key with the host's console ([A host's key](#a-hosts-key)). The Mac's app adds no host, but the
@@ -241,7 +234,7 @@ other key logs in, so prove it on the cloud VM, before the home server.
 4. Add a server for the host's public path: `ssh://root@PUBLIC:PORT`, the host's `WS_PUBLIC_ADDRESS`
    and `WS_PUBLIC_SSH_PORT`. Turn Tailscale off on the iPad: the login must show a shell by it too,
    with the same host key. Turn Tailscale on again.
-5. Add a server for each guest: `ssh://root@10.99.H.G`, its address in the host's slot H
+5. Add a server for each guest: `ssh://root@ADDRESS`, its address in the host's slot
    ([The host's slot](../ubuntu/roles/incus/README.md#the-hosts-slot)). On the host,
    `ws ubuntu host guests list` prints each guest's address. With Tailscale on, the login must
    show a shell there.
@@ -254,37 +247,44 @@ other key logs in, so prove it on the cloud VM, before the home server.
 Where a login fails, `journalctl -u ssh` on the host says why: a key that root lacks, or an address
 that fail2ban holds for an hour ([SSH's limits](../ubuntu/roles/security/README.md#limits)).
 
+### Change a key of WS_KEYS
+
+A reset of the YubiKey, or a new key of the iPad's app, changes a key that logs in everywhere. A lost
+card takes [its own page's steps](lost-yubikey.md), whose order keeps its key out.
+
+1. For a new key of the card, run `ws macos setup` with the key in `WS_KEYS`
+   ([The cards' keys](roles/ssh/README.md#the-cards-keys)), so that the Mac signs by it.
+2. Put the new public key in the old one's place in ws's own list,
+   [loginkeys](../internal/loginkeys/loginkeys.go), under the same name. Put its fingerprint,
+   which `ssh-keygen -lf FILE` prints, in `loginkeys_test.go` beside it. Land it, and tag a release
+   ([Cutting a release](../.github/workflows/release.md#cutting-a-release)).
+3. Run `ws update` on the Mac, in a terminal, then on each host, by the other key or its console.
+4. On a host whose values hold a list of their own, change the key there, keep every other, and run
+   `ws ubuntu host setup` ([SSH](../ubuntu/roles/security/README.md#ssh)).
+5. Log in by the new key, the card's by `ssh -o ControlPath=none host.NAME`. Then end the old key's
+   sessions, as they outlive it, by step 4 of [SSH](../ubuntu/roles/security/README.md#ssh).
+
+### The upgrades
+
+Setup installs each cask and formula at its latest and never upgrades it. `ws macos upgrade` does, as
+the user, the formulae first. It runs no unit of ws's, and a cask may ask for a password or quit its
+app. A cask that updates itself is left to itself. Run `ws macos setup` after it, for a new gnupg
+([gpg's agent](roles/devtools/README.md#gpgs-agent)). mise's tools move with ws's next release.
+
 ### What stays by hand
 
-- With Secure Boot on, where the kernel refuses the fans' driver, DKMS's key, enrolled at the
-  host's console ([Secure Boot](../ubuntu/roles/fans/README.md#secure-boot)).
-- macOS's grant of the local network to an app.
-- gh's login in the browser, at the first run of setup ([GitHub](#github)).
-- A log out after the first run and a reboot after the second, by [the order](#the-bootstrap).
+Beside the steps above:
+
 - Apple's sign-in, the language and region, FileVault, the apps' licences and the privacy
   permissions that an app asks for.
 - The menu bar's order and the apps' switches in it
   ([The menu bar](roles/desktop/README.md#the-menu-bar)), Translate for Safari, and Logi's and
   Safari's settings.
-- The YubiKey's keys, PINs and touch, by [its steps](#the-yubikey), and gpg's other keys
-  ([devtools](roles/devtools/README.md)).
 - The screen saver, Macintosh, in System Settings › Screen Saver. macOS keeps the choice in a
   file that Apple documents nowhere, so no unit sets it.
-- Tailscale's login, key expiry and the iPad's app, by [its step](#tailscale).
-- The remote network's VPN, until a host relays it
-  ([The relay](../ubuntu/roles/ikeward/README.md#the-relay)). Keep its profile and password off the
-  Mac, as a wipe deletes both. Install the profile in System Settings › VPN, and remove it once the
-  relay answers.
-- `colima start`, as the machine's size and its start at login are the user's
-  ([docker](roles/docker/README.md)).
-- Rex's hosts, its font, its Option key and its notifications, by [its steps](#rex).
-- Rex's iPad app, its key in `WS_KEYS` and its servers, by [its steps](#the-ipad).
-- A server's removal, and the cloud VM's end once the home server stands
-  ([The cloud VM's end](values/README.md#the-cloud-vms-end)).
-- The upgrades: setup installs each cask and formula at its latest and never upgrades it.
-  `ws macos upgrade` does, as the user, once for the formulae and once for the casks. It runs no
-  unit of ws's, and a cask may ask a password or quit its app. A cask that updates itself is left
-  to itself. mise's tools move by a pin's bump, with ws's next release.
+- The remote network's VPN, in System Settings › VPN, until a host relays it
+  ([The relay](../ubuntu/roles/ikeward/README.md#the-relay)). Then remove its profile there. Keep a
+  copy of the profile and its password off the Mac, as a wipe deletes both.
 
 ## Limits
 

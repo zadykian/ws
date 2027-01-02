@@ -5,7 +5,7 @@ import "testing"
 func TestServerPathsNameEachServer(t *testing.T) {
 	t.Parallel()
 	paths := ServerPaths("/srv/x")
-	if len(paths) != 7 {
+	if len(paths) != 6 {
 		t.Fatalf("%d paths: %v", len(paths), paths)
 	}
 	for name, want := range map[string]string{

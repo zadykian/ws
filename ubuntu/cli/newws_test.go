@@ -35,7 +35,7 @@ func setUpHost(rel setup.MiseRelease, cgroup string) (enginecli.Env, *effecttest
 	m.Files[installedWs] = []byte("this ws")
 	m.Results[forksPID] = effecttest.Result{Out: []byte("77\n")}
 	m.Links["/proc/77/exe"] = installedWs
-	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"main","status":"Running","profiles":["ws"]}]`)}
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"main","status":"Running","profiles":["ws"]}]`)}
 	m.Results[mainsSum] = sumOf("this ws")
 	procsOf(m, cgroup)
 	return p, m
@@ -103,7 +103,7 @@ func TestHostSetupAsksNothingWhereItBringsNoNewWS(t *testing.T) {
 			return nil
 		},
 		"a stopped guest": func(m *effecttest.Machine) []string {
-			m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"main","status":"Stopped","profiles":["ws"]}]`)}
+			m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"main","status":"Stopped","profiles":["ws"]}]`)}
 			return nil
 		},
 		"a plan": func(m *effecttest.Machine) []string {
@@ -178,19 +178,21 @@ func TestGuestsSetupRefusesANewWSWhileTheGuestWorks(t *testing.T) {
 	t.Parallel()
 	const labsSum = `incus exec lab -- sh -c test -e "$1" || exit 3; sha256sum -- "$1" sh /usr/local/bin/ws`
 	const command = "/system.slice/ws-run-0123456789abcdef.scope"
-	const running = `[{"name":"lab","status":"Running","profiles":["ws"],"state":{"pid":60}}]`
+	const running = `[{"name":"lab","status":"Running","state":{"pid":60}}]`
 	other, asked := sumOf("another ws"), "lab: make, pid 50, in a command of fork exec\n"
 	up := effecttest.Result{Out: []byte(running)}
 	for _, c := range []struct {
 		name, init, cgroup, flag string
-		sum, list                effecttest.Result
+		sum, read                effecttest.Result
 		refused                  string
 	}{
 		{"its work", "lab", "/lxc.payload.lab" + command, "", other, up, asked},
 		{"its work under a name with a number", "lab-1", "/lxc.payload.lab-1" + command, "", other, up, asked},
 		{"a guest that does not answer", "lab", "/lxc.payload.lab" + command, "", effecttest.Result{Err: errors.New("hangs")}, up, asked},
 		{"no init", "", "", "", other, up, "cannot tell whether work runs here, which a new ws or its tree may cut: find the processes of lab"},
-		{"a list of Incus that fails", "lab", "/lxc.payload.lab" + command, "", other, effecttest.Result{Err: errors.New("incusd is down")}, "incusd is down"},
+		{"a guest that Incus gives in part", "lab", "/lxc.payload.lab" + command, "", other,
+			effecttest.Result{Out: []byte(`[{"name":"lab","status":"Error"}]`)}, "the instance lab: incus cannot read it now, as while it stops"},
+		{"a read of Incus that fails", "lab", "/lxc.payload.lab" + command, "", other, effecttest.Result{Err: errors.New("incusd is down")}, "incusd is down"},
 		{"its fork's work", "lab", "/lxc.payload.lab-1" + command, "", other, up, ""},
 		{"the host's ws", "lab", "/lxc.payload.lab" + command, "", sumOf("binary"), up, ""},
 		{"the flag", "lab", "/lxc.payload.lab" + command, "--cut-work", other, up, ""},
@@ -198,7 +200,8 @@ func TestGuestsSetupRefusesANewWSWhileTheGuestWorks(t *testing.T) {
 		m := effecttest.NewMachine()
 		m.Files[hostVars] = []byte(guestsFile)
 		m.Files[installedWs] = []byte("binary")
-		m.Results["incus list --format json"] = c.list
+		m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running","profiles":["ws"]}]`)}
+		m.Results["incus list name=lab --format json"] = c.read
 		m.Results[labsSum] = c.sum
 		procsOf(m, c.cgroup)
 		if c.init != "" {

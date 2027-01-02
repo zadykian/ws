@@ -30,14 +30,9 @@ done`
 func main() {
 	ctx := context.Background()
 	show := func(args ...string) { run(ctx, os.Stdout, args...) }
-	// A reset of zram0 that the kernel refuses is read here: the swap on it, its size and its units.
-	// Their journal follows, as a status ends at ten lines, short of the generator's own error and
-	// of what started the setup unit again. The notifier's instances are what a failed unit starts.
 	show("cat", "/proc/swaps")
-	show("cat", "/sys/block/zram0/disksize")
-	show("systemctl", "status", "--no-pager", "--full", "systemd-zram-setup@zram0.service", "dev-zram0.swap")
-	show("journalctl", "--no-pager", "-o", "short-precise", "-n", "120", "-u", "systemd-zram-setup@zram0.service",
-		"-u", "dev-zram0.swap", "-u", "ws-notify@*")
+	// The notifier's instances are what a failed unit starts.
+	show("journalctl", "--no-pager", "-o", "short-precise", "-n", "120", "-u", "ws-notify@*")
 	// Each failed unit of the host says why it failed, as the doctor's check failed names it alone.
 	show("systemctl", "--failed", "--no-pager")
 	show("sh", "-c", failedUnits)

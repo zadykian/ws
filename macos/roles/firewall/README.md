@@ -17,7 +17,7 @@ To see both states, run:
 
 ## Limits
 
-- A firewall turned off by hand comes back at the next `mise bootstrap`.
+- A firewall turned off by hand comes back at the next `ws macos setup`.
 - Block-all ignores the allow list of programs. The Mac's sharing services, Screen Sharing, File
   Sharing and AirPlay among them, get no connection in. The basic services, such as DHCP, Bonjour
   and IPsec, still do.

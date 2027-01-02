@@ -90,7 +90,10 @@ jobs:
           read -r _ iso <"$pin"
           sudo install -d -o "$USER" /mnt/metal
           cd /mnt/metal
-          curl -fsSL --proto =https --retry 3 -o "$iso" "https://releases.ubuntu.com/26.04/$iso"
+          # Ubuntu moves an older point release to its archive.
+          curl -fsSL --proto =https --retry 3 -o "$iso" "https://releases.ubuntu.com/26.04/$iso" ||
+              curl -fsSL --proto =https --retry 3 -o "$iso" \
+                  "https://old-releases.ubuntu.com/releases/26.04/$iso"
           sha256sum -c "$pin"
           mv "$iso" ubuntu.iso
       # The test keeps its last 6 minutes to print a failure, and the job 8 for the steps before.

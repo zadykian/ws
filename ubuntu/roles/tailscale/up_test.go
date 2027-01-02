@@ -18,7 +18,7 @@ const madeUpKey = "tskey-client-notARealIdXX-notARealSecretXXXXXXXXXXXXXXXXXXXXX
 
 // The client's calls as the fake machine names them, for the node's two states.
 const (
-	upCall = "run " + binary + " up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags=" + tailnet.HostTag + " --reset " +
+	upCall = "run " + binary + " up --auth-key=file:/run/ws-tailscale/authkey --advertise-tags=" + tailnet.HostTag + " --reset --timeout=5m " +
 		"--netfilter-mode=off --accept-dns=false --accept-routes=false --snat-subnet-routes=true --advertise-exit-node --advertise-routes="
 	setAuto = "run " + binary + " set --auto-update=false"
 	setAll  = "run " + binary + " set --auto-update=false --netfilter-mode=off --accept-dns=false --accept-routes=false " +

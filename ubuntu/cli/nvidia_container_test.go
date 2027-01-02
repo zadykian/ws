@@ -7,7 +7,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/engine/core/step"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 const (
@@ -43,7 +43,6 @@ var nvidiaUnits = []string{"packages/nvidia-userspace", "file/nvidia-userspace-p
 // the module that the host loads.
 func containerWithCard() *effecttest.Machine {
 	m := withNvidia()
-	m.Files["/run/systemd/container"] = []byte("lxc\n")
 	m.Files[moduleVersion] = []byte("595.91.07\n")
 	m.Packages = effecttest.Packages{"linux-image-generic": {Version: "7.0.0-42.42", Status: "ii"}}
 	return m
@@ -52,7 +51,7 @@ func containerWithCard() *effecttest.Machine {
 func TestNvidiaContainerWithTheSwitchOffInstallsNothing(t *testing.T) {
 	t.Parallel()
 	m := containerWithCard()
-	units, _ := guestUnits(t, m, "---\n")
+	units := loadGuest(t, kind.Env{M: m}, values.Default())
 	for _, name := range nvidiaUnits {
 		if got := applyUnit(t, units, name); got != nil {
 			t.Errorf("%s planned %q, want nothing: the card's driver is no container's to install", name, got)
@@ -67,11 +66,10 @@ func TestNvidiaContainerWithTheSwitchOffInstallsNothing(t *testing.T) {
 
 func TestNvidiaContainerWithTheSwitchOnInstallsTheUserspaceAtTheHostsModule(t *testing.T) {
 	t.Parallel()
-	m := containerWithCard()
-	units, out := guestUnits(t, m, "---\nWS_NVIDIA_GPU_ENABLED: true\n")
-	steps := unitSteps(units)
+	m, out := containerWithCard(), &effecttest.Out{}
+	units := loadGuest(t, kind.Env{M: m, Out: out}, guestParsed(t, "WS_NVIDIA_GPU_ENABLED: true\n"))
 	userspace := userspaceAt("595.91.07")
-	if got, err := planned(t, steps, "packages/nvidia-userspace"); err != nil || !slices.Equal(got, []string{userspace}) {
+	if got, err := planned(t, units, "packages/nvidia-userspace"); err != nil || !slices.Equal(got, []string{userspace}) {
 		t.Errorf("userspace plan = %q, %v; want %q alone: no driver and no module", got, err, userspace)
 	}
 	for _, line := range out.Lines {
@@ -94,17 +92,16 @@ func TestNvidiaContainerFollowsTheHostsNewModule(t *testing.T) {
 	t.Parallel()
 	m := containerWithCard()
 	userspaceInstalled(m, "595.91.07")
-	units, _ := guestUnits(t, m, "---\nWS_NVIDIA_GPU_ENABLED: true\n")
-	if got, err := planned(t, unitSteps(units), "packages/nvidia-userspace"); err != nil || got != nil {
+	units := loadGuest(t, kind.Env{M: m}, guestParsed(t, "WS_NVIDIA_GPU_ENABLED: true\n"))
+	if got, err := planned(t, units, "packages/nvidia-userspace"); err != nil || got != nil {
 		t.Errorf("plan at the host's module = %q, %v; want none", got, err)
 	}
 	if got := applyUnit(t, units, "file/nvidia-userspace-pin"); !slices.Contains(got, "create "+nvidiaPin) {
 		t.Fatalf("plan = %q, want the pin written", got)
 	}
 	m.Files[moduleVersion] = []byte("595.100.01\n")
-	units, _ = guestUnits(t, m, "---\nWS_NVIDIA_GPU_ENABLED: true\n")
-	steps := unitSteps(units)
-	if got, err := planned(t, steps, "packages/nvidia-userspace"); err != nil || !slices.Equal(got, []string{userspaceAt("595.100.01")}) {
+	units = loadGuest(t, kind.Env{M: m}, guestParsed(t, "WS_NVIDIA_GPU_ENABLED: true\n"))
+	if got, err := planned(t, units, "packages/nvidia-userspace"); err != nil || !slices.Equal(got, []string{userspaceAt("595.100.01")}) {
 		t.Errorf("plan after the host's reboot = %q, %v; want the userspace pinned again", got, err)
 	}
 	if got := applyUnit(t, units, "file/nvidia-userspace-pin"); len(got) != 1 || !strings.Contains(string(m.Files[nvidiaPin]), "595.100.01-*") {
@@ -116,22 +113,10 @@ func TestNvidiaContainerFailsWhereTheHostLoadsNoModule(t *testing.T) {
 	t.Parallel()
 	m := containerWithCard()
 	delete(m.Files, moduleVersion)
-	units, _ := guestUnits(t, m, "---\nWS_NVIDIA_GPU_ENABLED: true\n")
-	for _, u := range units {
-		if u.Name != "packages/nvidia-userspace" && u.Name != "file/nvidia-userspace-pin" {
-			continue
-		}
-		if _, err := u.Step.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), "loads no nvidia module") {
-			t.Errorf("%s plan = %v, want the missing module named", u.Name, err)
+	units := loadGuest(t, kind.Env{M: m}, guestParsed(t, "WS_NVIDIA_GPU_ENABLED: true\n"))
+	for _, name := range nvidiaUnits {
+		if _, err := planned(t, units, name); err == nil || !strings.Contains(err.Error(), "loads no nvidia module") {
+			t.Errorf("%s plan = %v, want the missing module named", name, err)
 		}
 	}
-}
-
-// unitSteps maps each unit of units by its name.
-func unitSteps(units []kind.Unit) map[string]step.Step {
-	steps := map[string]step.Step{}
-	for _, u := range units {
-		steps[u.Name] = u.Step
-	}
-	return steps
 }

@@ -57,12 +57,6 @@ type volume struct {
 // Plan makes a missing image, grows a smaller one and refuses a larger one. A mounted image
 // keeps data's owner, and a filesystem as large as the file.
 func (vol volume) Plan(ctx context.Context) ([]resource.Change, error) {
-	if _, err := vol.m.Stat("/dev/loop-control"); err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil, errors.New("a host in a container cannot mount ClickHouse's volume: run the host on a VM or bare metal")
-		}
-		return nil, err
-	}
 	root, err := vol.root(ctx)
 	if err != nil {
 		return nil, err
@@ -81,7 +75,7 @@ func (vol volume) Plan(ctx context.Context) ([]resource.Change, error) {
 	case err != nil:
 		return nil, err
 	case have > wanted:
-		return nil, fmt.Errorf("the image %s is %s, over its cap of %s: shrink it by hand (ubuntu/runbook.md#signozs-volume), "+
+		return nil, fmt.Errorf("the image %s is %s, over its cap of %s: make it anew (ubuntu/runbook.md#signozs-volume), "+
 			"or raise the smaller of WS_SIGNOZ_STORAGE_CAP_GIB and WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT's share", VolumeImage, size(have), size(wanted))
 	case have < wanted:
 		if err := root.fits(wanted-have, have); err != nil {

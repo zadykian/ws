@@ -2,7 +2,9 @@ package cli
 
 import (
 	"errors"
+	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/signal"
 	"syscall"
@@ -24,25 +26,22 @@ var macAge = func(errOut io.Writer) secrets.Age {
 	return secrets.NewPluginAge(errOut)
 }
 
-func newSecretsCmd(p enginecli.Env, server *string) *cobra.Command {
+func newSecretsCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("secrets", "the commands of the secrets repository, which fnox keeps",
-		newSecretsInitCmd(p, server), newSecretsAddCmd(p, server))
+		newSecretsInitCmd(p), newSecretsSetCmd(p))
 }
 
-func newSecretsInitCmd(p enginecli.Env, server *string) *cobra.Command {
+func newSecretsInitCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "init",
 		Short: "set the secrets repository up with the Nano, a backup key and the fleet key",
 		Long: "Have the YubiKey Nano at hand: making its age identity asks its PIN and a touch, and the change's commit a card's. Where " +
 			"fnox.toml lacks them, it makes the backup key, whose secret line it prints once to keep safe, and " +
-			"the fleet key that the hosts share. Run it again once a release of ws declares a new input, which it adds by a pull request.",
+			"the fleet key that the hosts share. A later run adds the new inputs of a release by a pull request, which no host waits for.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if p.Euid == 0 {
 				return errors.New("run it as yourself, not root")
-			}
-			if *server != "" {
-				return errors.New("init takes no --server")
 			}
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that init still removes its clone.
 			ctx, stop := signal.NotifyContext(c.Context(), syscall.SIGINT, syscall.SIGTERM)
@@ -51,4 +50,19 @@ func newSecretsInitCmd(p enginecli.Env, server *string) *cobra.Command {
 				Out: c.OutOrStdout(), In: c.InOrStdin()}.Run(ctx)
 		},
 	}
+}
+
+// macKeyFile is fnox's key file, which holds the Nano's stub. It refuses a Mac where secrets init
+// never ran.
+func macKeyFile(p enginecli.Env) (string, error) {
+	keyFile, err := secrets.KeyFile(p.Getenv)
+	if err != nil {
+		return "", err
+	}
+	if _, err := p.Machine.Stat(keyFile); errors.Is(err, fs.ErrNotExist) {
+		return "", fmt.Errorf("no fnox key file %s: run ws macos secrets init first", keyFile)
+	} else if err != nil {
+		return "", fmt.Errorf("cannot stat fnox's key file %s: %w", keyFile, err)
+	}
+	return keyFile, nil
 }

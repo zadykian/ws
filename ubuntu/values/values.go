@@ -23,7 +23,6 @@ type Values struct {
 	Ikeward  IkewardGuest `yaml:",inline"`
 	Git      Git          `yaml:",inline"`
 	Nvidia   Nvidia       `yaml:",inline"`
-	Zed      Zed          `yaml:",inline"`
 	Security Security     `yaml:",inline"`
 	// Review makes the guest the reviewer's, whose forks run the review rounds. Nil, no round runs here.
 	Review *Review `yaml:"WS_REVIEW,omitempty"`
@@ -34,16 +33,12 @@ type Values struct {
 // take.
 func Parse(data []byte) (Values, error) { return parseOver(Default(), data) }
 
-// parseOver is Parse over base, as a guest's own file over the guest's defaults.
-func parseOver(base Values, data []byte) (Values, error) {
-	v, err := decodeOver(base, data)
-	if err != nil {
+// parseOver is Parse over v, as a guest's own file over the guest's defaults.
+func parseOver(v Values, data []byte) (Values, error) {
+	if err := decodeOne(data, &v); err != nil {
 		return Values{}, err
 	}
-	if err := v.Base.check(); err != nil {
-		return Values{}, err
-	}
-	if err := v.Docker.check(); err != nil {
+	if err := v.Claude.Marketplaces.check(); err != nil {
 		return Values{}, err
 	}
 	if err := v.Ikeward.check(); err != nil {
@@ -53,18 +48,6 @@ func parseOver(base Values, data []byte) (Values, error) {
 		return Values{}, err
 	}
 	return v, nil
-}
-
-// decode is Parse without the checks, for a part of a file, whose keys may fail them with the
-// defaults of the rest.
-func decode(data []byte) (Values, error) { return decodeOver(Default(), data) }
-
-// decodeOver is decode over base.
-func decodeOver(base Values, data []byte) (Values, error) {
-	if err := decodeOne(data, &base); err != nil {
-		return Values{}, err
-	}
-	return base, nil
 }
 
 // decodeOne decodes data into out and refuses a key that out lacks. It refuses a second YAML

@@ -25,14 +25,14 @@ func TestRegistryDefaults(t *testing.T) {
 func TestRegistryDefaultsToShares(t *testing.T) {
 	t.Parallel()
 	h, err := ParseHost(nil)
-	if err != nil || h.Registry.Mirror != "5%" || h.Registry.Cache != "5%" {
-		t.Fatalf("Registry = %+v, %v; want 5%% of the pool each", h.Registry, err)
+	if err != nil || h.Registry.Mirror != "5%" {
+		t.Fatalf("Registry = %+v, %v; want 5%% of the pool", h.Registry, err)
 	}
-	if sized := h.Sized(100 << 30).Registry; sized.MirrorBytes() != 5<<30 || sized.CacheBytes() != 5<<30 {
-		t.Errorf("sized on 100 GiB: %+v, want 5 GiB each", sized)
+	if sized := h.Sized(100 << 30).Registry; sized.MirrorBytes() != 5<<30 {
+		t.Errorf("sized on 100 GiB: %+v, want 5 GiB", sized)
 	}
-	if h, err = ParseHost([]byte("WS_REGISTRY: {mirror: 4GiB, cache: 1GiB}\n")); err != nil || h.Registry.CacheBytes() != 1<<30 || h.Registry.MirrorBytes() != 4<<30 {
-		t.Errorf("Registry = %+v, %v; want a cache of 1GiB and mirrors of 4GiB", h.Registry, err)
+	if h, err = ParseHost([]byte("WS_REGISTRY: {mirror: 4GiB}\n")); err != nil || h.Registry.MirrorBytes() != 4<<30 {
+		t.Errorf("Registry = %+v, %v; want mirrors of 4GiB", h.Registry, err)
 	}
 }
 
@@ -78,9 +78,6 @@ func TestRegistryRefusesAMirror(t *testing.T) {
 		"{mirrors: [10.0.0.5]}":                    `"10.0.0.5"`,
 		"{mirrors: [127.0.0.1]}":                   `"127.0.0.1"`,
 		"{mirrors: [0x7f.1]}":                      `"0x7f.1"`,
-		"{cache: 100}":                             `cache is "100"`,
-		"{cache: 0GiB}":                            `"0GiB"`,
-		"{cache: 8589934592GiB}":                   "63 bits",
 		"{mirrors: [ghcr.io], size: 1GiB}":         "size",
 		"{mirrors: [ghcr.io], mirror: '1.5GiB'}":   `"1.5GiB"`,
 		"{mirrors: [a..io]}":                       `"a..io"`,

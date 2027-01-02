@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/fault"
 )
 
 const (
@@ -54,7 +55,7 @@ func TestSmartNamesAFailingDrive(t *testing.T) {
 		Out: []byte(`{"smart_status":{"passed":false,"nvme":{"value":4}}}`), Err: effecttest.ExitError(8),
 	}
 	faults, notes, err := Smart(t.Context(), m)
-	if err != nil || notes != nil || !slices.Equal(faults, []string{"/dev/nvme0: SMART reports the drive failing"}) {
+	if err != nil || notes != nil || !slices.Equal(faults, []fault.Fault{{Subject: "/dev/nvme0", Text: "/dev/nvme0: SMART reports the drive failing"}}) {
 		t.Errorf("faults %q, notes %q, err %v; want nvme0's fault alone", faults, notes, err)
 	}
 }
@@ -72,13 +73,17 @@ func TestSmartNotesADriveWithNoStatus(t *testing.T) {
 	}
 }
 
-// Output that is no JSON is an error, with smartctl's own where it failed.
+// A drive whose output is no JSON is a fault of its own, beside that of a drive that fails. A scan
+// that gives none is the error, with smartctl's own where it failed.
 func TestSmartFailsOnOutputThatIsNoJSON(t *testing.T) {
 	t.Parallel()
-	m := smartHost(ran, `{"name":"/dev/sda","type":"sat"}`)
+	m := smartHost(ran, `{"name":"/dev/nvme0","type":"nvme"},{"name":"/dev/sda","type":"sat"}`)
+	m.Results["smartctl -H -j -n standby -d nvme /dev/nvme0"] = effecttest.Result{Out: []byte(`{"smart_status":{"passed":false}}`)}
 	m.Results["smartctl -H -j -n standby -d sat /dev/sda"] = effecttest.Result{Out: []byte("smartctl 7.5\n")}
-	if _, _, err := Smart(t.Context(), m); err == nil || !strings.Contains(err.Error(), "smartctl -H /dev/sda: its output is no JSON") {
-		t.Errorf("err = %v, want the drive's read named", err)
+	faults, _, err := Smart(t.Context(), m)
+	if err != nil || len(faults) != 2 || faults[0].Subject != "/dev/nvme0" || faults[1].Subject != "/dev/sda" ||
+		!strings.HasPrefix(faults[1].Text, "smartctl -H /dev/sda: its output is no JSON") {
+		t.Errorf("faults %q, err %v; want nvme0's and the read of sda", faults, err)
 	}
 	m.Results[scan] = effecttest.Result{Err: effecttest.ExitError(1)}
 	if _, _, err := Smart(t.Context(), m); err == nil || !strings.Contains(err.Error(), "smartctl --scan") {

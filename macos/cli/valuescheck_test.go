@@ -31,22 +31,10 @@ func TestValuesCheckNamesTheBadKeyWithItsFile(t *testing.T) {
 		t.Errorf("status = %d, want 1", status)
 	}
 	for _, want := range []string{
-		"/bad/servers/srv/values.yml, line 1: WS_SLOT=999 is not a number from 0 to",
+		`/bad/servers/srv/values.yml: WS_SLOT="999" is not a number from 0 to`,
 	} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("stderr = %q, want it to contain %q", stderr, want)
 		}
-	}
-}
-
-func TestValuesCheckRefusesAServerFlag(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	writeWsValues(m, slotted("0"))
-	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": ""})
-	p.Machine = m
-	status, stdout, stderr := runWs(p, "macos", "--server", "srv", "values", "check")
-	if want := "values check takes no --server\n"; status != 1 || stdout != "" || !strings.HasSuffix(stderr, want) {
-		t.Errorf("status = %d, stdout = %q, stderr = %q; want 1, none, an error ending %q", status, stdout, stderr, want)
 	}
 }

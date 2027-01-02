@@ -28,10 +28,10 @@ the terminal cannot read, and rewrites them.
 
 ### The wallpaper
 
-The formula `wallpaper` takes `latest`, as Homebrew keeps the current bottle alone
-([The formulae](../devtools/README.md#the-formulae)).
-`ws macos upgrade` upgrades it ([the runbook](../../runbook.md#what-stays-by-hand)). Its unit sets Stone on
-each screen, as the user, in the login session.
+The formula `wallpaper` takes `latest`, outside the SHA-256 rule, as Homebrew keeps the current
+bottle alone ([The formulae](../devtools/README.md#the-formulae)).
+`ws macos upgrade` upgrades it ([The upgrades](../../runbook.md#the-upgrades)). Its unit sets Stone
+on each screen, as the user, in the login session.
 
 ## Limits
 

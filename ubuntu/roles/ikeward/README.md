@@ -9,15 +9,16 @@ tailnet's members, reach its networks through the host.
 
 ### The profile
 
-1. Set `WS_VPN_ENABLED: true` in the `/etc/ws/values.yml` of the one host that runs the VPN.
-2. Put the profile's inputs and the VPN's values in the shared values of the secrets, below.
-3. Remove the profile's plain files, which hold the client's key.
+1. Put the profile's inputs and the VPN's values in the shared values of the secrets, below.
+2. Remove the profile's plain files, which hold the client's key.
+3. Set `WS_VPN_ENABLED: true` in the `/etc/ws/values.yml` of the one host that runs the VPN. Set
+   before the values, it fails that host's hourly fetch until the last of them is in.
 4. On that host, run `ws ubuntu host setup --secrets`.
 
 ### The switch
 
 `WS_VPN_ENABLED`, a key of the host's `/etc/ws/values.yml`
-([Values](../../../README.md#running-it-again)), switches the VPN, and is `false` by default. The
+([Values](../../../README.md#a-value-of-a-server)), switches the VPN, and is `false` by default. The
 fleet's one host that runs the VPN sets it, and runs the VPN where the secrets hold `WS_VPN_SSWAN`.
 Any other host with the same secrets sets up nothing and says no error, as does one that sets it
 where they hold no `WS_VPN_SSWAN`. Of the second, `ws macos servers enroll` says that the VPN is off.
@@ -43,19 +44,10 @@ The profile reaches the run as two of mise's secret inputs
 | `WS_VPN_SSWAN` | The `.sswan`, whole. It holds the client's key, in `local.p12`. |
 | `WS_VPN_PASSWORD` | The password of that `.p12`, empty where it has none. |
 
-They are shared values of `fnox.toml`, which the fleet key opens on every host. In a clone of the
-secrets' repository, run `fnox set NAME --provider age` for each, the value on standard input, and
-land the change on its `main` by a pull request. A host's profile may override one.
-
-A repository that holds the profile under the inputs' `WS_IKEWARD_` names takes each but the
-`.p12` again under its `WS_VPN_` name, by hand, once, as ws never writes there. So does a host's
-file that holds `WS_IKEWARD_DNS`, `WS_IKEWARD_DOMAINS` or `WS_IKEWARD_FLOORS`: the host refuses
-those keys there, and `WS_VPN_DNS`, `WS_VPN_DOMAINS` and `WS_VPN_FLOORS`, and names the input that
-takes each.
-
-Remove the older names from the secrets' repository before the host's next run, the `.p12`'s too.
-The task sets every secret in the run's env, and the run hides its inputs alone from the commands
-it starts.
+They are shared values of `fnox.toml`, which the fleet key opens on every host. On the Mac, set
+the file by `ws macos secrets set WS_VPN_SSWAN < client.sswan`, and the `.p12`'s password, where it
+has one, by `ws macos secrets set WS_VPN_PASSWORD`
+([ws macos secrets set](../../../macos/roles/secrets/README.md#ws-macos-secrets-set)).
 
 ### The VPN's values
 
@@ -66,6 +58,8 @@ The VPN's resolver, domains and floors are three more shared inputs, set as the 
 | `WS_VPN_DNS` | The remote network's resolver, an IPv4 address in a floor. |
 | `WS_VPN_DOMAINS` | The domains whose names go to it alone, split by blanks. |
 | `WS_VPN_FLOORS` | The IPv4 ranges kept off the uplink from boot on, split by blanks. |
+
+A host's file holds none of the three: the host refuses each there, and names the input to set.
 
 Before the bootstrap, the secrets task runs `ws ubuntu host ikeward values`, which writes them to
 `/etc/ws/vpn.yml`, root's alone, as the bootstrap's templates read them. It writes the file where
@@ -98,8 +92,8 @@ VPN's names. The host writes its `WS_VPN_DNS` and `WS_VPN_DOMAINS` into the copy
 guest's file that it pushes, and refuses both keys in a guest's own file, whatever their values.
 The guest sends the domains' names to the VPN's resolver, and every other name out eth0. A fork
 keeps its guest's.
-Each guest's git proxy dials the floors, so its git reaches a server of `WS_GIT_TOKENS` behind the
-VPN ([Git's other servers](../gitproxy/README.md#gits-other-servers)).
+The host's git proxy dials the floors, so a guest's git reaches a server of `WS_GIT_TOKENS` behind
+the VPN ([Git's other servers](../gitproxy/README.md#gits-other-servers)).
 
 No rule of ws's keeps a guest, a fork or a member from a service of the VPN's. The tailnet's
 membership and each service's own token guard them. A guest still starts nothing on the tailnet, as
@@ -154,9 +148,9 @@ quote one. journald drops each of its lines that holds a token's shape, by the c
 patterns ([The tokens' shapes](../otelcol/README.md#the-tokens-shapes)). A daemon already running
 takes the filter as it next starts. ikeward's own lines are its command's, and keep no filter.
 
-A second drop-in gives the daemon the OOM score -500, under the guests'
-([incus](../incus/README.md#the-host-before-the-guests)). Both come before the install, so its
-first start takes them, and no run restarts the VPN for them.
+A second drop-in gives the daemon
+[the host's OOM score](../incus/README.md#the-host-before-the-guests). Both come before the install,
+so its first start takes them, and no run restarts the VPN for them.
 
 ## See also
 

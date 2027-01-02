@@ -46,7 +46,7 @@ func TestMacUnitSide(t *testing.T) {
 		t.Errorf("side = %+v, want the Mac's specs, no root, no systemd", s)
 	}
 	p, _ := macUnitEnv(t, runOfTheUser)
-	if status, stdout, stderr := runUnit(p, "list", "--toml"); status != 0 || stdout != "\"ws:state/mine\" = \"in-sync\"\n" {
+	if status, stdout, stderr := runUnit(p, "list"); status != 0 || stdout != "state/mine\n" {
 		t.Errorf("list: status = %d, stdout = %q, stderr = %q; want the spec of WS_ROLES", status, stdout, stderr)
 	}
 }
@@ -87,11 +87,9 @@ func TestMacUnitRunsTheUsersCommandBare(t *testing.T) {
 	}
 }
 
-// TestMacReadWholePlanNamesTheRunDirectory reads as the hook does with the frame's line alone, the
-// root's. In the run directory a unit of the specs with a change fails the read, which names that
-// directory, and none fails once each is in sync. A run from /opt/ws loads that line alone, so
-// there the read fails with every unit in sync too.
-func TestMacReadWholePlanNamesTheRunDirectory(t *testing.T) {
+// TestMacReadUnitsNamesEachThatIsDue reads as the plugin's hook does, for the config's one line. A run
+// from /opt/ws loads that line and no role, so there the read fails with every unit in sync too.
+func TestMacReadUnitsNamesEachThatIsDue(t *testing.T) {
 	t.Parallel()
 	spec := strings.ReplaceAll(runOfTheUser, "mine", "a") +
 		"[state.b.run]\nuser = \"{{ .User }}\"\ncommand = [\"true\"]\ncheck = [\"test\", \"-e\", \"/b\"]\n"
@@ -99,36 +97,18 @@ func TestMacReadWholePlanNamesTheRunDirectory(t *testing.T) {
 	asUser := "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "
 	m.Results[asUser+"test -d /Users/v"] = effecttest.Result{}
 	m.Results[asUser+"test -e /b"] = effecttest.Result{Err: errors.New("exit status 1")}
-	want := "state/a\tfails: mise's plan lacks ws:state/b: add each to [bootstrap.packages], or run mise in " +
-		filepath.Dir(p.Getenv("WS_ROLES")) + "\n"
-	if status, stdout, stderr := runUnit(p, "read", "--whole-plan", "state/a"); status != 0 || stdout != want {
-		t.Errorf("with b's change: status = %d, stdout = %q, stderr = %q; want %q", status, stdout, stderr, want)
+	status, stdout, stderr := runUnit(p, "read", "units")
+	if status != 0 || !strings.HasPrefix(stdout, "units\t1 due: state/b ") || strings.Count(stdout, "\n") != 1 {
+		t.Errorf("with b's change: status = %d, stdout = %q, stderr = %q; want b alone due", status, stdout, stderr)
 	}
 	m.Results[asUser+"test -e /b"] = effecttest.Result{}
-	if status, stdout, stderr := runUnit(p, "read", "--whole-plan", "state/a"); status != 0 || stdout != "state/a\tin-sync\n" {
+	if status, stdout, stderr := runUnit(p, "read", "units"); status != 0 || stdout != "units\tin-sync\n" {
 		t.Errorf("with b in sync: status = %d, stdout = %q, stderr = %q", status, stdout, stderr)
 	}
 	runDir := p.Pwd
 	p.Pwd = filepath.Dir(runDir)
-	want = "state/a\tfails: mise runs in " + p.Pwd + ", which loads none of the specs' lines: run mise in " + runDir + "\n"
-	if status, stdout, stderr := runUnit(p, "read", "--whole-plan", "state/a"); status != 0 || stdout != want {
+	want := "units\tfails: mise runs in " + p.Pwd + ", which loads none of the roles: run mise in " + runDir + "\n"
+	if status, stdout, stderr := runUnit(p, "read", "units"); status != 0 || stdout != want {
 		t.Errorf("from the root: status = %d, stdout = %q, stderr = %q; want %q", status, stdout, stderr, want)
-	}
-}
-
-// TestMacVerifyRefusesOutsideTheRunDirectory runs verify from the root, where mise loads none of
-// the specs' lines. It fails with the directory's line before it asks mise, and names no unit.
-func TestMacVerifyRefusesOutsideTheRunDirectory(t *testing.T) {
-	t.Parallel()
-	p, m := macUnitEnv(t, strings.ReplaceAll(runOfTheUser, "mine", "a"))
-	runDir := p.Pwd
-	p.Pwd = filepath.Dir(runDir)
-	status, stdout, stderr := runUnit(p, "verify")
-	want := "mise runs in " + p.Pwd + ", which loads none of the specs' lines: run mise in " + runDir
-	if status != 1 || stdout != "" || !strings.Contains(stderr, want) || strings.Contains(stderr, "state/a") {
-		t.Errorf("status = %d, stdout = %q, stderr = %q; want the line %q alone", status, stdout, stderr, want)
-	}
-	if slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasPrefix(c, "run mise bootstrap") }) {
-		t.Errorf("mise was asked: %v", m.Calls)
 	}
 }

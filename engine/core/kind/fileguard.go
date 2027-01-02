@@ -13,20 +13,14 @@ import (
 	"github.com/zadykian/ws/engine/core/resource/account"
 )
 
-// checkGuards refuses group on a file that is not root's, as an account's own file has its group
-// already. It refuses the fields of a file edited by hand that no plan could take too.
+// checkGuards refuses a backup of a secret, as it would stay beside the file, or of a line, whose
+// old file stays anyway. It refuses the fields of a file edited by hand that no plan could take too.
 func (f filePart) checkGuards() error {
 	if err := f.checkByHand(); err != nil {
 		return err
 	}
-	root := f.Owner == "" || f.Owner == "root"
-	switch {
-	case f.Backup && (f.Secret || f.Absent || f.Line != ""):
-		return errors.New("backup takes a file that ws writes whole, never a secret, an absent file or a line")
-	case f.Group != "" && !root:
-		return errors.New("group takes a file of root's")
-	case f.Group != "":
-		return checkUser("group", f.Group)
+	if f.Backup && (f.Secret || f.Line != "") {
+		return errors.New("backup takes a file that ws writes whole, never a secret or a line")
 	}
 	return nil
 }
@@ -35,7 +29,7 @@ func (f filePart) checkGuards() error {
 // the user, so that a run that changes nothing asks no password, and such a file could not be read.
 func (f filePart) readableOn(sys System) error {
 	root := f.Owner == "" || f.Owner == "root"
-	if sys == MacOS && root && !f.Absent && f.Mode != 0 && f.Mode&0o004 == 0 {
+	if sys == MacOS && root && f.Mode != 0 && f.Mode&0o004 == 0 {
 		return fmt.Errorf("mode %o: a file of root's on the Mac takes a mode readable by all", f.Mode)
 	}
 	return nil

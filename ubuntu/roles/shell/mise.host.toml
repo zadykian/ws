@@ -1,20 +1,8 @@
-# The guest's zsh. fd comes from base. The files come before the units, so that a line never names
-# a missing file.
+# The guest's zsh. fd comes from base.
 [bootstrap.packages]
 "apt:fzf" = "latest"
 "apt:zoxide" = "latest"
 "apt:zsh" = "latest"
-"ws:file/shell-zsh-side" = "in-sync"
-"ws:file/shell-zshrc" = "in-sync"
-"ws:file/shell-zshenv-line" = "in-sync"
-"ws:file/shell-zprofile-line" = "in-sync"
-"ws:file/shell-zshrc-line" = "in-sync"
-"ws:file/shell-profile-line" = "in-sync"
-"ws:state/shell-login" = "in-sync"
-"ws:file/shell-starship" = "in-sync"
-"ws:file/shell-starship-config" = "in-sync"
-"ws:file/shell-atuin" = "in-sync"
-"ws:file/shell-atuin-config" = "in-sync"
 
 # The zshrc's two plugins at the Mac's commits, as on a guest, which a test keeps equal.
 [bootstrap.repos]

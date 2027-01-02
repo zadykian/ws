@@ -115,7 +115,7 @@ func TestExposedSocket(t *testing.T) {
 		{`udp UNCONN 0 0 0.0.0.0:5353 0.0.0.0:* users:(("avahi-daemon",pid=4,fd=12))`, ""},
 		{`tcp LISTEN 0 4096 [::]:8080 [::]:* users:(("app",pid=5,fd=6))`, "tcp [::]:8080"},
 		{`tcp LISTEN 0 4096 192.0.2.7:9000 0.0.0.0:* users:(("app",pid=5,fd=6))`, "tcp 192.0.2.7:9000"},
-		{`tcp LISTEN 0 4096 10.99.2.1:53 0.0.0.0:* users:(("dnsmasq",pid=6,fd=7))`, ""},
+		{`tcp LISTEN 0 4096 10.99.16.1:53 0.0.0.0:* users:(("dnsmasq",pid=6,fd=7))`, ""},
 		{`tcp LISTEN 0 4096 127.0.0.53%lo:53 0.0.0.0:* users:(("systemd-resolve",pid=7,fd=8))`, ""},
 	} {
 		if got := exposedSocket(c.line, "192.0.2.7"); got != c.want {

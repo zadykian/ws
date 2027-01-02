@@ -18,7 +18,7 @@ import (
 // streaming is the fake machine whose execs of a command in a scope play: the scope's unit is
 // random, so no line of Streamers names it.
 type streaming struct {
-	*effecttest.Machine
+	quiet
 	play  func(ctx context.Context, argv []string, spec effect.StreamSpec) (int, error)
 	execs chan []string
 }
@@ -35,7 +35,7 @@ func (s *streaming) Stream(ctx context.Context, spec effect.StreamSpec, name str
 // runs three.
 func execHost(t *testing.T, running int, play func(context.Context, []string, effect.StreamSpec) (int, error)) (*host, *streaming) {
 	h := newHost(t, family(t), "a")
-	s := &streaming{Machine: h.m, play: play, execs: make(chan []string, 4)}
+	s := &streaming{quiet: quiet{h.m}, play: play, execs: make(chan []string, 4)}
 	h.svc.M = s
 	h.svc.Load = limitsOf(Limits{Running: running, Total: 16, Depth: 3, Idle: time.Minute, Keep: time.Hour})
 	h.run(t)
@@ -94,8 +94,8 @@ func TestExecArgv(t *testing.T) {
 }
 
 // The command's standard input comes from In frames up to InEnd, its two output streams go back
-// apart, and its exit code is the reply's. The directory goes to the fork's record before the
-// command.
+// apart, and its exit code is the reply's. The list keeps the create's directory, so the
+// exec writes none of its own.
 func TestExecRelaysStdinAndInEnd(t *testing.T) {
 	t.Parallel()
 	h, s := execHost(t, 8, func(_ context.Context, _ []string, spec effect.StreamSpec) (int, error) {
@@ -104,17 +104,14 @@ func TestExecRelaysStdinAndInEnd(t *testing.T) {
 		_, _ = io.WriteString(spec.Stderr, "e")
 		return 7, nil
 	})
-	set := `incus config set a-1 user.ws.dirs=["/forks/a-1","/tmp","/src"] user.ws.inrepo={"/src":true}`
-	h.m.Results[set] = effecttest.Result{}
-	h.m.Results[gitIn("a-1", "/src", "rev-parse", "--show-toplevel")] = effecttest.Result{Out: []byte("/src\n")}
 	frames := execCall(t, h.sock("a"), wire.ExecRequest{Name: "first", Argv: []string{"cat"}, Dir: "/src"},
 		wire.Frame{Type: wire.TypeIn, Payload: []byte("he")}, wire.Frame{Type: wire.TypeIn, Payload: []byte("llo")},
 		wire.Frame{Type: wire.TypeInEnd})
 	if frames[0].Type != wire.TypeStarted || streamed(frames, wire.TypeOut) != "got hello" || streamed(frames, wire.TypeErr) != "e" || exitOf(t, frames) != 7 {
 		t.Errorf("frames = %q", frames)
 	}
-	if argv := <-s.execs; argv[1] != "a-1" || slices.Index(h.m.Calls, "run "+set) < 0 {
-		t.Errorf("argv %q, calls %q, want a-1's exec after its record", argv, h.m.Calls)
+	if argv := <-s.execs; argv[1] != "a-1" || called(h.m.Calls, "run incus config set") >= 0 {
+		t.Errorf("argv %q, calls %q, want a-1's exec and no write to its config", argv, h.m.Calls)
 	}
 }
 

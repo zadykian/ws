@@ -10,7 +10,7 @@ import (
 )
 
 // ciServices checks what the host serves main once main runs: its Docker volume, the host's apt
-// cache, the fork service, and the registry's mirrors and build cache. The part services holds
+// cache, the fork service, and the registry's mirrors and their wipe. The part services holds
 // all but the fork service, whose groups p picks each. See .github/workflows/README.md#the-host-job.
 func ciServices(t *testing.T, p picked) {
 	t.Helper()
@@ -29,7 +29,7 @@ func ciServices(t *testing.T, p picked) {
 	forkService(t, p)
 	reviewFork(t)
 	e2e.Script(t, "the host's mirrors serve main's second pull", mirrors)
-	e2e.Script(t, "main pushes a build cache to the host's registry and reads it back", buildCache)
+	e2e.Script(t, "the registry's wipe empties the mirrors past its mark alone", mirrorsWipe)
 	pressure(t)
 }
 

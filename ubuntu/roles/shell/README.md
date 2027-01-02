@@ -88,9 +88,6 @@ reaches its own service alone
 Zed sends the login shell's environment in ssh's arguments, so keep secrets out of it
 ([Secrets in ssh's arguments](../zed/README.md#secrets-in-sshs-arguments)).
 
-A run removes `/etc/ws/env`. It stops at such a file that ws did not write, and keeps it: move its
-value into the secrets, then remove the file.
-
 ## See also
 
 - [The Mac's zsh](../../../macos/roles/zsh/README.md), ws's shell on the Mac.

@@ -29,23 +29,31 @@ const (
 // passes matches the doctor's line of a passing verdict.
 var passes = regexp.MustCompile(`^the doctor passes$`)
 
+// gitProxyAnswers prints the answer at each guest's socket of gh's, then the journal's cause of a 502.
+const gitProxyAnswers = `for s in /run/ws/guests/*/git-proxy-gh.sock; do
+	curl -sS -o /dev/null -m 10 -w "$s: %{http_code}\n" --unix-socket "$s" http://api.github.com/rate_limit
+done
+journalctl -u 'ws-git-proxy*' -n 50 -o cat --no-pager`
+
 // doctorReads are the checks that the host's doctor lists, each with the read that says why it fails,
 // as mise discards a check's own output.
 var doctorReads = map[string]e2e.Cmd{
-	"services":        {Args: []string{"mise", "-C", "/opt/ws/ubuntu/host", "bootstrap", "services", "status", "--missing"}},
-	"units":           {Args: []string{ws, "unit", "active"}, Dir: "/opt/ws/ubuntu/host"},
-	"failed":          {Args: []string{"systemctl", "list-units", "--state=failed", "--no-legend", "--plain"}},
-	"reboot":          {Args: []string{ws, "ubuntu", "host", "upgrades", "check"}},
-	"tailnet":         {Args: []string{ws, "ubuntu", "host", "tailscale", "check"}},
-	"guests":          {Args: []string{ws, "ubuntu", "host", "guests", "check"}},
-	"ikeward":         {Args: []string{ws, "ubuntu", "host", "ikeward", "status"}},
-	"caddy":           {Args: []string{ws, "ubuntu", "host", "caddy", "check"}},
-	"gpu":             {Args: []string{ws, "ubuntu", "host", "nvidia", "check"}},
-	"fans":            {Args: []string{ws, "ubuntu", "host", "fans", "check"}},
-	"disks-smart":     {Args: []string{ws, "ubuntu", "host", "disks", "smart"}},
-	"disks-pool":      {Args: []string{"zpool", "status", "-v", "ws"}},
-	"disks-space":     {Args: []string{ws, "ubuntu", "host", "disks", "space"}},
-	"disks-snapshots": {Args: []string{ws, "ubuntu", "host", "disks", "snapshots"}},
+	"services":          {Args: []string{"mise", "-C", "/opt/ws/ubuntu/host", "bootstrap", "services", "status", "--missing"}},
+	"units":             {Args: []string{ws, "unit", "active"}, Dir: "/opt/ws/ubuntu/host"},
+	"failed":            {Args: []string{"systemctl", "list-units", "--state=failed", "--no-legend", "--plain"}},
+	"reboot":            {Args: []string{ws, "ubuntu", "host", "upgrades", "check"}},
+	"tailnet":           {Args: []string{ws, "ubuntu", "host", "tailscale", "check"}},
+	"guests":            {Args: []string{ws, "ubuntu", "host", "guests", "check"}},
+	"ikeward":           {Args: []string{ws, "ubuntu", "host", "ikeward", "status"}},
+	"caddy-certificate": {Args: []string{ws, "ubuntu", "host", "caddy", "certificate"}},
+	"caddy-record":      {Args: []string{ws, "ubuntu", "host", "caddy", "record"}},
+	"git-proxy":         {Args: []string{"sh", "-c", gitProxyAnswers}},
+	"gpu":               {Args: []string{ws, "ubuntu", "host", "nvidia", "check"}},
+	"fans":              {Args: []string{ws, "ubuntu", "host", "fans", "check"}},
+	"disks-smart":       {Args: []string{ws, "ubuntu", "host", "disks", "smart"}},
+	"disks-pool":        {Args: []string{"zpool", "status", "-v", "ws"}},
+	"disks-space":       {Args: []string{ws, "ubuntu", "host", "disks", "space"}},
+	"disks-snapshots":   {Args: []string{ws, "ubuntu", "host", "disks", "snapshots"}},
 }
 
 // doctorChecks are the names of doctorReads, sorted.

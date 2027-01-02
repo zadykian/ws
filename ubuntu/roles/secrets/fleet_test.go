@@ -9,7 +9,6 @@ import (
 	"filippo.io/age"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/ubuntu/roles/secrets"
 )
 
@@ -29,7 +28,7 @@ func fleetLines(t *testing.T, n int) string {
 	return b.String()
 }
 
-// fleetMachine is a host with its secrets key's directory, whose systemd-creds seals the fleet key
+// fleetMachine is a host with the fleet key's directory, whose systemd-creds seals the fleet key
 // by key to a made-up text.
 func fleetMachine(key string) *effecttest.Machine {
 	m := effecttest.NewMachine()
@@ -45,7 +44,7 @@ func TestFleetIsSealedByTheFactsKey(t *testing.T) {
 	for tpm, key := range map[bool]string{false: "host", true: "host+tpm2"} {
 		m := fleetMachine(key)
 		if tpm {
-			m.Files[kind.TPMDevice] = nil
+			m.Files["/dev/tpmrm0"] = nil
 		}
 		in := fleetLines(t, 2)
 		changed, err := secrets.SealFleet(context.Background(), m, []byte(in))
@@ -120,13 +119,28 @@ func TestFleetRefusesInputButOneOrTwoIdentities(t *testing.T) {
 	}
 }
 
-// A host that setup has not reached has no directory for the seal.
-func TestFleetRefusesAHostWithoutItsKeyDir(t *testing.T) {
+// The seal's directory needs no setup before it, and a link in its place is refused before a key is
+// sealed through it.
+func TestFleetMakesItsDirectory(t *testing.T) {
 	t.Parallel()
+	in := []byte(fleetLines(t, 1))
 	m := fleetMachine("host")
+	delete(m.Dirs, "/var/lib/ws")
 	delete(m.Dirs, secrets.KeyDir)
-	changed, err := secrets.SealFleet(context.Background(), m, []byte(fleetLines(t, 1)))
-	if err == nil || changed || !strings.Contains(err.Error(), "run ws ubuntu host setup first") || len(m.Inputs) != 0 {
-		t.Errorf("seal = %v, %v; want a refusal that names setup", changed, err)
+	m.Dirs["/var/lib"] = 0o755
+	changed, err := secrets.SealFleet(context.Background(), m, in)
+	if err != nil || !changed || string(m.Files[secrets.FleetCred]) != "fleet-sealed" {
+		t.Fatalf("seal = %v, %v, cred %q; want it sealed", changed, err, m.Files[secrets.FleetCred])
+	}
+	for _, dir := range []string{"/var/lib/ws", secrets.KeyDir} {
+		if m.Dirs[dir] != 0o755 || m.Owners[dir] != [2]int{} {
+			t.Errorf("%s has mode %o, owner %v; want root's 755", dir, m.Dirs[dir], m.Owners[dir])
+		}
+	}
+	m = fleetMachine("host")
+	delete(m.Dirs, secrets.KeyDir)
+	m.Dirs["/srv/keys"], m.Links[secrets.KeyDir] = 0o755, "/srv/keys"
+	if changed, err := secrets.SealFleet(context.Background(), m, in); err == nil || changed || len(m.Inputs) != 0 {
+		t.Errorf("seal through a link = %v, %v, %d inputs; want a refusal and none sealed", changed, err, len(m.Inputs))
 	}
 }

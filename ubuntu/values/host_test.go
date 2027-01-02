@@ -33,22 +33,9 @@ func hostAlike(t *testing.T, a, b Host) bool {
 // reads is a typo there.
 func TestParseHostRefusesAGuestsKey(t *testing.T) {
 	t.Parallel()
-	for _, key := range []string{"WS_ZED_NOFILE", "WS_NVIDIA_GPU_ENABLED", "WS_SELF_CONTAINED"} {
+	for _, key := range []string{"WS_NVIDIA_GPU_ENABLED", "WS_SELF_CONTAINED"} {
 		if _, err := ParseHost([]byte(key + ": x\n")); err == nil || !strings.Contains(err.Error(), "field "+key) {
 			t.Errorf("ParseHost with %s = %v, want it refused as no key of the host's", key, err)
-		}
-	}
-}
-
-func TestParseHostChecksTheSectionsItHolds(t *testing.T) {
-	t.Parallel()
-	for in, want := range map[string]string{
-		"WS_SWAPPINESS: 400\n":                    "WS_SWAPPINESS is 400",
-		"WS_DOCKER_BUILD_CACHE_KEEP_DAYS: -1\n":   "WS_DOCKER_BUILD_CACHE_KEEP_DAYS is -1",
-		"WS_DOCKER_BUILD_CACHE_MAX_USED_SPACE: x": "WS_DOCKER_BUILD_CACHE_MAX_USED_SPACE",
-	} {
-		if _, err := ParseHost([]byte(in)); err == nil || !strings.Contains(err.Error(), want) {
-			t.Errorf("ParseHost(%q) = %v, want it to say %q", in, err, want)
 		}
 	}
 }

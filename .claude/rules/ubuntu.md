@@ -12,15 +12,17 @@ The invariants a change to a role keeps, each with its check or its reason. The 
 
 ## The roles
 
-- A role is a directory of `ubuntu/roles/`, with its page, `README.md`. `rolestest` there is no
-  role: it holds what the roles' tests share. A role's units run in the order of their `after`
+- A role is a directory of `ubuntu/roles/`, with its page, `README.md`. Two there are no role:
+  `rolestest` holds what the roles' tests share, and `frame` is the page of what every role leans
+  on. A role's units run in the order of their `after`
   ([The order](../../ubuntu/roles/frame/README.md#the-order)).
 - A role holds its mise files by env: `mise.guest.toml` for every guest, `mise.host.toml` for
   the host, and `mise.secrets.toml` for the env `secrets`, which the host's secrets task adds. Its
   plain `mise.toml`, which every env loads, is a link to `internal/PKG/tools.toml`: the `[tools]`
   alone that the sides share ([unittools_test.go](../../ubuntu/cli/unittools_test.go)).
-- Each unit of a spec is a line `"ws:KIND/NAME" = "in-sync"` of the mise file of the side that runs
-  it, never of `mise.secrets.toml`: `TestSpecsMatchMiseLines` fails on a line missing or extra.
+- No mise file names a unit: the root's one line, `"ws:units" = "in-sync"`, stands for every unit of
+  the side. A side runs the specs of the roles that hold its mise file, so a role with units alone
+  still holds one: `TestEachSpecRunsOnASide` fails on a spec with none.
 - A path is one role's: where two roles' mise files declare it, mise keeps the later fragment's by
   name and drops the other with no error.
 - A side's values are one struct, parsed once from the machine's file with unknown keys refused. A
@@ -49,7 +51,7 @@ The invariants a change to a role keeps, each with its check or its reason. The 
 
 - A change to a role holds on each machine ws runs on: the bare-metal host that runs Incus, a
   guest (an Incus system container) and a cloud VM. No mode targets a VM on the Mac.
-- Assume no fixed router or LAN address, no cable, and no GPU or TPM but where `when` says so. A
+- Assume no fixed router or LAN address, no cable, no TPM, and no GPU but where `when` says so. A
   cloud VM's resolver and metadata sit at link-local or private addresses.
 - arm64 is supported, so a pinned download pins both architectures.
 - The fans role stands on its own curves: no text of ws names the tool they were first exported
@@ -65,8 +67,7 @@ The invariants a change to a role keeps, each with its check or its reason. The 
   change.
 - A plan applies nothing and shows how the machine differs. A step reads in its Plan, a GET
   included ([SigNoz's dashboards](../../ubuntu/roles/signoz/internal/dashboards/dashboards_plan.go)).
-  Where a dry run skips a step, a step beside it shows what the run would change
-  ([the toolkit's plan](../../internal/claudecfg/toolkit.go)).
+  Where a dry run skips a step, a step beside it shows what the run would change.
 - A role's test states dpkg's database by effecttest's package table, never by a `dpkg-query`
   line in Results, so that apt's read can change under it
   ([machine_dpkg.go](../../engine/core/effect/effecttest/machine_dpkg.go)).
@@ -79,7 +80,8 @@ The invariants a change to a role keeps, each with its check or its reason. The 
   spell the header out.
 - A tool that updates itself, such as claude or rustup, is installed only where missing
   ([claude's units](../../ubuntu/roles/claude/units.toml.tmpl)).
-- The task `secrets` is the host's alone. It fails closed, so that no input is left out
+- The task `secrets` is the host's alone. It fails closed for a required input, and names an
+  optional one that the secrets' repository lacks, which counts as empty
   ([The task](../../ubuntu/roles/secrets/README.md#the-task)).
 - A unit that reads a secret input follows it whole: a run removes what it lacks. A run without
   the `secrets` env keeps what a run with it made

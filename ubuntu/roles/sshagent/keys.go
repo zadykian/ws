@@ -1,70 +1,52 @@
 package sshagent
 
 import (
-	"errors"
 	"io/fs"
 	"path"
-	"strconv"
-	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
-	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/file"
+	"github.com/zadykian/ws/ubuntu/handles"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-// dirMode lets root in, and tss through to read a key in the TPM's form. tss is the group of
-// /dev/tpmrm0, which ssh-tpm-agent joins.
-const dirMode fs.FileMode = 0o750
+// dirMode lets root alone in: systemd opens the seals for the agent's service, which reads none itself.
+const dirMode fs.FileMode = 0o700
 
-// A form is how the host holds a key: in its TPM, or sealed by its key where it has none.
-type form struct {
-	suffix string
-	mode   fs.FileMode
-}
+// runDir holds the directories of the guests' sockets. The agent's socket unit makes any parent it
+// lacks with its DirectoryMode, 0700 and root's, which closes the directories to a guest's id until a
+// reboot.
+var runDir = path.Dir(handles.GuestsDir)
 
-var (
-	inTPM  = form{suffix: ".tpm", mode: 0o640}
-	sealed = form{suffix: ".cred", mode: 0o600}
-)
-
-// Key is one key of the host's, at Dir/Name with its form's suffix and .pub, which Service serves.
+// Key is one key of the host's, at Dir/Name.cred, sealed, and Dir/Name.pub.
 type Key struct {
 	Dir, Name string
+	// Seal is the name in the seal, which systemd opens it by alone.
+	Seal string
 	// Comment names the key in its .pub and in its agent's list.
 	Comment string
-	Service string
 }
 
 // GuestKey is the key that the host serves to the guest name, for its commits and its pushes.
 func GuestKey(name string) Key {
-	return Key{Dir: path.Join(values.SSHAgentKeyDir, "guests", name), Name: "sign", Comment: name,
-		Service: Sockets.Service(name)}
+	return Key{Dir: path.Join(values.SSHAgentKeyDir, "guests", name), Name: "sign", Seal: "sign-" + name, Comment: name}
 }
 
-// HostKey is the host's own key, the deploy key that fetches the secrets.
+// HostKey is the host's own key, the deploy key that fetches the secrets. The task secrets opens it
+// itself, so no agent serves it.
 func HostKey() Key {
-	return Key{Dir: path.Join(values.SSHAgentKeyDir, "host"), Name: "deploy", Comment: "deploy",
-		Service: "ws-ssh-agent-host.service"}
+	return Key{Dir: path.Join(values.SSHAgentKeyDir, "host"), Name: "deploy", Seal: "deploy", Comment: "deploy"}
 }
 
-func (k Key) path(f form) string { return path.Join(k.Dir, k.Name+f.suffix) }
+func (k Key) cred() string { return path.Join(k.Dir, k.Name+".cred") }
 
 func (k Key) pub() string { return path.Join(k.Dir, k.Name+".pub") }
 
-// Keys are the host's keys, the host's own and one a guest of guests, in the form that the TPM
-// picks, and then their agents' sockets.
-func Keys(m effect.Machine, u effect.Units, guests []string) ([]resource.Resource, error) {
-	f, other := sealed, inTPM
-	if kind.HasTPM(m) {
-		f, other = inTPM, sealed
-	}
-	gid, err := tssGID(m)
-	if err != nil {
-		return nil, err
-	}
-	dir := func(p string) resource.Resource { return file.Dir{M: m, Path: p, Mode: dirMode, GID: gid} }
+// Keys are the host's keys, the host's own and one a guest of guests, and then the directories above
+// the guests' sockets. The key of a guest that guests lacks stays.
+func Keys(m effect.Machine, guests []string) []resource.Resource {
+	dir := func(p string) resource.Resource { return file.Dir{M: m, Path: p, Mode: dirMode} }
 	guestsDir := path.Join(values.SSHAgentKeyDir, "guests")
 	// /var/lib/ws is another unit's too, so a run only makes it, as Dir needs its parent.
 	rs := []resource.Resource{file.Dir{M: m, Path: path.Dir(values.SSHAgentKeyDir), Mode: 0o755, CreateOnly: true},
@@ -75,22 +57,7 @@ func Keys(m effect.Machine, u effect.Units, guests []string) ([]resource.Resourc
 		rs = append(rs, dir(GuestKey(g).Dir))
 	}
 	for _, k := range keys {
-		rs = append(rs, keyFile{m: m, u: u, k: k, f: f, other: other, gid: gid})
+		rs = append(rs, keyFile{m: m, k: k})
 	}
-	ss, err := sockets(m, u, f, keys, guests)
-	return append(rs, ss...), err
-}
-
-// tssGID is the id of the group tss, which tpm2-tools' tpm-udev makes, from /etc/group.
-func tssGID(m effect.Machine) (int, error) {
-	text, err := m.ReadFile("/etc/group")
-	if err != nil {
-		return 0, err
-	}
-	for line := range strings.Lines(string(text)) {
-		if f := strings.Split(strings.TrimSpace(line), ":"); len(f) >= 3 && f[0] == "tss" {
-			return strconv.Atoi(f[2])
-		}
-	}
-	return 0, errors.New("the group tss is missing from /etc/group: the sshagent role's packages make it")
+	return append(rs, file.Dir{M: m, Path: runDir, Mode: 0o755}, file.Dir{M: m, Path: handles.GuestsDir, Mode: 0o755})
 }

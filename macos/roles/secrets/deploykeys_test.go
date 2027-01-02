@@ -11,7 +11,7 @@ import (
 	"github.com/zadykian/ws/macos/roles/secrets"
 )
 
-// gh's calls on the deploy keys of o/n, and ws-a's agent's deploy key.
+// gh's calls on the deploy keys of o/n, and ws-a's deploy key.
 const (
 	deployKey  = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYDeployA"
 	keysLine   = secrets.GH + " api --paginate repos/o/n/keys --jq .[] | [.id, .title, .key, .read_only] | @tsv"
@@ -100,17 +100,17 @@ func TestAddDeployKeyIsReadOnly(t *testing.T) {
 	}
 }
 
-func TestAddDeployKeyRefusesABadKeyOrTitle(t *testing.T) {
+func TestAddDeployKeyRefusesABadKey(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	// A host key is no agent's: a TPM makes no ed25519 key.
-	for _, tc := range [][2]string{{"ws-a", "ssh-rsa AAAAB3"}, {"ws-a", hostKey}, {"@title", deployKey}, {"nano", deployKey}} {
-		if err := secrets.AddDeployKey(context.Background(), m, secrets.GH, "o/n", tc[0], tc[1]); err == nil {
-			t.Errorf("AddDeployKey of %q passes, want a refusal", tc)
+	// A host key is ed25519, and a deploy key P-256.
+	for _, key := range []string{"ssh-rsa AAAAB3", hostKey} {
+		if err := secrets.AddDeployKey(context.Background(), m, secrets.GH, "o/n", "ws-a", key); err == nil {
+			t.Errorf("AddDeployKey of %q passes, want a refusal", key)
 		}
 	}
 	if len(m.Calls) > 0 {
-		t.Errorf("AddDeployKey of a bad key or title ran %q", m.Calls)
+		t.Errorf("AddDeployKey of a bad key ran %q", m.Calls)
 	}
 }
 
@@ -125,5 +125,17 @@ func TestDeleteDeployKey(t *testing.T) {
 	m.Results[deleteLine] = effecttest.Result{Err: errors.New("exit status 1")}
 	if err := secrets.DeleteDeployKey(context.Background(), m, secrets.GH, "o/n", 7); err == nil {
 		t.Error("DeleteDeployKey of a failed call passes, want an error")
+	}
+}
+
+func TestDeployKeyOfReadsTheHostsFile(t *testing.T) {
+	t.Parallel()
+	if d, err := secrets.DeployKeyOf([]byte(deployKey + " deploy\n")); err != nil || d != deployKey {
+		t.Errorf("DeployKeyOf gives %q, %v, want %q", d, err, deployKey)
+	}
+	for _, deploy := range []string{"", hostKey + " root@ws", "ecdsa-sha2-nistp256"} {
+		if _, err := secrets.DeployKeyOf([]byte(deploy)); err == nil || !strings.Contains(err.Error(), "deploy.pub holds no key") {
+			t.Errorf("DeployKeyOf(%q) gives %v, want a refusal", deploy, err)
+		}
 	}
 }

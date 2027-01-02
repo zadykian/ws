@@ -1,6 +1,13 @@
-[bootstrap.packages]
-"ws:file/gitproxy-socket" = "in-sync"
-"ws:file/gitproxy-service" = "in-sync"
-"ws:state/gitproxy-guests" = "in-sync"
-"ws:state/gitproxy-credentials" = "in-sync"
-"ws:state/gitproxy-servers" = "in-sync"
+# The host's check of the way to GitHub, through each guest's own socket. GitHub's /rate_limit costs
+# no quota, and answers 401 to a dead token and 200 to none, so a host with no App's key passes.
+# curl's exit 7 passes too: nothing listens at a socket file that a gone guest left.
+[doctor.checks.git-proxy]
+description = "GitHub takes the token that each guest's calls get"
+run = '''
+for s in /run/ws/guests/*/git-proxy-gh.sock; do
+    curl -fsS -o /dev/null -m 10 --retry 3 --retry-delay 20 --unix-socket "$s" \
+        http://api.github.com/rate_limit || [ $? -eq 7 ] || exit 1
+done
+'''
+hint = "journalctl -u 'ws-git-proxy*' holds GitHub's answer and the guest's name; The author and The reviewer in ubuntu/runbook.md give each App's key and installation"
+timeout = "120s"

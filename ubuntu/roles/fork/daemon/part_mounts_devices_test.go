@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -26,19 +27,37 @@ func aShows(m *effecttest.Machine, names ...string) {
 
 // addDevice is the call that gives anc the device of the fork name, whose id is id.
 func addDevice(anc, name string, id int) string {
-	return fmt.Sprintf("run incus config device add %s fork-%d disk path=/forks/%s readonly=true shift=true source=/var/lib/ws/forks/%s/rootfs",
-		anc, id-handles.IDBase, name, name)
+	return patchDevices(anc, shownDevice{fork: name, id: id})
 }
 
-// removeDevice is the call that takes the device of the fork whose id is id from the instance.
-func removeDevice(instance string, id int) string {
-	return fmt.Sprintf("run incus config device remove %s fork-%d", instance, id-handles.IDBase)
+// patchStart starts the command line of a patch of the instance.
+func patchStart(instance string) string {
+	return "incus query -X PATCH /1.0/instances/" + instance + " -d "
+}
+
+// removeDevice is the call that takes the devices of the forks of the ids from the instance at once.
+func removeDevice(instance string, ids ...int) string {
+	line := "run incus config device remove " + instance
+	for _, id := range ids {
+		line += fmt.Sprintf(" fork-%d", id-handles.IDBase)
+	}
+	return line
+}
+
+// patchDevices is the call that gives anc the devices of the forks at once.
+func patchDevices(anc string, forks ...shownDevice) string {
+	var devs []string
+	for _, f := range forks {
+		devs = append(devs, fmt.Sprintf(`"fork-%d":{"path":"/forks/%s","readonly":"true","shift":"true","source":"/var/lib/ws/forks/%s/rootfs","type":"disk"}`,
+			f.id-handles.IDBase, f.fork, f.fork))
+	}
+	return "run " + patchStart(anc) + `{"devices":{` + strings.Join(devs, ",") + "}}"
 }
 
 func devicesOf(calls []string) []string {
 	var out []string
 	for _, c := range calls {
-		if strings.HasPrefix(c, "run incus config device ") {
+		if strings.HasPrefix(c, "run incus config device ") || strings.HasPrefix(c, "run incus query -X PATCH ") {
 			out = append(out, c)
 		}
 	}
@@ -52,7 +71,6 @@ func shown(name string) map[string]string { return maps.Clone(deviceKeys(name)) 
 // a-2 holds a-1's device and the handle fork, as the copy took them.
 func tree3() []Instance {
 	a := guestA()
-	a.State.PID = aPID
 	a.Devices = map[string]map[string]string{"fork-3": shown("a-1")}
 	fork := func(name, parent string, id int) Instance {
 		return Instance{Name: name, Status: "Stopped", Devices: map[string]map[string]string{},
@@ -67,6 +85,7 @@ func tree3() []Instance {
 func devicesHost(t *testing.T, all []Instance) (*effecttest.Machine, Part) {
 	svc, m, _ := lifecycleHost(t)
 	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, all...)}
+	initAt(m.Machine, "a", aPID)
 	aShows(m.Machine)
 	mountResults(m.Machine, "a-1", 900003, "a", "a-2")
 	mountResults(m.Machine, "a-2", 900007, "a", "a-2-1")
@@ -116,6 +135,78 @@ func TestCreatedDropsTheCopiedForkDevices(t *testing.T) {
 	}
 	if slices.Contains(got, "run incus config device remove a-2 fork") {
 		t.Errorf("devices = %q, want the handle kept", got)
+	}
+}
+
+// copiedDevices is tree3's host, where the copy a-2 took the devices of the forks with the ids
+// 900003 and 900005, and each remove of one alone passes.
+func copiedDevices(t *testing.T) (*effecttest.Machine, Part) {
+	all := tree3()
+	all[2].Devices["fork-5"] = shown("a-3")
+	m, part := devicesHost(t, all)
+	m.Results[strings.TrimPrefix(removeDevice("a-2", 900005), "run ")] = effecttest.Result{}
+	return m, part
+}
+
+// Another write between the remove's read and its update fails the whole remove, which runs again.
+// The third such failure leaves one remove for each device.
+func TestCreatedDropsTheCopiedForkDevicesInOneCommand(t *testing.T) {
+	t.Parallel()
+	both, add := removeDevice("a-2", 900003, 900005), addDevice("a", "a-2", 900007)
+	changed := effecttest.Result{Err: errors.New("exit status 1: Error: ETag doesn't match: 1a vs 2b")}
+	for _, c := range []struct {
+		name        string
+		first, next effecttest.Result
+		want        []string
+	}{
+		{"no other write", effecttest.Result{}, effecttest.Result{}, []string{both, add}},
+		{"one other write", changed, effecttest.Result{}, []string{both, both, add}},
+		{"a write at each try", changed, changed,
+			[]string{both, both, both, removeDevice("a-2", 900003), removeDevice("a-2", 900005), add}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			m, part := copiedDevices(t)
+			line := strings.TrimPrefix(both, "run ")
+			m.Results[line] = c.first
+			m.After = map[string]map[string]effecttest.Result{line: {line: c.next}}
+			if err := part.Created(t.Context(), Fork{Name: "a-2", ID: 900007, Parent: "a"}); err != nil {
+				t.Fatal(err)
+			}
+			if got := devicesOf(m.Calls); !slices.Equal(got, c.want) {
+				t.Errorf("devices = %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+// A copy that keeps a sibling's device fails its create, before any ancestor shows the fork.
+func TestCreatedFailsWhereACopiedForkDeviceStays(t *testing.T) {
+	t.Parallel()
+	both, one := removeDevice("a-2", 900003, 900005), removeDevice("a-2", 900003)
+	changed, full := errors.New("Error: ETag doesn't match: 1a vs 2b"), errors.New("Error: no space left on device")
+	for _, c := range []struct {
+		name      string
+		both, one error
+		err       error
+		want      []string
+	}{
+		{"another failure is not tried again", full, nil, full, []string{both}},
+		{"one device alone fails too", changed, full, full, []string{both, both, both, one}},
+		{"one device alone meets each other write too", changed, changed, changed, []string{both, both, both, one, one, one}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			m, part := copiedDevices(t)
+			m.Results[strings.TrimPrefix(both, "run ")] = effecttest.Result{Err: c.both}
+			m.Results[strings.TrimPrefix(one, "run ")] = effecttest.Result{Err: c.one}
+			if err := part.Created(t.Context(), Fork{Name: "a-2", ID: 900007, Parent: "a"}); !errors.Is(err, c.err) {
+				t.Errorf("Created = %v, want %v", err, c.err)
+			}
+			if got := devicesOf(m.Calls); !slices.Equal(got, c.want) {
+				t.Errorf("devices = %q, want %q", got, c.want)
+			}
+		})
 	}
 }
 

@@ -8,7 +8,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-// installedWs is the ws that the units and the frame's checks run.
+// installedWs is the ws that the units and mise's plugin run.
 const installedWs = "/usr/local/bin/ws"
 
 // TestSetupRefusesWhereTheInstalledWsDiffers checks that setup refuses before any write where the

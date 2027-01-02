@@ -25,8 +25,8 @@ func upgradeFixture(formulae, casks error) (enginecli.Env, *effecttest.Machine) 
 	return p, m
 }
 
-func runUpgrade(p enginecli.Env, args ...string) (status int, stderr string) {
-	status, _, stderr = runWs(p, append([]string{"macos", "upgrade"}, args...)...)
+func runUpgrade(p enginecli.Env) (status int, stderr string) {
+	status, _, stderr = runWs(p, "macos", "upgrade")
 	return status, stderr
 }
 
@@ -73,25 +73,14 @@ func TestUpgradeFailsWhereTheCasksFail(t *testing.T) {
 	}
 }
 
-func TestUpgradeRefusesRootAndAServer(t *testing.T) {
+func TestUpgradeRefusesRoot(t *testing.T) {
 	t.Parallel()
-	for _, c := range []struct {
-		root bool
-		args []string
-		want string
-	}{
-		{true, nil, "ws macos upgrade: run it as yourself, not root"},
-		{false, []string{"--server", "srv"}, "upgrade takes no --server"},
-	} {
-		p, m := upgradeFixture(nil, nil)
-		if c.root {
-			p.Euid = 0
-		}
-		if status, stderr := runUpgrade(p, c.args...); status != 1 || !strings.Contains(stderr, c.want) {
-			t.Errorf("status = %d, stderr = %q, want %q", status, stderr, c.want)
-		}
-		if got := runs(m); len(got) != 0 {
-			t.Errorf("runs = %q, want none", got)
-		}
+	p, m := upgradeFixture(nil, nil)
+	p.Euid = 0
+	if status, stderr := runUpgrade(p); status != 1 || !strings.Contains(stderr, "ws macos upgrade: run it as yourself, not root") {
+		t.Errorf("status = %d, stderr = %q, want root refused", status, stderr)
+	}
+	if got := runs(m); len(got) != 0 {
+		t.Errorf("runs = %q, want none", got)
 	}
 }

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zadykian/ws/e2e/probe"
 	"github.com/zadykian/ws/internal/e2e"
 )
 
@@ -34,8 +35,7 @@ func kept(t *testing.T) {
 		e2e.Check(t, "the history timer is enabled and waits",
 			ran("systemctl", "is-active", "--quiet", "ws-claude-history.timer"))
 		e2e.Must(t, "the history service runs", ran("systemctl", "start", "ws-claude-history.service"))
-		// journald forwards nothing to rsyslog and drops the collector's lines with a token's shape.
-		journalKept(t)
+		e2e.Check(t, "journald forwards nothing to rsyslog", probe.SyslogKeptOut)
 	})
 }
 

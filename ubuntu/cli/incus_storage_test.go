@@ -6,13 +6,14 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/kind"
 )
 
 // A host that names the pool's device keeps root's group unchanged, by the unit and by the command.
 func TestIncusLVMIsOffWhereThePoolSourceIsSet(t *testing.T) {
 	t.Parallel()
-	m := effecttest.NewMachine()
-	units, out := hostUnits(t, m, "---\nWS_INCUS_POOL_SOURCE: /dev/loop9\n")
+	m, out := effecttest.NewMachine(), &effecttest.Out{}
+	units := loadHost(t, kind.Env{M: m, Out: out}, hostPlaced(t, "WS_INCUS_POOL_SOURCE: /dev/loop9\n"))
 	if got := applyUnit(t, units, "state/incus-lvm"); got != nil {
 		t.Errorf("plan %q, want none", got)
 	}
@@ -30,7 +31,7 @@ func TestIncusZFSFileSetsTheAshiftFloor(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Dirs["/etc"] = 0o755
 	m.Dirs["/etc/modprobe.d"] = 0o755
-	if got := applyUnit(t, incusUnits(t, m), "file/incus-zfs"); len(got) != 1 {
+	if got := applyUnit(t, loadHost(t, kind.Env{M: m}, hostPlaced(t, "")), "file/incus-zfs"); len(got) != 1 {
 		t.Fatalf("plan %q, want the one write", got)
 	}
 	if text := string(m.Files["/etc/modprobe.d/ws-zfs.conf"]); !strings.HasSuffix(text, "\noptions zfs zfs_vdev_min_auto_ashift=12\n") {

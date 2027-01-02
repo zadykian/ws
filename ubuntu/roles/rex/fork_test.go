@@ -74,7 +74,7 @@ func TestForkDropInsFollowTheServer(t *testing.T) {
 		t.Errorf("order = %q, want the drop-ins after state/rex-server", names)
 	}
 	for _, name := range []string{"file/rex-fork-socket", "file/rex-fork-service"} {
-		apply(t, us, name)
+		rolestest.Apply(t, rolestest.Unit(t, us, name))
 	}
 	for _, path := range []string{socketDropIn, serviceDropIn} {
 		if got := string(m.Files[path]); !strings.Contains(got, "ConditionPathExists=!/etc/ws/fork\n") {

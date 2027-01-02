@@ -17,7 +17,7 @@ import (
 const (
 	// trialUnit is the transient unit that a signal kills.
 	trialUnit = "ws-trial-notify.service"
-	// doctorRun bounds a run of the doctor's unit, whose checks take 30 seconds each at most.
+	// doctorRun bounds a run of the doctor's unit, whose checks run at once and take 2 minutes each at most.
 	doctorRun = 3 * time.Minute
 	// sentBound bounds the wait for the fake's message.
 	sentBound = 30 * time.Second
@@ -61,7 +61,7 @@ func (w *secretsWork) stoppedUnit(t *testing.T, b *notifyBot) {
 		}
 		if err := e2e.Poll(ctx, sentBound, e2e.Step, func(context.Context) error {
 			got := b.count(func(s string) bool {
-				return strings.HasPrefix(s, w.host+": the doctor fails:\n") && strings.Contains(s, "\n- units")
+				return strings.HasPrefix(s, w.host+": the doctor fails:\n") && strings.Contains(s, "\n- units (ws-doctor.timer is not active")
 			})
 			return e2e.Equal(got, 1)
 		}); err != nil {

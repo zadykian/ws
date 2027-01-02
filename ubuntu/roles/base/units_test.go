@@ -2,6 +2,8 @@ package base_test
 
 import (
 	"os"
+	"path"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -141,32 +143,63 @@ func TestUnattendedUpgradesRebootsNoHost(t *testing.T) {
 	}
 }
 
+// needrestart reads each .conf of its conf.d, and restarts no unit that a pattern there matches. ws
+// writes one that matches the night's run, and on a host the secrets' fetch too.
+func TestNeedrestartDefersTheNightsUnitAndTheFetch(t *testing.T) {
+	t.Parallel()
+	night, fetch := specService(t, "units.toml.tmpl"), specService(t, "../secrets/units.toml.tmpl")
+	deferred := regexp.MustCompile(`(?m)^\$nrconf\{override_rc\}\{qr\((.+)\)\} = 0;$`)
+	for side, services := range map[string][]string{"host": {night, fetch}, "guest": {night}} {
+		m, us := sideUnits(t, side)
+		u := rolestest.Unit(t, us, "file/base-needrestart")
+		rolestest.Apply(t, u)
+		var pattern [][]byte
+		for file, conf := range m.Files {
+			if ok, err := path.Match("/etc/needrestart/conf.d/*.conf", file); err != nil {
+				t.Fatal(err)
+			} else if ok {
+				pattern = deferred.FindSubmatch(conf)
+			}
+		}
+		if pattern == nil {
+			t.Errorf("a %s's /etc/needrestart/conf.d defers no unit", side)
+			continue
+		}
+		for _, service := range services {
+			if ok, err := regexp.MatchString(string(pattern[1]), service); err != nil || !ok {
+				t.Errorf("a %s's pattern %s matches %s: %v, %v; want a match", side, pattern[1], service, ok, err)
+			}
+		}
+	}
+}
+
+// specService names the one service whose file the spec at file writes.
+func specService(t *testing.T, file string) string {
+	t.Helper()
+	spec, err := os.ReadFile(file) //nolint:gosec // a spec of a role, named by the test
+	if err != nil {
+		t.Fatal(err)
+	}
+	units := regexp.MustCompile(`(?m)^path = "/etc/systemd/system/(.+\.service)"$`).FindAllSubmatch(spec, -1)
+	if len(units) != 1 {
+		t.Fatalf("%s writes %d services, want one", file, len(units))
+	}
+	return string(units[0][1])
+}
+
 // sideUnits loads the role's spec, with its files, on a fake machine of side, host or guest, with
-// the values of an empty file.
+// the default values.
 func sideUnits(t *testing.T, side string) (*effecttest.Machine, []kind.Unit) {
 	specs := rolestest.Specs(t, "base/units.toml.tmpl", "base/files/20auto-upgrades",
 		"base/files/51unattended-upgrades-reboot", "base/files/journald-syslog.conf",
-		"base/files/needrestart-ws-upgrade.conf",
-		"base/files/99-swappiness.conf.tmpl", "base/files/99-cores.conf", "base/files/99-core-limit.conf",
-		"base/files/99-tcp.conf", "base/files/ws-upgrade.guest.service", "base/files/ws-upgrade.host.service",
+		"base/files/needrestart-ws.conf",
+		"base/files/99-ws.conf", "base/files/ws-upgrade.guest.service", "base/files/ws-upgrade.host.service",
 		"base/files/ws-upgrade.timer")
-	var data any
-	var err error
 	if side == "host" {
-		data, err = values.ParseHost(nil)
-	} else {
-		data, err = values.Parse(nil)
-	}
-	if err != nil {
-		t.Fatal(err)
+		return rolestest.HostUnits(t, specs)
 	}
 	m := effecttest.NewMachine()
-	e := kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: data, Side: side, Self: rolestest.Self}
-	us, err := kind.Load(e, specs)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return m, us
+	return m, rolestest.UnitsOn(t, m, kind.Env{Data: values.Default(), Side: side}, specs)
 }
 
 // Ubuntu names fd's program fdfind, so the host and each guest link fd's name to it, as the Mac's
@@ -179,13 +212,10 @@ func TestFdLinksToFdfindOnEachSide(t *testing.T) {
 			m.Dirs[d] = 0o755
 		}
 		u := rolestest.Unit(t, us, "file/base-fd")
-		p := rolestest.Plan(t, u)
 		if got := rolestest.Changes(t, u); !slices.Equal(got, []string{"link /usr/local/bin/fd to /usr/bin/fdfind"}) {
 			t.Fatalf("a %s's first plan = %q, want the link", side, got)
 		}
-		if err := u.Step.Apply(t.Context(), p); err != nil {
-			t.Fatal(err)
-		}
+		rolestest.Apply(t, u)
 		if got := m.Links["/usr/local/bin/fd"]; got != "/usr/bin/fdfind" {
 			t.Errorf("a %s's /usr/local/bin/fd links to %q, want /usr/bin/fdfind", side, got)
 		}

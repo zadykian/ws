@@ -106,7 +106,7 @@ func queryArgs(pr PR) []string {
 		"-F", "n=" + strconv.Itoa(pr.Number)}
 }
 
-// fetch reads the pull request through gh, which the guest's git proxy answers as [R].
+// fetch reads the pull request through gh, which the host's git proxy answers as [R].
 func (r *round) fetch(ctx context.Context) (pull, error) {
 	data, err := r.m.Run(ctx, "gh", queryArgs(r.pr)...)
 	var reply struct {

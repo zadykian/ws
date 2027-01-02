@@ -347,27 +347,18 @@ spec:
         http: null
       config: {}
   metastore:
-    kind: postgres
+    kind: sqlite
     spec:
       cluster:
         replicas: 1
       config: {}
       enabled: true
-      env:
-        POSTGRES_DB: signoz
-        POSTGRES_PASSWORD: signoz
-        POSTGRES_USER: signoz
-      image: postgres:16.15@sha256:1a6ab3f5345eb6dbe04a1349529caabdb0ab09293a09590fad07b2246bfa4b54
+      image: postgres:16
       version: "16"
     status:
       addresses:
-        dsn:
-        - tcp://signoz-metastore-postgres-0:5432
+        dsn: null
       config: {}
-      env:
-        POSTGRES_DB: signoz
-        POSTGRES_PASSWORD: signoz
-        POSTGRES_USER: signoz
   patches:
   - operations:
     - op: test
@@ -402,9 +393,6 @@ spec:
       path: /services/ingester/oom_score_adj
       value: -500
     - op: add
-      path: /services/signoz-metastore-postgres-0/oom_score_adj
-      value: -500
-    - op: add
       path: /services/signoz-signoz-0/oom_score_adj
       value: -500
     - op: add
@@ -418,6 +406,20 @@ spec:
     - op: add
       path: /services/ingester/init
       value: true
+    target: deployment/compose.yaml
+  - operations:
+    - op: add
+      path: /services/ingester/healthcheck
+      value:
+        interval: 30s
+        retries: 3
+        start_period: 60s
+        test:
+        - CMD
+        - bash
+        - -c
+        - </dev/tcp/127.0.0.1/4317
+        timeout: 10s
     target: deployment/compose.yaml
   - operations:
     - op: test
@@ -483,8 +485,8 @@ spec:
         SIGNOZ_IDENTN_APIKEY_ENABLED: "false"
         SIGNOZ_IDENTN_IMPERSONATION_ENABLED: "true"
         SIGNOZ_IDENTN_TOKENIZER_ENABLED: "false"
-        SIGNOZ_SQLSTORE_POSTGRES_DSN: postgres://signoz:signoz@signoz-metastore-postgres-0:5432/signoz?sslmode=disable
-        SIGNOZ_SQLSTORE_PROVIDER: postgres
+        SIGNOZ_SQLSTORE_PROVIDER: sqlite
+        SIGNOZ_SQLSTORE_SQLITE_PATH: /var/lib/signoz/signoz.db
         SIGNOZ_STATSREPORTER_ENABLED: "false"
         SIGNOZ_TELEMETRYSTORE_CLICKHOUSE_DSN: tcp://signoz-telemetrystore-clickhouse-0-0:9000
         SIGNOZ_TELEMETRYSTORE_PROVIDER: clickhouse
@@ -503,8 +505,8 @@ spec:
         SIGNOZ_IDENTN_APIKEY_ENABLED: "false"
         SIGNOZ_IDENTN_IMPERSONATION_ENABLED: "true"
         SIGNOZ_IDENTN_TOKENIZER_ENABLED: "false"
-        SIGNOZ_SQLSTORE_POSTGRES_DSN: postgres://signoz:signoz@signoz-metastore-postgres-0:5432/signoz?sslmode=disable
-        SIGNOZ_SQLSTORE_PROVIDER: postgres
+        SIGNOZ_SQLSTORE_PROVIDER: sqlite
+        SIGNOZ_SQLSTORE_SQLITE_PATH: /var/lib/signoz/signoz.db
         SIGNOZ_STATSREPORTER_ENABLED: "false"
         SIGNOZ_TELEMETRYSTORE_CLICKHOUSE_DSN: tcp://signoz-telemetrystore-clickhouse-0-0:9000
         SIGNOZ_TELEMETRYSTORE_PROVIDER: clickhouse

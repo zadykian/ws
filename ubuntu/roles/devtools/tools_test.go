@@ -4,14 +4,13 @@ import (
 	"fmt"
 	"os"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 
 	"github.com/pelletier/go-toml/v2"
 
-	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/ubuntu/roles/devtools"
+	"github.com/zadykian/ws/ubuntu/roles/rolestest"
 )
 
 // version is the version that [tools] pins for the tool.
@@ -68,16 +67,13 @@ var links = map[string]struct{ tool, below string }{
 // linkOf writes the unit file/NAME on a guest, and returns the path of the link it makes and its
 // target.
 func linkOf(t *testing.T, name string) (string, string) {
-	m, e := machine(t)
+	m, us := units(t)
 	m.Dirs["/usr/local"], m.Dirs["/usr/local/bin"] = 0o755, 0o755
-	us := units(t, e, "file/"+name)
-	if len(us) != 1 {
-		t.Fatalf("no unit file/%s", name)
-	}
-	if after := us[0].Step.WaitsOn(); after != "" {
+	u := rolestest.Unit(t, us, "file/"+name)
+	if after := u.Step.WaitsOn(); after != "" {
 		t.Errorf("%s waits on %q, want nothing", name, after)
 	}
-	write(t, e, us)
+	write(t, u)
 	if len(m.Links) != 1 {
 		t.Fatalf("file/%s made the links %v, want one", name, m.Links)
 	}
@@ -98,14 +94,10 @@ func TestDevtoolsLinksRenderTheToolsPins(t *testing.T) {
 	if n := strings.Count(string(text), "link = '"+installs); n != len(links) {
 		t.Errorf("%d links into mise's tools, want %d", n, len(links))
 	}
-	c := readConfig(t)
 	dir := strings.NewReplacer(":", "-", "/", "-", ".", "-")
 	for name, l := range links {
 		if _, got := linkOf(t, name); got != installs+dir.Replace(l.tool)+"/"+pinned(t, l.tool)+l.below {
 			t.Errorf("%s links to %q, want %s's directory at its pin", name, got, l.tool)
-		}
-		if c.Bootstrap.Packages["ws:file/"+name] != "in-sync" {
-			t.Errorf("mise.guest.toml lacks ws:file/%s", name)
 		}
 	}
 }
@@ -141,22 +133,9 @@ func TestServerPathsAreTheLinks(t *testing.T) {
 // file, so each link writes.
 func TestTheRolesPinsNameEachLinkedTool(t *testing.T) {
 	t.Parallel()
-	pins, err := os.ReadFile("mise.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, e := machine(t)
-	all, err := kind.Load(e, roleWith(t, pins))
-	if err != nil {
-		t.Fatal(err)
-	}
+	_, us := rolestest.Units(t, roleFiles(t))
 	for name := range links {
-		i := slices.IndexFunc(all, func(u kind.Unit) bool { return u.Name == "file/"+name })
-		if i < 0 {
-			t.Errorf("no unit file/%s", name)
-		} else if _, err := all[i].Step.Plan(t.Context()); err != nil {
-			t.Errorf("file/%s: %v", name, err)
-		}
+		rolestest.Plan(t, rolestest.Unit(t, us, "file/"+name))
 	}
 }
 

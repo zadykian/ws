@@ -23,10 +23,10 @@ func Pinned() Image {
 	return Image{Name: name, SHA256: sum}
 }
 
-// URL is where Ubuntu serves the ISO until the next point release comes out.
+// URL is where Ubuntu serves the ISO until Ubuntu moves it.
 func (i Image) URL() string { return "https://releases.ubuntu.com/" + release + "/" + i.Name }
 
-// OldURL is where Ubuntu serves the ISO from then on.
+// OldURL is Ubuntu's archive, which serves the ISO from then on.
 func (i Image) OldURL() string {
 	return "https://old-releases.ubuntu.com/releases/" + release + "/" + i.Name
 }

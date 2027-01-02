@@ -17,10 +17,6 @@ func fakeProcess() cli.Env { return clitest.Env() }
 // updateCmd returns ws update as the server has it.
 func updateCmd(p cli.Env) *cobra.Command { return cli.Update(p, true, ubuntucli.UpdateSetups()) }
 
-func runGroups(p cli.Env, args ...string) (status int, stdout, stderr string) {
-	return clitest.Run(p, groups(p), "", args...)
-}
-
 func TestEveryCommandSetsArgs(t *testing.T) {
 	t.Parallel()
 	for _, root := range Roots(fakeProcess()) {

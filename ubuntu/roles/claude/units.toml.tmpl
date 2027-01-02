@@ -58,10 +58,19 @@ owner = "root"
 template = "files/ws-guest.md.tmpl"
 when = { side = "guest" }
 
-# The last of claude's units that writes its settings.
+# The plugins that the settings name: one start of claude installs the toolkit's, and fetches each
+# marketplace, with no session and no model. claude exits 0 without one too, so the command looks for
+# each directory. The unit creates them, so a setup brings one that the choices or the values gain.
 [state.claude-plugins]
 after = "file/claude-rules-guest"
-run = { user = "root", command = ["{{ self }}", "ubuntu", "guest", "claude", "plugins"], check = ["{{ self }}", "ubuntu", "guest", "claude", "plugins", "--check"] }
+
+[state.claude-plugins.run]
+user = "root"
+path = ["/root/.local/bin"]
+creates = ["/root/.claude/plugins/marketplaces/zadykian", "/root/.claude/plugins/cache/zadykian/design", "/root/.claude/plugins/cache/zadykian/docs", "/root/.claude/plugins/cache/zadykian/flow", "/root/.claude/plugins/cache/zadykian/lean", "/root/.claude/plugins/cache/zadykian/lint"
+  {{- range $name, $_ := .Claude.Marketplaces }}, "/root/.claude/plugins/marketplaces/{{ $name }}"{{ end }}]
+command = ["sh", "-c", 'env -u CLAUDE_CONFIG_DIR CLAUDE_CODE_SYNC_PLUGIN_INSTALL=1 claude --setting-sources user --no-session-persistence -p /usage </dev/null && p=$1 && shift && for d; do test -d "$p/$d" || { echo "claude has no $p/$d: once its server answers, run claude plugin marketplace update on this guest, then setup again. For a wrong name or source, mend WS_CLAUDE_MARKETPLACES on the host, and delete its entry of extraKnownMarketplaces from ~/.claude/settings.json here" >&2; exit 1; }; done', "sh", "/root/.claude/plugins", "marketplaces/zadykian", "cache/zadykian/design", "cache/zadykian/docs", "cache/zadykian/flow", "cache/zadykian/lean", "cache/zadykian/lint"
+  {{- range $name, $_ := .Claude.Marketplaces }}, "marketplaces/{{ $name }}"{{ end }}]
 
 # claude keeps history.jsonl, the prompts typed, until deleted, so a timer drops its entries older
 # than the transcripts.

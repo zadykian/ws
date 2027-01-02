@@ -28,6 +28,10 @@ func disks(t *testing.T) {
 		"snapshots: the list's 2 guests each hold a fresh one"))
 	e2e.Check(t, "zpool reads the pool healthy", holds(regexp.MustCompile(`^`+regexp.QuoteMeta("pool 'ws' is healthy")+`$`),
 		"zpool", "status", "-x", "ws"))
+	e2e.Check(t, "cron runs, which starts the pool's scrub", printing("active", "systemctl", "is-active", "cron.service"))
+	e2e.Check(t, "zfsutils-linux scrubs by its cron file", func(context.Context) error {
+		return fileHolds("/etc/cron.d/zfsutils-linux", "/usr/lib/zfs-linux/scrub")
+	})
 }
 
 // readSays is a case whose read of ws ubuntu host disks passes and prints a line whole that each

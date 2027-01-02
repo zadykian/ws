@@ -9,19 +9,19 @@ guest's language servers too.
 
 - Go, Node, gopls and the github servers are a guest's too, pinned once in
   [`tools.toml`](../../../internal/devtools/tools.toml), this role's `mise.toml`. `make pins`
-  bumps it and writes the locks ([The pins](../../../.tools/README.md#the-pins)). By hand, lock
-  each side that loads it ([The tools](../../../ubuntu/roles/devtools/README.md#the-tools)). The
-  links of Go and Node read the version by `tool`.
+  bumps it ([The pins](../../../.tools/README.md#the-pins)), or you do
+  ([A pin by hand](../../../.tools/README.md#a-pin-by-hand)). The links of Go and Node read the
+  version by `tool`.
 - To upgrade the formulae, run `ws macos upgrade`
-  ([the runbook](../../runbook.md#what-stays-by-hand)), as mise never upgrades one by itself.
+  ([The upgrades](../../runbook.md#the-upgrades)), as mise never upgrades one by itself.
 - Make gpg's keys and the YubiKey's by hand.
 
 ### The formulae
 
 mise installs the formulae by its `brew` manager, which needs no Homebrew. It pours Homebrew's
 bottles, and checks each against the SHA-256 that Homebrew's API gives at run time. A formula takes
-the latest alone, as Homebrew keeps the current bottle only. So the formulae are outside the
-SHA-256 rule of the pinned downloads.
+the latest alone, as Homebrew keeps the current bottle only. So the formulae are
+outside the SHA-256 rule of the pinned downloads.
 
 `fd`, `ripgrep` and `tokei` stay formulae. A tool of mise's is on no `PATH` on the Mac, and each
 would take a link of ws's. `tokei` has no build to lock either: mise's registry builds it by cargo.
@@ -34,11 +34,11 @@ meets the same servers on both sides. gopls, `postgres-language-server` and
 path, which `mise -C /opt/ws/macos which NAME` prints. Zed's extensions still fetch their own.
 
 The npm servers come from a guest's lock, in [langservers](../../../internal/langservers/README.md),
-under the Node that `tools.toml` pins: `vscode-html-language-server`, `docker-langserver`, the
-ansible server and `sql-formatter`, in `~/.local/lib/language-servers`. The unit runs `npm ci` as
-the user, by `mise exec`, where the stamp of the two files' sums fails its check. Each server
-starts by `env node`, so `/usr/local/bin/node` links to mise's Node: `/etc/paths` names
-`/usr/local/bin` for a login shell.
+under the Node that `tools.toml` pins: `vscode-html-language-server`, `docker-langserver` and
+`sql-formatter`, in `~/.local/lib/language-servers`. The unit runs `npm ci` as the user, by
+`mise exec`, where the stamp of the two files' sums fails its check. Each server starts by
+`env node`, so `/usr/local/bin/node` links to mise's Node: `/etc/paths` names `/usr/local/bin` for
+a login shell.
 
 ### The PATH
 

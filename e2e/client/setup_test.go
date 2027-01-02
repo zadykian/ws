@@ -90,19 +90,10 @@ func (m *mac) bootstrap(t *testing.T) {
 	e2e.Error(t, m.noSudo(t, "the second ws macos setup"))
 	e2e.Error(t, stats(ctx, ws, "%Su:%Sg %Lp", "root:wheel 755"))
 
-	// A plan from /opt/ws with every unit in sync: the read fails, as the run would skip each role.
+	// A plan from /opt/ws with every unit in sync: ws fails it, as the run would skip each role.
 	root := e2e.Cmd{Args: []string{"mise", "-C", "/opt/ws", "bootstrap", "plan"}, Dir: "/", Show: os.Stdout}.Run(ctx)
 	if err := says(root, 1, "run mise in /opt/ws/macos"); err != nil {
 		e2e.Error(t, fmt.Errorf("the plan from /opt/ws: %w", err))
-	}
-	// A spec of a unit that no line names, beside the frame's, with a change: its read fails each
-	// line.
-	e2e.Fatal(t, writeProbe(ctx, "units.toml.tmpl",
-		"[state.probe.run]\nuser = \"root\"\ncommand = [\"true\"]\ncheck = [\"false\"]\n"))
-	plan := m.plan(ctx)
-	e2e.Fatal(t, e2e.Run(ctx, "sudo", "rm", "-rf", probeRole).Exits(0))
-	if err := says(plan, 1, "lacks ws:state/probe"); err != nil {
-		e2e.Error(t, fmt.Errorf("the plan with a unit that no line names: %w", err))
 	}
 }
 

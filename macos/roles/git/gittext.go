@@ -11,50 +11,29 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/resource/file"
-	"github.com/zadykian/ws/internal/etcws"
 	"github.com/zadykian/ws/internal/gitcfg"
 	"github.com/zadykian/ws/internal/loginkeys"
 	"github.com/zadykian/ws/internal/sshcfg"
 	"github.com/zadykian/ws/macos/internal/card"
 )
 
-const (
-	// keygen is the script that gives ssh-keygen gpg's agent, which git signs through.
-	keygen = etcws.Dir + "/agent-ssh-keygen"
-	// cardKey is the script that prints the key that git signs by.
-	cardKey = etcws.Dir + "/card-signing-key"
-)
+// Texts is git's files in /etc/ws that facts build: gitconfig names them and is a plain file of the
+// role's. Keygen is the script that signs through gpg's agent, CardKey the one that prints a card's
+// key, and Signers the allowed signers.
+type Texts struct{ Keygen, CardKey, Signers string }
 
-// Gh is the gh that git's credential command runs: the copy that git's unit keeps of mise's, in
-// /usr/local/bin, which every shell's PATH holds.
-const Gh = "/usr/local/bin/gh"
-
-// Texts is git's files in /etc/ws, which facts build. Config is gitconfig, and Signers the allowed
-// signers. Keygen is the script that signs through gpg's agent, and CardKey the one that prints a
-// card's key.
-type Texts struct{ Config, Keygen, CardKey, Signers string }
-
-// TextsOf returns git's files in /etc/ws, which sign by any one of cards. It reads the allowed
-// signers as they stand, as a card that left the list keeps its line there.
+// TextsOf returns those files, which sign by any one of cards. It reads the allowed signers as they
+// stand, as a card that left the list keeps its line there.
 func TextsOf(m effect.Machine, home string, cards loginkeys.List) (Texts, error) {
 	had, err := m.ReadRootFile(gitcfg.Signers)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return Texts{}, fmt.Errorf("cannot read git's allowed signers: %w", err)
 	}
 	return Texts{
-		Config:  config(gitcfg.Inputs{KeyCommand: cardKey, Gh: Gh, Program: keygen}),
 		Keygen:  wrapper(home),
 		CardKey: keyScript(home, cards),
 		Signers: signers(cards, string(had)),
 	}, nil
-}
-
-// config returns /etc/ws/gitconfig: its header, and the settings that ws shares with the server.
-// ~/.gitconfig includes it at its top, so that its own settings win.
-func config(in gitcfg.Inputs) string {
-	return file.Header("#") + "\n" +
-		"# ~/.gitconfig includes it at its top, so that its own settings win where both set one.\n" +
-		gitcfg.Settings(gitcfg.Mac(), in)
 }
 
 // agent is the lines of a script that name gpg's agent, whatever agent the app that runs git has.
@@ -107,7 +86,7 @@ func signers(cards loginkeys.List, had string) string {
 	b.WriteString("# " + file.Mark + ": a line for each card of WS_KEYS. A line of any other key stays, so that the\n" +
 		"# commits of a retired card verify. Delete the line of a card that you trust no more.\n")
 	for _, k := range cards {
-		b.WriteString(gitcfg.Mac().Committer.Email + " " + k.Line + " " + k.Name + "\n")
+		b.WriteString(gitcfg.Maintainer().Email + " " + k.Line + " " + k.Name + "\n")
 	}
 	for line := range strings.Lines(had) {
 		line = strings.TrimSpace(line)

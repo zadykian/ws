@@ -1,5 +1,2 @@
-# lazygit and delta come from mise.toml, which the Mac's role links too.
-[bootstrap.packages]
-"ws:file/lazygit-config" = "in-sync"
-"ws:file/lazygit-delta" = "in-sync"
-"ws:file/lazygit-wrapper" = "in-sync"
+# This file has each guest run the role. lazygit and delta come from mise.toml, which the Mac's role
+# links too.

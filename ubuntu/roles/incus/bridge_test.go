@@ -11,7 +11,8 @@ import (
 
 const netList = "incus network list --format json"
 
-var bridgeValues = values.Incus{BridgeDNS: []string{"9.9.9.9", "1.1.1.1"}}
+// bridgeValues are a host's of slot 0.
+var bridgeValues = values.Incus{}
 
 func TestAMissingBridgeIsCreatedManagedNATedAndWithNoIPv6(t *testing.T) {
 	t.Parallel()
@@ -26,7 +27,7 @@ func TestAMissingBridgeIsCreatedManagedNATedAndWithNoIPv6(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"ipv4.address: 10.99.0.1/24", `ipv4.nat: "true"`, "ipv6.address: none", "dns.nameservers: 9.9.9.9,1.1.1.1",
+		"ipv4.address: 10.99.0.1/21", `ipv4.nat: "true"`, "ipv6.address: none", "dns.nameservers: 9.9.9.9,1.1.1.1",
 	} {
 		if !strings.Contains(m.Inputs[0], want) {
 			t.Errorf("the bridge's YAML lacks %q:\n%s", want, m.Inputs[0])
@@ -40,33 +41,8 @@ func TestAMissingBridgeIsCreatedManagedNATedAndWithNoIPv6(t *testing.T) {
 // oneBridge is what incus lists for a bridge it made, with the keys that it fills.
 const oneBridge = `[{"name":"eth0","type":"physical","managed":false,"config":{}},
 {"name":"incusbr0","description":"ws's bridge for the guests","type":"bridge","managed":true,"status":"Created","used_by":["/1.0/profiles/ws"],
-"config":{"ipv4.address":"10.99.0.1/24","ipv4.nat":"true","ipv6.address":"none","dns.nameservers":"9.9.9.9,1.1.1.1",
+"config":{"ipv4.address":"10.99.0.1/21","ipv4.nat":"true","ipv6.address":"none","dns.nameservers":"9.9.9.9,1.1.1.1",
 "volatile.network.ipv4.address":"10.99.0.1"}}]`
-
-// heldACLs is oneBridge as an earlier ws left it, with the ACLs on the bridge.
-func heldACLs() string {
-	return strings.Replace(oneBridge, `"volatile.network`,
-		`"security.acls":"ws-egress,ws-ingress","security.acls.default.egress.action":"drop","security.acls.default.ingress.action":"drop","volatile.network`, 1)
-}
-
-// A bridge that holds the ACLs, as before each NIC held them, loses them once the guests' NICs
-// hold theirs, and not at the bridge's own unit.
-func TestABridgeThatHoldsTheACLsLosesThemAfterTheGuests(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Results[netList] = effecttest.Result{Out: []byte(heldACLs())}
-	if changes, err := Bridge(m, bridgeValues).Plan(context.Background()); err != nil || len(changes) != 0 {
-		t.Errorf("the bridge's unit plans %v, err = %v: the ACLs stay until the guests' NICs hold theirs", changes, err)
-	}
-	changes, err := BridgeACLsOff(m).Plan(context.Background())
-	if err != nil || len(changes) != 1 {
-		t.Fatalf("changes = %v, err = %v", changes, err)
-	}
-	want := "edit the network incusbr0: config.security.acls, config.security.acls.default.egress.action, config.security.acls.default.ingress.action"
-	if head, _, _ := strings.Cut(changes[0].String(), "\n"); head != want {
-		t.Errorf("first line = %q, want %q", head, want)
-	}
-}
 
 func TestABridgeThatHoldsItsKeysIsLeftAlone(t *testing.T) {
 	t.Parallel()
@@ -91,7 +67,7 @@ func TestABridgeMovesNotUnderAnInstance(t *testing.T) {
 	}
 	moved := bridgeValues
 	moved.Slot = 4
-	want := "holds 10.99.0.1/24, not WS_SLOT's 10.99.4.1/24, and these instances join it: lab, lab-1. " +
+	want := "holds 10.99.0.1/21, not WS_SLOT's 10.99.32.1/21, and these instances join it: lab, lab-1. " +
 		"Set the old WS_SLOT, or take each guest out of WS_INCUS_GUESTS and run ws ubuntu host guests remove, which removes its forks too"
 	if _, err := Bridge(m, moved).Plan(context.Background()); err == nil || !strings.HasSuffix(err.Error(), want) {
 		t.Errorf("at another slot: err = %v, want %q", err, want)

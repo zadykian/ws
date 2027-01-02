@@ -1,3 +1,6 @@
+// Package autoinstall writes the answers that bring a new host to its first boot with ufw and ws: the
+// installer's user-data, or a cloud VM's cloud-config. The Mac writes them for a host, so the package names
+// neither side.
 package autoinstall
 
 import (
@@ -9,6 +12,8 @@ import (
 	"regexp"
 	"strings"
 	"text/template"
+
+	"golang.org/x/crypto/bcrypt"
 
 	"github.com/zadykian/ws/engine/core/check"
 	"github.com/zadykian/ws/internal/loginkeys"
@@ -37,13 +42,26 @@ func ReleaseOf(version, sum string) (Release, error) {
 
 // Answers are the host's own.
 type Answers struct {
-	// Hostname is the host's name, and PasswordHash root's console password as HashPassword writes it.
+	// Hostname is the host's name, and PasswordHash the bcrypt hash of root's console password.
 	Hostname, PasswordHash string
-	// Keys log root in from the first boot. Its setup then writes root's keys from Values, so a list
+	// Keys log root in from the first boot. The first setup writes root's keys from Values, so a list
 	// that is not ws's own goes there too, as WS_KEYS.
 	Keys loginkeys.List
 	// Values is the text of the host's /etc/ws/values.yml.
 	Values string
+}
+
+// bcryptCost makes each guess at the hash about a quarter of a second, and each login too.
+const bcryptCost = 12
+
+// HashPassword returns pw's bcrypt hash, which cloud-init gives to chpasswd, so that the console
+// takes pw. bcrypt reads 72 bytes at most, so a longer pw is refused.
+func HashPassword(pw []byte) (string, error) {
+	hash, err := bcrypt.GenerateFromPassword(pw, bcryptCost)
+	if err != nil {
+		return "", fmt.Errorf("root's password: %w: choose a shorter one", err)
+	}
+	return string(hash), nil
 }
 
 // UserData returns the installer's user-data, which NoCloud reads from a volume labelled CIDATA.
@@ -52,7 +70,7 @@ func UserData(r Release, a Answers) ([]byte, error) {
 }
 
 // CloudConfig returns a cloud VM's cloud-config: the installer's user-data at the top, and its late
-// commands first in runcmd, as no installer runs there.
+// commands in runcmd, as no installer runs there.
 func CloudConfig(r Release, a Answers) ([]byte, error) {
 	return render("machine", r, a, true)
 }

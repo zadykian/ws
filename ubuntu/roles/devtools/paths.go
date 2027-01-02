@@ -30,7 +30,6 @@ func ServerPaths(home string) map[string]string {
 		"roslyn-language-server":      Roslyn(home),
 		"postgres-language-server":    pglsPath,
 		"docker-language-server":      dockerLSPath,
-		"ansible-language-server":     npmBin(home, "ansible-language-server"),
 		"vscode-html-language-server": npmBin(home, "vscode-html-language-server"),
 		"dockerfile-language-server":  npmBin(home, "docker-langserver"),
 	}

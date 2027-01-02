@@ -32,7 +32,7 @@ type later struct {
 
 // reconcileLater runs the parts' reconcile on a goroutine of the service's, one at a time. A push
 // there waits on a running fork's lock, which would hold up the stream of events. The deletes of a
-// prune so run two reconciles at most.
+// keep pass so run two reconciles at most.
 func (s *Service) reconcileLater(ctx context.Context) {
 	l := &s.later
 	l.mu.Lock()

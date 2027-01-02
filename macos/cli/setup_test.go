@@ -86,9 +86,7 @@ func runSetup(p enginecli.Env, rel setup.MiseRelease, args ...string) (status in
 }
 
 func runSetupWith(p enginecli.Env, cfg setupConfig, args ...string) (status int, stderr string) {
-	var server string
-	group := enginecli.Group("macos", "the Mac", newSetupCmd(p, &server, cfg))
-	group.PersistentFlags().StringVar(&server, "server", "", "")
+	group := enginecli.Group("macos", "the Mac", newSetupCmd(p, cfg))
 	status, _, stderr = clitest.Run(p, []*cobra.Command{group}, "", append([]string{"macos", "setup"}, args...)...)
 	return status, stderr
 }

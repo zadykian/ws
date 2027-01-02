@@ -19,14 +19,19 @@ func forkRun(p enginecli.Env, socket string) *cobra.Command {
 	var label, dir string
 	var remove bool
 	c := &cobra.Command{
-		Use:   "run [--label LABEL] [--dir DIR] [--rm] [-- CMD...]",
+		Use:   "run [--label LABEL | --rm] [--dir DIR] [-- CMD...]",
 		Short: "run a command in a fork of this guest: the one that holds the label, or a new one",
 		Long: "It runs CMD as root in the directory, in the guest's fork that holds the label, or else in a new " +
 			"one; a login shell runs without CMD. Only TERM passes of the env, and the exit code is CMD's, or 141 " +
-			"where a stdout with no reader ends CMD. --rm removes the fork once CMD ends, with no question, " +
-			"whatever it holds.",
+			"where a stdout with no reader ends CMD. --rm is for a new fork with no label: it removes the fork " +
+			"once CMD ends, with no question, whatever it holds.",
 		Args: cobra.ArbitraryArgs,
 		RunE: func(c *cobra.Command, args []string) error {
+			// The label may find a fork that another session made, whose work --rm would delete. cobra's
+			// MarkFlagsMutuallyExclusive would exit 1, with no line on the help.
+			if remove && label != "" {
+				return engine.UsageError{Err: errors.New("--rm takes no --label: a fork with a label stays, so remove it by ws ubuntu guest fork remove")}
+			}
 			at := dir
 			if !filepath.IsAbs(at) {
 				at = filepath.Join(p.Pwd, at)
@@ -49,8 +54,8 @@ func forkRun(p enginecli.Env, socket string) *cobra.Command {
 	}
 	c.Flags().SetInterspersed(false)
 	c.Flags().StringVar(&label, "label", "", "the label of the fork that runs CMD")
-	c.Flags().StringVar(&dir, "dir", "", "the directory CMD starts in, recorded on the fork")
-	c.Flags().BoolVar(&remove, "rm", false, "remove the fork once CMD ends, whatever it holds")
+	c.Flags().StringVar(&dir, "dir", "", "the directory CMD starts in, the current one by default, which fork list shows for a new fork")
+	c.Flags().BoolVar(&remove, "rm", false, "remove the new fork once CMD ends, whatever it holds")
 	return c
 }
 
@@ -81,7 +86,7 @@ func execOf(c *cobra.Command, p enginecli.Env, req wire.ExecRequest) client.Exec
 	e := client.Exec{Request: req, Stdin: c.InOrStdin(), Stdout: c.OutOrStdout(), Stderr: c.ErrOrStderr()}
 	// A pseudo-terminal merges stderr into stdout with CRLF line ends, so a redirected stdout gets
 	// the three streams apart, as incus exec decides.
-	if p.Console.IsTerminal() && enginecli.IsTerminal(c.OutOrStdout()) {
+	if p.Console.IsTerminal() && p.Console.Shows(c.OutOrStdout()) {
 		e.Terminal = p.Console
 	}
 	return e

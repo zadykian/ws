@@ -2,7 +2,8 @@
 
 The `signoz` role runs [SigNoz](https://signoz.io) in Docker on a host, to keep its telemetry and
 its guests' for 90 days. It has a dashboard of the host and one of claude's usage. A guest runs no
-SigNoz: its collector sends to the host's ([the link](../incus/README.md#the-link-to-signoz)).
+SigNoz: its programs send to the host's collector
+([the link](../incus/README.md#the-link-to-signoz)).
 
 ## Use
 
@@ -26,20 +27,16 @@ Without `ControlPath=none`, the Mac's ssh would leave the tunnel open on
 [a shared connection](../../../macos/roles/ssh/README.md#one-login-to-a-machine). On a device other
 than the Mac, a `LocalForward 3301 127.0.0.1:3301` in `~/.ssh/config` serves too.
 
-The host's values set the role, by its keys `WS_SIGNOZ_*`. ws reaches SigNoz's API at
-`WS_SIGNOZ_URL`, `http://127.0.0.1:3301` by default.
-
 ### Retention
 
-SigNoz keeps traces, metrics and logs for `WS_SIGNOZ_RETENTION_DAYS`, 90 days. Settings › General in
-the UI shows it, and keeps rules set there for some logs. The trim may cut the days short where the
-data passes the volume's mark.
+SigNoz keeps traces, metrics and logs for 90 days. Settings › General in the UI shows it, and
+keeps rules set there for some logs. The trim may cut the days short where the data passes the
+volume's mark.
 
 ### The dashboards
 
-The role keeps each dashboard that `WS_SIGNOZ_DASHBOARDS` names, as their
-[page](internal/dashboards/dashboards/README.md) says. It names both by default: Host, of the
-machine's metrics and temperatures, and Claude, of what claude on the server cost and did
+The role keeps two dashboards, as their [page](internal/dashboards/dashboards/README.md) says: Host,
+of the machine's metrics and temperatures, and Claude, of what claude on the server cost and did
 ([claude](../claude/README.md#telemetry)). A run replaces a dashboard that differs from its file,
 so an edit in the UI lasts until the next run. Edit a copy of it to keep your change.
 
@@ -76,8 +73,8 @@ with the casting.
   ClickHouse does not answer.
 - A shutdown stops ClickHouse with the collector, so a wait there would save nothing. At the other
   stops the loss is the price of a container that ends at SIGTERM.
-- A dashboard taken off the list stays in SigNoz. A run leaves a dashboard locked in the UI, and
-  says so where it differs.
+- A dashboard taken off the list in [sync.go](sync.go) stays in SigNoz. A run leaves a dashboard
+  locked in the UI, and says so where it differs.
 
 ### The volume
 
@@ -86,15 +83,13 @@ stops ClickHouse's inserts and never fills the root.
 
 - Its size is the smaller of `WS_SIGNOZ_STORAGE_CAP_GIB`, 256 by default, and a share. A set
   `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT` takes that percent of the root's size. Unset, the share is
-  an eighth of the drive that holds root, up to 256 GiB: the half of root that the incus role keeps
-  for the image ([The pool](../incus/README.md#the-pool)). Where `WS_INCUS_POOL_SOURCE` is set, the
-  incus role grows no root, and the share is 25% of the root. The image takes its blocks from the
-  root at once, and the run refuses a size that leaves the root under 10% free.
+  what the incus role keeps for the image on root ([The pool](../incus/README.md#the-pool)).
+  Where `WS_INCUS_POOL_SOURCE` is set, that role grows no root, and the share is 25% of it. The image
+  takes its blocks from the root at once, and the run refuses a size that leaves the root under 10%
+  free.
 - A larger size grows it online: raise the smaller of the two. With the percent unset, the share
   is no more than the GiB value's default, so a growth past it takes a set percent. A smaller size
-  is refused, as a shrink may lose data: follow
-  [the steps of a shrink by hand](../../runbook.md#signozs-volume).
-- A host in a container cannot make a loop device, and is refused.
+  is refused: [make the volume anew](../../runbook.md#signozs-volume), which loses its telemetry.
 - Unmounted, the volume leaves ClickHouse's container unable to start, rather than write to the
   root. A failed mount fails no boot.
 - An ext4 error stops the volume's writes, and the root goes on. Nothing checks the volume at boot:

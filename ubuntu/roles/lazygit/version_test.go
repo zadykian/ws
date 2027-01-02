@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/zadykian/ws/ubuntu/roles/rolestest"
 )
 
 // The tools' names in mise's [tools].
@@ -33,13 +35,9 @@ func wrapper(t *testing.T) []byte {
 // name, so each unit writes.
 func TestTheRolesPinsNameBothTools(t *testing.T) {
 	t.Parallel()
-	pins, err := os.ReadFile("mise.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, us, _ := loadRole(t, pins)
+	_, us := rolestest.Units(t, specs(t))
 	for _, name := range []string{"file/lazygit-wrapper", "file/lazygit-delta"} {
-		if err := write(t, us[name]); err != nil {
+		if err := write(t, rolestest.Unit(t, us, name)); err != nil {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
@@ -48,13 +46,12 @@ func TestTheRolesPinsNameBothTools(t *testing.T) {
 // The config runs delta by its name, which the role's link puts on the PATH.
 func TestThePagerIsDeltaOnThePath(t *testing.T) {
 	t.Parallel()
-	_, _, config := loadUnits(t)
 	var c struct {
 		Git struct {
 			DiffRenderers []struct{ Command string } `yaml:"diffRenderers"`
 		} `yaml:"git"`
 	}
-	if err := yaml.Unmarshal(config, &c); err != nil {
+	if err := yaml.Unmarshal(guestConfig(t), &c); err != nil {
 		t.Fatal(err)
 	}
 	if len(c.Git.DiffRenderers) != 1 {

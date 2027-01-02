@@ -169,7 +169,7 @@ func TestWhenRefusesAnUnknownFact(t *testing.T) {
 	t.Parallel()
 	e, _, _, _ := testEnv()
 	for cond, want := range map[string]string{
-		`{ gpu = "x" }`:        `when: no fact "gpu"; the facts are board_vendor, container, exists, gpu_vendor`,
+		`{ gpu = "x" }`:        `when: no fact "gpu"; the facts are board_vendor, exists, gpu_vendor`,
 		`{ board_vendor = 1 }`: "file.a.when (line 4",
 	} {
 		_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": gatedFile(cond), "r/a": "x"}))
@@ -213,7 +213,7 @@ func TestWhenOnEveryKind(t *testing.T) {
 			"load = \"m\"\n" + off,
 		"guard":      "[guard.a]\ncommand = [\"/bin/true\"]\n" + off,
 		"keys":       "[keys.a]\nuser = \"u\"\nhome = \"/home/u\"\nkeys = [\"" + deskKey + "\"]\n" + off,
-		"state":      "[state.a]\npurged = \"p\"\n" + off,
+		"state":      "[state.a]\nlinger = \"u\"\n" + off,
 		"service":    "[service.a]\nunit = \"a.service\"\nenabled = true\nrun = \"running\"\n" + off,
 		"compose":    "[compose.a]\ndir = \"/srv/a\"\nproject = \"a\"\n" + off,
 		"credential": "[credential.a]\nenvvar = \"A_TOKEN\"\n" + off,

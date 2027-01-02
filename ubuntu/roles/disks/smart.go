@@ -7,16 +7,17 @@ import (
 	"strings"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/ubuntu/fault"
 )
 
 // smartUnit is smartmontools' unit, which skips itself on a virtual machine.
 const smartUnit = "smartmontools.service"
 
-// Smart reads each drive's SMART health. A fault is a drive that reports itself failing. A note is
-// a drive with no status, or a host where smartd's unit skipped itself, which reads no drive.
-// smartctl's exit is a bit mask that a drive's state sets. So its JSON is read whatever the exit,
-// and output that is no JSON is the error.
-func Smart(ctx context.Context, m effect.Machine) (faults, notes []string, err error) {
+// Smart reads each drive's SMART health. A fault is a drive that reports itself failing, or whose
+// read is no JSON. A note is a drive with no status, or a host where smartd's unit skipped itself,
+// which reads no drive. smartctl's exit is a bit mask that a drive's state sets, so its JSON is read
+// whatever the exit.
+func Smart(ctx context.Context, m effect.Machine) (faults []fault.Fault, notes []string, err error) {
 	if skipped, err := smartSkipped(ctx, m); err != nil || skipped {
 		if skipped {
 			notes = []string{"smartd's unit is skipped, as on a virtual machine"}
@@ -46,7 +47,8 @@ func Smart(ctx context.Context, m effect.Machine) (faults, notes []string, err e
 			} `json:"smartctl"`
 		}
 		if err := json.Unmarshal(out, &health); err != nil {
-			return nil, nil, smartError("smartctl -H "+d.Name, runErr, err)
+			faults = append(faults, fault.Fault{Subject: d.Name, Text: smartError("smartctl -H "+d.Name, runErr, err).Error()})
+			continue
 		}
 		switch {
 		case health.Status == nil:
@@ -56,7 +58,7 @@ func Smart(ctx context.Context, m effect.Machine) (faults, notes []string, err e
 			}
 			notes = append(notes, note)
 		case !health.Status.Passed:
-			faults = append(faults, d.Name+": SMART reports the drive failing")
+			faults = append(faults, fault.Fault{Subject: d.Name, Text: d.Name + ": SMART reports the drive failing"})
 		}
 	}
 	return faults, notes, nil

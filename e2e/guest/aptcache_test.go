@@ -23,7 +23,7 @@ func aptCache(t *testing.T) {
 	e2e.Check(t, "the cache serves Ubuntu's archive to main",
 		status("200", "http://archive.ubuntu.com/ubuntu/dists/"+codename(string(release))+"/InRelease"))
 	e2e.Check(t, "the cache refuses another host", status("403", "http://deb.debian.org/debian/dists/stable/InRelease"))
-	e2e.Check(t, "the cache refuses the host's bridge", status("403", "http://10.99.2.1/"))
+	e2e.Check(t, "the cache refuses the host's bridge", status("403", "http://10.99.16.1/"))
 	e2e.Check(t, "the cache refuses CONNECT", refused("curl", "--silent", "--fail", "--max-time", "10", "--proxytunnel",
 		"-x", cache, "https://archive.ubuntu.com/ubuntu/"))
 	// The page is the cache's own, so the request goes to it and not through it: as a proxy, it

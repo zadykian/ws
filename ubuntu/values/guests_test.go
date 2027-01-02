@@ -1,6 +1,7 @@
 package values
 
 import (
+	"net/netip"
 	"slices"
 	"strings"
 	"testing"
@@ -10,8 +11,8 @@ import (
 
 const twoGuests = `WS_SLOT: 9
 WS_INCUS_GUESTS:
-  - {name: lab, address: 10.99.9.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
-  - {name: build-b, address: 10.99.9.11, cpu: 2, memory: 4096MiB, disk: 1TiB, docker: 100GiB}
+  - {name: lab, address: 10.99.72.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
+  - {name: build-b, address: 10.99.72.11, cpu: 2, memory: 4096MiB, disk: 1TiB, docker: 100GiB}
 `
 
 func TestDefaultGuestsAreMainAndReview(t *testing.T) {
@@ -49,7 +50,7 @@ func TestParseHostTakesTheGuests(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Guest{Name: "build-b", Address: "10.99.9.11", CPU: 2, Memory: "4096MiB", Disk: "1TiB", Docker: "100GiB"}
+	want := Guest{Name: "build-b", Address: "10.99.72.11", CPU: 2, Memory: "4096MiB", Disk: "1TiB", Docker: "100GiB"}
 	if len(h.Incus.Guests) != 2 || h.Incus.Guests[1] != want {
 		t.Errorf("guests = %+v, want two, the second %+v", h.Incus.Guests, want)
 	}
@@ -66,10 +67,10 @@ func TestParseHostRefusesABadGuest(t *testing.T) {
 		"a leading digit":      {strings.Replace(good, "lab", "1lab", 1), "name"},
 		"a trailing dash":      {strings.Replace(good, "lab", "lab-", 1), "name"},
 		"too long for its NIC": {strings.Replace(good, "lab", "abcdefghijklm", 1), "name"},
-		"in another slot":      {strings.Replace(good, "10.99.0.10", "10.99.1.10", 1), "not in the bridge's subnet 10.99.0.0/24"},
+		"in another slot":      {strings.Replace(good, "10.99.0.10", "10.99.8.10", 1), "not in the bridge's subnet 10.99.0.0/21"},
 		"the bridge's own":     {strings.Replace(good, "10.99.0.10", "10.99.0.1", 1), "the bridge's own"},
-		"the broadcast":        {strings.Replace(good, "10.99.0.10", "10.99.0.255", 1), "ends in .255"},
-		"the subnet's own":     {strings.Replace(good, "10.99.0.10", "10.99.0.0", 1), "ends in .0"},
+		"the broadcast":        {strings.Replace(good, "10.99.0.10", "10.99.7.255", 1), "the first or the last of 10.99.0.0/21"},
+		"the subnet's own":     {strings.Replace(good, "10.99.0.10", "10.99.0.0", 1), "the first or the last of 10.99.0.0/21"},
 		"a negative CPU":       {strings.Replace(good, "cpu: 4", "cpu: -1", 1), "cpu"},
 		"a memory in bytes":    {strings.Replace(good, "8GiB", "8000", 1), "memory"},
 		"a disk in tenths":     {strings.Replace(good, "200GiB", "2.5%", 1), "disk"},
@@ -82,6 +83,19 @@ func TestParseHostRefusesABadGuest(t *testing.T) {
 		data := "WS_INCUS_GUESTS:\n  - {" + tc.guest + "}\n"
 		if _, err := ParseHost([]byte(data)); err == nil || !strings.Contains(err.Error(), "WS_INCUS_GUESTS") || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: ParseHost = %v, want WS_INCUS_GUESTS and %q", name, err, tc.want)
+		}
+	}
+}
+
+// A subnet wider than a /24 holds addresses that end in .0 or .255 and that a guest may take.
+func TestAGuestTakesEachAddressBetweenTheSubnetsEnds(t *testing.T) {
+	t.Parallel()
+	bridge := netip.MustParsePrefix("10.99.16.1/21")
+	for address, taken := range map[string]bool{
+		"10.99.16.0": false, "10.99.16.255": true, "10.99.17.0": true, "10.99.23.254": true, "10.99.23.255": false,
+	} {
+		if got := (Guest{Address: address}).addressProblem(bridge); (got == "") != taken {
+			t.Errorf("addressProblem of %s = %q, want it taken %t", address, got, taken)
 		}
 	}
 }
@@ -114,7 +128,7 @@ func TestParseHostRefusesTwoGuestsThatShareANameOrAnAddress(t *testing.T) {
 	t.Parallel()
 	for name, data := range map[string]string{
 		"a name":     strings.Replace(twoGuests, "build-b", "lab", 1),
-		"an address": strings.Replace(twoGuests, "10.99.9.11", "10.99.9.10", 1),
+		"an address": strings.Replace(twoGuests, "10.99.72.11", "10.99.72.10", 1),
 	} {
 		if _, err := ParseHost([]byte(data)); err == nil || !strings.Contains(err.Error(), "twice") {
 			t.Errorf("two guests with the same %s: ParseHost = %v, want it said twice", name, err)
@@ -160,9 +174,8 @@ func TestAGuestsKeysOfTheModeAreUnknown(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files["/etc/ws/values.yml"] = []byte(twoGuests)
 	g := Guest{Name: "lab"}
-	for _, line := range []string{"WS_SELF_CONTAINED: true", "WS_SELF_CONTAINED: false", "WS_SIGNOZ_URL: http://127.0.0.1:3301",
-		"WS_SIGNOZ_RETENTION_DAYS: 30", "WS_SIGNOZ_STORAGE_CAP_GIB: 512",
-		"WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT: 25", "WS_SIGNOZ_DASHBOARDS: [host]"} {
+	for _, line := range []string{"WS_SELF_CONTAINED: true", "WS_SELF_CONTAINED: false",
+		"WS_SIGNOZ_STORAGE_CAP_GIB: 512", "WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT: 25"} {
 		key, _, _ := strings.Cut(line, ":")
 		m.Files[g.File()] = []byte(line + "\n")
 		if _, _, err := g.Read(m); err == nil || !strings.Contains(err.Error(), g.File()) || !strings.Contains(err.Error(), "field "+key) {
@@ -188,12 +201,12 @@ func TestAGuestsKeysOfTheModeAreUnknown(t *testing.T) {
 // parse, and one whose slot gives no subnet.
 func TestLoadHostRefusesABadSlotOrAddress(t *testing.T) {
 	t.Parallel()
-	guest := "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.9.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n"
+	guest := "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.72.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n"
 	for name, tc := range map[string]struct{ data, want string }{
 		"a slot past the last":           {"WS_SLOT: 16\n" + guest, "WS_SLOT is 16"},
 		"a negative slot":                {"WS_SLOT: -1\n" + guest, "WS_SLOT is -1"},
-		"an address that does not parse": {"WS_SLOT: 9\n" + strings.Replace(guest, "10.99.9.10", "ten", 1), "is not an IPv4 address"},
-		"an IPv6 address":                {"WS_SLOT: 9\n" + strings.Replace(guest, "10.99.9.10", "fd00::10", 1), "is not an IPv4 address"},
+		"an address that does not parse": {"WS_SLOT: 9\n" + strings.Replace(guest, "10.99.72.10", "ten", 1), "is not an IPv4 address"},
+		"an IPv6 address":                {"WS_SLOT: 9\n" + strings.Replace(guest, "10.99.72.10", "fd00::10", 1), "is not an IPv4 address"},
 	} {
 		m := guestMachine(nil)
 		m.Files["/etc/ws/values.yml"] = []byte(tc.data)
@@ -229,11 +242,11 @@ func TestDefaultsCountInTheSharesSum(t *testing.T) {
 		n, _ := s.Share()
 		sum += n
 	}
-	if sum != 60 {
-		t.Errorf("the shares sum to %d%%, want 25+10 for main, 10+5 for lab and 5+5 for the registry", sum)
+	if sum != 55 {
+		t.Errorf("the shares sum to %d%%, want 25+10 for main, 10+5 for lab and 5 for the registry", sum)
 	}
 	data := "WS_INCUS_GUESTS:\n  - {name: main, address: 10.99.0.10, disk: 90%}\n"
-	if _, err := ParseHost([]byte(data)); err == nil || !strings.Contains(err.Error(), "give 110% of the pool") {
+	if _, err := ParseHost([]byte(data)); err == nil || !strings.Contains(err.Error(), "give 105% of the pool") {
 		t.Errorf("ParseHost = %v, want main's 90%% beside its default 10%% and the registry's refused", err)
 	}
 }

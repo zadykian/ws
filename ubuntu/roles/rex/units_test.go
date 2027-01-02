@@ -40,13 +40,6 @@ func units(t *testing.T) (*effecttest.Machine, []kind.Unit) {
 	return m, us
 }
 
-func apply(t *testing.T, us []kind.Unit, name string) {
-	u := rolestest.Unit(t, us, name)
-	if err := u.Step.Apply(t.Context(), rolestest.Plan(t, u)); err != nil {
-		t.Fatal(err)
-	}
-}
-
 // rex server install reaches root's systemd, which lingering starts, so lingering comes first, after
 // root's login shell, which that systemd takes as SHELL. The drop-ins follow the server, the skill claude's
 // last write of its settings, and the config the server.
@@ -84,37 +77,10 @@ func TestRootsServerInstallsUnlessItsSocketIsEnabled(t *testing.T) {
 			if want := []string{"run env XDG_RUNTIME_DIR=/run/user/0 rex server install as root"}; tc.runs != slices.Equal(got, want) {
 				t.Errorf("plan = %q, want the install %v", got, tc.runs)
 			}
-			apply(t, us, "state/rex-server")
+			rolestest.Apply(t, rolestest.Unit(t, us, "state/rex-server"))
 			if slices.Contains(m.Calls, "run "+install) != tc.runs {
 				t.Errorf("calls %q, want the install %v", m.Calls, tc.runs)
 			}
 		})
-	}
-}
-
-// The skill's and the config's units run ws's command where its check, the same command with
-// --check, fails.
-func TestACommandRunsWhereItsCheckFails(t *testing.T) {
-	t.Parallel()
-	for _, u := range []struct{ unit, command string }{
-		{"state/rex-skill", asRoot + "/usr/local/bin/ws ubuntu guest rex skill"},
-		{"state/rex-config", asRoot + "/usr/local/bin/ws ubuntu guest rex config"},
-	} {
-		for _, tc := range []struct {
-			name  string
-			check effecttest.Result
-			runs  bool
-		}{
-			{"done", effecttest.Result{}, false},
-			{"due", effecttest.Result{Err: os.ErrInvalid}, true},
-		} {
-			m, us := units(t)
-			m.Results[u.command+" --check"] = tc.check
-			m.Results[u.command] = effecttest.Result{}
-			apply(t, us, u.unit)
-			if slices.Contains(m.Calls, "run "+u.command) != tc.runs {
-				t.Errorf("%s %s: calls %q, want the command %v", u.unit, tc.name, m.Calls, tc.runs)
-			}
-		}
 	}
 }

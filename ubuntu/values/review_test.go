@@ -22,7 +22,7 @@ func TestReviewTakesTheDefaults(t *testing.T) {
 			t.Errorf("%q gives %+v, want %+v", in, v.Review, want)
 		}
 	}
-	if v, err := Parse([]byte("WS_LOCALE: C\n")); err != nil || v.Review != nil {
+	if v, err := Parse([]byte(plainBuild)); err != nil || v.Review != nil {
 		t.Errorf("a file with no WS_REVIEW gives %+v, %v; want none", v.Review, err)
 	}
 }
@@ -88,7 +88,7 @@ func TestTheReviewGuestTakesWSReviewByDefault(t *testing.T) {
 		reviewer bool
 	}{
 		"no file":             {nil, &Review{Parallel: 5, Rounds: 5, Exchanges: 2}, pushedKey + reviewKey, true},
-		"a file without it":   {ptr("WS_LOCALE: C\n"), &Review{Parallel: 5, Rounds: 5, Exchanges: 2}, pushedKey + reviewKey, true},
+		"a file without it":   {ptr(plainBuild), &Review{Parallel: 5, Rounds: 5, Exchanges: 2}, pushedKey + reviewKey, true},
 		"an empty document":   {ptr("---\n"), &Review{Parallel: 5, Rounds: 5, Exchanges: 2}, pushedKey + reviewKey, true},
 		"a file with a knob":  {ptr("WS_REVIEW: {parallel: 2}\n"), &Review{Parallel: 2, Rounds: 5, Exchanges: 2}, pushedKey, true},
 		"a file that is null": {ptr("WS_REVIEW: null\n"), nil, pushedKey, false},

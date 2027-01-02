@@ -2,22 +2,22 @@
 
 The `gitproxy` role gives each guest its way to GitHub, and to git's other servers, with the
 host's tokens. A guest's gh and git hold no token: each call goes to the host's git proxy, which
-adds the token and passes the call on. So a guest's root never holds a token it could take
-elsewhere.
+adds the token and passes the call on. One service answers every guest. So a guest's root never
+holds a token it could take elsewhere.
 
 ## Use
 
 ### Git's other servers
 
-1. Add the server's URL and token to `WS_GIT_TOKENS` in the secrets' repository
-   ([The repository](../secrets/README.md#the-repository)).
+1. On the Mac, run `ws macos secrets set WS_GIT_TOKENS`. Give it the whole table, the new server's
+   URL and token among the others, as it replaces the old one.
 2. Run the host's [secrets task](../secrets/README.md#the-task), which writes the servers, with no
    token, and pushes them to every guest.
 3. In a guest, use the server's own URL: git's routes lead it to the git proxy
    ([Git credentials](../git/README.md#git-credentials)).
 
-Every guest's git proxy loads the tokens, the reviewer's too. A server behind the VPN is in reach
-on a host whose VPN is on, as its git proxies dial the VPN's floors
+Every guest's calls take the tokens, the reviewer's too. A server behind the VPN is in reach on a
+host whose VPN is on, as its git proxy dials the VPN's floors
 ([The guests](../ikeward/README.md#the-guests)). An empty `WS_GIT_TOKENS` removes the host's list
 of servers. The guests' copies stay, and the git proxy answers their routes with 404.
 
@@ -25,9 +25,13 @@ of servers. The guests' copies stay, and the git proxy answers their routes with
 
 ### The sockets
 
-Each guest has its own git proxy, at two sockets in the guest's directory of sockets, which admits
-that guest alone ([A guest's directory](../incus/README.md#a-guests-directory)). Any process of
-the guest can open git's port, so git's socket takes git's routes alone.
+Each guest has two sockets of its own in its directory of sockets, which admits that guest alone
+([A guest's directory](../incus/README.md#a-guests-directory)). The git proxy knows the caller by
+the socket's path, and a name in a call counts for nothing. Any process of the guest can open git's
+port, so git's socket takes git's routes alone.
+
+- A change of the list of guests restarts every socket, and cuts the calls under way of all guests.
+- A fork calls by its parent's sockets, so it counts as its parent.
 
 ### The git proxy
 
@@ -41,6 +45,8 @@ the guest can open git's port, so git's socket takes git's routes alone.
   gets 502. On a host whose VPN is on, it dials the ranges of `WS_VPN_FLOORS` all the same.
 - Behind NAT64, a network's own prefix is unknown, so its forms of the refused ranges pass.
 - The journal holds a line a call, with no header, body or query, so no token.
+- One process answers every guest. Its crash stops git for all until it starts again, each 5 s, and
+  a call waits until then. Thousands of calls at once from one guest slow the others'.
 - A guest's root can still call GitHub with the tokens while the guest runs, through its own
   sockets. Only a real host shows the sandbox and GitHub's answer to the token.
 
@@ -52,31 +58,35 @@ journal. [The runbook](../../runbook.md#the-author) gives the App's permissions 
 
 - The App must have one installation, whose repositories are those a guest reaches.
 - While a mint fails, a call takes the held token until a minute before it ends, then gets 502,
-  with the cause in the journal.
+  with the cause in the journal. So a dead key shows within about two hours.
+- The doctor's check `git-proxy` asks GitHub each hour through each guest's socket, the reviewer's
+  too ([The checks](../doctor/README.md#the-checks)). It retries for a minute, so a longer fault of
+  GitHub's sends a message, which the next good hour takes back. It reads neither the tokens of
+  `WS_GIT_TOKENS` nor a socket that is missing, which `ws ubuntu host setup --plan` shows.
 - An empty key leaves the git proxy with no App, so its calls go with no token.
 
 ### The reviewer's token
 
 The guest whose own values on the host take `WS_REVIEW` is the reviewer's, one of a host at most
-([The reviewer](../../runbook.md#the-reviewer)). Its git proxy mints as the GitHub App
-`ws-review` from that App's key, the host's secret input `WS_GITHUB_REVIEW_APP_PRIVATE_KEY`,
-so its calls act as `ws-review[bot]`, never as the author it reviews.
+([The reviewer](../../runbook.md#the-reviewer)). For its calls, the git proxy mints as the GitHub
+App `ws-review` from that App's key, the host's secret input `WS_GITHUB_REVIEW_APP_PRIVATE_KEY`.
+So they act as `ws-review[bot]`, never as the author it reviews.
 
-- No other guest's git proxy loads the reviewer App's key.
-- `WS_GIT_PROXY_APP=review` in the reviewer guest's drop-in picks the App, not the key's
-  presence. Every instance loads the author App's key, so a reviewer with an empty input would
-  act as `ws-author[bot]`. With an empty input it sends no token.
-- A guest whose own values on the host do not read fails the credentials' command. Every drop-in
-  stays, so a reviewer never falls back to the author App.
-- Its drop-in moves where `WS_REVIEW` moves to another guest.
+- No other guest's calls take the reviewer App's token.
+- `WS_GIT_PROXY_REVIEWER` in the service names the reviewer guest, and the name picks the App, not
+  the key's presence. With an empty input its calls go with no token, never with the author's.
+- A guest whose own values on the host do not read fails the run, and the service stays unchanged. So
+  a reviewer never falls back to the author App.
+- A move of `WS_REVIEW` to another guest restarts the service.
 
 ### The credentials
 
 - A missing credential is no failure: its part stays empty.
-- A running git proxy restarts where its credential, its drop-in, its unit or ws's binary changed.
-  It restarts too where a credential left the store, so it drops the token. The drop-ins of the
-  App's key and of git's tokens are every instance's, so a change of one restarts each.
-- A changed socket unit takes effect when the socket next starts.
+- One that does not parse fails its own calls alone: a key gives them 502, and `WS_GIT_TOKENS`
+  404. The journal names the credential and the fault.
+- A run restarts the service where a credential or ws's binary changed, or where a credential left
+  the store, so it drops the token. Calls under way get ten seconds to end, and new ones wait.
+  The journal says where it cuts a call, and the unit does not count as failed.
 
 ## See also
 

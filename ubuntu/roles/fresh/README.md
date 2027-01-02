@@ -18,22 +18,20 @@ No key sets the trust, so ws cannot. A folder with no marker is trusted at once.
 
 ### A new version
 
-1. Change the version in [`tools.toml`](../../../internal/fresh/tools.toml), which this role and
-   the Mac's link as their `mise.toml`. The wrapper's path reads it by `tool`. `make pins` makes
-   this step, locks included, and leaves the rest to a person. By hand, in a copy of the tree, lock
-   each side:
-   `MISE_ENV=guest MISE_LOCKED=0 mise -C ubuntu/guest lock --platform linux-x64,linux-arm64`,
-   `MISE_ENV=host MISE_LOCKED=0 mise -C ubuntu/host lock --platform linux-x64,linux-arm64` and
-   `MISE_ENV=macos MISE_LOCKED=0 mise -C macos lock --platform macos-arm64`.
-2. From the tag's source, take every name of `define_action_str_mapping!` in
+`make pins` bumps [`tools.toml`](../../../internal/fresh/tools.toml), which this role and the Mac's
+link as their `mise.toml`, or you do
+([A pin by hand](../../../.tools/README.md#a-pin-by-hand)). The wrapper's path reads the version by
+`tool`. Then bring the list of Fresh's actions up to date:
+
+1. From the tag's source, take every name of `define_action_str_mapping!` in
    `crates/fresh-editor/src/input/keybindings.rs`, and the handler names of `registerCommand` at
    the top level of `plugins/`, leaving out `plugins/examples`.
-3. Write them to [`internal/fresh/actions.txt`](../../../internal/fresh/actions.txt), under its
+2. Write them to [`internal/fresh/actions.txt`](../../../internal/fresh/actions.txt), under its
    first line. Leave out `unbind`, a config word, and the plugin commands made at run time.
-4. Run `go test ./internal/fresh/`, which names any binding whose action is gone.
+3. Run `go test ./internal/fresh/`, which names any binding whose action is gone.
 
 A name with no action loads with no error, so the list is the only check of a binding. Where
-`make pins` moves Fresh, its pull request's body names steps 2 to 4.
+`make pins` moves Fresh, its pull request's body names these steps.
 
 ## Limits
 
@@ -67,7 +65,6 @@ skips this guard.
   role's tests hold the file to its rules.
 - The run fails where `~/.config`, Fresh's directory or its config is a link, as the user owns
   them.
-- Ansible has no server: no pattern tells a playbook from YAML, so `.yml` playbooks stay YAML.
 - Roslyn starts, but its project load and navigation in Fresh are unproven.
 - Fresh lacks a debugger, a git panel and a task runner.
 
@@ -100,19 +97,6 @@ A change to the theme file keeps to Fresh's format, which fails with no error:
 
 - The file is strict JSON, with no header: a comment makes Fresh fall back to its default theme.
 - A colour is `[r, g, b]` alone, with no alpha: a hex string renders white.
-
-### Unproven
-
-The maintainer's trial from the Mac has yet to prove these:
-
-- the keys through Rex's app and server;
-- the terminal's keys, and the theme's italics;
-- the arm64 binary, and gopls with Fresh;
-- a worktree's trust;
-- `git commit` and `git rebase -i` waiting until Fresh quits, and a commit's message asking no
-  trust of the repository;
-- Fresh opening a file on the host, which holds no server;
-- `echo $EDITOR` printing `fresh` in Rex's pane, Zed's terminal and a fork's shell.
 
 ## See also
 

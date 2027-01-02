@@ -76,11 +76,10 @@ type Service struct {
 
 	// childLocks holds each guest's and fork's lock of its children, so that no fork is made below
 	// one that goes. A create holds its parent's, which keeps its numbers and labels in order.
-	// Remove, prune and run --rm hold the fork's and those below it, the idle stop the fork's.
+	// Remove, the keep pass and run --rm hold the fork's and those below it, the idle stop the fork's.
 	childLocks keyedLock
 	// forkLocks holds each fork's lock, so that one change of the fork runs at a time. Its start,
 	// stop and removal take it, as do a create's pick, the idle stop and a reload's push of ws.
-	// An exec takes it to start the fork and record its directory.
 	forkLocks keyedLock
 	// pushLocks holds each fork's lock of its pushes of ws. A push takes it last, and no other under
 	// it. An event's hooks cannot take the fork's lock instead: a start holds that and waits on them.
@@ -156,9 +155,7 @@ func (s *Service) Run(ctx context.Context) error {
 		return err
 	}
 	s.reconcile(tree, true)
-	if !s.events.off {
-		s.wg.Go(func() { s.follow(ctx) })
-	}
+	s.wg.Go(func() { s.follow(ctx) })
 	if s.Ready != nil {
 		s.Ready()
 	}

@@ -1,8 +1,9 @@
 # The dashboards
 
-The signoz role keeps a dashboard in SigNoz for each file here that `WS_SIGNOZ_DASHBOARDS` names:
-`host.json`, shown as Host, and `claude.json`, shown as Claude. A file's `name` must be the file's
-name without `.json`, as a run checks. Host shows the machine's metrics, temperatures and fans.
+The signoz role keeps a dashboard in SigNoz for each name that [sync.go](../../../sync.go) lists,
+from its file here: `host.json`, shown as Host, and `claude.json`, shown as Claude. A file's `name`
+must be the file's name without `.json`, as a run checks. Host shows the machine's metrics,
+temperatures and fans.
 
 ## Use
 

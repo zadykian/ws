@@ -28,7 +28,7 @@ func nodesOf(nodes ...tailnet.Peer) []byte {
 
 // serversFixture is srv on the LAN with a direct node, whose names resolve, and lab in the cloud
 // with neither.
-func serversFixture() (*effecttest.Machine, func(...string) (int, string, string)) {
+func serversFixture() (*effecttest.Machine, func() (int, string, string)) {
 	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": "/e/servers"})
 	m := p.Machine.(*effecttest.Machine)
 	m.Files["/e/servers/srv/values.yml"] = []byte(slotted("0"))
@@ -40,8 +40,8 @@ func serversFixture() (*effecttest.Machine, func(...string) (int, string, string
 	withServerDirs(m)
 	m.Results[tailnetLine] = effecttest.Result{Out: nodesOf(
 		tailnet.Peer{HostName: "srv", Online: true, CurAddr: "198.51.100.7:41641"})}
-	return m, func(args ...string) (int, string, string) {
-		return runWs(p, append([]string{"macos", "servers", "list"}, args...)...)
+	return m, func() (int, string, string) {
+		return runWs(p, "macos", "servers", "list")
 	}
 }
 
@@ -103,15 +103,6 @@ func TestServersOnAVMReadNoTailnetAndShowEachOffline(t *testing.T) {
 	}
 }
 
-func TestServersRefusesAServerFlag(t *testing.T) {
-	t.Parallel()
-	_, run := serversFixture()
-	status, stdout, stderr := run("--server", "srv")
-	if want := "ws macos servers list: servers list takes no --server\n"; status != 1 || stdout != "" || stderr != want {
-		t.Errorf("status = %d, stdout = %q, stderr = %q; want 1, %q", status, stdout, stderr, want)
-	}
-}
-
 func TestServersNamesTheFileItRefuses(t *testing.T) {
 	t.Parallel()
 	m, run := serversFixture()
@@ -120,7 +111,7 @@ func TestServersNamesTheFileItRefuses(t *testing.T) {
 	if status != 1 || !strings.Contains(stdout, "lab   -     offline\n") || !strings.Contains(stdout, "srv   0     direct") {
 		t.Errorf("status = %d, stdout = %q; want 1 with every row, lab as -", status, stdout)
 	}
-	if !strings.Contains(stderr, "/e/servers/lab/values.yml") || !strings.Contains(stderr, "WS_SLOT=moon") {
+	if !strings.Contains(stderr, "/e/servers/lab/values.yml") || !strings.Contains(stderr, `WS_SLOT="moon"`) {
 		t.Errorf("stderr = %q, want lab's errors", stderr)
 	}
 }

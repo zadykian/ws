@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"errors"
 	"os"
 	"regexp"
 	"slices"
@@ -9,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/kind"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // The names of nvidia's branch, as its templates give them.
@@ -20,15 +21,6 @@ const (
 
 // nvidiaFlavors are the kernel flavors that the archive builds the modules for.
 var nvidiaFlavors = []string{"generic", "generic-7.0", "generic-hwe-26.04", "generic-hwe-26.04-edge"}
-
-// nvidiaCheck is the simulated install of every name of the branch.
-func nvidiaCheck() string {
-	names := []string{nvidiaDriver, nvidiaSMI}
-	for _, f := range nvidiaFlavors {
-		names = append(names, nvidiaModules+f)
-	}
-	return "apt-get install -s " + strings.Join(names, " ")
-}
 
 // withNvidia is a machine with NVIDIA's display device.
 func withNvidia() *effecttest.Machine {
@@ -45,10 +37,9 @@ func TestNvidiaOffWithoutTheGPU(t *testing.T) {
 	for name, m := range map[string]*effecttest.Machine{"virtio's display": virtio, "NVIDIA's audio": audio,
 		"no PCI devices": effecttest.NewMachine()} {
 		out := &effecttest.Out{}
-		m.Results[nvidiaCheck()] = effecttest.Result{}
-		steps := hostSteps(t, m, out)
-		for _, unit := range []string{"packages/nvidia-archive", "packages/nvidia", "state/nvidia-reboot"} {
-			if got, err := planned(t, steps, unit); err != nil || got != nil {
+		units := loadHost(t, kind.Env{M: m, Out: out}, values.DefaultHost())
+		for _, unit := range []string{"packages/nvidia", "state/nvidia-reboot"} {
+			if got, err := planned(t, units, unit); err != nil || got != nil {
 				t.Errorf("%s: %s plans %q, %v; want none", name, unit, got, err)
 			}
 		}
@@ -57,32 +48,9 @@ func TestNvidiaOffWithoutTheGPU(t *testing.T) {
 		if !slices.Equal(out.Lines, want) {
 			t.Errorf("%s: said %q, want %q", name, out.Lines, want)
 		}
-		if runs := slices.DeleteFunc(slices.Clone(m.Calls), func(c string) bool { return !strings.HasPrefix(c, "run ") }); !slices.Equal(runs, []string{"run " + nvidiaCheck()}) {
-			t.Errorf("%s: ran %q, want the simulation alone", name, runs)
+		if runs := slices.DeleteFunc(slices.Clone(m.Calls), func(c string) bool { return !strings.HasPrefix(c, "run ") }); len(runs) != 0 {
+			t.Errorf("%s: ran %q, want nothing", name, runs)
 		}
-	}
-}
-
-func TestNvidiaArchiveOffWithTheGPU(t *testing.T) {
-	t.Parallel()
-	m, out := withNvidia(), &effecttest.Out{}
-	m.Results[nvidiaCheck()] = effecttest.Result{Err: errors.New("E: Unable to locate package " + nvidiaSMI)}
-	if got, err := planned(t, hostSteps(t, m, out), "packages/nvidia-archive"); err != nil || got != nil {
-		t.Errorf("plan = %q, %v; want none", got, err)
-	}
-	want := []string{`say: packages/nvidia-archive: off on this machine, as its gpu_vendor is "0x10de"`}
-	if !slices.Equal(out.Lines, want) || slices.Contains(m.Calls, "run "+nvidiaCheck()) {
-		t.Errorf("said %q, ran %q; want %q and no simulation", out.Lines, m.Calls, want)
-	}
-}
-
-func TestNvidiaArchiveChecksEveryName(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Results[nvidiaCheck()] = effecttest.Result{Err: errors.New("E: Unable to locate package " + nvidiaSMI)}
-	if _, err := planned(t, hostSteps(t, m, &effecttest.Out{}), "packages/nvidia-archive"); err == nil ||
-		!strings.Contains(err.Error(), "Unable to locate") {
-		t.Errorf("plan with a name gone = %v; want apt's error", err)
 	}
 }
 
@@ -111,7 +79,7 @@ func TestNvidiaInstallsTheFlavorsModules(t *testing.T) {
 			for _, mod := range tc.modules {
 				want += " " + nvidiaModules + mod
 			}
-			if got, err := planned(t, hostSteps(t, m, &effecttest.Out{}), "packages/nvidia"); err != nil || !slices.Equal(got, []string{want}) {
+			if got, err := planned(t, loadHost(t, kind.Env{M: m}, values.DefaultHost()), "packages/nvidia"); err != nil || !slices.Equal(got, []string{want}) {
 				t.Errorf("%s, class %s: plan = %q, %v; want %q", tc.name, class, got, err, want)
 			}
 		}
@@ -122,7 +90,7 @@ func TestNvidiaRefusesAnotherKernel(t *testing.T) {
 	t.Parallel()
 	m := withNvidia()
 	m.Packages = effecttest.Packages{"linux-image-generic-hwe-24.04": {Version: "6.8.0-90.91", Status: "ii"}}
-	if _, err := planned(t, hostSteps(t, m, &effecttest.Out{}), "packages/nvidia"); err == nil ||
+	if _, err := planned(t, loadHost(t, kind.Env{M: m}, values.DefaultHost()), "packages/nvidia"); err == nil ||
 		!strings.Contains(err.Error(), "no NVIDIA modules") {
 		t.Errorf("plan = %v; want the flavors refused", err)
 	}
@@ -136,7 +104,7 @@ func TestNvidiaRebootNote(t *testing.T) {
 		if loaded != "" {
 			m.Files["/sys/module/nvidia/version"] = []byte(loaded)
 		}
-		got, err := planned(t, hostSteps(t, m, out), "state/nvidia-reboot")
+		got, err := planned(t, loadHost(t, kind.Env{M: m, Out: out}, values.DefaultHost()), "state/nvidia-reboot")
 		said := strings.Join(out.Lines, "\n")
 		if err != nil || got != nil {
 			t.Errorf("loaded %q: plan = %q, %v; want none", loaded, got, err)
@@ -148,8 +116,7 @@ func TestNvidiaRebootNote(t *testing.T) {
 	}
 }
 
-// TestNvidiaNamesOneBranch holds the three places that name the branch together: the packages'
-// template, the archive's, and the reboot's package.
+// TestNvidiaNamesOneBranch holds the packages' template and the reboot's package to one branch.
 func TestNvidiaNamesOneBranch(t *testing.T) {
 	t.Parallel()
 	m := withNvidia()
@@ -157,8 +124,8 @@ func TestNvidiaNamesOneBranch(t *testing.T) {
 	for _, f := range nvidiaFlavors {
 		m.Packages["linux-image-"+f] = effecttest.Package{Version: "7.0.0-42.42", Status: "ii"}
 	}
-	steps := hostSteps(t, m, &effecttest.Out{})
-	got, err := planned(t, steps, "packages/nvidia")
+	units := loadHost(t, kind.Env{M: m}, values.DefaultHost())
+	got, err := planned(t, units, "packages/nvidia")
 	if err != nil || len(got) != 1 {
 		t.Fatalf("plan = %q, %v; want one install", got, err)
 	}
@@ -166,17 +133,6 @@ func TestNvidiaNamesOneBranch(t *testing.T) {
 	for _, n := range strings.Fields(strings.TrimPrefix(got[0], "install ")) {
 		name, _, _ := strings.Cut(n, "=")
 		names = append(names, name)
-	}
-	// The check runs where the GPU is not.
-	const simulation = "run apt-get install -s "
-	bare := effecttest.NewMachine()
-	_, _ = planned(t, hostSteps(t, bare, &effecttest.Out{}), "packages/nvidia-archive")
-	i := slices.IndexFunc(bare.Calls, func(c string) bool { return strings.HasPrefix(c, simulation) })
-	if i < 0 {
-		t.Fatalf("the archive's check ran %q, no simulation", bare.Calls)
-	}
-	if archive := strings.Fields(strings.TrimPrefix(bare.Calls[i], simulation)); !slices.Equal(names, archive) {
-		t.Errorf("the packages' names %q, the archive's %q", names, archive)
 	}
 	// The spec is a template, so a regexp reads the reboot's package from its text.
 	spec, err := os.ReadFile(rolesDir + "/nvidia/units.toml.tmpl")

@@ -1,24 +1,27 @@
+# The collector is the host's alone. A guest's programs reach it by the guest's device otlp, and its
+# containers by the socket below.
+
 # The service owns the collector's four files, so that a change of any of them, or of two together,
 # restarts it once.
 
 # The package starts the collector with its own config, on every address: it stays off until the
-# service below sets it up. On a host it waits on signoz's sync, as a retention applies only to
-# data that comes in after it.
+# service below sets it up. It waits on signoz's sync, as a retention applies only to data that
+# comes in after it.
 [deb.otelcol]
 package = "otelcol-contrib"
 version = "0.162.0"
 url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v{version}/otelcol-contrib_{version}_linux_{arch}.deb"
 sha256 = { amd64 = "0b2b37eeb83db8e19a5f9dfc60894d058c739384a226ac085e674561befaad44", arm64 = "b6163e6639989ac608ae2ba58b891128f2f31bba1b0af31a937ac5d0de7b0c23" }
 stop = "otelcol-contrib.service"
-{{- if eq side "host" }}
 after = "state/signoz-sync"
-{{- end }}
+when = { side = "host" }
 
 [service.otelcol]
 unit = "otelcol-contrib.service"
 enabled = true
 run = "running"
 after = "deb/otelcol"
+when = { side = "host" }
 
 [[service.otelcol.file]]
 path = "/etc/systemd/system/otelcol-contrib.service.d/journal.conf"
@@ -74,12 +77,15 @@ check = [
 ]
 
 # Docker's containers send OTLP/gRPC to the bridge address, which the collector does not listen on:
-# it could not bind before docker0 has the address, and would stop.
+# it could not bind before docker0 has the address, and would stop. A guest's device listens on its
+# loopback alone.
 [service.otelcol-docker]
 unit = "otelcol-docker.socket"
 enabled = true
 run = "running"
+{{- if eq side "host" }}
 after = "service/otelcol"
+{{- end }}
 
 [[service.otelcol-docker.file]]
 path = "/etc/systemd/system/otelcol-docker.service"
@@ -107,3 +113,4 @@ rules = [
 [state.otelcol-health]
 http = "http://127.0.0.1:13133/"
 after = "service/otelcol"
+when = { side = "host" }

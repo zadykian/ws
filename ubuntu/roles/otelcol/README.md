@@ -1,29 +1,34 @@
 # otelcol
 
 The `otelcol` role runs the [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/) on
-each machine, as its one destination for telemetry. It takes OTLP from the machine's programs and
-its Docker containers, and reads the journal and the machine's metrics. It sends it all to SigNoz
-under the machine's name. A host sends its guests' data on, and its temperatures from
-node_exporter. It masks each token's shape before the data leaves.
+the host, as the one destination for telemetry. It takes OTLP from the programs and the Docker
+containers of the host, of its guests and of their forks. It reads the host's journal, its metrics
+and its temperatures, by node_exporter. It masks each token's shape and sends it all to SigNoz. A
+guest runs no collector: its port leads to the host's.
 
 ## Use
 
-- A program on the machine sends OTLP to `127.0.0.1:4317` by gRPC or `127.0.0.1:4318` by HTTP.
-  SigNoz's own intake is the collector's alone.
-- A guest sends to its host's collector through [its handle](../incus/README.md#the-link-to-signoz).
+- A program sends OTLP by gRPC to `127.0.0.1:4317`, on the host, in a guest or in a fork. In a
+  guest or a fork that port is [the handle](../incus/README.md#the-link-to-signoz) of the host's
+  collector.
+- On the host alone, a program may send by HTTP to `127.0.0.1:4318` too.
+- SigNoz's own intake is the collector's alone.
 
 ### Docker's containers
 
-A container sends to the collector on the bridge address, by gRPC alone, so that its data passes
-the machine's collector under its `host.name`. Set the SDK's variables in the container:
+A container sends to the bridge address, by gRPC alone, from which a socket leads to the collector.
+Set the SDK's variables in the container:
 
 ```sh
 OTEL_EXPORTER_OTLP_PROTOCOL=grpc
 OTEL_EXPORTER_OTLP_ENDPOINT=http://172.17.0.1:4317
+OTEL_RESOURCE_ATTRIBUTES=host.name=NAME
 ```
 
-Put `WS_DOCKER_BRIDGE_IP` in place of `172.17.0.1` where that value moves the bridge. An SDK that
-keeps its defaults sends OTLP/HTTP to port 4318 there, where nothing listens.
+- Put `WS_DOCKER_BRIDGE_IP` in place of `172.17.0.1` where that value moves the bridge.
+- Without the last variable, the data of a container in a guest or a fork holds no machine's name.
+  On the host the collector sets the host's over any other.
+- An SDK that keeps its defaults sends OTLP/HTTP to port 4318 there, where nothing listens.
 
 ### claude's metrics elsewhere
 
@@ -33,7 +38,7 @@ URL, `http://HOST:PORT` for gRPC without TLS or `https://HOST:PORT`, and run the
 empty input stops the second pipeline.
 
 - Only the metrics of `service.name` `claude-code` go, with no machine's name and no repository's:
-  the collector drops `host.name` and claude's `vcs.*` attributes from them.
+  the collector drops `host.name`, `host.id` and claude's `vcs.*` attributes from them.
 - claude's traces and logs, with the prompts, the responses and what the tools returned, stay in
   SigNoz.
 - The role refuses a URL that leads back to the collector's own receivers, which would send the
@@ -42,17 +47,29 @@ empty input stops the second pipeline.
 
 ## Limits
 
-- The collector refuses new data once it holds 384 MiB, as when SigNoz is down, so that it never
-  grows until the kernel kills another process.
-- The collector holds an OOM score of -500, as a guest's processes hold 0
-  ([incus](../incus/README.md#the-host-before-the-guests)). A guest's own collector takes none,
-  as a container may not lower its score.
+- While SigNoz is down, the collector queues each signal, up to 200 MB, and sends it until SigNoz is
+  back. It refuses new data past 384 MiB in all. What comes once a queue or the memory is full is
+  lost, and the collector's journal names it. Full memory stops claude's metrics to the remote
+  collector too.
+- The queues are in memory. What they hold is lost where the collector stops, as at a reboot or in a
+  run that changes its config.
+- It sends batches of at most 3 MB, as SigNoz refuses a request over 4 MiB. A log record over 3 MB is
+  dropped alone. A span or a metric's point that large takes all that follows it in its request with
+  it. The journal names both.
+- It takes a request of up to 64 MiB by gRPC. Where a burst of them takes it past 2 GiB, the kernel
+  ends it, what its queues hold is lost, and systemd starts it again.
+- The remote collector of claude's metrics gets a batch again for five minutes alone.
+- A guest's or a fork's journal, CPU, memory, disk and network do not reach SigNoz: the Host
+  dashboard shows the host alone.
+- A guest holds no queue, so what its programs send while the host's collector restarts is lost
+  where they do not send it again.
+- The collector takes [the host's OOM score](../incus/README.md#the-host-before-the-guests).
 - It reads the journal from its end at each start, so what the journal gets while the collector
   stops stays in the journal alone.
 - A config that `otelcol-contrib validate` refuses leaves the live one in place, and the restart
   waits for the next good run.
 - The `.deb`'s first start runs the package's own config, which listens on every address, until
-  the run replaces it. A host's ufw denies what comes in meanwhile.
+  the run replaces it. The host's ufw denies what comes in meanwhile.
 - A pin, `/etc/apt/preferences.d/ws-node-exporter`, keeps `prometheus-node-exporter-collectors` off
   a host, so apt refuses it by hand too. That package brings `openipmi`, whose unit fails at each
   boot of a machine with no BMC, and the [doctor](../doctor/README.md) fails on a failed unit.
@@ -75,8 +92,9 @@ each of the collector's own lines that holds a shape, as its errors may quote wh
 
 ### The guests' data
 
-A host's receiver of the guests is TCP on its loopback, which no id gates. So a guest picks every
-name that its data carries, another guest's or the host's too. The guests' pipelines set the
+The receiver of the guests is TCP on the host's loopback, which no id gates. So a guest picks every
+name that its data carries, another guest's or the host's too. claude names the machine that it
+runs on ([Telemetry](../claude/README.md#telemetry)). The guests' pipelines set the
 resource's `ws.source` to `guest`, over any value a guest sent. A resource without the mark came
 from the host. The mark says no more than "a guest", and what a guest sends as claude's reaches the
 remote collector unmarked.

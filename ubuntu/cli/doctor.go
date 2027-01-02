@@ -9,6 +9,7 @@ import (
 	"github.com/zadykian/ws/engine"
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/internal/setup"
+	"github.com/zadykian/ws/ubuntu/fault"
 )
 
 // newDoctorCmd returns ws ubuntu host doctor, which runs the roles' checks by mise's doctor.
@@ -17,7 +18,8 @@ func newDoctorCmd(p enginecli.Env) *cobra.Command {
 		Use:   "doctor",
 		Short: "check that the running host works, as root, by the roles' checks",
 		Long: "It runs mise doctor project in the host's tree, whose roles hold the checks, and exits with its " +
-			"status: 1 where a check fails or times out. It changes nothing, and asks no question of setup's plan.",
+			"status: 1 where a check fails or times out. It changes nothing but the checks' files in " + fault.Dir +
+			", which the host's bot reads, and asks no question of setup's plan.",
 		Args: cobra.NoArgs,
 	}
 	asJSON := c.Flags().Bool("json", false, "print mise's report as JSON")

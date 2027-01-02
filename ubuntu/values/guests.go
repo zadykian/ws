@@ -35,8 +35,8 @@ const GuestNameForm = "1 to 12 lowercase letters, digits and dashes, starting wi
 // Guest is a guest that the host runs, with the limits that Incus holds it to. Its other values
 // are the guest's own, in its file.
 type Guest struct {
-	// Name is the guest's name and its hostname. It reaches Incus's commands, a path, and the
-	// secrets' profile, so it holds lowercase letters, digits and dashes, and starts with a letter.
+	// Name is the guest's name and its hostname. It reaches Incus's commands and a
+	// path, so it holds lowercase letters, digits and dashes, and starts with a letter.
 	Name string `yaml:"name"`
 	// Address is the guest's address on the bridge: its lease and the source it may send from. Left
 	// out, the guest keeps the address that its NIC holds, or a new one takes one by Place.
@@ -258,8 +258,8 @@ func (g Guest) addressProblem(bridge netip.Prefix) string {
 		return fmt.Sprintf("address %s is not in the bridge's subnet %s.", ip, bridge.Masked())
 	case ip == bridge.Addr():
 		return fmt.Sprintf("address %s is the bridge's own address.", ip)
-	case ip.As4()[3] == 0 || ip.As4()[3] == 255:
-		return fmt.Sprintf("address %s ends in .%d, which is no host's in %s.", ip, ip.As4()[3], bridge.Masked())
+	case ip == bridge.Masked().Addr() || !bridge.Contains(ip.Next()):
+		return fmt.Sprintf("address %s is the first or the last of %s, and so no guest's.", ip, bridge.Masked())
 	}
 	return ""
 }

@@ -19,11 +19,11 @@ import (
 )
 
 // newForksCmd returns ws ubuntu host forks: the fork role's commands on the host. socket is the
-// host's own socket of the service, which list and reload ask, and listen opens a socket as serve
-// does.
+// host's own socket of the service, which every command but serve asks, and listen opens a socket
+// as serve does.
 func newForksCmd(p enginecli.Env, socket string, listen daemon.ListenFunc) *cobra.Command {
 	return enginecli.Group("forks", "the fork role's commands: the service that makes and keeps the guests' forks",
-		forksServe(p, listen), forksList(socket), forksPrune(socket), forksReload(p, socket),
+		forksServe(p, listen), forksList(socket), forksReload(p, socket), forksRemove(socket),
 		forksStart(socket), forksStop(p, socket))
 }
 
@@ -83,7 +83,7 @@ func notifyReady(log func(string)) {
 }
 
 func forksList(socket string) *cobra.Command {
-	return listCmd(socket, "list every fork of every guest: its name, parent, label, state and first directory",
+	return listCmd(socket, "list every fork of every guest: its name, parent, label, state and the directory of its create",
 		"A dash marks an empty field. The host's root sees each fork, an orphan whose parent is gone too, "+
 			"where a guest sees its own subtree.")
 }

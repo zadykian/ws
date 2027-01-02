@@ -13,7 +13,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 )
 
-// GH is gh where state/gh copies it, and where git's credential command runs it.
+// GH is gh where file/gh copies it, and where git's credential command runs it.
 const GH = "/usr/local/bin/gh"
 
 // answerWait bounds a call of gh to GitHub. Its answer comes in a second or two, and a network

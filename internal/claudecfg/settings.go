@@ -1,11 +1,12 @@
 // Package claudecfg holds claude's user settings that ws writes on both sides: the permission sets
-// and the choices, as files, and the edits of ~/.claude/settings.json. It installs the toolkit's
-// plugins too.
+// and the choices, as files, and the edits of ~/.claude/settings.json. The choices name the
+// toolkit's plugins, which claude installs by itself.
 package claudecfg
 
 import (
 	"context"
 	"embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -34,6 +35,22 @@ type UserSettings struct {
 	// Keys is a JSON object of further keys that a side adds, as a guest's hook, after the set.
 	// Nil adds none.
 	Keys []byte
+	// Marketplaces are the sources by their marketplaces' names, which a side adds under
+	// extraKnownMarketplaces after the keys. A name that the file holds keeps the source there.
+	Marketplaces map[string]Source
+}
+
+// Toolkit is the name of the marketplace that the choices hold, which no side adds another under.
+const Toolkit = "zadykian"
+
+// Source is claude's source object of a marketplace that it clones, in YAML as in its settings. Each
+// key is a string, as claude drops an entry whose ref is a number.
+type Source struct {
+	Source string `yaml:"source" json:"source"`
+	URL    string `yaml:"url" json:"url,omitempty"`
+	Repo   string `yaml:"repo" json:"repo,omitempty"`
+	Ref    string `yaml:"ref" json:"ref,omitempty"`
+	Path   string `yaml:"path" json:"path,omitempty"`
 }
 
 // Plan adds the set in memory and plans a write where that changes anything. Its report names the
@@ -56,6 +73,11 @@ func (s UserSettings) Plan(context.Context) ([]resource.Change, error) {
 		data, more, err = addMissing(data, s.Keys)
 		added = append(added, more...)
 	}
+	if err == nil && len(s.Marketplaces) > 0 {
+		var more []string
+		data, more, err = addMarketplaces(data, s.Marketplaces)
+		added = append(added, more...)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("%s %w", f.Path(), err)
 	}
@@ -63,6 +85,34 @@ func (s UserSettings) Plan(context.Context) ([]resource.Change, error) {
 		return nil, nil
 	}
 	return []resource.Change{WriteFile{f, data, report(f.Path(), missing, added)}}, nil
+}
+
+// addMarketplaces adds each marketplace whose name the settings lack, as addMissing does. One that
+// they hold is left out whole: a merge by its keys would make one source of two.
+func addMarketplaces(data []byte, sources map[string]Source) ([]byte, []string, error) {
+	const key = "extraKnownMarketplaces"
+	var settings map[string]json.RawMessage
+	if err := json.Unmarshal(data, &settings); err != nil {
+		return nil, nil, err
+	}
+	var held map[string]json.RawMessage
+	if at, ok := settings[key]; ok && json.Unmarshal(at, &held) != nil {
+		return nil, nil, errors.New(key + " is not a JSON object")
+	}
+	lacking := map[string]map[string]Source{}
+	for name, source := range sources {
+		if _, ok := held[name]; !ok {
+			lacking[name] = map[string]Source{"source": source}
+		}
+	}
+	if len(lacking) == 0 {
+		return data, nil, nil
+	}
+	want, err := json.Marshal(map[string]any{key: lacking})
+	if err != nil {
+		return nil, nil, err
+	}
+	return addMissing(data, want)
 }
 
 func report(path string, created bool, added []string) string {

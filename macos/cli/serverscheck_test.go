@@ -53,7 +53,7 @@ func proveHosts(m *effecttest.Machine) {
 
 // serversCheck runs ws macos servers check on serversFixture's two servers, srv and lab. Each has a
 // node and its host's key in known_hosts, and its logins pass, unless edit says otherwise.
-func serversCheck(t *testing.T, edit func(m *effecttest.Machine), args ...string) (status int, stdout, stderr string) {
+func serversCheck(t *testing.T, edit func(m *effecttest.Machine)) (status int, stdout, stderr string) {
 	t.Helper()
 	m, _ := serversFixture()
 	m.Results[tailnetLine] = effecttest.Result{Out: nodesOf(
@@ -63,12 +63,10 @@ func serversCheck(t *testing.T, edit func(m *effecttest.Machine), args ...string
 	}
 	proveHosts(m)
 	cardSigns(m)
-	if edit != nil {
-		edit(m)
-	}
+	edit(m)
 	p := withEnv(fakeProcess(), map[string]string{"WS_SERVERS": "/e/servers", "HOME": "/h"})
 	p.Machine = m
-	return runWs(p, append([]string{"macos", "servers", "check"}, args...)...)
+	return runWs(p, "macos", "servers", "check")
 }
 
 // Each host's login by a path sets its address and port ahead of ssh's config. main's login goes
@@ -129,8 +127,8 @@ func TestServersCheckSkipsTheLoginsOfAHostWithNoProvedKey(t *testing.T) {
 		find effecttest.Result
 		want string
 	}{
-		{"no key", effecttest.Result{Err: exec.Command("sh", "-c", "exit 1").Run()}, "/h/.ssh/known_hosts holds no ed25519 key of it: " +
-			"run ws macos servers enroll --server lab"},
+		{"no key", effecttest.Result{Err: effecttest.ExitError(1)}, "/h/.ssh/known_hosts holds no ed25519 key of it: " +
+			"run ws macos servers enroll lab"},
 		{"two keys", effecttest.Result{Out: []byte("host.lab " + labKey + "\nhost.lab " + olderKey + "\n")},
 			"/h/.ssh/known_hosts holds host.lab: two ed25519 keys: keep the server's one"},
 	} {
@@ -191,16 +189,8 @@ func TestServersCheckFailsARefusedServer(t *testing.T) {
 	})
 	lines := strings.Split(strings.TrimSuffix(stdout, "\n"), "\n")
 	if status != 1 || len(lines) != 1 || !strings.HasPrefix(lines[0], "fail lab: ") ||
-		!strings.Contains(lines[0], "WS_SLOT=moon") {
+		!strings.Contains(lines[0], `WS_SLOT="moon"`) {
 		t.Errorf("status = %d, stdout = %q; want 1, lab's refusal on one line, and srv's logins passed", status, stdout)
-	}
-}
-
-func TestServersCheckRefusesAServerFlag(t *testing.T) {
-	t.Parallel()
-	status, stdout, stderr := serversCheck(t, nil, "--server", "srv")
-	if want := "ws macos servers check: servers check takes no --server\n"; status != 1 || stdout != "" || stderr != want {
-		t.Errorf("status = %d, stdout = %q, stderr = %q; want 1, %q", status, stdout, stderr, want)
 	}
 }
 
@@ -267,5 +257,25 @@ func TestServersCheckLogsInAtOnce(t *testing.T) {
 	servers := []values.Server{{Name: "lab", Conf: conf}, {Name: "srv", Conf: conf}}
 	if got := loginProblems(t.Context(), m, "/h", servers, tailscale.Read(t.Context(), nodes), func() string { return "" }, 10*time.Second); len(got) != 0 {
 		t.Errorf("loginProblems = %q, want none", got)
+	}
+}
+
+// An address alone is the host's own, at port 22: the Mac's ssh config sets host.NAME's port to the
+// router's public one.
+func TestSSHTargetTakesPort22WithAnAddressAlone(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		address string
+		port    int
+		want    string
+	}{
+		{"", 0, "host.lab"},
+		{"192.0.2.7", 0, "-o HostName=192.0.2.7 -o Port=22 host.lab"},
+		{"192.0.2.7", 22022, "-o HostName=192.0.2.7 -o Port=22022 host.lab"},
+		{"", 2222, "-o Port=2222 host.lab"},
+	} {
+		if got := strings.Join(sshTarget("host.lab", c.address, c.port), " "); got != c.want {
+			t.Errorf("sshTarget(%q, %d) = %q, want %q", c.address, c.port, got, c.want)
+		}
 	}
 }

@@ -77,6 +77,9 @@ func TestTheEditorsShareTheirChoices(t *testing.T) {
 	if got, want := at(fresh, "editor", "auto_save_enabled"), at(macZed, "autosave") != nil; got != want {
 		t.Errorf("auto_save_enabled %v, Zed's autosave %v", got, at(macZed, "autosave"))
 	}
+	if a, b := at(zed, "file_types"), at(macZed, "file_types"); a == nil || !reflect.DeepEqual(a, b) {
+		t.Errorf("file_types %v on a guest, the Mac's %v; want them set and equal, as each side detects languages for itself", a, b)
+	}
 	if at(fresh, "editor", "rainbow_brackets") != false {
 		t.Error("rainbow_brackets is on; Zed's file doesn't colour brackets")
 	}
@@ -106,9 +109,6 @@ func TestEachServerIsNamedInBothFiles(t *testing.T) {
 	for name, path := range devtools.ServerPaths("/root") {
 		for editor, file := range map[string]map[string]any{"Zed": zed, "Fresh": fresh} {
 			text, _ := json.Marshal(file)
-			if editor == "Fresh" && name == "ansible-language-server" {
-				continue // Fresh has no ansible server.
-			}
 			if !strings.Contains(string(text), path) {
 				t.Errorf("%s's file lacks %s at %s", editor, name, path)
 			}

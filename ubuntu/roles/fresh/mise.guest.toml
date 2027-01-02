@@ -1,6 +1,2 @@
-# Fresh comes from mise.toml, which the host loads too and the Mac's role links.
-[bootstrap.packages]
-"ws:file/fresh-config" = "in-sync"
-"ws:file/fresh-profile" = "in-sync"
-"ws:file/fresh-theme" = "in-sync"
-"ws:file/fresh-wrapper" = "in-sync"
+# This file has each guest run the role. Fresh comes from mise.toml, which the host loads too and
+# the Mac's role links.

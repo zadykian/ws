@@ -261,7 +261,7 @@ func TestStopWaitsForAReloadsPush(t *testing.T) {
 }
 
 // A delete's reconcile runs off the stream of events, so that a push that waits on a running
-// fork's lock holds up no later event. The deletes of a prune share two reconciles at most.
+// fork's lock holds up no later event. The deletes of a keep pass share two reconciles at most.
 func TestDeleteEventsWaitOnNoForksLock(t *testing.T) {
 	t.Parallel()
 	svc, m, _ := binaryHost(t, effecttest.Result{Out: []byte("bbb  /usr/local/bin/ws\n")})

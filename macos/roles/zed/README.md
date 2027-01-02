@@ -52,7 +52,8 @@ These traps hold where you edit [`keymap.json`](files/keymap.json):
   system's `ssh`, so a server's name resolves through ws's hosts all the same.
 - A linked `~/.config` or `~/.config/zed`, as GNU stow's folding makes, stops the units. Make that
   directory a plain one.
-- The extensions update unpinned, from Zed's registry, outside the SHA-256 rule.
+- The cask `zed` takes its latest version, outside the SHA-256 rule. So do the extensions, which
+  update from Zed's registry.
 - `terminal.shell` stays unset, as Zed would run it on ws too (zed#65548).
 - Zed's AI stays at its default, on: the settings carry no `disable_ai`, by the maintainer's
   choice.

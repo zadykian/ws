@@ -10,8 +10,8 @@ import (
 )
 
 // Dir is the one directory of a guest's sockets. A guest's proxy device makes its socket, never its
-// directory, so the image holds it. It sits outside /run and /tmp, which a guest mounts after its
-// devices start. Each socket there is named as the host's end is, where that is a socket.
+// directory, so the image holds it. It sits outside /run, which a guest mounts after its devices
+// start. Each socket there is named as the host's end is, where that is a socket.
 const Dir = "/var/lib/ws/handles"
 
 const (
@@ -23,9 +23,6 @@ const (
 	// GuestsIntake is the host's collector's OTLP/gRPC receiver of its guests, on its loopback, which
 	// each guest's device connects to. Their data passes the collector on its way to SigNoz.
 	GuestsIntake = "127.0.0.1:4319"
-	// OtelcolID is the user ID and the group ID of otelcol-contrib in every guest. A guest's device
-	// names them by number for the socket's owner, so ws makes the account before the .deb does.
-	OtelcolID = 800
 )
 
 // The names that the incus role and the fork service share, as neither imports the other.
@@ -89,22 +86,21 @@ type Handle struct {
 	HostFile string
 	// HostAddr is the host end's address on the host's loopback, empty where HostFile is set.
 	HostAddr string
-	// Owner is the number of the socket's user and group in the guest, and Mode its mode.
-	Owner int
-	Mode  string
+	// Mode is the socket's mode in the guest, where root owns it.
+	Mode string
 }
 
 // The handles of a guest. Each guest socket sits outside /run, which a guest mounts over what
 // Incus binds there.
 var (
-	// OTLP leads a guest's collector to the host's collector, by a socket that otelcol-contrib alone
-	// opens.
-	OTLP = Handle{Device: "otlp", Socket: Dir + "/otlp.sock", HostAddr: GuestsIntake, Owner: OtelcolID, Mode: "0600"}
+	// OTLP leads a guest's programs to the host's collector, by gRPC alone, on the port that a host's
+	// programs send to. The containers of the guest's Docker reach it by otelcol-docker.socket.
+	OTLP = Handle{Device: "otlp", Port: "127.0.0.1:4317", HostAddr: GuestsIntake}
 	// SSHAgent leads a guest's ssh to the host's agent of its key, by a socket that root alone opens.
 	SSHAgent = Handle{Device: "ssh-agent", Socket: Dir + "/ssh-agent.sock", HostFile: "ssh-agent.sock", Mode: "0600"}
-	// GitProxyGH leads a guest's gh to its git proxy on the host, by a socket that root alone opens.
+	// GitProxyGH leads a guest's gh to the host's git proxy, by a socket that root alone opens.
 	GitProxyGH = Handle{Device: "git-proxy-gh", Socket: Dir + "/git-proxy-gh.sock", HostFile: "git-proxy-gh.sock", Mode: "0600"}
-	// GitProxyGit leads a guest's git to its git proxy, on the guest's loopback, as git takes no
+	// GitProxyGit leads a guest's git to the host's git proxy, on the guest's loopback, as git takes no
 	// socket. The git proxy routes a call by this Host and the path's first part.
 	GitProxyGit = Handle{Device: "git-proxy-git", Port: "127.0.0.1:14380", HostFile: "git-proxy-git.sock"}
 	// AptCache leads a guest's apt to the host's apt-cacher-ng, on the guest's loopback, as apt's
@@ -120,22 +116,13 @@ func All() []Handle { return []Handle{OTLP, SSHAgent, GitProxyGH, GitProxyGit, A
 
 // The ports of the host's registry mirrors on its loopback, and on each guest's. The Nth mirror
 // takes MirrorBase+N. Its debug server takes MirrorDebugBase+N, on the host alone. A guest's Docker
-// takes each as plain HTTP. The build cache's registry takes the number 0.
+// takes each as plain HTTP. The number 0 is no mirror's.
 const (
 	MirrorBase      = 14400
 	MirrorDebugBase = 14500
 	// MaxMirrors is how many mirrors the ports hold.
 	MaxMirrors = 99
-	// CacheAddr is the build cache's address on the host's loopback and on each guest's, and
-	// CacheDebugAddr its debug server's, on the host alone.
-	CacheAddr      = "127.0.0.1:14400"
-	CacheDebugAddr = "127.0.0.1:14500"
 )
-
-// RegistryCache leads a guest's Docker and BuildKit to the host's writable registry, which holds a
-// build's images and cache. Its port is on the guest's loopback. It sits beside the fixed handles,
-// as a mirror does, so that All holds the fixed handles alone.
-var RegistryCache = Handle{Device: "registry-cache", Port: CacheAddr, HostAddr: CacheAddr}
 
 // MirrorAddr is the address of the Nth mirror, counted from 1, on the host's loopback and on a
 // guest's.
@@ -179,7 +166,7 @@ func (h Handle) Connect(guestDir string) string {
 
 // Proxy builds the instance's proxy device of the handle. guestDir is the guest's own
 // directory on the host, and id the guest's id. Its proxy runs as that id, never as the host's
-// root. A socket in the guest has its owner and its mode.
+// root. A socket in the guest is root's and has its mode.
 func (h Handle) Proxy(guestDir string, id int) map[string]any {
 	proxy := strconv.Itoa(id)
 	dev := map[string]any{
@@ -188,8 +175,7 @@ func (h Handle) Proxy(guestDir string, id int) map[string]any {
 		"security.uid": proxy, "security.gid": proxy,
 	}
 	if h.Socket != "" {
-		owner := strconv.Itoa(h.Owner)
-		dev["uid"], dev["gid"], dev["mode"] = owner, owner, h.Mode
+		dev["uid"], dev["gid"], dev["mode"] = "0", "0", h.Mode
 	}
 	return dev
 }

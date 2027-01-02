@@ -7,28 +7,19 @@ machine and at the home router is on [its own page](bare-metal.md).
 
 ## Use
 
-### A first boot that failed
+### A host with no ssh or no ws
 
-`ws macos servers enroll` stops where the host's first boot failed, and names its log. It says
-`cannot log in to NAME` where ssh cannot reach the host or log in: plug the card in, enroll again
-once the host answers, and else go to its console. On a cloud VM whose fetch of ws failed,
-cloud-init ran the next steps all the same, and runs none again at a reboot. At the console, a cloud
-VM's at its provider, log in as root by the password that `ws macos servers add NAME` asked for:
+`ws macos servers enroll NAME` stops before the first setup in two cases. Mend the one it names, and
+run it again. At the console, a cloud VM's at its provider, log in as root by the password that
+`ws macos servers add NAME` asked for.
 
-1. Read `/var/log/cloud-init-output.log`, and `/var/lib/cloud/data/result.json` for the step that
-   failed. `cloud-init status` says `disabled` on a host that Ubuntu's installer made, even while the
-   setup runs. A power cut or a reboot in the setup leaves no `result.json` on that host. A cloud VM
-   writes one with no error at its next boot, as it skips the steps that were cut. Its log then holds
-   no line `secrets key: …`: go on at step 2.
-2. Where `ws` is missing, as where GitHub did not answer, run
-   `sh /var/lib/cloud/instance/scripts/runcmd`, which cloud-init wrote. It runs the first boot's
-   steps again: the firewall, the fetch of ws, `ws update` and the setup.
-3. Where ssh says `Permission denied` with the card in, root's file lacks the card's key. Add it on
-   the host ([SSH](roles/security/README.md#ssh)), and go on at step 5.
-4. Mend what the log names, such as a value in `/etc/ws/values.yml`, and run `ws ubuntu host setup`,
-   which must exit 0. Then run `reboot`, as enroll refuses a boot that failed until the next one.
-   Enroll still says of a bare-metal host that its first boot failed, and goes on.
-5. On the Mac, run `ws macos servers enroll --server NAME` again.
+- `cannot log in to NAME`: plug the card in, and wait for the host to answer. Where ssh says
+  `Permission denied` with the card in, root's file lacks the card's key: add it at the console
+  ([SSH](roles/security/README.md#ssh)).
+- `the first boot of NAME left no ws there`: a cloud VM's fetch of ws failed, as where GitHub did not
+  answer. Read `/var/log/cloud-init-output.log` there, by `ssh host.NAME` or at the console, and mend
+  what it names. Then run `sh /var/lib/cloud/instance/scripts/runcmd`, which must exit 0. It sets ufw
+  and fetches ws again, as no reboot does.
 
 ### The guests of a host
 
@@ -41,33 +32,51 @@ NAME is the server's name, which is the host's hostname, and GUEST a guest's.
 2. Run `ws ubuntu host setup`, which launches and sets up each new guest. Check that the host's
    `/etc/hosts` still names it `GUEST.NAME` after the first reboot
    ([tailnet](roles/incus/README.md#the-guests-names)).
-3. On the Mac, run `ws macos servers enroll --server NAME`, which puts each new guest's signing
+3. On the Mac, run `ws macos servers enroll NAME`, which puts each new guest's signing
    key on GitHub ([A guest's signing key](#a-guests-signing-key)).
 4. Run `ws ubuntu host guests list` to see each guest's state.
 5. To take a guest away, take it out of `WS_INCUS_GUESTS`, then run
    `ws ubuntu host guests remove GUEST`. Where it fails or is cut off, run it again to finish. It
    keeps the guest's keys in `/var/lib/ws/keys/guests/GUEST`, and its values in
-   `/etc/ws/guests/GUEST`, for a guest launched anew under its name. For a guest gone for good,
-   remove both directories, and delete its signing key `GUEST@NAME` at
-   <https://github.com/settings/keys>. On the Mac, drop its host key by `ssh-keygen -R GUEST.NAME`.
+   `/etc/ws/guests/GUEST`, for a guest launched anew under its name.
+6. For a guest gone for good, run `ws ubuntu host setup`, then remove both directories. Until the
+   setup drops the guest's key from the ssh agent's unit, the agent of every guest fails its next
+   start where that key is missing. On the Mac, drop its host key by `ssh-keygen -R GUEST.NAME`. The
+   next `ws macos servers enroll NAME` asks before it deletes the guest's signing key at GitHub.
 
-### Fresh's package
+### Restore a guest
 
-A guest set up while the fresh role installed upstream's `.deb` keeps the package
-`fresh-editor`, whose `/usr/bin/fresh` the wrapper passes over
-([The wrapper](roles/fresh/README.md#the-wrapper)). Remove it in each such guest by
-`apt-get purge fresh-editor`, after a setup that installed mise's Fresh.
+A restore deletes each newer snapshot of the guest, and all work on its disk since the one it
+restores. Docker's volume, the claude volume and the shell's history stay as they are. Incus takes a
+snapshot of each listed guest every day, and keeps it for two weeks. On the host:
 
-### lazygit's packages
+1. Run `incus snapshot list GUEST`, and choose the SNAPSHOT to go back to.
+2. For a few files alone, run `mount -t zfs -o ro POOL/containers/GUEST@snapshot-SNAPSHOT /mnt`, with
+   POOL from `incus storage get ws zfs.pool_name`. Copy them from `/mnt/rootfs`, run `umount /mnt`,
+   and stop here.
+3. To keep today's state, push the work, or run `incus export GUEST FILE --instance-only`, with FILE
+   on a disk that has room for the guest's whole tree. Without the flag, the file holds each daily
+   snapshot's tree too.
+4. Run `incus stop --force GUEST`, so that the guest makes no fork from here on.
+5. Remove each fork that was cut from the guest since the snapshot, as Incus restores none past a
+   younger fork. `ws ubuntu host forks list` names the forks and their parents, and
+   `incus list --columns nc` gives their times. Run `ws ubuntu host forks remove NAME` for each, with
+   `--tree` where it has forks of its own. It refuses one that holds work or runs a
+   command: push that work first, or pass `--force` to lose it.
+6. Run `incus snapshot restore GUEST SNAPSHOT`, then `ws ubuntu host forks reload`. Repeat
+   `ws ubuntu host forks reload --check` until it exits 0, then run `incus start GUEST`.
+7. Run `ws ubuntu host setup`, as the restore brings back the guest's old config and devices, which
+   `ws ubuntu host guests setup GUEST` does not write.
+8. Where SNAPSHOT is over two days old, run `incus snapshot create GUEST`. The doctor's check
+   `disks-snapshots` fails until the guest holds a fresh one, and the next daily one may be a day off.
 
-A guest set up while the lazygit role installed Ubuntu's `lazygit` and `git-delta` keeps both,
-whose `/usr/bin` programs the wrapper and delta's link in `/usr/local/bin` pass over
-([lazygit](roles/lazygit/README.md#limits)). Remove them in each such guest by
-`apt-get purge lazygit git-delta`, after a setup that installed mise's pair.
+The restore brings back the device of each fork that the guest had at the snapshot, and Incus starts
+no guest whose device leads to a fork that is gone. The reload drops those devices. The restore sets
+the guest's count of forks back too, so a new fork can take an old name.
 
 ### The tailnet
 
-The maintainer takes these steps once for the tailnet, and 5 and 7 for each host
+The maintainer takes these steps once for the tailnet, and 4 and 6 for each host
 ([tailscale](roles/tailscale/README.md)). Every host shares the client's secret.
 
 1. Paste [policy.hujson](roles/tailscale/policy.hujson) into the console's access controls, before a
@@ -77,20 +86,18 @@ The maintainer takes these steps once for the tailnet, and 5 and 7 for each host
    out of the file: its test refuses one. A host that advertised its slot first waits: approve its
    route by hand on the console's Machines page.
 2. Make an OAuth client that may create auth keys, tagged `tag:ws-host`. Its secret shows once.
-3. On the Mac, run `ws macos secrets init` again: `fnox.toml` then declares `WS_TAILSCALE_AUTHKEY`.
-4. In a clone of the secrets' repository, run `fnox set WS_TAILSCALE_AUTHKEY --provider age` with
-   the secret on standard input, and land it by a pull request.
-5. On the Mac, run `ws macos servers enroll --server NAME`, whose setup under the secrets joins
+3. On the Mac, set the secret by `ws macos secrets set WS_TAILSCALE_AUTHKEY`.
+4. There, run `ws macos servers enroll NAME`, whose setup under the secrets joins
    the host to the tailnet. Its Caddy then writes the host's public record by itself. Once the host
    is renamed or retired, delete that record at Cloudflare
    ([The record](roles/caddy/README.md#the-record)), and its node on the console's Machines page.
-6. On the console's DNS page, keep the global nameservers empty, and Override DNS servers off, so a
+5. On the console's DNS page, keep the global nameservers empty, and Override DNS servers off, so a
    device's other lookups stay its own. The one host that runs the VPN, whose values set
    `WS_VPN_ENABLED: true` ([The fleet's VPN](roles/ikeward/README.md#the-fleets-vpn)), takes two
    steps more ([The relay](roles/ikeward/README.md#the-relay)): approve its `WS_VPN_FLOORS`, and
    send its `WS_VPN_DOMAINS` to its `WS_VPN_DNS`. Mark that nameserver Use with exit node, so that
    a device on an exit node resolves them too.
-7. Behind a home router, forward UDP 41641 to the host ([The router](bare-metal.md#the-router)).
+6. Behind a home router, forward UDP 41641 to the host ([The router](bare-metal.md#the-router)).
 
 ### The DNS token
 
@@ -101,11 +108,10 @@ token ([caddy](roles/caddy/README.md#the-token)). Make it once, for every host:
    domain's registrar. Keep it for ws alone ([The domain](roles/caddy/README.md#the-domain)).
 2. On the profile's API Tokens page, create a custom token with the permissions Zone.DNS:Edit and
    Zone.Zone:Read, on that one zone. It shows once.
-3. On the Mac, run `ws macos secrets init` again, so that `fnox.toml` declares `WS_DNS_TOKEN`.
-4. Set the token as `WS_DNS_TOKEN`, by steps 4 to 6 of
-   [The secrets](../macos/runbook.md#the-secrets). A host's run then seals it and starts Caddy.
+3. On the Mac, set the token by `ws macos secrets set WS_DNS_TOKEN`. A host's run then seals it and
+   starts Caddy.
 
-To rotate it, take steps 2 and 4 anew, and delete the old token once each host took the new one.
+To rotate it, take steps 2 and 3 anew, and delete the old token once each host took the new one.
 
 ### A guest's dev server
 
@@ -129,12 +135,12 @@ A device of the tailnet opens a guest's port as `https://GUEST.HOST.DOMAIN:PORT`
 
 A guest signs its commits by the host's agent, which holds its key
 ([Signing](roles/git/README.md#signing)). Until GitHub knows the key, the guest's commits show
-unverified, and the ruleset on `main` refuses them.
+unverified, and a ruleset that requires signed commits refuses their push.
 
-1. After a guest's first run, run `ws macos servers enroll --server NAME` on the Mac. It adds each
+1. After a guest's first run, run `ws macos servers enroll NAME` on the Mac. It adds each
    guest's `/var/lib/ws/keys/guests/GUEST/sign.pub` the account lacks, titled `GUEST@NAME`, by gh.
-2. To revoke it, delete the key on GitHub, then the host's `sign.tpm` or `sign.cred`, and
-   `sign.pub`, in that directory. Run `ws ubuntu host setup`, which makes a new key. Enroll again.
+2. To revoke it, delete the key on GitHub, then the host's `sign.cred` and `sign.pub` in
+   that directory. Run `ws ubuntu host setup`, which makes a new key. Enroll again.
 
 ### A guest's key for GitHub
 
@@ -148,8 +154,9 @@ its account's rights, not the App's token's. To remove one:
 
 ### The author
 
-A guest's git proxy acts on GitHub as the App `ws-author`: its pushes, its pull requests and its gh
-([The App's token](roles/gitproxy/README.md#the-apps-token)). The maintainer takes these steps once:
+For a guest, the git proxy acts on GitHub as the App `ws-author`: its pushes, its pull requests and
+its gh ([The App's token](roles/gitproxy/README.md#the-apps-token)). The maintainer takes these
+steps once:
 
 1. Register the GitHub App `ws-author` under `@zadykian`'s account, with no webhook. Give it these
    repository permissions, and no other:
@@ -160,15 +167,15 @@ A guest's git proxy acts on GitHub as the App `ws-author`: its pushes, its pull 
    another: change it there, by a release.
 2. Install it, once, on the repositories that a guest may reach, by Only select repositories, and
    never on the secrets' repository, which a guest could then change.
-3. Make its private key, and set it as `WS_GITHUB_APP_PRIVATE_KEY`, a shared value, by steps 3 to 6
-   of [The secrets](../macos/runbook.md#the-secrets). Then delete the downloaded file.
+3. Make its private key, and on the Mac set the downloaded file by
+   `ws macos secrets set WS_GITHUB_APP_PRIVATE_KEY < FILE`. Then delete the file.
 4. On each host, run the setup under the secrets, as an enroll does. In a guest,
    `gh api installation/repositories --jq '.repositories[].full_name'` must then list those
    repositories and no other.
 
 ### The reviewer
 
-The reviewer guest's git proxy acts on GitHub as the App `ws-review`, apart from
+The reviewer guest's calls act on GitHub as the App `ws-review`, apart from
 [the author's](#the-author), whose approval GitHub refuses on its own pull request
 ([The reviewer's token](roles/gitproxy/README.md#the-reviewers-token)). The maintainer takes these
 steps once:
@@ -176,17 +183,16 @@ steps once:
 1. Register the GitHub App `ws-review` under `@zadykian`'s account, with no webhook. Give it
    Contents read, Pull requests write, and Issues, Checks and Actions read. Note its client ID.
 2. Install it on `@zadykian`'s repositories, all but the secrets' repository.
-3. Make its private key, and set it as `WS_GITHUB_REVIEW_APP_PRIVATE_KEY` in the secrets'
-   repository, a shared value, by steps 3 to 6 of [The secrets](../macos/runbook.md#the-secrets).
-   Then delete the downloaded file.
+3. Make its private key, and on the Mac set the downloaded file by
+   `ws macos secrets set WS_GITHUB_REVIEW_APP_PRIVATE_KEY < FILE`. Then delete the file.
 4. The guest `review`, a default of [The guests of a host](#the-guests-of-a-host), takes
    `WS_REVIEW` with no file. Its knobs, `parallel`, `rounds` and `exchanges`, 5, 5 and 2 by
    default, go in `/etc/ws/guests/review/values.yml`, and `WS_REVIEW: null` there turns it off.
    One guest of a host at most takes the key.
-5. On the Mac, run `claude setup-token` as the account that the rounds bill. Set its token as
-   `WS_REVIEW_CLAUDE_TOKEN`, a shared value, by the same steps. The fork service gives
-   it to each round, and no file of a guest holds it ([The claude token](roles/fork/README.md#the-claude-token)).
-6. On the Mac, for a host that already runs, run `ws macos servers enroll --server NAME`, whose
+5. On the Mac, run `claude setup-token` as the account that the rounds bill. Set its token by
+   `ws macos secrets set WS_REVIEW_CLAUDE_TOKEN`. The fork service gives it to each round,
+   and no file of a guest holds it ([The claude token](roles/fork/README.md#the-claude-token)).
+6. On the Mac, for a host that already runs, run `ws macos servers enroll NAME`, whose
    setup under the secrets gives the guest its App. A new server takes it at its enroll.
 
 ### The bot
@@ -206,66 +212,55 @@ Telegram bot ([notify](roles/notify/README.md)). A host with no token sends noth
    unset TOKEN
    ```
 
-4. Run `ws macos secrets init` again, which declares the inputs of the release that brought the
-   bot ([The secrets](../macos/runbook.md#the-secrets)).
-5. Set the token as `WS_TELEGRAM_TOKEN` and the id as `WS_TELEGRAM_CHAT`, by steps 4 to 6 of
-   [The secrets](../macos/runbook.md#the-secrets). Shared values give every host one bot, as each
-   message starts with the host's name, and a host's own values give it a bot of its own.
-6. On the host, `ws ubuntu host notify test` sends a message.
-
-### The TPM's lockout
-
-Until lockoutAuth is set, any root may clear the TPM and its keys. Set it once, on a TPM host. A
-reinstall leaves it set, and step 3 then passes with no other step:
-
-1. Make a random value on the Mac, and keep it there, as in its password manager.
-2. Pass it on stdin, never as an argument, which `ps` would show:
-
-   ```sh
-   ssh host.NAME 'tpm2_changeauth -c lockout file:-' <<<"$VALUE"
-   ```
-
-3. As root on the host, `ws ubuntu host tpm lockout` must print nothing. Until the value is set, it
-   prints this step's page.
+4. Set the token and the id by `ws macos secrets set WS_TELEGRAM_TOKEN WS_TELEGRAM_CHAT`. Every host
+   shares the one bot, as each message starts with the host's name.
+5. On each host, once it has taken them by its hourly fetch or an enroll, run
+   `ws ubuntu host notify test`, whose message must reach your phone.
+6. Take step 5 again after each change of the bot, and every few months. It proves the token, the
+   chat, the way out and the phone at once. A host that is well sends nothing, and a failed send ends
+   in its journal, so a dead bot looks like a host with no fault.
 
 ### The keys' reset
 
-After a TPM is turned on, off or cleared, or the host has a new board, the host's keys fail to
-open, and setup fails on them. Then make every key anew:
+Setup fails on a key whose seal does not open, and its error names the file. Where that key alone
+does not open, as of a damaged file, remove it and its `.pub`, run `ws ubuntu host setup`, and enroll
+again by steps 3 and 4. Where none opens, as after a TPM is turned off or cleared, or on a new board,
+make every key anew:
 
 1. Remove `/var/lib/ws/keys`, `/var/lib/ws/secrets-key`, `/var/lib/ws/secrets`
    and `/etc/credstore.encrypted/ws-*`. Caddy stays up on the token it holds until it restarts.
-2. Run `ws ubuntu host setup`, which makes each key and the secrets key again.
-3. On the Mac, run `ws macos secrets add NAME` where the host has a profile, which takes its new
-   secrets key. Then run `ws macos servers enroll --server NAME`, which sends the fleet key that
+2. Run `ws ubuntu host setup`, which makes each key of `/var/lib/ws/keys` again. It must exit 0
+   before step 3, as enroll's setup of a host with no `/var/lib/ws/secrets` asks nothing of work that
+   runs.
+3. On the Mac, run `ws macos servers enroll NAME`, which sends the fleet key that
    `/var/lib/ws/secrets-key` held, takes the new deploy key, and runs the setup with the secrets.
-4. Step 3's enroll added each guest's new signing key beside the old one: delete each old
-   `GUEST@NAME` at <https://github.com/settings/keys>.
-5. On a host with a TPM, set lockoutAuth again ([The TPM's lockout](#the-tpms-lockout)): a clear
-   or a new board leaves it unset.
+4. At its end, step 3's enroll asks before it deletes each guest's old signing key at GitHub. Push the
+   commits of each guest and its forks, then answer `yes`.
 
 ### SigNoz's volume
 
 ClickHouse's data sits on a volume of fixed size ([The volume](roles/signoz/README.md#the-volume)).
-Take each step as root, on the host.
+Run each command as root, on the host.
 
 - **To grow it**, raise the smaller of `WS_SIGNOZ_STORAGE_CAP_GIB` and the share in
   `/etc/ws/values.yml`, and run `ws ubuntu host setup`. With no
-  `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT`, the share is an eighth of the drive up to 256 GiB, or 25%
-  of root where `WS_INCUS_POOL_SOURCE` is set, which a set percent of root alone raises.
-- **To shrink it**, as setup refuses a lower size, which may lose data:
-    1. Bring the data under the new size's mark: `ws ubuntu host signoz trim --mark-bytes N`, with
-       N under that mark. Then wait ten minutes, as ClickHouse removes a dropped part's files
-       eight minutes after the drop.
-    2. Stop ClickHouse and the mount: `docker stop signoz-telemetrystore-clickhouse-0-0`, then
-       `systemctl stop var-lib-ws-signoz-clickhouse.mount`.
-    3. Shrink the filesystem, then the file, to the same size NEWM in MiB, and never the file
-       alone: `e2fsck -f /var/lib/ws/signoz/clickhouse.img`,
-       `resize2fs /var/lib/ws/signoz/clickhouse.img NEWMM`, then
-       `truncate -s NEWMM /var/lib/ws/signoz/clickhouse.img`.
-    4. Lower the value, and run `ws ubuntu host setup`, which starts the mount and the stack.
-       Take NEWM at or under the size that the lower value gives, in whole 128 MiB: setup grows
-       an image under that size to it, and refuses one over it.
+  `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT`, the share is what the incus role keeps for it on root
+  ([The pool](roles/incus/README.md#the-pool)), or 25% of root where
+  `WS_INCUS_POOL_SOURCE` is set. A set percent of root alone raises it.
+- **To shrink it**, make it anew, as setup refuses a lower size. This loses all the telemetry that
+  SigNoz holds. Its dashboards and users stay, as they sit outside this volume.
+    1. In `/etc/ws/values.yml`, set `WS_SIGNOZ_STORAGE_CAP_GIB` to the new size in GiB, below the
+       image's size now, which `ls -lh /var/lib/ws/signoz/clickhouse.img` shows. Until step 4, each
+       setup refuses the larger image before it reaches the retention, so none undoes step 2.
+    2. In SigNoz, under Settings › General, set the retention of the logs to 15 days. The new
+       tables start at 15, and SigNoz would go on answering 90, so setup would find nothing to set.
+    3. Take the stack down with `docker compose -p signoz down`. Never add `--volumes`, which also
+       deletes the dashboards, users and alert rules made in SigNoz's pages.
+    4. Stop the mount, then remove the image:
+       `systemctl stop var-lib-ws-signoz-clickhouse.mount`, then
+       `rm /var/lib/ws/signoz/clickhouse.img`.
+    5. Run `ws ubuntu host setup`. It makes the image at the new size, starts the stack, and sets
+       the 90 days again on the traces, metrics and logs.
 - **To free a full volume** at once, which stops the inserts, drop a partition of today's by hand,
   with its table and its `partition_id` from `system.parts`:
   `docker exec signoz-telemetrystore-clickhouse-0-0 clickhouse-client --query "ALTER TABLE

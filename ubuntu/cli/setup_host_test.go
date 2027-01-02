@@ -10,7 +10,6 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/internal/agekey"
 	"github.com/zadykian/ws/internal/setup"
 	"github.com/zadykian/ws/internal/setup/setuptest"
 )
@@ -18,22 +17,20 @@ import (
 const (
 	hostBootstrapLine = "/usr/local/bin/mise -C /opt/ws/ubuntu/host bootstrap"
 	hostTaskLine      = "/usr/local/bin/mise -C /opt/ws/ubuntu/host run secrets"
-	// hostRecipient is a made-up recipient in the secrets key's form.
-	hostRecipient = "age1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
 )
 
-// hostProcess is setupProcess for the host: the machine's bootstrap runs in ubuntu/host, and leaves
-// the secrets key's recipient and the task's inputs. No fork service runs, and no Incus stands.
+// hostProcess is setupProcess for the host: the machine is no container, and its bootstrap runs in
+// ubuntu/host, and leaves the task's inputs. No fork service runs, and no Incus stands.
 func hostProcess(rel setup.MiseRelease) (enginecli.Env, *effecttest.Machine) {
 	p, m := setupProcess(rel)
+	delete(m.Files, containerMark)
 	delete(m.Results, bootstrapLine)
 	m.Results[hostBootstrapLine], m.Results[hostTaskLine] = effecttest.Result{}, effecttest.Result{}
-	m.Files[agekey.SecretsKeyPub] = []byte(hostRecipient + "\n")
 	for _, input := range taskInputs {
 		m.Files[input] = []byte("made by the plain bootstrap")
 	}
 	m.Results[forksPID] = effecttest.Result{Out: []byte("0\n")}
-	m.Results["incus list --format json"] = effecttest.Result{Err: exec.ErrNotFound}
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Err: exec.ErrNotFound}
 	return p, m
 }
 
@@ -44,8 +41,30 @@ func runHostSetup(p enginecli.Env, rel setup.MiseRelease, args ...string) (statu
 	return clitest.Run(p, []*cobra.Command{group}, "", append([]string{"ubuntu", "host", "setup"}, args...)...)
 }
 
-// The host's setup ends by its secrets key's recipient and fingerprint, which the Mac's add
-// compares.
+// A host sets the kernel's state, which a container shares with its own host, so setup refuses one
+// before any write, and names the guest's setup. The machine holds a guest's values, one of
+// whose keys a host's file refuses.
+func TestHostSetupRefusesAContainer(t *testing.T) {
+	t.Parallel()
+	for _, args := range [][]string{nil, {"--plan"}} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			rel := setupRelease(miseBody)
+			p, m := hostProcess(rel)
+			m.Files[containerMark] = []byte("lxc\n")
+			m.Files[guestVars] = []byte("WS_REVIEW: {}\n")
+			status, _, stderr := runHostSetup(p, rel, args...)
+			if status != 1 || !strings.Contains(stderr, "is a container") || !strings.Contains(stderr, "ws ubuntu guest setup") {
+				t.Errorf("status = %d, stderr = %q", status, stderr)
+			}
+			leftNothing(t, m, false)
+			if ran(m, hostBootstrapLine) {
+				t.Errorf("calls = %q, want no bootstrap", m.Calls)
+			}
+		})
+	}
+}
+
+// The host's setup ends by the line that the pages read as the sign of its end.
 func TestHostSetupWritesTheHostsMiseAndRunsItsBootstrap(t *testing.T) {
 	t.Parallel()
 	rel := setupRelease(miseBody)
@@ -60,7 +79,7 @@ func TestHostSetupWritesTheHostsMiseAndRunsItsBootstrap(t *testing.T) {
 	if !ran(m, hostBootstrapLine) || ran(m, bootstrapLine) || ran(m, hostTaskLine) {
 		t.Errorf("calls = %q", m.Calls)
 	}
-	if want := "secrets key: " + hostRecipient + " " + agekey.Fingerprint(hostRecipient) + "\n"; stdout != want {
+	if want := "the host is set up\n"; stdout != want {
 		t.Errorf("stdout = %q, want %q", stdout, want)
 	}
 }
@@ -84,24 +103,6 @@ func TestHostSetupRunsTheTaskWhereTheClonesStandsOrBySecrets(t *testing.T) {
 	}
 }
 
-// A run that ended well without the secrets key's recipient fails, as the Mac would add no host by
-// it.
-func TestHostSetupFailsWithoutTheSecretsKeysRecipient(t *testing.T) {
-	t.Parallel()
-	for name, text := range map[string][]byte{"missing": nil, "garbled": []byte("ssh-ed25519 AAAA\n")} {
-		rel := setupRelease(miseBody)
-		p, m := hostProcess(rel)
-		if text == nil {
-			delete(m.Files, agekey.SecretsKeyPub)
-		} else {
-			m.Files[agekey.SecretsKeyPub] = text
-		}
-		if status, stdout, stderr := runHostSetup(p, rel); status != 1 || stdout != "" || !strings.Contains(stderr, agekey.SecretsKeyPub) {
-			t.Errorf("%s: status = %d, stdout = %q, stderr = %q", name, status, stdout, stderr)
-		}
-	}
-}
-
 const hostPlanLine = hostBootstrapLine + " plan --detailed-exitcode"
 
 func TestHostSetupPlansTheHostsBootstrap(t *testing.T) {
@@ -121,7 +122,7 @@ func TestHostSetupPlansTheHostsBootstrap(t *testing.T) {
 
 func TestHostSetupChecksTheHostsValuesBeforeAnyWrite(t *testing.T) {
 	t.Parallel()
-	for _, file := range []string{"---\nWS_SWAPPINESS: 400\n", "---\nWS_ZED_NOFILE: 1\n"} {
+	for _, file := range []string{"---\nWS_SIGNOZ_STORAGE_CAP_GIB: 0\n", "---\nWS_NVIDIA_GPU_ENABLED: true\n"} {
 		rel := setupRelease(miseBody)
 		p, m := hostProcess(rel)
 		m.Files[hostVars] = []byte(file)
@@ -130,6 +131,19 @@ func TestHostSetupChecksTheHostsValuesBeforeAnyWrite(t *testing.T) {
 			t.Errorf("%q: status = %d, stderr = %q", file, status, stderr)
 		}
 		leftNothing(t, m, false)
+	}
+}
+
+// A bad value of a guest's file stops no setup here: the units before the first that reads the file
+// still apply.
+func TestHostSetupLeavesAGuestsBadValueToItsUnit(t *testing.T) {
+	t.Parallel()
+	rel := setupRelease(miseBody)
+	p, m := hostProcess(rel)
+	m.Files[hostVars] = []byte("WS_INCUS_GUESTS: [{name: lab, address: 10.99.0.10}]\n")
+	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_REVIEW: {parallel: 0}\n")
+	if status, _, stderr := runHostSetup(p, rel); status != 0 || !ran(m, hostBootstrapLine) {
+		t.Errorf("status = %d, stderr = %q, calls = %q, want mise's bootstrap run", status, stderr, m.Calls)
 	}
 }
 

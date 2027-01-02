@@ -16,7 +16,7 @@ guest runs `ws ubuntu guest setup`, and reaches the host's services by its [hand
    WS_SLOT: 1
    WS_INCUS_GUESTS:
      - {name: main}
-     - {name: lab, address: 10.99.1.20, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
+     - {name: lab, address: 10.99.8.20, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
    ```
 
    | Field | What it holds |
@@ -27,7 +27,8 @@ guest runs `ws ubuntu guest setup`, and reaches the host's services by its [hand
    | `disk`, `docker` | The root disk's quota and the Docker volume's size, in bytes or as a share of the pool ([The pool](#the-pool)). Left out, they take 25% and 10% for `main`, and 10% and 5% for any other name. |
 
 2. Put a guest's own values, where it has any, in `/etc/ws/guests/NAME/values.yml` on the host, root's
-   and 600. The host pushes them with [its own keys](../frame/README.md#the-check-of-the-values).
+   and 600. No run makes that directory: `install -d -m 700 /etc/ws/guests/NAME` does. The host
+   pushes the file with [its own keys](../frame/README.md#the-check-of-the-values).
 3. Run `ws ubuntu host setup`. It launches each guest that Incus lacks, edits the rest, and sets
    the guests up at once, each where its plan is due. A guest's lines start with its name.
 
@@ -54,13 +55,13 @@ it: that name holds across a boot, where `/dev/sdb` may not.
 
 ### The host's slot
 
-`WS_SLOT`, 0 to 15 and 0 by default, is the host's slot H. Its guests' subnet is `10.99.H.0/24`, the
-bridge is at `10.99.H.1`, and a guest's one address is `10.99.H.G`. The host advertises the subnet
+`WS_SLOT`, 0 to 15 and 0 by default, is the host's slot H. The guests' subnet is `10.99.(8H).0/21`,
+as `10.99.16.0/21` for slot 2, and the bridge is at `10.99.(8H).1`. The host advertises the subnet
 ([tailscale](../tailscale/README.md#the-routes)), so each host of a tailnet takes a slot of its own.
 
 The setup refuses a slot that a route of the host overlaps: set another, in the Mac's file too
 ([The server's file](../../../macos/values/README.md#the-servers-file)), as the next add reads it. A
-LAN over the whole `10.99.0.0/20` leaves no slot. It refuses a changed slot or address of a guest
+LAN over the whole `10.99.0.0/17` leaves no slot. It refuses a changed slot or address of a guest
 that Incus holds too. Set the old one again, or unlist the guest, remove it and list it anew.
 
 ### The guests' names
@@ -81,12 +82,12 @@ or a port alone:
 
 | Handle | Its service on the host |
 | --- | --- |
-| `otlp.sock` | The host's collector, which sends to SigNoz. |
+| `127.0.0.1:4317` | The host's collector, by OTLP/gRPC, which sends to SigNoz. |
 | `ssh-agent.sock` | The agent that holds the guest's signing key. |
 | `git-proxy-gh.sock`, `127.0.0.1:14380` | The git proxy, for gh and git, which adds the token. |
 | `fork.sock` | The fork service. |
 | `127.0.0.1:3142` | The apt cache. |
-| `127.0.0.1:14400` and up | The registries' build cache, then a mirror for each registry of `WS_REGISTRY`. |
+| `127.0.0.1:14401` and up | A mirror for each registry of `WS_REGISTRY`. |
 
 A host's run adds a handle to a guest that runs, and the guest needs no new image.
 
@@ -109,8 +110,9 @@ services win the CPU when they ask for it, and an idle host lends it all to the 
 - `system.slice` takes `MemoryLow=12.5%` too, and `docker.slice`, which holds dockerd and
   SigNoz's ClickHouse, `MemoryLow=6.25%`, so the kernel reclaims from the guests first.
 - Each daemon that ws writes on the host takes `OOMScoreAdjust=-500`, docker's own value, so the
-  OOM killer takes a guest's process first. Drop-ins give it tailscaled, the collector, acng and
-  the VPN's charon, and SigNoz's casting each container that runs on, as a container starts at 0.
+  OOM killer takes a guest's process first, which holds 0. Drop-ins give it tailscaled, the
+  collector, acng and the VPN's charon, and SigNoz's casting each container that runs on, as a
+  container starts at 0.
   Docker's package gives dockerd -500 and containerd -999, and sshd holds -1000 and gives each
   session its own back. The node exporter, avahi and fail2ban keep 0: each is small.
 - `incus.service` takes no score, as what `incus exec` starts in a guest may inherit it.
@@ -152,12 +154,12 @@ its plan, but the host's other units run. A missing file gives the guest its def
   the pool: in `/etc/modprobe.d/ws-zfs.conf` and in the loaded module.
 - A pool made on another device fails the run, as Incus never moves one and a create wipes the
   device. A loop file would not do, as nothing sets it up at boot.
-- The pool reserves each disk's and each Docker volume's quota. A share, as `25%`, resolves at the
-  unit to whole MiB of the pool's size by `zpool list`. ZFS keeps 1/32 of a pool that no quota
-  reserves. So the values refuse shares over 96% in sum, and the unit sizes over the pool less that
-  and 1 GiB. A guest's daily snapshots, kept two weeks, sit in the space that no guest reserves.
-- That space, 40% by the defaults, holds the shared volumes and the forks too. A full pool fails a
-  snapshot, and a fork's or a shared volume's write, but none to a disk.
+- The pool reserves each disk's and each Docker volume's quota. A share, as `25%`, resolves to whole
+  MiB of the pool's size by `zpool list`. ZFS keeps 1/32 of a pool that no quota reserves. So the
+  values refuse shares over 96% in sum, and the unit sizes over the pool less that and 1 GiB.
+- The space that no guest reserves, 45% by the defaults, holds the shared volumes, the forks and the
+  guests' daily snapshots, kept two weeks for [a restore](../../runbook.md#restore-a-guest). A full
+  pool fails a snapshot, and a fork's or a shared volume's write, but none to a disk.
 
 ### The Docker volume
 
@@ -177,9 +179,8 @@ instance leaves them out, and `guests remove` deletes them once the guest's fork
 The egress ACL drops the private ranges, `100.64.0.0/10`, link-local, multicast, the host's global
 addresses and Azure's platform address, then allows the rest of IPv4. So no guest reaches the LAN, a
 device of the tailnet, or a provider's metadata, and only [the floors](#the-vpns-floors) of the
-private ranges. So the bridge's DHCP hands out public resolvers, `WS_INCUS_BRIDGE_DNS`, `9.9.9.9`
-and `1.1.1.1` by default, and the values refuse a private one. A check of a drop needs an open twin,
-as a drop proves nothing where nothing listens.
+private ranges. So the bridge's DHCP hands out public resolvers, `9.9.9.9` and `1.1.1.1`. A check of
+a drop needs an open twin, as a drop proves nothing where nothing listens.
 A home host's guest still reaches the host's sshd at the router's `PUBLIC:PORT`: the ACL allows
 public IPv4, and the router's loopback returns it. Only the login is open, as the internet has it.
 
@@ -213,11 +214,13 @@ VPN too. Incus waits for the table, so a failed load keeps every guest down.
 ### A guest's instance
 
 - The image's seed, its network and root's ssh keys, is the create's alone. A changed seed reaches a
-  guest made after, never one that exists.
+  guest made after, never one that exists. An offline host that lacks the image makes no guest.
 - The seed's keys are the host's `WS_KEYS` of the create. A later change of the list reaches the guest
   by its setup ([SSH](../security/README.md#ssh)).
 - An edit keeps the keys that Incus adds, as `volatile.*`. An instance of another profile fails the
-  run: ws never turns it into a guest. A guest that is stopping fails the run too: run it again.
+  run: ws never turns it into a guest.
+- Incus lists a guest that is stopping as running, so a run beside the stop may fail at a command in
+  the guest: run it again.
 - A guest of ws's that the list lacks gets a warning, and no deletion.
 - A guest with `WS_NVIDIA_GPU_ENABLED` shares the card with any other, with no memory isolation
   ([nvidia](../nvidia/README.md#a-guests-card)).
@@ -237,13 +240,13 @@ Each guest's sockets on the host sit in `/run/ws/guests/NAME`, root's and `0710`
 id as its group. So a guest passes its own directory alone. A link or a file at its path fails the
 run. The id has no passwd entry, so systemd takes it by number, and a socket unit cannot take it as
 `SocketUser=`. The sockets inside are root's and `0666`. `ws ubuntu host guests remove NAME` stops
-each socket, then takes the directory away, which stays for a rerun where one does not stop.
+the cache's, then takes the directory away. The next setup drops the guest from the units it shares.
 
 ### The link to SigNoz
 
 The host's receiver of the guests is TCP on its loopback, which no id gates. So a guest picks the
 name that its data carries, another guest's too ([otelcol](../otelcol/README.md#the-guests-data)).
-In the guest the socket is `otelcol-contrib`'s alone, so no sender but root's opens it.
+The port is open to any process of the guest, as the port of a collector there would be.
 
 ### The link to the agent
 
@@ -270,18 +273,15 @@ fork below it, which the service adds, and a host's run keeps.
 ### The links to the registries
 
 A mirror holds no credential and serves what its registry serves anonymously, so its port is open
-to any process of the guest. A registry taken out of `WS_REGISTRY` loses its device at the next run.
-Any process of any guest pushes to the build cache and pulls from it
-([registry](../registry/README.md#the-build-cache)). A fork's device is its parent's, so a fork's
-build warms its parent's next.
+to any process of the guest. A registry taken out of `WS_REGISTRY` loses its device at the next run
+([registry](../registry/README.md)).
 
 ### The image's files
 
-The image makes `/var/lib/ws/handles` as Incus makes a guest, outside `/run` and `/tmp`, which a
-guest mounts over after its devices start. A device makes its socket and no directory. A guest
-made from an image that lacks it stops at its start: take it out of `WS_INCUS_GUESTS`, run
-`ws ubuntu host guests remove NAME`, and list it again. It empties `/etc/fstab`, as Incus mounts a
-guest's disks, and masks `console-getty.service`, as no account of a guest has a password.
+The image makes `/var/lib/ws/handles`, as a device makes its socket alone. It empties `/etc/fstab`,
+as Incus mounts the disks. It masks `console-getty.service`, as no account has a password, and
+`tmp.mount`. So `/tmp` is on the pool, not memory, outlives a stop, and goes into each snapshot and
+fork. systemd removes files untouched there for 10 days, stopped or not.
 
 ### A guest's setup
 

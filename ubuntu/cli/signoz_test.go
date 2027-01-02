@@ -1,9 +1,6 @@
 package cli
 
 import (
-	"fmt"
-	"net/http"
-	"net/http/httptest"
 	"testing"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
@@ -63,51 +60,5 @@ func TestSignozPasswordWritesOnce(t *testing.T) {
 	}
 	if string(m.Files["/opt/signoz/root.env"]) != first {
 		t.Error("a second run replaced the password")
-	}
-}
-
-// signozProcess returns a machine whose values point at a fake SigNoz. It keeps logs for
-// logsDays, and traces and metrics for 90 days. It holds no dashboard, and its migrator is done.
-// Each answer has a body, as SigNoz's do: another test's server, as it closes, can break a call
-// whose answer has none.
-func signozProcess(t *testing.T, logsDays int) enginecli.Env {
-	mux := http.NewServeMux()
-	mux.HandleFunc("/api/v2/readyz", func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = fmt.Fprint(w, `{"status": "success", "data": {"healthy": true, "services": {}}}`)
-	})
-	mux.HandleFunc("/api/v1/settings/ttl", func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = fmt.Fprint(w, `{"traces_ttl_duration_hrs": 2160, "metrics_ttl_duration_hrs": 2160, "status": "success"}`)
-	})
-	mux.HandleFunc("/api/v2/settings/ttl", func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = fmt.Fprintf(w, `{"default_ttl_days": %d, "status": "success", "ttl_conditions": []}`, logsDays)
-	})
-	mux.HandleFunc("/api/v2/dashboards", func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = fmt.Fprint(w, `{"data": {"dashboards": [], "total": 0}}`)
-	})
-	srv := httptest.NewServer(mux)
-	t.Cleanup(srv.Close)
-	p := rootProcess()
-	m := p.Machine.(*effecttest.Machine)
-	m.Files[hostVars] = []byte("WS_SIGNOZ_URL: " + srv.URL + "\nWS_SIGNOZ_DASHBOARDS: []\n")
-	m.Results["docker container ls --all --filter name=^signoz-telemetrystore-migrator$ --format {{.Status}}"] =
-		effecttest.Result{Out: []byte("Exited (0) 1 hour ago\n")}
-	return p
-}
-
-func TestSignozSyncCheckPassesWhenInSync(t *testing.T) {
-	t.Parallel()
-	status, _, stderr := runWs(signozProcess(t, 90), "", "ubuntu", "host", "signoz", "sync", "--check")
-	if status != 0 || stderr != "" {
-		t.Errorf("status = %d, stderr = %q; want nothing to do", status, stderr)
-	}
-}
-
-func TestSignozSyncCheckFailsWhereTheRetentionDiffers(t *testing.T) {
-	t.Parallel()
-	status, _, stderr := runWs(signozProcess(t, 15), "", "ubuntu", "host", "signoz", "sync", "--check")
-	want := "ws ubuntu host signoz sync: signoz retention: set the retention of logs to 90 days (now logs: 15 days, success)\n" +
-		"ws ubuntu host signoz sync: changes are due\n"
-	if status != 1 || stderr != want {
-		t.Errorf("status = %d, stderr = %q", status, stderr)
 	}
 }

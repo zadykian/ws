@@ -19,15 +19,13 @@ const (
 	KeyParent = handles.ParentKey
 	// KeyLabel is the --label of a fork, unique among its parent's forks.
 	KeyLabel = "user.ws.label"
-	// KeySeq is the last number given to a child, which never goes back.
+	// KeySeq is the last number given to a child, which only a restore of the parent's snapshot
+	// sets back.
 	KeySeq = "user.ws.seq"
 	// KeyBorn is the time of the create, as RFC 3339.
 	KeyBorn = "user.ws.born"
-	// KeyDirs is a JSON list of the directories that a command started in.
-	KeyDirs = "user.ws.dirs"
-	// KeyInRepo is a JSON object of the recorded directories that the record found standing: true
-	// where one sat in a repository. The guard reads a gone directory by it.
-	KeyInRepo = "user.ws.inrepo"
+	// KeyDir is the directory that the create names, which the list prints.
+	KeyDir = "user.ws.dir"
 	// KeyStopped is the time of the service's last stop.
 	KeyStopped = "user.ws.stopped"
 	// KeyGuard is a JSON object of the guard of a fork's removal.
@@ -40,8 +38,7 @@ type State struct {
 	ID     int
 	Parent string
 	Label  string
-	Dirs   []string
-	InRepo map[string]bool
+	Dir    string
 	Seq    int
 	Born   time.Time
 	// Stopped is the last stop that the service made, and Guard the answer that a stop kept, nil
@@ -52,7 +49,7 @@ type State struct {
 
 // ParseState reads the keys of an instance's config.
 func ParseState(config map[string]string) State {
-	s := State{Parent: config[KeyParent], Label: config[KeyLabel]}
+	s := State{Parent: config[KeyParent], Label: config[KeyLabel], Dir: config[KeyDir]}
 	if id, err := strconv.Atoi(config[KeyID]); err == nil && id > 0 {
 		s.ID = id
 	}
@@ -67,16 +64,6 @@ func ParseState(config map[string]string) State {
 		var g Guard
 		if json.Unmarshal([]byte(text), &g) == nil {
 			s.Guard = &g
-		}
-	}
-	if text := config[KeyDirs]; text != "" {
-		if err := json.Unmarshal([]byte(text), &s.Dirs); err != nil {
-			s.Dirs = nil
-		}
-	}
-	if text := config[KeyInRepo]; text != "" {
-		if err := json.Unmarshal([]byte(text), &s.InRepo); err != nil {
-			s.InRepo = nil
 		}
 	}
 	return s

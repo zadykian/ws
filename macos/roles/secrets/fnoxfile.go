@@ -12,26 +12,24 @@ import (
 const (
 	// SharedFile is the secrets repository's file of the values that every server shares.
 	SharedFile = "fnox.toml"
-	// SharedProvider is SharedFile's age provider. A profile's provider takes another name, as
-	// providers merge by name and a profile's would replace this one.
+	// SharedProvider is SharedFile's age provider.
 	SharedProvider = "age"
-	// NanoLabel is the Nano's recipient's label in each provider's table of recipients. A server's
-	// label is its hostname.
+	// NanoLabel is the Nano's recipient's label in the provider's table of recipients.
 	NanoLabel = "nano"
 	// BackupLabel is the backup key's label beside it.
 	BackupLabel = "backup"
 )
 
-// Config is what ws reads of a fnox file: its provider's recipients by label, and its secrets'
+// Config is what ws reads of SharedFile: its provider's recipients by label, and its secrets'
 // names, sorted. It reads no value.
 type Config struct {
 	Recipients map[string]string
 	Secrets    []string
 }
 
-// parseConfig reads a fnox file's text, whose recipients are provider's. A provider that is not
-// age's, or whose recipients are a list, stops it: ws edits a recipient by its label.
-func parseConfig(data []byte, provider string) (Config, error) {
+// parseConfig reads SharedFile's text. A provider that is not age's, or whose recipients are a list,
+// stops it: ws edits a recipient by its label.
+func parseConfig(data []byte) (Config, error) {
 	var conf struct {
 		Providers map[string]struct {
 			Type       string `toml:"type"`
@@ -42,16 +40,16 @@ func parseConfig(data []byte, provider string) (Config, error) {
 	if err := toml.Unmarshal(data, &conf); err != nil {
 		return Config{}, err
 	}
-	p, ok := conf.Providers[provider]
+	p, ok := conf.Providers[SharedProvider]
 	if !ok {
-		return Config{}, fmt.Errorf("no provider %s, [providers.%s]", provider, provider)
+		return Config{}, fmt.Errorf("no provider %[1]s, [providers.%[1]s]", SharedProvider)
 	}
 	if p.Type != "age" {
-		return Config{}, fmt.Errorf("the provider %s is of type %q, not age", provider, p.Type)
+		return Config{}, fmt.Errorf("the provider %s is of type %q, not age", SharedProvider, p.Type)
 	}
 	recipients, err := labelled(p.Recipients)
 	if err != nil {
-		return Config{}, fmt.Errorf("the provider %s: %w", provider, err)
+		return Config{}, fmt.Errorf("the provider %s: %w", SharedProvider, err)
 	}
 	names := make([]string, 0, len(conf.Secrets))
 	for name := range conf.Secrets {
@@ -96,8 +94,7 @@ func Start(nano, backup, fleet string) ([]byte, error) {
 			return nil, fmt.Errorf("%q is no age recipient, age1 and lowercase bech32", r)
 		}
 	}
-	return fmt.Appendf(nil, `# The values that every server shares, which ws macos secrets init started. A server's
-# own values are in fnox.HOSTNAME.toml, under its provider host.
+	return fmt.Appendf(nil, `# The values that every server shares, which ws macos secrets init started.
 root = true
 if_missing = "error"
 

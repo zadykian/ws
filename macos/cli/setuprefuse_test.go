@@ -21,17 +21,6 @@ func TestSetupRefusesRoot(t *testing.T) {
 	leftNothing(t, m)
 }
 
-func TestSetupTakesNoServer(t *testing.T) {
-	t.Parallel()
-	rel := setupRelease(miseBody)
-	p, m := setupProcess(rel)
-	status, stderr := runSetup(p, rel, "--server", "srv")
-	if status != 1 || !strings.Contains(stderr, "setup takes no --server") {
-		t.Errorf("status = %d, stderr = %q", status, stderr)
-	}
-	leftNothing(t, m)
-}
-
 func TestSetupRefusesASystemButAMacOnArm64(t *testing.T) {
 	t.Parallel()
 	for _, got := range []string{"Linux aarch64", "Darwin x86_64"} {
@@ -56,7 +45,7 @@ func TestSetupRefusesABadValueBeforeAnyWrite(t *testing.T) {
 			p, m := setupProcess(rel)
 			m.Files["/etc/ws/servers/srv/values.yml"] = []byte(values.Text("WS_SLOT", "999"))
 			status, stderr := runSetup(p, rel, args...)
-			if status != 1 || !strings.Contains(stderr, "servers/srv/values.yml, line 1: WS_SLOT=999 is not a number") {
+			if status != 1 || !strings.Contains(stderr, `servers/srv/values.yml: WS_SLOT="999" is not a number`) {
 				t.Errorf("status = %d, stderr = %q", status, stderr)
 			}
 			leftNothing(t, m)

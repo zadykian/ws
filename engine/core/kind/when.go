@@ -45,8 +45,6 @@ type fact struct {
 // whenFacts are the facts that a when may name. A new fact is one entry here.
 var whenFacts = map[string]fact{
 	"board_vendor": {holds: boardVendor},
-	// A container shares its host's kernel, so a unit that sets the kernel's state wants "!yes".
-	"container": {holds: containerFact, form: regexp.MustCompile(`^yes$`)},
 	// A path that exists, of any type, such as a config that some images ship alone.
 	"exists": {holds: pathExists, form: regexp.MustCompile(`^/\S*$`)},
 	// sysfs writes a vendor as 0x and four hex digits in lower case.
@@ -58,9 +56,7 @@ var whenFacts = map[string]fact{
 	"set": {holds: anyWant, always: true},
 	// The side that ws unit serves, which Env.Side names. Load leaves a unit of another side out.
 	"side": {holds: sideFact, form: regexp.MustCompile(`^[a-z]+$`)},
-	// A TPM 2.0 behind the kernel's resource manager, which HasTPM reads.
-	"tpm": {holds: tpmFact, form: regexp.MustCompile(`^yes$`)},
-	// A wireless link, of any state, which WirelessLinks reads.
+	// A wireless link, of any state, which wirelessLinks reads.
 	"wireless": {holds: wirelessFact, form: regexp.MustCompile(`^yes$`)},
 }
 
@@ -201,9 +197,9 @@ func netInterface(_ context.Context, e Env, want string) (bool, error) {
 	return err == nil, err
 }
 
-// WirelessLinks returns the machine's wireless links: each of /sys/class/net that holds wireless,
+// wirelessLinks returns the machine's wireless links: each of /sys/class/net that holds wireless,
 // which cfg80211 gives each link of its own. A file there, as bonding_masters, is no link.
-func WirelessLinks(m effect.Machine) ([]string, error) {
+func wirelessLinks(m effect.Machine) ([]string, error) {
 	names, err := m.ReadDir(netDevices)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
@@ -227,7 +223,7 @@ func WirelessLinks(m effect.Machine) ([]string, error) {
 
 // wirelessFact holds where the machine has a wireless link.
 func wirelessFact(_ context.Context, e Env, _ string) (bool, error) {
-	links, err := WirelessLinks(e.M)
+	links, err := wirelessLinks(e.M)
 	return len(links) > 0, err
 }
 
@@ -237,15 +233,6 @@ func pathExists(_ context.Context, e Env, want string) (bool, error) {
 		return false, nil
 	}
 	return err == nil, err
-}
-
-// containerFact holds where the machine is a container, by the marks that InContainer reads.
-func containerFact(_ context.Context, e Env, _ string) (bool, error) {
-	return InContainer(e.M), nil
-}
-
-func tpmFact(_ context.Context, e Env, _ string) (bool, error) {
-	return HasTPM(e.M), nil
 }
 
 // anyWant holds for any want: the fact set's, which only an empty want turns off.

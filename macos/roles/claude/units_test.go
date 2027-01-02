@@ -3,62 +3,62 @@ package claude_test
 import (
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
-	"testing/fstest"
+
+	"github.com/pelletier/go-toml/v2"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/macos/facts"
+	"github.com/zadykian/ws/internal/claudecfg/claudecfgtest"
 )
 
-// inPath is how the unit runs a command as the user, with the system's PATH.
-const inPath = "env PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "
-
-// roleFiles is the role's spec and its file, as kind.Load finds them.
-func roleFiles(t *testing.T) fstest.MapFS {
-	fsys := fstest.MapFS{}
-	for _, name := range []string{"units.toml.tmpl", "files/ws-mac.md"} {
-		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
-		if err != nil {
-			t.Fatal(err)
-		}
-		fsys["claude/"+name] = &fstest.MapFile{Data: text}
-	}
-	return fsys
+// The unit's start of claude installs the plugins, and fails where the toolkit's marketplace is
+// not there after it.
+func TestPluginsStartFetchesTheToolkit(t *testing.T) {
+	t.Parallel()
+	claudecfgtest.PluginsStart(t, "units.toml.tmpl")
 }
 
-// The units run ws macos claude settings, then plugins, as the user where a check fails, and run
-// nothing where the checks pass.
-func TestUnitsRunTheirCommandsAsTheUser(t *testing.T) {
+// TestPluginsCheckWaitsForClaude runs the check's script before the cask has brought claude, before
+// claude has the marketplace and each plugin, and after. A failure in the first state would end
+// setup's first run.
+func TestPluginsCheckWaitsForClaude(t *testing.T) {
 	t.Parallel()
-	m := effecttest.NewMachine()
-	m.Results["id -u v"] = effecttest.Result{Out: []byte("501\n")}
-	m.Results["id -g v"] = effecttest.Result{Out: []byte("20\n")}
-	m.Results["dscl . -read /Users/v NFSHomeDirectory"] = effecttest.Result{Out: []byte("NFSHomeDirectory: /Users/v\n")}
-	commands := []string{"settings", "plugins"}
-	for _, c := range commands {
-		m.Results[inPath+"/ws macos claude "+c+" --check"] = effecttest.Result{Err: exec.Command("sh", "-c", "exit 1").Run()}
-		m.Results[inPath+"/ws macos claude "+c] = effecttest.Result{}
+	text, err := os.ReadFile("units.toml.tmpl")
+	if err != nil {
+		t.Fatal(err)
 	}
-	all, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, Self: "/ws", System: kind.MacOS, User: "v",
-		Data: facts.Mac{User: "v", Home: "/Users/v"}}, roleFiles(t))
-	units := slices.DeleteFunc(all, func(u kind.Unit) bool { return !strings.HasPrefix(u.Name, "state/") })
-	if got := kind.Names(units); err != nil || !slices.Equal(got, []string{"state/claude-settings", "state/claude-plugins"}) {
-		t.Fatalf("units = %q, %v; want the settings, then the plugins", got, err)
+	var spec struct {
+		State map[string]struct {
+			Run struct{ Check []string }
+		}
 	}
-	for i, u := range units {
-		p, err := u.Step.Plan(t.Context())
-		if err == nil {
-			err = u.Step.Apply(t.Context(), p)
+	if err := toml.Unmarshal(text, &spec); err != nil {
+		t.Fatal(err)
+	}
+	check := spec.State["claude-plugins"].Run.Check
+	if len(check) < 8 || check[4] != "/opt/homebrew/bin/claude" {
+		t.Fatalf("check = %q, want a script, the cask's claude, and the directories of a marketplace and its plugins", check)
+	}
+	dir := t.TempDir()
+	claude, wanted := filepath.Join(dir, "claude"), check[6:]
+	passes := func() bool {
+		return exec.Command("sh", slices.Concat([]string{"-c", check[2], "sh", claude, dir}, wanted)...).Run() == nil //nolint:gosec // G204: the role's own script
+	}
+	if !passes() {
+		t.Error("the check failed with no claude on the Mac")
+	}
+	effecttest.WriteProgram(t, claude, "#!/bin/sh\n")
+	for _, d := range wanted {
+		if passes() {
+			t.Errorf("the check passed with claude there and no %s", d)
 		}
-		if err != nil || !slices.Contains(m.Calls, "run "+inPath+"/ws macos claude "+commands[i]) {
-			t.Fatalf("apply %s: %v, calls %q; want the command run", u.Name, err, m.Calls)
+		if err := os.MkdirAll(filepath.Join(dir, d), 0o700); err != nil {
+			t.Fatal(err)
 		}
-		m.Results[inPath+"/ws macos claude "+commands[i]+" --check"] = effecttest.Result{}
-		if p, err := u.Step.Plan(t.Context()); err != nil || len(p.Changes) > 0 {
-			t.Errorf("second plan of %s = %v, %v; want none", u.Name, p.Changes, err)
-		}
+	}
+	if !passes() {
+		t.Error("the check failed with claude, the marketplace and its plugins there")
 	}
 }

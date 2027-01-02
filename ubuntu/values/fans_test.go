@@ -132,3 +132,12 @@ func TestParseHostNamesTheFansKeyThatTheDaemonRefuses(t *testing.T) {
 		}
 	}
 }
+
+// The interval takes a fraction of a second.
+func TestParseHostTakesAFansIntervalOfAFraction(t *testing.T) {
+	t.Parallel()
+	h, err := ParseHost([]byte("WS_FANS_INTERVAL: 1.5\n"))
+	if err != nil || h.Fans.Interval != 1.5 {
+		t.Errorf("the interval reads %v, %v; want 1.5", h.Fans.Interval, err)
+	}
+}

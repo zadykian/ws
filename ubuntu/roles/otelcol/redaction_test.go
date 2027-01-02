@@ -7,46 +7,31 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/zadykian/ws/ubuntu/values"
 )
 
 const redaction = "redaction/tokens"
 
-// sides returns the config of each side, with the remote endpoint set, so that every pipeline is
-// there.
-func sides(t *testing.T) map[string]map[string]any {
-	guest, err := values.Parse(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	host, err := values.ParseHost(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	env := variable + "=https://c.example:4317\n"
-	return map[string]map[string]any{"a guest": rendered(t, guest, env), "the host": rendered(t, host, env)}
+// withRemote returns the config with the remote endpoint set, so that every pipeline is there.
+func withRemote(t *testing.T) map[string]any {
+	return rendered(t, variable+"=https://c.example:4317\n")
 }
 
 // Every pipeline of traces or logs masks the tokens' shapes before it sends, right after the
 // memory limiter, so that a pipeline added later takes the processor too. Metrics hold no text.
 func TestEachPipelineOfTracesAndLogsRedactsTokens(t *testing.T) {
 	t.Parallel()
-	for side, parsed := range sides(t) {
-		pipelines, _ := parsed["service"].(map[string]any)["pipelines"].(map[string]any)
-		for name, p := range pipelines {
-			processors, _ := p.(map[string]any)["processors"].([]any)
-			signal, _, _ := strings.Cut(name, "/")
-			has := slices.Contains(processors, any(redaction))
-			switch signal {
-			case "traces", "logs":
-				if len(processors) < 2 || processors[0] != "memory_limiter" || processors[1] != redaction {
-					t.Errorf("%s: pipeline %s runs %v, want %s after memory_limiter", side, name, processors, redaction)
-				}
-			default:
-				if has {
-					t.Errorf("%s: the metrics pipeline %s runs %s", side, name, redaction)
-				}
+	for name, p := range pipelines(withRemote(t)) {
+		processors, _ := p["processors"].([]any)
+		signal, _, _ := strings.Cut(name, "/")
+		has := slices.Contains(processors, any(redaction))
+		switch signal {
+		case "traces", "logs":
+			if len(processors) < 2 || processors[0] != "memory_limiter" || processors[1] != redaction {
+				t.Errorf("pipeline %s runs %v, want %s after memory_limiter", name, processors, redaction)
+			}
+		default:
+			if has {
+				t.Errorf("the metrics pipeline %s runs %s", name, redaction)
 			}
 		}
 	}
@@ -56,12 +41,10 @@ func TestEachPipelineOfTracesAndLogsRedactsTokens(t *testing.T) {
 // an array of numbers, in which no shape matches. The receiver turns it back into text first.
 func TestJournalMessagesReachTheProcessorAsText(t *testing.T) {
 	t.Parallel()
-	for side, parsed := range sides(t) {
-		receivers, _ := parsed["receivers"].(map[string]any)
-		journald, _ := receivers["journald"].(map[string]any)
-		if journald["convert_message_bytes"] != true {
-			t.Errorf("%s: the journald receiver = %v, want convert_message_bytes", side, journald)
-		}
+	receivers, _ := withRemote(t)["receivers"].(map[string]any)
+	journald, _ := receivers["journald"].(map[string]any)
+	if journald["convert_message_bytes"] != true {
+		t.Errorf("the journald receiver = %v, want convert_message_bytes", journald)
 	}
 }
 
@@ -69,11 +52,8 @@ func TestJournalMessagesReachTheProcessorAsText(t *testing.T) {
 // into the data it sends.
 func TestRedactionKeepsEveryKeySilently(t *testing.T) {
 	t.Parallel()
-	for side, parsed := range sides(t) {
-		p := processor(t, parsed)
-		if p["allow_all_keys"] != true || p["summary"] != "silent" {
-			t.Errorf("%s: %s = %v, want allow_all_keys and summary silent", side, redaction, p)
-		}
+	if p := processor(t, withRemote(t)); p["allow_all_keys"] != true || p["summary"] != "silent" {
+		t.Errorf("%s = %v, want allow_all_keys and summary silent", redaction, p)
 	}
 }
 
@@ -81,10 +61,8 @@ func TestRedactionKeepsEveryKeySilently(t *testing.T) {
 // so that a token inside one is masked too.
 func TestRedactionScansListsAndMaps(t *testing.T) {
 	t.Parallel()
-	for side, parsed := range sides(t) {
-		if p := processor(t, parsed); p["redact_all_types"] != true {
-			t.Errorf("%s: %s = %v, want redact_all_types", side, redaction, p)
-		}
+	if p := processor(t, withRemote(t)); p["redact_all_types"] != true {
+		t.Errorf("%s = %v, want redact_all_types", redaction, p)
 	}
 }
 
@@ -93,7 +71,7 @@ func TestRedactionScansListsAndMaps(t *testing.T) {
 func TestRedactionMasksTokenShapes(t *testing.T) {
 	t.Parallel()
 	var patterns []*regexp.Regexp
-	for _, v := range processor(t, sides(t)["a guest"])["blocked_values"].([]any) {
+	for _, v := range processor(t, withRemote(t))["blocked_values"].([]any) {
 		patterns = append(patterns, regexp.MustCompile(v.(string)))
 	}
 	mask := func(s string) string {
@@ -156,7 +134,7 @@ func TestJournalDropsTheCollectorsLinesWithATokensShape(t *testing.T) {
 	t.Parallel()
 	got := filterPatterns(t, specText(t, "files/tokens.conf"))
 	var want []string
-	for _, v := range processor(t, sides(t)["a guest"])["blocked_values"].([]any) {
+	for _, v := range processor(t, withRemote(t))["blocked_values"].([]any) {
 		if p := v.(string); !strings.Contains(p, "PRIVATE KEY") {
 			want = append(want, p)
 		}

@@ -3,10 +3,10 @@ package host
 import (
 	"context"
 	"fmt"
+	"os"
 	"regexp"
-	"slices"
-	"strings"
 	"testing"
+	"time"
 
 	"github.com/zadykian/ws/internal/e2e"
 )
@@ -56,26 +56,19 @@ func statIs(file, want string) func(context.Context) error {
 	return printing(want, "stat", "-c", "%a %u %g", file)
 }
 
-// agentLists is a case whose agent at the socket lists the key of the .pub alone.
-func agentLists(sock, pub string) func(context.Context) error {
-	return same(pub, "env", "SSH_AUTH_SOCK="+sock, "ssh-add", "-L")
-}
-
 // guestsList matches a line of ws's list of guests that names main or review at its address,
 // running.
-var guestsList = regexp.MustCompile(`^(main[[:space:]]+10.99.2.10|review[[:space:]]+10.99.2.11)[[:space:]]+Running`)
+var guestsList = regexp.MustCompile(`^(main[[:space:]]+10.99.16.10|review[[:space:]]+10.99.16.11)[[:space:]]+Running`)
 
-// keys checks the agents' keys: with no TPM, each is sealed by the host's key and ws's agent serves
-// it. Each agent lists the key of its .pub. main reaches its agent by its device ssh-agent, as its
-// id, and holds the .pub that the host pushed (ubuntu/roles/incus/README.md#the-link-to-the-agent).
+// keys checks the host's keys: with no TPM, each is sealed by the host's key, and ws's agent serves
+// each guest its own. main reaches the agent by its device ssh-agent, as its id, and holds the .pub
+// that the host pushed (ubuntu/roles/incus/README.md#the-link-to-the-agent).
 func keys(t *testing.T) {
 	t.Helper()
 	sign := keyDir + "/guests/main/sign.pub"
-	e2e.Check(t, "the agent's packages are installed", ran("dpkg", "-s", "ssh-tpm-agent", "tpm2-tools"))
-	e2e.Check(t, "the host's agent lists its deploy key", agentLists("/run/ws/ssh-agent-host.sock", keyDir+"/host/deploy.pub"))
+	e2e.Check(t, "tpm2-tools is installed", ran("dpkg", "-s", "tpm2-tools"))
 	keySeals(t)
-	e2e.Check(t, "main's agent lists its signing key", agentLists(guestDir+"/ssh-agent.sock", sign))
-	e2e.Check(t, "no key is in a TPM's form", empty("find", keyDir, "-name", "*.tpm"))
+	e2e.Check(t, "main's agent lists its signing key", same(sign, "env", "SSH_AUTH_SOCK="+guestDir+"/ssh-agent.sock", "ssh-add", "-L"))
 	e2e.Check(t, "each sealed key is 0600", func(ctx context.Context) error {
 		if err := e2e.Run(ctx, "find", keyDir, "-name", "*.cred", "!", "-perm", "0600").Empty(); err != nil {
 			return err
@@ -83,15 +76,8 @@ func keys(t *testing.T) {
 		return holds(regexp.MustCompile(`.`), "find", keyDir, "-name", "*.cred")(ctx)
 	})
 	e2e.Check(t, "no file of the keys holds a private key in the clear", exits(1, "grep", "-rqF", "PRIVATE KEY", keyDir))
-	e2e.Check(t, "main's agent holds 64 MiB, no swap and 20 lines a burst", func(ctx context.Context) error {
-		text, err := text(ctx, "systemctl", "show", "-p", "MemoryMax,MemorySwapMax,LogRateLimitBurst", "ws-ssh-agent@main.service")
-		if err != nil {
-			return err
-		}
-		props := strings.Split(text, "\n")
-		slices.Sort(props)
-		return e2e.Equal(strings.Join(props, " "), "LogRateLimitBurst=20 MemoryMax=67108864 MemorySwapMax=0")
-	})
+	e2e.Check(t, "the agent of two guests holds 96 MiB, no swap and 20 lines a burst", unitHolds(agentUnit,
+		"LogRateLimitBurst=20", "MemoryMax=100663296", "MemorySwapMax=0"))
 	e2e.Check(t, "main's device ssh-agent connects to its own directory as its id", func(ctx context.Context) error {
 		return deviceIs(ctx, "main", "ssh-agent", "connect", "unix:"+guestDir+"/ssh-agent.sock",
 			"security.uid", "900001", "security.gid", "900001")
@@ -106,4 +92,56 @@ func keys(t *testing.T) {
 	e2e.Check(t, "ws lists main at .10 and review at .11, both running", matches(2, guestsList,
 		ws, "ubuntu", "host", "guests", "list"))
 	guestNames(t)
+	guestAgents(t)
+	lostSeal(t)
+}
+
+const (
+	// agentUnit is the service of every guest's ssh agent.
+	agentUnit = "ws-ssh-agent.service"
+	// reviewAgent is review's socket of it on the host.
+	reviewAgent = "SSH_AUTH_SOCK=/run/ws/guests/review/ssh-agent.sock"
+)
+
+// guestAgents holds review to its own key, where main's is in the same process.
+func guestAgents(t *testing.T) {
+	t.Helper()
+	e2e.Check(t, "review's agent lists review's key alone", same(keyDir+"/guests/review/sign.pub", "env", reviewAgent, "ssh-add", "-L"))
+	// ssh-add -T signs by the key of a .pub, and checks the signature.
+	e2e.Check(t, "review's agent refuses to sign by main's key", exits(1, "env", reviewAgent, "ssh-add", "-T", keyDir+"/guests/main/sign.pub"))
+	journal := []string{"journalctl", "-u", agentUnit, "-o", "cat", "--no-pager"}
+	refused := holds(regexp.MustCompile(`^guest=review refused a request of type 13$`), journal...)
+	// journald takes the line a moment after the refusal.
+	e2e.Check(t, "the journal names review in the refusal", func(ctx context.Context) error {
+		return e2e.Poll(ctx, 10*time.Second, e2e.Step, refused)
+	})
+	// x/crypto logs the same refusal before the agent does, so its line would stand by now.
+	e2e.Check(t, "the journal holds no line of x/crypto's, which names no guest", lacks(regexp.MustCompile(`agent [0-9]+: `), journal...))
+}
+
+// lostSeal takes main's seal away under the service, whose start fails then, and puts it back. The
+// service comes back by its own restart, which a guest's signature waits for.
+func lostSeal(t *testing.T) {
+	t.Helper()
+	e2e.Script(t, "the agent fails its start without main's seal, and signs again once it is back", func(t *testing.T) {
+		ctx := t.Context()
+		seal := keyDir + "/guests/main/sign.cred"
+		away := seal + ".away"
+		e2e.Cleanup(t, e2e.Bound, func(ctx context.Context) {
+			if _, err := os.Stat(away); err == nil {
+				e2e.Error(t, os.Rename(away, seal))
+			}
+			// The notifier's units may be failed by its limit an hour, which the doctor would tell.
+			e2e.Error(t, e2e.Run(ctx, "systemctl", "reset-failed", agentUnit, "ws-notify@*").Exits(0))
+		})
+		e2e.Fatal(t, os.Rename(seal, away))
+		// A restart of a simple service may exit 0 before its start fails.
+		e2e.Fatal(t, e2e.Run(ctx, "systemctl", "restart", agentUnit).Ended())
+		// 243 is systemd's EXIT_CREDENTIALS.
+		e2e.Fatal(t, e2e.Poll(ctx, e2e.Bound, e2e.Step, printing("243", "systemctl", "show", "-P", "ExecMainStatus", agentUnit)))
+		e2e.Fatal(t, os.Rename(away, seal))
+		e2e.Fatal(t, e2e.Run(ctx, "env", "SSH_AUTH_SOCK="+guestDir+"/ssh-agent.sock", "ssh-add", "-T",
+			keyDir+"/guests/main/sign.pub").Exits(0))
+		e2e.Fatal(t, printing("active", "systemctl", "is-active", agentUnit)(ctx))
+	})
 }

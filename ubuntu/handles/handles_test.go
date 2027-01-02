@@ -38,23 +38,20 @@ func TestTheHostEndIsAFileOrALoopbackAddress(t *testing.T) {
 	}
 }
 
-// Every socket holds a mode, and the collector's is otelcol-contrib's.
-func TestEverySocketHoldsItsOwnerAndMode(t *testing.T) {
+// Every socket holds a mode, which keeps all but root out.
+func TestEverySocketHoldsItsMode(t *testing.T) {
 	t.Parallel()
 	for _, h := range All() {
 		if h.Socket != "" && h.Mode != "0600" {
 			t.Errorf("%s socket mode %q, want 0600", h.Device, h.Mode)
 		}
 	}
-	if OTLP.Owner != 800 || SSHAgent.Owner != 0 {
-		t.Errorf("owners %d and %d, want 800 and 0", OTLP.Owner, SSHAgent.Owner)
-	}
 }
 
-// The fork service's handle is root's and private, and last in the guest's devices.
-func TestForkHandleIsRootsAndPrivate(t *testing.T) {
+// The fork service's handle is private, and last in the guest's devices.
+func TestForkHandleIsPrivateAndLast(t *testing.T) {
 	t.Parallel()
-	if Fork.Socket != Dir+"/fork.sock" || Fork.HostFile != "fork.sock" || Fork.Mode != "0600" || Fork.Owner != 0 {
+	if Fork.Socket != Dir+"/fork.sock" || Fork.HostFile != "fork.sock" || Fork.Mode != "0600" {
 		t.Errorf("Fork = %+v", Fork)
 	}
 	if all := All(); all[len(all)-1] != Fork {
@@ -62,7 +59,7 @@ func TestForkHandleIsRootsAndPrivate(t *testing.T) {
 	}
 }
 
-// A device runs its proxy as the guest's id, and a socket in the guest has its owner and mode.
+// A device runs its proxy as the guest's id, and a socket in the guest is root's and has its mode.
 func TestProxyOfEachHandleIsTheGuests(t *testing.T) {
 	t.Parallel()
 	got := Fork.Proxy("/run/ws/guests/lab", 900001)
@@ -127,26 +124,6 @@ func TestMirrorsLeaveAllAlone(t *testing.T) {
 	}
 	if MirrorBase+MaxMirrors >= MirrorDebugBase {
 		t.Errorf("the mirrors' ports reach the debug range")
-	}
-}
-
-// The build cache's handle is one device at a port that no fixed handle or mirror takes. Its ports
-// are the mirrors' number 0.
-func TestCachePortClearOfMirrors(t *testing.T) {
-	t.Parallel()
-	h := RegistryCache
-	if h.Device != "registry-cache" || h.Port != "127.0.0.1:14400" || h.HostAddr != h.Port || h.Socket != "" || h.HostFile != "" {
-		t.Errorf("RegistryCache = %+v, want one port on both ends", h)
-	}
-	taken := map[string]bool{}
-	for _, o := range append(All(), Mirrors(MaxMirrors)...) {
-		taken[o.Listen()] = true
-	}
-	if taken[h.Listen()] || CacheDebugAddr != MirrorDebugAddr(0) || CacheAddr != MirrorAddr(0) {
-		t.Errorf("the cache at %s meets another handle, or its ports are not the mirrors' number 0", h.Listen())
-	}
-	if got := h.Proxy("/run/ws/guests/lab", 900001); got["listen"] != "tcp:127.0.0.1:14400" || got["connect"] != "tcp:127.0.0.1:14400" || got["security.uid"] != "900001" {
-		t.Errorf("proxy = %v", got)
 	}
 }
 

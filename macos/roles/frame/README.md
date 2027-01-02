@@ -1,8 +1,8 @@
 # The Mac's frame
 
 The frame is what each of the Mac's roles leans on in mise's config. It holds the run directory,
-`/opt/ws/macos`, the plugin `ws` that hands ws's units to `ws unit`, and the checks that keep a
-unit from going unseen. The Mac shares `mise.toml` alone with the server.
+`/opt/ws/macos`, and the line that hands every unit of ws's to `ws unit`, by the plugin `ws`. The Mac
+shares `mise.toml` alone with the server.
 
 ## Use
 
@@ -10,17 +10,30 @@ unit from going unseen. The Mac shares `mise.toml` alone with the server.
 
 1. Make `macos/roles/ROLE/`, with its page, `README.md`. The side's `conf.d` link leads to the
    roles' directory, so the role lands with its directory alone.
-2. Put mise's own parts in its `mise.macos.toml`, and a line `"ws:KIND/NAME" = "in-sync"` under
-   `[bootstrap.packages]` for each unit of ws's. The units go in `units.toml.tmpl`, beside their
-   templates ([kind](../../../engine/core/kind/README.md)). A `[tools]` that the server shares
+2. Put mise's own parts in its `mise.macos.toml`, where it has any. ws's units go in
+   `units.toml.tmpl`, beside their templates ([kind](../../../engine/core/kind/README.md)), and no
+   mise file names one. A `[tools]` that the server shares
    goes in a file of `internal/`, which the role links as its plain `mise.toml`. mise locks it in
    `macos/mise/mise.lock`, beside `mise.macos.lock`.
 3. Put casks in `mise.apps.toml` ([The apps' env](#the-apps-env)).
-4. Run `go test ./macos/...`. Its tests fail on a unit's line that is missing or extra, a `ws:`
-   line in an apps' file, and a path of root's in mise's config.
+4. Run `go test ./macos/...`. Its tests fail on a path of root's in mise's config.
 
-A spec loops over `.Servers` within one unit, as a unit for each server would need a line that
-comes and goes with the server.
+### A copied tool
+
+mise installs a tool under the user's home, on no shell's `PATH`, and the user may write it. A tool
+that a shell, root or a daemon runs takes a copy of root's in `/usr/local/bin`, by a unit of its
+role's:
+
+```toml
+[file.gh]
+path = "/usr/local/bin/gh"
+mode = 0o755
+copy = '{{ call .ToolPath "gh" }}'
+```
+
+ws reads mise's file as the user. Where mise has no such tool, a plan shows the unit as
+due, and a run stops there. `mise -C /opt/ws/macos which gh` then says why. A tool of Homebrew's
+does not serve.
 
 ### Root's paths
 
@@ -41,22 +54,13 @@ The env `apps` loads each role's `mise.apps.toml`, and no other run does. Setup 
 with the env `macos`, then with `-E ws,apps`: mise ends a run at its first failed step, so a
 failed cask stops none of ws's units. The plan and the status read both envs.
 
-### The check of the values
-
-A template in the root's [`mise.macos.toml`](../../../mise.macos.toml) runs
-`ws macos values check` before any unit reads a value. So a plan or a run fails at a bad or
-missing key, and names it with its file. A template runs it, as a template renders before the
-units' phase. The same file holds `ws macos doctor`'s check `values`, which runs it too, as the
-values are the frame's and no role's.
-
 ## Limits
 
-- A line gone from a role's `mise.macos.toml` is a unit that no run sets up, with no error of
-  mise's. ws's read then fails every plan and run where that unit has a change, and names it. A
-  unit already in sync passes.
-- Run mise in `/opt/ws/macos`. Elsewhere ws's read fails every line, and names that directory.
+- Run mise in `/opt/ws/macos`. Elsewhere ws fails the plan, and names that directory.
 - Each unit's read checks every server's values. A bad value, a bad name or a clash between two
-  servers fails every unit, and mise's plan stops before a change.
+  servers fails every unit, and mise's plan stops before a change. Setup and the `servers` commands
+  check them before mise runs. A `mise bootstrap` by hand does not, and may write mise's own files
+  first.
 - mise refuses the plugin where anyone but root or the user may change it, or a directory on its
   way. A plugin that mise does not load drops every unit, with mise's warning alone.
 - mise runs `/usr/local/bin/ws`, which a unit keeps root's, as root runs it. A missing file fails

@@ -41,8 +41,8 @@ func envCheck(t *testing.T) []string {
 	return spec.File["notify-env"].Check
 }
 
-// hostEnv is a host with /etc/ws, the file holding text unless text is empty, and the units' env
-// over the host's values of data.
+// hostEnv is a host with /etc/ws, the file holding text unless text is empty, and the env that gives
+// the units the host's values of data.
 func hostEnv(t *testing.T, text, data string) (*effecttest.Machine, kind.Env) {
 	v, err := values.ParseHost([]byte(data))
 	if err != nil {
@@ -56,7 +56,7 @@ func hostEnv(t *testing.T, text, data string) (*effecttest.Machine, kind.Env) {
 	check := slices.Clone(envCheck(t))
 	check[len(check)-1] = notify.EnvFile + ".ws-check"
 	m.Results[strings.Join(check, " ")] = effecttest.Result{}
-	return m, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Side: "host", Self: rolestest.Self}
+	return m, kind.Env{Data: v, Side: "host"}
 }
 
 // secretsRun is e in the secrets task's run, whose env sets each input of in.
@@ -69,12 +69,10 @@ func secretsRun(e kind.Env, in map[string]string) kind.Env {
 	return e
 }
 
-func envUnit(t *testing.T, e kind.Env) kind.Unit {
-	us, err := kind.Load(e, rolestest.Specs(t, "notify/units.toml.tmpl", "notify/files/notify.env.tmpl", "notify/files/ws-notify@.service",
-		"notify/files/on-failure.conf"))
-	if err != nil {
-		t.Fatal(err)
-	}
+// envUnit loads the role's units by e on m, and returns the file's.
+func envUnit(t *testing.T, m *effecttest.Machine, e kind.Env) kind.Unit {
+	us := rolestest.UnitsOn(t, m, e, rolestest.Specs(t, "notify/units.toml.tmpl", "notify/files/notify.env.tmpl",
+		"notify/files/ws-notify@.service", "notify/files/on-failure.conf"))
 	return rolestest.Unit(t, us, "file/notify-env")
 }
 
@@ -99,14 +97,14 @@ func TestAPlanTakesTheRunsInputs(t *testing.T) {
 		{"a run without the task", old, nil, nil},
 	} {
 		m, e := hostEnv(t, "", "")
-		u := envUnit(t, e)
+		u := envUnit(t, m, e)
 		if c.file != "" {
-			if _, err := step.Run(t.Context(), []step.Step{envUnit(t, secretsRun(e, map[string]string{notify.TokenVar: token, notify.ChatVar: chat})).Step}, e.Out, false); err != nil {
+			if _, err := step.Run(t.Context(), []step.Step{envUnit(t, m, secretsRun(e, map[string]string{notify.TokenVar: token, notify.ChatVar: chat})).Step}, &effecttest.Out{}, false); err != nil {
 				t.Fatalf("%s: %v", c.name, err)
 			}
 		}
 		if c.in != nil {
-			u = envUnit(t, secretsRun(e, c.in))
+			u = envUnit(t, m, secretsRun(e, c.in))
 		}
 		got := rolestest.Changes(t, u)
 		if !slices.Equal(got, c.want) {
@@ -128,7 +126,7 @@ func TestAPlanTakesTheRunsInputs(t *testing.T) {
 func TestARunKeepsTheFilesInputs(t *testing.T) {
 	t.Parallel()
 	m, e := hostEnv(t, "# by an older run\n"+lines(token, chat, "https://api.telegram.org"), "WS_NOTIFY_API: http://127.0.0.1:18080\n")
-	if _, err := step.Run(t.Context(), []step.Step{envUnit(t, e).Step}, e.Out, false); err != nil {
+	if _, err := step.Run(t.Context(), []step.Step{envUnit(t, m, e).Step}, &effecttest.Out{}, false); err != nil {
 		t.Fatal(err)
 	}
 	got := string(m.Files[notify.EnvFile])
@@ -138,8 +136,8 @@ func TestARunKeepsTheFilesInputs(t *testing.T) {
 	if m.Modes[notify.EnvFile] != 0o600 {
 		t.Errorf("notify.env's mode = %o, want 0600", m.Modes[notify.EnvFile])
 	}
-	if p := rolestest.Plan(t, envUnit(t, e)); len(p.Changes) != 0 {
-		t.Errorf("a second plan = %q, want none", rolestest.Changes(t, envUnit(t, e)))
+	if p := rolestest.Plan(t, envUnit(t, m, e)); len(p.Changes) != 0 {
+		t.Errorf("a second plan = %q, want none", rolestest.Changes(t, envUnit(t, m, e)))
 	}
 }
 

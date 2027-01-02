@@ -13,10 +13,10 @@ policy into the console, make the OAuth client, and store its secret.
 
 The OAuth client's secret, `tskey-client-...`, is the host's secret input `WS_TAILSCALE_AUTHKEY`
 ([Secret inputs](../frame/README.md#secret-inputs)), a value that every host shares, set by
-`fnox set WS_TAILSCALE_AUTHKEY --provider age`. A host's profile may hold its own, which wins. Run
-the secrets task to join the node. With an empty one the host's own setup passes and joins nothing,
-and `ws macos servers enroll` fails. The secret never expires, and a node under a tag holds no key
-that expires, where an auth key would last 90 days at most.
+`ws macos secrets set WS_TAILSCALE_AUTHKEY` on the Mac. Run the secrets task to join the node. With
+an empty one the host's own setup passes and joins nothing, and `ws macos servers enroll` fails. The
+secret never expires, and a node under a tag holds no key that expires, where an auth key would last
+90 days at most.
 
 ### The policy
 
@@ -24,7 +24,7 @@ that expires, where an auth key would last 90 days at most.
 controls. ws never sends it.
 
 - A member's device reaches each port of any node and of any route that the console approved.
-  Those are the hosts, their slots in `10.99.0.0/20`, and the VPN's floors that a host relays
+  Those are the hosts, their slots in `10.99.0.0/17`, and the VPN's floors that a host relays
   ([The relay](../ikeward/README.md#the-relay)). Members reach one another too, which the
   maintainer accepts. SSH stays sshd's, by key.
 - A member's device reaches the internet through a host's exit node, by `autogroup:internet`.
@@ -37,9 +37,9 @@ controls. ws never sends it.
 
 ### The routes
 
-A host advertises its slot's `10.99.H.0/24`, H its `WS_SLOT`, and a device of the tailnet reaches a
-guest at its address in it ([the guests' addresses](../incus/README.md#the-hosts-slot)). Nothing
-masquerades what goes to a guest, so a guest sees the device's own address
+A host advertises the /21 of its slot, `WS_SLOT`, and a device of the tailnet reaches a guest at its
+address in it ([the guests' addresses](../incus/README.md#the-hosts-slot)). Nothing masquerades what
+goes to a guest, so a guest sees the device's own address
 ([what reaches it](../incus/README.md#what-reaches-it)).
 
 A host whose VPN is on advertises its `WS_VPN_FLOORS` too, and relays the VPN to the tailnet's
@@ -94,9 +94,8 @@ CI's, passes with a note. The doctor's check `tailnet` runs it ([doctor](../doct
 The package comes from Tailscale's own repository, and the role pins no version. Unattended
 upgrades install each release on the next idle night, as Tailscale's own updater is off.
 
-The package's unit holds no OOM score, so a drop-in gives tailscaled -500, under the guests'
-([incus](../incus/README.md#the-host-before-the-guests)). The run that first writes it restarts
-tailscaled once, which drops the tailnet for seconds.
+A drop-in gives tailscaled [the host's OOM score](../incus/README.md#the-host-before-the-guests). The
+run that first writes it restarts tailscaled once, which drops the tailnet for seconds.
 
 ### The port
 
@@ -112,6 +111,9 @@ Tailscale alone does not survive an outage. After a restart of tailscaled, a nod
 until DERP returns, even with the policy's `cache-network-maps`, as v1.104.1 showed. It never finds
 a path that came up after the outage began. So ssh falls back to the public address that the
 router forwards ([ssh on the Mac](../../../macos/roles/ssh/README.md)).
+
+A run that joins the node waits 5 minutes at most for it to be `Running`, and then fails. The timer's
+next run tries again ([secrets](../secrets/README.md#use)), and asks Tailscale for another auth key.
 
 ## See also
 

@@ -35,15 +35,15 @@ jobs:
   # The host's cases run in five jobs at once, each aiming at 20 minutes, a share of e2e/host's
   # TestCases each (README.md#the-host-job). Each sets a booted runner up as a host, as Docker's
   # forward policy and its published ports need systemd. A run by hand runs the jobs that its
-  # input jobs names, and every job where it names none. Each step's -test.timeout ends
-  # within 29 of the job's 30 minutes, past the steps before it, so a failure's steps still print.
+  # input jobs names, and every job where it names none. Each step's -test.timeout ends a
+  # minute or more before its job does, past the steps before it, so a failure's steps still print.
   #
   # host and secrets take the second setup, which starts Caddy by the DNS token of the environment
   # dns. A run on a branch that dns does not admit fails there (host.md#the-dns-token-of-ci).
   host:
     if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' host ') }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 32
     environment: dns
     permissions:
       contents: read
@@ -88,17 +88,18 @@ jobs:
           build-go-key: ${{ steps.prepare.outputs.build-go-key }}
           build-go-matched-key: ${{ steps.prepare.outputs.build-go-matched-key }}
       # e2e/guest's test runs in main as root, so its probes read main's files and units directly.
-      # Its timeout and Rex's cover one bound each, and end within 29 of the job's 30 minutes.
+      # Its timeout and the next step's cover one bound each, and leave 2 of the job's 32 minutes.
       - name: The guest's cases
         run: |
           sudo incus file push --mode 0700 "$RUNNER_TEMP/e2e-guest" main/root/e2e-guest
           sudo incus exec main --env "GITHUB_ACTIONS=$GITHUB_ACTIONS" -- \
               /root/e2e-guest -e2e -test.v -test.run '^TestCases$' -test.timeout 2m
-      # Last, as the cases above count on a guest main that never restarted.
+      # Last, as the cases above count on a guest main that never restarted. Its restore of review
+      # cuts two forks, each a boot of 12 seconds, past the 30 seconds of the rest.
       - name: Rex across main's restart
         run: |
           sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
-              -test.run '^TestRexRestart$' -test.timeout 3m
+              -test.run '^TestRexRestart$' -test.timeout 5m
       - name: The host's failure
         if: failure()
         uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/
@@ -120,7 +121,7 @@ jobs:
         uses: ./.github/actions/prepare-host # zizmor: ignore[self-repository] actionlint rejects $/
       - name: The fork groups
         run: |
-          cases=10-list,20-create,30-exec,40-tables,50-mounts,60-volume
+          cases=10-list,20-create,30-exec,40-tables,50-mounts,60-volume,70-guard
           cases=$cases,90-sem,91-mark,92-claude-session,93-rex-session,94-rex-reenter
           sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
               -test.run '^TestCases$' -test.timeout 27m -main-alone -cases "$cases"
@@ -178,7 +179,7 @@ jobs:
         if: failure()
         uses: ./.github/actions/host-failure # zizmor: ignore[self-repository] actionlint rejects $/
 
-  # The secrets key, after the second setup, which starts Caddy, as the secrets' cases swap its
+  # The secrets task, after the second setup, which starts Caddy, as the secrets' cases swap its
   # token. review stays, as the leak scan reads it.
   secrets:
     if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' secrets ') }}
@@ -210,7 +211,7 @@ jobs:
               -sealed "$RUNNER_TEMP/ws-dns-token"
       # age-keygen from go.sum's module makes the fleet key. The test pushes e2e/guest's binary into
       # main and review, where its TestScan seeks the made-up values: 5 minutes in run 51549554317.
-      - name: The secrets key
+      - name: The fleet key and the secrets task
         run: |
           .tools/build linux amd64 "$RUNNER_TEMP/age-keygen" filippo.io/age/cmd/age-keygen
           sudo --preserve-env=GITHUB_ACTIONS "$RUNNER_TEMP/e2e-host" -e2e -test.v \
@@ -226,11 +227,6 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-    # bash with pipefail, rather than the default bash -e, so that a failing command fails its step
-    # through a tee too.
-    defaults:
-      run:
-        shell: bash
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -244,7 +240,7 @@ jobs:
         run: sh .tools/install-build darwin arm64
       # The Mac's Go tests build and run as the runner's user, and a case runs sudo where a command
       # needs root. They run from the checkout's root, as the cases read the tree's files. A new
-      # case goes in e2e/client's TestCases, and nothing here.
+      # case of client goes in e2e/client's TestCases, and nothing here. TestStick is stick's.
       - name: Build the tests
         run: |
           go=$(sh .tools/run -path go)
@@ -254,10 +250,16 @@ jobs:
         run: |
           go=$(sh .tools/run -path go)
           "$go" test -count=1 -run '^TestTree' ./internal/setup/
-      # Run 50371789475 took 9 minutes here and 1 before: the timeout leaves the job a margin.
+      # The timeout ends the tests before the job's does, so that a case that hangs is named.
       - name: The cases
         run: |
           "$RUNNER_TEMP/e2e-client" -e2e -test.v -test.run '^TestCases$' -test.timeout 17m
+
+  stick:
+    if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' stick ') }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/stick.yml # zizmor: ignore[self-repository] actionlint rejects $/
 
   install:
     if: ${{ !inputs.jobs || contains(format(' {0} ', inputs.jobs), ' install ') }}

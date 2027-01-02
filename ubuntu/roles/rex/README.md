@@ -61,8 +61,10 @@ A fork runs no Rex server of its own, as its parent's serves its panes. A bare `
 shell starts one that stops about 10 seconds after its last client.
 
 - A fork that holds work stays when claude ends, stopped by the idle sweep
-  ([The guard](../fork/README.md#the-guard)). Its pane keeps its label, and the re-entry takes it
-  again.
+  ([The guard](../fork/README.md#the-guard)).
+  Its pane keeps its label, and the re-entry takes it again.
+- A fork where claude left a process running, as a build server, stays and runs on, and its pane
+  keeps its label. The idle sweep takes the fork once that process has ended.
 - A pane closed before claude ends never removes its fork. The idle sweep stops it, or removes a
   clean one ([Idle forks](../fork/README.md#idle-forks)).
 - Where the fork fails to start, as at a cap, the pane says why and stays a shell.

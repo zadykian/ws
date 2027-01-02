@@ -14,7 +14,7 @@ const dockerMirrorsFile = "[[mirror]]\nupstream = 'ghcr.io'\nserver = 'https://g
 // A guest alone pulls through the mirrors, and after Docker runs with its forward policy.
 func TestDockerMirrorsAreTheGuestsAlone(t *testing.T) {
 	t.Parallel()
-	for side, v := range sideValues(t) {
+	for side, v := range sideValues() {
 		if has := slices.Contains(specLines(t, side, v), "state/docker-mirrors"); has != (side == "guest") {
 			t.Errorf("the %s has state/docker-mirrors = %v", side, has)
 		}

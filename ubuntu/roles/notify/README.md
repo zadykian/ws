@@ -53,28 +53,53 @@ of its name to `/dev/null` in its own `.d` directory. So a failed send starts no
 
 The doctor's timer runs `ws ubuntu host notify doctor` ([The timer](../doctor/README.md#the-timer)).
 It runs `ws ubuntu host doctor --json`, prints the report, and reads its verdict: the checks that
-fail or time out, and mise's own errors. Output that does not parse is the verdict `no report`. It
-sends only where the verdict's names differ from those of `/var/lib/ws/notify/verdict`:
+fail or time out, and mise's own errors. Output that does not parse, or names
+neither a check nor an error, is the verdict `no report`. A check over several parts also gives
+subjects, which name what failed ([A role's check](../doctor/README.md#a-roles-check)). The command
+empties `/run/ws/doctor` first, so a subject there is this run's.
 
-- `HOST: the doctor fails:`, then a line for each check, its name and its hint, both fixed text;
-- `HOST: the doctor passes again`, where none is left.
+It sends only where a pair of check and subject is new or ended, against those of the last verdict
+sent, in `/var/lib/ws/notify/verdict`:
+
+```text
+HOST: new: guests (lab: down)
+ended: guests (main: docker.service failed)
+the doctor fails:
+- guests (lab: down): HINT
+- units (ws-doctor.timer is not active): HINT
+```
+
+- `new:` and `ended:` stand only where the last verdict failed too. A first fail opens with
+  `the doctor fails:`.
+- A run in which no check ran ends no check's fault, as it read none.
+- `HOST: the doctor passes again` comes where no fault is left.
+- A message shows 64 characters of a subject, 3 subjects of a check and 3 pairs of each first line,
+  and counts the rest. The file holds every pair whole, so a fault that goes unshown still sends.
 
 A hint's change alone is no change, and a missing file is a verdict that passes, so a new host
 that passes sends nothing. The file takes the new verdict once the send succeeds, so a failed send
-waits for the next hour's run. A guest sends nothing of its own: the doctor's check `guests` lists
+waits for the next hour's run. A guest sends nothing of its own: the doctor's check `guests` names
 a guest's failed unit. The command exits 0 on any verdict, and 1 where the doctor gave no report,
 after it sends that.
 
 ## Limits
 
+### A fault that comes and goes
+
+Each change of the faults sends, so a guest that answers every other hour sends a message each hour.
+A check that times out, or ends in an error, writes no subject. So its message ends the older ones,
+as `ended: guests (lab: down)`, though `lab` may still be down. `reboot` makes a guest that does not
+answer a note, so an upgrade that waits there ends too. `services` and `disks-pool` give no subject,
+so a second fault of theirs sends nothing. A service that fails sends its own message.
+
 ### A unit in a loop
 
-systemd starts the `OnFailure=` unit at each failure of a unit that restarts, as ws-fans,
-ws-forks and ws-registry@ do 5 s after one. Its own limit, 5 starts in 10 s, bounds no such loop.
-So `ws-notify@.service` takes `StartLimitIntervalSec=1h` and `StartLimitBurst=3`: 3 messages an
-hour at most for each unit. The fourth start in the hour fails the instance, which the doctor's
-check `failed` then lists. It stays failed until a start that the limit lets through, or until
-`systemctl reset-failed`. The failing unit keeps its own restarts.
+systemd starts the `OnFailure=` unit at each failure of a unit that restarts. ws-fans, ws-forks,
+ws-git-proxy, ws-registry@ and ws-ssh-agent restart 5 s after one. Its own limit, 5 starts in 10 s,
+bounds no such loop. So `ws-notify@.service` takes `StartLimitIntervalSec=1h` and `StartLimitBurst=3`:
+3 messages an hour at most for each unit. The fourth start in the hour fails the instance, which the
+doctor's check `failed` then lists. It stays failed until a start that the limit lets through, or
+until `systemctl reset-failed`. The failing unit keeps its own restarts.
 
 ## See also
 

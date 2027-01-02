@@ -12,15 +12,8 @@ import (
 // ConfigDir holds the registries' configs and values.MirrorsFile.
 const ConfigDir = "/etc/ws/registry"
 
-// ttl is how long a mirror keeps a blob or a manifest that no pull has touched.
+// ttl is how long a mirror keeps a blob or a manifest after its fetch. No later pull renews it.
 const ttl = "168h"
-
-const health = `health:
-  storagedriver:
-    enabled: true
-    interval: 10s
-    threshold: 3
-`
 
 // ConfigFile is the config of the mirror of upstream.
 func ConfigFile(upstream string) string { return path.Join(ConfigDir, upstream+".yml") }
@@ -41,28 +34,13 @@ http:
   addr: %s
   debug:
     addr: %s
-%sproxy:
+health:
+  storagedriver:
+    enabled: true
+    interval: 10s
+    threshold: 3
+proxy:
   remoteurl: %s
   ttl: %s
-`, file.Header("#"), path.Join(MirrorsMount, upstream), handles.MirrorAddr(n), handles.MirrorDebugAddr(n), health, values.Remote(upstream), ttl)
-}
-
-// CacheName is the build cache's instance. No upstream is named so, as a mirror's name holds a dot.
-const CacheName = "cache"
-
-// CacheConfig returns the config of the build cache, a registry that takes a push. Deletes stay
-// off, as BuildKit's cache needs none, and the wipe empties the registry whole.
-func CacheConfig() []byte {
-	return fmt.Appendf(nil, `%s
-version: 0.1
-storage:
-  filesystem:
-    rootdirectory: %s
-  delete:
-    enabled: false
-http:
-  addr: %s
-  debug:
-    addr: %s
-%s`, file.Header("#"), CacheMount, handles.CacheAddr, handles.CacheDebugAddr, health)
+`, file.Header("#"), path.Join(MirrorsMount, upstream), handles.MirrorAddr(n), handles.MirrorDebugAddr(n), values.Remote(upstream), ttl)
 }

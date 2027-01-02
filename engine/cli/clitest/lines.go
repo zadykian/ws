@@ -12,63 +12,6 @@ import (
 	"github.com/pelletier/go-toml/v2"
 )
 
-// MiseLines returns the units that the files of glob name under [bootstrap.packages], each
-// "ws:KIND/NAME" without its prefix. A package whose value is a table, as mise's macos-app, is no
-// unit. A unit in two of the files fails the test.
-func MiseLines(t testing.TB, glob string) map[string]bool {
-	files, err := filepath.Glob(glob)
-	if err != nil {
-		t.Fatal(err)
-	}
-	lines := map[string]bool{}
-	where := map[string]string{}
-	for _, f := range files {
-		text, err := os.ReadFile(f) //nolint:gosec // a file of the tree, found by the test
-		if err != nil {
-			t.Fatal(err)
-		}
-		var c struct {
-			Bootstrap struct {
-				Packages map[string]any `toml:"packages"`
-			} `toml:"bootstrap"`
-		}
-		if err := toml.Unmarshal(text, &c); err != nil {
-			t.Fatalf("%s: %v", f, err)
-		}
-		for pkg, value := range c.Bootstrap.Packages {
-			name, ok := strings.CutPrefix(pkg, "ws:")
-			if _, line := value.(string); !ok || !line {
-				continue
-			}
-			if other, twice := where[name]; twice {
-				t.Errorf("%q is in %s and %s: one role names a unit", pkg, other, f)
-			}
-			lines[name], where[name] = true, f
-		}
-	}
-	return lines
-}
-
-// CompareLines reports each unit of want that got lacks, and each of got that want lacks, as the
-// line to add to or drop from the files of where.
-func CompareLines(t testing.TB, where string, want []string, got map[string]bool) {
-	for _, name := range want {
-		if !got[name] {
-			t.Errorf("%s: missing \"ws:%s\" = %q", where, name, "in-sync")
-		}
-	}
-	extra := []string{}
-	for name := range got {
-		if !slices.Contains(want, name) {
-			extra = append(extra, name)
-		}
-	}
-	slices.Sort(extra)
-	for _, name := range extra {
-		t.Errorf("%s: extra \"ws:%s\" = %q, which no spec gives there", where, name, "in-sync")
-	}
-}
-
 // LinksRoles fails the test where link, a side's conf.d, does not read want, or where its
 // directory holds a file. mise loads each directory there as a role's, and a file beside them in
 // every env.
@@ -87,6 +30,50 @@ func LinksRoles(t testing.TB, link, want string) {
 			t.Errorf("%s: mise would load it in every env: a role is a directory", filepath.Join(link, e.Name()))
 		}
 	}
+}
+
+// unitsLine is the one package of ws's in a side's config: it stands for every unit of the side.
+const unitsLine = "ws:units"
+
+// UnitsLine fails the test where root, a side's root config, lacks the one line of ws's units. It
+// fails too where a file of globs names a package of ws's. mise calls ws by that line alone, and ws
+// refuses a unit named beside it.
+func UnitsLine(t testing.TB, root string, globs ...string) {
+	if got := wsPackages(t, root)[unitsLine]; got != "in-sync" {
+		t.Errorf("%s gives %q the value %v, want \"in-sync\": without the line mise runs no unit of the side", root, unitsLine, got)
+	}
+	for _, glob := range append([]string{root}, globs...) {
+		files, err := filepath.Glob(glob)
+		if err != nil || len(files) == 0 {
+			t.Errorf("%s names no file (%v)", glob, err)
+		}
+		for _, f := range files {
+			for _, pkg := range slices.Sorted(maps.Keys(wsPackages(t, f))) {
+				if f != root || pkg != unitsLine {
+					t.Errorf("%s names %q: drop the line, as %q of %s stands for every unit", f, pkg, unitsLine, root)
+				}
+			}
+		}
+	}
+}
+
+// wsPackages returns the entries of mise's file f under [bootstrap.packages] that the plugin ws
+// takes, each by its whole name.
+func wsPackages(t testing.TB, f string) map[string]any {
+	text, err := os.ReadFile(f) //nolint:gosec // a file of the tree, found by the test
+	if err != nil {
+		t.Fatal(err)
+	}
+	var c struct {
+		Bootstrap struct {
+			Packages map[string]any `toml:"packages"`
+		} `toml:"bootstrap"`
+	}
+	if err := toml.Unmarshal(text, &c); err != nil {
+		t.Fatalf("%s: %v", f, err)
+	}
+	maps.DeleteFunc(c.Bootstrap.Packages, func(pkg string, _ any) bool { return !strings.HasPrefix(pkg, "ws:") })
+	return c.Bootstrap.Packages
 }
 
 // SharedTools fails the test on each file of glob that is no relative link to a file of the

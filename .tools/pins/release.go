@@ -92,7 +92,7 @@ func (t *tree) writeLines(file string, lines []string) error {
 }
 
 // miseRelease bumps the mise that ws installs to its latest release, with the sum of each target's
-// .tar.zst, GitHub's digests.
+// .tar.zst, GitHub's digests. A release that does not fit the pin changes nothing in the file.
 func (t *tree) miseRelease(ctx context.Context) error {
 	lines, err := t.readLines(miseFile)
 	if err != nil {
@@ -107,17 +107,23 @@ func (t *tree) miseRelease(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	old := goValue(lines[at])
 	version, err := versionOf(rel.Tag, "v{version}")
+	if t.r.keeps("mise", old, err) {
+		return nil
+	}
 	if err != nil {
 		return fmt.Errorf("mise: %w", err)
 	}
-	old := goValue(lines[at])
 	if !t.r.ahead("mise", old, version) {
 		return nil
 	}
 	for _, target := range pins.sorted() {
 		i := pins.sums[target]
 		sum, err := t.gh.sum(ctx, "jdx/mise", rel, fmt.Sprintf("mise-v%s-%s.tar.zst", version, target))
+		if t.r.keeps("mise", old, err) {
+			return nil
+		}
 		if err != nil {
 			return fmt.Errorf("mise: %w", err)
 		}
@@ -199,11 +205,15 @@ func (t *tree) signoz(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	old := string(m[1])
 	version, err := versionOf(rel.Tag, "v{version}")
+	if t.r.keeps("SigNoz", old, err) {
+		return nil
+	}
 	if err != nil {
 		return fmt.Errorf("SigNoz: %w", err)
 	}
-	if old := string(m[1]); version != old {
+	if version != old {
 		t.r.notes = append(t.r.notes, fmt.Sprintf("SigNoz: %s is out; the casting pins %s.", version, old))
 	}
 	return nil

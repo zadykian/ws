@@ -13,6 +13,7 @@ import (
 	"github.com/pelletier/go-toml/v2"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/roles/rolestest"
 )
 
 // run is a run state's fields, as units.toml.tmpl gives them before a render.
@@ -106,7 +107,7 @@ func TestTheLockfilePinsEachPackageOfPackageJSON(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 	}
-	if len(pkg.Dependencies) != 4 || lock.LockfileVersion != 3 {
+	if len(pkg.Dependencies) != 3 || lock.LockfileVersion != 3 {
 		t.Fatalf("%d dependencies, lockfileVersion %d", len(pkg.Dependencies), lock.LockfileVersion)
 	}
 	for name, version := range pkg.Dependencies {
@@ -215,8 +216,8 @@ func TestRoslynCheckNamesTheCommandsVersion(t *testing.T) {
 	if version != strings.ToLower(version) {
 		t.Errorf("roslyn's version %q is not in lower case, as the store names it", version)
 	}
-	m, e := machine(t)
-	changes(t, units(t, e, "state/devtools-roslyn")[0])
+	m, us := units(t)
+	rolestest.Plan(t, rolestest.Unit(t, us, "state/devtools-roslyn"))
 	if !slices.ContainsFunc(m.Calls, func(c string) bool { return strings.HasSuffix(c, " "+r.Check[4]+" "+version) }) {
 		t.Errorf("calls %q, want the check of %s", m.Calls, version)
 	}

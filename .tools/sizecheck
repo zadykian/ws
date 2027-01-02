@@ -37,7 +37,7 @@ main() {
     trap 'rm -rf "$tmp"' EXIT
     trap 'exit 1' HUP INT TERM
     dir=$(dirname -- "$0")
-    for kind in md yaml sh py j2 go lua; do
+    for kind in md yaml sh go lua; do
         "$dir/files" "$kind" "$@" >>"$tmp/listed"
     done
     LC_ALL=C sort -u "$tmp/listed" >"$tmp/files"

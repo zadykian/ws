@@ -6,9 +6,10 @@ CI tries ws as far as a runner can, in two workflows:
   base, and on each push to `main`. The ruleset on `main` requires both.
 - `e2e.yml` runs after the merge: on each push to `main`, each night, on a release's tag and by
   hand. Its `host`, `forks`, `fork-moves`, `fork-review` and `secrets` each set a runner up as a
-  host with its guests, `client` sets up a Mac, and `install` tries `install.sh` and `ws update`.
-  `metal` installs a host by Ubuntu's own installer, by `metal.yml`. The jobs run on no pull
-  request, as each aims at 20 minutes, and `metal` takes up to 60.
+  host with its guests, `client` sets up a Mac, `stick` makes the installer's stick by
+  `stick.yml`, and `install` tries `install.sh` and `ws update`. `metal` installs a host by Ubuntu's
+  own installer, by `metal.yml`. The jobs run on no pull request, as each aims at 20 minutes, and
+  `metal` takes up to 60.
 
 `e2e-issue.yml` opens an issue where `e2e.yml` ends red on `main`'s push or at night, by
 [e2e-issue](../../.tools/e2e-issue/main.go).
@@ -31,7 +32,7 @@ CI tries ws as far as a runner can, in two workflows:
    `gh workflow run e2e.yml --ref BRANCH`, and some of its jobs by `-f jobs='forks fork-moves'`.
    No landing waits for one.
 1. Read a failure in its step's log. A job of the host that fails prints the system daemon's log, on
-   the host and in `main`, the host's swap, and `main`'s first boot.
+   the host and in `main`, the host's failed units, and `main`'s first boot.
 1. Rerun a job that a mirror's 503 failed. A rerun that ends green closes the issue too, unless a
    newer run is red.
 1. Add a case where its job runs it: see [The host job](#the-host-job) and [The Mac](#the-mac).
@@ -62,10 +63,7 @@ release.
 | `fork-review` | `main` | `10-list`, `95-review` and `96-night` | 15 to 19 |
 | `secrets` | `main`, `review` | `second`, then `TestSecretsKey` | 14 to 21 |
 
-The minutes are the lowest and the highest of the jobs that passed in `main`'s 17 runs from
-50600303760 to 51549554317. In them `fork-review` ran `81-pool`, whose minute the table
-gives to `fork-moves`, and no `96-night`, whose 6 are run 51647995863's. A first setup takes 6 to
-11 of them.
+The minutes are those of jobs that passed in `main`'s runs. A first setup takes 6 to 11 of them.
 
 - `second` runs `ws ubuntu host setup` again, and `main`'s setup again by force, and the plan must
   exit 0 after each. It starts Caddy, which `os` and the secrets' cases need.
@@ -80,9 +78,9 @@ gives to `fork-moves`, and no `96-night`, whose 6 are run 51647995863's. A first
   saves the caches that it restored, in `host` alone.
 - [The host's cases](host.md) says more of the DNS token, the fork cases, the runner's skel and
   GitHub's caches.
-- Each of the five aims at 20 minutes, and runs out at 30. A job's step gives its test a `-test.timeout`
-  that ends before the job does, so a failure's steps still print. Time a new case first, and give
-  its job the minutes, or a job of its own.
+- Each of the five aims at 20 minutes, and runs out at 30, `host` at 32. A job's step gives its test
+  a `-test.timeout` that ends before the job does, so a failure's steps still print. Time a new case
+  first, and give its job the minutes, or a job of its own.
 - A case is a subtest of its step's test, by the harness [internal/e2e](../../internal/e2e). A
   `Must` changes state, and stops the test where it fails. A `Check` only reads, and the test goes
   on past it. A case waits on a service outside the runner only as a `Try`, which warns alone.
@@ -90,47 +88,16 @@ gives to `fork-moves`, and no `96-night`, whose 6 are run 51647995863's. A first
 - Add a case to the file of its part, in the order of the state it needs. A part that adds a `Try`
   lists it under [The try cases](host.md#the-try-cases), with the service that it waits on.
 - No step of the job is a `Try`, as its cases share the machine's state.
-- [caddy_test.go](../../e2e/host/caddy_test.go) opens a page server of `main` and SigNoz's readyz
-  through Caddy, by names of the host's zone, and `main` must reach neither. Caddy must refuse a
-  request to SigNoz that another site's page sends. `/usr/bin/caddy` must hold the DNS modules,
-  beside the package's own. CI joins no tailnet, so Caddy must find no address and write no public
-  record to the real zone. A namespace across a link stands in for a device, with the role's table
-  of ports loaded for that link. It must open `main`'s port by its own number, and Caddy by 443.
-  No case proves the record, or the Mac's and the iPad's trust.
-- `os` runs `unattended-upgrade --dry-run --debug`, which downloads each waiting upgrade and installs
-  none ([base_test.go](../../e2e/host/base_test.go)). No case upgrades Incus or Docker for real.
-- `ws ubuntu host doctor` must pass after the guests' cases. The job prints and resets the
-  runner's failed units before ws's setup, so its check `failed` counts ws's alone. The timer's
-  service must run it and pass there too, as the verdict's line in that run's journal says
-  ([The timer](../../ubuntu/roles/doctor/README.md#the-timer)).
-- The runner's values and `metal`'s answers turn ws's
-  [night upgrade](../../ubuntu/roles/base/README.md#unattended-upgrades) off, so that none meets
-  a case. Each guest takes its host's `WS_NIGHTLY_UPGRADES_ENABLED`.
-- The last of `host`'s `TestCases` load `review`, which holds the runner's cores, on each CPU. The
-  host's services must keep up ([pressure_load_test.go](../../e2e/host/pressure_load_test.go)). No
-  case fills the RAM, as on a runner the fill ends the job.
-  `TestRexRestart` wrecks `review` and restores it from an older snapshot.
-- The disks' cases expect smartd's unit to skip itself, as the runner is a virtual machine. Each
-  read of `ws ubuntu host disks` must pass, as the guests are new and the pool is healthy. The
-  runner's root holds its image's tools, so its floor is 5%
-  ([disks_test.go](../../e2e/host/disks_test.go), [disks](../../ubuntu/roles/disks/README.md)).
-- `secrets` builds `age-keygen` from go.sum's module, which makes the fleet key of its
-  stand-in repository ([secrets_key_test.go](../../e2e/host/secrets_key_test.go)). Its test pushes
-  [e2e/guest](../../e2e/guest)'s binary into `main` and `review`, where its `TestScan` seeks the
-  made-up values.
-- The bot's cases stand a fake of Telegram's Bot API on the runner's loopback, which
-  `WS_NOTIFY_API` names, and seed a made-up token and chat. A unit that fails, and a change of the
-  doctor's verdict, must reach it, with no token in the journal
-  ([notify_test.go](../../e2e/host/notify_test.go), [notify](../../ubuntu/roles/notify/README.md)).
+- No case proves Caddy's public record, as CI joins no tailnet, or that the Mac and the iPad trust its
+  certificate. None upgrades Incus or Docker for real.
 
 ## The Mac
 
 `client` sets up a Mac on GitHub's macOS runner by `ws macos setup --in-place`, as the
 [runbook](../../macos/runbook.md) runs it, on the tree in `/opt/ws` with ws's build. Its cases are
-`TestCases` of [e2e/client](../../e2e/client), in order. The job builds the test binary and runs it
-as the runner's user, from the checkout's root, with a timeout under the job's. Setup's plan must
-exit 2 before the first run and 0 after it, and a later run must call no sudo. The job runs the
-tree's tests of `internal/setup` too, as its unpack takes the Mac's own `sh` and `tar`.
+`TestCases` of [e2e/client](../../e2e/client), in order. Setup's plan must exit 2 before the
+first run and 0 after it, and a later run must call no sudo. The job runs the tree's tests of
+`internal/setup` too, as its unpack takes the Mac's own `sh` and `tar`.
 
 - Each case takes the runner as the one before left it, so a case that changes state stops the
   rest where it fails. A probe that only reads fails its case, and the rest go on, unless it ran
@@ -151,9 +118,9 @@ tree's tests of `internal/setup` too, as its unpack takes the Mac's own `sh` and
 - `ws macos doctor` must pass after setup, its checks `values` and `agent` included. With no tailnet
   login and no server, `60-doctor` ([tools_test.go](../../e2e/client/tools_test.go)) skips `tailnet`
   and `servers` by a `mise.local.toml` of its own, which its cleanup removes.
-- `97-stick` ([stick_test.go](../../e2e/client/stick_test.go)) makes the installer's stick on a disk
-  image, compares each file with the ISO's and prints the seconds that it took. Keep it the last,
-  as its download may fail for no fault of the Mac's.
+- The job `stick` runs `97-stick` ([stick_test.go](../../e2e/client/stick_test.go)) alone, with ws
+  and no setup. It makes the installer's stick on a disk image, compares each file with the ISO's
+  and prints the seconds that it took.
 
 ## The install job
 
@@ -168,7 +135,7 @@ tree's build (`16-install` in [runner_test.go](../../e2e/client/runner_test.go))
 `metal` installs the commit's own build on a made-up server in QEMU, as
 [the README](../../README.md#a-new-server) installs a real one, and `TestCases` of
 [e2e/metal](../../e2e/metal) follows it. The installer boots from its one stick with Secure Boot on
-and a TPM of swtpm's, the first boot sets the host up, and the host reboots once.
+and a TPM of swtpm's. Then enroll's own command runs the first setup, and the host reboots once.
 
 - It runs in every run of `e2e.yml` that names no jobs, and alone by `-f jobs=metal` ([Use](#use)).
   The machine is a guest of the runner, so it fails at once where that has no `/dev/kvm`.
@@ -179,8 +146,8 @@ and a TPM of swtpm's, the first boot sets the host up, and the host reboots once
 - A release's ws holds its tree, and a build at no release's tag holds none
   ([Releases](release.md)). So the job tags the commit `v0.0.0-rc.1` in its own checkout, and
   never pushes the tag. A release's run builds at its own tag.
-- Its answers are ws's own, for the host `metal` and a key made in the job. The differences are
-  the runner's releases and Docker's file for [Docker Hub's mirror](host.md#docker-hubs-limit).
+- Its answers are ws's own but for the runner's releases, for the host `metal` and the job's key. The
+  test writes Docker's file for [its mirror](host.md#docker-hubs-limit) before the first setup.
 - The test makes the stick's image from Ubuntu's ISO: an MBR with one FAT32 volume named `CIDATA`,
   as macOS erases a stick. It holds the ISO's files, less the symlinks, which FAT cannot hold, and
   ws's answers at its top. The machine takes it as a USB drive, and has the installer nowhere else.
@@ -203,22 +170,22 @@ from a write:
 
 - `bump` runs `make pins` on `main`, which runs the releases it fetches, so it holds no secret:
   the read-only `github.token` alone, for GitHub's API limit. It uploads the diff and the body,
-  and writes the body to its summary, which names the held and unchecked pins where nothing
-  moved.
+  and writes the body to its summary, which names the held, kept and unchecked pins where
+  nothing moved.
 - `open` runs no code of the diff. It refuses a diff that makes, deletes or renames a file, or
   touches one that holds no pin, and names the file. It closes the pull requests of the weeks
   before, and deletes each `pins/` branch left. Then it commits the diff on `main` through
-  GitHub's API as the App `ws-upkeep`, with no author, so GitHub signs it. Its pull request on
+  GitHub's API by `github.token`, with no author, so GitHub signs it. Its pull request on
   `pins/YYYY-MM-DD` opens ready, and `host` and `client` try the moved pins after its merge.
 
-The App's token, not the workflow's: a pull request that `github.token` opens starts no check. Its
-key is not `ws-author`'s, which reaches each repository a guest may push to. Set the App up once:
+Two steps stay by hand:
 
-1. Make a GitHub App `ws-upkeep` with no webhook, with the repository permissions contents and
-   pull requests, read and write, and install it on ws alone.
-1. Store its private key as the Actions secret `WS_UPKEEP_PRIVATE_KEY`, and its client ID as the
-   Actions variable `WS_UPKEEP_CLIENT_ID`.
-1. Run `pins.yml` once by hand from the Actions tab, and read its pull request.
+- Once, turn on "Allow GitHub Actions to create and approve pull requests", under Settings,
+  Actions, General. Without it, `open` fails at its last step.
+- On each pull request, press "Approve workflows to run". GitHub holds the checks of a pull request
+  that `github.token` opens until then, and fails a run that waits 30 days.
+
+`open` takes no key of `ws-author`'s, which reaches each repository a guest may push to.
 
 ## The rules
 
@@ -284,15 +251,15 @@ server. So the plugin runs them only on a tree that the maintainer vouches for, 
 - `metal` alone boots the installer, takes Secure Boot and a TPM, and reboots. It shows neither
   the two screens by hand nor the pick among several drives. Linux's tools make its stick, not
   `ws macos servers stick`. It has no GPU module under Secure Boot, Wi-Fi, fan, drive's SMART data
-  or real TPM. It enrolls on no Mac, but waits for the first boot by enroll's own command. It takes
-  ws from the runner by plain HTTP. So no job runs the fetch that a real server's answers hold:
-  GitHub's, by HTTPS and its redirect.
+  or real TPM. It enrolls on no Mac, but runs enroll's own commands for the first boot and the first
+  setup. It takes ws from the runner by plain HTTP. So no job runs the fetch that a real server's
+  answers hold: GitHub's, by HTTPS and its redirect.
 - `client` drops the role `apps` and desktop's wallpaper: no run needs the casks, and the runner has
   no screen. It holds no tailnet, no YubiKey and no Touch ID, and cannot approve Tailscale's
-  extension: case 62 reads sudo's file alone. No case tries these. With no USB disk either, ws only
-  refuses to erase there, and the case itself runs the `diskutil eraseDisk` that ws would. Its setup
-  runs in place, so no job unpacks a tree through sudo.
-- The fork cases run no claude and no Rex app: their stand-ins prove no real session.
+  extension: case 62 reads sudo's file alone. No case tries these. Its setup runs in place, so no
+  job unpacks a tree through sudo.
+- `stick` has no USB disk: ws only refuses to erase, and the case runs its `diskutil eraseDisk`.
+- The fork cases run a script in place of `claude`, and no Rex app, so they prove no real session.
 - `host`'s reviewer guest is `review`, by default, but the host holds no claude token before the
   secrets' step, so no review round runs in its fork cases.
 

@@ -11,9 +11,6 @@
     "postgres-language-server": {
       "binary": { "path": "/usr/local/bin/postgres-language-server", "arguments": ["lsp-proxy"] }
     },
-    "ansible": {
-      "binary": { "path": "/root/.local/lib/language-servers/node_modules/.bin/ansible-language-server", "arguments": ["--stdio"] }
-    },
     "vscode-html-language-server": {
       "binary": { "path": "/root/.local/lib/language-servers/node_modules/.bin/vscode-html-language-server", "arguments": ["--stdio"] }
     },

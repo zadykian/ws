@@ -205,7 +205,7 @@ func (s *Service) round(ctx context.Context, f *flight) (wire.ReviewReply, error
 	defer func() { s.idle.touch(fork, s.Now()) }()
 	leave := s.execs.enter(fork)
 	defer leave()
-	if err := s.ready(&Call{Ctx: ctx, Caller: Caller{Root: true}, Svc: s, Note: note}, fork, "/root"); err != nil {
+	if err := s.ready(&Call{Ctx: ctx, Caller: Caller{Root: true}, Svc: s, Note: note}, fork); err != nil {
 		return wire.ReviewReply{}, err
 	}
 	return s.runRound(ctx, f.pr, fork, token, note)

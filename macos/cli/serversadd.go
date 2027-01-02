@@ -14,6 +14,7 @@ import (
 	"github.com/zadykian/ws/internal/autoinstall"
 	"github.com/zadykian/ws/internal/loginkeys"
 	"github.com/zadykian/ws/internal/slot"
+	"github.com/zadykian/ws/macos/facts"
 	"github.com/zadykian/ws/macos/values"
 )
 
@@ -24,18 +25,18 @@ type serverFlags struct {
 	rewrite                                   bool
 }
 
-func newAddCmd(p enginecli.Env, server *string) *cobra.Command {
+func newAddCmd(p enginecli.Env) *cobra.Command {
 	var f serverFlags
 	c := &cobra.Command{
 		Use:   "add NAME",
-		Short: "add a server to the Mac, with the answers that set up its host at the first boot",
+		Short: "add a server to the Mac, with the answers that bring its host to a first boot",
 		Long: "It writes NAME's file at the smallest free slot, then the answers: user-data on --volume for " +
 			"--target metal, or a cloud-config on stdout for cloud. They hold ws's own login keys, root's " +
 			"console password hash and no secret. Then it runs the Mac's bootstrap, so that ssh reaches the host as host.NAME, and " +
-			"ws macos servers enroll gives the host its secrets once it has booted.",
+			"ws macos servers enroll sets the host up once it has booted.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
-			return runAdd(c, p, *server, args[0], f)
+			return runAdd(c, p, args[0], f)
 		},
 	}
 	c.Flags().StringVar(&f.volume, "volume", "", "the mounted volume, FAT and labelled CIDATA, that the installer reads")
@@ -51,8 +52,8 @@ func newAddCmd(p enginecli.Env, server *string) *cobra.Command {
 
 // runAdd writes the server called name's answers and its file on the Mac, once every refusal has
 // passed, and then runs the Mac's bootstrap.
-func runAdd(c *cobra.Command, p enginecli.Env, server, name string, f serverFlags) error {
-	if err := addRefusal(p, server, name, f); err != nil {
+func runAdd(c *cobra.Command, p enginecli.Env, name string, f serverFlags) error {
+	if err := addRefusal(p, name, f); err != nil {
 		return err
 	}
 	if !f.cloud() {
@@ -96,11 +97,11 @@ func runAdd(c *cobra.Command, p enginecli.Env, server, name string, f serverFlag
 		return err
 	}
 	if _, err := fmt.Fprintf(c.OutOrStdout(), "wrote %s's answers to %s, at slot %d: boot the installer with "+
-		"them, forward the router's TCP port %s to the host's 22, then run ws macos servers enroll --server %s\n",
+		"them, forward the router's TCP port %s to the host's 22, then run ws macos servers enroll %s\n",
 		name, f.volume, s, f.port, name); err != nil {
 		return err
 	}
-	return bootstrapMac(c, p, "run it again to write ssh's config for "+name)
+	return bootstrapMac(c, p, "run ws macos setup, which writes ssh's config for "+name)
 }
 
 // addCloud writes the Mac's file of a cloud VM, and its cloud-config on stdout alone. The
@@ -118,21 +119,19 @@ func addCloud(c *cobra.Command, p enginecli.Env, dir, name, mac string, r autoin
 		return err
 	}
 	if _, err := fmt.Fprintf(c.ErrOrStderr(), "wrote %s's cloud-config to stdout: paste it into the provider's "+
-		"form, then run ws macos servers enroll --server %s once the VM has booted\n", name, name); err != nil {
+		"form, then run ws macos servers enroll %s once the VM has booted\n", name, name); err != nil {
 		return err
 	}
-	return bootstrapMac(c, p, "run it again to write ssh's config for "+name)
+	return bootstrapMac(c, p, "run ws macos setup, which writes ssh's config for "+name)
 }
 
 func (f serverFlags) cloud() bool { return f.target == "cloud" }
 
 // addRefusal refuses the user, the name and the flags, before ws reads anything.
-func addRefusal(p enginecli.Env, server, name string, f serverFlags) error {
+func addRefusal(p enginecli.Env, name string, f serverFlags) error {
 	switch {
 	case p.Euid == 0:
 		return errors.New("run it as yourself, not root")
-	case server != "":
-		return errors.New("servers add takes the server's name alone, not --server")
 	case !values.IsName(name):
 		return fmt.Errorf("%s is not a server's name: %s", name, values.NameForm)
 	case f.target == "":
@@ -200,11 +199,14 @@ func askPassword(c *cobra.Command, p enginecli.Env) (string, error) {
 	return autoinstall.HashPassword(first)
 }
 
-// bootstrapMac runs the Mac's bootstrap, which writes ssh's config from the servers' files. why
-// ends its error, the way out.
+// bootstrapMac runs the Mac's bootstrap, which writes ssh's config from the servers' files, once
+// their values pass. why ends its error, the way out.
 func bootstrapMac(c *cobra.Command, p enginecli.Env, why string) error {
-	if err := p.Machine.Pass(c.Context(), false, "mise", "-C", "/opt/ws/macos", "bootstrap", "--yes"); err != nil {
-		return fmt.Errorf("mise -C /opt/ws/macos bootstrap: %w: %s", err, why)
+	if err := checkValues(p); err != nil {
+		return fmt.Errorf("%w: %s", err, why)
+	}
+	if err := runMise(c.Context(), p.Machine, "bootstrap", "--yes"); err != nil {
+		return fmt.Errorf("mise -C %s bootstrap: %w: %s", facts.RunDir, err, why)
 	}
 	return nil
 }

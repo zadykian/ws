@@ -18,7 +18,7 @@ import (
 
 func newGitCmd(p enginecli.Env) *cobra.Command {
 	return enginecli.Group("git", "the git role's checks and procedures, which its units run",
-		newGitCheckCmd(p), newGitIncludedCmd(p), newGitCommitMsgCmd(p), newGitPrePushCmd(p), newGitRoutesCmd(p),
+		newGitCheckCmd(p), newGitIncludedCmd(p), newGitCommitMsgCmd(p), newGitRoutesCmd(p),
 		newGitClonesCmd(p))
 }
 
@@ -100,21 +100,6 @@ func newGitCommitMsgCmd(p enginecli.Env) *cobra.Command {
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			return git.CommitMsg(c.Context(), p.Machine, args[0], p.Getenv("GIT_EDITOR") == ":")
-		},
-	}
-}
-
-func newGitPrePushCmd(p enginecli.Env) *cobra.Command {
-	return &cobra.Command{
-		Use:   "pre-push REMOTE URL",
-		Short: "refuse a push whose new commits lack a good signature or the maintainer's trailer",
-		Long: "git runs it as the pre-push hook that /etc/ws/gitconfig names, on the commits that no " +
-			"remote-tracking ref holds. It refuses a commit whose signature is not good or not the committer's, " +
-			"or that lacks the trailer where another author than the maintainer wrote it. It exits 1, and names " +
-			"each refused commit by its short hash and its rule, never a key.",
-		Args: cobra.ExactArgs(2),
-		RunE: func(c *cobra.Command, _ []string) error {
-			return git.PrePush(c.Context(), p.Machine, c.InOrStdin())
 		},
 	}
 }

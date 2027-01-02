@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/kind"
 )
 
 // A LAN that holds the host's slot stops the run before the bridge takes the subnet. The bridge's
@@ -13,19 +14,13 @@ func TestALANOverTheHostsSlotIsRefused(t *testing.T) {
 	plan := func(routes string) error {
 		m := effecttest.NewMachine()
 		m.Results["ip -j -4 route show table all"] = effecttest.Result{Out: []byte(routes)}
-		for _, u := range incusUnits(t, m) {
-			if u.Name == "state/incus-routes" {
-				_, err := u.Step.Plan(t.Context())
-				return err
-			}
-		}
-		t.Fatal("no unit state/incus-routes")
-		return nil
+		_, err := planned(t, loadHost(t, kind.Env{M: m}, hostPlaced(t, "")), "state/incus-routes")
+		return err
 	}
-	if err := plan(`[{"dst":"10.99.0.0/24","dev":"incusbr0","scope":"link"},{"dst":"10.99.1.0/24","dev":"eth0","scope":"link"}]`); err != nil {
+	if err := plan(`[{"dst":"10.99.0.0/21","dev":"incusbr0","scope":"link"},{"dst":"10.99.8.0/21","dev":"eth0","scope":"link"}]`); err != nil {
 		t.Errorf("with the bridge's own route: %v, want none", err)
 	}
-	want := "10.99.0.0/24 would overlap these routes: 10.99.0.0/16 dev eth0 table main. " +
+	want := "10.99.0.0/21 would overlap these routes: 10.99.0.0/16 dev eth0 table main. " +
 		"Set another WS_SLOT in the host's values and in the Mac's file of the server, or take the host off that network."
 	if err := plan(`[{"dst":"10.99.0.0/16","dev":"eth0","scope":"link"}]`); err == nil || err.Error() != want {
 		t.Errorf("on a LAN over the slot: %v, want %q", err, want)

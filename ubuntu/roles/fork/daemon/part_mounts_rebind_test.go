@@ -48,34 +48,60 @@ func TestAStartThatShowsTheRootsKeepsTheDevices(t *testing.T) {
 	}
 }
 
-// An instance that stopped since Incus listed it holds no mounts to read, and keeps its devices.
+// An instance that stopped since Incus listed it, or that Incus gives in part as it stops, has no
+// init, or an init with no mounts to read. It keeps its devices.
 func TestAnInstanceGoneSinceTheListKeepsItsDevices(t *testing.T) {
+	t.Parallel()
+	for name, stops := range map[string]func(*effecttest.Machine){
+		"before its init's read": func(m *effecttest.Machine) { initAt(m, "a", 0) },
+		"amid its init's read": func(m *effecttest.Machine) {
+			m.Results[readCommand("a")] = effecttest.Result{Out: []byte(`[{"name":"a","status":"Error"}]`)}
+		},
+		"before its mounts' read": func(m *effecttest.Machine) { delete(m.Files, "/proc/4242/mountinfo") },
+	} {
+		all := tree3()[:3]
+		all[0].Devices["fork-7"] = shown("a-2")
+		m, part := devicesHost(t, all)
+		stops(m)
+		if err := part.InstanceStarted(t.Context(), "a"); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if got := devicesOf(m.Calls); len(got) != 0 {
+			t.Errorf("%s: devices = %q, want none", name, got)
+		}
+	}
+}
+
+// A failed read of a's init fails the pass once, whatever the forks below a, and a keeps its devices.
+func TestAFailedReadOfAnInitFailsThePass(t *testing.T) {
 	t.Parallel()
 	all := tree3()[:3]
 	all[0].Devices["fork-7"] = shown("a-2")
 	m, part := devicesHost(t, all)
-	delete(m.Files, "/proc/4242/mountinfo")
-	if err := part.InstanceStarted(t.Context(), "a"); err != nil {
-		t.Fatal(err)
+	m.Results[readCommand("a")] = effecttest.Result{Err: errors.New("incusd is down")}
+	err := part.InstanceStarted(t.Context(), "a")
+	if err == nil || strings.Count(err.Error(), "find the init of a: ") != 1 {
+		t.Errorf("InstanceStarted = %v, want a's init named once", err)
 	}
 	if got := devicesOf(m.Calls); len(got) != 0 {
 		t.Errorf("devices = %q, want none", got)
 	}
 }
 
-// After a boot Incus started a with no mount on the host: each device of a goes and comes back,
-// so that a binds the mount. Once a shows each root, a reconcile changes none.
+// After a boot Incus started a with no mount on the host: each device of a goes and comes back, all
+// at once, so that a binds the mounts. Once a shows each root, a reconcile changes none.
 func TestReconcileRebindsAfterABoot(t *testing.T) {
 	t.Parallel()
 	all := tree3()
 	all[0].Devices = map[string]map[string]string{"fork-3": shown("a-1"), "fork-7": shown("a-2"), "fork-9": shown("a-2-1")}
 	all[2].Devices = map[string]map[string]string{"fork-9": shown("a-2-1")}
 	m, part := devicesHost(t, all)
+	m.Results[strings.TrimPrefix(removeDevice("a", 900003, 900007, 900009), "run ")] = effecttest.Result{}
 	if err := part.Reconcile(t.Context(), nil); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{removeDevice("a", 900003), addDevice("a", "a-1", 900003), removeDevice("a", 900007), addDevice("a", "a-2", 900007),
-		removeDevice("a", 900009), addDevice("a", "a-2-1", 900009)}
+	want := []string{removeDevice("a", 900003, 900007, 900009), patchDevices("a", shownDevice{fork: "a-1", id: 900003},
+		shownDevice{fork: "a-2", id: 900007}, shownDevice{fork: "a-2-1", id: 900009})}
 	if got := devicesOf(m.Calls); !slices.Equal(got, want) {
 		t.Errorf("devices = %q, want %q: a-2 is stopped, so it takes none again", got, want)
 	}
@@ -111,9 +137,10 @@ func TestReconcileAddsAMissingDeviceAndDropsAGoneOne(t *testing.T) {
 func TestAServiceStartShowsTheForksRoots(t *testing.T) {
 	t.Parallel()
 	all := tree3()
-	all[2].Status, all[2].State.PID = "Running", 4343
+	all[2].Status = "Running"
 	all[2].Devices = map[string]map[string]string{"fork-9": shown("a-2-1")}
 	m, part := devicesHost(t, all)
+	initAt(m, "a-2", 4343)
 	m.Files["/proc/4343/mountinfo"] = []byte{}
 	started := func() error {
 		return runHooks(t.Context(), []Part{part}, func(p Part) func(context.Context, Fork) error { return p.Started }, false, forkOf)
@@ -145,7 +172,8 @@ func TestAGuestsStartRunsInstanceStarted(t *testing.T) {
 	}
 }
 
-// A guest writes its own table of mounts, so a pass reads it once, whatever the forks below it.
+// A guest writes its own table of mounts, so a pass reads it once, and the guest's init too, whatever
+// the forks below it.
 func TestAPassReadsAGuestsMountsOnce(t *testing.T) {
 	t.Parallel()
 	all := tree3()
@@ -158,14 +186,17 @@ func TestAPassReadsAGuestsMountsOnce(t *testing.T) {
 	if err := part.InstanceStarted(t.Context(), "a"); err != nil {
 		t.Fatal(err)
 	}
-	reads := 0
+	reads, inits := 0, 0
 	for _, c := range m.Calls {
-		if strings.HasSuffix(c, " /proc/4242/mountinfo") {
+		switch {
+		case strings.HasSuffix(c, " /proc/4242/mountinfo"):
 			reads++
+		case c == "run "+readCommand("a"):
+			inits++
 		}
 	}
-	if reads != 2 {
-		t.Errorf("reads of a's mounts = %d, want one a pass", reads)
+	if reads != 2 || inits != 2 {
+		t.Errorf("reads of a's mounts = %d, of its init = %d, want one of each a pass", reads, inits)
 	}
 }
 

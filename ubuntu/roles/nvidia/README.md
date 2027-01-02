@@ -55,8 +55,9 @@ nothing: `modprobe nvidia` and `journalctl -k` say why it did not load. Where `n
 - Incus waits up to about two minutes at boot for the device nodes, and starts without them where
   the card never shows.
 - CUDA, NVIDIA's container toolkit and `nvidia.runtime` are not here.
-- On a host without the GPU, the role checks that apt still finds every package of its branch, so
-  that CI fails where the archive drops one.
+- No setup checks that Ubuntu's archive still holds every package of the branch. CI's job `host`
+  does, after a merge and each night. A host with the card fails its setup where it lacks a package
+  that is gone.
 
 ## See also
 

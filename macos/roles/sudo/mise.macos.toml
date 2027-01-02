@@ -1,3 +1,0 @@
-# sudo's line for the Mac, a unit of ws's.
-[bootstrap.packages]
-"ws:file/sudo-touch-id" = "in-sync"

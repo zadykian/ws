@@ -2,7 +2,6 @@
 # runs as root. The formula's tailscaled would run a file of the user's as root.
 [bootstrap.packages]
 "brew-cask:tailscale-app" = "latest"
-"ws:state/tailscale" = "in-sync"
 
 # The app's command line may give no answer, as where its extension is not allowed, so the timeout
 # ends it. Its status exits non-zero unless the node runs.

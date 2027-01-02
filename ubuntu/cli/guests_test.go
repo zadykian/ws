@@ -17,7 +17,7 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-const guestsFile = "WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.9.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n"
+const guestsFile = "WS_SLOT: 9\nWS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.72.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n"
 
 // labPub is the .pub of lab's key on the host.
 const labPub = "/var/lib/ws/keys/guests/lab/sign.pub"
@@ -62,7 +62,7 @@ func TestGuestsSetupOfABuildTakesTheHostsTree(t *testing.T) {
 	m.Files["/usr/local/bin/mise"] = []byte("mise")
 	m.Files[labPub] = []byte("ssh-ed25519 AAAA lab\n")
 	m.Files[values.MirrorsFile] = []byte("# the mirrors\n")
-	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Stopped","profiles":["ws"]}]`)}
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Stopped","profiles":["ws"]}]`)}
 	pushedAll(m)
 	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "devel"}, &effecttest.Units{}, &fakeForks{}, noForks)
 	c.SetArgs([]string{"setup", "lab"})
@@ -76,11 +76,11 @@ func TestGuestsSetupOfABuildTakesTheHostsTree(t *testing.T) {
 func TestGuestsListShowsTheListThenTheStrays(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	m.Files[hostVars] = []byte(guestsFile + "  - {name: build, address: 10.99.9.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}\n")
-	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(
+	m.Files[hostVars] = []byte(guestsFile + "  - {name: build, address: 10.99.72.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}\n")
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(
 		`[{"name":"lab","status":"Running","profiles":["ws"]},{"name":"old","status":"Stopped","profiles":["ws"]}]`)}
 	out, err := runGuests(m, "", "list")
-	want := "lab\t10.99.9.10\tRunning\nbuild\t10.99.9.11\tmissing\nold\t-\tStopped\tnot in WS_INCUS_GUESTS\n"
+	want := "lab\t10.99.72.10\tRunning\nbuild\t10.99.72.11\tmissing\nold\t-\tStopped\tnot in WS_INCUS_GUESTS\n"
 	if err != nil || out != want {
 		t.Errorf("list = %q, %v, want %q", out, err, want)
 	}
@@ -95,7 +95,7 @@ func TestGuestsSetupRunsTheGuestsSetupWhateverItsPlanSays(t *testing.T) {
 	m.Files["/usr/local/bin/mise"] = []byte("mise")
 	// lab runs and is in sync: it holds the host's ws and mise, its values, which are the
 	// host's keys alone, and its own plan finds no change. So only a forced setup runs its setup.
-	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running","profiles":["ws"]}]`)}
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running","profiles":["ws"]}]`)}
 	m.Results[`incus exec lab -- sh -c test -e "$1" || exit 3; sha256sum -- "$1" sh /usr/local/bin/ws`] = effecttest.Result{
 		Out: fmt.Appendf(nil, "%x  /usr/local/bin/ws\n", sha256.Sum256([]byte("binary"))),
 	}
@@ -135,7 +135,7 @@ func TestGuestsRemoveAsksThenDeletes(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
-	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Stopped","profiles":["ws"]},{"name":"x","profiles":["default"]}]`)}
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Stopped","profiles":["ws"]},{"name":"x","profiles":["default"]}]`)}
 	m.Results["incus delete --force old"] = effecttest.Result{}
 	m.Results["incus storage volume list ws type=custom --format csv --columns n"] = effecttest.Result{}
 	if _, err := runGuests(m, "no\n", "remove", "old"); err == nil || !strings.Contains(err.Error(), "not confirmed") {
@@ -164,7 +164,7 @@ func TestGuestsRemoveAsksThenDeletes(t *testing.T) {
 func removeMachine() *effecttest.Machine {
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
-	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Stopped","profiles":["ws"]}]`)}
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Stopped","profiles":["ws"]}]`)}
 	m.Results["incus delete --force old"] = effecttest.Result{}
 	m.Results["incus storage volume list ws type=custom --format csv --columns n"] = effecttest.Result{Out: []byte("old-docker\nold-claude\nold-history\n")}
 	m.Results["incus storage volume delete ws old-docker"] = effecttest.Result{}
@@ -172,16 +172,14 @@ func removeMachine() *effecttest.Machine {
 	m.Results["incus storage volume delete ws old-history"] = effecttest.Result{}
 	m.Dirs["/run/ws/guests/old"] = 0o710
 	m.Dirs[wantsDir] = 0o755
-	for _, socket := range oldSockets {
-		m.Links[wantsDir+"/"+socket] = "/etc/systemd/system/" + socket
-	}
+	m.Links[wantsDir+"/"+oldSocket] = "/etc/systemd/system/" + oldSocket
 	return m
 }
 
-// wantsDir holds the links of the sockets that are enabled, and oldSockets are old's.
+// wantsDir holds the links of the sockets that are enabled, and oldSocket is the one of old's own.
 const wantsDir = "/etc/systemd/system/sockets.target.wants"
 
-var oldSockets = []string{"ws-ssh-agent@old.socket", "ws-git-proxy@old.socket", "ws-apt-cache@old.socket"}
+const oldSocket = "ws-apt-cache@old.socket"
 
 // removeOld runs ws ubuntu host guests remove old with the answer, and returns its standard
 // output, its standard error and its error.
@@ -199,20 +197,16 @@ func removeOldWith(m *effecttest.Machine, u effect.Units, answer string) (string
 	return removeOldForks(m, u, &fakeForks{}, answer)
 }
 
-func TestGuestsRemoveStopsTheSocketsBeforeTheirDirectory(t *testing.T) {
+func TestGuestsRemoveStopsTheSocketBeforeItsDirectory(t *testing.T) {
 	t.Parallel()
 	m, u := removeMachine(), &effecttest.Units{}
 	out, _, err := removeOldWith(m, u, "yes\n")
-	if err != nil || !strings.Contains(out, "stopped and disabled its agent's socket ws-ssh-agent@old.socket") ||
-		!strings.Contains(out, "stopped and disabled its git proxy's socket ws-git-proxy@old.socket") ||
-		!strings.Contains(out, "stopped and disabled its apt cache's socket ws-apt-cache@old.socket") {
+	if err != nil || !strings.Contains(out, "stopped and disabled its apt cache's socket ws-apt-cache@old.socket") {
 		t.Fatalf("remove = %q, %v", out, err)
 	}
-	for _, unit := range []string{"ws-ssh-agent@old", "ws-git-proxy@old", "ws-apt-cache@old"} {
-		for _, call := range []string{"stop " + unit + ".socket", "stop " + unit + ".service", "disable " + unit + ".socket"} {
-			if !slices.Contains(u.Calls, call) {
-				t.Errorf("calls %q lack %q", u.Calls, call)
-			}
+	for _, call := range []string{"stop ws-apt-cache@old.socket", "stop ws-apt-cache@old.service", "disable ws-apt-cache@old.socket"} {
+		if !slices.Contains(u.Calls, call) {
+			t.Errorf("calls %q lack %q", u.Calls, call)
 		}
 	}
 	// A socket that does not stop keeps its directory.
@@ -249,7 +243,7 @@ func TestGuestsRemoveRefusesAListedGuestAndAnInstanceOfAnotherProfile(t *testing
 	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
-	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","profiles":["ws"]},{"name":"x","profiles":["default"]}]`)}
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","profiles":["ws"]},{"name":"x","profiles":["default"]}]`)}
 	if _, err := runGuests(m, "yes\n", "remove", "lab"); err == nil || !strings.Contains(err.Error(), "still names lab") {
 		t.Errorf("a listed guest: %v", err)
 	}

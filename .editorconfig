@@ -8,18 +8,12 @@ trim_trailing_whitespace = true
 indent_style = space
 indent_size = 4
 
-[*.{yml,yaml,json,md,yml.j2,yaml.j2,json.j2}]
+[*.{yml,yaml,json,md}]
 indent_size = 2
 
-# make takes a recipe's lines after a tab. The git config template keeps the tabs that git config
-# writes.
-[{Makefile,ubuntu/roles/git/files/ws.gitconfig.tmpl}]
+# make takes a recipe's lines after a tab. git's config files keep the tabs that git config writes.
+[{Makefile,macos/roles/git/files/gitconfig,ubuntu/roles/git/files/ws.gitconfig.tmpl}]
 indent_style = tab
-
-# The template's empty `helper =` lines end in a space, as gh writes them, so that the file stays
-# the one the role wrote before.
-[ubuntu/roles/git/files/ws.gitconfig.tmpl]
-trim_trailing_whitespace = false
 
 [*.plist]
 indent_style = tab

@@ -5,18 +5,18 @@ import (
 	"io/fs"
 
 	"github.com/zadykian/ws/engine/core/effect"
-	"github.com/zadykian/ws/ubuntu/roles/secrets"
 )
 
-// taskInputs are what the task secrets refuses to run without: the host agent's socket, its deploy
-// key and the secrets key, which the plain bootstrap makes. The fleet key comes from the Mac.
-var taskInputs = []string{"/run/ws/ssh-agent-host.sock", "/var/lib/ws/keys/host/deploy.pub", secrets.KeyCred}
+// taskInputs are what the task secrets refuses to run without: the host's deploy key, sealed, and its
+// .pub, which enroll registers. The plain bootstrap makes both. The fleet key comes from the Mac, so
+// the task's own refusal names enroll where none stands.
+var taskInputs = []string{"/var/lib/ws/keys/host/deploy.cred", "/var/lib/ws/keys/host/deploy.pub"}
 
 // bootstraps says which of mise's runs setup takes: the plain bootstrap, the task secrets, or both
 // in that order where the task's inputs are missing. The task runs on a host where withSecrets is
 // set or the clone stands, so that a later run stays under them.
 func bootstraps(m effect.Machine, side setupSide, withSecrets bool) (plain, task bool, err error) {
-	if !side.secretsKey {
+	if !side.host {
 		return true, false, nil
 	}
 	if !withSecrets {

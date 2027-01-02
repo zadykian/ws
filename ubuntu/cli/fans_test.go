@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -35,7 +36,7 @@ func TestFansCheckIsOffWhereTheUnitsAre(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got, err := planned(t, fansSpecs(t, m, &effecttest.Units{}, out, v), "service/fans"); err != nil || got != nil || len(out.Lines) != 1 {
+		if got, err := planned(t, loadHost(t, kind.Env{M: m, Out: out}, v), "service/fans"); err != nil || got != nil || len(out.Lines) != 1 {
 			t.Fatalf("%s: the unit plans %q, %v, and says %q; want it off", name, got, err, out.Lines)
 		}
 		want := strings.Replace(out.Lines[0], "say: service/fans", "fans", 1) + "\n"

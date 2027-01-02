@@ -8,6 +8,7 @@ import (
 	"github.com/spf13/cobra"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
+	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/internal/etcws"
 	"github.com/zadykian/ws/internal/slot"
 	"github.com/zadykian/ws/macos/values"
@@ -28,10 +29,8 @@ func addSlot(fleet values.Fleet, name string, f serverFlags, dir string) (slot.S
 		return 0, fmt.Errorf("no server named %s in %s to write again: drop --rewrite", name, dir)
 	}
 	// A refused file stops the bootstrap at its end, so the add would leave ssh without the server.
-	for _, s := range fleet.Without(name).Servers {
-		if s.Err != nil {
-			return 0, values.RefuseSibling(s.Name, s.Err)
-		}
+	if err := fleet.Without(name).Refused(); err != nil {
+		return 0, err
 	}
 	if held {
 		s, err := own.Slot()
@@ -55,8 +54,8 @@ func serverValues(s slot.Slot, f serverFlags) string {
 	return values.Text("WS_SLOT", strconv.Itoa(int(s)), "WS_PUBLIC_ADDRESS", f.address, "WS_PUBLIC_SSH_PORT", f.port)
 }
 
-// writeServer writes the Mac's file of the server, through sudo where /etc/ws holds it, as remove
-// takes it.
+// writeServer replaces the Mac's file of the server whole, so a failed write keeps the slot in the
+// old one. It writes through sudo where /etc/ws holds the file, as remove takes it.
 func writeServer(c *cobra.Command, p enginecli.Env, dir, name, text string) error {
 	file := values.ServerPath(dir, name)
 	if etcws.Holds(file) {
@@ -68,5 +67,8 @@ func writeServer(c *cobra.Command, p enginecli.Env, dir, name, text string) erro
 	if _, err := p.Machine.Run(c.Context(), "mkdir", "-p", path.Dir(file)); err != nil {
 		return fmt.Errorf("cannot make %s: %w", path.Dir(file), err)
 	}
-	return p.Machine.WriteFile(file, []byte(text), etcws.FileMode)
+	if err := p.Machine.WriteAtomic(file, []byte(text), effect.Attrs{UID: -1, GID: -1, Mode: etcws.FileMode}); err != nil {
+		return fmt.Errorf("cannot write %s: %w", file, err)
+	}
+	return nil
 }

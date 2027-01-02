@@ -10,6 +10,7 @@ import (
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/ubuntu/fault"
 	"github.com/zadykian/ws/ubuntu/guestremoval"
 	"github.com/zadykian/ws/ubuntu/roles/incus"
 	"github.com/zadykian/ws/ubuntu/values"
@@ -40,11 +41,11 @@ func guestsCheck(p enginecli.Env) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			var problems []string
+			var faults []fault.Fault
 			for _, g := range v.Incus.Guests {
-				problems = append(problems, incus.Inspect(c.Context(), p.Machine, held, g)...)
+				faults = append(faults, incus.Inspect(c.Context(), p.Machine, held, g)...)
 			}
-			return verdict(c.OutOrStdout(), problems, fmt.Sprintf("guests: the list's %d pass each read", len(v.Incus.Guests)))
+			return report(c, p, "guests", faults, nil, fmt.Sprintf("guests: the list's %d pass each read", len(v.Incus.Guests)))
 		},
 	}
 }

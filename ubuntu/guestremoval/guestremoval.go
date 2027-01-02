@@ -9,11 +9,8 @@ import (
 	"slices"
 
 	"github.com/zadykian/ws/engine/core/effect"
-	"github.com/zadykian/ws/ubuntu/guestsockets"
 	"github.com/zadykian/ws/ubuntu/roles/aptcache"
-	"github.com/zadykian/ws/ubuntu/roles/gitproxy"
 	"github.com/zadykian/ws/ubuntu/roles/incus"
-	"github.com/zadykian/ws/ubuntu/roles/sshagent"
 )
 
 // Host is the host that a guest is removed from.
@@ -98,20 +95,15 @@ func (r Removal) rows(vols []string) []row {
 		w.remove = done("deleted "+w.what, func(ctx context.Context) error { return incus.DeleteVolume(ctx, m, vol) })
 		rows = append(rows, w)
 	}
-	for _, s := range []struct {
-		words   string
-		sockets guestsockets.Prefix
-	}{{"agent's", sshagent.Sockets}, {"git proxy's", gitproxy.Sockets}, {"apt cache's", aptcache.Sockets}} {
-		what := "its " + s.words + " socket " + s.sockets.Socket(name)
-		rows = append(rows, row{
-			what: what, part: socketPart,
-			left:   func() (bool, error) { return s.sockets.Left(m, name) },
-			remove: done("stopped and disabled "+what, func(ctx context.Context) error { return s.sockets.Stop(ctx, r.host.U, name) }),
-		})
-	}
-	// The sockets listen in the directory. The agent's key stays, as GitHub knows it.
+	// Of the sockets in the directory, the apt cache's alone is a unit of the guest's own. The guest's
+	// key stays, as GitHub knows it.
+	socket := "its apt cache's socket " + aptcache.Sockets.Socket(name)
 	dir := "its directory " + incus.GuestDir{Name: name}.Path()
 	return append(rows, row{
+		what: socket, part: socketPart,
+		left:   func() (bool, error) { return aptcache.Sockets.Left(m, name) },
+		remove: done("stopped and disabled "+socket, func(ctx context.Context) error { return aptcache.Sockets.Stop(ctx, r.host.U, name) }),
+	}, row{
 		what: dir, part: dirPart, waits: socketPart,
 		left:   func() (bool, error) { return incus.DirLeft(m, name) },
 		remove: done("deleted "+dir+" and its line of "+incus.DirsConf, func(ctx context.Context) error { return incus.RemoveDir(ctx, m, name) }),
@@ -136,7 +128,9 @@ func (r Removal) None() bool { return len(r.left) == 0 }
 func (r Removal) Data() []string {
 	var data []string
 	if r.Held {
-		data = append(data, "its disk", "its snapshots")
+		// No read of the repositories: a guest has no birth to compare with, so each old commit that
+		// no remote holds would count, and the question would always warn.
+		data = append(data, "its disk, with each repository on it, pushed or not", "its snapshots")
 	}
 	for _, w := range r.left {
 		if w.data {

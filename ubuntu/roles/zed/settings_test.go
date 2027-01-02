@@ -82,7 +82,7 @@ func TestSettingsNameTheSQLAndDockerServersWithNoDuplicateKey(t *testing.T) {
 func TestSettingsNameTheNpmServersUnderRootsHome(t *testing.T) {
 	t.Parallel()
 	text := body(t)
-	for _, name := range []string{"ansible-language-server", "vscode-html-language-server", "docker-langserver"} {
+	for _, name := range []string{"vscode-html-language-server", "docker-langserver"} {
 		want := `"/root/.local/lib/language-servers/node_modules/.bin/` + name + `"`
 		if !strings.Contains(text, want) {
 			t.Errorf("settings lack %s", want)

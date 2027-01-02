@@ -1,11 +1,3 @@
-# ssh's lines for the Mac: the hosts and the cards' keys.
-[bootstrap.packages]
-"ws:file/ssh-config" = "in-sync"
-"ws:file/ssh-include" = "in-sync"
-"ws:state/ssh-cards" = "in-sync"
-"ws:state/ssh-dir" = "in-sync"
-"ws:state/ssh-sockets" = "in-sync"
-
 # ws macos doctor's checks. agent lists the agent's keys alone, as a sign may ask for a touch.
 [doctor.checks.agent]
 description = "gpg's agent lists the key of a card of WS_KEYS"
@@ -17,5 +9,5 @@ timeout = "10s"
 [doctor.checks.servers]
 description = "ssh logs in to each server's host by each path and to its guest main, by a card's key"
 run = "/usr/local/bin/ws macos servers check"
-hint = "ws macos servers check names the card, path or login that fails, and says when to touch the card; where a host's key is not yet known, run ws macos servers enroll --server NAME, and where main's is not, log in once by ssh NAME"
+hint = "ws macos servers check names the card, path or login that fails, and says when to touch the card; where a host's key is not yet known, run ws macos servers enroll NAME, and where main's is not, log in once by ssh NAME"
 timeout = "100s"

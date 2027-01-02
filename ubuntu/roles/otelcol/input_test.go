@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
 )
@@ -15,7 +16,7 @@ import (
 func TestAPlanTakesTheRunsEndpoint(t *testing.T) {
 	t.Parallel()
 	m, e := hostMachine(t, "")
-	if _, err := step.Run(t.Context(), kind.Steps(collector(t, secretsRun(e, "https://c.example:4317"))), e.Out, false); err != nil {
+	if _, err := step.Run(t.Context(), kind.Steps(collector(t, m, secretsRun(e, "https://c.example:4317"))), &effecttest.Out{}, false); err != nil {
 		t.Fatal(err)
 	}
 	e.Hidden = []string{variable}
@@ -32,7 +33,7 @@ func TestAPlanTakesTheRunsEndpoint(t *testing.T) {
 			v, ok := c.env[k]
 			return v, ok
 		}
-		p, err := collector(t, e)[0].Step.Plan(t.Context())
+		p, err := collector(t, m, e)[0].Step.Plan(t.Context())
 		if err != nil {
 			t.Fatalf("env %q: %v", c.env, err)
 		}

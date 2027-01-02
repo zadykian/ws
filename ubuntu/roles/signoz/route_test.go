@@ -27,28 +27,13 @@ func routeUnit(t *testing.T, host string) (*effecttest.Machine, *effecttest.Unit
 	fsys := rolestest.Specs(t, "signoz/units.toml.tmpl", "signoz/files/signoz.caddy.tmpl",
 		"signoz/files/var-lib-ws-signoz-clickhouse.mount", "signoz/files/ws-signoz-trim.service", "signoz/files/ws-signoz-trim.timer")
 	fsys["caddy/units.toml.tmpl"] = &fstest.MapFile{Data: []byte("[service.caddy]\nunit = \"caddy.service\"\nrun = \"running\"\n")}
-	v, err := values.ParseHost(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
 	m := effecttest.NewMachine()
 	m.Files["/etc/hostname"] = []byte(host + "\n")
 	m.Files[caddySealed] = []byte("sealed")
 	m.Dirs["/etc"], m.Dirs["/etc/caddy"] = 0o755, 0o755
 	u := &effecttest.Units{States: map[string]effect.UnitState{"caddy.service": {Active: true, Enabled: true}}}
-	us, err := kind.Load(kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: v, Self: rolestest.Self}, fsys)
-	if err != nil {
-		t.Fatal(err)
-	}
+	us := rolestest.UnitsOn(t, m, kind.Env{U: u, Data: values.DefaultHost()}, fsys)
 	return m, u, rolestest.Unit(t, us, "file/signoz-route")
-}
-
-// apply applies u's plan.
-func apply(t *testing.T, u kind.Unit) {
-	t.Helper()
-	if err := u.Step.Apply(t.Context(), rolestest.Plan(t, u)); err != nil {
-		t.Fatal(err)
-	}
 }
 
 // The route passes the host's signoz name to the UI on loopback, and its change reloads Caddy. A
@@ -59,7 +44,7 @@ func TestTheRoutePassesSignozsNameToTheUI(t *testing.T) {
 	if got := rolestest.Changes(t, u); len(got) == 0 {
 		t.Fatal("first plan is empty, want the route written")
 	}
-	apply(t, u)
+	rolestest.Apply(t, u)
 	text := string(m.Files[route])
 	if !strings.HasPrefix(text, "# Written by github.com/zadykian/ws") {
 		t.Errorf("%s has no header:\n%s", route, text)
@@ -92,7 +77,7 @@ func TestTheRouteWaitsForCaddysToken(t *testing.T) {
 func TestTheRouteReachesTheUIsPublishedPort(t *testing.T) {
 	t.Parallel()
 	m, _, u := routeUnit(t, "box")
-	apply(t, u)
+	rolestest.Apply(t, u)
 	up := regexp.MustCompile(`reverse_proxy (127\.0\.0\.1:\d+)\n`).FindStringSubmatch(string(m.Files[route]))
 	compose, err := os.ReadFile("deployment/compose.yaml")
 	if err != nil {
@@ -108,7 +93,7 @@ func TestTheRouteReachesTheUIsPublishedPort(t *testing.T) {
 func TestTheRouteRefusesAnotherSitesRequest(t *testing.T) {
 	t.Parallel()
 	m, _, u := routeUnit(t, "box")
-	apply(t, u)
+	rolestest.Apply(t, u)
 	text := string(m.Files[route])
 	guard := "\t@foreign {\n\t\theader Sec-Fetch-Site *-site\n\t\tnot {\n\t\t\tmethod GET\n" +
 		"\t\t\theader Sec-Fetch-Mode navigate\n\t\t\theader Sec-Fetch-Dest document\n\t\t}\n\t}\n" +

@@ -5,148 +5,32 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
-	"testing/fstest"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/engine/core/step"
+	"github.com/zadykian/ws/internal/claudecfg/claudecfgtest"
+	"github.com/zadykian/ws/ubuntu/roles/rolestest"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-const (
-	self       = "/usr/local/bin/ws"
-	systemPath = "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-)
-
-// specs is claude's spec and devtools', whose rustup claude's units follow, as kind.Load finds
-// them.
-func specs(t *testing.T) fstest.MapFS {
-	fsys := fstest.MapFS{}
-	for _, name := range []string{"claude/units.toml.tmpl", "claude/files/ws-claude-history.service",
-		"claude/files/ws-claude-history.timer", "claude/files/skill-fork.md", "claude/files/skill-review-round.md",
-		"claude/files/skill-review-ask.md", "claude/files/ws-guest.md.tmpl",
-		"devtools/units.toml.tmpl", "devtools/mise.toml", "devtools/mise.guest.toml", "devtools/files/gh-hosts.yml.tmpl",
-		"devtools/files/install_location", "devtools/files/npm/package.json", "devtools/files/npm/package-lock.json",
-		"devtools/files/dotnet/sdks.toml"} {
-		text, err := os.ReadFile(filepath.Join("..", name)) //nolint:gosec // a file of the roles, named above
-		if err != nil {
-			t.Fatal(err)
-		}
-		fsys[name] = &fstest.MapFile{Data: text}
-	}
-	return fsys
-}
-
-// machine is a guest with root's home, and its env for the values of an empty file.
-func machine(t *testing.T) (*effecttest.Machine, kind.Env) {
-	return guest(t, "")
-}
-
-// guest is machine for the guest's own values in yml.
-func guest(t *testing.T, yml string) (*effecttest.Machine, kind.Env) {
+// guest loads claude's spec, and devtools', whose rustup claude's units follow, on a guest with
+// root's home and its own values in yml. The units print to the Out that it returns.
+func guest(t *testing.T, yml string) (*effecttest.Machine, []kind.Unit, *effecttest.Out) {
 	v, err := values.Parse([]byte(yml))
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := effecttest.NewMachine()
-	m.Results["getent passwd root"] = effecttest.Result{Out: []byte("root:x:0:0:root:/root:/bin/bash\n")}
+	m, out := effecttest.NewMachine(), &effecttest.Out{}
 	m.Dirs["/root"] = 0o750
-	return m, kind.Env{M: m, U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Side: "guest", Self: self,
-		ToolsFiles: []string{"mise.toml", "mise.guest.toml"}}
-}
-
-// units loads the specs on e, and keeps claude's.
-func units(t *testing.T, e kind.Env) []kind.Unit {
-	all, err := kind.Load(e, specs(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return slices.DeleteFunc(all, func(u kind.Unit) bool {
-		return !strings.HasPrefix(u.Name, "state/claude-") && !strings.HasPrefix(u.Name, "file/claude-") &&
-			!strings.HasPrefix(u.Name, "service/claude-")
-	})
-}
-
-func unit(t *testing.T, e kind.Env, name string) kind.Unit {
-	us := units(t, e)
-	i := slices.IndexFunc(us, func(u kind.Unit) bool { return u.Name == name })
-	if i < 0 {
-		t.Fatalf("no unit %s in %q", name, kind.Names(us))
-	}
-	return us[i]
-}
-
-// changes returns the headlines of the unit's plan.
-func changes(t *testing.T, u kind.Unit) []string {
-	p, err := u.Step.Plan(t.Context())
-	if err != nil {
-		t.Fatalf("plan %s: %v", u.Name, err)
-	}
-	var got []string
-	for _, c := range p.Changes {
-		got = append(got, step.Headline(c))
-	}
-	return got
-}
-
-func apply(t *testing.T, u kind.Unit) {
-	p, err := u.Step.Plan(t.Context())
-	if err != nil {
-		t.Fatalf("plan %s: %v", u.Name, err)
-	}
-	if err := u.Step.Apply(t.Context(), p); err != nil {
-		t.Fatalf("apply %s: %v", u.Name, err)
-	}
-}
-
-func TestClaudeUnitsChainFromTheInstallAfterRustup(t *testing.T) {
-	t.Parallel()
-	_, e := machine(t)
-	want := []string{"state/claude-install", "state/claude-settings", "state/claude-telemetry",
-		"state/claude-share", "file/claude-skill-fork", "file/claude-skill-review-round", "file/claude-skill-review-ask", "file/claude-rules-guest",
-		"state/claude-plugins", "service/claude-history"}
-	if got := kind.Names(units(t, e)); !slices.Equal(got, want) {
-		t.Errorf("order = %q, want %q", got, want)
-	}
-	all, err := kind.Load(e, specs(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	names := kind.Names(all)
-	if slices.Index(names, "state/devtools-rustup") > slices.Index(names, "state/claude-install") {
-		t.Errorf("order = %q, want rustup before claude's install", names)
-	}
-}
-
-// installer is the line by which root runs an installer from url, with env and shell, and with
-// ~/.local/bin first on its PATH. root's needs no switch of user.
-func installer(url, env, shell string) string {
-	script := `script=$(curl -fsSL --retry 3 "$1") && printf "%s\n" "$script" | env "$2" "$3"`
-	path := "PATH=/root/.local/bin:" + strings.TrimPrefix(systemPath, "PATH=")
-	return "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS " + path + " sh -c " + script + " sh " + url + " " + env + " " + shell
-}
-
-func TestClaudeInstallersRunAsRootOnce(t *testing.T) {
-	t.Parallel()
-	for _, c := range []struct{ unit, url, env, shell, creates string }{
-		{"state/claude-install", "https://claude.ai/install.sh", "CLAUDE_INSTALL_ALLOW_SUDO=1", "bash",
-			"/root/.local/bin/claude"},
-	} {
-		m, e := machine(t)
-		line := installer(c.url, c.env, c.shell)
-		m.Results[line] = effecttest.Result{}
-		apply(t, unit(t, e, c.unit))
-		if !slices.ContainsFunc(m.Calls, func(call string) bool { return strings.HasSuffix(call, " "+line) }) {
-			t.Errorf("%s: calls %q, want the installer as root", c.unit, m.Calls)
-		}
-		m.Files[c.creates] = nil
-		if got := changes(t, unit(t, e, c.unit)); got != nil {
-			t.Errorf("%s: second plan = %q, want none", c.unit, got)
-		}
-	}
+	return m, rolestest.UnitsOn(t, m, kind.Env{Data: v, Side: "guest", Out: out},
+		rolestest.Specs(t, "claude/units.toml.tmpl", "claude/files/ws-claude-history.service",
+			"claude/files/ws-claude-history.timer", "claude/files/skill-fork.md", "claude/files/skill-review-round.md",
+			"claude/files/skill-review-ask.md", "claude/files/ws-guest.md.tmpl",
+			"devtools/units.toml.tmpl", "devtools/mise.toml", "devtools/mise.guest.toml", "devtools/files/gh-hosts.yml.tmpl",
+			"devtools/files/install_location", "devtools/files/npm/package.json", "devtools/files/npm/package-lock.json",
+			"devtools/files/dotnet/sdks.toml")), out
 }
 
 // installScript is the script of claude's installer units, as units.toml.tmpl gives it.
@@ -189,51 +73,30 @@ func TestClaudeInstallerRunsNothingWhereCurlFails(t *testing.T) {
 	}
 }
 
-func TestClaudeCommandsRunAsRoot(t *testing.T) {
+// The unit's start of claude installs the plugins, and fails where a marketplace or a plugin is not
+// there after it.
+func TestPluginsStartFetchesEachMarketplace(t *testing.T) {
 	t.Parallel()
-	m, e := machine(t)
-	names := []string{"settings", "telemetry", "plugins"}
-	for _, name := range names {
-		line := "env HOME=/root env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS " + systemPath + " " + self + " ubuntu guest claude " + name
-		m.Results[line+" --check"] = effecttest.Result{Err: os.ErrInvalid}
-		m.Results[line] = effecttest.Result{}
-		apply(t, unit(t, e, "state/claude-"+name))
-	}
-	var ran []string
-	for _, c := range m.Calls {
-		if strings.HasPrefix(c, "run env HOME=/root") && !strings.HasSuffix(c, "--check") {
-			ran = append(ran, c[strings.LastIndex(c, " ")+1:])
-		}
-	}
-	if !slices.Equal(ran, names) {
-		t.Errorf("ran %q, want %q as root; calls %q", ran, names, m.Calls)
-	}
+	claudecfgtest.PluginsStart(t, "units.toml.tmpl")
 }
 
-// A daily timer runs the history command as root, also after a day the machine was off, and a
-// second run changes nothing.
-func TestClaudeHistoryTimerRunsTheCommandDaily(t *testing.T) {
+// The unit starts claude until each marketplace, the values' too, has a clone, and each plugin of the
+// toolkit its directory. So one that the values or the choices gain is due at the next setup.
+func TestPluginsAreDueUntilEachIsThere(t *testing.T) {
 	t.Parallel()
-	m, e := machine(t)
-	m.Dirs["/etc/systemd/system"] = 0o755
-	apply(t, unit(t, e, "service/claude-history"))
-	for path, wants := range map[string][]string{
-		"/etc/systemd/system/ws-claude-history.service": {"Type=oneshot\n", "ExecStart=" + self + " ubuntu guest claude history\n"},
-		"/etc/systemd/system/ws-claude-history.timer":   {"OnCalendar=daily\n", "Persistent=true\n", "WantedBy=timers.target\n"},
-	} {
-		for _, want := range wants {
-			if !strings.Contains(string(m.Files[path]), want) {
-				t.Errorf("%s lacks %q:\n%s", path, want, m.Files[path])
-			}
+	const plugins = "/root/.claude/plugins/"
+	m, us, _ := guest(t, "WS_CLAUDE_MARKETPLACES:\n  acme: {source: github, repo: acme/plugins}\n  b.c: {source: git, url: https://x.test/b.git}\n")
+	start := rolestest.Unit(t, us, "state/claude-plugins")
+	lacked := []string{"marketplaces/zadykian", "cache/zadykian/design", "cache/zadykian/docs", "cache/zadykian/flow",
+		"cache/zadykian/lean", "cache/zadykian/lint", "marketplaces/acme", "marketplaces/b.c"}
+	want := " sh /root/.claude/plugins " + strings.Join(lacked, " ") + " as root"
+	for _, dir := range lacked {
+		if got := rolestest.Changes(t, start); len(got) != 1 || !strings.HasSuffix(got[0], want) {
+			t.Errorf("without %s, changes = %q, want a start that looks for%s", dir, got, want)
 		}
+		m.Dirs[plugins+dir] = 0o755
 	}
-	u := e.U.(*effecttest.Units)
-	for _, want := range []string{"enable ws-claude-history.timer", "start ws-claude-history.timer"} {
-		if !strings.Contains(strings.Join(u.Calls, "\n"), want) {
-			t.Errorf("calls %q lack %q", u.Calls, want)
-		}
-	}
-	if got := changes(t, unit(t, e, "service/claude-history")); got != nil {
-		t.Errorf("second plan = %q, want none", got)
+	if got := rolestest.Changes(t, start); len(got) != 0 {
+		t.Errorf("changes = %q, want none with each there", got)
 	}
 }

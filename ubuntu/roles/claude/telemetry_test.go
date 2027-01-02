@@ -67,3 +67,25 @@ func TestTelemetryRefusesADanglingLink(t *testing.T) {
 		t.Errorf("a link to no file: %v %v", changes, err)
 	}
 }
+
+// claude sends to the port of the guest's device, which leads to the collector. Each key that claude
+// leaves off by default is on, so SigNoz holds a session whole. No key gives a fixed name, as a fork
+// holds a copy of its parent's settings.
+func TestTelemetrySendsAllThatClaudeLeavesOff(t *testing.T) {
+	t.Parallel()
+	for key, want := range map[string]string{
+		"OTEL_EXPORTER_OTLP_ENDPOINT": "http://127.0.0.1:4317",
+		"OTEL_LOG_USER_PROMPTS":       "1", "OTEL_LOG_TOOL_DETAILS": "1",
+		"OTEL_LOG_ASSISTANT_RESPONSES": "1", "OTEL_LOG_TOOL_CONTENT": "1",
+		"OTEL_LOG_RAW_API_BODIES": "1", "OTEL_LOG_MANAGED_SETTINGS": "1",
+		"OTEL_METRICS_INCLUDE_VERSION": "true", "OTEL_METRICS_INCLUDE_ENTRYPOINT": "true",
+		"OTEL_METRICS_INCLUDE_REPOSITORY": "true", "OTEL_RESOURCE_INCLUDE_HOST": "1",
+	} {
+		if telemetryEnv[key] != want {
+			t.Errorf("%s = %q, want %q", key, telemetryEnv[key], want)
+		}
+	}
+	if got, has := telemetryEnv["OTEL_RESOURCE_ATTRIBUTES"]; has {
+		t.Errorf("OTEL_RESOURCE_ATTRIBUTES = %q, want none", got)
+	}
+}

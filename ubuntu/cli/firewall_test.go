@@ -18,16 +18,12 @@ var sshRule = map[string]any{
 	"name": "ssh", "direction": "incoming", "action": "allow", "protocol": "tcp", "port": int64(22),
 }
 
-// firewall is the part of a mise file that sets up ufw.
-type firewall struct {
-	Backend         string           `toml:"backend"`
-	DefaultIncoming string           `toml:"default_incoming"`
-	DefaultOutgoing string           `toml:"default_outgoing"`
-	Rules           []map[string]any `toml:"rules"`
-}
+// firewallRules is the key of the firewall's rules, which mise merges by name.
+const firewallRules = "rules"
 
-// readFirewall returns the firewall of the mise file at path.
-func readFirewall(t *testing.T, path string) firewall {
+// readFirewall returns the table of the mise file at path that sets up ufw, each key that it holds,
+// and its rules.
+func readFirewall(t *testing.T, path string) (table map[string]any, rules []map[string]any) {
 	text, err := os.ReadFile(path) //nolint:gosec // a file of the tree, found by the test
 	if err != nil {
 		t.Fatal(err)
@@ -35,14 +31,26 @@ func readFirewall(t *testing.T, path string) firewall {
 	var c struct {
 		Bootstrap struct {
 			Linux struct {
-				Firewall firewall `toml:"firewall"`
+				Firewall map[string]any `toml:"firewall"`
 			} `toml:"linux"`
 		} `toml:"bootstrap"`
 	}
 	if err := toml.Unmarshal(text, &c); err != nil {
 		t.Fatalf("%s: %v", path, err)
 	}
-	return c.Bootstrap.Linux.Firewall
+	table = c.Bootstrap.Linux.Firewall
+	if list, ok := table[firewallRules].([]any); ok {
+		for _, r := range list {
+			rule, ok := r.(map[string]any)
+			if !ok {
+				t.Fatalf("%s: the rule %v is no table", path, r)
+			}
+			rules = append(rules, rule)
+		}
+	} else if table[firewallRules] != nil {
+		t.Fatalf("%s: the firewall's rules are %v, no list", path, table[firewallRules])
+	}
+	return table, rules
 }
 
 // TestFirewallLetsSSHIn holds ufw, incoming denied, outgoing allowed, and the rule ssh as sshRule
@@ -50,13 +58,13 @@ func readFirewall(t *testing.T, path string) firewall {
 // request's guard.
 func TestFirewallLetsSSHIn(t *testing.T) {
 	t.Parallel()
-	fw := readFirewall(t, firewallFile)
-	if fw.Backend != "ufw" || fw.DefaultIncoming != "deny" || fw.DefaultOutgoing != "allow" {
-		t.Errorf("the firewall is %q, incoming %q, outgoing %q; want ufw, deny, allow",
-			fw.Backend, fw.DefaultIncoming, fw.DefaultOutgoing)
+	fw, rules := readFirewall(t, firewallFile)
+	if fw["backend"] != "ufw" || fw["default_incoming"] != "deny" || fw["default_outgoing"] != "allow" {
+		t.Errorf("the firewall is %v, incoming %v, outgoing %v; want ufw, deny, allow",
+			fw["backend"], fw["default_incoming"], fw["default_outgoing"])
 	}
 	var ssh []map[string]any
-	for _, r := range fw.Rules {
+	for _, r := range rules {
 		if r["name"] == sshRule["name"] {
 			ssh = append(ssh, r)
 		}
@@ -67,7 +75,8 @@ func TestFirewallLetsSSHIn(t *testing.T) {
 }
 
 // TestFirewallSSHRuleIsSecuritysAlone fails where another role's mise file names the rule ssh, or
-// a rule on port 22. As mise merges rules by name, such a rule could replace or undo sshRule.
+// a rule on port 22. As mise merges rules by name, such a rule could replace or undo sshRule. It
+// fails on each key but the rules too: exclusive, for one, would reset the rules that ufw holds.
 func TestFirewallSSHRuleIsSecuritysAlone(t *testing.T) {
 	t.Parallel()
 	for _, name := range roleFiles {
@@ -79,7 +88,13 @@ func TestFirewallSSHRuleIsSecuritysAlone(t *testing.T) {
 			if f == filepath.Clean(firewallFile) {
 				continue
 			}
-			for _, r := range readFirewall(t, f).Rules {
+			fw, rules := readFirewall(t, f)
+			for key, value := range fw {
+				if key != firewallRules {
+					t.Errorf("%s: the firewall's %s = %v; each key but the rules is security's alone", f, key, value)
+				}
+			}
+			for _, r := range rules {
 				if r["name"] == sshRule["name"] || r["port"] == sshRule["port"] {
 					t.Errorf("%s: rule %v; the rule on port 22 is security's alone", f, r)
 				}

@@ -59,8 +59,10 @@ func sweepEvery(idle time.Duration) time.Duration {
 	return min(max(idle/4, 5*time.Second), time.Minute)
 }
 
-// watchIdle sweeps the forks until ctx ends, the gap read from the limits each time.
+// watchIdle sweeps the forks until ctx ends, the gap read from the limits each time. Each turn ends
+// with the keep pass, which keeps a pace of its own.
 func (s *Service) watchIdle(ctx context.Context) {
+	var pace keepPace
 	for {
 		select {
 		case <-ctx.Done():
@@ -68,6 +70,7 @@ func (s *Service) watchIdle(ctx context.Context) {
 		case <-time.After(sweepEvery(s.Limits().Idle)):
 		}
 		s.sweep(ctx)
+		s.passKeep(ctx, &pace)
 	}
 }
 
@@ -76,9 +79,6 @@ func (s *Service) watchIdle(ctx context.Context) {
 // upgrade, waits for its end. A fork that fails leaves the rest to it.
 func (s *Service) sweep(ctx context.Context) {
 	idle := s.Limits().Idle
-	if idle <= 0 {
-		return
-	}
 	tree, err := s.reader.Tree(ctx)
 	if err != nil {
 		s.Log(fmt.Sprintf("fork: the idle sweep does not read the forks: %v", err))
@@ -106,7 +106,7 @@ func (s *Service) sweep(ctx context.Context) {
 		}
 		// Upkeep starts no idle again, so the first sweep after it takes the fork. A failed read is left
 		// to idleOut too.
-		if held, err := s.upkeep(n); err == nil && held {
+		if held, err := s.upkeep(ctx, name); err == nil && held {
 			continue
 		}
 		if err := s.idleOut(ctx, name, idle); err != nil && !errors.Is(err, errNotFound) {
@@ -115,7 +115,8 @@ func (s *Service) sweep(ctx context.Context) {
 	}
 }
 
-// idleActBound bounds an idle fork's stop or removal, which outlives the service's end.
+// idleActBound bounds the stop or the removal of an idle fork, and the removal of one past keep. Each
+// outlives the service's end.
 const idleActBound = 15 * time.Minute
 
 // idleOut stops or removes the idle fork, where it still sits idle and runs neither a command nor
@@ -141,15 +142,11 @@ func (s *Service) idleOut(ctx context.Context, name string, idle time.Duration) 
 	// A stop or a removal cut by a restart would keep no answer, or leave the fork's share.
 	act, cancel := context.WithTimeout(context.WithoutCancel(ctx), idleActBound)
 	defer cancel()
-	clean := len(tree.Subtree(name)) == 0 && s.holds(ctx, s.Clean, n, false)
-	var answer Guard
-	if !clean {
-		answer = s.answer(act, name)
-	}
-	if s.spared(n) {
+	answer := s.check(act, n)
+	if s.spared(act, name) {
 		return nil
 	}
-	if clean {
+	if answer.Clean && len(tree.Subtree(name)) == 0 {
 		if _, err := s.removeAll(act, []string{name}); err != nil {
 			return err
 		}
@@ -163,24 +160,28 @@ func (s *Service) idleOut(ctx context.Context, name string, idle time.Duration) 
 	return nil
 }
 
-// spared reports whether the idle fork stays for what came during the guard's checks, which may take
+// spared reports whether the idle fork stays for what came during the guard's check, which may take
 // minutes. An exec waits on the fork's lock, and would find its fork gone or stopped. Upkeep would end
 // amid a package. A read of it that fails counts as a command, so that it logs once an idle.
-func (s *Service) spared(n Node) bool {
-	held, err := s.upkeep(n)
+func (s *Service) spared(ctx context.Context, name string) bool {
+	held, err := s.upkeep(ctx, name)
 	if err != nil {
-		s.Log(fmt.Sprintf("fork: a check of %s failed: %v", n.Name, err))
+		s.Log(fmt.Sprintf("fork: a check of %s failed: %v", name, err))
 	}
-	if err != nil || s.OpenExecs(n.Name) > 0 {
-		s.idle.touch(n.Name, s.Now())
+	if err != nil || s.OpenExecs(name) > 0 {
+		s.idle.touch(name, s.Now())
 		return true
 	}
 	return held
 }
 
 // upkeep reports whether a process of the running fork changes its packages, or keeps it up otherwise.
-func (s *Service) upkeep(n Node) (bool, error) {
-	r := work.UpkeepOnHost(s.M, n.Name, n.Init)
+func (s *Service) upkeep(ctx context.Context, name string) (bool, error) {
+	init, err := initOf(ctx, s.M, name)
+	if err != nil {
+		return false, err
+	}
+	r := work.UpkeepOnHost(s.M, name, init)
 	return len(r.Items) > 0, r.Err
 }
 

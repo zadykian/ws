@@ -59,12 +59,12 @@ func TestHashMirror(t *testing.T) {
 echo "# not a comment" # nor this
 # shellcheck disable=SC2016 # the reason stays
 # shellcheck source=x.sh
-# yamllint finds the files, a sentence.
+# shellcheck finds the files, a sentence.
 #   - a list
 `
 	expect(t, lineMirror([]byte(src), "#", hashDirective), map[string]origin{
 		"Says why,": {2, 3}, "indented.": {3, 5}, "the reason stays": {5, 31},
-		"yamllint finds the files, a sentence.": {7, 3}, "  - a list": {8, 3},
+		"shellcheck finds the files, a sentence.": {7, 3}, "  - a list": {8, 3},
 	})
 }
 
@@ -93,7 +93,7 @@ func TestUnchecked(t *testing.T) {
 		"docs/a.md": true, ".tools/lint/vale/styles/a.yml": true, ".github/ISSUE_TEMPLATE/change.yml": true, "go.sum": true,
 		"ubuntu/roles/signoz/deployment/a.yaml": true, "ubuntu/roles/signoz/casting.yaml.lock": true,
 		"ubuntu/roles/signoz/casting.yaml": false, "x/LICENSE": true, "x/package-lock.json": true,
-		"go.mod": false, ".github/lint-requirements.in": false, "a.mdx": false,
+		"go.mod": false, "a.mdx": false,
 	} {
 		if got := unchecked.MatchString(file); got != want {
 			t.Errorf("%s: got %v, want %v", file, got, want)

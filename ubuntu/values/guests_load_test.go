@@ -9,8 +9,8 @@ import (
 
 const labAndBuild = `WS_SLOT: 9
 WS_INCUS_GUESTS:
-  - {name: lab, address: 10.99.9.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
-  - {name: build, address: 10.99.9.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}
+  - {name: lab, address: 10.99.72.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
+  - {name: build, address: 10.99.72.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}
 `
 
 // guestMachine holds each guest's own values file.
@@ -82,7 +82,7 @@ func TestACableKeyIsAnUnknownKeyOnEachSide(t *testing.T) {
 // the guest's run with it. Own names the file, and another guest keeps its own values.
 func TestTheLoadKeepsAGuestWithABadFileAndOwnNamesIt(t *testing.T) {
 	t.Parallel()
-	h := loadedHost(t, labAndBuild, map[string]string{"lab": "WS_NO_SUCH_KEY: x\n", "build": "WS_LOCALE: C\n"})
+	h := loadedHost(t, labAndBuild, map[string]string{"lab": "WS_NO_SUCH_KEY: x\n", "build": plainBuild})
 	if len(h.Incus.Guests) != 2 {
 		t.Fatalf("guests = %+v, want both", h.Incus.Guests)
 	}

@@ -9,14 +9,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/roles/rolestest"
 )
 
 // A fork inherits the skill by its clone, and claude offers it by its description.
 func TestForkSkillIsTheRolesFile(t *testing.T) {
 	t.Parallel()
-	m, e := machine(t)
-	apply(t, unit(t, e, "file/claude-skill-fork"))
+	m, us, _ := guest(t, "")
+	rolestest.Apply(t, rolestest.Unit(t, us, "file/claude-skill-fork"))
 	want, err := os.ReadFile(filepath.Join("files", "skill-fork.md"))
 	if err != nil {
 		t.Fatal(err)
@@ -27,7 +27,7 @@ func TestForkSkillIsTheRolesFile(t *testing.T) {
 	if mode := m.Modes["/root/.claude/skills/fork/SKILL.md"]; mode != 0o644 {
 		t.Errorf("mode = %o, want 644", mode)
 	}
-	if got := changes(t, unit(t, e, "file/claude-skill-fork")); got != nil {
+	if got := rolestest.Changes(t, rolestest.Unit(t, us, "file/claude-skill-fork")); got != nil {
 		t.Errorf("second plan = %q, want none", got)
 	}
 }
@@ -78,8 +78,8 @@ func TestSkillsFrontmatter(t *testing.T) {
 // by their clone.
 func TestReviewSkillIsTheReviewerGuests(t *testing.T) {
 	t.Parallel()
-	m, e := guest(t, "WS_REVIEW: {}\n")
-	apply(t, unit(t, e, "file/claude-skill-review-round"))
+	m, us, _ := guest(t, "WS_REVIEW: {}\n")
+	rolestest.Apply(t, rolestest.Unit(t, us, "file/claude-skill-review-round"))
 	want, err := os.ReadFile(filepath.Join("files", "skill-review-round.md"))
 	if err != nil {
 		t.Fatal(err)
@@ -90,7 +90,7 @@ func TestReviewSkillIsTheReviewerGuests(t *testing.T) {
 	if mode := m.Modes["/root/.claude/skills/review-round/SKILL.md"]; mode != 0o644 {
 		t.Errorf("mode = %o, want 644", mode)
 	}
-	if got := changes(t, unit(t, e, "file/claude-skill-review-round")); got != nil {
+	if got := rolestest.Changes(t, rolestest.Unit(t, us, "file/claude-skill-review-round")); got != nil {
 		t.Errorf("second plan = %q, want none", got)
 	}
 }
@@ -99,14 +99,13 @@ func TestReviewSkillIsTheReviewerGuests(t *testing.T) {
 func TestReviewSkillPlansNothingWithoutWSReview(t *testing.T) {
 	t.Parallel()
 	for _, yml := range []string{"", "WS_REVIEW:\n"} {
-		m, e := guest(t, yml)
-		if got := changes(t, unit(t, e, "file/claude-skill-review-round")); got != nil {
+		m, us, out := guest(t, yml)
+		if got := rolestest.Changes(t, rolestest.Unit(t, us, "file/claude-skill-review-round")); got != nil {
 			t.Errorf("%q: plan = %q, want none", yml, got)
 		}
 		if _, ok := m.Files["/root/.claude/skills/review-round/SKILL.md"]; ok {
 			t.Errorf("%q: the skill is written", yml)
 		}
-		out := e.Out.(*effecttest.Out)
 		if !slices.ContainsFunc(out.Lines, func(l string) bool { return strings.Contains(l, "off on this machine") }) {
 			t.Errorf("%q: out %q, want the unit off", yml, out.Lines)
 		}
@@ -121,15 +120,15 @@ func TestReviewAskSkillIsEveryGuestsButTheReviewers(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, yml := range []string{"", "WS_REVIEW:\n"} {
-		m, e := guest(t, yml)
-		apply(t, unit(t, e, "file/claude-skill-review-ask"))
+		m, us, _ := guest(t, yml)
+		rolestest.Apply(t, rolestest.Unit(t, us, "file/claude-skill-review-ask"))
 		if got := m.Files["/root/.claude/skills/review-ask/SKILL.md"]; string(got) != string(want) {
 			t.Errorf("%q: skill = %q, want the role's file", yml, got)
 		}
 		if mode := m.Modes["/root/.claude/skills/review-ask/SKILL.md"]; mode != 0o644 {
 			t.Errorf("%q: mode = %o, want 644", yml, mode)
 		}
-		if got := changes(t, unit(t, e, "file/claude-skill-review-ask")); got != nil {
+		if got := rolestest.Changes(t, rolestest.Unit(t, us, "file/claude-skill-review-ask")); got != nil {
 			t.Errorf("%q: second plan = %q, want none", yml, got)
 		}
 	}
@@ -138,14 +137,13 @@ func TestReviewAskSkillIsEveryGuestsButTheReviewers(t *testing.T) {
 // The reviewer guest plans nothing: its forks would ask the service for a round, which refuses them.
 func TestReviewAskSkillPlansNothingInTheReviewer(t *testing.T) {
 	t.Parallel()
-	m, e := guest(t, "WS_REVIEW: {}\n")
-	if got := changes(t, unit(t, e, "file/claude-skill-review-ask")); got != nil {
+	m, us, out := guest(t, "WS_REVIEW: {}\n")
+	if got := rolestest.Changes(t, rolestest.Unit(t, us, "file/claude-skill-review-ask")); got != nil {
 		t.Errorf("plan = %q, want none", got)
 	}
 	if _, ok := m.Files["/root/.claude/skills/review-ask/SKILL.md"]; ok {
 		t.Error("the skill is written")
 	}
-	out := e.Out.(*effecttest.Out)
 	if !slices.ContainsFunc(out.Lines, func(l string) bool { return strings.Contains(l, "off on this machine") }) {
 		t.Errorf("out %q, want the unit off", out.Lines)
 	}
@@ -163,9 +161,9 @@ func TestReviewSkillIsNoUnitOfTheHost(t *testing.T) {
 // A link on the way, as under /root/.claude/skills, is refused: the skill is a file of root's.
 func TestForkSkillRefusesALink(t *testing.T) {
 	t.Parallel()
-	m, e := machine(t)
+	m, us, _ := guest(t, "")
 	m.Links["/root/.claude/skills"] = "/srv/target"
-	u := unit(t, e, "file/claude-skill-fork")
+	u := rolestest.Unit(t, us, "file/claude-skill-fork")
 	p, err := u.Step.Plan(t.Context())
 	if err == nil {
 		err = u.Step.Apply(t.Context(), p)

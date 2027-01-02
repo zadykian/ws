@@ -1,7 +1,6 @@
 package registry
 
 import (
-	"io/fs"
 	"os"
 	"strings"
 	"testing"
@@ -26,29 +25,19 @@ func TestServiceOpensNoUnixSocketAndDialsNoPrivateAddress(t *testing.T) {
 	}
 }
 
-// A mirror's unit waits for the mirrors' mount and writes below it alone. The cache's drop-in resets
-// that list to its own mount, and lets the unit dial the loopback alone.
-func TestServiceWritesItsOwnMountAlone(t *testing.T) {
+// A mirror's unit waits for the mirrors' mount and writes below it alone.
+func TestServiceWritesTheMirrorsMountAlone(t *testing.T) {
 	t.Parallel()
-	read := func(name string) string {
-		data, err := fs.ReadFile(os.DirFS("files"), name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return string(data)
+	unit, err := os.ReadFile("files/ws-registry@.service")
+	if err != nil {
+		t.Fatal(err)
 	}
-	unit, drop := read("ws-registry@.service"), read("ws-registry-cache.conf")
 	for _, want := range []string{"\nRequiresMountsFor=" + MirrorsMount + "\n", "\nReadWritePaths=" + MirrorsMount + "\n", "\nProtectSystem=strict\n"} {
-		if !strings.Contains(unit, want) {
+		if !strings.Contains(string(unit), want) {
 			t.Errorf("the unit lacks %q", want)
 		}
 	}
-	for _, want := range []string{"\nRequiresMountsFor=" + CacheMount + "\n", "\nReadWritePaths=\nReadWritePaths=" + CacheMount + "\n", "\nIPAddressDeny=any\n", "\nIPAddressAllow=localhost\n"} {
-		if !strings.Contains(drop, want) {
-			t.Errorf("the cache's drop-in lacks %q:\n%s", want, drop)
-		}
-	}
-	if strings.Contains(unit, CacheMount) || strings.Contains(drop, MirrorsMount) {
-		t.Errorf("a unit names the other's mount:\n%s\n%s", unit, drop)
+	if n := strings.Count(string(unit), "\nReadWritePaths="); n != 1 {
+		t.Errorf("the unit holds %d lines of ReadWritePaths, want the mirrors' mount alone", n)
 	}
 }

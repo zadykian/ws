@@ -15,7 +15,7 @@ const vpnHost = labAndBuild + "WS_VPN_ENABLED: true\nWS_VPN_DNS: 10.20.0.53\n" +
 // gpuLab is lab's own file.
 const gpuLab = "WS_NVIDIA_GPU_ENABLED: true\n"
 
-const plainBuild = "WS_LOCALE: C\n"
+const plainBuild = "WS_GIT_CLONES: []\n"
 
 // loadErr loads the host's file with the guests' own files, and returns the load's error.
 func loadErr(hostFile string, files map[string]string) error {
@@ -59,8 +59,8 @@ func TestTheLoadRefusesWhatTheHostCannotGive(t *testing.T) {
 	for name, tc := range map[string]struct {
 		host, lab, build, want string
 	}{
-		"a floor over the slot":    {floors("[10.20.0.0/16, 10.99.9.0/25]"), gpuLab, plainBuild, "the hosts' slots"},
-		"a floor over other slots": {floors("[10.20.0.0/16, 10.99.12.0/22]"), gpuLab, plainBuild, "the hosts' slots"},
+		"a floor over the slot":    {floors("[10.20.0.0/16, 10.99.72.0/25]"), gpuLab, plainBuild, "the hosts' slots"},
+		"a floor over other slots": {floors("[10.20.0.0/16, 10.99.96.0/20]"), gpuLab, plainBuild, "the hosts' slots"},
 		"a floor over all":         {floors("[10.0.0.0/8]"), gpuLab, plainBuild, "overlaps"},
 		"a floor over the tailnet": {floors("[10.20.0.0/16, 100.100.0.0/16]"), gpuLab, plainBuild, "the tailnet's range"},
 		"a resolver outside":       {floors("[10.30.0.0/16]"), gpuLab, plainBuild, VPNFile + ": WS_VPN_DNS lies in no range"},
@@ -89,7 +89,7 @@ func TestTheLoadRefusesWhatTheHostCannotGive(t *testing.T) {
 		if err := loadErr(host, map[string]string{"lab": gpuLab, "build": plainBuild}); err != nil {
 			t.Errorf("LoadHost = %v, want a relay's floors, or no VPN, taken", err)
 		}
-		const want = "/etc/ws/guests/lab/values.yml holds WS_VPN_DNS or WS_VPN_DOMAINS, which the host writes: take them out"
+		const want = "/etc/ws/guests/lab/values.yml holds WS_VPN_DNS or WS_VPN_DOMAINS, which the host writes: take them out: edit /etc/ws/guests/lab/values.yml by hand"
 		for _, key := range []string{
 			`WS_VPN_DNS: ""`, "WS_VPN_DNS:", "WS_VPN_DOMAINS: []", "<<: {WS_VPN_DNS: 10.20.0.53}",
 		} {
@@ -129,19 +129,18 @@ func TestTheGuestsCopyTakesTheResolver(t *testing.T) {
 	}
 }
 
-// A host's own file holds no key of the VPN's values, under the inputs' name or ikeward's: each
-// names the secrets' input. A VPN's file without a resolver fails the load.
+// A host's own file holds no key of the VPN's values: the refusal names the key as the secrets'
+// input. A VPN's file without a resolver fails the load.
 func TestTheHostsFileRefusesTheVPNsValues(t *testing.T) {
 	t.Parallel()
-	for key, input := range map[string]string{
-		"WS_IKEWARD_DNS: 10.20.0.53": "WS_VPN_DNS", "WS_VPN_DOMAINS: [example.internal]": "WS_VPN_DOMAINS",
-		"WS_IKEWARD_FLOORS: [10.20.0.0/16]": "WS_VPN_FLOORS",
+	for _, line := range []string{
+		"WS_VPN_DNS: 10.20.0.53", "WS_VPN_DOMAINS: [example.internal]", "WS_VPN_FLOORS: [10.20.0.0/16]",
 	} {
-		name, _, _ := strings.Cut(key, ":")
-		_, err := ParseHost([]byte("WS_SLOT: 9\n" + key + "\n"))
+		name, _, _ := strings.Cut(line, ":")
+		_, err := ParseHost([]byte("WS_SLOT: 9\n" + line + "\n"))
 		if err == nil || !strings.Contains(err.Error(), name+" is a value of the secrets") ||
-			!strings.Contains(err.Error(), "fnox set "+input+" --provider age") {
-			t.Errorf("ParseHost of %s = %v, want it refused, naming %s", name, err, input)
+			!strings.Contains(err.Error(), "ws macos secrets set "+name) {
+			t.Errorf("ParseHost of %s = %v, want it refused, naming the input", name, err)
 		}
 	}
 	m := effecttest.NewMachine()
@@ -207,7 +206,7 @@ func TestAValuesFileIsOneDocument(t *testing.T) {
 	t.Parallel()
 	for name, own := range map[string]string{
 		"an empty second document": gpuLab + "---\n",
-		"a second document":        gpuLab + "---\nWS_LOCALE: C\n",
+		"a second document":        gpuLab + "---\n" + plainBuild,
 	} {
 		lab := loadedHost(t, vpnHost, map[string]string{"lab": own, "build": plainBuild}).Incus.Guests[0]
 		if _, err := lab.Own(); err == nil || !strings.Contains(err.Error(), "/etc/ws/guests/lab/values.yml: ") ||

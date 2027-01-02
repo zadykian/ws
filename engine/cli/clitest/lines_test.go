@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
@@ -17,23 +16,6 @@ type recorder struct {
 
 func (r *recorder) Errorf(format string, args ...any) {
 	r.errs = append(r.errs, fmt.Sprintf(format, args...))
-}
-
-// TestMiseLinesKeepsTheUnitsBesideAPackageTable holds the units of a role file that also pins an
-// app, whose package is a table where a unit's is a string.
-func TestMiseLinesKeepsTheUnitsBesideAPackageTable(t *testing.T) {
-	t.Parallel()
-	dir := t.TempDir()
-	text := "[bootstrap.packages]\n\"ws:state/a\" = \"in-sync\"\n\"brew-cask:x\" = \"latest\"\n" +
-		"[bootstrap.packages.\"macos-app:x\"]\nversion = \"1\"\nurl = \"https://example.com/x.zip\"\n" +
-		"sha256 = \"" + strings.Repeat("0", 64) + "\"\nartifact = \"X.app\"\nadopt = true\n"
-	if err := os.WriteFile(filepath.Join(dir, "mise.macos.toml"), []byte(text), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	lines := MiseLines(t, filepath.Join(dir, "*.toml"))
-	if len(lines) != 1 || !lines["state/a"] {
-		t.Errorf("the units of the file are %v, want state/a alone", lines)
-	}
 }
 
 // TestLinksRolesNamesAFileOrAnotherTarget holds a side's link to its directory of roles, with
@@ -101,6 +83,38 @@ func TestSharedToolsNamesAFileOrALinkElsewhere(t *testing.T) {
 	}
 }
 
+// TestUnitsLineNamesALostLineOrAUnit passes a root config with the one line beside roles that name
+// no unit. It fails a root without the line or with a unit beside it, and a role that names one.
+func TestUnitsLineNamesALostLineOrAUnit(t *testing.T) {
+	t.Parallel()
+	const units, other, unit = "\"ws:units\" = \"in-sync\"\n", "\"apt:a\" = \"latest\"\n", "\"ws:file/a\" = \"in-sync\"\n"
+	for name, tc := range map[string]struct {
+		root, role string
+		errs       int
+	}{
+		"the one line":            {root: units + other, role: other},
+		"no line":                 {root: other, role: other, errs: 1},
+		"a line of another value": {root: "\"ws:units\" = \"latest\"\n", role: other, errs: 1},
+		"a unit in the root":      {root: units + unit, role: other, errs: 1},
+		"a unit in a role":        {root: units, role: unit, errs: 1},
+		"the line in a role":      {root: units, role: units, errs: 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			dir := t.TempDir()
+			for f, lines := range map[string]string{"mise.side.toml": tc.root, "a.role": tc.role} {
+				if err := os.WriteFile(filepath.Join(dir, f), []byte("[bootstrap.packages]\n"+lines), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			r := &recorder{TB: t}
+			if UnitsLine(r, filepath.Join(dir, "mise.side.toml"), filepath.Join(dir, "*.role")); len(r.errs) != tc.errs {
+				t.Errorf("errors = %v, want %d", r.errs, tc.errs)
+			}
+		})
+	}
+}
+
 // TestFrameKeysNamesASharedKey fails a role's entry of a path that the frame declares, and passes
 // two apart and a shared table that merges.
 func TestFrameKeysNamesASharedKey(t *testing.T) {
@@ -113,7 +127,7 @@ func TestFrameKeysNamesASharedKey(t *testing.T) {
 		}
 		return path
 	}
-	packages := "[bootstrap.packages]\n\"ws:state/a\" = \"in-sync\"\n"
+	packages := "[bootstrap.packages]\n\"apt:a\" = \"latest\"\n"
 	frame := write("frame.toml", packages+"[bootstrap.files.\"/etc/x\"]\ncontent = \"x\"\n")
 	write("apart.role", packages+"[bootstrap.files.\"/etc/y\"]\ncontent = \"y\"\n")
 	r := &recorder{TB: t}

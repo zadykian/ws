@@ -189,3 +189,18 @@ func TestGuardCommandRunsInAContainer(t *testing.T) {
 		t.Error("plan = nil, want the command's refusal in a container too")
 	}
 }
+
+// A setup decides by these marks whether the machine may be a guest or a host.
+func TestInContainerReadsEachMark(t *testing.T) {
+	t.Parallel()
+	if InContainer(effecttest.NewMachine()) {
+		t.Error("no mark: InContainer = true, want false")
+	}
+	for _, mark := range []string{"/.dockerenv", "/run/.containerenv", "/run/systemd/container"} {
+		m := effecttest.NewMachine()
+		m.Files[mark] = nil
+		if !InContainer(m) {
+			t.Errorf("%s: InContainer = false, want true", mark)
+		}
+	}
+}

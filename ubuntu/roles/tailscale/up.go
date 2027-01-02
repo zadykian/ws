@@ -54,7 +54,7 @@ type Up struct {
 	Out effect.Out
 	// AuthKey is the secret, empty where the run holds none.
 	AuthKey string
-	// Routes are the prefixes that the node advertises to the tailnet: the host's slot's /24, then
+	// Routes are the prefixes that the node advertises to the tailnet: the host's slot's /21, then
 	// the VPN's floors where the host runs one.
 	Routes []string
 }
@@ -111,8 +111,11 @@ func (c upNow) Apply(ctx context.Context) error {
 	if c.joined {
 		return c.run(ctx, append([]string{"set", "--auto-update=false"}, c.settings()...))
 	}
+	// With no limit, up waits for a Running node for ever, as in an outage. It would hold the secrets'
+	// lock and the night's upgrade, where a run that fails is tried again within the hour.
 	err := c.withKey(ctx, func() error {
-		args := append([]string{"up", "--auth-key=file:" + keyFile, "--advertise-tags=" + tailnet.HostTag, "--reset"}, c.settings()...)
+		args := append([]string{"up", "--auth-key=file:" + keyFile, "--advertise-tags=" + tailnet.HostTag, "--reset",
+			"--timeout=5m"}, c.settings()...)
 		return c.run(ctx, args)
 	})
 	if err != nil {

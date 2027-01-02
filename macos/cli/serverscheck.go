@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -40,7 +41,7 @@ const (
 	serversChecked = "ws servers: checked"
 )
 
-func newServersCheckCmd(p enginecli.Env, server *string) *cobra.Command {
+func newServersCheckCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "check",
 		Short: "check that ssh logs in to each server's host by each path and to its guest main",
@@ -50,9 +51,6 @@ func newServersCheckCmd(p enginecli.Env, server *string) *cobra.Command {
 			"known_hosts lacks gets one line and no login, as enroll records it; main's is trusted at a login by ssh NAME.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
-			if *server != "" {
-				return errors.New("servers check takes no --server")
-			}
 			// A Ctrl-C reaches ws alone, as each login is a process group of its own: it ends them all.
 			ctx, stop := signal.NotifyContext(c.Context(), syscall.SIGINT, syscall.SIGTERM)
 			defer stop()
@@ -177,7 +175,7 @@ func signOnce(ctx context.Context, m effect.Machine, home string, cards loginkey
 func provedHost(ctx context.Context, m effect.Machine, home, name string) error {
 	key, err := secrets.HostKey(ctx, m, home, sshcfg.HostOf(name))
 	if err == nil && key == "" {
-		err = fmt.Errorf("%s holds no ed25519 key of it: run ws macos servers enroll --server %s",
+		err = fmt.Errorf("%s holds no ed25519 key of it: run ws macos servers enroll %s",
 			secrets.KnownHosts(home), name)
 	}
 	return err
@@ -194,6 +192,21 @@ type sshLogin struct {
 func pathLogin(host, path, address string, port int) sshLogin {
 	at := net.JoinHostPort(address, strconv.Itoa(port))
 	return sshLogin{fmt.Sprintf("%s by %s (%s)", host, path, at), loginArgs(sshTarget(host, address, port), "")}
+}
+
+// sshTarget is ssh's arguments that reach host, a server's host.NAME: at address and port, where
+// given, else as the Mac's ssh config says. An address takes port 22 where none is given, as the
+// config's port is the router's public one.
+func sshTarget(host, address string, port int) []string {
+	var target []string
+	if address != "" {
+		target = append(target, "-o", "HostName="+address)
+		port = cmp.Or(port, 22)
+	}
+	if port != 0 {
+		target = append(target, "-o", "Port="+strconv.Itoa(port))
+	}
+	return append(target, host)
 }
 
 // loginArgs are ssh's arguments to run true at target, the host and any -o ahead of it, with no

@@ -9,13 +9,13 @@ stick, the drive to erase, its network and its first reboot.
 ### Before the install
 
 1. In the firmware's settings, turn the TPM on, which a board may call fTPM, PTT or a security
-   device. A later change of it loses the host's keys
+   device. Turned off or cleared later, it loses the host's keys
    ([The keys' reset](runbook.md#the-keys-reset)).
 2. There too, set the machine to power on after a power cut. A board may call it Restore on AC Power
    Loss, whose value is then Power On.
 3. On the Mac, plug in a USB stick of 4 GB or more, and run `ws macos servers stick` in a terminal.
-   It names the stick's model, size and volumes, and erases it once you answer `y`: any other answer
-   leaves it whole. It then lays Ubuntu Server's installer on it
+   It names the stick's model, size and volumes, and erases it once you answer `yes`: any other
+   answer leaves it whole. It then lays Ubuntu Server's installer on it
    ([The installer's stick](../macos/README.md#the-installers-stick)). Leave the stick in for the
    server's answers, which [step 1 of the README](../README.md#a-new-server) writes there.
 4. Write down ws's drive, by [the next section](#the-drive).
@@ -109,8 +109,8 @@ it at the console, before the host holds any work:
 ## Limits
 
 - The steps are those of an x86_64 machine, as ws pins no other installer.
-- A host of your own whose firmware has no TPM keeps its keys by a key on its own drive
-  ([sshagent](roles/sshagent/README.md)).
+- A host of your own whose firmware has no TPM seals its keys by a key on its own drive alone, so a
+  copy of the drive opens them ([sshagent](roles/sshagent/README.md)).
 
 ## See also
 

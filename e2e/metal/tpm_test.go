@@ -9,31 +9,28 @@ import (
 	"github.com/zadykian/ws/internal/e2e"
 )
 
-// stopAgents ends the two agents, so that the next request to each starts it. It stops each once, as
-// five starts in two minutes trip their limit.
-const stopAgents = "systemctl stop ws-ssh-agent-host.service ws-ssh-agent@main.service"
-
-// hostSigns signs by the host's key, and mainSigns by main's within main, as its git does.
 const (
-	hostSigns = "SSH_AUTH_SOCK=/run/ws/ssh-agent-host.sock ssh-add -T /var/lib/ws/keys/host/deploy.pub"
+	// agent is the service of the guests' ssh agents, and mainSigns signs by main's key within main, as
+	// its git does.
+	agent     = "ws-ssh-agent.service"
 	mainSigns = "incus exec main -- env SSH_AUTH_SOCK=" + mainSocket + " ssh-add -T /root/.ssh/ws-sign.pub"
 	// mainSocket is main's end of its agent.
 	mainSocket = "/var/lib/ws/handles/ssh-agent.sock"
 )
 
-// signsFirst signs twice, first by the request that starts the service. It asks no third time, as a
-// service that already runs proves nothing of its start.
-func (m *machine) signsFirst(service, sign string) func(context.Context) error {
+// mainSignsFrom signs twice as main, where the service is in the state want before. An inactive one
+// starts by the first request, through its socket. An active one is what a boot leaves.
+func (m *machine) mainSignsFrom(want string) func(context.Context) error {
 	return func(ctx context.Context) error {
-		// After a reboot, main and the devices that lead to its agents come up last.
+		// After a reboot, main and the devices that lead to its agent come up last.
 		if err := m.wait(ctx, readBound, 5*time.Second, m.does("incus exec main -- test -S "+mainSocket)); err != nil {
 			return err
 		}
-		if state := m.on(ctx, m.left(e2e.Bound), "systemctl is-active "+service+" || true"); state.Text() != "inactive" {
-			return errors.Join(state.Exits(0), fmt.Errorf("%s is %q before its first request, want it inactive", service, state.Text()))
+		if state := m.on(ctx, m.left(e2e.Bound), "systemctl is-active "+agent+" || true"); state.Text() != want {
+			return errors.Join(state.Exits(0), fmt.Errorf("%s is %q before its first request, want it %s", agent, state.Text(), want))
 		}
 		for _, request := range []string{"the first", "the next"} {
-			if err := m.does(sign)(ctx); err != nil {
+			if err := m.does(mainSigns)(ctx); err != nil {
 				return fmt.Errorf("%s request: %w", request, err)
 			}
 		}

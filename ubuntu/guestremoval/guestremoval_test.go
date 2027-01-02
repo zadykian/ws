@@ -39,7 +39,7 @@ func newHost() *host {
 		volumes: []string{"lab-docker", "old-docker", "old-claude", "old-history"}}
 	h.Dirs[wantsDir], h.Dirs["/run/ws/guests/lab"], h.Dirs["/run/ws/guests/old"] = 0o755, 0o710, 0o710
 	h.Files[incus.DirsConf] = []byte("d /run/ws/guests/lab 0710 0 900001 -\nd /run/ws/guests/old 0710 0 900002 -\n")
-	for _, unit := range []string{"ws-ssh-agent@old", "ws-git-proxy@old", "ws-apt-cache@old", "ws-apt-cache@lab"} {
+	for _, unit := range []string{"ws-apt-cache@old", "ws-apt-cache@lab"} {
 		h.Links[wantsDir+"/"+unit+".socket"] = "/etc/systemd/system/" + unit + ".socket"
 	}
 	return h
@@ -148,10 +148,8 @@ func (h *host) remains() string {
 		all = append(all, "old")
 	}
 	all = append(all, h.volumes[1:]...)
-	for _, s := range []string{"ws-ssh-agent@old", "ws-git-proxy@old", "ws-apt-cache@old"} {
-		if _, ok := h.Links[wantsDir+"/"+s+".socket"]; ok {
-			all = append(all, s)
-		}
+	if _, ok := h.Links[wantsDir+"/ws-apt-cache@old.socket"]; ok {
+		all = append(all, "ws-apt-cache@old")
 	}
 	if _, ok := h.Dirs["/run/ws/guests/old"]; ok {
 		all = append(all, "directory")
@@ -193,14 +191,12 @@ func TestRunRemovesAllThatTheGuestLeaves(t *testing.T) {
 	if err != nil || len(warned) > 0 {
 		t.Fatalf("err %v, warned %q", err, warned)
 	}
-	if want := []string{"its disk", "its snapshots", "its Docker volume old-docker", "its claude volume old-claude",
+	if want := []string{"its disk, with each repository on it, pushed or not", "its snapshots", "its Docker volume old-docker", "its claude volume old-claude",
 		"its history volume old-history", "its forks old-1, none of which holds work"}; !slices.Equal(data, want) {
 		t.Errorf("data %q, want %q", data, want)
 	}
 	if want := []string{"removed the fork old-1", "deleted the guest old", "deleted its Docker volume old-docker",
 		"deleted its claude volume old-claude", "deleted its history volume old-history",
-		"stopped and disabled its agent's socket ws-ssh-agent@old.socket",
-		"stopped and disabled its git proxy's socket ws-git-proxy@old.socket",
 		"stopped and disabled its apt cache's socket ws-apt-cache@old.socket",
 		"deleted its directory /run/ws/guests/old and its line of " + incus.DirsConf}; !slices.Equal(said, want) {
 		t.Errorf("said %q, want %q", said, want)
@@ -215,7 +211,7 @@ func TestRunRemovesAllThatTheGuestLeaves(t *testing.T) {
 // failed row and those that wait for it. The rerun, which finds all steps well, then leaves nothing.
 func TestARerunRemovesWhatAFailedStepLeft(t *testing.T) {
 	t.Parallel()
-	const all = "old-docker old-claude old-history ws-ssh-agent@old ws-git-proxy@old ws-apt-cache@old directory line"
+	const all = "old-docker old-claude old-history ws-apt-cache@old directory line"
 	for _, tc := range []struct {
 		stuck, left string
 		errs        []string
@@ -231,9 +227,9 @@ func TestARerunRemovesWhatAFailedStepLeft(t *testing.T) {
 		{"incus storage volume delete ws old-docker", "old-docker", []string{"its Docker volume old-docker: "}},
 		{"incus storage volume delete ws old-claude", "old-claude", []string{"its claude volume old-claude: "}},
 		{"incus storage volume delete ws old-history", "old-history", []string{"its history volume old-history: "}},
-		{"stop ws-ssh-agent@old.socket", "ws-ssh-agent@old directory line", []string{
-			"its agent's socket ws-ssh-agent@old.socket: busy", "its directory /run/ws/guests/old: its sockets go first"}},
-		{"stop ws-git-proxy@old.service", "ws-git-proxy@old directory line", []string{"its git proxy's socket ws-git-proxy@old.socket: busy"}},
+		{"stop ws-apt-cache@old.socket", "ws-apt-cache@old directory line", []string{
+			"its apt cache's socket ws-apt-cache@old.socket: busy", "its directory /run/ws/guests/old: its sockets go first"}},
+		{"stop ws-apt-cache@old.service", "ws-apt-cache@old directory line", []string{"its apt cache's socket ws-apt-cache@old.socket: busy"}},
 		{"disable ws-apt-cache@old.socket", "ws-apt-cache@old directory line", []string{"its apt cache's socket ws-apt-cache@old.socket: busy"}},
 		{"write " + incus.DirsConf, "directory line", []string{"its directory /run/ws/guests/old: busy"}},
 		{"rm -rf -- /run/ws/guests/old", "directory", []string{"its directory /run/ws/guests/old: busy"}},

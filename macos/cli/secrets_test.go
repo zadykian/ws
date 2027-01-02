@@ -39,6 +39,8 @@ func (s *signaled) Run(ctx context.Context, name string, args ...string) ([]byte
 		if err := syscall.Kill(os.Getpid(), s.sig); err != nil {
 			return nil, err
 		}
+		// The signal ends ctx on a goroutine of its own, and the next step must see it ended.
+		<-ctx.Done()
 	}
 	return out, err
 }
@@ -97,14 +99,6 @@ func TestSecretsInitRefusesRoot(t *testing.T) {
 	}
 	if calls := p.Machine.(*effecttest.Machine).Calls; len(calls) != 0 {
 		t.Errorf("init as root ran %q", calls)
-	}
-}
-
-func TestSecretsInitTakesNoServer(t *testing.T) {
-	t.Parallel()
-	status, _, stderr := runWs(fakeProcess(), "macos", "secrets", "init", "--server", "srv")
-	if status != 1 || !strings.Contains(stderr, "init takes no --server") {
-		t.Errorf("init --server srv: status = %d, stderr = %q", status, stderr)
 	}
 }
 

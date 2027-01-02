@@ -6,14 +6,12 @@ import (
 	"fmt"
 	"io/fs"
 	"slices"
-	"strings"
 
 	"filippo.io/age"
 	"github.com/spf13/cobra"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
-	"github.com/zadykian/ws/internal/sshcfg"
 	"github.com/zadykian/ws/macos/roles/secrets"
 	"github.com/zadykian/ws/macos/values"
 )
@@ -21,55 +19,45 @@ import (
 // skipByHand is the way out of a removal that the secrets stop.
 const skipByHand = "run remove --skip-secrets and do by hand what it prints, a new fleet key included"
 
-// dropSecrets takes name's label out of the secrets, by the hostname that ssh gives, and gives the
-// fleet a new key that each server of stays is sent. Then its deploy key and its guests' signing
-// keys go. Where it reads no hostname, has no fnox key or skips the secrets, byHand holds the user's
-// lines to finish by hand. An error past an open pull request comes with the lines of the servers
-// that took no key.
+// dropSecrets gives the fleet a new key that each server of stays is sent. Then name's deploy key
+// and its guests' signing keys go. It asks name's host nothing, as a dead one's keys go too. byHand is
+// what it leaves to the user, also beside an error past an open pull request.
 func dropSecrets(c *cobra.Command, p enginecli.Env, name string, skip bool, stays values.Fleet) (byHand []string, err error) {
 	ctx, m := c.Context(), p.Machine
 	home := p.Getenv("HOME")
 	if home == "" {
 		return nil, errors.New("HOME is not set")
 	}
-	what := "the secrets key and deploy key of " + name + "'s hostname"
-	signing := fmt.Sprintf("and each signing key titled GUEST@%s at https://github.com/settings/keys. Then give "+
-		"the fleet a new key, which %s keeps: see %s", name, name, secrets.NewFleetPage)
+	keys := fmt.Sprintf("delete the deploy key titled %s from the secrets' repository, and each signing key titled GUEST@%s at https://github.com/settings/keys. Then give "+
+		"the fleet a new key, which %s keeps: see %s", name, name, name, secrets.NewFleetPage)
 	if skip {
-		return []string{fmt.Sprintf("By hand: remove skipped the secrets: drop %s from the secrets' recipients and "+
-			"deploy keys, %s", what, signing)}, nil
+		return []string{fmt.Sprintf("By hand: remove skipped the secrets: %s", keys)}, nil
 	}
 	keyFile, err := secrets.KeyFile(p.Getenv)
 	if err != nil {
 		return nil, err
 	}
 	if _, err := m.Stat(keyFile); errors.Is(err, fs.ErrNotExist) {
-		return []string{fmt.Sprintf("By hand: this Mac has no fnox key, %s: from a Mac that has one, drop %s from "+
-			"the secrets' recipients and deploy keys, %s", keyFile, what, signing)}, nil
+		return []string{fmt.Sprintf("By hand: this Mac has no fnox key, %s: from a Mac that has one, %s", keyFile, keys)}, nil
 	} else if err != nil {
 		return nil, fmt.Errorf("cannot stat fnox's key file %s: %w", keyFile, err)
 	}
-	hostname := hostnameOfHost(c, p, name)
 	unreached, err := secrets.HostKeys{M: m, Getenv: p.Getenv, Out: c.OutOrStdout(), KeyFile: keyFile}.Remove(ctx,
-		secrets.Removal{Server: name, Hostname: hostname, Stays: stays.Names(), Send: sendFleet(m, stays),
+		secrets.Removal{Server: name, Stays: stays.Names(), Send: sendFleet(m, stays),
 			Age: macAge(c.ErrOrStderr())})
 	var enroll []string
 	for _, s := range unreached {
 		enroll = append(enroll, fmt.Sprintf("By hand: %s took no new fleet key, and opens no shared value once it "+
-			"lands: run ws macos servers enroll --server %s", s, s))
+			"lands: run ws macos servers enroll %s", s, s))
 	}
 	if err != nil {
 		return enroll, fmt.Errorf("%w: mend it, or %s", err, skipByHand)
 	}
-	signingByHand, err := secrets.DropSigningKeys(ctx, m, c.OutOrStdout(), name)
+	signingByHand, err := secrets.DropSigningKeys(ctx, m, c.OutOrStdout(), name, nil, nil)
 	if err != nil {
 		return enroll, fmt.Errorf("%w: mend it, or %s", err, skipByHand)
 	}
-	if hostname == "" {
-		byHand = append(byHand, fmt.Sprintf("By hand: ssh gave no hostname of %s: where add ran for it, drop the "+
-			"secrets key and deploy key of its hostname from the secrets' recipients and deploy keys", name))
-	}
-	return slices.Concat(byHand, signingByHand, enroll), nil
+	return slices.Concat(signingByHand, enroll), nil
 }
 
 // sendFleet sends a server of fleet the fleet's identities as enroll does, but asks nothing: ssh
@@ -77,7 +65,7 @@ func dropSecrets(c *cobra.Command, p enginecli.Env, name string, skip bool, stay
 func sendFleet(m effect.Machine, fleet values.Fleet) secrets.Send {
 	return func(ctx context.Context, server string, ids []*age.X25519Identity) error {
 		s, _ := fleet.Server(server)
-		r, err := reachOf(s, "", 0)
+		r, err := reachOf(s)
 		if err != nil {
 			return err
 		}
@@ -85,17 +73,4 @@ func sendFleet(m effect.Machine, fleet values.Fleet) secrets.Send {
 			"ConnectTimeout=10"}, r.target...)
 		return sealFleet(ctx, m, r, ids...)
 	}
-}
-
-// hostnameOfHost is the hostname that name's host gives by ssh: empty where ssh cannot reach it
-// without a prompt, or where the answer names no profile. BatchMode asks nothing, and strict checking
-// refuses a host whose key known_hosts lacks, as the answer picks the label to drop.
-func hostnameOfHost(c *cobra.Command, p enginecli.Env, name string) string {
-	out, err := p.Machine.Run(c.Context(), "ssh", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
-		"-o", "ConnectTimeout=10", sshcfg.HostOf(name), "hostname")
-	hostname := strings.TrimSpace(string(out))
-	if err != nil || secrets.CheckHostname(hostname) != nil {
-		return ""
-	}
-	return hostname
 }

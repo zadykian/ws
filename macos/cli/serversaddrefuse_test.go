@@ -47,18 +47,17 @@ func TestServersAddRefusesFlagsOfTheOtherTarget(t *testing.T) {
 	cloud := []string{"--target", "cloud", "--address", "vm.example", "--port", "22"}
 	need := "servers add needs --address and --port"
 	for want, args := range map[string][]string{
-		"servers add takes the server's name alone, not --server": append([]string{"lab", "--server", "srv"}, metal...),
-		"Lab is not a server's name":                              append([]string{"Lab"}, metal...),
-		"servers add needs --target, the server's kind":           append(append([]string{"lab"}, way...), vol...),
-		"--target box is not metal or cloud":                      {"lab", "--target", "box"},
-		"--target lan is not metal or cloud":                      append(append([]string{"lab", "--target", "lan"}, way...), vol...),
-		need + ", the public address":                             append([]string{"lab", "--target", "metal"}, vol...),
-		need:                                                      {"lab", "--target", "cloud", "--address", "vm.example"},
-		need + ",":                                                append([]string{"lab", "--target", "metal", "--port", "22022"}, vol...),
-		"--volume is the installer's":                             append(append([]string{"lab"}, cloud...), vol...),
-		"--pool-source is a cloud VM's: pass --target cloud":      append([]string{"lab", "--pool-source", "/dev/sdb"}, metal...),
-		"--target metal needs --volume":                           append([]string{"lab", "--target", "metal"}, way...),
-		"--address vm_1 is not a host name":                       {"lab", "--target", "cloud", "--address", "vm_1", "--port", "22"},
+		"Lab is not a server's name":                         append([]string{"Lab"}, metal...),
+		"servers add needs --target, the server's kind":      append(append([]string{"lab"}, way...), vol...),
+		"--target box is not metal or cloud":                 {"lab", "--target", "box"},
+		"--target lan is not metal or cloud":                 append(append([]string{"lab", "--target", "lan"}, way...), vol...),
+		need + ", the public address":                        append([]string{"lab", "--target", "metal"}, vol...),
+		need:                                                 {"lab", "--target", "cloud", "--address", "vm.example"},
+		need + ",":                                           append([]string{"lab", "--target", "metal", "--port", "22022"}, vol...),
+		"--volume is the installer's":                        append(append([]string{"lab"}, cloud...), vol...),
+		"--pool-source is a cloud VM's: pass --target cloud": append([]string{"lab", "--pool-source", "/dev/sdb"}, metal...),
+		"--target metal needs --volume":                      append([]string{"lab", "--target", "metal"}, way...),
+		"--address vm_1 is not a host name":                  {"lab", "--target", "cloud", "--address", "vm_1", "--port", "22"},
 		"--port 0 is not a port": append([]string{"lab", "--target", "metal", "--port", "0", "--address", "203.0.113.7"},
 			vol...),
 		"--pool-source sdb is not a device's path": append(append([]string{"lab"}, cloud...), "--pool-source", "sdb"),
@@ -118,11 +117,14 @@ func TestServersAddRefusesToRewriteASlotThatDoesNotRead(t *testing.T) {
 			"--address", "203.0.113.7", "--port", "22022")
 	}
 	for text, want := range map[string]string{
-		slotted("16"):               "line 1: WS_SLOT=16 is not a number from 0 to 15",
-		slotted("5") + slotted("6"): "line 4: WS_SLOT is set already, on line 1",
-		"WS_SLOT: [5\n":             "line 1: not YAML: did not find expected ',' or ']'",
+		slotted("16"):                        `: WS_SLOT="16" is not a number from 0 to 15`,
+		"WS_SLOT: 5\n" + slotted("6"):        ", line 2: WS_SLOT is set already, on line 1",
+		"WS_SLOT: [5\n":                      ": not YAML: did not find expected ',' or ']': write one KEY: value a line",
+		"\u00a0" + slotted("5"):              `, line 1: unknown key "\u00a0WS_SLOT"`,
+		"<<: {WS_SLOT: [5]}\n":               ", line 1: the key is no text: write one KEY: value a line",
+		"WS_PUBLIC_ADDRESS:\n  WS_SLOT: 5\n": ", line 1: WS_PUBLIC_ADDRESS takes one value, not a list or a table",
 	} {
-		refused("server lab: "+file+", "+want, labAlone(text))
+		refused("server lab: "+file+want, labAlone(text))
 	}
 	refused("server lab: open "+file+": permission denied", func(m *effecttest.Machine) {
 		labAlone(slotted("5"))(m)
@@ -139,6 +141,11 @@ func TestServersAddRefusesWhatTheFleetRefuses(t *testing.T) {
 		}
 	}
 	refusedAdd(t, "server hub: ", server("hub", values.Text("WS_SLOT", "99")), "lab", "--target", "metal", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
+	// Each refused server is named, the last of them too.
+	refusedAdd(t, "server lan: ", func(m *effecttest.Machine) {
+		server("hub", values.Text("WS_SLOT", "99"))(m)
+		server("lan", values.Text("WS_SLOT", "99"))(m)
+	}, "lab", "--target", "metal", "--volume", "/Volumes/CIDATA", "--address", "203.0.113.7", "--port", "22022")
 	refusedAdd(t, "every slot, 0 to 15, is a server's", func(m *effecttest.Machine) {
 		for n := 1; n <= 15; n++ {
 			server("s"+strconv.Itoa(n), slotted(strconv.Itoa(n)))(m)
@@ -150,12 +157,13 @@ func TestServersAddRefusesWhatTheFleetRefuses(t *testing.T) {
 	}, "lab", "--target", "cloud", "--address", "vm.example", "--port", "22")
 }
 
-func TestServersAddRefusesPasswordsThatDiffer(t *testing.T) {
+func TestServersAddRefusesAPasswordBeforeItWrites(t *testing.T) {
 	t.Parallel()
 	for want, typed := range map[string][]string{
-		"the two passwords differ: nothing is written": {"one", "two"},
-		"root's password is empty":                     {"", ""},
-		"clitest: no password left":                    {},
+		"the two passwords differ: nothing is written":           {"one", "two"},
+		"root's password is empty":                               {"", ""},
+		"clitest: no password left":                              {},
+		"password length exceeds 72 bytes: choose a shorter one": {strings.Repeat("a", 73), strings.Repeat("a", 73)},
 	} {
 		p, m := serverAddFixture(t)
 		var pws [][]byte
@@ -167,8 +175,10 @@ func TestServersAddRefusesPasswordsThatDiffer(t *testing.T) {
 		if status != 1 || !strings.Contains(stderr, want) {
 			t.Errorf("typed %q: status %d, stderr %q; want %q", typed, status, stderr, want)
 		}
-		if _, ok := m.Files["/Volumes/CIDATA/user-data"]; ok {
-			t.Errorf("typed %q: the answers were written", typed)
+		for _, call := range m.Calls {
+			if strings.HasPrefix(call, "write") {
+				t.Errorf("typed %q wrote: %s", typed, call)
+			}
 		}
 	}
 }

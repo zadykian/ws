@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 	"testing"
@@ -17,17 +18,13 @@ import (
 // forkNode is a fork of parent as Incus lists it, born on the day of its number, with the devices
 // that a copy of a leaves it.
 func forkNode(name, parent, status string, id, day int, label string) Instance {
-	i := Instance{Name: name, Status: status, Profiles: []string{handles.ForkProfile}, Config: map[string]string{
+	return Instance{Name: name, Status: status, Profiles: []string{handles.ForkProfile}, Config: map[string]string{
 		KeyID: strconv.Itoa(id), KeyParent: parent, KeyLabel: label, KeyBorn: "2026-12-0" + strconv.Itoa(day) + "T10:00:00Z"},
 		Devices: devices("a", "/run/ws/guests/"+name, id, "")}
-	if status == "Running" {
-		i.State.PID = id
-	}
-	return i
 }
 
 // createHost is a service whose forks take no part, so that a test sees the create alone, over the
-// instances listed and the limits.
+// instances listed and the limits. The guard's search finds no repository in them.
 func createHost(t *testing.T, l Limits, all ...Instance) (*Service, *copying) {
 	svc, m, _ := lifecycleHost(t)
 	svc.Parts = nil
@@ -35,12 +32,18 @@ func createHost(t *testing.T, l Limits, all ...Instance) (*Service, *copying) {
 	svc.Now = func() time.Time { return forkOf.Born }
 	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, all...)}
 	for _, i := range all {
+		m.Results[searchLine(i.Name, ParseState(i.Config).Born)] = effecttest.Result{}
 		for n := 1; n < 9; n++ {
-			m.Results["incus config set "+i.Name+" user.ws.seq="+strconv.Itoa(n)] = effecttest.Result{}
+			m.Results[seqWrite(i.Name, n)] = effecttest.Result{}
 			m.Results["incus config set "+i.Name+"-"+strconv.Itoa(n)+" user.ws.born=2026-12-05T10:00:00Z"] = effecttest.Result{}
 		}
 	}
 	return svc, m
+}
+
+// seqWrite is the command line that writes the number of the parent's newest fork, and no other key.
+func seqWrite(parent string, n int) string {
+	return fmt.Sprintf(`incus query -X PATCH /1.0/instances/%s -d {"config":{"user.ws.seq":"%d"}}`, parent, n)
 }
 
 // roomy is limits that refuse no create.
@@ -57,7 +60,7 @@ func TestNameNeverReusesN(t *testing.T) {
 	if _, err := svc.Create(t.Context(), "a", "", ""); err == nil {
 		t.Fatal("a failed copy made a fork")
 	}
-	set := called(m.Calls, "run incus config set a user.ws.seq=5")
+	set := called(m.Calls, "run "+seqWrite("a", 5))
 	if set < 0 || set > called(m.Calls, "run incus copy") || m.copies[0][2] != "a-5" {
 		t.Errorf("calls = %q, copies %q, want seq 5 written before the copy of a-5", m.Calls, m.copies)
 	}

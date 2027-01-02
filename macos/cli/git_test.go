@@ -60,7 +60,7 @@ func TestTheLoginRunsBetweenItsNeedsAndTailscale(t *testing.T) {
 		return i
 	}
 	login := at("state/gh-login")
-	for _, before := range []string{"state/gh", "file/git-config", "file/git-include", "state/gpg-agent", "file/ssh-config"} {
+	for _, before := range []string{"file/gh", "file/git-config", "file/git-include", "state/gpg-agent", "file/ssh-config"} {
 		if at(before) > login {
 			t.Errorf("%s runs after state/gh-login; want it before, in %q", before, names)
 		}

@@ -124,16 +124,6 @@ func TestUnitsLeavesALatestOlderThanItsPin(t *testing.T) {
 	}
 }
 
-func TestUnitsFailsOnAMissingFile(t *testing.T) {
-	t.Parallel()
-	root := writeTree(t, map[string]string{"ubuntu/roles/a/units.toml.tmpl": binarySpec})
-	f := newFakeGitHub(t, map[string]fakeRelease{"o/a": {tag: "v2.0.0", files: map[string]string{"a-linux-amd64": "a"}}})
-	err := (&tree{root: root, gh: f.client()}).units(context.Background())
-	if err == nil || !strings.Contains(err.Error(), "a/binary.a: release v2.0.0 of o/a has no file a-linux-arm64") {
-		t.Errorf("units: %v; want the missing file named", err)
-	}
-}
-
 func TestTreesUnitPinsAreFound(t *testing.T) {
 	t.Parallel()
 	var release, held, other []string

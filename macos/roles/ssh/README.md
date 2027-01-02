@@ -36,20 +36,13 @@ YubiKey's light alone says that it waits. ssh starts a dead agent itself, by a `
    address alone, and a run after the login its tailnet address
    ([The node](../tailscale/README.md#the-node)). A new host joins the tailnet at its enroll, which
    ends by the same bootstrap.
-2. Log in to `host.NAME` once `ws macos servers enroll --server NAME` has recorded the host's key,
+2. Log in to `host.NAME` once `ws macos servers enroll NAME` has recorded the host's key,
    or once you trust it by hand ([A host's key](../../runbook.md#a-hosts-key)). ssh refuses the
    host before that.
 3. Where macOS asks whether Rex, Zed or another app may find devices on the local network, allow
    it. Only a login by hand at `NAME.local` and a direct way need it.
-4. Run `ssh-keygen -R GUEST.NAME` where a new guest reuses a name on a server that stays.
-   `ws macos servers remove NAME` drops the lines of `host.NAME` and of its guests, `GUEST.NAME`.
-   It leaves a hashed line of a guest other than `main` and `review`.
-5. Run `ws macos servers check` with a card plugged in, and touch the card where it says so. It then
-   logs in by ssh with `BatchMode` to each `host.NAME` by each path, and to `NAME`. It names each
-   path and login that fails with ssh's last line. Where no card signs, it tries no login. Where
-   known_hosts lacks a host's key, it prints one line and tries no login of that server's: run
-   enroll as the line says. A login to a `main` whose key ssh does not know yet fails: log in once
-   by `ssh NAME`, which asks to trust it.
+4. Run `ws macos servers check` with a card plugged in, and touch the card where it says so
+   ([The check](#the-check)).
 
 ssh tries a host's tailnet address, then its `WS_PUBLIC_ADDRESS` at `WS_PUBLIC_SSH_PORT`. These
 are a home router's, which forwards the port to the host with NAT loopback, or a cloud VM's
@@ -91,13 +84,16 @@ each session. The ssh that logs in stands in a `.login` file of `~/.ssh/ws`, whi
 that ssh has ended. Without ws, each session logs in.
 
 - `ssh -O exit NAME` ends a connection with every session on it, NAME as you log in: `host.NAME`,
-  `NAME` or `GUEST.NAME`. A host's takes its guests' along. No command of ws's ends one.
-- For `host.NAME`, it ends the connection of the path that answers now, or says `No such file or
+  `NAME` or `GUEST.NAME`. A host's takes its guests' along.
+- For `host.NAME`, it ends the connection of the path that ssh takes now, or says `No such file or
   directory` where that path has none. To end one of the other path, run
   `ssh -O exit -o HostName=ADDRESS -o Port=PORT host.NAME`, with that path's address and port in
   `/etc/ws/ssh_config`.
-- Run it for `NAME` and each `GUEST.NAME` before `ws macos servers remove NAME`, after which ssh knows
-  no name of the server. A guest's connection left open would answer for a new server of that name.
+- `ws macos servers remove NAME` ends the server's connections, as one left open would answer for a
+  new server of that name. It misses a host's on the path that ssh does not take now, as the public
+  one once the tailnet answers again. With it stays that of a guest that known_hosts holds hashed
+  alone, other than `main` and `review`. Each of those ends by itself, 30 minutes after its last
+  session.
 - To prove a host's key or path, run `ssh -o ControlPath=none host.NAME`, which logs in anew.
 - A forward such as `-L` stays open as long as the connection, past the end of its command. Give a
   tunnel `-o ControlPath=none`, and Ctrl-C closes it.
@@ -105,21 +101,13 @@ that ssh has ended. Without ws, each session logs in.
 ws gives github.com no such block: git goes there over HTTPS, and the account holds no login key of
 the Mac's.
 
-### The doctor's checks
+### The check
 
-`ws macos doctor` runs two checks of this role's. `agent` fails where gpg's agent lists no card's key
-of `WS_KEYS`, as with none plugged in. It lists them alone, as a sign may ask for a touch.
-
-`servers` runs `ws macos servers check`, within 100 s. A card signs once first, within 60 s, as the
-logins run at once with 15 s each, too short for a PIN and a touch. Set the card's touch to `cached`,
-which holds one for 15 s, or each login waits for a touch of its own.
-
-The check logs in by each path, as ssh takes the first that answers and would hide a router's lost
-forward. It rides no live connection, which would answer for a refused key or a lost forward. So a
-check that runs past 15 s asks for another touch.
-
-A host's tailnet path fails where the app lists no node of it, as every host's does while Tailscale
-is down. A new server gets the one line of its host's key until its enroll.
+`ws macos servers check` logs in to each `host.NAME` by each path, and to `NAME`, and `ws macos doctor`
+runs it too. Each path gets a login of its own, as ssh takes the first that answers and would hide a
+router's lost forward. None rides a live connection, which would hide a refused key. A card signs
+once first, by its PIN and a touch. Set the card's touch to `cached`, which holds one for 15 s, or
+each login waits for a touch of its own. A doctor's run past those 15 s asks for another touch.
 
 ## Limits
 
@@ -146,9 +134,7 @@ is down. A new server gets the one line of its host's key until its enroll.
 - A later release of ws may bring a list that holds a server's name, which is rare. `ws macos setup`,
   in which `ws update` ends, then stops on the name, and so does each command for a server,
   `servers remove` too.
-  - Before such an update, remove the server, then add it under another name. Remove leaves
-    the Mac's last server: add the new one first, with another `--port` where it has the same
-    `--address`.
+  - Before such an update, remove the server, then add it under another name.
   - After it, `ws update --version` with the release before brings back a ws that takes the name.
 - No guest is named `host`, as `host.NAME` is the host's.
 - A connection ends after 180 s without word from the server. It takes all its sessions along, and

@@ -8,9 +8,12 @@ import (
 
 	"github.com/pelletier/go-toml/v2"
 
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/internal/shellcfg"
 	"github.com/zadykian/ws/ubuntu/handles"
+	"github.com/zadykian/ws/ubuntu/roles/rolestest"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // miseConfig is what the tests read of a role's mise file.
@@ -50,12 +53,11 @@ const (
 	installs = "/root/.local/share/mise/installs/"
 )
 
-// Each link names the program that mise installed at the role's pin, as mise names its directory,
-// and each side's env file lists both units and their configs.
+// Each link names the program that mise installed at the role's pin, as mise names its directory.
 func TestShellLinksNameThePinnedPrograms(t *testing.T) {
 	t.Parallel()
-	m, e := machine(t)
-	if err := write(t, e, units(t, e, "file/shell-starship", "file/shell-atuin")); err != nil {
+	m, us := sideUnits(t, "guest")
+	if err := write(t, rolestest.Unit(t, us, "file/shell-starship"), rolestest.Unit(t, us, "file/shell-atuin")); err != nil {
 		t.Fatal(err)
 	}
 	for path, want := range map[string]string{
@@ -66,30 +68,13 @@ func TestShellLinksNameThePinnedPrograms(t *testing.T) {
 			t.Errorf("%s links to %q, want %q", path, got, want)
 		}
 	}
-	for _, file := range []string{"mise.guest.toml", "mise.host.toml"} {
-		var c miseConfig
-		readTOML(t, file, &c)
-		for _, unit := range []string{"shell-starship", "shell-starship-config", "shell-atuin", "shell-atuin-config"} {
-			if c.Bootstrap.Packages["ws:file/"+unit] != "in-sync" {
-				t.Errorf("%s lacks ws:file/%s", file, unit)
-			}
-		}
-	}
 }
 
-// The role's own mise.toml, the shared file, pins both tools that the links name.
+// The role's own mise.toml, the shared file, pins both tools that the links name, or the load
+// fails.
 func TestTheRolesPinsNameBothTools(t *testing.T) {
 	t.Parallel()
-	pins, err := os.ReadFile("mise.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	fsys := role(t)
-	fsys["shell/mise.toml"].Data = pins
-	_, e := machine(t)
-	if _, err := kind.Load(e, fsys); err != nil {
-		t.Error(err)
-	}
+	rolestest.UnitsOn(t, effecttest.NewMachine(), kind.Env{Data: values.Default(), Side: "guest"}, specs(t))
 }
 
 // Each unit writes its config where the zshrc's variable names it, the Mac's path too, and the

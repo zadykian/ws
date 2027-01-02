@@ -82,7 +82,7 @@ func (s *Service) Create(ctx context.Context, caller, label, dir string) (wire.C
 func guestAbove(tree *Tree, parent string) (Node, error) {
 	root, ok := tree.Root(parent)
 	if !ok {
-		return Node{}, fail("no-guest", wire.ExitSoftware, "the fork %s has no listed guest above it: remove it from the host", parent)
+		return Node{}, fail("no-guest", wire.ExitSoftware, "the fork %s has no listed guest above it: remove it on the host by ws ubuntu host forks remove %s", parent, parent)
 	}
 	guest, _ := tree.Node(root)
 	return guest, nil
@@ -101,7 +101,9 @@ func (s *Service) nextName(ctx context.Context, tree *Tree, parent Node) (string
 	if !ValidName(name) {
 		return "", fail("name", wire.ExitNoPerm, "the fork's name %s is past 63 characters", name)
 	}
-	if _, err := incus(ctx, s.M, editLimit, "config", "set", parent.Name, KeySeq+"="+strconv.Itoa(n)); err != nil {
+	// incus config set fails where another write comes between its read and its update, as a batch of the
+	// mounts may.
+	if err := patch(ctx, s.M, parent.Name, edit{Config: map[string]string{KeySeq: strconv.Itoa(n)}}); err != nil {
 		return "", err
 	}
 	return name, nil
@@ -168,9 +170,6 @@ func stoppedBelow(tree *Tree, caller string) string {
 // entryOf is the fork name as list shows it.
 func entryOf(tree *Tree, name string) wire.Entry {
 	n, _ := tree.Node(name)
-	e := wire.Entry{Name: name, Parent: n.State.Parent, Label: n.State.Label, State: strings.ToLower(n.Status), Depth: tree.Depth(name)}
-	if len(n.State.Dirs) > 0 {
-		e.Dir = n.State.Dirs[0]
-	}
-	return e
+	return wire.Entry{Name: name, Parent: n.State.Parent, Label: n.State.Label, State: strings.ToLower(n.Status),
+		Dir: n.State.Dir, Depth: tree.Depth(name)}
 }

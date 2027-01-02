@@ -1,12 +1,5 @@
 package values
 
-// Zed is roles/zed's keys.
-type Zed struct {
-	// Nofile is the soft limit of open files for root's logins. Zed's server busy-loops past
-	// 1024 (ubuntu/roles/zed/README.md).
-	Nofile int `yaml:"WS_ZED_NOFILE"`
-}
-
 // Nvidia is roles/nvidia's keys.
 type Nvidia struct {
 	// GPU is a guest's switch for the host's NVIDIA card. The host reads it from the guest's own

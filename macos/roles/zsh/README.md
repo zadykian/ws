@@ -13,10 +13,10 @@ sources ws's zshrc, so that it comes after yours.
 - To move a plugin's pin, take a newer head by `git ls-remote URL HEAD`, and set it in
   [`mise.macos.toml`](mise.macos.toml) as a full commit. Set it in the host's
   [`mise.host.toml`](../../../ubuntu/roles/shell/mise.host.toml) and a guest's
-  [`mise.guest.toml`](../../../ubuntu/roles/shell/mise.guest.toml) too, which a test keeps equal. Then
-  run `mise bootstrap` again. A clone is
-  checked by its commit, not by a SHA-256 of a download. mise clones the plugins into
-  `~/.local/share/ws/zsh`, where the zshrc sources them.
+  [`mise.guest.toml`](../../../ubuntu/roles/shell/mise.guest.toml) too, which a test keeps equal. An
+  edited pin reaches `/opt/ws` by a release, whose `ws macos setup` takes it. A clone is checked by
+  its commit, not by a SHA-256 of a download. mise clones the plugins into `~/.local/share/ws/zsh`,
+  where the zshrc sources them.
 - Run `genpass` for a password of 24 characters.
 
 ### The hook
@@ -31,9 +31,9 @@ off. It leaves the alternate screen only after `ssh` exits 255, as a drop makes 
 starship draws the prompt from `/etc/ws/starship.toml`, the host's and a guest's config too: what
 it shows is [the shells' config](../../../internal/shellcfg/README.md#the-prompt). mise installs
 starship's release for the tree alone, by the role's `mise.toml`, which links the host's and a
-guest's pins. A unit copies it into `/usr/local/bin`, root's and 0755, as the secrets' role does
-fnox. Homebrew's formula is its latest, which the one config would meet beside the host's and a
-guest's.
+guest's pins. A unit copies it into `/usr/local/bin`
+([A copied tool](../frame/README.md#a-copied-tool)). Homebrew's formula is its latest, which the one
+config would meet beside the host's and a guest's.
 
 A shell open before a run shows the new prompt at its next start.
 
@@ -51,10 +51,12 @@ The keys are the host's and a guest's too
 - **`z NAME`** enters the directory, among those you entered before, that zoxide ranks first for
   NAME, a part of its own name. Words before it match its parents, as in `z repo ws`.
 
-Ctrl+T and Alt+C list by fd, which skips what git ignores, and shows hidden files but `.git`. Both
-are Homebrew's formulae, at their latest. fzf's lines leave Ctrl+R alone, which is atuin's: the
-zshrc sets `FZF_CTRL_R_COMMAND` empty before them. A shell open before a run takes the keys at its
-next start.
+Ctrl+T and Alt+C list by fd, which skips what git ignores, and shows hidden files but `.git`. fzf's
+lines leave Ctrl+R alone, which is atuin's: the zshrc sets `FZF_CTRL_R_COMMAND` empty before them. A
+shell open before a run takes the keys at its next start.
+
+fzf, zoxide and fd are Homebrew's formulae, at their latest, outside the SHA-256 rule
+([The formulae](../devtools/README.md#the-formulae)).
 
 ### The editor
 
@@ -74,13 +76,6 @@ unit copies it into `/usr/local/bin`, as starship's.
 
 zsh's own history is the session's, as the zshrc sets no `HISTFILE`: Up walks the shell's own
 commands. `~/.zsh_history` stays, and no shell reads it.
-
-### Without oh-my-zsh
-
-`~/.oh-my-zsh` stays, and no shell loads it. Its `git` plugin's aliases, such as `gst`, went with
-it. So did the rest of its lib: Up's search by the line's start, Shift+Tab and Ctrl+X Ctrl+E,
-`interactivecomments`, `hist_ignore_space`, `auto_cd`, the directory stack, and `ls`'s aliases and
-colours.
 
 ## Limits
 

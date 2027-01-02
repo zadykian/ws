@@ -10,17 +10,15 @@ version of Fresh by mise, copies it to `/usr/local/bin/fresh-editor`, and puts w
 
 - Run `fresh FILE` in a terminal. A project's trust works as on a guest
   ([Trust each project](../../../ubuntu/roles/fresh/README.md#trust-each-project)).
-- To bump Fresh, follow [A new version](../../../ubuntu/roles/fresh/README.md#a-new-version): the
-  role's `mise.toml` links the guest's pin, so the lock for `macos-arm64` alone follows.
+- To bump Fresh, follow [A new version](../../../ubuntu/roles/fresh/README.md#a-new-version), as the
+  role's `mise.toml` links the guest's pin.
 
 ## Limits
 
 ### The copy
 
-mise installs Fresh under the user's home, which no shell's `PATH` holds. Root runs Fresh under
-sudo ([The Mac's frame](../frame/README.md#roots-paths)). So the unit copies mise's program to a
-file of root's, 0755, and the program that sudo runs is root's copy. The check reads as the user,
-and the copy alone asks for sudo. Without a Fresh of mise's, this unit alone fails.
+Root runs Fresh under sudo, and no file of the user's. So a unit copies mise's program to a file of
+root's ([A copied tool](../frame/README.md#a-copied-tool)).
 
 ### The default editor
 

@@ -142,28 +142,28 @@ reaches the zone's nameservers. Caddy renews it once a third of its life is left
 certificate, its key and the ACME account's in `/var/lib/caddy`. No port of the host opens to the
 internet for it.
 
-### The check
+### The checks
 
-`ws ubuntu host caddy check` fails where a device could not open the host's sites, and prints a
-line for each fault. The doctor's check `caddy` runs it ([doctor](../doctor/README.md)).
+`ws ubuntu host caddy certificate` and `ws ubuntu host caddy record` fail where a device could not
+open the host's sites, and print a line for each fault. The doctor's checks `caddy-certificate` and
+`caddy-record` run them ([doctor](../doctor/README.md)).
 
-- It asks Caddy on loopback for the certificate. It wants the host's zone alone, and 10 days left.
-  It checks no chain, so a host on staging passes.
-- It asks the host's resolver for a name of the zone, and wants the address of `tailscale0`. A
+- `certificate` asks Caddy on loopback. It wants the host's zone alone, and 10 days left. It checks
+  no chain, so a host on staging passes.
+- `record` asks the host's resolver for a name of the zone, and wants the address of `tailscale0`. A
   resolver may keep an answer of no such name for half an hour, so the check may fail that long
   after the first write.
-- Where the LAN's resolver drops private addresses from answers, it finds no record, though the
-  record stands. The check then fails at each run, and hides a later fault of the certificate. Give
-  the host another resolver, or the router an exception for `WS_DOMAIN`.
-- A host with no token sealed passes, as Caddy is off. One with no tailnet address has no record,
-  and passes too.
+- Where the LAN's resolver drops private addresses from answers, `record` fails at each run, though
+  the record stands. Give the host another resolver, or the router an exception for `WS_DOMAIN`.
+- A host with no token sealed passes both, as Caddy is off. One with no tailnet address has no
+  record, and passes `record`.
 
 ## Limits
 
 - HOST must be one DNS label of lower case: letters, digits and dashes, with no dash at either
   end. The plan fails another name, and an empty one. Rename such a host by
-  `hostnamectl hostname NAME`. The host's secrets' profile, `fnox.HOSTNAME.toml`, goes by the name
-  too, so rename it in the secrets' repository.
+  `hostnamectl hostname NAME`, NAME being the server's: `ws macos servers enroll` refuses a host of
+  another name.
 - A port below 1024 stays the host's, as sshd's 22, so a guest's service takes one from 1024 up.
 - A browser refuses some ports itself, 6000 and 10080 among them.
 - Cookies ignore the port, so the services of one guest share theirs.

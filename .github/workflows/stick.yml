@@ -1,0 +1,33 @@
+name: stick
+
+# e2e.yml's job stick: the installer's stick, made by ws alone on a Mac that no setup touched
+# (README.md#the-mac). It sits here, as e2e.yml has no room for it.
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  # Most of its minutes are the ISO's download and copy. diskutil and hdiutil make the stick, so no
+  # Linux runner can.
+  stick:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env: { GIT_CONFIG_COUNT: 1, GIT_CONFIG_KEY_0: init.defaultBranch, GIT_CONFIG_VALUE_0: main }
+        with:
+          persist-credentials: false
+      - name: Build ws
+        run: sh .tools/install-build darwin arm64
+      # It runs as the runner's user from the checkout's root, as it reads the tree's pin of the ISO.
+      - name: Build the test
+        run: |
+          go=$(sh .tools/run -path go)
+          "$go" test -c -o "$RUNNER_TEMP/e2e-client" ./e2e/client
+      # The timeout ends the test before the job's does, so that a case that hangs is named.
+      - name: The stick
+        run: |
+          "$RUNNER_TEMP/e2e-client" -e2e -test.v -test.run '^TestStick$' -test.timeout 12m

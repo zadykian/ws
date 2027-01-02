@@ -114,7 +114,7 @@ func TestGuestsGiveAHeldGuestWithNoIDOneByAnEdit(t *testing.T) {
 // hold theirs needs none, and goes on.
 func TestNoIDIsPickedWhileAnInstanceIsUnread(t *testing.T) {
 	t.Parallel()
-	unread := Instance{Name: "a", Status: "Error", Stopping: true}
+	unread := Instance{Name: "a", Status: "Error", Partial: true}
 	for _, tc := range []struct {
 		held   []Instance
 		guests []values.Guest
@@ -132,9 +132,8 @@ func TestNoIDIsPickedWhileAnInstanceIsUnread(t *testing.T) {
 	}
 }
 
-// A guest that stops during a run keeps its id, though the list gives it with no config: its
-// query reads the id. Without it, lab would take the lowest free, 900001, and other its 900002.
-func TestGuestsKeepTheIDOfAStoppingGuest(t *testing.T) {
+// A guest that the list gives in part, with no config, keeps its id: its query reads the id. Without it, lab would take the lowest free, 900001, and other its 900002.
+func TestGuestsKeepTheIDOfAGuestListedInPart(t *testing.T) {
 	t.Parallel()
 	var held []json.RawMessage
 	if err := json.Unmarshal([]byte(strings.Replace(heldLab(), `"user.ws.uid":"900001"`, `"user.ws.uid":"900002"`, 1)), &held); err != nil {

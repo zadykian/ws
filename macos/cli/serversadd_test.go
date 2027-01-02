@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"go.yaml.in/yaml/v3"
+	"golang.org/x/crypto/bcrypt"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/cli/clitest"
@@ -20,7 +21,7 @@ const addSum = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 // addPassword is the made-up console password that each test types twice.
 const addPassword = "made-up console password"
 
-const macBootstrapCall = "run mise -C /opt/ws/macos bootstrap --yes"
+const macBootstrapCall = "run /usr/local/bin/mise -C /opt/ws/macos bootstrap --yes"
 
 // plist is diskutil info -plist's answer for the volume at /Volumes/CIDATA.
 func plist(fsType, name string) []byte {
@@ -132,7 +133,7 @@ func TestServersAddWritesTheAnswersToTheVolume(t *testing.T) {
 		t.Errorf("the Mac's file is not root's at 0644: %v", m.Root["/etc/ws/servers/lab/values.yml"])
 	}
 	if !strings.Contains(stdout, "forward the router's TCP port 22022 to the host's 22, then run ws macos servers "+
-		"enroll --server lab") {
+		"enroll lab") {
 		t.Errorf("stdout %q names no forward and enroll", stdout)
 	}
 	if m.Calls[len(m.Calls)-1] != macBootstrapCall {
@@ -224,8 +225,29 @@ func TestServersAddCloudPrintsTheConfigAlone(t *testing.T) {
 	}) {
 		t.Error("a cloud VM's add read or wrote a volume")
 	}
-	if !strings.Contains(stderr, "ws macos servers enroll --server lab") || m.Calls[len(m.Calls)-1] != macBootstrapCall {
+	if !strings.Contains(stderr, "ws macos servers enroll lab") || m.Calls[len(m.Calls)-1] != macBootstrapCall {
 		t.Errorf("stderr %q, calls %q; want enroll named and the bootstrap last", stderr, m.Calls)
+	}
+}
+
+// A second add refuses the name that the Mac then holds, so the error names ws macos setup.
+func TestServersAddNamesSetupWhereTheMacsBootstrapFails(t *testing.T) {
+	t.Parallel()
+	for target, flags := range map[string][]string{
+		"metal": {"--volume", "/Volumes/CIDATA"},
+		"cloud": nil,
+	} {
+		t.Run(target, func(t *testing.T) {
+			t.Parallel()
+			p, m := serverAddFixture(t)
+			m.Results[strings.TrimPrefix(macBootstrapCall, "run ")] = effecttest.Result{Err: effecttest.ExitError(1)}
+			args := []string{"macos", "servers", "add", "lab", "--target", target, "--address", "203.0.113.7", "--port", "22022"}
+			status, _, stderr := runWs(p, append(args, flags...)...)
+			want := "mise -C /opt/ws/macos bootstrap: exit status 1: run ws macos setup, which writes ssh's config for lab\n"
+			if status != 1 || !strings.HasSuffix(stderr, want) {
+				t.Errorf("status = %d, stderr = %q; want 1 and %q last", status, stderr, want)
+			}
+		})
 	}
 }
 
@@ -243,7 +265,9 @@ func TestServersAddKeepsThePasswordOutOfEveryWrite(t *testing.T) {
 			t.Errorf("the password is in %q", s)
 		}
 	}
-	if !strings.Contains(string(m.Files["/Volumes/CIDATA/user-data"]), `password: "$6$`) {
-		t.Error("the answers hold no hash of root's password")
+	_, rest, _ := strings.Cut(string(m.Files["/Volumes/CIDATA/user-data"]), `password: "`)
+	hash, _, _ := strings.Cut(rest, `"`)
+	if err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(addPassword)); err != nil || !strings.HasPrefix(hash, "$2a$12$") {
+		t.Errorf("root's hash in the answers = %q: %v; want one of the password typed, at cost 12", hash, err)
 	}
 }

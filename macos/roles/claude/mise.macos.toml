@@ -1,9 +1,3 @@
-# claude's lines for the Mac, units of ws's.
-[bootstrap.packages]
-"ws:file/claude-rules-mac" = "in-sync"
-"ws:state/claude-plugins" = "in-sync"
-"ws:state/claude-settings" = "in-sync"
-
 # claude's settings, the user's, by mise's merge: cleanupPeriodDays and the caps on agents held at
 # the cores, then each choice the file lacks. ws's unit adds the permission set after
 # (internal/claudecfg/README.md#the-merge).

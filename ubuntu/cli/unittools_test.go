@@ -9,7 +9,6 @@ import (
 	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/engine/core/step"
 )
 
 // TestEachSideReadsThePlainToolsFile: each side's tool reads a role's plain mise.toml, which a
@@ -30,7 +29,7 @@ func TestEachSideReadsThePlainToolsFile(t *testing.T) {
 		if err != nil {
 			t.Fatalf("the %s's specs: %v", side, err)
 		}
-		if got, err := planned(t, map[string]step.Step{"a": units[0].Step}, "a"); err != nil || !slices.Contains(got, want) {
+		if got, err := planned(t, units, "file/a"); err != nil || !slices.Contains(got, want) {
 			t.Errorf("the %s's plan = %q, %v; want %q", side, got, err, want)
 		}
 	}

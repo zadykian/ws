@@ -3,86 +3,78 @@ package cli
 import (
 	"errors"
 	"fmt"
-	"io/fs"
 	"os/signal"
 	"path"
-	"slices"
-	"strings"
 	"syscall"
 
 	"github.com/spf13/cobra"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/internal/etcws"
-	"github.com/zadykian/ws/internal/sshcfg"
+	"github.com/zadykian/ws/macos/roles/secrets"
 	"github.com/zadykian/ws/macos/values"
 )
 
-func newRemoveCmd(p enginecli.Env, server *string) *cobra.Command {
+func newRemoveCmd(p enginecli.Env) *cobra.Command {
 	var skip bool
 	c := &cobra.Command{
 		Use:   "remove NAME",
 		Short: "remove a server from the Mac",
-		Long: "It takes NAME's key out of the secrets and gives the fleet a new key, sent to each server left, " +
-			"which asks the Nano. Then it deletes the Mac's files of NAME. The argument is the consent: " +
-			"it asks nothing, and refuses the Mac's last server.",
+		Long: "It gives the fleet a new key, sent to each server left, which asks the Nano, and deletes the deploy key " +
+			"of NAME's host. Then it ends each ssh session open on NAME, and deletes the Mac's files of NAME. " +
+			"The argument is the consent: it asks nothing.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that remove still removes its clone.
 			ctx, stop := signal.NotifyContext(c.Context(), syscall.SIGINT, syscall.SIGTERM)
 			defer stop()
 			c.SetContext(ctx)
-			return runRemove(c, p, *server, args[0], skip)
+			return runRemove(c, p, args[0], skip)
 		},
 	}
-	c.Flags().BoolVar(&skip, "skip-secrets", false, "leave NAME's key in the secrets, and print it to drop by hand")
+	c.Flags().BoolVar(&skip, "skip-secrets", false, "leave the secrets as they are, and print what to do by hand")
 	return c
 }
 
-// runRemove drops the server called name from the Mac's files, and its key from the secrets
-// where skip is false.
-func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool) error {
+// runRemove drops the server called name from the Mac's files. Where skip is false,
+// it gives the fleet a new key and deletes the host's deploy key first. It ends the Mac's open
+// connections to the server.
+func runRemove(c *cobra.Command, p enginecli.Env, name string, skip bool) error {
 	if p.Euid == 0 {
 		return errors.New("run it as yourself, not root")
 	}
-	if server != "" {
-		return errors.New("remove takes the server's name alone")
-	}
 	dir := values.ServersDir(p.Getenv, p.Pwd)
-	if !values.IsName(name) {
-		return fmt.Errorf("%s is not a server's name: %s", name, values.NameForm)
-	}
 	fleet := values.ReadFleet(p.Machine, dir)
-	if fleet.NamesErr != nil {
-		return fleet.NamesErr
-	}
-	names := fleet.Names()
-	if !slices.Contains(names, name) {
-		return fmt.Errorf("no server named %s in %s, which holds %s", name, dir, values.List(names))
-	}
-	// With no server left, the bootstrap would take the Mac for a stray WS_SERVERS.
-	if len(names) == 1 {
-		return fmt.Errorf("%s is the Mac's one server, which remove leaves", name)
+	if _, err := fleet.Lookup(name); err != nil {
+		return err
 	}
 	// The units below skip a server whose file ws refuses, so such a file stops the removal before
 	// it starts. NAME's own file is out of the count: a clash with it ends with the removal.
 	stays := fleet.Without(name)
-	for _, s := range stays.Servers {
-		if s.Err != nil {
-			return values.RefuseSibling(s.Name, s.Err)
-		}
+	if err := stays.Refused(); err != nil {
+		return err
 	}
-	// The secrets go first, as they read the host's key, then the host. A failure of either leaves
-	// the server whole, and remove runs again.
+	// The secrets go first, then the host. A failure of either leaves the server whole, and remove runs
+	// again.
 	byHand, err := dropSecrets(c, p, name, skip, stays)
-	if err != nil {
+	// Each way out from here prints the lines by hand, last, as the bootstrap's output is long. The
+	// servers that took no new key stay without the secrets even where a later step fails.
+	defer func() {
 		for _, line := range byHand {
 			_, _ = fmt.Fprintln(c.OutOrStdout(), line)
 		}
+	}()
+	if err != nil {
 		return fmt.Errorf("%w: %s stays on the Mac: run remove again", err, name)
 	}
-	if err := forgetHost(c, p, name); err != nil {
-		return err
+	// known_hosts names the guests, and ssh's config the connections, so both are still whole here.
+	secrets.EndConnections(c.Context(), p.Machine, p.Getenv("HOME"), name)
+	known, err := secrets.Forget(c.Context(), p.Machine, p.Getenv("HOME"), name)
+	if err != nil {
+		return fmt.Errorf("%w: %s stays on the Mac: run remove again", err, name)
+	}
+	if known != "" {
+		byHand = append(byHand, "By hand: "+known)
 	}
 	files := path.Dir(values.ServerPath(dir, name))
 	rm := p.Machine.Run
@@ -90,76 +82,20 @@ func runRemove(c *cobra.Command, p enginecli.Env, server, name string, skip bool
 		rm = p.Machine.RunRoot
 	}
 	if _, err := rm(c.Context(), "rm", "-rf", files); err != nil {
-		return fmt.Errorf("cannot remove the files of %s: %w", name, err)
+		return fmt.Errorf("cannot remove the files of %s: %w: run remove again", name, err)
 	}
 	if _, err := fmt.Fprintf(c.OutOrStdout(), "removed %s\n", name); err != nil {
 		return err
 	}
 	// The bootstrap takes the rest off: ssh's unit takes the host.
-	err = bootstrapMac(c, p, "run it again to take "+name+"'s host off")
-	for _, line := range byHand {
-		_, _ = fmt.Fprintln(c.OutOrStdout(), line)
-	}
-	_, _ = fmt.Fprintln(c.OutOrStdout(), recordByHand(name))
-	return err
+	byHand = append(byHand, nodeAndRecordByHand(name))
+	return bootstrapMac(c, p, "run ws macos setup, which takes "+name+"'s host off")
 }
 
-// recordByHand is the line by hand for the public record that name's host wrote of its names, which
-// nothing deletes. A host that runs on writes it again as long as its DNS token holds.
-func recordByHand(name string) string {
-	return fmt.Sprintf("By hand: where no host takes %s's hostname again, delete its public record, *.HOSTNAME, "+
-		"at Cloudflare, once %s is off or its DNS token revoked: see ubuntu/roles/caddy/README.md#the-record", name, name)
-}
-
-// forgetHost drops the lines of name's host, host.NAME, and of its guests, GUEST.NAME, from
-// known_hosts, as a new machine under the name offers other keys. A missing file has none. A link
-// is left to the maintainer, who chose where it points.
-func forgetHost(c *cobra.Command, p enginecli.Env, name string) error {
-	file := p.Getenv("HOME") + "/.ssh/known_hosts"
-	host := sshcfg.HostOf(name)
-	info, err := p.Machine.Stat(file)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	if info.Link != "" {
-		_, err = fmt.Fprintf(c.OutOrStdout(), "By hand: %s is a link to %s: delete the lines of %s and of its guests, "+
-			"GUEST.%s, there\n", file, info.Link, host, name)
-		return err
-	}
-	text, err := p.Machine.ReadFile(file)
-	if err != nil {
-		return fmt.Errorf("cannot read %s: %w", file, err)
-	}
-	for _, known := range knownNames(text, name) {
-		if _, err := p.Machine.Run(c.Context(), "ssh-keygen", "-R", known); err != nil {
-			return fmt.Errorf("cannot drop %s from %s: %w", known, file, err)
-		}
-	}
-	return nil
-}
-
-// knownNames lists the names of known_hosts that the server name leaves. They are its host's and
-// its default guests', which ssh-keygen finds hashed too, then each other plain name under .NAME.
-// A pattern and a marked line, as @cert-authority, are the maintainer's own.
-func knownNames(text []byte, name string) []string {
-	names := []string{sshcfg.HostOf(name), sshcfg.MainGuest + "." + name, sshcfg.ReviewGuest + "." + name}
-	for line := range strings.Lines(string(text)) {
-		fields := strings.Fields(line)
-		if len(fields) == 0 || strings.HasPrefix(fields[0], "#") || strings.HasPrefix(fields[0], "@") {
-			continue
-		}
-		for _, known := range strings.Split(fields[0], ",") {
-			bare := known
-			if rest, ok := strings.CutPrefix(bare, "["); ok {
-				bare, _, _ = strings.Cut(rest, "]")
-			}
-			if strings.HasSuffix(bare, "."+name) && !strings.ContainsAny(bare, "*?!") && !slices.Contains(names, known) {
-				names = append(names, known)
-			}
-		}
-	}
-	return names
+// nodeAndRecordByHand is the line by hand for name's node of the tailnet and the public record that
+// its host wrote, which no command of ws deletes. A host that runs on may write the record again.
+func nodeAndRecordByHand(name string) string {
+	return fmt.Sprintf("By hand: once %s is off, delete its node on the Machines page of Tailscale's console and, "+
+		"where no host takes the name again, its public record *.%s at Cloudflare: "+
+		"see ubuntu/roles/caddy/README.md#the-record", name, name)
 }

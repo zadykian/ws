@@ -22,8 +22,8 @@ func (m *mac) misesCopy(t *testing.T, tool, file string) {
 	e2e.Error(t, stats(ctx, file, "%Su:%Sg %Lp", "root:wheel 755"))
 }
 
-// secrets checks the secrets' tools that mise bootstrap copied into /usr/local/bin. A stand-in in
-// place of each must give way to mise's at the next bootstrap. fnox must encrypt to a
+// secrets checks the secrets' tools that mise bootstrap copied into /usr/local/bin. A changed
+// copy of each must give way to mise's at the next bootstrap. fnox must encrypt to a
 // recipient of the Nano's kind with no YubiKey, by the link age-plugin-tag. An SSH key that is a recipient too must read it back, as a server's
 // host key does.
 func (m *mac) secrets(t *testing.T) {
@@ -33,16 +33,16 @@ func (m *mac) secrets(t *testing.T) {
 	for _, tool := range tools {
 		m.misesCopy(t, tool, "/usr/local/bin/"+tool)
 	}
-	// A stand-in of root's in place of each, as a copy there that differs.
+	// A copy of each, root's, that differs from mise's.
 	for _, tool := range tools {
 		tee := e2e.Cmd{Args: []string{"sudo", "tee", "/usr/local/bin/" + tool}, Stdin: strings.NewReader("#!/bin/sh\n")}
 		e2e.Fatal(t, tee.Run(ctx).Exits(0))
 	}
 	if err := m.setup(ctx).Exits(0); err != nil {
-		e2e.Fatal(t, fmt.Errorf("mise bootstrap over the stand-ins of fnox and age-plugin-yubikey failed: %w", err))
+		e2e.Fatal(t, fmt.Errorf("mise bootstrap over the changed copies of fnox and age-plugin-yubikey failed: %w", err))
 	}
 	if err := m.plan(ctx).Exits(0); err != nil {
-		e2e.Error(t, fmt.Errorf("the plan after the stand-ins gave way: %w", err))
+		e2e.Error(t, fmt.Errorf("the plan after the changed copies gave way: %w", err))
 	}
 	for _, tool := range tools {
 		m.misesCopy(t, tool, "/usr/local/bin/"+tool)

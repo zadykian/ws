@@ -1,5 +1,1 @@
-# fork's lines for every host.
-[bootstrap.packages]
-"ws:service/fork" = "in-sync"
-"ws:service/fork-prune" = "in-sync"
-"ws:state/fork-sync" = "in-sync"
+# This file has each host run the role: mise has nothing of its own to set up here.

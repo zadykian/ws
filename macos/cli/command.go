@@ -9,13 +9,10 @@ import (
 
 // Command returns ws macos.
 func Command(p enginecli.Env) *cobra.Command {
-	var server string
-	g := enginecli.Group("macos", "the commands for a Mac",
-		newValuesCmd(p, &server),
-		newServersCmd(p, &server), newSSHCmd(p), newGitCmd(p), newRexCmd(),
+	return enginecli.Group("macos", "the commands for a Mac",
+		newValuesCmd(p),
+		newServersCmd(p), newSSHCmd(p), newGitCmd(p), newRexCmd(),
 		newClaudeCmd(p),
-		newSecretsCmd(p, &server), newTailscaleCmd(p), newSetupCmd(p, &server, liveSetup()),
-		newUpgradeCmd(p, &server), newDoctorCmd(p, &server))
-	g.PersistentFlags().StringVar(&server, "server", "", "the server to act on, which may be left out where there is one")
-	return g
+		newSecretsCmd(p), newTailscaleCmd(p), newSetupCmd(p, liveSetup()),
+		newUpgradeCmd(p), newDoctorCmd(p))
 }

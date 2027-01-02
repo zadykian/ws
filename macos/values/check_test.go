@@ -33,7 +33,7 @@ func TestCheckNamesEachBadKeyWithItsFileOnce(t *testing.T) {
 	if err == nil {
 		t.Fatal("Check passed files that hold bad keys")
 	}
-	for _, want := range []string{srv + ", line 1: WS_SLOT=999", lab + ", line 1: WS_PUBLIC_SSH_PORT=0"} {
+	for _, want := range []string{srv + `: WS_SLOT="999"`, lab + `: WS_PUBLIC_SSH_PORT="0"`} {
 		if got := strings.Count(err.Error(), want); got != 1 {
 			t.Errorf("Check = %q holds %q %d times, want once", err, want, got)
 		}
@@ -70,7 +70,7 @@ func TestCheckNamesTheServerAndTheWayOutOfItsFile(t *testing.T) {
 	if err == nil {
 		t.Fatal("Check passed a bad file")
 	}
-	for _, want := range []string{"server lab: ", BadFileHint("lab")} {
+	for _, want := range []string{"server lab: ", ": fix its file, or ws macos servers remove lab"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("Check = %q, want it to contain %q", err, want)
 		}

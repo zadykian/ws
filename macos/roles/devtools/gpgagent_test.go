@@ -143,8 +143,8 @@ func TestGpgAgentStartsUnderWsConfig(t *testing.T) {
 			t.Errorf("units run in the order %q, want %s before state/gpg-agent", names, name)
 		}
 	}
-	if slices.Index(names, "file/gpg-agent-conf") < slices.Index(names, "state/pinward") {
-		t.Errorf("units run in the order %q, want state/pinward before the config that names its copy", names)
+	if slices.Index(names, "file/gpg-agent-conf") < slices.Index(names, "file/pinward") {
+		t.Errorf("units run in the order %q, want file/pinward before the config that names its copy", names)
 	}
 	if m.Owners[conf] != [2]int{501, 20} {
 		t.Errorf("gpg-agent.conf has the owner %v, want the user", m.Owners[conf])

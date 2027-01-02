@@ -15,7 +15,9 @@ To add a unit to a role:
    spec type, each with its contract, as `spec` in [spec.go](spec.go) lists the kinds: `fileSpec`
    in [file.go](file.go), `stateSpec` in [state.go](state.go), and so on.
 2. Put its template or source beside the spec, named by a path from the role's directory. A Go
-   template's name ends in `.tmpl`.
+   template's name ends in `.tmpl`. In their place, `copy` of a `file` unit names a path on
+   the machine, as a tool's that mise installed. Where nothing is there, the unit is due, and its
+   apply fails.
 3. Fill in the side's values by Go's templates. The spec's text fills as it loads, and a unit's
    template as it plans, with the machine's facts too ([funcs.go](funcs.go)). `{{ side }}` names
    the side, and `{{ self }}` the ws that runs the units: `["{{ self }}", "ubuntu", "{{ side }}"]`.
@@ -31,8 +33,9 @@ To add a unit to a role:
    fails plans nothing and says why, so an empty value of the side's turns its unit off. A command
    that a check of the doctor runs decides by the same facts, with `kind.Off`. It takes a `reboot`
    state's module, package and `when` from the loaded spec, with `kind.RebootOf`.
-6. Add `"ws:KIND/NAME" = "in-sync"` to the role's `mise.guest.toml` or `mise.host.toml`, whichever
-   side runs the unit. A unit of one side alone holds `when = { side = "host" }` too.
+6. On Ubuntu, a side runs the specs of the roles that hold its mise file, `mise.guest.toml` or
+   `mise.host.toml`. A unit of one side alone in a role of both holds `when = { side = "host" }`. No
+   mise file names a unit.
 7. Check it with `ws unit list` and `ws unit write --dry-run KIND/NAME`, below.
 
 A new kind is a field of `spec` and an entry of `kindsOn` in [kind.go](kind.go). A new fact is an
@@ -47,11 +50,14 @@ Mac:
 1. Run `ws unit list` to see the units in the order they run.
 2. Run `ws unit read UNIT` to see its state: `in-sync`, the first change's headline, `after UNIT`
    where it waits on a unit with changes, or `fails: WHY`.
-3. Run `ws unit write --dry-run UNIT` to see its changes, a file's diff included but a secret's.
-   `ws unit write UNIT` sets up that unit alone.
+3. Run `ws unit write --dry-run UNIT` to see its changes, a file's diff included but a secret's or a
+   copy's. A copy's change reads "write PATH from SOURCE", also where its mode or owner alone
+   differs. `ws unit write UNIT` sets up that unit alone. Both commands take `units` for every unit
+   of the side, as mise calls them.
 4. Run `ws unit active` on a server to see each systemd unit that a service keeps `running`, where
-   its `when` holds, that is not active. The host's doctor runs it
-   ([doctor](../../../ubuntu/roles/doctor/README.md)).
+   its `when` holds, that is not active. Of the services that a compose unit's `compose.yaml`
+   keeps running, each stopped or unhealthy one follows, and each that Docker restarted within 5
+   minutes. The host's doctor runs it ([doctor](../../../ubuntu/roles/doctor/README.md)).
 
 ## Limits
 
@@ -77,9 +83,8 @@ Mac:
 - **Secrets.** A spec never names a secret's file with `root_file`, as a file's diff would show it.
   `envvar` takes an input from the run's env in the run of the side's task alone, so that a plan
   shows what the run changes. A command that is not ws's own gets no input in its env.
-- **A unit that mise leaves out.** mise drops the units of a plugin that it refuses, and exits 0.
-  So the hooks run `ws unit verify` and `--whole-plan`, which fail where mise's plan lacks a unit
-  of the specs ([The check](../../../ubuntu/roles/frame/README.md#the-check-against-a-silent-skip)).
+- **A plugin that mise refuses.** mise then drops every unit, with a warning, and exits 0
+  ([The plugin](../../../ubuntu/roles/frame/README.md#the-plugin)).
 
 ## See also
 

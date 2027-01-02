@@ -4,10 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path"
-	"strings"
 	"syscall"
 
 	"github.com/spf13/cobra"
@@ -18,32 +16,35 @@ import (
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/resource"
 	"github.com/zadykian/ws/engine/core/resource/fetch"
-	"github.com/zadykian/ws/internal/agekey"
 	"github.com/zadykian/ws/internal/setup"
 	"github.com/zadykian/ws/ubuntu/roles/fork/daemon"
 )
 
-// setupSide is what a side's setup differs in: its name, its values, whether it runs in a container
-// alone, and whether it keeps the secrets or dotfiles. A host keeps its guests' secrets: it alone
-// runs the secrets task, asks for work before a new ws, and ends by its secrets key's recipient.
+// setupSide is what a side's setup differs in: its name, its values, and whether it sets up the
+// host or keeps dotfiles. The host alone runs outside a container, runs the secrets task, asks for
+// work before a new ws, and ends by the line that the pages name.
 type setupSide struct {
-	name       string
-	values     valuesSide
-	container  bool
-	secretsKey bool
+	name   string
+	values valuesSide
+	host   bool
 	// dotfiles has the plan ask mise's status, as mise's plan leaves a [dotfiles] entry out.
 	dotfiles bool
 }
 
 var (
-	guestSetup = setupSide{name: "guest", values: guestValues, container: true, dotfiles: true}
-	hostSetup  = setupSide{name: "host", values: hostValues, secretsKey: true}
+	guestSetup = setupSide{name: "guest", values: guestValues, dotfiles: true}
+	hostSetup  = setupSide{name: "host", values: hostValues, host: true}
 )
 
-// env returns the env of the side's miserc, its name. A guest runs under a host, which runs its
-// SigNoz, so setup refuses a guest's on a machine outside a container.
+// env returns the env of the side's miserc, its name. A guest is a container under a host, which runs
+// its SigNoz. A host sets its own kernel, which a container shares with the machine it runs on. So
+// setup refuses a guest's outside a container, and a host's in one.
 func (s setupSide) env(m effect.Machine) (string, error) {
-	if s.container && !kind.InContainer(m) {
+	switch in := kind.InContainer(m); {
+	case s.host && in:
+		return "", errors.New("this machine is a container, and a host is bare metal or a VM: " +
+			"run ws ubuntu guest setup to set it up as a guest")
+	case !s.host && !in:
 		return "", errors.New("this machine is no container, and a guest runs in one: " +
 			"run ws ubuntu host setup to set it up as a host")
 	}
@@ -91,7 +92,7 @@ func newSetupCmd(p enginecli.Env, cfg setupConfig, side setupSide) *cobra.Comman
 	inPlace := c.Flags().Bool("in-place", false, "run the tree in "+setup.TreeDir+" as it stands, after the guard")
 	plan := c.Flags().Bool("plan", false, planFlag(side))
 	secrets, cutWork := new(bool), new(bool)
-	if side.secretsKey {
+	if side.host {
 		cutWork = enginecli.CutWork(c)
 		secrets = c.Flags().Bool("secrets", false, "run the task secrets, which clones them, as setup does once they stand, "+
 			"after the plain bootstrap where the task's inputs are missing")
@@ -118,11 +119,12 @@ func newSetupCmd(p enginecli.Env, cfg setupConfig, side setupSide) *cobra.Comman
 		if err := setup.CheckInstalled(c.Context(), p.Machine, p.Version); err != nil {
 			return err
 		}
-		if err := checkValues(p.Machine, side.values); err != nil {
-			return err
-		}
+		// The side comes before its values, as each side's file holds keys that the other's refuses.
 		env, err := side.env(p.Machine)
 		if err != nil {
+			return err
+		}
+		if err := checkValues(p.Machine, side.values); err != nil {
 			return err
 		}
 		steps, err := setupSteps(c.Context(), p.Machine, cfg, env, tag)
@@ -135,7 +137,7 @@ func newSetupCmd(p enginecli.Env, cfg setupConfig, side setupSide) *cobra.Comman
 		if *plan {
 			return planSetup(c.Context(), p.Machine, out, side, steps, *secrets)
 		}
-		if side.secretsKey && !*cutWork {
+		if side.host && !*cutWork {
 			m := p.Machine
 			if err := hostBusy(c.Context(), m, treeGuard(m, tag), treeOf(m, cfg, tag), cfg.Forks); err != nil {
 				return err
@@ -147,45 +149,31 @@ func newSetupCmd(p enginecli.Env, cfg setupConfig, side setupSide) *cobra.Comman
 		if err := runBootstrap(c.Context(), p.Machine, side, *secrets, nil); err != nil {
 			return err
 		}
-		if side.secretsKey {
-			return printSecretsKey(p.Machine, c.OutOrStdout())
+		if side.host {
+			// The last line of the journal that ws macos servers enroll shows.
+			_, err := fmt.Fprintln(c.OutOrStdout(), "the host is set up")
+			return err
 		}
 		return nil
 	}
 	return c
 }
 
-// hostHelp is the help that a host's setup adds: when it asks for work, and the line it ends by.
+// hostHelp is the help that a host's setup adds: when it asks for work.
 func hostHelp(side setupSide) string {
-	if !side.secretsKey {
+	if !side.host {
 		return "."
 	}
 	return ", and one that brings a new ws or replaces the tree refuses while work runs on the host, in a guest or " +
-		"in a fork. Its last line is the secrets key's recipient and fingerprint, which ws macos secrets add HOST " +
-		"shows to compare."
+		"in a fork."
 }
 
 // planFlag is the line of --plan. A host's plan runs the task, which fetches the secrets' clone.
 func planFlag(side setupSide) string {
-	if side.secretsKey {
+	if side.host {
 		return "plan the steps: exit 2 where a change is due, and change nothing but the secrets' clone"
 	}
 	return "plan the steps: exit 2 where a change is due, and change nothing"
-}
-
-// printSecretsKey prints the secrets key's recipient and its fingerprint. The bootstrap made the
-// file, so a run that ended well and finds none, or another form, fails.
-func printSecretsKey(m effect.Machine, w io.Writer) error {
-	text, err := m.ReadFile(agekey.SecretsKeyPub)
-	if err != nil {
-		return fmt.Errorf("the secrets key's recipient: %w", err)
-	}
-	r := strings.TrimSuffix(string(text), "\n")
-	if !agekey.Recipient.MatchString(r) {
-		return fmt.Errorf("%s holds no age recipient: run ws ubuntu host secrets-key make", agekey.SecretsKeyPub)
-	}
-	_, err = fmt.Fprintf(w, "secrets key: %s %s\n", r, agekey.Fingerprint(r))
-	return err
 }
 
 // runBootstrap runs mise's bootstrap, the task secrets, or both, as bootstraps says. args go to
@@ -206,9 +194,8 @@ func runBootstrap(ctx context.Context, m effect.Machine, side setupSide, secrets
 	return runMise(ctx, m, side, append([]string{"run", "secrets"}, args...)...)
 }
 
-// runMise runs mise in the side's roles. The frame's checks run /usr/local/bin/ws. mise's input is
-// empty, as mise passes a terminal on to each unit's command, where a tool's question would hold
-// the setup until a person answers.
+// runMise runs mise in the side's roles. mise's input is empty, as mise passes a terminal on to each
+// unit's command, where a tool's question would hold the setup until a person answers.
 func runMise(ctx context.Context, m effect.Machine, side setupSide, args ...string) error {
 	argv := append([]string{"-C", side.dir()}, args...)
 	return m.PassInput(ctx, nil, setup.MisePath, argv...)

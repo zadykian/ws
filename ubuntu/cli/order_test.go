@@ -6,6 +6,7 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // before fails the test where a unit of first does not run ahead of every unit of then, in the
@@ -18,7 +19,7 @@ func before(t *testing.T, first string, then ...string) {
 // beforeOn is before in the order of a side.
 func beforeOn(t *testing.T, side, first string, then ...string) {
 	t.Helper()
-	names := specLines(t, side, sideValues(t)[side])
+	names := specLines(t, side, sideValues()[side])
 	i := slices.Index(names, first)
 	for _, n := range then {
 		if j := slices.Index(names, n); i < 0 || j < 0 || i > j {
@@ -78,20 +79,16 @@ func TestClaudeSkillRunsAfterTheShare(t *testing.T) {
 }
 
 // A read takes a unit as pending where a unit it waits on, by its chain of after, has changes. The
-// host's collector starts after SigNoz's sync, so its chain holds it. A guest loads no unit of
-// SigNoz's, and its chain holds the .deb alone.
-func TestOtelcolWaitsOnSignozOnTheHost(t *testing.T) {
+// collector starts after SigNoz's sync, so its chain holds it.
+func TestOtelcolWaitsOnSignoz(t *testing.T) {
 	t.Parallel()
-	for side, v := range sideValues(t) {
-		e := kind.Env{M: effecttest.NewMachine(), U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: v, Side: side, Self: selfPath}
-		chain, err := kind.Closure(loadSpecs(t, e), []string{"service/otelcol"})
-		if err != nil {
-			t.Fatal(err)
-		}
-		names := kind.Names(chain)
-		if !slices.Contains(names, "deb/otelcol") || slices.Contains(names, "state/signoz-sync") != (side == "host") {
-			t.Errorf("the %s's service/otelcol: its chain is %q", side, names)
-		}
+	units := loadHost(t, kind.Env{M: effecttest.NewMachine()}, values.DefaultHost())
+	chain, err := kind.Closure(units, []string{"service/otelcol"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if names := kind.Names(chain); !slices.Contains(names, "deb/otelcol") || !slices.Contains(names, "state/signoz-sync") {
+		t.Errorf("service/otelcol's chain is %q, want deb/otelcol and state/signoz-sync in it", names)
 	}
 }
 
@@ -160,17 +157,17 @@ func TestSignozTrimTimerRunsAfterTheProject(t *testing.T) {
 // the group and the service before any unit, so the unit's after names the git proxy's last unit.
 func TestAptCacheAuthIsTheHostsAlone(t *testing.T) {
 	t.Parallel()
-	for side, v := range sideValues(t) {
+	for side, v := range sideValues() {
 		if has := slices.Contains(specLines(t, side, v), "state/aptcache-auth"); has != (side == "host") {
 			t.Errorf("the %s has state/aptcache-auth = %v", side, has)
 		}
 	}
 }
 
-// A guest's socket for the cache starts after the agents' keys. Their unit makes /run/ws/guests
+// A guest's socket for the cache starts after the guests' keys. Their unit makes /run/ws/guests
 // 0755, and a socket that came first would make it 0700 and shut each guest's proxy out. The
 // guests' sockets are ahead of incus's guests, whose apt calls them.
-func TestAptCacheSocketsRunAfterTheAgentsKeysAndBeforeTheGuests(t *testing.T) {
+func TestAptCacheSocketsRunAfterTheKeysAndBeforeTheGuests(t *testing.T) {
 	t.Parallel()
 	before(t, "state/sshagent-keys", "state/aptcache-auth", "file/aptcache-socket", "state/aptcache-guests")
 	before(t, "state/aptcache-auth", "file/aptcache-socket")
@@ -195,4 +192,10 @@ func TestHostsFileRunsAfterTheTableAndBeforeTheGuests(t *testing.T) {
 	before(t, "service/incus-guest-out", "file/incus-cloud-hosts", "file/incus-hosts")
 	before(t, "file/incus-cloud-hosts", "file/incus-hosts")
 	before(t, "file/incus-hosts", "state/incus-guests")
+}
+
+// ufw lets the guests' DHCP in before a guest's first boot, which fails where it gets no answer.
+func TestGuestsRunAfterTheirDHCPIsLetIn(t *testing.T) {
+	t.Parallel()
+	before(t, "state/incus-ufw", "service/incus-guest-out", "state/incus-guests")
 }

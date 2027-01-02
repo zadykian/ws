@@ -12,6 +12,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/internal/fresh"
 	"github.com/zadykian/ws/internal/loginkeys"
+	"github.com/zadykian/ws/internal/setup"
 	"github.com/zadykian/ws/internal/sshcfg"
 	"github.com/zadykian/ws/macos/internal/card"
 	"github.com/zadykian/ws/macos/internal/vm"
@@ -21,6 +22,9 @@ import (
 	"github.com/zadykian/ws/macos/roles/tailscale"
 	"github.com/zadykian/ws/macos/values"
 )
+
+// RunDir is the directory that mise runs in on the Mac: the Mac's roles, in the tree.
+const RunDir = setup.TreeDir + "/macos"
 
 // Mac is the data of the Mac's specs. A spec names a field as {{ .User }}.
 type Mac struct {
@@ -34,19 +38,12 @@ type Mac struct {
 	Servers []Server
 	// SSH and Git are the texts of their files in /etc/ws, which their units write.
 	SSH SSH
-	Git Git
-	// Devtools is devtools' tools that mise installed for the tree.
-	Devtools Devtools
-	// Secrets is the secrets' tools that mise installed for the tree.
-	Secrets Secrets
-	// Zsh is the shell's tools that mise installed for the tree.
-	Zsh Zsh
-	// Fresh is the Fresh editor as mise installed it for the tree.
-	Fresh Fresh
+	Git git.Texts
+	// ToolPath returns where mise installed a tool for the tree, a path of the user's on no shell's
+	// PATH. A tool that mise lacks gives none, and the unit that copies it fails as it applies.
+	ToolPath func(name string) string
 	// LSP is the language servers that Fresh's config starts, at the Mac's paths.
 	LSP fresh.Servers
-	// Lazygit is lazygit's tools that mise installed for the tree.
-	Lazygit Lazygit
 }
 
 // OS names the system that the templates render for, as Go spells it. Ubuntu's values give linux
@@ -56,47 +53,6 @@ func (Mac) OS() string { return "darwin" }
 // SSH is /etc/ws/ssh_config's text, checked as ssh reads it.
 type SSH struct {
 	Config string
-}
-
-// Git is git's files in /etc/ws, and the gh that mise installed for the tree, which its unit copies
-// into /usr/local/bin.
-type Git struct {
-	git.Texts
-	// GhFrom is mise's gh, or empty where mise has none: gh's unit alone fails then.
-	GhFrom string
-}
-
-// Devtools is pinward as mise installed it for the tree, which its unit copies into /usr/local/bin,
-// where gpg's agent runs it. PinwardFrom is empty where mise has none: that unit fails then.
-type Devtools struct {
-	PinwardFrom string
-}
-
-// Secrets is fnox and age-plugin-yubikey as mise installed them for the tree, which their units copy
-// into /usr/local/bin. fnox runs the plugin from PATH, and the user runs fnox by hand. A path is
-// empty where mise has none: that tool's unit alone fails then.
-type Secrets struct {
-	FnoxFrom, PluginFrom string
-}
-
-// Zsh is starship and atuin as mise installed them for the tree, which their units copy into
-// /usr/local/bin, where the zshrc runs them. Each is empty where mise has none: its unit alone
-// fails then.
-type Zsh struct {
-	StarshipFrom, AtuinFrom string
-}
-
-// Fresh is the Fresh editor as mise installed it for the tree, which its unit copies into
-// /usr/local/bin, as root runs Fresh under sudo. From is empty where mise has none: that unit alone
-// fails then.
-type Fresh struct {
-	From string
-}
-
-// Lazygit is delta as mise installed it for the tree, which its unit copies into /usr/local/bin,
-// where lazygit's pager runs it. DeltaFrom is empty where mise has none: that unit alone fails then.
-type Lazygit struct {
-	DeltaFrom string
 }
 
 // Server is one server's values.
@@ -125,16 +81,11 @@ func Read(ctx context.Context, m effect.Machine, getenv func(string) string, pwd
 	if f.SSH, err = f.readSSH(ctx, m); err != nil {
 		return Mac{}, err
 	}
-	if f.Git.Texts, err = git.TextsOf(m, f.Home, f.Cards); err != nil {
+	if f.Git, err = git.TextsOf(m, f.Home, f.Cards); err != nil {
 		return Mac{}, err
 	}
-	f.Git.GhFrom = toolFrom(ctx, m, "gh")
-	f.Devtools = Devtools{PinwardFrom: toolFrom(ctx, m, "pinward")}
-	f.Secrets = Secrets{FnoxFrom: toolFrom(ctx, m, "fnox"), PluginFrom: toolFrom(ctx, m, "age-plugin-yubikey")}
-	f.Zsh = Zsh{StarshipFrom: toolFrom(ctx, m, "starship"), AtuinFrom: toolFrom(ctx, m, "atuin")}
-	f.Fresh = Fresh{From: toolFrom(ctx, m, "fresh")}
-	f.LSP = devtools.Servers(f.Home, func(name string) string { return toolFrom(ctx, m, name) })
-	f.Lazygit = Lazygit{DeltaFrom: toolFrom(ctx, m, "delta")}
+	f.ToolPath = func(name string) string { return toolFrom(ctx, m, name) }
+	f.LSP = devtools.Servers(f.Home, f.ToolPath)
 	return f, nil
 }
 
@@ -168,10 +119,10 @@ func (f Mac) readSSH(ctx context.Context, m effect.Machine) (SSH, error) {
 	return SSH{Config: text}, err
 }
 
-// toolFrom returns where mise installed the tool name for the tree, as the user's mise finds it,
-// which is on no shell's PATH. A mise that has none yet gives none.
+// toolFrom returns where the mise that setup installs put the tool name for the tree, a path that
+// is on no shell's PATH. A mise that has none yet gives none.
 func toolFrom(ctx context.Context, m effect.Machine, name string) string {
-	out, err := m.Run(ctx, "mise", "-C", "/opt/ws/macos", "which", name)
+	out, err := m.Run(ctx, setup.MisePath, "-C", RunDir, "which", name)
 	if err != nil {
 		return ""
 	}

@@ -10,8 +10,10 @@ import (
 	"github.com/pelletier/go-toml/v2"
 	"go.yaml.in/yaml/v3"
 
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/ubuntu/handles"
+	"github.com/zadykian/ws/ubuntu/roles/rolestest"
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
@@ -45,19 +47,15 @@ func TestGHSocketIsThatOfTheGitProxy(t *testing.T) {
 func TestGHHostsHoldThePlaceholderAlone(t *testing.T) {
 	t.Parallel()
 	for own, user := range map[string]string{"": "ws-author[bot]", "WS_REVIEW: {}\n": "ws-review[bot]"} {
-		m, e := machine(t)
 		v, err := values.Parse([]byte(own))
 		if err != nil {
 			t.Fatal(err)
 		}
-		e.Data = v
-		m.Dirs["/root/.config"], m.Dirs["/root/.config/gh"] = 0o755, 0o755
+		m := effecttest.NewMachine()
+		m.Dirs["/root"], m.Dirs["/root/.config"], m.Dirs["/root/.config/gh"] = 0o700, 0o755, 0o755
 		m.Files[hostsFile] = []byte("github.com:\n    oauth_token: dummy-old\n    user: ws-author[bot]\n")
-		u := units(t, e, "file/devtools-gh-hosts")[0]
-		p, err := u.Step.Plan(t.Context())
-		if err != nil {
-			t.Fatal(err)
-		}
+		u := rolestest.Unit(t, rolestest.UnitsOn(t, m, kind.Env{Data: v}, role(t)), "file/devtools-gh-hosts")
+		p := rolestest.Plan(t, u)
 		for _, c := range p.Changes {
 			if strings.Contains(fmt.Sprint(c), "dummy-old") {
 				t.Errorf("the plan shows the old token: %v", c)
@@ -86,7 +84,7 @@ func TestGHHostsHoldThePlaceholderAlone(t *testing.T) {
 			len(h.Users) != 1 || h.Users[user].Token != "ws-git-proxy" {
 			t.Errorf("own values %q: hosts = %+v, want github.com's login of %s by ws-git-proxy alone", own, hosts, user)
 		}
-		if got := changes(t, u); got != nil {
+		if got := rolestest.Changes(t, u); got != nil {
 			t.Errorf("own values %q: second plan = %q, want none", own, got)
 		}
 	}
@@ -95,8 +93,8 @@ func TestGHHostsHoldThePlaceholderAlone(t *testing.T) {
 // gh's settings come first, and its login after them.
 func TestGHLoginFollowsItsSettings(t *testing.T) {
 	t.Parallel()
-	_, e := machine(t)
-	names := kind.Names(units(t, e))
+	_, us := units(t)
+	names := kind.Names(us)
 	chain := []string{"state/devtools-gh-telemetry", "state/devtools-gh-socket", "file/devtools-gh-hosts"}
 	for i := 1; i < len(chain); i++ {
 		if a, b := slices.Index(names, chain[i-1]), slices.Index(names, chain[i]); a < 0 || b < a {

@@ -1,15 +1,9 @@
-# The zshrc and its side, root's files, as units of ws's, and the line of ~/.zshrc that sources
-# the zshrc as mise's edit. fzf and zoxide are formulae, which take the latest alone. starship and
-# atuin come from mise.toml, the tree's tools alone, which the role's units copy to /usr/local/bin.
+# ws's units write the zshrc and its side, root's files, and mise the line of ~/.zshrc that sources
+# the zshrc. fzf and zoxide are formulae, which take the latest alone. starship and atuin come from
+# mise.toml, the tree's tools alone, which the role's units copy to /usr/local/bin.
 [bootstrap.packages]
 "brew:fzf" = "latest"
 "brew:zoxide" = "latest"
-"ws:file/zsh-side" = "in-sync"
-"ws:file/zsh-rc" = "in-sync"
-"ws:state/zsh-starship" = "in-sync"
-"ws:file/zsh-starship-config" = "in-sync"
-"ws:state/zsh-atuin" = "in-sync"
-"ws:file/zsh-atuin-config" = "in-sync"
 
 # The zshrc's two plugins, each at a full commit and with no depth, where the zshrc of every side
 # sources them. The host and a guest clone them at the same commits (ubuntu/roles/shell's

@@ -1,17 +1,19 @@
 # git on the Mac
 
-The `git` role gives the Mac the git settings that ws's guests take, from `internal/gitcfg`, as the
-`git` role does on ws ([Signing](../../../ubuntu/roles/git/README.md#signing)). Commits are the
-maintainer's, signed by a YubiKey's key, and gh is GitHub's credential command, so that a push takes
-gh's login.
+The `git` role gives the Mac the git settings of ws's guests, by the plain file
+[`files/gitconfig`](files/gitconfig). A test of the guests' role holds the settings that both
+sides share equal. The author and the signing key are each side's own
+([Signing](../../../ubuntu/roles/git/README.md#signing)). Here commits are the maintainer's, signed
+by a YubiKey's key, and gh is GitHub's credential command, so that a push takes gh's login.
 
 ## Use
 
 - Keep your own settings in `~/.gitconfig`. It includes ws's at its top, so that yours win where
   both set one, such as `user.email`.
-- `make pins` moves gh on, with the lock ([The pins](../../../.tools/README.md#the-pins)). By hand,
-  change its pin in [`mise.macos.toml`](mise.macos.toml) and lock it again with `MISE_LOCKED=0`.
-  The lock must hold the new release's URL and SHA-256, as gh's release lists them.
+- `make pins` moves gh on in [`mise.macos.toml`](mise.macos.toml)
+  ([The pins](../../../.tools/README.md#the-pins)), or you do
+  ([A pin by hand](../../../.tools/README.md#a-pin-by-hand)). Then the lock must hold the new
+  release's URL and SHA-256, as gh's release lists them.
 
 ### The signing key
 
@@ -32,7 +34,7 @@ it out of `WS_KEYS`, then delete its line there through sudo, and its key at
 
 GitHub verifies a commit by the signing keys of the committer's account, where setup adds the key
 ([The keys on GitHub](#the-keys-on-github)). Until then, GitHub shows the Mac's commits as
-unverified, and the ruleset on `main` refuses them.
+unverified, and a ruleset that requires signed commits refuses their push.
 
 ### gh
 
@@ -46,8 +48,8 @@ Two units ask GitHub through gh, after ssh's files and before Tailscale's unit:
 1. `state/gh-login` logs gh in, in the browser, where it holds no login, as
    [the runbook](../../runbook.md#github) says. Where the login lacks one of ws's scopes, it runs
    `gh auth refresh`, which keeps the others. ws asks for `workflow`, as a push that changes a
-   workflow needs it, and for `admin:ssh_signing_key`, by which setup adds a card's key and
-   `ws macos servers remove` deletes a guest's.
+   workflow needs it, and for `admin:ssh_signing_key`, by which setup adds a card's key, and
+   `ws macos servers enroll` and `ws macos servers remove` delete a guest's.
 2. `state/gh-sign-key` adds each card's key as a signing key, titled by the card's name in
    `WS_KEYS`. It needs no card plugged in.
 
@@ -64,8 +66,9 @@ The units are off on a virtual machine, which holds no login and no browser, as 
 - git reads `~/.config/git/config` before `~/.gitconfig`, so ws's settings win over that file's.
 - gh's login waits on a person at a terminal: with none, its unit fails and says to run setup in
   one. Each check asks GitHub, so `--plan` fails where GitHub gives gh no answer in 30 s.
-- The private key never leaves the card, so with every card lost no commit can be signed until a new
-  card's key is in `WS_KEYS`.
+- The private key never leaves the card, so with every card lost the Mac signs no commit until a new
+  card's key is in `WS_KEYS`. A guest signs by its own key
+  ([Signing](../../../ubuntu/roles/git/README.md#signing)).
 
 ## See also
 

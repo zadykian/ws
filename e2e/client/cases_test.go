@@ -1,5 +1,5 @@
-// Package client holds the client job's e2e cases, which it runs as the runner's user on the Mac
-// runner, from the checkout's root.
+// Package client holds the e2e cases of two jobs, TestCases of client and TestStick of stick. Each
+// runs as the runner's user on a Mac runner of its own, from the checkout's root.
 package client
 
 import (
@@ -31,12 +31,7 @@ type mac struct {
 // keeps it from running in parallel.
 func TestCases(t *testing.T) {
 	e2e.Gate(t)
-	// The cases compare the tree's files, and build and archive it, from the checkout's root.
-	if _, err := os.Stat("install.sh"); err != nil {
-		e2e.Fatal(t, fmt.Errorf("the client's cases run from the checkout's root: %w", err))
-	}
-	home, err := os.UserHomeDir()
-	e2e.Fatal(t, err)
+	home := homeAtRoot(t)
 	key, err := softwareKey(t.Context())
 	e2e.Fatal(t, err)
 	// Each run of ws takes the runner's key from here, as setup and the doctor must read one list.
@@ -86,10 +81,21 @@ func TestCases(t *testing.T) {
 		{"93-claude-toolkit", m.claudeToolkit},
 		{"94-remove", m.remove},
 		{"96-converged", m.converged},
-		{"97-stick", m.stick},
 	} {
 		e2e.Script(t, c.name, c.cases)
 	}
+}
+
+// homeAtRoot gives the user's home. It stops the test outside the checkout's root, where the cases
+// read, build and archive the tree.
+func homeAtRoot(t *testing.T) string {
+	t.Helper()
+	if _, err := os.Stat("install.sh"); err != nil {
+		e2e.Fatal(t, fmt.Errorf("the cases run from the checkout's root: %w", err))
+	}
+	home, err := os.UserHomeDir()
+	e2e.Fatal(t, err)
+	return home
 }
 
 // shown runs the command with its output shown as it runs, as the shell printed it.

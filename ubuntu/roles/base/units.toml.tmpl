@@ -1,11 +1,12 @@
 # mise installs the packages first, the locales and unattended-upgrades among them.
 
 [state.base-locale]
-locale = { name = "{{ .Base.Locale }}", hint = "Set WS_LOCALE to one it lists, such as en_US.UTF-8" }
+locale = { name = "en_US.UTF-8", hint = "Reinstall Ubuntu's package locales, which ships the list: apt-get install --reinstall locales" }
 
 # Every machine keeps UTC, wherever it stands, so a host, its guests and their logs share one clock.
-[state.base-timezone]
-timezone = { name = "Etc/UTC", hint = "Install tzdata, which holds it" }
+[file.base-timezone]
+path = "/etc/localtime"
+link = "/usr/share/zoneinfo/Etc/UTC"
 
 # Ubuntu names fd's program fdfind. The link gives it fd's name, as on the Mac, from /usr/local/bin,
 # which each PATH of Ubuntu's puts before /usr/bin. The zshrc's fzf lists by fd on every side.
@@ -25,10 +26,11 @@ path = "/etc/apt/apt.conf.d/51unattended-upgrades-reboot"
 source = "files/51unattended-upgrades-reboot"
 when = { side = "host" }
 
-# needrestart restarts no night's run from within the upgrade that the run waits for.
+# needrestart restarts neither the night's run, from within the upgrade that the run waits for, nor
+# the secrets' fetch, which runs the host's setup.
 [file.base-needrestart]
-path = "/etc/needrestart/conf.d/ws-upgrade.conf"
-source = "files/needrestart-ws-upgrade.conf"
+path = "/etc/needrestart/conf.d/ws.conf"
+source = "files/needrestart-ws.conf"
 
 # The night's upgrade, which waits until nothing works on the machine (README.md#unattended-upgrades).
 # WS_NIGHTLY_UPGRADES_ENABLED turns the timer off, and the files stay for a run by hand.
@@ -70,51 +72,33 @@ run = "running"
 path = "/etc/systemd/journald.conf.d/syslog.conf"
 source = "files/journald-syslog.conf"
 
-# The one swap, on zram, so that no swapped page reaches a disk. A container shares its host's
-# kernel, and so its swap: a host alone runs the unit, and one in a container skips it.
-[state.base-swap]
-swap = { {{ with .Base.SwapSizeMiB }}size_mib = {{ . }}, {{ end }}hint = "Set WS_SWAP_SIZE_MIB to 0 or more" }
-when = { side = "host", container = "!yes" }
-
-# Azure's waagent makes /mnt/swapfile again at each boot where its config turns its swap on, as
-# GitHub's runner image does. Its last setting of a key wins, and the run leaves one, at n. The
-# append comes before the delete: a delete of the last line ends the cycle before the append.
-[state.base-waagent-swap]
-run = { user = "root", command = ["sed", "-i", "-e", "$a ResourceDisk.EnableSwap=n", "-e", '/^[[:space:]]*ResourceDisk\.EnableSwap[[:space:]]*=/d', "/etc/waagent.conf"], check = ["awk", "-F", " *= *", '{ sub(/^[ \t]+/, "") } $1 == "ResourceDisk.EnableSwap" { v = $2 } END { print v }', "/etc/waagent.conf"], prints = "n" }
-when = { side = "host", exists = "/etc/waagent.conf" }
-after = "state/base-swap"
-
-# systemd-sysctl's restart applies every file of sysctl.d, as boot does. In a container
-# vm.swappiness is the host's, so a host alone restarts it.
-[file.base-swappiness]
-path = "/etc/sysctl.d/99-swappiness.conf"
-template = "files/99-swappiness.conf.tmpl"
-
-[service.base-sysctl]
-unit = "systemd-sysctl.service"
+# The one swap, on zram, so that no swapped page reaches a disk. The package's install loads its unit
+# and starts nothing. A guest shares its host's kernel, and so its swap: a host alone runs the units.
+[service.base-swap]
+unit = "dev-zram0.swap"
 run = "running"
-live = ["cat", "/proc/sys/vm/swappiness"]
-configured = ["awk", "-F", " *= *", '$1 == "vm.swappiness" { print $2 }', "/etc/sysctl.d/99-swappiness.conf"]
-when = { side = "host", container = "!yes" }
-after = "file/base-swappiness"
-
-# Cores off on a host: a core writes a process's memory to disk, secrets included. A guest's
-# core_pattern and suid_dumpable are its host's, as is the program that a pipe runs.
-[file.base-cores]
-path = "/etc/sysctl.d/99-cores.conf"
-source = "files/99-cores.conf"
 when = { side = "host" }
 
-[file.base-core-limit]
-path = "/etc/systemd/system.conf.d/99-cores.conf"
-source = "files/99-core-limit.conf"
+# The installer's /swap.img and a cloud provider's swap go off, and out of /etc/fstab. The reload drops
+# the unit that systemd made of the line, which would fail on a file that is gone. The file goes last,
+# so a reload that fails leaves the unit due.
+[state.base-swap]
 when = { side = "host" }
+after = "service/base-swap"
 
-# systemd reads its own defaults as it starts, so the limit takes a re-exec.
-[state.base-core-limit]
-run = { user = "root", command = ["systemctl", "daemon-reexec"], check = ["systemctl", "show", "--value", "--property=DefaultLimitCORE"], prints = "0" }
-when = { side = "host" }
-after = "file/base-core-limit"
+[state.base-swap.run]
+user = "root"
+command = ["sh", "-c", '''
+awk 'NR > 1 && $1 !~ /zram/ { gsub(/\\040/, " ", $1); print $1 }' "$1" | xargs -rd '\n' swapoff &&
+    sed -Ei '/^[[:space:]]*[^#[:space:]][^[:space:]]*[[:space:]]+[^[:space:]]+[[:space:]]+swap([[:space:]]|$)/d' "$2" &&
+    systemctl daemon-reload &&
+    rm -f "$3"
+''', "sh", "/proc/swaps", "/etc/fstab", "/swap.img"]
+check = ["sh", "-c", '''
+! awk 'NR > 1 && $1 !~ /zram/ { print $1 }' "$1" | grep . &&
+    ! grep -Eq '^[[:space:]]*[^#[:space:]][^[:space:]]*[[:space:]]+[^[:space:]]+[[:space:]]+swap([[:space:]]|$)' "$2" &&
+    [ ! -e "$3" ]
+''', "sh", "/proc/swaps", "/etc/fstab", "/swap.img"]
 
 # apport writes its pipe back at each boot, so the run masks it, as ubuntu-server depends on it.
 # Its stop writes core and 0, so the restart of systemd-sysctl comes after it.
@@ -122,26 +106,19 @@ after = "file/base-core-limit"
 run = { user = "root", command = ["systemctl", "mask", "--now", "apport.service"], check = ["systemctl", "is-enabled", "apport.service"], prints = "masked" }
 when = { side = "host" }
 
-[service.base-cores]
-unit = "systemd-sysctl.service"
-run = "running"
-live = ["cat", "/proc/sys/fs/suid_dumpable", "/proc/sys/kernel/core_pattern"]
-configured = ["awk", "-F", " *= *", '$1 == "fs.suid_dumpable" || $1 == "kernel.core_pattern" { print $2 }', "/etc/sysctl.d/99-cores.conf"]
+# The kernel's keys, which a host sets alone. A guest's keys for cores are its host's, and its ssh
+# sessions ride the host's socket by ProxyJump, whose timers the host's network namespace holds.
+[file.base-kernel]
+path = "/etc/sysctl.d/99-ws.conf"
+source = "files/99-ws.conf"
 when = { side = "host" }
 after = "state/base-apport"
 
-# A sleeping Mac's ssh session outlives the kernel's default timers. The host's network namespace
-# holds sshd's socket to the Mac, which a guest's session rides by ProxyJump, so a host alone takes
-# them.
-[file.base-tcp]
-path = "/etc/sysctl.d/99-tcp.conf"
-source = "files/99-tcp.conf"
-when = { side = "host" }
-
-[service.base-tcp]
+# The restart applies every file of sysctl.d, as boot does. live names the keys in the file's order.
+[service.base-kernel]
 unit = "systemd-sysctl.service"
 run = "running"
-live = ["cat", "/proc/sys/net/ipv4/tcp_keepalive_time", "/proc/sys/net/ipv4/tcp_retries2"]
-configured = ["awk", "-F", " *= *", '$1 == "net.ipv4.tcp_keepalive_time" || $1 == "net.ipv4.tcp_retries2" { print $2 }', "/etc/sysctl.d/99-tcp.conf"]
+live = ["cat", "/proc/sys/fs/suid_dumpable", "/proc/sys/kernel/core_pattern", "/proc/sys/net/ipv4/tcp_keepalive_time", "/proc/sys/net/ipv4/tcp_retries2"]
+configured = ["awk", "-F", " *= *", '/^[^#]/ { print $2 }', "/etc/sysctl.d/99-ws.conf"]
 when = { side = "host" }
-after = "file/base-tcp"
+after = "file/base-kernel"

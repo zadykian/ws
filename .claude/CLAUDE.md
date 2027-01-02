@@ -14,19 +14,15 @@ make govet                        # the Go gates run at the root, the module; so
 make test                         # every test, as CI's test job runs it
 ```
 
-- [The gates](../.tools/README.md) says what each gate runs. `make lint` needs Python 3.12 to 3.14
-  and unzip, on Linux or on macOS on arm64. It installs yamllint into `.cache`, and `.tools/run`
-  downloads the rest there.
+- [The gates](../.tools/README.md) says what each gate runs. `make lint` needs unzip, on Linux or
+  on macOS on arm64. `.tools/run` downloads each tool into `.cache`.
 - An agent runs `make test` before a push, as no hook runs a test.
-- The tests of git's config hooks and of the push check skip below git 2.54 (`skipBelowHooks`).
-  A green run on Ubuntu 26.04's stock git proves nothing for them: take git from the git-core PPA
-  and check `git version` first.
+- Below git 2.54, `make test` skips the tests of git's hooks and prints nothing of it.
 - Go is not on the PATH: `.tools/run -path go` names the one the gates run.
 - Go's `./...` leaves out a dot directory, so the Makefile names the packages of `.tools/` too. Name
   them in any `go test` or `go vet` of your own.
-- The other tests are CI's post-merge jobs ([Checks](../.github/workflows/README.md)). The jobs of
-  the host, `host`, `forks`, `fork-moves`, `fork-review` and `secrets`, and `client` set up the
-  runner they run on.
+- The other tests are CI's post-merge jobs ([Checks](../.github/workflows/README.md)). Every job of
+  `e2e.yml` but `metal` and `stick` sets up the runner it runs on.
 
 The hooks check a commit for the local list's words by `.tools/words`. This checks any other
 text, such as a pull request's body, as they do, and exits 0 where it holds none:
@@ -93,43 +89,20 @@ on a missing list.
 
 ## Hard rules
 
-Each rule links where the repository gives its reason: a doc, a comment or a CI job.
+A rule's link leads to its reason: a doc, a comment or a CI job.
 
 - `mise bootstrap`, each `setup` and `install.sh` set up the machine that runs them. CI runs them
   on its runners ([The host job](../.github/workflows/README.md#the-host-job)).
-- A second run changes nothing. After the merge, CI's `host` job fails where
-  `ws ubuntu host setup --plan` does not exit 0 after a run, by `TestCases`'s cases "... leaves
-  nothing to do" ([setup_test.go](../e2e/host/setup_test.go)). `client` fails on the same of
-  `ws macos setup --plan`, and on a sudo in its second run (`28-bootstrap` in
-  [setup_test.go](../e2e/client/setup_test.go)).
+- A second run changes nothing.
 - A download is checked before use against what ws pins. That is its SHA-256, or else a key's
-  fingerprint, an npm lockfile's sha512, a clone's commit or Go's checksum database. Outside the
-  rule stand:
-  - the Mac's casks, by mise's `brew-cask`, as a cask exists at its latest version alone
-    ([apps](../macos/roles/apps/README.md#the-casks));
-  - the Mac's formulae, by mise's `brew`, as Homebrew keeps the latest bottle alone
-    ([devtools](../macos/roles/devtools/README.md#the-formulae));
-  - Zed's other downloads on a guest
-    ([zed](../ubuntu/roles/zed/README.md#zeds-downloads-outside-the-sha-256-rule));
-  - the toolkit's marketplace, which claude clones at its default branch with no digest to check
-    ([The toolkit](../internal/claudecfg/README.md#the-toolkit));
-  - roslyn-language-server, pinned by its version alone
-    ([devtools](../ubuntu/roles/devtools/units.toml.tmpl),
-    [the Mac's dotnet](../macos/roles/dotnet/units.toml.tmpl));
-  - claude's installer and rustup's, each fetched at its latest and run only where its tool is
-    missing, as the tool updates itself after
-    ([claude](../ubuntu/roles/claude/units.toml.tmpl),
-    [devtools](../ubuntu/roles/devtools/units.toml.tmpl)).
+  fingerprint, an npm lockfile's sha512, a clone's commit or Go's checksum database. An exception is
+  named on its role's page or beside its unit. Add none without the maintainer.
 - The secrets' fetch trusts github.com by the one ed25519 key that ws pins. A test checks it
   against the fingerprint that GitHub publishes ([pins_test.go](../ubuntu/roles/secrets/pins_test.go),
   [The fetch](../ubuntu/roles/secrets/README.md#the-fetch)).
-- Generated files are never edited by hand:
-  - SigNoz's compose files, which foundryctl forges from `casting.yaml`. Change the casting and
-    forge again. This holds by convention, as no check compares them
-    ([The compose files](../ubuntu/roles/signoz/README.md#the-compose-files));
-  - Vale's styles in `.tools/lint/vale/styles/`, errata-ai's word lists;
-  - `.github/pull_request_template.md` and `.github/ISSUE_TEMPLATE/`, which the toolkit's
-    `tools/pin` writes ([The rules](../.github/workflows/README.md#the-rules)).
+- Generated files are never edited by hand: SigNoz's compose files
+  ([The compose files](../ubuntu/roles/signoz/README.md#the-compose-files)), Vale's styles and
+  GitHub's templates ([The rules](../.github/workflows/README.md#the-rules)).
 - Secrets are never in this repository ([By hand](../README.md#by-hand)).
 - ws is public. No word of the local list, `~/.config/ws/forbidden-words`, goes into it. That
   holds for its files, the names of files and branches, the commit messages, and the text of pull
@@ -137,26 +110,16 @@ Each rule links where the repository gives its reason: a doc, a comment or a CI 
   line by its file and number, never its text, but print a file name that holds one whole. Never
   print the list or a word of it, and never pass `--no-verify`
   ([The hooks](../.github/workflows/README.md#the-hooks)).
-- `release.yml` checks a release's files and notes for the list's words, the secret
-  `FORBIDDEN_WORDS`, and fails on an empty one
-  ([Cutting a release](../.github/workflows/release.md#cutting-a-release)).
 - `make lint` fails on any finding, warnings included, in any line of any file
   ([The gates](../.tools/README.md); #47).
 - Fix a finding, or justify it in place with its linter's own mechanism and a reason:
-  `//nolint:NAME // reason`, `# yamllint disable-line rule:NAME` or
-  `# shellcheck disable=SCNNNN`, each with the reason beside it. Never lower a severity or keep a
-  baseline. An exclusion may scope a rule to the paths that the rule is for, and silences no finding
-  in them ([The gates](../.tools/README.md#use)). Never weaken a linter's config in `.tools/lint/`.
-- ws's layers import downward: cobra lives in `cmd`, the `cli` packages and `.tools/`;
-  `engine/core` imports itself alone; a role imports `engine/core`, `internal` and its own
-  side, but not that side's `cli`. The Mac imports nothing of Ubuntu's side. The e2e harness,
-  `internal/e2e`, imports the standard library alone, and an e2e test the harness and
-  `e2e/probe` beside it. depguard's lists in [golangci.yml](../.tools/lint/golangci.yml) fail an
-  import across them.
-- The caps are those of the
-  [writing](https://github.com/zadykian/toolkit/blob/main/skills/writing/SKILL.md#the-caps-and-vale)
-  skill, which `make sizecheck`, `make vale` and `make rumdl` check. This file and those of
-  `.claude/rules/` take 200 lines at most.
+  `//nolint:NAME // reason` or `# shellcheck disable=SCNNNN`, each with the reason beside it. Never
+  lower a severity or keep a baseline. An exclusion may scope a rule to the paths that the rule is
+  for, and silences no finding in them ([The gates](../.tools/README.md#use)). Never weaken a
+  linter's config in `.tools/lint/`.
+- ws's layers import downward, and neither side imports the other:
+  [depguard](../.tools/lint/golangci.yml) names the rule that an import breaks.
+- This file and those of `.claude/rules/` take 200 lines at most.
 
 ## Commits
 
@@ -169,12 +132,8 @@ skill. Commits are signed, as the ruleset on `main` requires.
 ## Where else to look
 
 - Plugins of the `zadykian` marketplace, [zadykian/toolkit](https://github.com/zadykian/toolkit).
-  `.claude/settings.json` enables them at the release that the workflows' actions pin
-  ([The rules](../.github/workflows/README.md#the-rules)). Run `/flow:land` and `/lean:cost` by
-  hand only. `flow` links and lands a stack with gh's extension,
-  `gh extension install github/gh-stack`.
-- Hooks: the lint plugin's run `make lint-file` on each file Claude edits and `make lint-tree` as
-  a turn ends. Neither runs a gate while the gate code that [lint-gates](lint-gates) lists differs
-  from HEAD ([Claude's hooks](../.github/workflows/README.md#claudes-hooks)). The
-  [lean plugin's](https://github.com/zadykian/toolkit/blob/main/docs/lean.md) deny a workflow
-  agent with no tier, and a foreground poll that no timeout bounds.
+  `.claude/settings.json` enables them, and pins the release that the workflows' actions pin
+  ([The rules](../.github/workflows/README.md#the-rules)). On a machine that ws set up, the user's
+  key for the toolkit wins over this pin. So each session there takes the plugins' version from the
+  toolkit's default branch. Run `/flow:land` and `/lean:cost` by hand only. `flow` links and lands a
+  stack with gh's extension, `gh extension install github/gh-stack`.

@@ -162,7 +162,7 @@ func cpus(m effect.Machine) (int, error) {
 }
 
 // fsBytes asks stat for the size of the filesystem that holds the first path that exists. A later
-// path stands in for one that a unit has yet to make, such as a swap file's directory.
+// path stands in for one that a unit has yet to make, such as Docker's root.
 func fsBytes(ctx context.Context, m effect.Machine, paths []string) (int, error) {
 	for _, p := range paths {
 		if _, err := m.Stat(p); err != nil {

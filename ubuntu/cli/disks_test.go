@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -83,23 +84,57 @@ func TestDisksSpaceHoldsEachFloor(t *testing.T) {
 	}
 }
 
-// snapshots names each guest of the list with no fresh snapshot, and leaves out a fork.
+// A read that fails is a fault of its own part, and drops no fault of the other.
+func TestDisksSpaceKeepsAFaultBesideAFailedRead(t *testing.T) {
+	t.Parallel()
+	m := spaceHost("9", "200")
+	m.Results["zpool list -H -p -o size ws"] = effecttest.Result{Err: effecttest.ExitError(1)}
+	status, stdout, _ := runDisks(m, 0, "space")
+	if got := string(m.Files["/run/ws/doctor/disks-space"]); status != 1 || got != "/\nthe pool ws\n" || !strings.HasPrefix(stdout, "/ keeps 9% free, under ") {
+		t.Errorf("status %d, stdout %q, subjects %q; want both parts", status, stdout, got)
+	}
+	m = spaceHost("40", "40")
+	m.Results["stat -f -c %S %b %a /"] = effecttest.Result{Err: effecttest.ExitError(1)}
+	status, stdout, _ = runDisks(m, 0, "space")
+	if got := string(m.Files["/run/ws/doctor/disks-space"]); status != 1 || got != "/\nthe pool ws\n" || !strings.Contains(stdout, "unreserved space keeps 10% free") {
+		t.Errorf("status %d, stdout %q, subjects %q; want both parts", status, stdout, got)
+	}
+}
+
+// snapshots names each guest of the list with no fresh snapshot, and one that Incus lacks. It reads
+// each guest alone, so no fork.
 func TestDisksSnapshotsNamesAStaleGuest(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
 	stamp := func(h int) string { return time.Now().Add(-time.Duration(h) * time.Hour).UTC().Format(time.RFC3339) }
 	list := func(lab int) []byte {
-		return []byte(`[{"name":"lab","created_at":"` + stamp(500) + `","snapshots":[{"name":"snap9","created_at":"` + stamp(lab) + `"}]},
-			{"name":"lab-1","created_at":"` + stamp(500) + `","snapshots":null,"config":{"user.ws.parent":"lab"}}]`)
+		return []byte(`[{"name":"lab","created_at":"` + stamp(500) + `","snapshots":[{"name":"snap9","created_at":"` + stamp(lab) + `"}]}]`)
 	}
-	m.Results["incus list --format json"] = effecttest.Result{Out: list(72)}
+	m.Results["incus list name=lab --format json"] = effecttest.Result{Out: list(72)}
 	status, stdout, _ := runDisks(m, 0, "snapshots")
 	if status != 1 || stdout != "lab: its newest snapshot is 72 hours old\n" {
 		t.Errorf("status %d, stdout %q; want lab's old snapshot alone", status, stdout)
 	}
-	m.Results["incus list --format json"] = effecttest.Result{Out: list(20)}
+	m.Results["incus list name=lab --format json"] = effecttest.Result{Out: list(20)}
 	if status, stdout, _ = runDisks(m, 0, "snapshots"); status != 0 || stdout != "snapshots: the list's 1 guests each hold a fresh one\n" {
 		t.Errorf("status %d, stdout %q; want a pass", status, stdout)
+	}
+	m.Results["incus list name=lab --format json"] = effecttest.Result{Out: []byte("[]")}
+	if status, stdout, _ = runDisks(m, 0, "snapshots"); status != 1 || stdout != "lab: no instance\n" {
+		t.Errorf("status %d, stdout %q; want the missing lab named", status, stdout)
+	}
+}
+
+// A guest whose read fails is a fault of its own, and drops no fault of another guest.
+func TestDisksSnapshotsKeepsAFaultBesideAFailedRead(t *testing.T) {
+	t.Parallel()
+	m := effecttest.NewMachine()
+	m.Files[hostVars] = []byte(guestsFile + "  - {name: main, address: 10.99.72.11, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n")
+	m.Results["incus list name=lab --format json"] = effecttest.Result{Err: errors.New("incusd is down")}
+	m.Results["incus list name=main --format json"] = effecttest.Result{Out: []byte("[]")}
+	status, stdout, _ := runDisks(m, 0, "snapshots")
+	if got := string(m.Files["/run/ws/doctor/disks-snapshots"]); status != 1 || got != "lab\nmain\n" || stdout != "lab: incusd is down\nmain: no instance\n" {
+		t.Errorf("status %d, stdout %q, subjects %q; want both guests", status, stdout, got)
 	}
 }

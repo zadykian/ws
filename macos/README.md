@@ -42,7 +42,7 @@ out. It changes nothing and asks no sudo. `--json` prints mise's report, as on t
 | `values` | the root's | a server's `values.yml` holds a bad or missing key |
 | `tailnet` | tailscale | the Mac's node is not up within 10 s |
 | `agent` | ssh | gpg's agent lists no card's key of `WS_KEYS`, as with none plugged in |
-| `servers` | ssh | no card signs, known_hosts lacks a host's key, or ssh with `BatchMode` fails to log in to a host by either path, or to its `main` |
+| `servers` | ssh | the Mac has no server, no card signs, known_hosts lacks a host's key, or ssh with `BatchMode` fails to log in to a host by either path, or to its `main` |
 
 `servers` fails by plan for every host while Tailscale is down, and for a new server until its
 enroll. mise shows a check's hint alone, so the hint names the read to run by hand:
@@ -56,8 +56,8 @@ One USB stick installs a bare-metal server: a FAT volume named `CIDATA`, which h
 files and the server's answers.
 
 1. Run `ws macos servers stick` in a terminal, with the stick plugged in. It takes the Mac's one
-   external USB disk, and asks before the erase. With several plugged in it lists them, and
-   `--disk diskN` picks one. It refuses any other disk, so the Mac's own too.
+   external USB disk, and asks before the erase, which only `yes` starts. With several plugged in it
+   lists them, and `--disk diskN` picks one. It refuses any other disk, so the Mac's own too.
 2. Run the `ws macos servers add` that it prints at its end, with the server's name and address. The
    answers take the place of an earlier server's there, so one stick serves each in turn.
 
@@ -73,8 +73,8 @@ files and the server's answers.
 ### The servers' values
 
 ws is public and names no server, so each server's values go in a file on the Mac alone
-([The Mac's values](values/README.md)). `--server NAME` picks the server that a `ws macos` command
-acts on, and may be left out where the Mac has one. Copy the files off the Mac before you erase it
+([The Mac's values](values/README.md)). `ws macos servers add`, `enroll` and `remove` each take the
+server's name as their argument. Copy the files off the Mac before you erase it
 ([Before the erase](runbook.md#before-the-erase)).
 
 ## Limits

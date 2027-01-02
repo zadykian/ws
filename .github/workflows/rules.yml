@@ -25,13 +25,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      # Each pin runs past 100 columns, as the comment that names its version stays on its uses:
-      # line, where the toolkit's tools/pin reads it.
-      # yamllint disable-line rule:line-length
       - uses: zadykian/toolkit/actions/commits@b5d7192ec8aaffbce24902d3d94005317925c6ab # v10.1.0
-      # yamllint disable-line rule:line-length
       - uses: zadykian/toolkit/actions/pull-requests@b5d7192ec8aaffbce24902d3d94005317925c6ab # v10.1.0
-      # yamllint disable-line rule:line-length
       - uses: zadykian/toolkit/actions/pr-description@b5d7192ec8aaffbce24902d3d94005317925c6ab # v10.1.0
-      # yamllint disable-line rule:line-length
       - uses: zadykian/toolkit/actions/banned-terms@b5d7192ec8aaffbce24902d3d94005317925c6ab # v10.1.0

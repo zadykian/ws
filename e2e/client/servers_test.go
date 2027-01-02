@@ -26,16 +26,16 @@ func (m *mac) conf(t *testing.T) {
 	}
 }
 
-// server prints srv's values with a second server's file beside srv's, which must pass. The second
-// sits behind srv's router at a port of its own.
+// server checks the servers' values with a second server's file beside srv's, which must pass. The
+// second sits behind srv's router at a port of its own.
 func (m *mac) server(t *testing.T) {
 	ctx := t.Context()
 	e2e.Cleanup(t, e2e.Bound, func(ctx context.Context) {
 		e2e.Run(ctx, "sudo", "rm", "-rf", "/etc/ws/servers/lab")
 	})
 	e2e.Fatal(t, confWrite(ctx, "/etc/ws", "lab", "WS_SLOT: 1\nWS_PUBLIC_ADDRESS: 203.0.113.7\nWS_PUBLIC_SSH_PORT: 22023\n"))
-	if err := joined(ctx, ws, "macos", "values", "print", "--server", "srv").Exits(0); err != nil {
-		e2e.Error(t, fmt.Errorf("ws macos values print --server srv failed with a second server beside it: %w", err))
+	if err := joined(ctx, ws, "macos", "values", "check").Exits(0); err != nil {
+		e2e.Error(t, fmt.Errorf("ws macos values check failed with a second server beside it: %w", err))
 	}
 }
 
@@ -106,8 +106,8 @@ func refused(ctx context.Context, at string, whys ...string) error {
 	return fmt.Errorf("servers add --target metal --volume %s printed none of %q:\n%s", at, whys, r.Stdout)
 }
 
-// valuesCheck checks that the frame's check of the values fails the plan of mise bootstrap, and
-// names the key and its file, as ws macos values check does.
+// valuesCheck checks that a bad value fails the plan of mise bootstrap by ws unit read, which names
+// the key and its file, as ws macos values check does.
 func (m *mac) valuesCheck(t *testing.T) {
 	ctx := t.Context()
 	e2e.Cleanup(t, e2e.Bound, func(ctx context.Context) {

@@ -1,6 +1,6 @@
 # ws
 
-ws sets up the maintainer's development server, and the Mac that works on it, from code. A host,
+ws sets up the maintainer's development servers, and the Mac that works on them, from code. A host,
 bare metal or a cloud VM, runs guests: Incus's system containers, each a machine to develop on.
 Each part is a role, made of mise's config and ws's own units, so one run of mise's bootstrap sets
 up the machine it runs on. A second run changes nothing, and a plan shows how a machine differs
@@ -84,11 +84,7 @@ own error.
    - A cloud VM: reserve its address and make its pool's volume at the provider first. Run
      `ws macos servers add NAME --target cloud --address ADDRESS --port 22 --pool-source DEV`, DEV
      the volume's `/dev/disk/by-id/ID`, with another `--port` where the provider forwards one.
-2. Start the machine. Its first boot runs `ws ubuntu host setup` to the end: the pool, and the
-   guests `main` and `review` ([The pool](ubuntu/roles/incus/README.md#the-pool)). It has ended
-   once `cat /var/lib/cloud/data/result.json`, as root at the console, finds the file. It has passed
-   where that prints `"errors": []` and `/var/log/cloud-init-output.log` holds the setup's last line,
-   `secrets key: …`. Step 4 waits for that end too.
+2. Start the machine. Its first boot ends with ufw on and ws installed, and nothing else set up.
    - A bare-metal server: eject the stick on the Mac, plug it into the server, and boot the installer
      from it by its default entry. It shows two screens and asks nothing else. At the network screen,
      a host on Wi-Fi joins by its name and password, and a wired one takes the default. At the storage
@@ -96,34 +92,42 @@ own error.
      ([The drive](ubuntu/bare-metal.md#the-drive)). Leave "Set up this disk as an LVM group" on and
      "Encrypt the LVM group with LUKS" off, as by default. An encrypted host would wait for a
      password at each boot. Confirm the erasure of that drive. At the end choose Reboot Now, and
-     pull the stick where the console asks for it. The first boot sizes root and the pool to the
-     drive. Where the installer shows an error, Ctrl-Z opens a shell, and `/var/log/installer` holds
-     its logs.
+     pull the stick where the console asks for it. The console must then show a login prompt. Where
+     the installer shows an error, Ctrl-Z opens a shell, and `/var/log/installer` holds its logs.
+     Mend the network, or wait for GitHub, and boot the stick again. The drive was erased already,
+     so nothing more is lost.
    - A cloud VM: paste the cloud-config that step 1 printed into the provider's form. Let in TCP
      22, or the `--port`, and UDP 41641 at the provider's firewall
-     ([The host's firewall](ubuntu/roles/security/README.md#the-hosts-firewall)). The pool takes
-     the `--pool-source` volume whole.
+     ([The host's firewall](ubuntu/roles/security/README.md#the-hosts-firewall)). On the Mac,
+     `nc -z -G 1 ADDRESS PORT` must then exit 0, PORT the `--port`.
 3. A bare-metal server: at the home router, pin the host's lease and forward PORT at PUBLIC to the
    host's 22 with NAT loopback ([The router](ubuntu/bare-metal.md#the-router)). Enroll reaches the
    host there, before it joins the tailnet. On the Mac, `nc -z -G 1 PUBLIC PORT` must exit 0 at
    home, and from another network, as a phone's hotspot. A cloud VM's port was let in at step 2.
-4. On the Mac, at a terminal with the Nano, run `ws macos servers enroll --server NAME`, which
-   must exit 0. It waits for the first boot, gives the host the fleet key and GitHub its keys, and
-   runs its setup under the secrets. On a new host that takes 20 to 40 minutes, and then the Mac's
-   sudo asks for you. Where nobody answered it, the last line says so: run `ws macos setup`
+4. On the Mac, at a terminal with the Nano, run `ws macos servers enroll NAME`, which
+   must exit 0. It asks you to compare the host key's fingerprint with the host's console, and for
+   the Nano's touch. Then it waits for the first boot, and shows each of two runs of the host's setup:
+   - The first takes 8 to 14 minutes. It makes the pool on root's drive, or on the whole volume of
+     `--pool-source`, and the guests `main` and `review`
+     ([The pool](ubuntu/roles/incus/README.md#the-pool)).
+   - The one under the secrets takes 20 to 40 minutes, once the host has the fleet key and GitHub the
+     host's deploy key.
+
+   Then the Mac's sudo asks for you. Where nobody answered it, the last line says so: run
+   `ws macos setup`. Where enroll fails, mend what it names and run it again
    ([ws macos servers enroll](macos/roles/secrets/README.md#ws-macos-servers-enroll)).
-   - A host with a profile, `fnox.NAME.toml`: run `ws macos secrets add NAME` before enroll, once
-     the first boot has ended, as step 2 shows it
-     ([ws macos secrets add](macos/roles/secrets/README.md#ws-macos-secrets-add)).
-   - The one host that runs the VPN: add `WS_VPN_ENABLED: true` to its `/etc/ws/values.yml` by
-     `ssh host.NAME` before enroll, as one client serves the fleet
-     ([The fleet's VPN](ubuntu/roles/ikeward/README.md#the-fleets-vpn)). ssh refuses the host until
-     you trust its key by hand ([A host's key](macos/runbook.md#a-hosts-key)).
-5. On a host with a TPM, set the TPM's lockout
-   ([The TPM's lockout](ubuntu/runbook.md#the-tpms-lockout)). Then watch the host's first reboot
-   ([The first reboot](ubuntu/bare-metal.md#the-first-reboot)). A cloud VM takes it too, by `reboot`
-   as root. After it, `ws ubuntu host setup --plan` and `ws ubuntu host doctor` there must each
-   exit 0, and `nvidia-smi` must print the GPU where the host has one.
+
+   One client serves the fleet, so one host alone runs the VPN
+   ([The fleet's VPN](ubuntu/roles/ikeward/README.md#the-fleets-vpn)). On the Mac, first set its
+   profile and its values by `ws macos secrets set INPUT`, and remove the profile's plain files
+   ([The profile](ubuntu/roles/ikeward/README.md#the-profile)). On that one host, add
+   `WS_VPN_ENABLED: true` to `/etc/ws/values.yml` by `ssh host.NAME`, and run `ws ubuntu host setup`.
+   Then `ws ubuntu host ikeward status` must print `ikeward: the VPN is up`. Last, take the
+   [two steps in Tailscale's console](ubuntu/roles/ikeward/README.md#the-relay).
+5. Watch the host's first reboot ([The first reboot](ubuntu/bare-metal.md#the-first-reboot)). A
+   cloud VM takes it too, by `reboot` as root. After it, `ws ubuntu host setup --plan` and
+   `ws ubuntu host doctor` there must each exit 0, and `nvidia-smi` must print the GPU where the
+   host has one.
 6. On the Mac, run `ssh NAME`, which must give a shell in the guest `main`, where `hostname`
    prints `main`. `ssh host.NAME` reaches the host ([Login](macos/runbook.md#login)).
 7. On the Mac, log claude in on `main` by `ssh -t NAME claude auth login`, and on another guest
@@ -141,16 +145,35 @@ new setup wipes as it makes the pool anew: push there too.
 A reinstall, or a lost stick, takes the same steps, with `ws macos servers add NAME --rewrite` in
 step 1, and the same `--target`, `--address` and `--port`, and `--volume` or `--pool-source`. It
 keeps the server's slot. It refuses where the Mac's file of the server does not read, or its
-`WS_SLOT` is bad or set twice. Before step 4, drop the old host keys by `ssh-keygen -R host.NAME`,
-and `ssh-keygen -R GUEST.NAME` for each guest. After it, delete each old `GUEST@NAME` at
-<https://github.com/settings/keys>. Where `ws macos servers remove NAME` comes before the add, it
-drops both, or names a key to delete by hand. It leaves a hashed line of a guest
-other than `main` and `review`: drop it by `ssh-keygen -R GUEST.NAME`.
+`WS_SLOT` is bad or set twice.
 
-Where the first boot fails, enroll names its log. A host that is not up yet stops enroll at the scan
-of its host key or at the first boot's wait: run it again once the host answers. Where ssh still
-fails, read the log and root's keys at the host's console
-([A first boot that failed](ubuntu/runbook.md#a-first-boot-that-failed)).
+On another machine, as a new cloud VM in an old one's place, pass its own `--target`, `--address`,
+`--port` and volume, and at home point [the router's rules](ubuntu/bare-metal.md#the-router) at its
+lease. Before step 4, push the branches of the old machine's guests and forks, turn it off, and delete
+its node on the Machines page of Tailscale's console. ssh tries the tailnet first, so enroll would
+pass on the old machine and ask nothing. By Tailscale's docs, the slot's route also goes to the
+machine that joined first, while that one is online.
+
+After step 4, treat the old machine by
+[After remove](macos/roles/secrets/README.md#after-remove), as it holds the fleet key. Where others
+may get at it, first give the fleet
+[a new key](macos/roles/secrets/README.md#a-new-fleet-key-by-hand). Last, delete an old VM and its
+volume at the provider, and free its address. At home, delete the old machine's static lease.
+
+At step 4, enroll says that the host's key changed, and asks you to compare the new one with the
+host's console. On `yes` it drops the old keys of the host and its guests from `~/.ssh/known_hosts`
+([ws macos servers enroll](macos/roles/secrets/README.md#ws-macos-servers-enroll)). After the first
+setup, it asks before it replaces the host's old deploy key at GitHub. At its end, it asks before it
+deletes the old guests' signing keys at GitHub. After it, delete the older node of that name on the
+Machines page of Tailscale's console. The reinstalled host joined as a new node, and a node under a
+tag never expires.
+
+A host that is not up yet stops enroll at the scan of its host key or at the first boot's wait: run
+it again once the host answers. Where ssh still fails, or the boot left no ws, go to the console
+([A host with no ssh or no ws](ubuntu/runbook.md#a-host-with-no-ssh-or-no-ws)).
+
+A server that goes for good, as the cloud VM may once the home server stands, takes the steps of
+[A server's removal](macos/values/README.md#a-servers-removal).
 
 ### A new Mac
 
@@ -161,14 +184,21 @@ what it alone holds ([Before the erase](macos/runbook.md#before-the-erase)).
 
 ### Running it again
 
-1. Run `ws update`, as root on a server and as the user on the Mac. It brings ws to the latest
-   release, or to `--version X.Y.Z`'s, and runs that release's setup
-   ([Update](.github/workflows/release.md#update)). A server refuses it
-   [while work runs](ubuntu/work/README.md#a-new-ws).
-2. To change a value, run `ws ubuntu guest values set KEY VALUE`, or
-   `ws ubuntu host values set KEY VALUE` on a host. An empty VALUE gives the key's default back. A
-   machine's values are `/etc/ws/values.yml`, which root alone reads
-   ([The values file](ubuntu/roles/frame/README.md#the-values-file)).
+Run `ws update`, as root on a server and as the user on the Mac. It brings ws to the latest
+release, or to `--version X.Y.Z`'s, and runs that release's setup
+([Update](.github/workflows/release.md#update)). A server refuses it
+[while work runs](ubuntu/work/README.md#a-new-ws).
+
+### A value of a server
+
+A server's values are files on the host alone
+([The values file](ubuntu/roles/frame/README.md#the-values-file)).
+
+1. Edit `/etc/ws/values.yml` on the host, or `/etc/ws/guests/GUEST/values.yml` there for a guest.
+   GUEST is a name that `WS_INCUS_GUESTS` lists, and ws reads no other directory. Both files are
+   root's, mode 600. A key taken out takes its default.
+2. Run `ws ubuntu host values check`, which names a bad key in any of these files.
+3. Run `ws ubuntu host setup`.
 
 ### Dry runs
 
@@ -182,24 +212,13 @@ what it alone holds ([Before the erase](macos/runbook.md#before-the-erase)).
 
 ### By hand
 
-Secrets are never in this repository. Beside the steps above, these stay by hand:
+Secrets are never in this repository. Beside the steps above, these stay by hand, and on the Mac
+[the runbook's list](macos/runbook.md#what-stays-by-hand):
 
-- the end of the sessions of a key that left `WS_KEYS`, as they outlive it
-  ([SSH](ubuntu/roles/security/README.md#ssh));
-- what follows a lost YubiKey ([A lost YubiKey](macos/lost-yubikey.md));
-- the cloud VM's end, once the home server stands
-  ([The cloud VM's end](macos/values/README.md#the-cloud-vms-end));
-- Rex's font, its Option key and its notifications, in the Mac's app
-  ([Rex](macos/runbook.md#rex));
-- Rex's iPad app and its servers ([The iPad](macos/runbook.md#the-ipad));
-- ikeward's VPN profile ([The profile](ubuntu/roles/ikeward/README.md#the-profile));
-- with Secure Boot on, DKMS's key, enrolled at the console
-  ([Secure Boot](ubuntu/roles/fans/README.md#secure-boot));
-- Fresh's trust, once per repository
-  ([Trust each project](ubuntu/roles/fresh/README.md#trust-each-project));
-- the ruleset on every branch of ws and ikeward, which requires signed commits
-  ([The push check](ubuntu/roles/git/README.md#the-push-check));
-- the GitHub App `ws-upkeep`, which opens the weekly pull request of the stale pins, and its key
+- the ruleset on every branch of the public repositories, `ws`, `ikeward`, `pinward` and `toolkit`,
+  which requires signed commits ([Signing](ubuntu/roles/git/README.md#signing));
+- the setting "Allow GitHub Actions to create and approve pull requests" on GitHub, by which
+  `pins.yml` opens the weekly pull request of the stale pins
   ([The pins](.github/workflows/README.md#the-pins));
 - CI's own DNS token, the secret `WS_CI_DNS_TOKEN` of the environment `dns` on GitHub, which
   `main`, the tags `v*`, the branches `e2e/*` and an integration branch may take
@@ -227,13 +246,14 @@ Secrets are never in this repository. Beside the steps above, these stay by hand
   `after` and that unit, and plans nothing more.
 - A plan runs no file's check, such as `sshd -G` or `nft -c`: a unit runs it only as it writes the
   file.
-- No CI runner is a host of the real kind: it has no GPU, Wi-Fi, VPN or LAN. One job, run by hand,
-  boots the installer in QEMU, with a TPM of software's and a reboot
-  ([Limits](.github/workflows/README.md#limits)).
+- No CI runner is a host of the real kind: it has no GPU, Wi-Fi, VPN or LAN. The job `metal`
+  boots the installer in QEMU, with a TPM of software's and a reboot, in each run that names no
+  other jobs ([Limits](.github/workflows/README.md#limits)).
 
 ## See also
 
 - [The server's runbook](ubuntu/runbook.md) and [the Mac's](macos/runbook.md)
+- [A lost YubiKey](macos/lost-yubikey.md), to take the same day
 - [Checks](.github/workflows/README.md), CI's jobs, and [Releases](.github/workflows/release.md)
 
 ## License

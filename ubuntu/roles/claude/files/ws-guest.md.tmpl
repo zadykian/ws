@@ -1,5 +1,6 @@
-{{- /* A guest's facts, each from the source that the role's page lists under The rules. A change
-to one changes this file and testdata/ws-guest*.md in the same commit. */ -}}
+{{- /* A guest's facts, each from its page in ubuntu/roles: gitproxy for the token and the Apps,
+sshagent for the key, docker for a port's address, claude for the shared tree. A change to one
+changes this file and testdata/ws-guest*.md in the same commit. */ -}}
 <!-- Written by github.com/zadykian/ws, whose next run replaces any change made here. -->
 
 # This machine is a guest of ws's host
@@ -16,7 +17,7 @@ to one changes this file and testdata/ws-guest*.md in the same commit. */ -}}
   host holds no App's key, a call goes with no token.
 - git signs each commit with this guest's key, which the host's ssh agent holds. No key file is
   here to find or make.
-- A port published with no address, as `-p 8080:80`, goes on {{ .Docker.PublishIP }}. Name another
+- A port published with no address, as `-p 8080:80`, goes on 127.0.0.1. Name another
   address in the command to publish on it.
 - claude's projects, memory and login are shared with this guest's forks, so a note saved to
   memory reaches each session of the guest's tree.

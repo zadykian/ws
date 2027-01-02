@@ -1,11 +1,12 @@
 # sshagent
 
-The `sshagent` role keeps each guest's SSH key on its host, which serves it to the guest by an ssh
-agent. A guest's root signs while the guest runs, but holds no copy to take elsewhere. The host
-holds one key of its own too, the deploy key that fetches the secrets. Each key sits in the TPM
-where the host has one, and is sealed by the host's key where not. ws's own agent serves both forms,
-and has `ssh-tpm-agent` sign behind it by a key of the TPM. That agent refuses a request which comes
-as it starts, so ws takes none until it lists the key.
+The `sshagent` role keeps each guest's SSH key on its host. One service there is the ssh agent of
+them all: it gives each guest a socket, and serves it that guest's key alone. A guest's root signs
+while the guest runs, but holds no copy to take elsewhere. The host holds one key of its own too,
+the deploy key that fetches the secrets. `systemd-creds` seals each key by the host's key, and by
+the TPM's too where the host has one. systemd opens the guests' seals as it starts the service. No
+agent serves the deploy key: [the secrets' task](../secrets/README.md#the-fetch) opens it for each
+fetch.
 
 ## Use
 
@@ -14,54 +15,57 @@ and the host pushes each guest its key's `.pub`.
 
 ### The keys
 
-The host makes each key once, a P-256 key on both forms, so that neither a guest nor GitHub tells
-the hosts apart:
+The host makes each key once, as P-256, with its `.pub` beside it:
 
-| Key | Its agent |
+| Key | Its use |
 | --- | --- |
-| `/var/lib/ws/keys/guests/GUEST/sign` | A guest's, for each guest of `WS_INCUS_GUESTS`. |
-| `/var/lib/ws/keys/host/deploy` | The host's own, the deploy key of the secrets. |
-
-On a host with a TPM, set the TPM's lockout password as
-[the runbook](../../runbook.md#the-tpms-lockout) says. Until then, any root may clear the TPM,
-and every key in it, and each run says so.
+| `/var/lib/ws/keys/guests/GUEST/sign.cred` | The guest's agent, for each guest of `WS_INCUS_GUESTS`. |
+| `/var/lib/ws/keys/host/deploy.cred` | The host's own fetch of the secrets. |
 
 ## Limits
 
 - The keys never leave the host, so a guest's root cannot copy one. It can still sign with its
-  guest's key while the guest runs, and the host's root can use any key.
-- An agent refuses to add, remove, lock or unlock a key, so `ssh-add -D` or a lock in a guest stops
+  guest's key while the guest runs, and the host's root can use and copy any key.
+- A copy of the drive alone opens no key that the host made with its TPM on, but opens one made with
+  none. A TPM turned on later seals new keys alone, and
+  [the keys' reset](../../runbook.md#the-keys-reset) makes the old ones anew.
+- The service knows a guest by the path of its socket, whose directory that guest alone passes, and
+  never by what a request says. So no guest lists another's key, or signs by it. A fork's device
+  leads to its parent's socket, so a fork signs by its parent's key.
+- One process holds every guest's key, so a fault in it reaches all. A seal that is missing, or that
+  does not open, stops every guest's agent at the next start. systemd tries again each 5 s, and a
+  guest's call waits. Once the seal is back, the service starts with no command.
+- A new guest, a new key or a new ws restarts the service, which cuts the connections open then.
+- The agent refuses to add, remove, lock or unlock a key, so `ssh-add -D` or a lock in a guest stops
   none of that guest's own signing.
-- A key of the other form, as a `.tpm` on a host with no TPM, fails the run. A new key over it
-  would break GitHub's copy and the secrets' recipient: follow
+- Each run opens each seal, and its plan too. One that does not open fails the run and stays, as a
+  new key would not match GitHub's copy. The error names both mends: of that one key, and
   [the keys' reset](../../runbook.md#the-keys-reset).
-- Where `ssh-tpm-agent` lists no key, as of a damaged `.tpm`, each start of the agent fails after
-  10 s. After five in two minutes systemd closes its socket, and the client that waits gets an
-  error. The next run of setup opens the socket again.
+- A `.pub` that differs from its key is written again.
 - A link at a key's path, or at its `.pub`, fails the run.
 - A guest taken off the list keeps its key, so a guest launched anew under its name keeps the key
   that GitHub knows.
-- CI's job `metal` alone runs `ssh-tpm-agent` and its keygen, on a TPM of software's
-  ([The metal job](../../../.github/workflows/README.md#the-metal-job)). Only a real host shows a
-  chip's lockout.
-- A TPM stops a key's copy and its offline read. It stops neither root's use of a key nor root's
-  read of a bearer token, such as gh's. Only another kernel uid bounds root, so a secret that a
-  guest's root can read stays readable. A token stays out of a guest by the
+- CI's job `metal` alone seals by a TPM, one of software's
+  ([The metal job](../../../.github/workflows/README.md#the-metal-job)).
+- No seal bounds root, which reads a bearer token too, such as gh's. Only another kernel uid does, so
+  a secret that a guest's root can read stays readable. A token stays out of a guest by the
   [git proxy](../gitproxy/README.md) alone.
 
 ### What a guest can make it hold
 
-A guest's agent runs on the host, outside the guest's memory limit. So each guest's agent stops at
-64 MiB, with no swap, and its socket starts it again at the next connection.
+The agent runs on the host, outside a guest's memory limit. So the service stops at 32 MiB, and 32
+MiB more for each guest, with no swap. systemd starts it again 5 s later.
 
-- ws's agent serves 64 connections at once, each request within 10 s. A request holds 256 KiB at
-  most, OpenSSH's own cap. 64 such requests are 16 MiB: a trial took the agent from 18 MiB at rest
-  to 35 MiB.
+- Each guest's socket serves 64 connections at once, each request within 10 s. A guest that fills
+  its own takes none of another's.
+- A request holds 256 KiB at most, OpenSSH's own cap. A guest's 64 are 16 MiB, and Go's garbage
+  comes on top. Go's own limit, 32 MiB for each guest, keeps it below the cap. In a trial of full
+  requests without end, one busy guest took 41 MiB, two took 80 MiB and four took 148 MiB.
 - An idle connection stays open, as ssh and git's signing keep theirs between requests.
-- `ssh-tpm-agent` signs one request at a time behind ws's agent, under the same caps. With a
-  stand-in for it, a trial of 64 full requests took the two to 49 MiB beside their binaries.
-- An agent writes a line to the host's journal for each request that it refuses, at most 20 each
-  10 minutes, times journald's factor of its free disk.
+- The journal takes a line for each request that the agent refuses, with the guest's name. An
+  extension that the agent lacks gets none, as ssh asks for one at each login. All guests share 20
+  lines each 10 minutes, times journald's factor of its free disk. So one guest can hide another's
+  refusals for that time.
 
 ## See also
 

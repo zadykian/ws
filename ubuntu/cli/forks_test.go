@@ -58,12 +58,12 @@ func TestForksServePassesBridgeAndReserved(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(`WS_SLOT: 9
 WS_INCUS_GUESTS:
-  - {name: lab, address: 10.99.9.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
-  - {name: build, address: 10.99.9.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 50GiB}
+  - {name: lab, address: 10.99.72.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
+  - {name: build, address: 10.99.72.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 50GiB}
 `)
 	got, err := forksLimits(enginecli.Env{Machine: m})(t.Context())
-	want := []netip.Addr{netip.MustParseAddr("10.99.9.10"), netip.MustParseAddr("10.99.9.11")}
-	if err != nil || got.Bridge != netip.MustParsePrefix("10.99.9.1/24") || !reflect.DeepEqual(got.Reserved, want) {
+	want := []netip.Addr{netip.MustParseAddr("10.99.72.10"), netip.MustParseAddr("10.99.72.11")}
+	if err != nil || got.Bridge != netip.MustParsePrefix("10.99.72.1/21") || !reflect.DeepEqual(got.Reserved, want) {
 		t.Errorf("limits = %+v, %v", got, err)
 	}
 }
@@ -76,9 +76,9 @@ func TestForksServeUsesTheValues(t *testing.T) {
 	m := effecttest.NewMachine()
 	load := forksLimits(enginecli.Env{Machine: m})
 	got, err := load(t.Context())
-	bridge := netip.MustParsePrefix("10.99.0.1/24")
+	bridge := netip.MustParsePrefix("10.99.0.1/21")
 	reserved := []netip.Addr{netip.MustParseAddr("10.99.0.10"), netip.MustParseAddr("10.99.0.11")}
-	want := daemon.Limits{Running: 32, Total: 256, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour, Bridge: bridge,
+	want := daemon.Limits{Running: 32, Total: 1024, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour, Bridge: bridge,
 		Reserved: reserved, Semaphores: map[string]int{}, Review: daemon.Review{Guest: "review", Parallel: 5}}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("defaults = %+v, %v, want %+v", got, err, want)
@@ -103,8 +103,8 @@ func TestForksServeTakesTheReviewer(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(`WS_SLOT: 2
 WS_INCUS_GUESTS:
-  - {name: lab, address: 10.99.2.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
-  - {name: review, address: 10.99.2.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 50GiB}
+  - {name: lab, address: 10.99.16.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
+  - {name: review, address: 10.99.16.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 50GiB}
 `)
 	m.Files["/etc/ws/guests/review/values.yml"] = []byte("WS_REVIEW: {parallel: 2}\n")
 	load := forksLimits(enginecli.Env{Machine: m})
@@ -146,6 +146,51 @@ func TestForksListExitsWithTheFailsExit(t *testing.T) {
 	}
 }
 
+// The host's remove sends the name and its flags by root's socket, and prints each fork that the
+// service removed, in its order.
+func TestForksRemoveUsesTheRootSocket(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		args []string
+		want wire.RemoveRequest
+	}{
+		{[]string{"remove", "lab-1"}, wire.RemoveRequest{Name: "lab-1"}},
+		{[]string{"remove", "--tree", "--force", "lab-1"}, wire.RemoveRequest{Name: "lab-1", Force: true, Tree: true}},
+	} {
+		asked := make(chan wire.RemoveRequest, 1)
+		sock := removeService(t, wire.RemoveReply{Forks: []string{"lab-1-1", "lab-1"}}, asked)
+		if out, err := runForks(t, sock, c.args...); err != nil || out != "fork: removed lab-1-1\nfork: removed lab-1\n" {
+			t.Errorf("forks %q = %q, %v, want both forks printed", c.args, out, err)
+		}
+		select {
+		case got := <-asked:
+			if got != c.want {
+				t.Errorf("forks %q asked %+v, want %+v", c.args, got, c.want)
+			}
+		default:
+			t.Errorf("forks %q sent the service no request", c.args)
+		}
+	}
+}
+
+// A refusal leaves with the service's code and words: 3 for a fork with work, 4 for one that runs
+// a command.
+func TestForksRemoveExitsWithTheRefusalsCode(t *testing.T) {
+	t.Parallel()
+	for _, f := range []wire.Fail{
+		{Code: "guarded", Exit: 3, Message: "lab-1 holds work in /src"},
+		{Code: "busy", Exit: 4, Message: "lab-1 runs 1 commands"},
+	} {
+		_, err := runForks(t, forkServer(t, wire.TypeFail, f), "remove", "lab-1")
+		if exitOf(err) != f.Exit || !strings.Contains(err.Error(), f.Message) {
+			t.Errorf("forks remove = %v, want exit %d with %q", err, f.Exit, f.Message)
+		}
+	}
+	if _, err := runForks(t, t.TempDir()+"/fork.sock", "remove"); err == nil {
+		t.Error("forks remove with no name went well, want a refusal")
+	}
+}
+
 func TestForksReloadCheckExitsWhereAGuestHasNoListener(t *testing.T) {
 	t.Parallel()
 	sock := forkServer(t, wire.TypeReply, reply(t, wire.ReloadReply{Missing: []string{"lab"}}))
@@ -177,13 +222,13 @@ func TestForksReloadCheckExitsWhereADeviceIsOutOfLine(t *testing.T) {
 // unit's run. The default guests, main and review, reserve .10 and .11, and review runs the rounds.
 func TestForksReloadCheckExitsWhereTheLimitsDiffer(t *testing.T) {
 	t.Parallel()
-	same := daemon.Limits{Running: 32, Total: 256, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour,
-		Bridge:   netip.MustParsePrefix("10.99.0.1/24"),
+	same := daemon.Limits{Running: 32, Total: 1024, Depth: 3, Idle: time.Hour, Keep: 14 * 24 * time.Hour,
+		Bridge:   netip.MustParsePrefix("10.99.0.1/21"),
 		Reserved: []netip.Addr{netip.MustParseAddr("10.99.0.10"), netip.MustParseAddr("10.99.0.11")},
 		Review:   daemon.Review{Guest: "review", Parallel: 5}}.Wire()
 	other, bridge, reserved, sems := same, same, same, same
 	other.Running = 4
-	bridge.Bridge = "10.99.9.1/24"
+	bridge.Bridge = "10.99.72.1/21"
 	reserved.Reserved = []string{"10.99.0.10"}
 	sems.Semaphores = map[string]int{"itest": 1}
 	for _, tc := range []struct {
@@ -195,31 +240,6 @@ func TestForksReloadCheckExitsWhereTheLimitsDiffer(t *testing.T) {
 		if (err != nil) != tc.want {
 			t.Errorf("limits %+v: err = %v, want a failure: %v", tc.limits, err, tc.want)
 		}
-	}
-}
-
-// forks prune calls root's socket, and prints the forks removed and those kept.
-func TestForksPruneCallsTheRootSocket(t *testing.T) {
-	t.Parallel()
-	sock := forkServer(t, wire.TypeReply, reply(t, wire.PruneReply{Removed: []string{"a-1"}, Kept: []wire.Work{{Name: "a-2", Unchecked: true, Fault: "no answer"}}}))
-	out, err := runForks(t, sock, "prune")
-	if err != nil || out != "fork: removed a-1\nfork: kept a-2 past keep, as it is unchecked: no answer\n" {
-		t.Errorf("forks prune = %q, %v", out, err)
-	}
-}
-
-// The daily timer's service runs forks prune, a command of the tree, after the fork service.
-func TestPruneTimerRunsForksPrune(t *testing.T) {
-	t.Parallel()
-	text, err := os.ReadFile("../roles/fork/files/ws-forks-prune.service")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(text), "\nExecStart=/usr/local/bin/ws ubuntu host forks prune\n") || !strings.Contains(string(text), "\nAfter=ws-forks.service\n") {
-		t.Errorf("ws-forks-prune.service = %q, want forks prune after the service", text)
-	}
-	if c, _, err := newForksCmd(enginecli.Env{}, "", nil).Find([]string{"prune"}); err != nil || c.Name() != "prune" {
-		t.Errorf("forks prune = %v, %v, want the command", c, err)
 	}
 }
 

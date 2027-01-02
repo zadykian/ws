@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"errors"
+	"io"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -9,6 +11,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"go.yaml.in/yaml/v3"
 
 	"github.com/zadykian/ws/internal/setup"
 )
@@ -159,16 +163,24 @@ func TestImageFailsOnAMissingSum(t *testing.T) {
 
 func TestSignozIsNotedAlone(t *testing.T) {
 	t.Parallel()
-	root := writeTree(t, map[string]string{castingFile: fakeCastingFile})
-	tr := &tree{root: root, gh: newFakeGitHub(t, map[string]fakeRelease{"SigNoz/signoz": {tag: "v2.0.0"}}).client()}
-	if err := tr.signoz(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	if !slices.Equal(tr.r.notes, []string{"SigNoz: 2.0.0 is out; the casting pins 1.0.0."}) {
-		t.Errorf("notes %q; want SigNoz's", tr.r.notes)
-	}
-	if readFile(t, filepath.Join(root, castingFile)) != fakeCastingFile || len(tr.r.moves) != 0 {
-		t.Error("the casting moved")
+	for name, c := range map[string]struct{ tag, note string }{
+		"a newer release":       {tag: "v2.0.0", note: "SigNoz: 2.0.0 is out; the casting pins 1.0.0."},
+		"a tag of another form": {tag: "release-2", note: "SigNoz stays at 1.0.0: the tag release-2 does not fit the form v{version}."},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			root := writeTree(t, map[string]string{castingFile: fakeCastingFile})
+			tr := &tree{root: root, gh: newFakeGitHub(t, map[string]fakeRelease{"SigNoz/signoz": {tag: c.tag}}).client()}
+			if err := tr.signoz(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			if want := []string{c.note}; !slices.Equal(tr.r.notes, want) {
+				t.Errorf("notes %q; want %q", tr.r.notes, want)
+			}
+			if readFile(t, filepath.Join(root, castingFile)) != fakeCastingFile || len(tr.r.moves) != 0 {
+				t.Error("the casting moved")
+			}
+		})
 	}
 }
 
@@ -200,7 +212,17 @@ func TestTreesGoPinsAreFound(t *testing.T) {
 	if !strings.Contains(img, "/releases/%s/release-%s/ubuntu-%s-server-cloudimg-%s-root.tar.xz") {
 		t.Errorf("%s's URL is not of the form that make pins reads", imageFile)
 	}
-	if signozImage.FindString(readFile(t, filepath.Join(realRoot, castingFile))) == "" {
+	casting := readFile(t, filepath.Join(realRoot, castingFile))
+	if signozImage.FindString(casting) == "" {
 		t.Errorf("%s pins no SigNoz image that make pins reads", castingFile)
+	}
+	// No gate parses the casting. yaml fails a key that a mapping holds twice, too. The casting is one
+	// document, so the second Decode finds the file's end.
+	dec := yaml.NewDecoder(strings.NewReader(casting))
+	var doc map[string]any
+	if err := dec.Decode(&doc); err != nil {
+		t.Errorf("%s: %v", castingFile, err)
+	} else if err := dec.Decode(&doc); !errors.Is(err, io.EOF) {
+		t.Errorf("%s: after its first document, got error %v; want io.EOF", castingFile, err)
 	}
 }

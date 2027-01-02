@@ -17,12 +17,13 @@ import (
 
 func newClaudeCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 	return enginecli.Group("claude", "the claude role's procedures, which its units run",
-		claudeCommand(p, u, "settings", "add to claude's user settings the rules they lack of the role's set",
-			"It adds the rules of the permission set "+claude.PermissionSet+", and keeps each value already there. "+
+		claudeCommand(p, u, "settings", "add to claude's user settings what they lack of the role's rules and marketplaces",
+			"It adds the rules of the permission set "+claude.PermissionSet+", its hook and the marketplaces of "+
+				"WS_CLAUDE_MARKETPLACES, and keeps each value already there. "+
 				"--check names each key it would add by its path, as permissions.allow, never its value.", claude.SettingsParts),
 		claudeCommand(p, u, "telemetry", "set claude's telemetry keys in the env of its user settings",
-			"It sets the keys of WS_CLAUDE_TELEMETRY_ENV, removes those that would send elsewhere, and names "+
-				"each key, never its value.", claude.TelemetryParts),
+			"It sets the keys that send claude's telemetry to the host's collector, removes those that would "+
+				"send elsewhere, and names each key, never its value.", claude.TelemetryParts),
 		claudeCommand(p, u, "history", "drop the entries of claude's prompt history older than its transcripts",
 			"It drops each line of ~/.claude/history.jsonl older than "+strconv.Itoa(claudecfg.KeepDays)+
 				" days, and writes the file only where it drops one.", claude.HistoryParts),
@@ -30,10 +31,7 @@ func newClaudeCmd(p enginecli.Env, u effect.Units) *cobra.Command {
 			"It links ~/.claude/projects and ~/.claude/.credentials.json into the volume that the guest and each "+
 				"of its forks mount. It refuses a projects directory that holds files.", claude.SharedParts),
 		claudeRecord(p),
-		claudeSession(p),
-		claudeCommand(p, u, "plugins", "install the toolkit's plugins and add the marketplaces that claude lacks",
-			"It installs at user scope, and adds each marketplace of WS_CLAUDE_MARKETPLACES that claude lacks.",
-			claude.PluginsParts))
+		claudeSession(p))
 }
 
 // claudeRecord returns the command that claude's SessionStart hook runs. It prints nothing on

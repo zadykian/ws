@@ -6,8 +6,7 @@ source = "files/settings.json"
 backup = true
 
 # The open-file limit of the user's logins: sshd's start at 1024, past which Zed's server
-# busy-loops (zed#62995). A unit, not a file of mise's, as its text reads the values, which have
-# defaults where mise's read of values.yml would fail the whole run.
+# busy-loops (zed#62995).
 [file.zed-nofile]
 path = "/etc/security/limits.d/ws-zed.conf"
-template = "files/limits.conf.tmpl"
+source = "files/limits.conf"

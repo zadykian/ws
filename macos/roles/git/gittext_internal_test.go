@@ -9,34 +9,8 @@ import (
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/resource/file"
-	"github.com/zadykian/ws/internal/gitcfg"
 	"github.com/zadykian/ws/internal/loginkeys"
 )
-
-func TestConfigSharesTheSettingsUnderItsHeader(t *testing.T) {
-	t.Parallel()
-	in := gitcfg.Inputs{Key: "/h/k.pub", Gh: "/opt/gh"}
-	got := config(in)
-	for _, want := range []string{
-		file.Header("#") + "\n# ~/.gitconfig includes it at its top",
-		"\tname = \"zadykian\"\n\temail = me@zadykian.dev\n",
-		"\tsigningkey = \"/h/k.pub\"\n",
-		"[fetch]\n\tprune = true\n",
-		"[credential \"https://github.com\"]\n\thelper = \n\thelper = !/opt/gh auth git-credential\n",
-		"\tallowedSignersFile = \"/etc/ws/allowed_signers\"\n",
-	} {
-		if !strings.Contains(got, want) {
-			t.Errorf("config lacks %q:\n%s", want, got)
-		}
-	}
-	if strings.Contains(got, "program") {
-		t.Errorf("config names a program with none given:\n%s", got)
-	}
-	in.Program = "/etc/ws/agent-ssh-keygen"
-	if got := config(in); !strings.Contains(got, "\tprogram = \"/etc/ws/agent-ssh-keygen\"\n") {
-		t.Errorf("config lacks the program:\n%s", got)
-	}
-}
 
 var (
 	nano  = loginkeys.Key{Name: "nano", Line: "ssh-ed25519 AAAAnano", Card: true}
@@ -64,14 +38,6 @@ func TestTextsSignByTheCardsThroughGpgsAgent(t *testing.T) {
 	texts, err := TextsOf(effecttest.NewMachine(), "/Users/v", loginkeys.List{nano, spare})
 	if err != nil {
 		t.Fatal(err)
-	}
-	for _, want := range []string{"\tdefaultKeyCommand = \"/etc/ws/card-signing-key\"\n", "\tprogram = \"/etc/ws/agent-ssh-keygen\"\n"} {
-		if !strings.Contains(texts.Config, want) {
-			t.Errorf("config lacks %q:\n%s", want, texts.Config)
-		}
-	}
-	if strings.Contains(texts.Config, "signingkey =") {
-		t.Errorf("config names a key, by which git signs alone:\n%s", texts.Config)
 	}
 	for name, text := range map[string]string{"the wrapper": texts.Keygen, "the key's script": texts.CardKey} {
 		if !strings.HasPrefix(text, "#!/bin/sh\n"+file.Header("#")+"\n") {

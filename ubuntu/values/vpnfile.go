@@ -114,14 +114,11 @@ func unquoted(err error) error {
 	return fmt.Errorf("yaml: unmarshal errors:\n  %s", strings.Join(lines, "\n  "))
 }
 
-// vpnKeys are the keys of the VPN's plain values under either name, each with its input's.
-var vpnKeys = map[string]string{
-	"WS_IKEWARD_DNS": "WS_VPN_DNS", "WS_IKEWARD_DOMAINS": "WS_VPN_DOMAINS", "WS_IKEWARD_FLOORS": "WS_VPN_FLOORS",
-	"WS_VPN_DNS": "WS_VPN_DNS", "WS_VPN_DOMAINS": "WS_VPN_DOMAINS", "WS_VPN_FLOORS": "WS_VPN_FLOORS",
-}
+// vpnKeys are the keys of the VPN's plain values, each the name of its input.
+var vpnKeys = []string{"WS_VPN_DNS", "WS_VPN_DOMAINS", "WS_VPN_FLOORS"}
 
-// vpnKeysCheck refuses a key of the VPN's plain values in the host's own file, and names the input
-// that holds its value. Text that holds no mapping is the decode's to judge.
+// vpnKeysCheck refuses a key of the VPN's plain values in the host's own file, as the input of its
+// name holds its value. Text that holds no mapping is the decode's to judge.
 func vpnKeysCheck(data []byte) error {
 	var doc yaml.Node
 	if yaml.Unmarshal(data, &doc) != nil || len(doc.Content) != 1 || doc.Content[0].Kind != yaml.MappingNode {
@@ -129,9 +126,9 @@ func vpnKeysCheck(data []byte) error {
 	}
 	pairs := doc.Content[0].Content
 	for i := 0; i+1 < len(pairs); i += 2 {
-		if input, ok := vpnKeys[pairs[i].Value]; ok {
-			return fmt.Errorf("%s is a value of the secrets: take it out, and set %s there "+
-				"by fnox set %s --provider age", pairs[i].Value, input, input)
+		if key := pairs[i].Value; slices.Contains(vpnKeys, key) {
+			return fmt.Errorf("%s is a value of the secrets: take it out, and set it on the Mac "+
+				"by ws macos secrets set %s", key, key)
 		}
 	}
 	return nil

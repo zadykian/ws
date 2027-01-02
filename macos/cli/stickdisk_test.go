@@ -101,17 +101,19 @@ func stickTyped(p enginecli.Env, typed string, args ...string) (status int, stdo
 
 func TestStickErasesTheOneUSBDiskOnceAsked(t *testing.T) {
 	t.Parallel()
-	for typed, erases := range map[string]bool{"y\n": true, "YES\n": true, "\n": false, "n\n": false, "": false, "disk4\n": false} {
+	for typed, erases := range map[string]bool{"yes\n": true, "y\n": false, "YES\n": false, "\n": false, "n\n": false, "": false,
+		"disk4\n": false} {
 		p, m := eraseFixture(t, inside(), thunderbolt(), sandisk("disk4", "U1"))
 		m.Results["diskutil eraseDisk FAT32 CIDATA MBRFormat disk4"] = effecttest.Result{}
 		status, stdout, stderr := stickTyped(p, typed)
 		if want := `disk4, SanDisk Ultra, 30.8 GB, holds "PHOTOS" and a partition of type "Linux". The erase takes all of it.` +
-			"\nErase disk4 for the installer? [y/N]: "; !strings.Contains(stderr, want) {
+			"\nErase disk4 for the installer? (yes/no) [no]: "; !strings.Contains(stderr, want) {
 			t.Errorf("typed %q: stderr %q; want the question %q", typed, stderr, want)
 		}
 		got := called(m, "run diskutil erase", "run /usr/bin/bsdtar -x")
 		if !erases {
-			if status != 1 || got != nil || !strings.Contains(stderr, "nothing is erased") {
+			if status != 1 || got != nil || !strings.Contains(stderr, "so nothing is erased") ||
+				strings.Contains(stderr, "nothing changed") {
 				t.Errorf("typed %q: status %d, calls %q, stderr %q; want nothing erased", typed, status, got, stderr)
 			}
 			continue
@@ -161,7 +163,7 @@ func TestStickFindsTheDiskAgainBeforeTheErase(t *testing.T) {
 		}
 		m.Results["diskutil info -plist disk5s1"] = m.Results["diskutil info -plist disk4s1"]
 		p.Machine = moving{m, results(tc.then...)}
-		status, _, stderr := stickTyped(p, "y\n")
+		status, _, stderr := stickTyped(p, "yes\n")
 		var want []string
 		if tc.erase != "" {
 			want = []string{eraseCall + tc.erase}
@@ -195,8 +197,8 @@ func TestStickRefusesADiskBeforeAnyErase(t *testing.T) {
 		"a partition":      {args: []string{"--disk", "disk4s1"}, want: "--disk disk4s1 is not a whole disk's name"},
 		"two flags":        {args: []string{"--disk", "disk4", "--volume", "/Volumes/CIDATA"}, want: "pass one of them"},
 		"twins":            {disks: []macDisks{sandisk("disk4", "U1"), sandisk("disk5", "U1")}, args: []string{"--disk", "disk5"}, want: "2 disks look like disk5"},
-		"no terminal":      {disks: []macDisks{sandisk("disk4", "U1")}, typed: "y\n", piped: true, want: "no terminal to ask on before the erase of disk4"},
-		"too small a disk": {disks: []macDisks{small}, typed: "y\n", want: "disk4 has 0.0 GB, and the installer needs"},
+		"no terminal":      {disks: []macDisks{sandisk("disk4", "U1")}, typed: "yes\n", piped: true, want: "no terminal to ask on before the erase of disk4"},
+		"too small a disk": {disks: []macDisks{small}, typed: "yes\n", want: "disk4 has 0.0 GB, and the installer needs"},
 	} {
 		p, m := eraseFixture(t, tc.disks...)
 		p.Console = &clitest.Console{Terminal: !tc.piped}
@@ -204,7 +206,7 @@ func TestStickRefusesADiskBeforeAnyErase(t *testing.T) {
 		if status != 1 || !strings.Contains(stderr, tc.want) {
 			t.Errorf("%s: status %d, stderr %q; want %q", name, status, stderr, tc.want)
 		}
-		if tc.typed == "" && strings.Contains(stderr, "[y/N]") || tc.piped && strings.Contains(stderr, "[y/N]") {
+		if tc.typed == "" && strings.Contains(stderr, "(yes/no)") || tc.piped && strings.Contains(stderr, "(yes/no)") {
 			t.Errorf("%s: stderr %q asks", name, stderr)
 		}
 		if got := called(m, "run diskutil erase", "run /usr/bin/bsdtar -x"); got != nil {
@@ -225,7 +227,7 @@ func TestStickSaysWhatToDoWhereTheEraseOrTheCopyFails(t *testing.T) {
 		p, m := eraseFixture(t, sandisk("disk4", "U1"))
 		m.Results[erase] = effecttest.Result{}
 		m.Results[tc.line] = effecttest.Result{Err: errors.New(tc.fault)}
-		status, stdout, stderr := stickTyped(p, "y\n")
+		status, stdout, stderr := stickTyped(p, "yes\n")
 		if status != 1 || stdout != "" || !strings.Contains(stderr, tc.want) {
 			t.Errorf("%s: status %d, stdout %q, stderr %q; want %q", name, status, stdout, stderr, tc.want)
 		}
@@ -237,7 +239,7 @@ func TestStickErasesTheDiskThatTheFlagPicks(t *testing.T) {
 	t.Parallel()
 	p, m := eraseFixture(t, sandisk("disk4", "U1"), backup("disk6"))
 	m.Results["diskutil eraseDisk FAT32 CIDATA MBRFormat disk4"] = effecttest.Result{}
-	status, _, stderr := stickTyped(p, "y\n", "--disk", "disk4")
+	status, _, stderr := stickTyped(p, "yes\n", "--disk", "disk4")
 	if got := called(m, "run diskutil erase"); status != 0 || !slices.Equal(got, []string{eraseCall + "disk4"}) {
 		t.Errorf("status %d, erases %q, stderr %q; want disk4's alone", status, got, stderr)
 	}
