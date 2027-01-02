@@ -86,9 +86,7 @@ these in order:
 
 No server reads a login key from GitHub, as root takes the keys of `WS_KEYS` alone
 ([SSH](../ubuntu/roles/security/README.md#ssh)). So an account that still holds a Mac's own keys loses
-them, by step 5 of [Before the erase](#before-the-erase). On a Mac that was not erased, whose gh login
-predates the cards, run `gh auth refresh --remove-scopes admin:public_key`, as setup's own refresh
-keeps that scope. `gh auth status` must then list no `admin:public_key`.
+them, by step 5 of [Before the erase](#before-the-erase).
 
 ### The YubiKey
 
@@ -256,31 +254,19 @@ that fail2ban holds for an hour ([SSH's limits](../ubuntu/roles/security/README.
 
 ### What stays by hand
 
-- With Secure Boot on, where the kernel refuses the fans' driver, DKMS's key, enrolled at the
-  host's console ([Secure Boot](../ubuntu/roles/fans/README.md#secure-boot)).
-- macOS's grant of the local network to an app.
-- gh's login in the browser, at the first run of setup ([GitHub](#github)).
-- A log out after the first run and a reboot after the second, by [the order](#the-bootstrap).
+Beside the steps above:
+
 - Apple's sign-in, the language and region, FileVault, the apps' licences and the privacy
   permissions that an app asks for.
 - The menu bar's order and the apps' switches in it
   ([The menu bar](roles/desktop/README.md#the-menu-bar)), Translate for Safari, and Logi's and
   Safari's settings.
-- The YubiKey's keys, PINs and touch, by [its steps](#the-yubikey), and gpg's other keys
-  ([devtools](roles/devtools/README.md)).
 - The screen saver, Macintosh, in System Settings › Screen Saver. macOS keeps the choice in a
   file that Apple documents nowhere, so no unit sets it.
-- Tailscale's login, key expiry and the iPad's app, by [its step](#tailscale).
 - The remote network's VPN, until a host relays it
   ([The relay](../ubuntu/roles/ikeward/README.md#the-relay)). Keep its profile and password off the
   Mac, as a wipe deletes both. Install the profile in System Settings › VPN, and remove it once the
   relay answers.
-- `colima start`, as the machine's size and its start at login are the user's
-  ([docker](roles/docker/README.md)).
-- Rex's hosts, its font, its Option key and its notifications, by [its steps](#rex).
-- Rex's iPad app, its key in `WS_KEYS` and its servers, by [its steps](#the-ipad).
-- A server's removal, and the cloud VM's end once the home server stands
-  ([The cloud VM's end](values/README.md#the-cloud-vms-end)).
 - The upgrades: setup installs each cask and formula at its latest and never upgrades it.
   `ws macos upgrade` does, as the user, once for the formulae and once for the casks. It runs no
   unit of ws's, and a cask may ask a password or quit its app. A cask that updates itself is left
