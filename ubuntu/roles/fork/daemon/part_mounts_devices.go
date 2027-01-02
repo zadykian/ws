@@ -75,7 +75,34 @@ func (m *mounts) add(ctx context.Context, anc Instance, name string, id int) err
 	return err
 }
 
-func (m *mounts) detach(ctx context.Context, instance, dev string) error {
-	_, err := incus(ctx, m.s.M, editLimit, "config", "device", "remove", instance, dev)
+// etagChanged is in the error of an edit that Incus refuses, as another write came between the
+// edit's read of the instance and its update.
+const etagChanged = "ETag doesn't match"
+
+// detach takes the devices from the instance in one command, which removes none where the instance
+// lacks one. It tries a changed ETag 3 times, then takes one device at a time.
+func (m *mounts) detach(ctx context.Context, instance string, devs ...string) error {
+	if len(devs) == 0 {
+		return nil
+	}
+	var err error
+	for range 3 {
+		if err = m.remove(ctx, instance, devs...); err == nil || !strings.Contains(err.Error(), etagChanged) {
+			return err
+		}
+	}
+	if len(devs) == 1 {
+		return err
+	}
+	for _, dev := range devs {
+		if err := m.detach(ctx, instance, dev); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (m *mounts) remove(ctx context.Context, instance string, devs ...string) error {
+	_, err := incus(ctx, m.s.M, editLimit, append([]string{"config", "device", "remove", instance}, devs...)...)
 	return err
 }
