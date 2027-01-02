@@ -111,11 +111,7 @@ which installs gpg and ykman, and before [a new server](../README.md#a-new-serve
    SSH_AUTH_SOCK=$(gpgconf --list-dirs agent-ssh-socket) ssh-add -L
    ```
 
-   Put it in the old one's place in ws's own list,
-   [loginkeys](../internal/loginkeys/loginkeys.go), by a release, and run `ws update` on the Mac and
-   on each host. On a host whose values hold a list of their own, change it there, and keep every
-   other key ([SSH](../ubuntu/roles/security/README.md#ssh)). Log in to a host for it by the iPad or
-   at its console.
+   Then take the steps of [Change a key of WS_KEYS](#change-a-key-of-ws_keys).
 4. Once a server is added, run `ssh -o ControlPath=none host.NAME` in a terminal. The option makes a
    login of its own, as a live connection would answer with no key. Within 60 s, type the PIN in
    pinward's dialog, with "Keep this PIN on this Mac" checked where Touch ID is to give it from then
@@ -227,10 +223,8 @@ other key logs in, so prove it on the cloud VM, before the home server.
 
 1. Install Rex from the App Store, and Tailscale by [its step](#tailscale).
 2. Make the app's ssh key, which it keeps in the iPad's Secure Enclave. Where its public key is not
-   the one that `rex-ipad` names, change that entry of ws's own list,
-   [loginkeys](../internal/loginkeys/loginkeys.go), by a release and `ws update` on each host. On a
-   host whose values hold a list of their own, change it there, keep every other key, and run
-   `ws ubuntu host setup`.
+   the one that `rex-ipad` names, take the steps of
+   [Change a key of WS_KEYS](#change-a-key-of-ws_keys).
 3. Add a server in the app for the host: `ssh://root@ADDRESS`, ADDRESS the host's tailnet
    address, which Tailscale's app lists under the server's name. At its first login, compare its
    key with the host's console ([A host's key](#a-hosts-key)). The Mac's app adds no host, but the
@@ -251,6 +245,23 @@ other key logs in, so prove it on the cloud VM, before the home server.
 
 Where a login fails, `journalctl -u ssh` on the host says why: a key that root lacks, or an address
 that fail2ban holds for an hour ([SSH's limits](../ubuntu/roles/security/README.md#limits)).
+
+### Change a key of WS_KEYS
+
+A reset of the YubiKey, or a new key of the iPad's app, changes a key that logs in everywhere. A lost
+card takes [its own page's steps](lost-yubikey.md), whose order keeps its key out.
+
+1. For a new key of the card, run `ws macos setup` with the key in `WS_KEYS`
+   ([The cards' keys](roles/ssh/README.md#the-cards-keys)), so that the Mac signs by it.
+2. Put the new public key in the old one's place in ws's own list,
+   [loginkeys](../internal/loginkeys/loginkeys.go), under the same name. Put its fingerprint,
+   which `ssh-keygen -lf FILE` prints, in `loginkeys_test.go` beside it. Land it, and tag a release
+   ([Cutting a release](../.github/workflows/release.md#cutting-a-release)).
+3. Run `ws update` on the Mac, in a terminal, then on each host, by the other key or its console.
+4. On a host whose values hold a list of their own, change the key there, keep every other, and run
+   `ws ubuntu host setup` ([SSH](../ubuntu/roles/security/README.md#ssh)).
+5. Log in by the new key, the card's by `ssh -o ControlPath=none host.NAME`. Then end the old key's
+   sessions, as they outlive it, by step 4 of [SSH](../ubuntu/roles/security/README.md#ssh).
 
 ### What stays by hand
 
