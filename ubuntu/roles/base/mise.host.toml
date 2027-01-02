@@ -22,6 +22,15 @@ group = "root"
 mode = "0644"
 notify = ["avahi-daemon"]
 
+# The size of the one swap, which service/base-swap starts. It stands over the package's own config,
+# so it goes in first.
+[bootstrap.files."/etc/systemd/zram-generator.conf"]
+source = "files/zram-generator.conf"
+phase = "pre-packages"
+owner = "root"
+group = "root"
+mode = "0644"
+
 [bootstrap.packages]
 "apt:avahi-daemon" = "latest"
 "apt:btop" = "latest"

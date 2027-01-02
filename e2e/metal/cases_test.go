@@ -84,6 +84,8 @@ func TestCases(t *testing.T) {
 	e2e.Check(t, "the host runs the answers' release", m.prints(*tag, "ws version"))
 	e2e.Check(t, "root is 124 GiB, its ext4 grown to it", m.prints("133143986176 grown", rootSize))
 	e2e.Check(t, "ws-pool holds the rest of the group, and the pool ws it", m.prints("0 ONLINE whole", poolSize))
+	e2e.Check(t, "the one swap is zram, as large as the RAM, and the installer's file is gone",
+		m.prints("/dev/zram0 whole gone", swap))
 	e2e.Check(t, "Secure Boot is on", m.prints("1",
 		"od -An -tu1 -j4 -N1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c | tr -d ' '"))
 	e2e.Check(t, "each key opens, sealed by the host's key and the TPM's",
@@ -149,6 +151,14 @@ size=$(blockdev --getsize64 "/dev/$group/ws-pool")
 pool=$(zpool list -Hpo size ws)
 [ "$pool" -le "$size" ] && [ "$pool" -gt $((size / 100 * 98)) ] && fits=whole || fits="$pool of $size bytes"
 echo "$free $(zpool list -Ho health ws) $fits"`
+
+// swap prints each swap, whether zram's device is within 1 percent of the RAM, and whether the
+// installer's swap file is gone. swapon shows a page less than the device.
+const swap = `ram=$(($(awk '/^MemTotal:/ { print $2 }' /proc/meminfo) * 1024))
+size=$(cat /sys/block/zram0/disksize)
+[ "$size" -le $((ram / 100 * 101)) ] && [ "$size" -ge $((ram / 100 * 99)) ] && fits=whole || fits="$size of $ram bytes"
+[ -e /swap.img ] && file=left || file=gone
+echo $(swapon --show=NAME --noheadings) "$fits" "$file"`
 
 // hostAndTPM is the ID that starts a seal by both keys, as systemd's source defines it.
 const hostAndTPM = "93a894094874449090caf2fc93cab553"

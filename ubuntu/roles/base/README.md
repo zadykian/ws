@@ -77,13 +77,9 @@ before stay until logrotate ends them.
 
 ### The swap
 
-- No swapped page reaches a disk: the one swap is zram, in memory, and none outlives a reboot. A
-  run swaps off every other area, and removes its file and its line in `/etc/fstab`.
-- A run stops before it changes the swap where swapping off would bring back more than half the
-  memory available.
-- udev opens `/dev/zram0` as its swap goes off, and the kernel resets no open device. So a run
-  writes the setup unit a drop-in, `ws-stop.conf`: a refused reset does not fail the unit's stop.
-  ws resets the device itself, and tries again for 5 seconds.
+- The one swap is zram, in memory and as large as the RAM, so no swapped page reaches a disk, and
+  none outlives a reboot. A run swaps off every other area, takes its line out of `/etc/fstab`, and
+  removes the installer's `/swap.img`. Another image's swap file stays on its disk, off.
 - An Azure image that turns its agent's swap on gets that swap file back at each boot, until the
   next setup.
 - A guest shares its host's kernel, and so its swap and its swappiness. Its own values for either

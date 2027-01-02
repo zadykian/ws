@@ -2,10 +2,12 @@ package host
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -46,6 +48,7 @@ func prepare(t *testing.T) *runner {
 	t.Setenv("DEBIAN_FRONTEND", "noninteractive")
 	purgeDocker(t)
 	hubMirror(t)
+	resetZram(t)
 	key := rootKey(t)
 	r := &runner{loop: poolDevice(t)}
 	writeValues(t, r.loop, key)
@@ -100,6 +103,26 @@ const hubHosts = `server = "https://registry-1.docker.io"
 [host."https://mirror.gcr.io"]
   capabilities = ["pull", "referrers"]
 `
+
+// resetZram drops the swap that a runner may boot with on /dev/zram0, which no unit owns (#2390).
+// ws's own start fails on a device that holds a size. udev holds the device open for a moment after
+// the swapoff, and the kernel then refuses the reset.
+func resetZram(t *testing.T) {
+	t.Helper()
+	ctx := t.Context()
+	const reset = "/sys/block/zram0/reset"
+	if _, err := os.Stat(reset); errors.Is(err, os.ErrNotExist) {
+		return
+	}
+	swaps, err := os.ReadFile("/proc/swaps")
+	e2e.Fatal(t, err)
+	if regexp.MustCompile(`(?m)^/dev/zram0\s`).Match(swaps) {
+		e2e.Fatal(t, loud(ctx, e2e.Bound, "swapoff", "/dev/zram0"))
+	}
+	e2e.Fatal(t, e2e.Poll(ctx, 5*time.Second, 100*time.Millisecond, func(context.Context) error {
+		return os.WriteFile(reset, []byte("1"), 0o200)
+	}))
+}
 
 // rootKey lets root log in by a key made here, as on the installer's host, and returns its line. The
 // host's WS_KEYS holds that line alone, so that no run gives the maintainer's keys the runner.
