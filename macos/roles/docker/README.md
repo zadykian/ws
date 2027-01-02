@@ -8,8 +8,7 @@ the Mac by [`mise.macos.toml`](mise.macos.toml). The server's
 
 1. Run `colima start` by hand: the machine's size and its start at login are yours.
 2. Run `docker` as you would anywhere. Registry logins go to the Keychain.
-3. To upgrade the formulae, run `ws macos upgrade`
-   ([the runbook](../../runbook.md#what-stays-by-hand)).
+3. To upgrade the formulae, run `ws macos upgrade` ([The upgrades](../../runbook.md#the-upgrades)).
 
 ## Limits
 

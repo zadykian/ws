@@ -127,7 +127,7 @@ puts another card in a started repository, so this goes by hand, after
   card is lost. A second card in `WS_KEYS` logs in and signs beside the first, but the secrets take
   one card alone, `nano`.
 - The repository's history keeps the old values sealed to the lost card. Where somebody may know its
-  PIN, make each value anew at its source. Then enroll each server again. Steps 1 and 2 of
+  PIN, make each value anew at its source. Then enroll each server again. The steps of
   [After remove](roles/secrets/README.md#after-remove) are the same.
 
 ## See also

@@ -171,13 +171,10 @@ sealed. Where the host may be lost to another, make each value that it opened an
    client at its server ([The fleet's VPN](../../../ubuntu/roles/ikeward/README.md#the-fleets-vpn)).
 2. Run `ws macos servers enroll NAME` for each server left, so that its setup seals the new
    values, or wait for its hourly fetch. Then revoke the old ones.
-3. Where no host takes the name again, delete the host's public record, `*.NAME`, at Cloudflare
-   ([The record](../../../ubuntu/roles/caddy/README.md#the-record)). A host that still runs may
-   write it again until the old DNS token is revoked, at step 2.
-4. In Tailscale's console, on the Machines page, delete the host's node. A node under a tag never
-   expires, so a lost host stays on the tailnet until then.
-5. At home, delete the router's rules for the host: its port forward, its masquerade and its
-   static lease ([The router](../../../ubuntu/bare-metal.md#the-router)).
+
+A server that goes for good takes the other steps of
+[A server's removal](../../values/README.md#a-servers-removal). After a move to another machine, take
+none of them: NAME is the new machine by then, and `remove` would act on that one.
 
 ### The tools
 

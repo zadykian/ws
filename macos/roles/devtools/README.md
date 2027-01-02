@@ -13,7 +13,7 @@ guest's language servers too.
   ([A pin by hand](../../../.tools/README.md#a-pin-by-hand)). The links of Go and Node read the
   version by `tool`.
 - To upgrade the formulae, run `ws macos upgrade`
-  ([the runbook](../../runbook.md#what-stays-by-hand)), as mise never upgrades one by itself.
+  ([The upgrades](../../runbook.md#the-upgrades)), as mise never upgrades one by itself.
 - Make gpg's keys and the YubiKey's by hand.
 
 ### The formulae

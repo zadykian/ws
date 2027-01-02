@@ -41,10 +41,7 @@ YubiKey's light alone says that it waits. ssh starts a dead agent itself, by a `
    host before that.
 3. Where macOS asks whether Rex, Zed or another app may find devices on the local network, allow
    it. Only a login by hand at `NAME.local` and a direct way need it.
-4. Run `ssh-keygen -R GUEST.NAME` where a new guest reuses a name on a server that stays.
-   `ws macos servers remove NAME` drops the lines of `host.NAME` and of its guests, `GUEST.NAME`.
-   It leaves a hashed line of a guest other than `main` and `review`.
-5. Run `ws macos servers check` with a card plugged in, and touch the card where it says so. It then
+4. Run `ws macos servers check` with a card plugged in, and touch the card where it says so. It then
    logs in by ssh with `BatchMode` to each `host.NAME` by each path, and to `NAME`. It names each
    path and login that fails with ssh's last line. Where no card signs, it tries no login. Where
    known_hosts lacks a host's key, it prints one line and tries no login of that server's: run

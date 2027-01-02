@@ -178,13 +178,11 @@ a host's key by hand:
    ([One login to a machine](roles/ssh/README.md#one-login-to-a-machine)). A guest's login that fails
    may hide its host's cause: `ssh host.NAME true` shows it.
 3. Where ssh names another host key of a guest, as a new guest that reuses the name gives, drop the
-   old one with `ssh-keygen -R GUEST.NAME`. For a reinstalled host, enroll drops the host's
-   and its guests' ([A host's key](#a-hosts-key)).
+   old one with `ssh-keygen -R GUEST.NAME`.
 
 ### Tailscale
 
 The first `ws macos setup` installs Tailscale's app and fails at its unit, as the login is by hand.
-The units after it wait for the second run ([The bootstrap](#the-bootstrap)).
 
 1. Open Tailscale from Applications. Allow its network extension and the VPN configuration where
    macOS asks, and log in to the tailnet in the menu bar.
@@ -266,6 +264,13 @@ card takes [its own page's steps](lost-yubikey.md), whose order keeps its key ou
 5. Log in by the new key, the card's by `ssh -o ControlPath=none host.NAME`. Then end the old key's
    sessions, as they outlive it, by step 4 of [SSH](../ubuntu/roles/security/README.md#ssh).
 
+### The upgrades
+
+Setup installs each cask and formula at its latest and never upgrades it. `ws macos upgrade` does, as
+the user, the formulae first. It runs no unit of ws's, and a cask may ask for a password or quit its
+app. A cask that updates itself is left to itself. Run `ws macos setup` after it, for a new gnupg
+([gpg's agent](roles/devtools/README.md#gpgs-agent)). mise's tools move with ws's next release.
+
 ### What stays by hand
 
 Beside the steps above:
@@ -277,14 +282,9 @@ Beside the steps above:
   Safari's settings.
 - The screen saver, Macintosh, in System Settings › Screen Saver. macOS keeps the choice in a
   file that Apple documents nowhere, so no unit sets it.
-- The remote network's VPN, until a host relays it
-  ([The relay](../ubuntu/roles/ikeward/README.md#the-relay)). Keep its profile and password off the
-  Mac, as a wipe deletes both. Install the profile in System Settings › VPN, and remove it once the
-  relay answers.
-- The upgrades: setup installs each cask and formula at its latest and never upgrades it.
-  `ws macos upgrade` does, as the user, once for the formulae and once for the casks. It runs no
-  unit of ws's, and a cask may ask a password or quit its app. A cask that updates itself is left
-  to itself. mise's tools move by a pin's bump, with ws's next release.
+- The remote network's VPN, in System Settings › VPN, until a host relays it
+  ([The relay](../ubuntu/roles/ikeward/README.md#the-relay)). Then remove its profile there. Keep a
+  copy of the profile and its password off the Mac, as a wipe deletes both.
 
 ## Limits
 
