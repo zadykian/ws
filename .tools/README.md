@@ -66,6 +66,10 @@ Beyond those:
   dashboards want a refresh by hand.
 - It never reads go.mod, the actions' SHAs, the npm lock or CI's image digests, each bumped by
   hand or by its own tool.
+- It never reads the commits of the zsh plugins. Change one by hand in the Mac's
+  [`mise.macos.toml`](../macos/roles/zsh/mise.macos.toml), and in the `mise.guest.toml` and
+  `mise.host.toml` of [`ubuntu/roles/shell`](../ubuntu/roles/shell/README.md). A test keeps the
+  three equal.
 - It never reads the ISO that `ws macos servers stick` puts on a stick and the `metal` job installs.
   A new point release takes its line of `https://releases.ubuntu.com/26.04/SHA256SUMS` into
   [ubuntu.sha256](../internal/iso/ubuntu.sha256) by hand. Put a space in place of the `*` before the
