@@ -233,7 +233,7 @@ journalctl --no-pager -b -p warning | tail -n 200
 (cd /opt/ws/ubuntu/host && mise bootstrap services status; ws unit active) || true
 zpool status -v ws || true
 for check in "upgrades check" "tailscale check" "ikeward status" "disks smart" "disks space" "disks snapshots" \
-    "caddy check" "nvidia check" "fans check" "guests check"; do
+    "caddy certificate" "caddy record" "nvidia check" "fans check" "guests check"; do
     sh -c "ws ubuntu host $check" || true
 done
 journalctl --no-pager -u 'ws-git-proxy*' -n 50 || true`
