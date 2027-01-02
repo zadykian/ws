@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/kind"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // The names of nvidia's branch, as its templates give them.
@@ -35,7 +37,7 @@ func TestNvidiaOffWithoutTheGPU(t *testing.T) {
 	for name, m := range map[string]*effecttest.Machine{"virtio's display": virtio, "NVIDIA's audio": audio,
 		"no PCI devices": effecttest.NewMachine()} {
 		out := &effecttest.Out{}
-		units := hostSteps(t, m, out)
+		units := loadHost(t, kind.Env{M: m, Out: out}, values.DefaultHost())
 		for _, unit := range []string{"packages/nvidia", "state/nvidia-reboot"} {
 			if got, err := planned(t, units, unit); err != nil || got != nil {
 				t.Errorf("%s: %s plans %q, %v; want none", name, unit, got, err)
@@ -77,7 +79,7 @@ func TestNvidiaInstallsTheFlavorsModules(t *testing.T) {
 			for _, mod := range tc.modules {
 				want += " " + nvidiaModules + mod
 			}
-			if got, err := planned(t, hostSteps(t, m, &effecttest.Out{}), "packages/nvidia"); err != nil || !slices.Equal(got, []string{want}) {
+			if got, err := planned(t, loadHost(t, kind.Env{M: m}, values.DefaultHost()), "packages/nvidia"); err != nil || !slices.Equal(got, []string{want}) {
 				t.Errorf("%s, class %s: plan = %q, %v; want %q", tc.name, class, got, err, want)
 			}
 		}
@@ -88,7 +90,7 @@ func TestNvidiaRefusesAnotherKernel(t *testing.T) {
 	t.Parallel()
 	m := withNvidia()
 	m.Packages = effecttest.Packages{"linux-image-generic-hwe-24.04": {Version: "6.8.0-90.91", Status: "ii"}}
-	if _, err := planned(t, hostSteps(t, m, &effecttest.Out{}), "packages/nvidia"); err == nil ||
+	if _, err := planned(t, loadHost(t, kind.Env{M: m}, values.DefaultHost()), "packages/nvidia"); err == nil ||
 		!strings.Contains(err.Error(), "no NVIDIA modules") {
 		t.Errorf("plan = %v; want the flavors refused", err)
 	}
@@ -102,7 +104,7 @@ func TestNvidiaRebootNote(t *testing.T) {
 		if loaded != "" {
 			m.Files["/sys/module/nvidia/version"] = []byte(loaded)
 		}
-		got, err := planned(t, hostSteps(t, m, out), "state/nvidia-reboot")
+		got, err := planned(t, loadHost(t, kind.Env{M: m, Out: out}, values.DefaultHost()), "state/nvidia-reboot")
 		said := strings.Join(out.Lines, "\n")
 		if err != nil || got != nil {
 			t.Errorf("loaded %q: plan = %q, %v; want none", loaded, got, err)
@@ -122,7 +124,7 @@ func TestNvidiaNamesOneBranch(t *testing.T) {
 	for _, f := range nvidiaFlavors {
 		m.Packages["linux-image-"+f] = effecttest.Package{Version: "7.0.0-42.42", Status: "ii"}
 	}
-	units := hostSteps(t, m, &effecttest.Out{})
+	units := loadHost(t, kind.Env{M: m}, values.DefaultHost())
 	got, err := planned(t, units, "packages/nvidia")
 	if err != nil || len(got) != 1 {
 		t.Fatalf("plan = %q, %v; want one install", got, err)

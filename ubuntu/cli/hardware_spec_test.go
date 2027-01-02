@@ -18,27 +18,6 @@ import (
 // pciDevices holds a directory per PCI device, as sysfs lists them.
 const pciDevices = "/sys/bus/pci/devices"
 
-// hostSteps loads the host's specs with the defaults' values on m, and returns their units in the
-// order they run.
-func hostSteps(t *testing.T, m *effecttest.Machine, out *effecttest.Out) []kind.Unit {
-	v, err := values.ParseHost(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return loadSpecs(t, kind.Env{M: m, U: &effecttest.Units{}, Out: out, Data: v, Side: "host", Self: selfPath})
-}
-
-// guestUnits loads the guest's specs for the values in yml on m, and returns their units in the
-// order they run, with what they say on out.
-func guestUnits(t *testing.T, m *effecttest.Machine, yml string) ([]kind.Unit, *effecttest.Out) {
-	v, err := values.Parse([]byte(yml))
-	if err != nil {
-		t.Fatal(err)
-	}
-	out := &effecttest.Out{}
-	return loadSpecs(t, kind.Env{M: m, U: &effecttest.Units{}, Out: out, Data: v, Side: "guest", Self: selfPath}), out
-}
-
 // hostUnits loads the host's specs for the values in yml on m, and returns their units in the
 // order they run, with what they say on out.
 func hostUnits(t *testing.T, m *effecttest.Machine, yml string) ([]kind.Unit, *effecttest.Out) {

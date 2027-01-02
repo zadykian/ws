@@ -8,6 +8,8 @@ import (
 
 	"github.com/zadykian/ws/engine/cli/clitest"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/engine/core/kind"
+	"github.com/zadykian/ws/ubuntu/values"
 )
 
 // runNvidiaCheck runs the command of the doctor's check gpu on m, over the tree's specs. The command
@@ -32,7 +34,7 @@ func runNvidiaCheckOn(m *effecttest.Machine, roles string) (int, string, string)
 func unitOff(t *testing.T, m *effecttest.Machine, unit string) string {
 	t.Helper()
 	out := &effecttest.Out{}
-	units := hostSteps(t, m, out)
+	units := loadHost(t, kind.Env{M: m, Out: out}, values.DefaultHost())
 	_, _ = planned(t, units, unit) // a unit that is on may fail its plan here, as m holds its facts alone
 	for _, line := range out.Lines {
 		if why, off := strings.CutPrefix(line, "say: "+unit+": off on this machine, as "); off {
@@ -78,7 +80,7 @@ func TestNvidiaCheckNamesTheRebootThatASetupWarnsOf(t *testing.T) {
 	m, out := withNvidia(), &effecttest.Out{}
 	m.Packages = effecttest.Packages{nvidiaSMI: {Version: "595.91.07-0ubuntu0.26.04.2", Status: "ii"}}
 	m.Files[moduleVersion] = []byte("595.58.03\n")
-	if _, err := planned(t, hostSteps(t, m, out), "state/nvidia-reboot"); err != nil || len(out.Lines) != 1 {
+	if _, err := planned(t, loadHost(t, kind.Env{M: m, Out: out}, values.DefaultHost()), "state/nvidia-reboot"); err != nil || len(out.Lines) != 1 {
 		t.Fatalf("the unit said %q, %v; want its warning", out.Lines, err)
 	}
 	status, stdout, stderr := runNvidiaCheck(t, m)

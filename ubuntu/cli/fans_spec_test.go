@@ -41,23 +41,9 @@ func fansMachine() *effecttest.Machine {
 	return m
 }
 
-// fansValues is the values of an empty file.
-func fansValues(t *testing.T) values.Host {
-	v, err := values.ParseHost(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return v
-}
-
-// fansSpecs loads the specs with the values v on m, and returns their units in the order they run.
-func fansSpecs(t *testing.T, m *effecttest.Machine, u *effecttest.Units, out *effecttest.Out, v values.Host) []kind.Unit {
-	return loadSpecs(t, kind.Env{M: m, U: u, Out: out, Data: v, Side: "host", Self: selfPath})
-}
-
 func TestFansUnitsRunInOrder(t *testing.T) {
 	t.Parallel()
-	units := loadSpecs(t, kind.Env{M: fansMachine(), U: &effecttest.Units{}, Out: &effecttest.Out{}, Data: fansValues(t), Side: "host", Self: selfPath})
+	units := loadHost(t, kind.Env{M: fansMachine()}, values.DefaultHost())
 	names := kind.Names(units)
 	first, then := slices.Index(names, "packages/fans"), slices.Index(names, "dkms/fans")
 	if first < 0 || then < first {
@@ -88,9 +74,9 @@ func TestFansOffOnAnotherBoard(t *testing.T) {
 		if tc.maker != "" {
 			withBoard(m, tc.maker)
 		}
-		v := fansValues(t)
+		v := values.DefaultHost()
 		v.Fans.BoardVendor = tc.vendor
-		units := fansSpecs(t, m, &effecttest.Units{}, out, v)
+		units := loadHost(t, kind.Env{M: m, Out: out}, v)
 		var want []string
 		for _, unit := range fansUnits {
 			if got, err := planned(t, units, unit); err != nil || got != nil {
@@ -113,7 +99,7 @@ func TestFansPackagesNameTheRunningKernelsHeaders(t *testing.T) {
 	t.Parallel()
 	m := fansMachine()
 	m.Packages = effecttest.Packages{}
-	got, err := planned(t, hostSteps(t, m, &effecttest.Out{}), "packages/fans")
+	got, err := planned(t, loadHost(t, kind.Env{M: m}, values.DefaultHost()), "packages/fans")
 	if want := []string{"install dkms linux-headers-generic linux-headers-" + fansKernel}; err != nil || !slices.Equal(got, want) {
 		t.Errorf("plan = %q, %v; want %q", got, err, want)
 	}
@@ -147,7 +133,7 @@ func fansDriver(t *testing.T) (version, pin, tree, url string) {
 func TestFansDriverIsThePinnedSource(t *testing.T) {
 	t.Parallel()
 	version, pin, tree, source := fansDriver(t)
-	got, err := planned(t, hostSteps(t, fansMachine(), &effecttest.Out{}), "dkms/fans")
+	got, err := planned(t, loadHost(t, kind.Env{M: fansMachine()}, values.DefaultHost()), "dkms/fans")
 	if err != nil || len(got) < 6 {
 		t.Fatalf("plan = %q, %v; want the source, its conf, the build and the load", got, err)
 	}
@@ -165,7 +151,7 @@ func TestFansDriverIsThePinnedSource(t *testing.T) {
 		"modprobe -r nct6683", "modprobe nct6687"} {
 		m.Results[c] = effecttest.Result{}
 	}
-	applyUnit(t, hostSteps(t, m, &effecttest.Out{}), "dkms/fans")
+	applyUnit(t, loadHost(t, kind.Env{M: m}, values.DefaultHost()), "dkms/fans")
 	if conf := string(m.Files[tree+"/dkms.conf"]); !strings.Contains(conf, "PACKAGE_VERSION=\""+version+"\"\n") {
 		t.Errorf("dkms.conf = %q, want the pin's version", conf)
 	}
@@ -184,7 +170,7 @@ func TestFansDriverIsThePinnedSource(t *testing.T) {
 // fansService applies service/fans with the defaults on m, and returns systemd's fake.
 func fansService(t *testing.T, m *effecttest.Machine) *effecttest.Units {
 	u := &effecttest.Units{}
-	applyUnit(t, fansSpecs(t, m, u, &effecttest.Out{}, fansValues(t)), "service/fans")
+	applyUnit(t, loadHost(t, kind.Env{M: m, U: u}, values.DefaultHost()), "service/fans")
 	return u
 }
 
@@ -218,7 +204,7 @@ func TestFansServiceInstallsEnablesAndStartsThenChangesNothing(t *testing.T) {
 	}
 	m.Results[fansInForce] = effecttest.Result{Out: []byte("/usr/local/bin/ws\n")}
 	m.Results[fansLoads] = effecttest.Result{Out: []byte("/usr/local/bin/ws\n")}
-	units := fansSpecs(t, m, u, &effecttest.Out{}, fansValues(t))
+	units := loadHost(t, kind.Env{M: m, U: u}, values.DefaultHost())
 	if got, err := planned(t, units, "service/fans"); err != nil || got != nil {
 		t.Errorf("second plan = %q, %v; want none", got, err)
 	}
@@ -231,7 +217,7 @@ func TestFansServiceRestartsOnANewWs(t *testing.T) {
 	u.Calls = nil
 	m.Results[fansInForce] = effecttest.Result{Out: []byte("/usr/local/bin/ws (deleted)\n")}
 	m.Results[fansLoads] = effecttest.Result{Out: []byte("/usr/local/bin/ws\n")}
-	applyUnit(t, fansSpecs(t, m, u, &effecttest.Out{}, fansValues(t)), "service/fans")
+	applyUnit(t, loadHost(t, kind.Env{M: m, U: u}, values.DefaultHost()), "service/fans")
 	if !slices.Contains(u.Calls, "restart ws-fans.service") {
 		t.Errorf("calls = %q, want a restart on the new ws", u.Calls)
 	}
@@ -241,9 +227,9 @@ func TestFansConfigRefusedFailsThePlan(t *testing.T) {
 	t.Parallel()
 	m := fansMachine()
 	m.Files["/etc/ws/fans.json"] = []byte("old\n")
-	v := fansValues(t)
+	v := values.DefaultHost()
 	v.Fans.Curves[0].Sensor = "none"
-	if _, err := planned(t, fansSpecs(t, m, &effecttest.Units{}, &effecttest.Out{}, v), "service/fans"); err == nil {
+	if _, err := planned(t, loadHost(t, kind.Env{M: m}, v), "service/fans"); err == nil {
 		t.Error("plan with a curve on a missing sensor = nil, want the loader's refusal")
 	}
 	if got := string(m.Files["/etc/ws/fans.json"]); got != "old\n" {
