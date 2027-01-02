@@ -27,9 +27,15 @@ func newIncusCmd(p enginecli.Env) *cobra.Command {
 				return []resource.Resource{incus.Ashift(p.Machine)}, nil
 			}),
 		incusPool(p),
-		incusObject(p, "bridge", "make the guests' bridge",
+		procedure("bridge", "make the guests' bridge",
 			"It edits only the keys that ws declares: its subnet, its DHCP's resolvers, NAT and no IPv6.",
-			func(v values.Incus) resource.Resource { return incus.Bridge(p.Machine, v) }),
+			func(ctx context.Context, _ effect.Out) ([]resource.Resource, error) {
+				h, err := placedHost(ctx, p.Machine)
+				if err != nil {
+					return nil, err
+				}
+				return []resource.Resource{incus.Bridge(p.Machine, h.Incus)}, nil
+			}),
 		procedure("profile", "make the profiles that each guest and each fork take",
 			"It creates the profiles ws and ws-fork, and edits the keys and devices that ws declares. Each gives "+
 				"an unprivileged, nested guest an isolated NIC on the bridge, which passes its own address alone, "+
@@ -38,10 +44,6 @@ func newIncusCmd(p enginecli.Env) *cobra.Command {
 			func(context.Context, effect.Out) ([]resource.Resource, error) {
 				return []resource.Resource{incus.Profile(p.Machine), incus.ForkProfile(p.Machine)}, nil
 			}),
-		incusObject(p, "image", "import the image that the guests launch from",
-			"It downloads Ubuntu's root tarball of the pinned release, checked against its SHA-256, and imports it "+
-				"under an alias that names the release. Where Incus holds the alias, it does nothing.",
-			func(values.Incus) resource.Resource { return incus.Image{M: p.Machine} }),
 		incusGuests(p))
 }
 
@@ -115,9 +117,10 @@ func incusLVM(p enginecli.Env) *cobra.Command {
 
 func incusGuests(p enginecli.Env) *cobra.Command {
 	return procedure("guests", "launch, edit, start and set up each guest of WS_INCUS_GUESTS",
-		"A guest keeps its id and the address that its launch gave it, "+
-			"the lowest free from .10 where it writes none. A guest of ws's that the list lacks gets a warning, and is never deleted: ws ubuntu host guests "+
-			"remove deletes it. The guests are set up at once, each where its own plan finds a change, for up to an hour.",
+		"It imports the pinned image where a listed guest is missing, then sets the guests up at once, "+
+			"each where its plan is due, for up to an hour. A guest keeps its id and the address that its launch gave it, "+
+			"the lowest free from .10 where it writes none. A guest of ws's that the list lacks gets a warning, and is never deleted: "+
+			"ws ubuntu host guests remove deletes it.",
 		func(ctx context.Context, out effect.Out) ([]resource.Resource, error) {
 			v, err := placedHost(ctx, p.Machine)
 			if err != nil {
@@ -146,16 +149,4 @@ func registryHandles(m effect.Machine, reg values.Registry) ([]handles.Handle, e
 		hs = append(hs, handles.Mirror(n))
 	}
 	return hs, nil
-}
-
-// incusObject returns a command of incus's that settles the object that obj gives for the host's
-// values, each guest placed, with --check.
-func incusObject(p enginecli.Env, use, short, long string, obj func(values.Incus) resource.Resource) *cobra.Command {
-	return procedure(use, short, long, func(ctx context.Context, _ effect.Out) ([]resource.Resource, error) {
-		v, err := placedHost(ctx, p.Machine)
-		if err != nil {
-			return nil, err
-		}
-		return []resource.Resource{obj(v.Incus)}, nil
-	})
 }

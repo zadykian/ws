@@ -112,13 +112,14 @@ func nicKeys(g values.Guest) map[string]any {
 	return map[string]any{"host_name": g.Port(), "ipv4.address": g.Address}
 }
 
-// Guests returns the resources that settle the guests of the list: the directories, then the
-// guests' chains at once. A guest's chain holds its volumes, its instance, its start and its setup
-// by the host's ws, of version. A chain writes its own guest alone, and each line it prints starts
-// with the guest's name. The guests are the host's load's. It fails where a guest's own values do
-// not read, before it reads Incus. It fails too where refuseAddresses does, before any instance is
-// made or edited. A guest of ws's that the list lacks gets a warning on out, and no deletion, and a
-// new guest's picked address a note. Each guest takes the extra handles as devices.
+// Guests returns the resources that settle the guests of the list: the directories, the image where
+// Incus lacks a listed guest, then the guests' chains at once. A guest's chain holds its volumes,
+// its instance, its start and its setup by the host's ws, of version. A chain writes its own guest
+// alone, and each line it prints starts with the guest's name. The guests are the host's load's. It
+// fails where a guest's own values do not read, before it reads Incus. It fails too where
+// refuseAddresses does, before any instance is made or edited. A guest of ws's that the list lacks
+// gets a warning on out, and no deletion, and a new guest's picked address a note. Each guest takes
+// the extra handles as devices.
 func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, version string, out effect.Out, extra ...handles.Handle) ([]resource.Resource, error) {
 	gpus := make([]bool, len(guests))
 	for i, g := range guests {
@@ -128,7 +129,8 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, versio
 		}
 		gpus[i] = own.Nvidia.GPU
 	}
-	alias, err := Image{M: m}.Alias(ctx)
+	image := Image{M: m}
+	alias, err := image.Alias(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -168,7 +170,17 @@ func Guests(ctx context.Context, m effect.Machine, guests []values.Guest, versio
 		parts = append(parts, Guest(m, g, ids[i], gpus[i], alias, extra...), Running{M: m, Name: g.Name})
 		chains[i] = resource.Chain{Name: g.Name, Out: named, Parts: append(parts, SetUp(m, g, version, false, named)...)}
 	}
-	return []resource.Resource{dirsFile(m, dirs), Dirs{M: m, Guests: dirs}, chains}, nil
+	steps := []resource.Resource{dirsFile(m, dirs), Dirs{M: m, Guests: dirs}}
+	if slices.ContainsFunc(guests, func(g values.Guest) bool { return lacks(held, g.Name) }) {
+		steps = append(steps, image)
+	}
+	return append(steps, chains), nil
+}
+
+// lacks reports whether Incus holds no instance of the name. An instance of another profile counts
+// as held, as the guest's chain refuses it and launches nothing.
+func lacks(held []Instance, name string) bool {
+	return !slices.ContainsFunc(held, func(i Instance) bool { return i.Name == name })
 }
 
 // refuseAddresses fails where Incus cannot give each guest its address of the list: a held guest's

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/synctest"
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
@@ -26,11 +27,16 @@ func runIncusShown(m *effecttest.Machine, args ...string) (string, error) {
 	return shown.String(), err
 }
 
-func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
-	t.Parallel()
-	m := effecttest.NewMachine()
+const imageList = "incus image list --format json"
+
+// labToLaunch returns a host whose list names lab, which Incus lacks, with the alias of the image
+// that lab launches from. Incus holds no image, and the guest old, which the list lacks.
+func labToLaunch(t *testing.T) (m *effecttest.Machine, alias string) {
+	t.Helper()
+	m = effecttest.NewMachine()
 	m.Results["dpkg --print-architecture"] = effecttest.Result{Out: []byte("amd64\n")}
 	m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Running","profiles":["ws"]}]`)}
+	m.Results[imageList] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus storage volume list ws type=custom --format json"] = effecttest.Result{Out: []byte("[]")}
 	m.Results["incus storage volume create ws lab-docker"] = effecttest.Result{}
 	m.Results["incus storage volume create ws lab-claude"] = effecttest.Result{}
@@ -50,10 +56,20 @@ func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
 	m.Results["incus exec lab -- sh -c systemctl is-system-running --wait >/dev/null 2>&1; cloud-init status --wait >/dev/null sh"] = effecttest.Result{}
 	m.Results["incus exec lab -- /usr/local/bin/ws ubuntu guest setup"] = effecttest.Result{}
 	m.Results["systemd-tmpfiles --create "+incus.DirsConf] = effecttest.Result{}
+	return m, alias
+}
+
+func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
+	t.Parallel()
+	m, alias := labToLaunch(t)
 	// --check names a guest's first change alone, as its later parts read once that one applies.
-	if err := runIncus(m, "guests", "--check"); !errors.Is(err, enginecli.ErrDue) || !strings.Contains(err.Error(), "lab: create the storage volume lab-docker") {
-		t.Errorf("guests --check = %v, want lab's first change due", err)
+	err := runIncus(m, "guests", "--check")
+	for _, want := range []string{"import the image " + alias, "lab: create the storage volume lab-docker"} {
+		if !errors.Is(err, enginecli.ErrDue) || !strings.Contains(err.Error(), want) {
+			t.Errorf("guests --check = %v, want it due: %s", err, want)
+		}
 	}
+	m.Results[imageList] = effecttest.Result{Out: []byte(`[{"aliases":[{"name":"` + alias + `"}]}]`)}
 	shown, err := runIncusShown(m, "guests")
 	if err != nil || !slices.ContainsFunc(m.Inputs, func(in string) bool { return strings.Contains(in, "host_name: ws-lab") }) {
 		t.Errorf("guests = %v, inputs %q, want lab launched", err, m.Inputs)
@@ -70,6 +86,23 @@ func TestIncusGuestsLaunchesWhatTheListDeclaresAndWarnsOfTheRest(t *testing.T) {
 	if !slices.Contains(m.Calls, "run incus exec lab -- /usr/local/bin/ws ubuntu guest setup") {
 		t.Errorf("calls %q lack the setup of lab", m.Calls)
 	}
+}
+
+// A download that fails ends the run before any part of lab is made. The bubble's clock passes the
+// waits between the download's tries.
+func TestIncusGuestsMakesNoGuestWithoutItsImage(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		m, _ := labToLaunch(t)
+		if err := runIncus(m, "guests"); err == nil || !strings.Contains(err.Error(), "cloud-images.ubuntu.com") {
+			t.Errorf("guests with no page for the image = %v, want the download's failure", err)
+		}
+		if slices.ContainsFunc(m.Calls, func(c string) bool {
+			return strings.Contains(c, "volume create") || strings.Contains(c, "incus launch")
+		}) {
+			t.Errorf("calls %q make a part of lab", m.Calls)
+		}
+	})
 }
 
 // slotUnits loads the host's specs as a run of ws does, from a host file that names two guests.

@@ -14,16 +14,17 @@ import (
 // history volumes.
 const firstInstance = 3
 
-// chainOf returns the parts of the i-th guest's chain among the guests' steps, which come after
-// the directories' file and the directories.
+// chainOf returns the parts of the i-th guest's chain among the guests' steps, whose last is the
+// chains.
 func chainOf(t *testing.T, steps []resource.Resource, i int) []resource.Resource {
 	t.Helper()
-	if len(steps) < 3 {
-		t.Fatalf("steps = %d, want the chains third", len(steps))
+	if len(steps) == 0 {
+		t.Fatal("no steps, want the chains last")
 	}
-	chains, ok := steps[2].(resource.AtOnce)
+	last := steps[len(steps)-1]
+	chains, ok := last.(resource.AtOnce)
 	if !ok || len(chains) <= i {
-		t.Fatalf("steps[2] = %#v, want the guests' chains", steps[2])
+		t.Fatalf("the last step = %#v, want the guests' chains", last)
 	}
 	return chains[i].Parts
 }

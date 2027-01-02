@@ -192,3 +192,9 @@ func TestHostsFileRunsAfterTheTableAndBeforeTheGuests(t *testing.T) {
 	before(t, "file/incus-cloud-hosts", "file/incus-hosts")
 	before(t, "file/incus-hosts", "state/incus-guests")
 }
+
+// ufw lets the guests' DHCP in before a guest's first boot, which fails where it gets no answer.
+func TestGuestsRunAfterTheirDHCPIsLetIn(t *testing.T) {
+	t.Parallel()
+	before(t, "state/incus-ufw", "service/incus-guest-out", "state/incus-guests")
+}

@@ -76,12 +76,6 @@ rules = [
 {{- end }}
 ]
 
-# The image that the guests launch from: Ubuntu's root tarball, by its pinned SHA-256, with ws's
-# metadata.
-[state.incus-image]
-after = "state/incus-ufw"
-run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "image"], check = ["{{ self }}", "ubuntu", "host", "incus", "image", "--check"] }
-
 # The table of the guests' way out, on a host alone. A plan compares it with the one that the file
 # loads in a network namespace of its own. So a table flushed by hand, or a lost chain, reloads.
 [service.incus-guest-out]
@@ -99,7 +93,7 @@ configured = [
     "sh",
     "/usr/local/lib/ws/incus/guest-out.nft",
 ]
-after = "state/incus-image"
+after = "state/incus-ufw"
 when = { side = "host" }
 
 [[service.incus-guest-out.file]]
@@ -128,12 +122,12 @@ template = "files/hosts.tmpl"
 backup = true
 when = { side = "host" }
 
-# The guests of WS_INCUS_GUESTS: each one's directory of sockets on the host, then each launched
-# from the image, edited where its keys differ, and started. Their setups run at once. It runs
-# after the ssh agent, which each guest's git signs by. It runs after the git proxy's, which the
-# guests' setups reach GitHub by, and the apt cache's, which their apt reaches the archive by. It
-# runs after the registry's mirrors, whose file each guest gets, and the timer that wipes them.
-# Those wait on the agent.
+# The guests of WS_INCUS_GUESTS: each one's directory of sockets on the host, and the image where
+# Incus lacks a guest. Then each guest is launched, edited where its keys differ, and started.
+# Their setups run at once. It runs after the ssh agent, which each guest's git signs by. It runs
+# after the git proxy's, which the guests' setups reach GitHub by, and the apt cache's, which
+# their apt reaches the archive by. It runs after the registry's mirrors, whose file each guest
+# gets, and the timer that wipes them. Those wait on the agent.
 [state.incus-guests]
 after = "service/registry-wipe"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "incus", "guests"], check = ["{{ self }}", "ubuntu", "host", "incus", "guests", "--check"] }
