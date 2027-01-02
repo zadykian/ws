@@ -105,7 +105,7 @@ func (i instance) items(all []Item) []Item {
 }
 
 // Upkeep names what keeps up the machine, or a guest or fork of the host, and is no work. A reboot would
-// still cut it: a package half installed, or the setup that a fetch of the secrets runs.
+// still cut it: a package half installed, or a setup of the host that systemd runs.
 func Upkeep(m effect.Machine) Report {
 	t, err := readTable(m)
 	if err != nil {
@@ -137,6 +137,8 @@ func (p *process) upkeep() string {
 		return "changes packages"
 	case strings.Contains(p.cgroup, "/ws-secrets-fetch.service"):
 		return "in the secrets' fetch, which may set the host up"
+	case strings.Contains(p.cgroup, "/ws-first-setup.service"):
+		return "in the host's first setup"
 	}
 	return ""
 }

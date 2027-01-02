@@ -41,9 +41,9 @@ idle machine it starts Ubuntu's own `apt-daily.service` and `apt-daily-upgrade.s
 day. Ubuntu's timers for them are masked.
 
 - A host probes again after its upgrade, and reboots at once where `/run/reboot-required` stands, as
-  after a kernel's fix. A guest or a fork that changes its packages holds the reboot too, and so does
-  the secrets' fetch, which may run the host's setup. A guest shares its host's kernel, and never
-  reboots for one.
+  after a kernel's fix. A guest or a fork that changes its packages holds the reboot too. So do the
+  host's first setup and the secrets' fetch, which may run that setup again. A guest shares its
+  host's kernel, and never reboots for one.
 - No run forces an upgrade or a reboot, so one forgotten pane or idle claude holds back every
   security fix. `/var/lib/ws/upgrades.json` holds the nights that each has waited, and why. The
   doctor's check [`reboot`](../doctor/README.md#the-checks) fails after three nights in a row, and

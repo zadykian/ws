@@ -160,12 +160,14 @@ func TestRunRebootsForItsOwnUpgrade(t *testing.T) {
 	}
 }
 
-// A guest's upgrade and the setup of the secrets' fetch are no work, but a reboot would cut either.
+// A guest's upgrade, the host's first setup and the one of the secrets' fetch are no work, but a reboot
+// would cut each.
 func TestRunWaitsForUpkeep(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct{ name, cgroup, held string }{
 		{"unattended-upgr", "/lxc.payload.main/system.slice/apt-daily-upgrade.service", "main: unattended-upgr, pid 50, changes packages"},
 		{"mise", "/system.slice/ws-secrets-fetch.service", "this machine: mise, pid 50, in the secrets' fetch, which may set the host up"},
+		{"ws", "/system.slice/ws-first-setup.service", "this machine: ws, pid 50, in the host's first setup"},
 	} {
 		m := machineOf()
 		m.Files[rebootRequired] = nil
