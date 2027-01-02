@@ -23,7 +23,6 @@ type Values struct {
 	Ikeward  IkewardGuest `yaml:",inline"`
 	Git      Git          `yaml:",inline"`
 	Nvidia   Nvidia       `yaml:",inline"`
-	Zed      Zed          `yaml:",inline"`
 	Security Security     `yaml:",inline"`
 	// Review makes the guest the reviewer's, whose forks run the review rounds. Nil, no round runs here.
 	Review *Review `yaml:"WS_REVIEW,omitempty"`

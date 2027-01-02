@@ -20,16 +20,6 @@ func TestParseEmptyGivesDefault(t *testing.T) {
 	}
 }
 
-func TestParseReadsZedNofile(t *testing.T) {
-	t.Parallel()
-	for in, want := range map[string]int{"": 65536, "WS_ZED_NOFILE: 4096\n": 4096} {
-		got, err := Parse([]byte(in))
-		if err != nil || got.Zed.Nofile != want {
-			t.Errorf("Parse(%q) = %d, %v; want %d", in, got.Zed.Nofile, err, want)
-		}
-	}
-}
-
 func TestParseReadsTheGPUSwitch(t *testing.T) {
 	t.Parallel()
 	for in, want := range map[string]bool{"": false, "WS_NVIDIA_GPU_ENABLED: true\n": true, "WS_NVIDIA_GPU_ENABLED: false\n": false} {

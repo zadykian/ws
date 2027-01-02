@@ -4,7 +4,7 @@ The `zed` role sets up Zed's server on ws, for the Zed that runs on the Mac and 
 ([Zed on the Mac](../../../macos/roles/zed/README.md)). The Mac keeps the UI and unsaved changes.
 ws keeps the files, git, language servers, debug adapters, terminals and tasks, all as root. The
 role writes the settings that Zed's server reads, which name each language server by path, and the
-open-file limit that the server needs.
+open-file limit that the server needs, 65536.
 
 ## Use
 
@@ -17,9 +17,6 @@ ws's settings stand above the Mac's `settings.json`, which Zed forwards, and bel
 `.zed/settings.json`. A path in them makes Zed skip its download and add no arguments. A program
 that the Mac's `settings.json` sets would run on ws too (zed#65548), and fail there where ws lacks
 it.
-
-`WS_ZED_NOFILE` of the guest's own [values file](../frame/README.md#the-values-file) on the host sets
-the open-file limit, 65536 by default.
 
 ### Trust each project
 
