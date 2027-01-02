@@ -35,13 +35,13 @@ func failingPlans(ctx context.Context) (err error) {
 		return err
 	}
 	defer func() { err = errors.Join(err, e2e.Run(ctx, "cp", "-p", saved, values).Exits(0)) }()
-	if err := appendTo(values, "WS_SWAPPINESS: 400\n"); err != nil {
+	if err := appendTo(values, "WS_REVIEW: {parallel: 0}\n"); err != nil {
 		return err
 	}
 	r = e2e.Cmd{Args: []string{"mise", "-C", "/opt/ws/ubuntu/guest", "bootstrap", "plan", "--detailed-exitcode"},
 		Bound: planBound, Show: io.Discard}.Run(ctx)
-	return failsNaming(r, regexp.MustCompile(`ws unit read: .*WS_SWAPPINESS is 400`),
-		"the plan with a bad value must exit 1 by ws naming WS_SWAPPINESS")
+	return failsNaming(r, regexp.MustCompile(`ws unit read: .*WS_REVIEW\.parallel is 0`),
+		"the plan with a bad value must exit 1 by ws naming WS_REVIEW")
 }
 
 // failsNaming holds where the plan of r exited 1 and its output holds a match of re. Else its

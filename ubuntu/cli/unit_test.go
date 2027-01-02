@@ -14,7 +14,7 @@ import (
 func TestUnitValuesLoadTheFile(t *testing.T) {
 	t.Parallel()
 	vars := filepath.Join(t.TempDir(), "values.yml")
-	if err := os.WriteFile(vars, []byte("WS_LOCALE: C\n"), 0o600); err != nil {
+	if err := os.WriteFile(vars, []byte("WS_DOCKER_BRIDGE_IP: 172.18.0.1\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	side := unitSide(vars)
@@ -25,7 +25,7 @@ func TestUnitValuesLoadTheFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v, ok := data.(values.Values); !ok || v.Base.Locale != "C" {
+	if v, ok := data.(values.Values); !ok || v.Docker.BridgeIP != "172.18.0.1" {
 		t.Errorf("values = %+v, want the file's", data)
 	}
 }
@@ -92,12 +92,12 @@ func TestHostSideLoadsTheHostsValues(t *testing.T) {
 		t.Errorf("side = %+v, want root's, at /opt/ws, run in ubuntu/host", side)
 	}
 	fake := effecttest.NewMachine()
-	fake.Files["/v.yml"] = []byte("WS_LOCALE: C\n")
+	fake.Files["/v.yml"] = []byte("WS_DOCKER_BRIDGE_IP: 172.18.0.1\n")
 	data, err := side.Values(t.Context(), fake)
-	if v, ok := data.(values.Host); err != nil || !ok || v.Base.Locale != "C" {
-		t.Errorf("values = %+v, %v, want the host's, with the file's locale", data, err)
+	if v, ok := data.(values.Host); err != nil || !ok || v.Docker.BridgeIP != "172.18.0.1" {
+		t.Errorf("values = %+v, %v, want the host's, with the file's bridge", data, err)
 	}
-	fake.Files["/v.yml"] = []byte("WS_ZED_NOFILE: 1\n")
+	fake.Files["/v.yml"] = []byte("WS_NVIDIA_GPU_ENABLED: true\n")
 	if _, err := side.Values(t.Context(), fake); err == nil {
 		t.Error("a guest's key loaded on the host")
 	}

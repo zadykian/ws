@@ -101,9 +101,9 @@ func TestSetupRefusesABadValueBeforeAnyWrite(t *testing.T) {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			rel := setupRelease(miseBody)
 			p, m := setupProcess(rel)
-			m.Files[guestVars] = []byte("---\nWS_SWAPPINESS: 400\n")
+			m.Files[guestVars] = []byte("---\nWS_REVIEW: {parallel: 0}\n")
 			status, stderr := runSetup(p, rel, args...)
-			if status != 1 || !strings.Contains(stderr, guestVars+": WS_SWAPPINESS is 400") ||
+			if status != 1 || !strings.Contains(stderr, guestVars+": WS_REVIEW.parallel is 0") ||
 				!strings.Contains(stderr, ": edit /etc/ws/guests/GUEST/values.yml on the host, and run ws ubuntu host setup there") {
 				t.Errorf("status = %d, stderr = %q", status, stderr)
 			}

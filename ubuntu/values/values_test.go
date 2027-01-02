@@ -64,14 +64,14 @@ func TestParseReadsTheGPUSwitch(t *testing.T) {
 
 func TestParseKeepsDefaultsBesideAGivenKey(t *testing.T) {
 	t.Parallel()
-	got, err := Parse([]byte("WS_SWAPPINESS: 20\n"))
+	got, err := Parse([]byte("WS_DOCKER_BRIDGE_IP: 172.18.0.1\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Base.Swappiness != 20 {
-		t.Errorf("the given key's value = %d, want 20", got.Base.Swappiness)
+	if got.Docker.BridgeIP != "172.18.0.1" {
+		t.Errorf("the given key's value = %q, want 172.18.0.1", got.Docker.BridgeIP)
 	}
-	if got.Base.Locale != "en_US.UTF-8" {
+	if got.Docker.AddressPool != "172.16.0.0/12" {
 		t.Error("a key left out lost its default")
 	}
 }
@@ -96,8 +96,8 @@ func TestParseRefuses(t *testing.T) {
 		"a dropped key":    "shell_git_signing: false\n",
 		"a dropped name":   "shell_git_name: a\n",
 		"a dropped path":   "shell_git_allowed_signers: /etc/ws/allowed_signers\n",
-		"duplicate key":    "WS_LOCALE: a\nWS_LOCALE: b\n",
-		"wrong type":       "WS_SWAPPINESS: lots\n",
+		"duplicate key":    "WS_GIT_CLONES: []\nWS_GIT_CLONES: []\n",
+		"wrong type":       "WS_DOCKER_BRIDGE_PREFIX_LENGTH: lots\n",
 		"a dropped tunnel": "WS_TUNNEL_PEERS:\n  - name: a\n    key: b\n",
 		"not a mapping":    "- a\n",
 		"a secret key":     "shell_secret_env:\n  TOKEN: hunter2\n",

@@ -82,7 +82,7 @@ func TestACableKeyIsAnUnknownKeyOnEachSide(t *testing.T) {
 // the guest's run with it. Own names the file, and another guest keeps its own values.
 func TestTheLoadKeepsAGuestWithABadFileAndOwnNamesIt(t *testing.T) {
 	t.Parallel()
-	h := loadedHost(t, labAndBuild, map[string]string{"lab": "WS_NO_SUCH_KEY: x\n", "build": "WS_LOCALE: C\n"})
+	h := loadedHost(t, labAndBuild, map[string]string{"lab": "WS_NO_SUCH_KEY: x\n", "build": plainBuild})
 	if len(h.Incus.Guests) != 2 {
 		t.Fatalf("guests = %+v, want both", h.Incus.Guests)
 	}
