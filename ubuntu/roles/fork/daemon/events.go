@@ -31,9 +31,6 @@ type follow struct {
 	doing               map[string]int
 	held                map[string]chan struct{}
 	first, most, settle time.Duration
-	// off keeps Run from following Incus's events. A test sets it, whose machine plays no stream
-	// and which changes its machine while the service runs.
-	off bool
 }
 
 // fill makes the maps, which a zero follow lacks. The caller holds mu.

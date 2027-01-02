@@ -246,7 +246,8 @@ func TestRunFollowsIncusEvents(t *testing.T) {
 	h := newHost(t, family(t), "a")
 	c := &counting{}
 	h.svc.Parts = []Part{c.part()}
-	h.svc.events.off = false
+	// Unlike quiet, this machine's stream ends at once, so the service starts it again.
+	h.svc.M = h.m
 	h.svc.events.first, h.svc.events.most, h.svc.events.settle = time.Millisecond, 4*time.Millisecond, time.Millisecond
 	h.run(t)
 	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(time.Millisecond) {

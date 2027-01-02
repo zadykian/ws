@@ -18,7 +18,7 @@ import (
 // streaming is the fake machine whose execs of a command in a scope play: the scope's unit is
 // random, so no line of Streamers names it.
 type streaming struct {
-	*effecttest.Machine
+	quiet
 	play  func(ctx context.Context, argv []string, spec effect.StreamSpec) (int, error)
 	execs chan []string
 }
@@ -35,7 +35,7 @@ func (s *streaming) Stream(ctx context.Context, spec effect.StreamSpec, name str
 // runs three.
 func execHost(t *testing.T, running int, play func(context.Context, []string, effect.StreamSpec) (int, error)) (*host, *streaming) {
 	h := newHost(t, family(t), "a")
-	s := &streaming{Machine: h.m, play: play, execs: make(chan []string, 4)}
+	s := &streaming{quiet: quiet{h.m}, play: play, execs: make(chan []string, 4)}
 	h.svc.M = s
 	h.svc.Load = limitsOf(Limits{Running: running, Total: 16, Depth: 3, Idle: time.Minute, Keep: time.Hour})
 	h.run(t)
