@@ -9,14 +9,12 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/internal/e2e"
 )
 
-// The real machine's checks 13 and 14. With no TPM, the host's key seals each key and secret. The
-// provider's agent swaps to no file, where a sealed value could land in the clear.
+// The real machine's checks 13 and 14. With no TPM, the host's key seals each key and secret.
 
 // sealKinds names the key of a systemd-creds header by the ID that starts it, as systemd's source
 // defines each. The runner has no TPM, so its seals are host's.
@@ -76,30 +74,4 @@ func secretsSeals(t *testing.T) {
 		}
 		e2e.Check(t, "13 "+name+" is sealed by host", sealedByHost(file))
 	}
-}
-
-// noAgentSwap holds where the provider's agent swaps to no file: its last ResourceDisk.EnableSwap
-// is n, and no swap file stands. A host with no agent holds it.
-func noAgentSwap(context.Context) error {
-	data, err := os.ReadFile("/etc/waagent.conf")
-	if errors.Is(err, os.ErrNotExist) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	swap := ""
-	for line := range strings.Lines(string(data)) {
-		if key, value, found := strings.Cut(strings.TrimSuffix(line, "\n"), "="); found &&
-			strings.HasPrefix(key, "ResourceDisk.EnableSwap") {
-			swap = value
-		}
-	}
-	if swap != "n" {
-		return fmt.Errorf("waagent.conf's last ResourceDisk.EnableSwap is %q, want n", swap)
-	}
-	if _, err := os.Stat("/mnt/swapfile"); !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("/mnt/swapfile stands: %w", err)
-	}
-	return nil
 }

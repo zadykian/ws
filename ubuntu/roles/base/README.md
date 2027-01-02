@@ -84,7 +84,8 @@ before stay until logrotate ends them.
 - udev opens `/dev/zram0` as its swap goes off, and the kernel resets no open device. So a run
   writes the setup unit a drop-in, `ws-stop.conf`: a refused reset does not fail the unit's stop.
   ws resets the device itself, and tries again for 5 seconds.
-- On a host under Azure's waagent, the run turns waagent's swap file off.
+- An Azure image that turns its agent's swap on gets that swap file back at each boot, until the
+  next setup.
 - A guest shares its host's kernel, and so its swap and its swappiness. Its own values for either
   change nothing.
 - A change to the swappiness applies every file of `/etc/sysctl.d`, so a key changed there by hand
