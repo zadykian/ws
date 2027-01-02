@@ -22,24 +22,15 @@ import (
 // fleetCommand seals the fleet key that its standard input holds, on the host.
 var fleetCommand = []string{"/usr/local/bin/ws", "ubuntu", "host", "secrets-key", "fleet"}
 
-// fetchUnit runs the host's setup under the secrets. followLine starts it and shows its journal
-// until it ends, and exits with its result. The run is systemd's, so a dropped link leaves it going.
-const (
-	fetchUnit  = "ws-secrets-fetch.service"
-	followLine = `u=` + fetchUnit + `; t=$(date +%s); journalctl -f -o cat -u "$u" --since "@$t" & j=$!; ` +
-		`systemctl start "$u"; s=$?; sleep 2; kill "$j"; exit "$s"`
-)
-
 func newServersEnrollCmd(p enginecli.Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "enroll NAME",
-		Short: "send a server the fleet key, give GitHub its keys, and run its setup under the secrets",
-		Long: "Run it at a terminal with the Nano at hand, after the first boot, which it waits for, and " +
-			"with the tailnet's key in the secrets, else it fails. " +
-			"Where known_hosts lacks the host's key or holds another, as after a reinstall, it asks you to compare " +
-			"the fingerprint at the host's console. " +
-			"The run is systemd's, so a dropped link leaves it going, and after it come sudo's password and the " +
-			"question on old signing keys at GitHub.",
+		Short: "set a new server up, send it the fleet key, give GitHub its keys, and run its setup under the secrets",
+		Long: "It needs a terminal, the Nano at hand and the tailnet's key in the secrets, waits for the first boot, and " +
+			"then runs two setups. " +
+			"Each runs in a unit of the host's, which outlives a dropped link, and another enroll joins it. " +
+			"It may ask about the host's key first, the old deploy key after the first setup, sudo's password after the " +
+			"second, and the old signing keys last.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that enroll still removes its clone.
@@ -51,9 +42,9 @@ func newServersEnrollCmd(p enginecli.Env) *cobra.Command {
 	}
 }
 
-// runEnroll gives the server called name its fleet key and GitHub its deploy key, then runs its
-// setup under the secrets. It fails where that run does, or where the run held no tailnet key. After
-// a run that passed, the Mac's bootstrap updates ssh's config, and its failure is a line alone.
+// runEnroll runs the first setup of the server called name where it had none. It then gives it the fleet
+// key and GitHub its deploy key, and runs its setup under the secrets. It fails where a run does, or held
+// no tailnet key. The Mac's bootstrap then updates ssh's config, and its failure is a line alone.
 func runEnroll(c *cobra.Command, p enginecli.Env, name string) error {
 	if p.Euid == 0 {
 		return errors.New("run it as yourself, not root")
@@ -74,22 +65,27 @@ func runEnroll(c *cobra.Command, p enginecli.Env, name string) error {
 	if err := trustHost(c, p, r); err != nil {
 		return err
 	}
-	if err := firstBoot(c, m, r); err != nil {
-		return err
-	}
-	if err := checkHostname(ctx, m, r); err != nil {
-		return err
-	}
-	deployKey, err := deployKeyOf(ctx, m, r)
-	if err != nil {
-		return err
-	}
+	// The Nano's touch comes before the long waits, while somebody is there.
 	change, err := secrets.OpenChange(ctx, m, p.Getenv, keyFile, "then enroll again")
 	if err != nil {
 		return err
 	}
 	defer change.Close(ctx)
 	id, err := change.Fleet(macAge(c.ErrOrStderr()))
+	if err != nil {
+		return err
+	}
+	if err := firstBoot(c, m, r); err != nil {
+		return err
+	}
+	// The first setup writes the hostname into its roles' files, so a wrong one stops enroll before it.
+	if err := checkHostname(ctx, m, r); err != nil {
+		return err
+	}
+	if err := firstSetup(c, m, r); err != nil {
+		return err
+	}
+	deployKey, err := deployKeyOf(ctx, m, r)
 	if err != nil {
 		return err
 	}
@@ -101,11 +97,11 @@ func runEnroll(c *cobra.Command, p enginecli.Env, name string) error {
 		return err
 	}
 	// The fleet key starts the host's hourly fetch, which clones by the deploy key. So the key
-	// comes once GitHub holds the deploy key, and a no to the question changes nothing on the host.
+	// comes once GitHub holds the deploy key, and after a no to the question the host gets none.
 	if err := sealFleet(ctx, m, r, id); err != nil {
 		return err
 	}
-	if err := followFetch(c, m, r); err != nil {
+	if err := follow(c, m, r, fetchRun); err != nil {
 		return err
 	}
 	// Each read of the host comes before the Mac's bootstrap. After it ssh may take the tailnet, a path
@@ -164,28 +160,4 @@ func sealFleet(ctx context.Context, m effect.Machine, r reach, ids ...*age.X2551
 		return fmt.Errorf("cannot seal the fleet key on %s: %w", r.name, err)
 	}
 	return nil
-}
-
-// signingLater ends each error of the follow: the guests' signing keys follow a run that passed.
-const signingLater = "adds the guests' signing keys"
-
-// followFetch starts the host's run under the secrets, and shows its journal until it ends. ssh
-// exits 255 where it lost the host, or never reached it, so the run may go on there.
-func followFetch(c *cobra.Command, m effect.Machine, r reach) error {
-	_, _ = fmt.Fprintf(c.ErrOrStderr(), "running the setup of %s under the secrets, which takes 20 to 40 minutes "+
-		"on a new host\n", r.name)
-	err := m.PassInput(c.Context(), nil, "ssh", r.command(followLine)...)
-	var exit interface{ ExitCode() int }
-	switch {
-	case err == nil:
-		return nil
-	case c.Context().Err() != nil:
-		return fmt.Errorf("the run goes on on %s: journalctl -fu %s there follows it, and an enroll once it ends %s",
-			r.name, fetchUnit, signingLater)
-	case errors.As(err, &exit) && exit.ExitCode() == 255:
-		return fmt.Errorf("ssh lost %s, where the run may go on: journalctl -fu %s there follows it, and an enroll "+
-			"once it ends %s", r.name, fetchUnit, signingLater)
-	}
-	return fmt.Errorf("the setup of %s under the secrets failed: %w: read journalctl -u %s there, and an enroll once "+
-		"you mend it %s", r.name, err, fetchUnit, signingLater)
 }

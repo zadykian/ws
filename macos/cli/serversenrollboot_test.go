@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -15,160 +16,136 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-// The records that cloud-init writes: bootStages is the stages before its last one, which runs ws's
-// setup, and each record ends with that one's state.
-const (
-	bootStages = `{"v1": {"datasource": "DataSourceNone", "stage": null,
-"init-local": {"start": 3.1, "finished": 3.9, "errors": [], "recoverable_errors": {}},
-"init": {"start": 6.2, "finished": 7.5, "errors": [], "recoverable_errors": {}},
-"modules-config": {"start": 9.4, "finished": 9.9, "errors": [], "recoverable_errors": {}},
-"modules-final": `
-	passedBoot = bootStages + `{"start": 11.4, "finished": 751.8, "errors": [], "recoverable_errors": {}}}}`
-	failedBoot = bootStages + `{"start": 11.4, "finished": 751.8, "errors": ["('scripts_user', RuntimeError(...))"], "recoverable_errors": {}}}}`
-	warnedBoot = bootStages + `{"start": 11.4, "finished": 751.8, "errors": [], "recoverable_errors": {"WARNING": ["a key"]}}}}`
-	setupsBoot = bootStages + `{"start": 11.4, "finished": null, "errors": [], "recoverable_errors": {}}}}`
-)
-
 // ssh's exit 255 may mean no card plugged in, a host not up yet or a root that lacks the card's key.
 // The error names the way on from each, and does so for an ssh that never ran too.
 func TestEnrollReadsTheFirstBoot(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	byConsole := "plug a card in, enroll again once it answers, else read /var/log/cloud-init-output.log, " +
 		"and root's authorized_keys for the card's key, at its console"
-	mend := ": read /var/log/cloud-init-output.log there, then run ws ubuntu host setup, reboot it and enroll again"
-	failed := "the first boot of lab failed" + mend
 	for _, c := range []struct {
-		name, out string
-		err       error
-		ok        bool
-		want      string
+		name string
+		err  error
+		want string
 	}{
-		{"a boot that passed", "this\n" + passedBoot, nil, true, ""},
-		{"a boot that failed", "this\n" + failedBoot, nil, false, failed},
-		{"a cloud-init that died in the setup", "this\n" + setupsBoot, nil, false, failed},
-		{"a boot with warnings", "this\n" + warnedBoot, nil, true,
-			"the first boot of lab ended with warnings: read /var/log/cloud-init-output.log there"},
-		{"an installer's host rebooted since", "earlier\n" + passedBoot, nil, true, ""},
-		{"an installer's host rebooted after a failed boot", "earlier\n" + failedBoot, nil, true,
-			"the first boot of lab failed, or a reboot cut it: where enroll fails too, run ws ubuntu host setup there"},
-		{"an installer's host rebooted in its setup", "earlier\n" + setupsBoot, nil, true,
-			"the first boot of lab failed, or a reboot cut it"},
-		{"an installer's host whose record a power cut left short", "earlier\n" + bootStages, nil, true,
-			"the first boot of lab failed, or a reboot cut it"},
-		{"a cloud-init that never ran", "earlier\n", nil, true, ""},
-		{"no cloud-init", "", effecttest.ExitError(127), true, ""},
-		{"no record", "this\n", nil, false,
-			"cannot read cloud-init's record of the first boot of lab: unexpected end of JSON input" + mend},
-		{"a read that failed", "this\n", effecttest.ExitError(1), false,
-			"cannot read how the first boot of lab ended: exit status 1" + mend},
-		{"no login", "", effecttest.ExitError(255), false, "cannot log in to lab: exit status 255: " + byConsole},
-		{"no ssh", "", errors.New("ssh: not found"), false, "cannot log in to lab: ssh: not found: " + byConsole},
+		{"a boot that left no ws", effecttest.ExitError(127), "the first boot of lab left no ws there: read " +
+			"/var/log/cloud-init-output.log, mend what it names, run sh /var/lib/cloud/instance/scripts/runcmd, " +
+			"which takes the boot's steps again, and enroll again"},
+		{"no login", effecttest.ExitError(255), "cannot log in to lab: exit status 255: " + byConsole},
+		{"no ssh", errors.New("ssh: not found"), "cannot log in to lab: ssh: not found: " + byConsole},
 	} {
 		p, mac, _, _ := enrollFixture(t)
-		mac.Results[bootLine] = effecttest.Result{Out: []byte(c.out), Err: c.err}
+		mac.Results[bootLine] = effecttest.Result{Err: c.err}
 		status, _, stderr := enrollWs(p, "")
-		if (status == 0) != c.ok || !strings.Contains(stderr, c.want) || (callAt(mac.Calls, sealLine) >= 0) != c.ok {
-			t.Errorf("%s: status = %d, stderr = %q; want %q", c.name, status, stderr, c.want)
-		}
-		said := strings.Contains(stderr, "the first boot of lab ended") || strings.Contains(stderr, "the first boot of lab failed")
-		if said && c.want == "" {
-			t.Errorf("%s: stderr = %q, want no word of a boot that went wrong", c.name, stderr)
+		if status != 1 || !strings.Contains(stderr, c.want) || callAt(mac.Calls, hostnameLine) >= 0 {
+			t.Errorf("%s: status = %d, stderr = %q, calls %q; want %q and nothing after", c.name, status, stderr, mac.Calls, c.want)
 		}
 	}
 }
 
-// bootHost is a host's files of cloud-init and its programs, below a directory of the test's.
-type bootHost struct{ run, data, bin string }
-
-// newBootHost makes a host with cloud-init, whose systemctl runs the script.
-func newBootHost(t *testing.T, systemctl string) bootHost {
+// onHost runs enroll's line by the shell, as a host whose programs are the scripts, and returns its
+// exit, its output and the calls that the scripts logged.
+func onHost(t *testing.T, line string, scripts map[string]string) (code int, out, calls string) {
 	t.Helper()
 	dir := t.TempDir()
-	h := bootHost{run: filepath.Join(dir, "run"), data: filepath.Join(dir, "data"), bin: filepath.Join(dir, "bin")}
-	for _, d := range []string{h.run, h.data, h.bin} {
-		if err := os.Mkdir(d, 0o700); err != nil {
+	log := filepath.Join(dir, "calls")
+	for name, text := range scripts {
+		text = "#!/bin/sh\necho \"${0##*/} $*\" >>'" + log + "'\n" + text + "\n"
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o700); err != nil { //nolint:gosec // the test's own programs
 			t.Fatal(err)
 		}
 	}
-	// What the installer's host answers amid its setup, as its cloud-init is disabled by then.
-	h.write(t, filepath.Join(h.bin, "cloud-init"), "#!/bin/sh\necho 'status: disabled'\n")
-	h.write(t, filepath.Join(h.bin, "systemctl"), "#!/bin/sh\ncd '"+dir+"' || exit\n"+systemctl)
-	return h
-}
-
-func (h bootHost) write(t *testing.T, path, text string) {
-	t.Helper()
-	if err := os.WriteFile(path, []byte(text), 0o700); err != nil { //nolint:gosec // the test's own programs
+	line = strings.ReplaceAll(line, "[ -x /usr/local/bin/ws ]", "[ -x '"+dir+"/ws' ]")
+	cmd := exec.CommandContext(t.Context(), "/bin/sh", "-c", line) //nolint:gosec // enroll's own command, on the test's programs
+	cmd.Env = []string{"PATH=" + dir + ":/usr/bin:/bin"}
+	text, err := cmd.CombinedOutput()
+	var exit *exec.ExitError
+	if err != nil && !errors.As(err, &exit) {
 		t.Fatal(err)
 	}
+	logged, err := os.ReadFile(log) //nolint:gosec // the test's own file
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		t.Fatal(err)
+	}
+	return cmd.ProcessState.ExitCode(), string(text), string(logged)
 }
 
-// links makes the links that cloud-init makes in /run, to the files of the record.
-func (h bootHost) links(t *testing.T, names ...string) {
-	t.Helper()
-	for _, name := range names {
-		if err := os.Symlink("../data/"+name, filepath.Join(h.run, name)); err != nil {
-			t.Fatal(err)
+// cloud-init exits 1 or 2 after a failed or a degraded boot, which stops nothing. No ws does.
+func TestTheWaitAsksForWsAlone(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name    string
+		scripts map[string]string
+		want    int
+	}{
+		{"a boot that passed", map[string]string{"cloud-init": "echo 'status: done'", "ws": ""}, 0},
+		{"a boot that failed", map[string]string{"cloud-init": "echo 'status: error'; exit 1", "ws": ""}, 0},
+		{"a boot that failed to fetch ws", map[string]string{"cloud-init": "exit 1"}, 127},
+		{"a degraded boot with no ws", map[string]string{"cloud-init": "exit 2"}, 127},
+	} {
+		code, out, calls := onHost(t, firstBootLine, c.scripts)
+		if code != c.want || out != "" || calls != "cloud-init status --wait\n" {
+			t.Errorf("%s: exit %d, output %q, calls %q; want %d, none and the wait", c.name, code, out, calls, c.want)
 		}
 	}
 }
 
-// line runs firstBootLine on the host, by the shell, with the host's own programs first.
-func (h bootHost) line(t *testing.T) string {
-	t.Helper()
-	text := strings.NewReplacer("/run/cloud-init", h.run, "/var/lib/cloud/data", h.data).Replace(firstBootLine)
-	cmd := exec.CommandContext(t.Context(), "sh", "-c", text) //nolint:gosec // enroll's own command, on the test's files
-	cmd.Env = []string{"PATH=" + h.bin + ":/usr/bin:/bin"}
-	out, err := cmd.Output()
-	if err != nil {
-		t.Fatalf("%v, after %q", err, out)
-	}
-	return string(out)
-}
-
-// A daemon-reexec in the setup fails one systemctl, and the next says that cloud-init runs. Then the
-// setup ends, and the wait gives the record that it leaves.
-func TestTheWaitLastsThroughTheSetup(t *testing.T) {
+// The first setup gets a unit where the host has none of the name, and a host that has one joins it or
+// runs it again. The exit is the run's. The run under the secrets makes no unit. The setup re-executes
+// systemd, which then refuses a question and cuts off a start that waits: neither ends the follow.
+func TestARunIsItsUnits(t *testing.T) {
 	t.Parallel()
-	h := newBootHost(t, `echo "$*" >>calls
-case $(wc -l <calls) in
-1) echo 'Failed to connect to bus' >&2; exit 1 ;;
-2) echo active ;;
-*) mv data/ended data/status.json; echo '{}' >data/result.json; ln -s ../data/result.json run/result.json; echo deactivating ;;
-esac
-`)
-	h.write(t, filepath.Join(h.data, "status.json"), setupsBoot)
-	h.write(t, filepath.Join(h.data, "ended"), passedBoot)
-	h.links(t, "status.json")
-	if got, want := h.line(t), "this\n"+passedBoot; got != want {
-		t.Errorf("got %q, want %q", got, want)
-	}
-}
-
-// Each of these hosts has no setup to wait for, so the wait ends at once.
-func TestTheWaitEndsWithNoSetup(t *testing.T) {
-	t.Parallel()
+	const made = "systemd-run -q --no-block --unit=ws-first-setup.service -p Type=oneshot -p RemainAfterExit=yes " +
+		"-p After=apt-daily-upgrade.service -E HOME=/root -E NEEDRESTART_SUSPEND=1 /usr/local/bin/ws ubuntu host setup --cut-work\n"
+	// The first question finds systemd amid its re-exec, the second the job, and the third none.
+	const jobs = `echo >>"$0.asked"; case $(wc -l <"$0.asked") in 1) echo refused >&2; exit 1 ;; 2) echo 7 ;; *) echo ;; esac`
 	for _, c := range []struct {
-		name, systemctl, record string
-		links                   []string
-		want                    string
+		name, fragment string
+		run            hostRun
+		start          int
+		result         string
+		exit           int
+		made           bool
 	}{
-		{"a boot that ended", "echo inactive", passedBoot, []string{"status.json", "result.json"}, "this\n" + passedBoot},
-		{"a cloud-init that died", "echo failed", setupsBoot, []string{"status.json"}, "this\n" + setupsBoot},
-		{"an installer's host after a reboot", "echo inactive", passedBoot, nil, "earlier\n" + passedBoot},
-		{"a cloud-init that never ran", "echo inactive", "", nil, "earlier\n"},
+		{"a first setup that passes", "", firstRun, 0, "success", 0, true},
+		{"a first setup that fails", "", firstRun, 0, "exit-code", 1, true},
+		{"a second first setup", "/run/systemd/transient/ws-first-setup.service", firstRun, 0, "success", 0, false},
+		{"a run under the secrets", "", fetchRun, 0, "exit-code", 1, false},
+		{"a start that systemd refuses", "", fetchRun, 5, "success", 5, false},
 	} {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			h := newBootHost(t, c.systemctl)
-			h.write(t, filepath.Join(h.data, "result.json"), "{}")
-			if c.record != "" {
-				h.write(t, filepath.Join(h.data, "status.json"), c.record)
-			}
-			h.links(t, c.links...)
-			if got := h.line(t); got != c.want {
-				t.Errorf("got %q, want %q", got, c.want)
-			}
+		code, out, calls := onHost(t, c.run.line(), map[string]string{
+			"systemctl": "case \"$1 $2 $3\" in\n'show -P FragmentPath') echo '" + c.fragment + "' ;;\n" +
+				"'show -P Result') echo " + c.result + " ;;\n'start --no-block '*) exit " + strconv.Itoa(c.start) + " ;;\n" +
+				"'show -P Job') " + jobs + " ;;\n*) echo 'Connection reset by peer'; exit 1 ;;\nesac",
+			"journalctl": "echo a line\n: >\"${0%/*}/shown\"\nexec /bin/sleep 60", "systemd-run": "",
+			"sleep": "until [ -e \"${0%/*}/shown\" ]; do /bin/sleep 0.05; done",
 		})
+		if code != c.exit || out != "a line\n" || strings.Contains(calls, made) != c.made ||
+			!strings.Contains(calls, "systemctl start --no-block "+c.run.unit+"\n") ||
+			strings.Count(calls, "systemctl show -P Job ") != 3 || !strings.Contains(calls, "journalctl -f -o cat -u "+c.run.unit+" --since @") {
+			t.Errorf("%s: exit %d, output %q, calls %q", c.name, code, out, calls)
+		}
+	}
+}
+
+// A first setup that fails or whose ssh drops ends enroll before it reads a deploy key. The error names
+// the unit and the way on.
+func TestEnrollEndsWithTheFirstSetup(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
+	for _, c := range []struct {
+		name, line, want string
+		code             effecttest.ExitError
+	}{
+		{"a failed setup", firstFollow, "the first setup on lab failed: exit status 1: read journalctl -u ws-first-setup.service " +
+			"there, mend what it names and enroll again, which then sends the fleet key", 1},
+		{"a lost ssh", firstFollow, "ssh lost lab, where the first setup may go on: journalctl -fu ws-first-setup.service there " +
+			"follows it, and another enroll joins it, then sends the fleet key", 255},
+		{"a host that ssh cannot ask for its secrets", cloneLine, "cannot tell by ssh whether lab holds /var/lib/ws/secrets: " +
+			"exit status 255: enroll again once the host answers", 255},
+	} {
+		p, mac, _, _ := enrollFixture(t)
+		mac.Results[c.line] = effecttest.Result{Err: c.code}
+		status, _, stderr := enrollWs(p, "")
+		if status != 1 || !strings.Contains(stderr, c.want) || callAt(mac.Calls, deployLine) >= 0 {
+			t.Errorf("%s: status = %d, stderr = %q, calls %q; want %q and no read of the deploy key", c.name, status, stderr, mac.Calls, c.want)
+		}
 	}
 }
 
@@ -187,17 +164,32 @@ func (m cancelAt) Run(ctx context.Context, name string, args ...string) ([]byte,
 	return m.Machine.Run(ctx, name, args...)
 }
 
-// A Ctrl-C ends enroll's wait alone: the first boot goes on, and no ssh failed.
-func TestEnrollStopsWaitingForTheFirstBoot(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
-	p, mac, _, _ := enrollFixture(t)
-	ctx, cancel := context.WithCancel(t.Context())
-	defer cancel()
-	p.Machine = cancelAt{Machine: mac, line: bootLine, cancel: cancel}
-	var stderr strings.Builder
-	status := enginecli.Execute(ctx, enginecli.Root(p, Command(p)), []string{"macos", "servers", "enroll", "lab"},
-		strings.NewReader(""), io.Discard, &stderr)
-	want := "enroll stopped waiting for the first boot of lab, which goes on there: enroll again once it ends"
-	if status == 0 || !strings.Contains(stderr.String(), want) || callAt(mac.Calls, sealLine) >= 0 {
-		t.Errorf("status = %d, stderr = %q; want %q", status, stderr.String(), want)
+func (m cancelAt) PassInput(ctx context.Context, input []byte, name string, args ...string) error {
+	if strings.Join(append([]string{name}, args...), " ") == m.line {
+		m.cancel()
+		return effecttest.ExitError(255)
+	}
+	return m.Machine.PassInput(ctx, input, name, args...)
+}
+
+// A Ctrl-C ends enroll alone: the boot or the run goes on on the host, and no ssh failed.
+func TestEnrollStopsWaitingOnACtrlC(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
+	for line, want := range map[string]string{
+		bootLine: "enroll stopped waiting for the first boot of lab, which goes on there: enroll again once it ends",
+		firstFollow: "the first setup still runs on lab: journalctl -fu ws-first-setup.service there follows it, and another " +
+			"enroll joins it, then sends the fleet key",
+		followRun: "the setup under the secrets still runs on lab: journalctl -fu ws-secrets-fetch.service there follows it, " +
+			"and another enroll joins it, then adds the guests' signing keys",
+	} {
+		p, mac, _, _ := enrollFixture(t)
+		ctx, cancel := context.WithCancel(t.Context())
+		p.Machine = cancelAt{Machine: mac, line: line, cancel: cancel}
+		var stderr strings.Builder
+		status := enginecli.Execute(ctx, enginecli.Root(p, Command(p)), []string{"macos", "servers", "enroll", "lab"},
+			strings.NewReader(""), io.Discard, &stderr)
+		cancel()
+		if status == 0 || !strings.Contains(stderr.String(), want) || callAt(mac.Calls, guestsLine) >= 0 {
+			t.Errorf("status = %d, stderr = %q; want %q", status, stderr.String(), want)
+		}
 	}
 }

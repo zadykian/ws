@@ -52,8 +52,8 @@ Each host takes the change at its next hourly fetch, or at once by `ws macos ser
 
 ### ws macos servers enroll
 
-`ws macos servers enroll NAME` gives a server what the secrets need, at a terminal with
-the Nano at hand:
+`ws macos servers enroll NAME` sets a new server up and gives it what the secrets need, at a
+terminal with the Nano at hand:
 
 1. It reaches the host by ssh as `host.NAME`, and compares the key that the host offers with the one
    under that name in `~/.ssh/known_hosts`. Where that file holds none, or another, as after a
@@ -66,39 +66,48 @@ the Nano at hand:
      append there.
    - Where the host gives no key to the scan, it says so, and goes on with the one that
      `known_hosts` holds.
-2. It waits for the first boot's cloud-init to end. It fails where that boot did, until the host
-   reboots. Then it refuses a host whose hostname is not NAME: run `hostnamectl hostname NAME` on
-   the host, and enroll again.
-3. It opens `fleet.age` by the Nano's touch. It refuses while any change of the secrets waits
+2. It opens `fleet.age` by the Nano's touch. It refuses while any change of the secrets waits
    ([How a change lands](#how-a-change-lands)), and a fleet key that is not `fnox.toml`'s recipient
    `fleet` ([A new fleet key by hand](#a-new-fleet-key-by-hand)).
-4. It registers the host's deploy key, titled NAME and read-only, by gh's admin rights. It asks
+3. It waits for the first boot's cloud-init to end, whose last step on a cloud VM fetches ws. Where
+   the boot left no ws, it stops with the log and the command that runs those steps again. Then it
+   refuses a host whose hostname is not NAME: run `hostnamectl hostname NAME` on the host, and enroll
+   again.
+4. Where the host has no `/var/lib/ws/secrets`, it runs the first setup, which takes 8 to 14 minutes:
+   it starts `ws-first-setup.service` and shows its journal. That setup makes the host's keys, its pool
+   and the guests `main` and `review`.
+5. It registers the host's deploy key, titled NAME and read-only, by gh's admin rights. It asks
    first where that title holds another key, or another title holds the host's.
-5. It sends the fleet's identity on the standard input of `ws ubuntu host secrets-key fleet`
-   there, which starts the host's hourly fetch. So a no at step 4 changes nothing on the host.
-6. It starts `ws-secrets-fetch.service`, the setup under the secrets, and shows its journal. It
-   fails where the run does. The run is systemd's, so a dropped ssh leaves it going.
-7. After a run that passes, it adds each guest's signing key that the maintainer's account lacks,
+6. It sends the fleet's identity on the standard input of `ws ubuntu host secrets-key fleet`
+   there, which starts the host's hourly fetch. So after a no at step 5 the host gets no fleet key.
+7. It starts `ws-secrets-fetch.service`, the setup under the secrets, and shows its journal.
+8. After a run that passes, it adds each guest's signing key that the maintainer's account lacks,
    titled `GUEST@NAME`, by gh's scope `write:ssh_signing_key`. Then it reads the host's list of the
    empty inputs that leave a part off
    ([The task](../../../ubuntu/roles/secrets/README.md#the-task)). A run that found nothing moved
    keeps that list, so a second enroll reads it too. After a run that fails or a lost ssh, enroll
    does neither, and an enroll once the run ends does both.
-8. After a run that passes, it runs the Mac's bootstrap, also where step 7 failed. The host
+9. After a run that passes, it runs the Mac's bootstrap, also where step 8 failed. The host
    joined the tailnet in that run, and the bootstrap writes its address there to ssh's config, which
-   is root's. So on a new host sudo asks for the password 20 to 40 minutes in. The bootstrap applies
+   is root's. So on a new host sudo asks for the password 30 to 55 minutes in. The bootstrap applies
    every other unit of the Mac too.
-9. Where step 7 read and added every key, it lists each key titled `GUEST@NAME` that no guest's
-   `sign.pub` on the host holds, as of a guest that a reinstall made anew. On `yes` it deletes them
-   by gh's scope `admin:ssh_signing_key`. Push the commits of each guest and its forks first: GitHub
-   verifies a commit at its push, so an unpushed one of an old key would count as unverified. On any
-   other answer, or with no terminal or scope, it prints each key to delete by hand.
-10. It prints a line for each part of the host that an empty input leaves off, such as the alerts.
+10. Where step 8 read and added every key, it lists each key titled `GUEST@NAME` that no guest's
+    `sign.pub` on the host holds, as of a guest that a reinstall made anew. On `yes` it deletes them
+    by gh's scope `admin:ssh_signing_key`. Push the commits of each guest and its forks first:
+    GitHub verifies a commit at its push, so an unpushed one of an old key would count as
+    unverified. On any other answer, or with no terminal or scope, it prints each key to delete by
+    hand.
+11. It prints a line for each part of the host that an empty input leaves off, such as the alerts.
     After them, a line says whether ssh tries the tailnet first or has the public path alone. The
     Mac's tailnet lists no node of a host that never joined, and none at all while the Mac's own app
     is off or logged out.
 
-The exit is the result of the host's run, of the signing keys and of the tailnet's key. An empty
+Enroll fails where either run does, and its error names the unit. Both are systemd's: a dropped ssh
+or a Ctrl-C leaves a run going, and the next enroll joins it. After any failure, mend what the
+output names and enroll again. A first setup that passed runs again only where the host rebooted
+before it held the secrets, and changes nothing then.
+
+The exit is the result of the host's runs, of the signing keys and of the tailnet's key. An empty
 `WS_TAILSCALE_AUTHKEY` fails enroll, as the host then joins no tailnet: set it
 ([The tailnet](../../../ubuntu/runbook.md#the-tailnet)) and enroll again. So a host for the public
 path alone cannot be enrolled. Any other part that stays off changes no exit, and neither does an old

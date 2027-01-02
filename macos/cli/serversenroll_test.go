@@ -21,8 +21,8 @@ import (
 // The lines that ws macos servers enroll lab runs on lab.
 const (
 	bootLine   = "ssh host.lab " + firstBootLine
+	cloneLine  = "ssh host.lab test -e /var/lib/ws/secrets"
 	sealLine   = "ssh host.lab /usr/local/bin/ws ubuntu host secrets-key fleet"
-	followRun  = "ssh host.lab " + followLine
 	emptyLine  = "ssh host.lab cat /var/lib/ws/secrets-key/empty-inputs"
 	guestsLine = "ssh host.lab test ! -d /var/lib/ws/keys/guests || find /var/lib/ws/keys/guests " +
 		"-mindepth 2 -maxdepth 2 -name sign.pub"
@@ -30,6 +30,12 @@ const (
 	sealedText = "-----BEGIN AGE ENCRYPTED FILE-----\nthe fleet key\n-----END AGE ENCRYPTED FILE-----\n"
 	// olderDeploy is the deploy key of the host that lab named before.
 	olderDeploy = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYOld"
+)
+
+// The runs of lab's setup that enroll starts and follows: a new host's first, and the one under the secrets.
+var (
+	firstFollow = "ssh host.lab " + firstRun.line()
+	followRun   = "ssh host.lab " + fetchRun.line()
 )
 
 // fleetAge opens sealedText to the fleet's identity by the Nano's stub alone, and counts the
@@ -69,17 +75,17 @@ func fleetSeam(t *testing.T, files map[string]string) (*age.X25519Identity, *int
 }
 
 // enrollFixture is labFixture with fleet.age in the secrets, which the Nano opens to the returned
-// identity. lab offers the host key that known_hosts holds. Its first boot, its run and the Mac's
-// bootstrap pass. Its deploy key is no deploy key of the repository yet, and it has no guest.
+// identity. lab offers the host key that known_hosts holds. It has booted and had no setup yet. Its runs
+// and the Mac's bootstrap pass. Its deploy key is no deploy key of the repository yet, and it has no guest.
 func enrollFixture(t *testing.T) (enginecli.Env, *secretstest.Mac, *age.X25519Identity, *int) {
 	t.Helper()
 	files := map[string]string{secrets.SharedFile: sharedText}
 	fleet, touches := fleetSeam(t, files)
 	p, mac := labFixture(files)
-	for _, line := range []string{sealLine, followRun, guestsLine, emptyLine, strings.TrimPrefix(macBootstrapCall, "run ")} {
+	for _, line := range []string{bootLine, firstFollow, sealLine, followRun, guestsLine, emptyLine, strings.TrimPrefix(macBootstrapCall, "run ")} {
 		mac.Results[line] = effecttest.Result{}
 	}
-	mac.Results[bootLine] = effecttest.Result{Out: []byte("this\n" + passedBoot)}
+	mac.Results[cloneLine] = effecttest.Result{Err: effecttest.ExitError(1)}
 	mac.Results[signingList] = effecttest.Result{}
 	offers(mac, labKey)
 	return p, mac, fleet, touches
@@ -105,17 +111,18 @@ func TestEnrollSendsTheFleetKeyOnStdinAlone(t *testing.T) { //nolint:paralleltes
 	}
 }
 
-// The host's key is trusted first, the first boot waited for, the fleet key opened before the
-// deploy key comes and sealed after it. The host's run follows, then the reads of the host, and the
-// Mac's bootstrap last. A second run changes no deploy key.
+// The host's key is trusted first. The Nano's touch comes before the waits on the boot and the first
+// setup, which a wrong hostname stops. The fleet key is sealed once GitHub holds the deploy key. The
+// run under the secrets follows, the reads of the host, and the Mac's bootstrap last. A second enroll
+// runs no first setup, and changes no deploy key.
 func TestEnrollRunsItsStepsInOrder(t *testing.T) { //nolint:paralleltest // it sets macAge, which other tests read
 	p, mac, _, _ := enrollFixture(t)
 	if status, _, stderr := enrollWs(p, ""); status != 0 {
 		t.Fatalf("enroll: status = %d, stderr = %q", status, stderr)
 	}
 	at := -1
-	for _, part := range []string{findLab, scanLab, bootLine, hostnameLine, deployLine, " git clone ", secretstest.PullsLine, keysLine,
-		postLine, sealLine, followRun, guestsLine, emptyLine, macBootstrapCall} {
+	for _, part := range []string{findLab, scanLab, " git clone ", secretstest.PullsLine, bootLine, hostnameLine, cloneLine, firstFollow,
+		deployLine, keysLine, postLine, sealLine, followRun, guestsLine, emptyLine, macBootstrapCall} {
 		i := callAt(mac.Calls, part)
 		if i <= at {
 			t.Fatalf("%q comes at %d, after %d, in\n%q", part, i, at, mac.Calls)
@@ -126,8 +133,9 @@ func TestEnrollRunsItsStepsInOrder(t *testing.T) { //nolint:paralleltest // it s
 		t.Errorf("enroll landed or ran fnox: %q", mac.Calls)
 	}
 	p, mac, _, _ = enrollFixture(t)
+	mac.Results[cloneLine] = effecttest.Result{}
 	mac.Keys = []secrets.DeployKey{{ID: 5, Title: "lab", Key: labDeploy, ReadOnly: true}}
-	if status, _, stderr := enrollWs(p, ""); status != 0 || callAt(mac.Calls, " -X ") >= 0 {
+	if status, _, stderr := enrollWs(p, ""); status != 0 || callAt(mac.Calls, " -X ") >= 0 || callAt(mac.Calls, firstFollow) >= 0 {
 		t.Errorf("a second enroll: status = %d, stderr = %q, calls %q", status, stderr, mac.Calls)
 	}
 }
@@ -159,8 +167,8 @@ func TestEnrollExitsWithTheRunsResult(t *testing.T) { //nolint:paralleltest // i
 	p, mac, _, _ := enrollFixture(t)
 	mac.Results[followRun] = effecttest.Result{Err: effecttest.ExitError(1)}
 	status, _, stderr := enrollWs(p, "")
-	want := "the setup of lab under the secrets failed: exit status 1: read journalctl -u ws-secrets-fetch.service " +
-		"there, and an enroll once you mend it adds the guests' signing keys"
+	want := "the setup under the secrets on lab failed: exit status 1: read journalctl -u ws-secrets-fetch.service " +
+		"there, mend what it names and enroll again, which then adds the guests' signing keys"
 	if status != 1 || !strings.Contains(stderr, want) {
 		t.Errorf("status = %d, stderr = %q; want 1 and %q", status, stderr, want)
 	}
@@ -280,8 +288,8 @@ func TestEnrollTellsALostSshFromAFailedRun(t *testing.T) { //nolint:paralleltest
 	signingGuests(mac)
 	mac.Results[followRun] = effecttest.Result{Err: effecttest.ExitError(255)}
 	status, _, stderr := enrollWs(p, "")
-	want := "ssh lost lab, where the run may go on: journalctl -fu ws-secrets-fetch.service there follows it, and " +
-		"an enroll once it ends adds the guests' signing keys"
+	want := "ssh lost lab, where the setup under the secrets may go on: journalctl -fu ws-secrets-fetch.service there " +
+		"follows it, and another enroll joins it, then adds the guests' signing keys"
 	if status != 1 || !strings.Contains(stderr, want) || strings.Contains(stderr, "failed") {
 		t.Errorf("status = %d, stderr = %q; want 1 and %q", status, stderr, want)
 	}
