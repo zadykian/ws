@@ -40,18 +40,6 @@ A cloud VM takes the cloud-config that `ws macos servers add NAME --target cloud
 `WS_KEYS` alone, so none that the provider's form adds. It leaves no user but root. A provider that
 takes no cloud-config has no written path.
 
-### A move to another machine
-
-1. Set `WS_PUBLIC_ADDRESS` and `WS_PUBLIC_SSH_PORT` to the new machine's. At home, point the
-   router's rules at the new machine's lease ([The router](../../ubuntu/bare-metal.md#the-router)).
-2. Run `ws macos setup`, which writes that address to ssh's config, where enroll takes it from.
-3. Push the branches of the old machine's guests and forks, turn it off, and delete its node on the
-   Machines page of Tailscale's console. ssh tries the tailnet first, so enroll would pass on the
-   old machine and ask nothing.
-4. Set the machine up, as [the server's runbook](../../ubuntu/runbook.md) says.
-5. Run `ws macos servers enroll NAME`, which asks about the new machine's host key and drops the old
-   ones ([ws macos servers enroll](../roles/secrets/README.md#ws-macos-servers-enroll)).
-
 ### A server's removal
 
 The cloud VM that came before the home server goes so too, once that one stands, its drill included

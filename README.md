@@ -143,10 +143,20 @@ new setup wipes as it makes the pool anew: push there too.
 A reinstall, or a lost stick, takes the same steps, with `ws macos servers add NAME --rewrite` in
 step 1, and the same `--target`, `--address` and `--port`, and `--volume` or `--pool-source`. It
 keeps the server's slot. It refuses where the Mac's file of the server does not read, or its
-`WS_SLOT` is bad or set twice. Where a new cloud VM replaces an old one under its name, first push
-the branches of the old VM's guests and forks. Before step 4, turn the old VM off and delete its node
-on the Machines page of Tailscale's console. ssh tries the tailnet first, so enroll would pass on
-the old VM.
+`WS_SLOT` is bad or set twice.
+
+On another machine, as a new cloud VM in an old one's place, pass its own `--target`, `--address`,
+`--port` and volume, and at home point [the router's rules](ubuntu/bare-metal.md#the-router) at its
+lease. Before step 4, push the branches of the old machine's guests and forks, turn it off, and delete
+its node on the Machines page of Tailscale's console. ssh tries the tailnet first, so enroll would
+pass on the old machine and ask nothing. By Tailscale's docs, the slot's route also goes to the
+machine that joined first, while that one is online.
+
+After step 4, treat the old machine by
+[After remove](macos/roles/secrets/README.md#after-remove), as it holds the fleet key. Where others
+may get at it, first give the fleet
+[a new key](macos/roles/secrets/README.md#a-new-fleet-key-by-hand). Last, delete an old VM and its
+volume at the provider, and free its address. At home, delete the old machine's static lease.
 
 At step 4, enroll says that the host's key changed, and asks you to compare the new one with the
 host's console. On `yes` it drops the old keys of the host and its guests from `~/.ssh/known_hosts`
