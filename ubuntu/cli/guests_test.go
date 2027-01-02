@@ -62,7 +62,7 @@ func TestGuestsSetupOfABuildTakesTheHostsTree(t *testing.T) {
 	m.Files["/usr/local/bin/mise"] = []byte("mise")
 	m.Files[labPub] = []byte("ssh-ed25519 AAAA lab\n")
 	m.Files[values.MirrorsFile] = []byte("# the mirrors\n")
-	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Stopped","profiles":["ws"]}]`)}
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Stopped","profiles":["ws"]}]`)}
 	pushedAll(m)
 	c := newGuestsCmd(enginecli.Env{Machine: m, Version: "devel"}, &effecttest.Units{}, &fakeForks{}, noForks)
 	c.SetArgs([]string{"setup", "lab"})
@@ -77,7 +77,7 @@ func TestGuestsListShowsTheListThenTheStrays(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile + "  - {name: build, address: 10.99.72.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}\n")
-	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(
 		`[{"name":"lab","status":"Running","profiles":["ws"]},{"name":"old","status":"Stopped","profiles":["ws"]}]`)}
 	out, err := runGuests(m, "", "list")
 	want := "lab\t10.99.72.10\tRunning\nbuild\t10.99.72.11\tmissing\nold\t-\tStopped\tnot in WS_INCUS_GUESTS\n"
@@ -95,7 +95,7 @@ func TestGuestsSetupRunsTheGuestsSetupWhateverItsPlanSays(t *testing.T) {
 	m.Files["/usr/local/bin/mise"] = []byte("mise")
 	// lab runs and is in sync: it holds the host's ws and mise, its values, which are the
 	// host's keys alone, and its own plan finds no change. So only a forced setup runs its setup.
-	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running","profiles":["ws"]}]`)}
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running","profiles":["ws"]}]`)}
 	m.Results[`incus exec lab -- sh -c test -e "$1" || exit 3; sha256sum -- "$1" sh /usr/local/bin/ws`] = effecttest.Result{
 		Out: fmt.Appendf(nil, "%x  /usr/local/bin/ws\n", sha256.Sum256([]byte("binary"))),
 	}
@@ -135,7 +135,7 @@ func TestGuestsRemoveAsksThenDeletes(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
-	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Stopped","profiles":["ws"]},{"name":"x","profiles":["default"]}]`)}
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Stopped","profiles":["ws"]},{"name":"x","profiles":["default"]}]`)}
 	m.Results["incus delete --force old"] = effecttest.Result{}
 	m.Results["incus storage volume list ws type=custom --format csv --columns n"] = effecttest.Result{}
 	if _, err := runGuests(m, "no\n", "remove", "old"); err == nil || !strings.Contains(err.Error(), "not confirmed") {
@@ -164,7 +164,7 @@ func TestGuestsRemoveAsksThenDeletes(t *testing.T) {
 func removeMachine() *effecttest.Machine {
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
-	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Stopped","profiles":["ws"]}]`)}
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"old","status":"Stopped","profiles":["ws"]}]`)}
 	m.Results["incus delete --force old"] = effecttest.Result{}
 	m.Results["incus storage volume list ws type=custom --format csv --columns n"] = effecttest.Result{Out: []byte("old-docker\nold-claude\nold-history\n")}
 	m.Results["incus storage volume delete ws old-docker"] = effecttest.Result{}
@@ -243,7 +243,7 @@ func TestGuestsRemoveRefusesAListedGuestAndAnInstanceOfAnotherProfile(t *testing
 	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
-	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","profiles":["ws"]},{"name":"x","profiles":["default"]}]`)}
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","profiles":["ws"]},{"name":"x","profiles":["default"]}]`)}
 	if _, err := runGuests(m, "yes\n", "remove", "lab"); err == nil || !strings.Contains(err.Error(), "still names lab") {
 		t.Errorf("a listed guest: %v", err)
 	}

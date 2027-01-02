@@ -2,11 +2,22 @@ package daemon
 
 import (
 	"encoding/json"
+	"fmt"
 	"strconv"
 	"testing"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
 )
 
-const listCommand = "incus list --format json"
+const listCommand = "incus list --columns ns --format json"
+
+// readCommand is the full read of one instance, which alone gives its init's PID.
+func readCommand(name string) string { return "incus list name=" + name + " --format json" }
+
+// initAt gives the running instance's init the PID on the host.
+func initAt(m *effecttest.Machine, name string, pid int) {
+	m.Results[readCommand(name)] = effecttest.Result{Out: fmt.Appendf(nil, `[{"name":%q,"status":"Running","state":{"pid":%d}}]`, name, pid)}
+}
 
 // held is an instance as incus lists it: a guest holds an id, a fork a parent too.
 type held struct {

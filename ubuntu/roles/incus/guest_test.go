@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	guestList  = "incus list --format json"
+	guestList  = "incus list --columns ns --format json"
 	guestAlias = "ws-ubuntu-VERSION-RELEASE-0a1b2c3d"
 )
 

@@ -52,7 +52,6 @@ func shown(name string) map[string]string { return maps.Clone(deviceKeys(name)) 
 // a-2 holds a-1's device and the handle fork, as the copy took them.
 func tree3() []Instance {
 	a := guestA()
-	a.State.PID = aPID
 	a.Devices = map[string]map[string]string{"fork-3": shown("a-1")}
 	fork := func(name, parent string, id int) Instance {
 		return Instance{Name: name, Status: "Stopped", Devices: map[string]map[string]string{},
@@ -67,6 +66,7 @@ func tree3() []Instance {
 func devicesHost(t *testing.T, all []Instance) (*effecttest.Machine, Part) {
 	svc, m, _ := lifecycleHost(t)
 	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, all...)}
+	initAt(m.Machine, "a", aPID)
 	aShows(m.Machine)
 	mountResults(m.Machine, "a-1", 900003, "a", "a-2")
 	mountResults(m.Machine, "a-2", 900007, "a", "a-2-1")

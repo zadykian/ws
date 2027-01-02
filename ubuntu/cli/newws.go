@@ -38,15 +38,9 @@ func guestBusy(ctx context.Context, m effect.Machine, socket, name string) error
 	if other, err := (incus.Exec{M: m, Name: name}).HoldsOtherWS(ctx); err == nil && !other {
 		return nil
 	}
-	all, err := incus.Instances(ctx, m)
+	init, err := incus.Init(ctx, m, name)
 	if err != nil {
 		return busy(work.Report{Err: err})
-	}
-	init := 0
-	for _, i := range all {
-		if i.Name == name {
-			init = i.State.PID
-		}
 	}
 	return busy(work.GuestOnHost(ctx, m, socket, name, init))
 }

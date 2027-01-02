@@ -19,7 +19,7 @@ func guestIDs(held []Instance, guests []values.Guest) ([]int, error) {
 	have := map[string]int{}
 	unread := ""
 	for _, inst := range held {
-		if inst.Stopping && len(inst.Config) == 0 {
+		if inst.Partial && len(inst.Config) == 0 {
 			unread = inst.Name
 		}
 		text, ok := inst.Config[handles.IDKey]

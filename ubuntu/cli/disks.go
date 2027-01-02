@@ -90,8 +90,8 @@ func disksSnapshots(p enginecli.Env) *cobra.Command {
 		Use:   "snapshots",
 		Short: "fail where a guest of the list holds no snapshot under two days old",
 		Long: "Each guest of WS_INCUS_GUESTS must hold a snapshot under 48 hours old, as Incus takes one daily, or be " +
-			"younger than that. A fork takes none, and is left out. It prints a line for each guest that fails, and " +
-			"exits 1 where any does.",
+			"younger than that. A fork takes none, and is left out. It prints a line for each guest that fails or " +
+			"that Incus cannot read, and exits 1 where any does.",
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if p.Euid != 0 {
@@ -101,11 +101,22 @@ func disksSnapshots(p enginecli.Env) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			all, err := incus.Instances(c.Context(), p.Machine)
-			if err != nil {
-				return err
+			var faults []fault.Fault
+			var held []incus.Full
+			var read []string
+			for _, name := range v.Incus.GuestNames() {
+				one, ok, err := incus.ReadFull(c.Context(), p.Machine, name)
+				// A failed read is a fault of its own guest, as an error would drop the other guests' faults.
+				if err != nil {
+					faults = append(faults, fault.Fault{Subject: name, Text: name + ": " + err.Error()})
+					continue
+				}
+				read = append(read, name)
+				if ok {
+					held = append(held, one)
+				}
 			}
-			faults := incus.Stale(all, v.Incus.GuestNames(), time.Now())
+			faults = append(faults, incus.Stale(held, read, time.Now())...)
 			return report(c, p, "disks-snapshots", faults, nil, fmt.Sprintf("snapshots: the list's %d guests each hold a fresh one", len(v.Incus.Guests)))
 		},
 	}

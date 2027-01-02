@@ -7,6 +7,8 @@ import (
 	"io/fs"
 	"maps"
 	"strings"
+
+	incusrole "github.com/zadykian/ws/ubuntu/roles/incus"
 )
 
 // bindKey pairs an instance with a device's name, for the set of the devices that layout keeps.
@@ -20,7 +22,7 @@ type seenRoots map[string]map[string]bool
 // no mount of the fork's dataset at the device's path. Incus binds a disk's source as an instance
 // starts, so one that started with no mount there shows the host's empty directory.
 func (m *mounts) lacks(ctx context.Context, seen seenRoots, anc Instance, name string) (bool, error) {
-	roots, err := m.roots(seen, anc)
+	roots, err := m.roots(ctx, seen, anc)
 	if roots == nil {
 		return false, err
 	}
@@ -33,14 +35,22 @@ func (m *mounts) lacks(ctx context.Context, seen seenRoots, anc Instance, name s
 
 // roots reads what the instance shows into seen. The guest writes its table, so a pass reads it
 // once, and reports a failed read once.
-func (m *mounts) roots(seen seenRoots, anc Instance) (map[string]bool, error) {
-	if roots, ok := seen[anc.Name]; ok || anc.Status != "Running" || anc.State.PID <= 0 {
+func (m *mounts) roots(ctx context.Context, seen seenRoots, anc Instance) (map[string]bool, error) {
+	if roots, ok := seen[anc.Name]; ok || anc.Status != "Running" {
 		return roots, nil
 	}
 	seen[anc.Name] = nil
-	lines, err := m.mountLines(fmt.Sprintf("/proc/%d/mountinfo", anc.State.PID))
+	init, err := initOf(ctx, m.s.M, anc.Name)
+	// An instance that stopped since Incus listed it, or that stops now, has no init, or its table is
+	// gone: its next start reports itself.
+	if errors.Is(err, incusrole.ErrPartial) || err == nil && init <= 0 {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("find the init of %s: %w", anc.Name, err)
+	}
+	lines, err := m.mountLines(fmt.Sprintf("/proc/%d/mountinfo", init))
 	if errors.Is(err, fs.ErrNotExist) {
-		// The instance stopped since Incus listed it: its next start reports itself.
 		return nil, nil
 	}
 	if err != nil {

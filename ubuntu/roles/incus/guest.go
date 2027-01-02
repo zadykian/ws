@@ -21,7 +21,7 @@ import (
 func guestKind(alias string) object.Kind {
 	return object.Kind{
 		Noun:   "guest",
-		List:   []string{"list"},
+		List:   listWords,
 		Create: []string{"launch", "local:" + alias, object.NameArg},
 		Edit:   []string{"config", "edit", object.NameArg},
 		Keys:   []string{"description", "architecture", "config", "devices", "ephemeral", "profiles", "stateful"},

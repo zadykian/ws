@@ -12,7 +12,7 @@ func TestGuestsCheckPrintsEachProblem(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Files[hostVars] = []byte(guestsFile)
-	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Stopped","profiles":["ws"]}]`)}
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Stopped","profiles":["ws"]}]`)}
 	p := fakeProcess()
 	p.Machine, p.Euid = m, 0
 	status, stdout, stderr := runWs(p, "", "ubuntu", "host", "guests", "check")
@@ -39,7 +39,7 @@ func TestGuestsCheckGivesAnotherTextTheSameSubject(t *testing.T) {
 	} {
 		m := effecttest.NewMachine()
 		m.Files[hostVars] = []byte(guestsFile)
-		m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running"}]`)}
+		m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running"}]`)}
 		m.Results["incus exec lab -- sh -c true sh"] = effecttest.Result{Err: c.err}
 		p := fakeProcess()
 		p.Machine, p.Euid = m, c.euid

@@ -64,14 +64,14 @@ func TestAChecksLineWritesItsSubjects(t *testing.T) {
 	smart.Results["smartctl -H -j -n standby -d sat /dev/sda"] = effecttest.Result{Out: []byte(`{"smart_status":{"passed":false}}`)}
 	snapshots := effecttest.NewMachine()
 	snapshots.Files[hostVars] = []byte(guestsFile)
-	snapshots.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[]`)}
+	snapshots.Results["incus list name=lab --format json"] = effecttest.Result{Out: []byte(`[]`)}
 	nights := effecttest.NewMachine()
 	nights.Files[hostVars], nights.Files[bootIDFile] = []byte(guestsFile), []byte("one\n")
 	nights.Files[base.WaitsFile], nights.Files[docker.StoppedFile] = []byte(old), []byte("aaa store left-down\n")
 	nights.Starts = map[string]effecttest.Result{"incus exec lab -- sh -c ": {}}
 	guests := effecttest.NewMachine()
 	guests.Files[hostVars] = []byte(guestsFile)
-	guests.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running"}]`)}
+	guests.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Running"}]`)}
 	guests.Starts = map[string]effecttest.Result{"incus exec lab -- sh -c ": {Err: effecttest.ExitError(1)}}
 	guests.Results["incus exec lab -- sh -c true sh"] = effecttest.Result{}
 	node := loggedOutHost()

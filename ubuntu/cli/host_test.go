@@ -41,7 +41,7 @@ func TestTheUnitsPlaceAGuestWithNoAddress(t *testing.T) {
 		t.Errorf("with no Incus: lab at %q, want the pick past box's .10", got)
 	}
 	m.Files[incus.Socket] = nil
-	m.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","profiles":["ws"],"config":{},` +
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","profiles":["ws"],"config":{},` +
 		`"expanded_devices":{"eth0":{"type":"nic","ipv4.address":"10.99.0.30"}}}]`)}
 	if got := placed(); got != "10.99.0.30" {
 		t.Errorf("with lab held: at %q, want its NIC's", got)
@@ -59,7 +59,7 @@ func TestAnIncusThatFailsFailsTheAddressesAlone(t *testing.T) {
 	m := effecttest.NewMachine()
 	m.Files["/v.yml"] = []byte("WS_INCUS_GUESTS:\n  - {name: lab}\n")
 	m.Files[incus.Socket] = nil
-	m.Results["incus list --format json"] = effecttest.Result{Err: errors.New("Error: Failed to connect to local daemon")}
+	m.Results["incus list --columns ns --format json"] = effecttest.Result{Err: errors.New("Error: Failed to connect to local daemon")}
 	data, err := hostSide("/v.yml").Values(t.Context(), m)
 	if err != nil {
 		t.Fatalf("values = %v, want them loaded", err)
