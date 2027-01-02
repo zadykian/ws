@@ -64,7 +64,7 @@ func TestFleetRefusesEachRefusedServerInTheSiblingsWords(t *testing.T) {
 	f := fleetOf(map[string]string{"srv": Text("WS_SLOT", "999")})
 	err := f.Refused()
 	if want := "server srv: " + ServerPath(dirPath, "srv") + `: WS_SLOT="999"`; err == nil ||
-		!strings.HasPrefix(err.Error(), want) || !strings.HasSuffix(err.Error(), ": fix its file") {
+		!strings.HasPrefix(err.Error(), want) || !strings.HasSuffix(err.Error(), ": fix its file, or ws macos servers remove srv") {
 		t.Errorf("Refused = %v, want %q first and the hint last", err, want)
 	}
 	if fleetOf(map[string]string{"srv": slotted("0")}).Refused() != nil {
@@ -72,8 +72,8 @@ func TestFleetRefusesEachRefusedServerInTheSiblingsWords(t *testing.T) {
 	}
 }
 
-// Refused names the removal of a server only where remove takes it: a removal that leaves a server,
-// and none that is refused.
+// Refused names the removal of a server only where remove takes it: a removal that leaves no
+// refused server.
 func TestFleetRefusedNamesTheRemovalsThatRun(t *testing.T) {
 	t.Parallel()
 	bad := Text("WS_SLOT", "999")
@@ -82,7 +82,7 @@ func TestFleetRefusedNamesTheRemovalsThatRun(t *testing.T) {
 		without string
 		want    []string
 	}{
-		"the last server":             {map[string]string{"srv": bad}, "", nil},
+		"the last server":             {map[string]string{"srv": bad}, "", []string{"srv"}},
 		"one bad file":                {map[string]string{"srv": bad, "lab": slotted("1")}, "", []string{"srv"}},
 		"two bad files":               {map[string]string{"srv": bad, "lab": bad, "hub": slotted("1")}, "", nil},
 		"one bad file beside another": {map[string]string{"srv": bad, "lab": bad, "hub": slotted("1")}, "lab", nil},

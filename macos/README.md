@@ -42,7 +42,7 @@ out. It changes nothing and asks no sudo. `--json` prints mise's report, as on t
 | `values` | the root's | a server's `values.yml` holds a bad or missing key |
 | `tailnet` | tailscale | the Mac's node is not up within 10 s |
 | `agent` | ssh | gpg's agent lists no card's key of `WS_KEYS`, as with none plugged in |
-| `servers` | ssh | no card signs, known_hosts lacks a host's key, or ssh with `BatchMode` fails to log in to a host by either path, or to its `main` |
+| `servers` | ssh | the Mac has no server, no card signs, known_hosts lacks a host's key, or ssh with `BatchMode` fails to log in to a host by either path, or to its `main` |
 
 `servers` fails by plan for every host while Tailscale is down, and for a new server until its
 enroll. mise shows a check's hint alone, so the hint names the read to run by hand:
