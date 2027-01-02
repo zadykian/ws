@@ -54,14 +54,12 @@ takes no cloud-config has no written path.
 
 ### A server's removal
 
-1. Run `ssh -O exit NAME`, and `ssh -O exit GUEST.NAME` for each other guest. A connection left open
-   would answer for a new server of that name, and after step 2 ssh knows no name to end it by
-   ([One login to a machine](../roles/ssh/README.md#one-login-to-a-machine)).
-2. Run `ws macos servers remove NAME`. It changes nothing on the server. Where its bootstrap fails,
-   run `ws macos setup` to end the removal.
-3. Make anew what the host opened, and delete its node of the tailnet and its public record
+1. Run `ws macos servers remove NAME`. It changes nothing on the server, but ends the Mac's ssh
+   sessions there ([One login to a machine](../roles/ssh/README.md#one-login-to-a-machine)). Where its
+   bootstrap fails, run `ws macos setup` to end the removal.
+2. Make anew what the host opened, and delete its node of the tailnet and its public record
    ([After remove](../roles/secrets/README.md#after-remove)).
-4. At home, delete the router's rules for it ([The router](../../ubuntu/bare-metal.md#the-router)).
+3. At home, delete the router's rules for it ([The router](../../ubuntu/bare-metal.md#the-router)).
 
 ### The cloud VM's end
 
@@ -72,9 +70,8 @@ so no value that the VM opened is made anew. VM is the VM's name:
    included. `ws macos servers remove VM` refuses the Mac's last server, so the add comes first.
 2. On the VM, push the branches of each guest, and of each fork that `ws ubuntu guest fork list`
    names there. The volume's end deletes them.
-3. Run `ssh -O exit VM`, and `ssh -O exit GUEST.VM` for each other guest, then
-   `ws macos servers remove VM`. It must exit 0, and `ws macos values check` then names no fault. It
-   prints what is left by hand.
+3. Run `ws macos servers remove VM`. It must exit 0, and `ws macos values check` then names no fault.
+   It prints what is left by hand.
 4. At the provider, stop the VM, as its Caddy may write its record again while it runs.
 5. In Tailscale's console, on the Machines page, delete the node called VM. A node under a tag never
    expires, so it would stay.

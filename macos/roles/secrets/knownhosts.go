@@ -175,6 +175,21 @@ func Forget(ctx context.Context, m effect.Machine, home, name string) (byHand st
 	return "", nil
 }
 
+// EndConnections ends the Mac's ssh connections to the server name's host and to each guest that
+// known_hosts names, through a link too. Past the removal one left open would answer for a new server
+// of that name. No failure counts: ssh fails where none is open.
+func EndConnections(ctx context.Context, m effect.Machine, home, name string) {
+	text, _ := m.ReadFile(KnownHosts(home))
+	for _, known := range knownNames(text, name) {
+		args := []string{"-O", "exit"}
+		if rest, ok := strings.CutPrefix(known, "["); ok {
+			bare, port, _ := strings.Cut(rest, "]:")
+			args, known = append(args, "-p", port), bare
+		}
+		_, _ = m.Run(ctx, "ssh", append(args, known)...)
+	}
+}
+
 // knownNames lists the names that the server name leaves in known_hosts. Its host's and its default
 // guests' come first, which ssh-keygen finds hashed too, then each other plain name under .NAME. It
 // lists no pattern, but -R drops one that matches a listed name. A marked line stays.
