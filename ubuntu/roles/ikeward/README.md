@@ -147,9 +147,9 @@ quote one. journald drops each of its lines that holds a token's shape, by the c
 patterns ([The tokens' shapes](../otelcol/README.md#the-tokens-shapes)). A daemon already running
 takes the filter as it next starts. ikeward's own lines are its command's, and keep no filter.
 
-A second drop-in gives the daemon the OOM score -500, under the guests'
-([incus](../incus/README.md#the-host-before-the-guests)). Both come before the install, so its
-first start takes them, and no run restarts the VPN for them.
+A second drop-in gives the daemon
+[the host's OOM score](../incus/README.md#the-host-before-the-guests). Both come before the install,
+so its first start takes them, and no run restarts the VPN for them.
 
 ## See also
 

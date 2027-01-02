@@ -214,8 +214,9 @@ Run each command as root, on the host.
 
 - **To grow it**, raise the smaller of `WS_SIGNOZ_STORAGE_CAP_GIB` and the share in
   `/etc/ws/values.yml`, and run `ws ubuntu host setup`. With no
-  `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT`, the share is an eighth of the drive up to 256 GiB, or 25%
-  of root where `WS_INCUS_POOL_SOURCE` is set, which a set percent of root alone raises.
+  `WS_SIGNOZ_STORAGE_CAP_DISK_PERCENT`, the share is what the incus role keeps for it on root
+  ([The pool](roles/incus/README.md#the-pool)), or 25% of root where
+  `WS_INCUS_POOL_SOURCE` is set. A set percent of root alone raises it.
 - **To shrink it**, make it anew, as setup refuses a lower size. This loses all the telemetry that
   SigNoz holds. Its dashboards and users stay, as they sit outside this volume.
     1. In `/etc/ws/values.yml`, set `WS_SIGNOZ_STORAGE_CAP_GIB` to the new size in GiB, below the

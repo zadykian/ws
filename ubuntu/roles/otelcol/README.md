@@ -63,8 +63,7 @@ empty input stops the second pipeline.
   dashboard shows the host alone.
 - A guest holds no queue, so what its programs send while the host's collector restarts is lost
   where they do not send it again.
-- The collector holds an OOM score of -500, as a guest's processes hold 0
-  ([incus](../incus/README.md#the-host-before-the-guests)).
+- The collector takes [the host's OOM score](../incus/README.md#the-host-before-the-guests).
 - It reads the journal from its end at each start, so what the journal gets while the collector
   stops stays in the journal alone.
 - A config that `otelcol-contrib validate` refuses leaves the live one in place, and the restart
