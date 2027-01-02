@@ -15,6 +15,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
+	"github.com/zadykian/ws/macos/roles/rolestest"
 )
 
 // userPath is the PATH that a run state's command of the user's runs with.
@@ -75,14 +76,6 @@ func statesRun(t *testing.T, m *effecttest.Machine) {
 	}
 }
 
-func npmUnit(t *testing.T, units []kind.Unit) kind.Unit {
-	i := slices.IndexFunc(units, func(u kind.Unit) bool { return u.Name == "state/devtools-npm" })
-	if i < 0 {
-		t.Fatal("no unit state/devtools-npm")
-	}
-	return units[i]
-}
-
 // npm ci runs under mise's Node, as the user, where the stamp's check fails, and not where it holds.
 func TestNpmCiRunsUnderMisesNodeWhereTheStampFails(t *testing.T) {
 	t.Parallel()
@@ -93,20 +86,17 @@ func TestNpmCiRunsUnderMisesNodeWhereTheStampFails(t *testing.T) {
 	}
 	m := effecttest.NewMachine()
 	statesRun(t, m)
-	u := npmUnit(t, macUnits(t, m))
-	p, err := u.Step.Plan(t.Context())
-	if err != nil || len(p.Changes) != 1 {
-		t.Fatalf("plan with no stamp = %v, %v; want npm ci", p.Changes, err)
+	u := rolestest.Unit(t, macUnits(t, m), "state/devtools-npm")
+	if got := rolestest.Changes(t, u); len(got) != 1 {
+		t.Fatalf("plan with no stamp = %q, want npm ci", got)
 	}
-	if err := u.Step.Apply(t.Context(), p); err != nil {
-		t.Fatal(err)
-	}
+	rolestest.Apply(t, u)
 	if !slices.Contains(m.Calls, "run "+run) {
 		t.Errorf("calls %q lack the user's run of %q", m.Calls, run)
 	}
 	m.Results[check] = effecttest.Result{}
-	if p, err := u.Step.Plan(t.Context()); err != nil || len(p.Changes) > 0 {
-		t.Errorf("plan with the stamp = %v, %v; want none", p.Changes, err)
+	if got := rolestest.Changes(t, u); len(got) > 0 {
+		t.Errorf("plan with the stamp = %q, want none", got)
 	}
 }
 

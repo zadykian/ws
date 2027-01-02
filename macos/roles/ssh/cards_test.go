@@ -10,6 +10,7 @@ import (
 	"github.com/zadykian/ws/engine/core/effect"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/effect/local"
+	"github.com/zadykian/ws/macos/roles/rolestest"
 )
 
 // shMachine runs the user's sh for real, with the paths of the user v under home.
@@ -42,7 +43,7 @@ func TestSSHSocketsUnitMakesADirectoryOfTheUsersAlone(t *testing.T) {
 	home := t.TempDir()
 	dir := filepath.Join(home, ".ssh", "ws")
 	m := effecttest.NewMachine()
-	u := unitNamed(t, unitsBy(t, m, shMachine{m, local.OSMachine{}, home}), "state/ssh-sockets")
+	u := rolestest.Unit(t, unitsBy(t, m, shMachine{m, local.OSMachine{}, home}), "state/ssh-sockets")
 	for _, c := range []struct {
 		name  string
 		wreck func() error
@@ -54,20 +55,17 @@ func TestSSHSocketsUnitMakesADirectoryOfTheUsersAlone(t *testing.T) {
 		if err := c.wreck(); err != nil {
 			t.Fatal(err)
 		}
-		p, err := u.Step.Plan(t.Context())
-		if err != nil || len(p.Changes) == 0 {
-			t.Fatalf("%s: plan = %v, %v; want a run", c.name, p.Changes, err)
+		if got := rolestest.Changes(t, u); len(got) == 0 {
+			t.Fatalf("%s: the plan is empty, want a run", c.name)
 		}
-		if err := u.Step.Apply(t.Context(), p); err != nil {
-			t.Fatalf("%s: %v", c.name, err)
-		}
+		rolestest.Apply(t, u)
 		if info, err := os.Stat(dir); err != nil {
 			t.Errorf("%s: %v", c.name, err)
 		} else if got, want := info.Mode(), os.ModeDir|0o700; got != want {
 			t.Errorf("%s: %s is %s, want %s", c.name, dir, got, want)
 		}
-		if p, err := u.Step.Plan(t.Context()); err != nil || len(p.Changes) > 0 {
-			t.Errorf("%s: second plan = %v, %v; want none", c.name, p.Changes, err)
+		if got := rolestest.Changes(t, u); len(got) > 0 {
+			t.Errorf("%s: second plan = %q, want none", c.name, got)
 		}
 	}
 }
@@ -86,7 +84,7 @@ func TestSSHCardsUnitWritesEachCardsPub(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := effecttest.NewMachine()
-	u := unitNamed(t, unitsBy(t, m, shMachine{m, local.OSMachine{}, home}), "state/ssh-cards")
+	u := rolestest.Unit(t, unitsBy(t, m, shMachine{m, local.OSMachine{}, home}), "state/ssh-cards")
 	for _, c := range []struct {
 		name  string
 		wreck func() error
@@ -99,15 +97,12 @@ func TestSSHCardsUnitWritesEachCardsPub(t *testing.T) {
 		if err := c.wreck(); err != nil {
 			t.Fatal(err)
 		}
-		p, err := u.Step.Plan(t.Context())
-		if err != nil || len(p.Changes) == 0 {
-			t.Fatalf("%s: plan = %v, %v; want a run", c.name, p.Changes, err)
+		if got := rolestest.Changes(t, u); len(got) == 0 {
+			t.Fatalf("%s: the plan is empty, want a run", c.name)
 		}
-		if err := u.Step.Apply(t.Context(), p); err != nil {
-			t.Fatalf("%s: %v", c.name, err)
-		}
-		if p, err := u.Step.Plan(t.Context()); err != nil || len(p.Changes) > 0 {
-			t.Errorf("%s: second plan = %v, %v; want none", c.name, p.Changes, err)
+		rolestest.Apply(t, u)
+		if got := rolestest.Changes(t, u); len(got) > 0 {
+			t.Errorf("%s: second plan = %q, want none", c.name, got)
 		}
 		for file, want := range map[string]string{"nano.pub": "ssh-ed25519 AAAAnano\n", "spare.pub": "ssh-ed25519 AAAAspare\n", "id_ed25519.pub": "mine\n"} {
 			if got, err := os.ReadFile(filepath.Join(dir, file)); err != nil || string(got) != want { //nolint:gosec // the test's own file

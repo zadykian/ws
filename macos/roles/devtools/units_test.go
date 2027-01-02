@@ -10,6 +10,7 @@ import (
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
 	"github.com/zadykian/ws/macos/facts"
+	"github.com/zadykian/ws/macos/roles/rolestest"
 )
 
 // fakePins is the role's mise.toml that the tests load: the shared tools at a version of their own.
@@ -32,27 +33,15 @@ func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
 // macRole loads the role's units on a Mac of the user v, with mise's pinward and with pins as the
 // role's mise.toml.
 func macRole(t *testing.T, m *effecttest.Machine, pins []byte) []kind.Unit {
-	fsys := fstest.MapFS{"devtools/mise.toml": &fstest.MapFile{Data: pins}}
-	for _, name := range []string{"units.toml.tmpl", "mise.macos.toml", "files/gpg-agent.conf", "files/npm/package.json",
-		"files/npm/package-lock.json", "files/paths", "files/scdaemon", "files/scdaemon.conf"} {
-		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
-		if err != nil {
-			t.Fatal(err)
-		}
-		fsys["devtools/"+name] = &fstest.MapFile{Data: text}
-	}
-	m.Results["id -u v"] = effecttest.Result{Out: []byte("501\n")}
-	m.Results["id -g v"] = effecttest.Result{Out: []byte("20\n")}
-	m.Results["dscl . -read /Users/v NFSHomeDirectory"] = effecttest.Result{Out: []byte("NFSHomeDirectory: /Users/v\n")}
+	fsys := rolestest.Specs(t, "devtools/units.toml.tmpl", "devtools/mise.macos.toml", "devtools/files/gpg-agent.conf",
+		"devtools/files/npm/package.json", "devtools/files/npm/package-lock.json", "devtools/files/paths",
+		"devtools/files/scdaemon", "devtools/files/scdaemon.conf")
+	fsys["devtools/mise.toml"] = &fstest.MapFile{Data: pins}
 	m.Dirs["/Users/v"], m.Dirs["/usr/local"], m.Dirs["/etc/paths.d"] = 0o750, 0o755, 0o755
 	m.Owners["/Users/v"] = [2]int{501, 20}
 	m.Files[misesPinward] = []byte("pinward")
-	units, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, System: kind.MacOS, User: "v",
-		Data:       facts.Mac{User: "v", Home: "/Users/v", ToolPath: func(string) string { return misesPinward }},
-		ToolsFiles: []string{"mise.toml", "mise.macos.toml"}}, fsys)
-	if err != nil {
-		t.Fatal(err)
-	}
+	units, _ := rolestest.Units(t, m,
+		facts.Mac{User: "v", Home: "/Users/v", ToolPath: func(string) string { return misesPinward }}, fsys)
 	return units
 }
 
@@ -82,8 +71,8 @@ func TestGoIsLinkedToMisesInstall(t *testing.T) {
 		t.Errorf("/usr/local/go -> %q, want %q", got, want)
 	}
 	for _, u := range units {
-		if p, err := u.Step.Plan(t.Context()); err != nil || len(p.Changes) > 0 {
-			t.Errorf("%s: second plan = %v, %v; want none", u.Name, p.Changes, err)
+		if got := rolestest.Changes(t, u); len(got) > 0 {
+			t.Errorf("%s: second plan = %q, want none", u.Name, got)
 		}
 	}
 }

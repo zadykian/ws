@@ -2,15 +2,15 @@ package fresh_test
 
 import (
 	"encoding/json"
-	"os"
+	"slices"
 	"strings"
 	"testing"
-	"testing/fstest"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/macos/facts"
 	"github.com/zadykian/ws/macos/roles/devtools"
+	"github.com/zadykian/ws/macos/roles/rolestest"
 )
 
 const (
@@ -28,63 +28,28 @@ func which(name string) string {
 	}[name]
 }
 
-// macUnits loads the role's units on a Mac of the user v.
-func macUnits(t *testing.T, m *effecttest.Machine) map[string]kind.Unit {
-	fsys := fstest.MapFS{}
-	for _, name := range []string{"units.toml.tmpl", "files/fresh", "files/config.json.tmpl", "files/themes/jetbrains-dark.json"} {
-		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
-		if err != nil {
-			t.Fatal(err)
-		}
-		fsys["fresh/"+name] = &fstest.MapFile{Data: text}
-	}
-	m.Results["id -u v"] = effecttest.Result{Out: []byte("501\n")}
-	m.Results["id -g v"] = effecttest.Result{Out: []byte("20\n")}
-	m.Results["dscl . -read /Users/v NFSHomeDirectory"] = effecttest.Result{Out: []byte("NFSHomeDirectory: /Users/v\n")}
-	m.Dirs["/Users/v"], m.Dirs["/usr/local"] = 0o750, 0o755
-	m.Owners["/Users/v"] = [2]int{501, 20}
-	units, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, System: kind.MacOS, User: "v",
-		Data: facts.Mac{User: "v", Home: "/Users/v", ToolPath: which,
-			LSP: devtools.Servers("/Users/v", which)}}, fsys)
-	if err != nil {
-		t.Fatal(err)
-	}
-	byName := map[string]kind.Unit{}
-	for _, u := range units {
-		byName[u.Name] = u
-	}
-	if got := kind.Names(units); len(got) != len(all) || len(byName) != len(all) {
-		t.Fatalf("units = %v; want %v", got, all)
-	}
-	for _, name := range all {
-		if byName[name].Name == "" {
-			t.Fatalf("units = %v; want %v", kind.Names(units), all)
-		}
-	}
-	return byName
-}
-
-// apply plans and applies each unit of the names, in order.
-func apply(t *testing.T, us map[string]kind.Unit, names ...string) {
-	for _, name := range names {
-		p, err := us[name].Step.Plan(t.Context())
-		if err == nil {
-			err = us[name].Step.Apply(t.Context(), p)
-		}
-		if err != nil {
-			t.Fatalf("%s: %v", name, err)
-		}
-	}
-}
-
 // all is the role's units in their order.
 var all = []string{"file/fresh-editor", "file/fresh-wrapper", "file/fresh-config", "file/fresh-theme"}
+
+// macUnits loads the role's units on a Mac of the user v.
+func macUnits(t *testing.T, m *effecttest.Machine) []kind.Unit {
+	m.Dirs["/Users/v"], m.Dirs["/usr/local"] = 0o750, 0o755
+	m.Owners["/Users/v"] = [2]int{501, 20}
+	units, _ := rolestest.Units(t, m, facts.Mac{User: "v", Home: "/Users/v", ToolPath: which,
+		LSP: devtools.Servers("/Users/v", which)},
+		rolestest.Specs(t, "fresh/units.toml.tmpl", "fresh/files/fresh", "fresh/files/config.json.tmpl",
+			"fresh/files/themes/jetbrains-dark.json"))
+	if got := kind.Names(units); !slices.Equal(slices.Sorted(slices.Values(got)), slices.Sorted(slices.Values(all))) {
+		t.Fatalf("units = %v; want %v", got, all)
+	}
+	return units
+}
 
 // The wrapper runs the copy, so a run that makes no copy leaves no wrapper without its program.
 func TestTheWrapperWaitsOnTheCopy(t *testing.T) {
 	t.Parallel()
 	us := macUnits(t, effecttest.NewMachine())
-	if after := us["file/fresh-wrapper"].Step.WaitsOn(); after != "file/fresh-editor" {
+	if after := rolestest.Unit(t, us, "file/fresh-wrapper").Step.WaitsOn(); after != "file/fresh-editor" {
 		t.Errorf("the wrapper waits on %q, want the copy", after)
 	}
 }
@@ -94,7 +59,7 @@ func TestTheMacsServersSitInTheHome(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	us := macUnits(t, m)
-	apply(t, us, "file/fresh-config")
+	rolestest.Apply(t, rolestest.Unit(t, us, "file/fresh-config"))
 	var lines []string
 	for line := range strings.Lines(string(m.Files[configPath])) {
 		if !strings.HasPrefix(strings.TrimSpace(line), "//") {

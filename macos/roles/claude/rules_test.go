@@ -6,49 +6,25 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"testing/fstest"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/resource/file"
 	"github.com/zadykian/ws/engine/core/step"
 	"github.com/zadykian/ws/macos/facts"
+	"github.com/zadykian/ws/macos/roles/rolestest"
 )
 
 const macRules = "/Users/v/.claude/rules/ws-mac.md"
 
-// roleFiles is the role's spec and its file, as kind.Load finds them.
-func roleFiles(t *testing.T) fstest.MapFS {
-	fsys := fstest.MapFS{}
-	for _, name := range []string{"units.toml.tmpl", "files/ws-mac.md"} {
-		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
-		if err != nil {
-			t.Fatal(err)
-		}
-		fsys["claude/"+name] = &fstest.MapFile{Data: text}
-	}
-	return fsys
-}
-
 // rulesUnit loads file/claude-rules-mac on a Mac of the user v, and returns it with the lines that
 // it prints.
 func rulesUnit(t *testing.T, m *effecttest.Machine) (kind.Unit, *effecttest.Out) {
-	m.Results["id -u v"] = effecttest.Result{Out: []byte("501\n")}
-	m.Results["id -g v"] = effecttest.Result{Out: []byte("20\n")}
-	m.Results["dscl . -read /Users/v NFSHomeDirectory"] = effecttest.Result{Out: []byte("NFSHomeDirectory: /Users/v\n")}
 	m.Dirs["/Users/v"] = 0o750
 	m.Owners["/Users/v"] = [2]int{501, 20}
-	out := &effecttest.Out{}
-	units, err := kind.Load(kind.Env{M: m, Out: out, Self: "/ws", System: kind.MacOS, User: "v",
-		Data: facts.Mac{User: "v", Home: "/Users/v"}}, roleFiles(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	i := slices.IndexFunc(units, func(u kind.Unit) bool { return u.Name == "file/claude-rules-mac" })
-	if i < 0 {
-		t.Fatalf("units %q lack file/claude-rules-mac", kind.Names(units))
-	}
-	return units[i], out
+	units, out := rolestest.Units(t, m, facts.Mac{User: "v", Home: "/Users/v"},
+		rolestest.Specs(t, "claude/units.toml.tmpl", "claude/files/ws-mac.md"))
+	return rolestest.Unit(t, units, "file/claude-rules-mac"), out
 }
 
 func runUnit(t *testing.T, u kind.Unit) {
@@ -74,8 +50,8 @@ func TestMacRulesAreTheUsers(t *testing.T) {
 	if m.Owners["/Users/v/.claude/rules"] != [2]int{501, 20} {
 		t.Errorf("~/.claude/rules owner %v, want v's", m.Owners["/Users/v/.claude/rules"])
 	}
-	if p, err := u.Step.Plan(t.Context()); err != nil || len(p.Changes) > 0 {
-		t.Errorf("second plan = %v, %v; want none", p.Changes, err)
+	if got := rolestest.Changes(t, u); len(got) > 0 {
+		t.Errorf("second plan = %q, want none", got)
 	}
 }
 

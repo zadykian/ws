@@ -15,6 +15,7 @@ import (
 	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/engine/core/step"
 	"github.com/zadykian/ws/macos/facts"
+	"github.com/zadykian/ws/macos/roles/rolestest"
 )
 
 // sdkTar is a tarball of one file, ./sdk, that holds body.
@@ -39,24 +40,11 @@ const roslyn = "[roslyn]\nversion = \"0.1.0-fake\"\n"
 // macUnits loads the role's units on a Mac of the user v, its SDKs those of sdks, a file of the
 // test's own.
 func macUnits(t *testing.T, m *effecttest.Machine, sdks string) []kind.Unit {
-	fsys := fstest.MapFS{"dotnet/files/sdks.toml": &fstest.MapFile{Data: []byte(sdks)}}
-	for _, name := range []string{"units.toml.tmpl", "files/paths"} {
-		text, err := os.ReadFile(name) //nolint:gosec // a file of the role, named above
-		if err != nil {
-			t.Fatal(err)
-		}
-		fsys["dotnet/"+name] = &fstest.MapFile{Data: text}
-	}
-	m.Results["id -u v"] = effecttest.Result{Out: []byte("501\n")}
-	m.Results["id -g v"] = effecttest.Result{Out: []byte("20\n")}
-	m.Results["dscl . -read /Users/v NFSHomeDirectory"] = effecttest.Result{Out: []byte("NFSHomeDirectory: /Users/v\n")}
+	fsys := rolestest.Specs(t, "dotnet/units.toml.tmpl", "dotnet/files/paths")
+	fsys["dotnet/files/sdks.toml"] = &fstest.MapFile{Data: []byte(sdks)}
 	m.Dirs["/Users/v"], m.Dirs["/usr/local"], m.Dirs["/usr/local/share"] = 0o750, 0o755, 0o755
 	m.Owners["/Users/v"] = [2]int{501, 20}
-	units, err := kind.Load(kind.Env{M: m, Out: &effecttest.Out{}, Data: facts.Mac{User: "v", Home: "/Users/v"},
-		System: kind.MacOS, User: "v", ToolsFiles: []string{"mise.toml", "mise.macos.toml"}}, fsys)
-	if err != nil {
-		t.Fatal(err)
-	}
+	units, _ := rolestest.Units(t, m, facts.Mac{User: "v", Home: "/Users/v"}, fsys)
 	return units
 }
 
@@ -74,12 +62,8 @@ func TestDotnetUnpacksTheSharedFilesSDKs(t *testing.T) {
 		sdks += fmt.Sprintf("[[sdk]]\nversion = %q\nsha256 = { linux-x64 = \"%x\", osx-arm64 = \"%x\" }\n",
 			v, sha256.Sum256([]byte(v)), sha256.Sum256(body))
 	}
-	units := macUnits(t, m, sdks+roslyn)
-	i := slices.IndexFunc(units, func(u kind.Unit) bool { return u.Name == "tree/dotnet" })
-	if i < 0 {
-		t.Fatalf("no tree/dotnet in %q", kind.Names(units))
-	}
-	if _, err := step.Run(t.Context(), kind.Steps(units[i:i+1]), &effecttest.Out{}, false); err != nil {
+	tree := rolestest.Unit(t, macUnits(t, m, sdks+roslyn), "tree/dotnet")
+	if _, err := step.Run(t.Context(), kind.Steps([]kind.Unit{tree}), &effecttest.Out{}, false); err != nil {
 		t.Fatal(err)
 	}
 	for _, url := range urls {
@@ -98,18 +82,7 @@ func TestRoslynIsTheSharedFilesVersion(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	units := macUnits(t, m, "[[sdk]]\nversion = \"1.0.100\"\nsha256 = { osx-arm64 = \""+strings.Repeat("0", 64)+"\" }\n"+roslyn)
-	i := slices.IndexFunc(units, func(u kind.Unit) bool { return u.Name == "state/dotnet-roslyn" })
-	if i < 0 {
-		t.Fatalf("no state/dotnet-roslyn in %q", kind.Names(units))
-	}
-	p, err := units[i].Step.Plan(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	var got []string
-	for _, c := range p.Changes {
-		got = append(got, step.Headline(c))
-	}
+	got := rolestest.Changes(t, rolestest.Unit(t, units, "state/dotnet-roslyn"))
 	if len(got) != 1 || !strings.Contains(got[0], " --version 0.1.0-fake ") {
 		t.Errorf("plan = %q, want the install of 0.1.0-fake", got)
 	}

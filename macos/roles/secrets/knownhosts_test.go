@@ -59,7 +59,7 @@ func TestHostKeyIsEmptyWithoutTheFileOrTheEntry(t *testing.T) {
 		t.Errorf("HostKey without known_hosts ran %q", m.Calls)
 	}
 	m = knowing("")
-	m.Results[findLine] = effecttest.Result{Err: exitOne()}
+	m.Results[findLine] = effecttest.Result{Err: effecttest.ExitError(1)}
 	if key, err := secrets.HostKey(context.Background(), m, "/h", "host.lab"); err != nil || key != "" {
 		t.Errorf("HostKey without lab's entry gives %q, %v, want nothing", key, err)
 	}
@@ -112,7 +112,7 @@ func TestForgetDropsTheHostAndItsGuests(t *testing.T) {
 		find, drop := "ssh-keygen -F "+known+" -f "+knownHosts, "ssh-keygen -R "+known+" -f "+knownHosts
 		want = append(want, "run "+find)
 		if known == "review.lab" {
-			m.Results[find] = effecttest.Result{Err: exitOne()}
+			m.Results[find] = effecttest.Result{Err: effecttest.ExitError(1)}
 			continue
 		}
 		m.Results[find] = effecttest.Result{Out: []byte("# Host " + known + " found: line 2\n")}
@@ -231,7 +231,7 @@ func TestScanHostKeyWithNoKeyFails(t *testing.T) {
 	if key, err := secrets.ScanHostKey(context.Background(), m, "192.0.2.7", 22022); err == nil {
 		t.Errorf("ScanHostKey of no key gives %q, want an error", key)
 	}
-	m.Results[scanLine] = effecttest.Result{Err: exitOne()}
+	m.Results[scanLine] = effecttest.Result{Err: effecttest.ExitError(1)}
 	if key, err := secrets.ScanHostKey(context.Background(), m, "192.0.2.7", 22022); err == nil {
 		t.Errorf("ScanHostKey of a failed scan gives %q, want an error", key)
 	}
