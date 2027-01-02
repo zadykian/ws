@@ -4,16 +4,16 @@
 # host's card by a device. The branch 595-server is named in packages.tmpl, userspace.tmpl,
 # pin.tmpl, the reboot's package and the host job's case (e2e/host/hardware_test.go).
 
-# A container shows its host's PCI devices, so its own kernel decides here, not the card: a host
-# alone installs the driver, as every guest is a container.
+# A guest shows its host's PCI devices, so the card alone does not decide here: the side does too, as
+# a guest loads no module.
 [packages.nvidia]
 template = "packages.tmpl"
-when = { side = "host", container = "!yes", gpu_vendor = "0x10de" }
+when = { side = "host", gpu_vendor = "0x10de" }
 
 # A new driver loads at the next boot: until then, this says a reboot is due.
 [state.nvidia-reboot]
 after = "packages/nvidia"
-when = { side = "host", container = "!yes", gpu_vendor = "0x10de" }
+when = { side = "host", gpu_vendor = "0x10de" }
 
 [state.nvidia-reboot.reboot]
 module = "nvidia"
@@ -24,7 +24,7 @@ hint = "Until then, ws-fans reads no GPU."
 # any other. A run after the host's reboot pins it again.
 [packages.nvidia-userspace]
 template = "userspace.tmpl"
-when = { side = "guest", container = "yes", set = "{{ if $gpu }}yes{{ end }}" }
+when = { side = "guest", set = "{{ if $gpu }}yes{{ end }}" }
 
 # The pin holds that version against an upgrade, as unattended upgrades would move it before the
 # host's reboot loads a new module.
@@ -32,7 +32,7 @@ when = { side = "guest", container = "yes", set = "{{ if $gpu }}yes{{ end }}" }
 path = "/etc/apt/preferences.d/ws-nvidia"
 template = "pin.tmpl"
 after = "packages/nvidia-userspace"
-when = { side = "guest", container = "yes", set = "{{ if $gpu }}yes{{ end }}" }
+when = { side = "guest", set = "{{ if $gpu }}yes{{ end }}" }
 
 # Incus passes /dev/nvidia* to a guest as they exist when it starts, so incus.service waits for the
 # nodes.

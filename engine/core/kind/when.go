@@ -45,8 +45,6 @@ type fact struct {
 // whenFacts are the facts that a when may name. A new fact is one entry here.
 var whenFacts = map[string]fact{
 	"board_vendor": {holds: boardVendor},
-	// A container shares its host's kernel, so a unit that sets the kernel's state wants "!yes".
-	"container": {holds: containerFact, form: regexp.MustCompile(`^yes$`)},
 	// A path that exists, of any type, such as a config that some images ship alone.
 	"exists": {holds: pathExists, form: regexp.MustCompile(`^/\S*$`)},
 	// sysfs writes a vendor as 0x and four hex digits in lower case.
@@ -235,11 +233,6 @@ func pathExists(_ context.Context, e Env, want string) (bool, error) {
 		return false, nil
 	}
 	return err == nil, err
-}
-
-// containerFact holds where the machine is a container, by the marks that InContainer reads.
-func containerFact(_ context.Context, e Env, _ string) (bool, error) {
-	return InContainer(e.M), nil
 }
 
 // anyWant holds for any want: the fact set's, which only an empty want turns off.

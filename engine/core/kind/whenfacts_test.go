@@ -80,35 +80,3 @@ func TestSetEmptyIsOff(t *testing.T) {
 		t.Errorf("load with set \"!x\" = %v, want it refused", err)
 	}
 }
-
-func TestWhenContainerHoldsOnEachMark(t *testing.T) {
-	t.Parallel()
-	for _, mark := range []string{"/.dockerenv", "/run/.containerenv", "/run/systemd/container"} {
-		m := effecttest.NewMachine()
-		m.Files[mark] = nil
-		if got, _ := planGated(t, m, `{ container = "yes" }`); got == nil {
-			t.Errorf("%s: plan = none, want the file", mark)
-		}
-		got, said := planGated(t, m, `{ container = "!yes" }`)
-		if got != nil || !slices.Contains(said, `say: file/a: off on this machine, as its container is "yes"`) {
-			t.Errorf("%s with !yes: plan = %q, said %q; want none, and why", mark, got, said)
-		}
-	}
-	if got, _ := planGated(t, effecttest.NewMachine(), `{ container = "!yes" }`); got == nil {
-		t.Error("no mark with !yes: plan = none, want the file")
-	}
-	if got, _ := planGated(t, effecttest.NewMachine(), `{ container = "yes" }`); got != nil {
-		t.Errorf("no mark: plan = %q, want none", got)
-	}
-}
-
-func TestWhenContainerRefusesAnotherWant(t *testing.T) {
-	t.Parallel()
-	e, _, _, _ := testEnv()
-	for _, want := range []string{"no", "true", "!no"} {
-		_, err := Load(e, tree(map[string]string{"r/units.toml.tmpl": gatedFile(`{ container = "` + want + `" }`), "r/a": "x"}))
-		if err == nil || !strings.Contains(err.Error(), `when: container "`+want+`" is not of the form ^yes$`) {
-			t.Errorf("load with container %q = %v, want it refused", want, err)
-		}
-	}
-}

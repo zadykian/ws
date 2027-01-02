@@ -20,11 +20,10 @@ func disk(freeGiB int) effecttest.Result {
 	return effecttest.Result{Out: fmt.Appendf(nil, "4096 %d %d\n", 100*gibBytes/4096, freeGiB*gibBytes/4096)}
 }
 
-// host is a machine that can mount a loop device, with a root of 100 GiB and freeGiB of it free.
+// host is a machine with a root of 100 GiB and freeGiB of it free.
 func host(freeGiB int) *effecttest.Machine {
 	m := effecttest.NewMachine()
 	m.Dirs["/var/lib/ws"] = 0o755
-	m.Files["/dev/loop-control"] = nil
 	m.Files["/proc/self/mountinfo"] = nil
 	m.Results["stat -f -c %S %b %a /var/lib/ws"] = disk(freeGiB)
 	return m
@@ -129,16 +128,6 @@ func TestARootThatWouldKeepUnderATenthFreeRefusesTheImage(t *testing.T) {
 	}
 	if _, err := plan(t, m, volumeOf(10, 100)); err != nil {
 		t.Errorf("10 GiB leaves a tenth: %v", err)
-	}
-}
-
-func TestAHostInAContainerRefusesTheVolume(t *testing.T) {
-	t.Parallel()
-	m := host(50)
-	delete(m.Files, "/dev/loop-control")
-	_, err := plan(t, m, volumeOf(4, 50))
-	if err == nil || !strings.Contains(err.Error(), "a host in a container cannot mount ClickHouse's volume") {
-		t.Errorf("err = %v", err)
 	}
 }
 

@@ -20,27 +20,31 @@ import (
 	"github.com/zadykian/ws/ubuntu/roles/fork/daemon"
 )
 
-// setupSide is what a side's setup differs in: its name, its values, whether it runs in a container
-// alone, and whether it sets up the host or keeps dotfiles. The host alone runs the secrets task,
-// asks for work before a new ws, and ends by the line that the pages name.
+// setupSide is what a side's setup differs in: its name, its values, and whether it sets up the
+// host or keeps dotfiles. The host alone runs outside a container, runs the secrets task, asks for
+// work before a new ws, and ends by the line that the pages name.
 type setupSide struct {
-	name      string
-	values    valuesSide
-	container bool
-	host      bool
+	name   string
+	values valuesSide
+	host   bool
 	// dotfiles has the plan ask mise's status, as mise's plan leaves a [dotfiles] entry out.
 	dotfiles bool
 }
 
 var (
-	guestSetup = setupSide{name: "guest", values: guestValues, container: true, dotfiles: true}
+	guestSetup = setupSide{name: "guest", values: guestValues, dotfiles: true}
 	hostSetup  = setupSide{name: "host", values: hostValues, host: true}
 )
 
-// env returns the env of the side's miserc, its name. A guest runs under a host, which runs its
-// SigNoz, so setup refuses a guest's on a machine outside a container.
+// env returns the env of the side's miserc, its name. A guest is a container under a host, which runs
+// its SigNoz. A host sets its own kernel, which a container shares with the machine it runs on. So
+// setup refuses a guest's outside a container, and a host's in one.
 func (s setupSide) env(m effect.Machine) (string, error) {
-	if s.container && !kind.InContainer(m) {
+	switch in := kind.InContainer(m); {
+	case s.host && in:
+		return "", errors.New("this machine is a container, and a host is bare metal or a VM: " +
+			"run ws ubuntu guest setup to set it up as a guest")
+	case !s.host && !in:
 		return "", errors.New("this machine is no container, and a guest runs in one: " +
 			"run ws ubuntu host setup to set it up as a host")
 	}
@@ -115,11 +119,12 @@ func newSetupCmd(p enginecli.Env, cfg setupConfig, side setupSide) *cobra.Comman
 		if err := setup.CheckInstalled(c.Context(), p.Machine, p.Version); err != nil {
 			return err
 		}
-		if err := checkValues(p.Machine, side.values); err != nil {
-			return err
-		}
+		// The side comes before its values, as each side's file holds keys that the other's refuses.
 		env, err := side.env(p.Machine)
 		if err != nil {
+			return err
+		}
+		if err := checkValues(p.Machine, side.values); err != nil {
 			return err
 		}
 		steps, err := setupSteps(c.Context(), p.Machine, cfg, env, tag)

@@ -54,10 +54,9 @@ func TestNvidiaCheckIsOffWhereTheDriverIs(t *testing.T) {
 		m   *effecttest.Machine
 		off bool
 	}{
-		"no PCI devices":          {effecttest.NewMachine(), true},
-		"virtio's display":        {virtio, true},
-		"a container's host card": {containerWithCard(), true},
-		"the card":                {card, false},
+		"no PCI devices":   {effecttest.NewMachine(), true},
+		"virtio's display": {virtio, true},
+		"the card":         {card, false},
 	} {
 		why := unitOff(t, tc.m, "packages/nvidia")
 		if (why != "") != tc.off {

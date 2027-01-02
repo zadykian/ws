@@ -95,7 +95,6 @@ stops ClickHouse's inserts and never fills the root.
   is no more than the GiB value's default, so a growth past it takes a set percent. A smaller size
   is refused, as a shrink may lose data: follow
   [the steps of a shrink by hand](../../runbook.md#signozs-volume).
-- A host in a container cannot make a loop device, and is refused.
 - Unmounted, the volume leaves ClickHouse's container unable to start, rather than write to the
   root. A failed mount fails no boot.
 - An ext4 error stops the volume's writes, and the root goes on. Nothing checks the volume at boot:

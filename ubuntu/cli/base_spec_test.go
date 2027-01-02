@@ -5,7 +5,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
@@ -13,38 +12,15 @@ import (
 	"github.com/zadykian/ws/engine/core/kind"
 )
 
-// The swap and vm.swappiness are the kernel's, which a container shares with its host, so base's
+// The swap and vm.swappiness are the kernel's, which a guest shares with its host, so base's
 // units that set them are tried on the fake machine alone.
 
 const swappinessFile = "/etc/sysctl.d/99-swappiness.conf"
 
 // baseUnits loads the specs of side for its default values on m and u, and returns their units in
-// the order they run, with what they say on out.
-func baseUnits(t *testing.T, side string, m *effecttest.Machine, u *effecttest.Units) ([]kind.Unit, *effecttest.Out) {
-	out := &effecttest.Out{}
-	return loadSpecs(t, kind.Env{M: m, U: u, Out: out, Data: sideValues(t)[side], Side: side, Self: selfPath}), out
-}
-
-func TestBaseSwapOffInAContainer(t *testing.T) {
-	t.Parallel()
-	for _, mark := range []string{"/.dockerenv", "/run/.containerenv", "/run/systemd/container"} {
-		m := effecttest.NewMachine()
-		m.Files[mark] = nil
-		units, out := baseUnits(t, "host", m, &effecttest.Units{})
-		for _, name := range []string{"service/base-swap", "state/base-swap", "service/base-sysctl"} {
-			if got := applyUnit(t, units, name); got != nil {
-				t.Errorf("%s, %s: plan %q, want none", mark, name, got)
-			}
-			if !slices.Contains(out.Lines, "say: "+name+`: off on this machine, as its container is "yes"`) {
-				t.Errorf("%s, %s: said %q, want the unit off", mark, name, out.Lines)
-			}
-		}
-		if slices.ContainsFunc(m.Calls, func(c string) bool {
-			return strings.Contains(c, "/proc/swaps") || strings.Contains(c, "/proc/sys/vm") || strings.HasPrefix(c, "root ")
-		}) {
-			t.Errorf("%s: calls %q, want no read of the swap or the kernel's settings", mark, m.Calls)
-		}
-	}
+// the order they run.
+func baseUnits(t *testing.T, side string, m *effecttest.Machine, u *effecttest.Units) []kind.Unit {
+	return loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: sideValues(t)[side], Side: side, Self: selfPath})
 }
 
 const (
@@ -180,11 +156,10 @@ func (s swapTrial) holds(t *testing.T, areas, lines, calls string, file bool) {
 	}
 }
 
-func TestBaseSwappinessFileInAContainer(t *testing.T) {
+func TestBaseSwappinessFile(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	m.Files["/.dockerenv"] = nil
-	units, _ := baseUnits(t, "guest", m, &effecttest.Units{})
+	units := baseUnits(t, "guest", m, &effecttest.Units{})
 	applyUnit(t, units, "file/base-swappiness")
 	got := string(m.Files[swappinessFile])
 	if !strings.HasPrefix(got, "# Written by github.com/zadykian/ws") || !strings.HasSuffix(got, "\nvm.swappiness = 10\n") {
