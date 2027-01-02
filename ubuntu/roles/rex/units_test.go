@@ -40,13 +40,6 @@ func units(t *testing.T) (*effecttest.Machine, []kind.Unit) {
 	return m, us
 }
 
-func apply(t *testing.T, us []kind.Unit, name string) {
-	u := rolestest.Unit(t, us, name)
-	if err := u.Step.Apply(t.Context(), rolestest.Plan(t, u)); err != nil {
-		t.Fatal(err)
-	}
-}
-
 // rex server install reaches root's systemd, which lingering starts, so lingering comes first, after
 // root's login shell, which that systemd takes as SHELL. The drop-ins follow the server, the skill claude's
 // last write of its settings, and the config the server.
@@ -84,7 +77,7 @@ func TestRootsServerInstallsUnlessItsSocketIsEnabled(t *testing.T) {
 			if want := []string{"run env XDG_RUNTIME_DIR=/run/user/0 rex server install as root"}; tc.runs != slices.Equal(got, want) {
 				t.Errorf("plan = %q, want the install %v", got, tc.runs)
 			}
-			apply(t, us, "state/rex-server")
+			rolestest.Apply(t, rolestest.Unit(t, us, "state/rex-server"))
 			if slices.Contains(m.Calls, "run "+install) != tc.runs {
 				t.Errorf("calls %q, want the install %v", m.Calls, tc.runs)
 			}

@@ -33,7 +33,7 @@ func TestTheModuleIsTheRolesFileChecked(t *testing.T) {
 	}
 	m, us := units(t)
 	m.Results[checkModule] = effecttest.Result{}
-	apply(t, us, "file/rex-module")
+	rolestest.Apply(t, rolestest.Unit(t, us, "file/rex-module"))
 	if got := m.Files[rex.Module]; string(got) != string(want) {
 		t.Errorf("%s = %q, want the role's file", rex.Module, got)
 	}
@@ -65,7 +65,7 @@ func TestTheLineGoesAtTheTopOfInit(t *testing.T) {
 	m.Files[rex.Init] = []byte(users)
 	m.Results[checkInit] = effecttest.Result{}
 	m.Results[loaded] = effecttest.Result{Err: exec.Command("sh", "-c", "exit 1").Run()}
-	apply(t, us, "file/rex-init")
+	rolestest.Apply(t, rolestest.Unit(t, us, "file/rex-init"))
 	if got, want := string(m.Files[rex.Init]), loadLine+"\n\n"+users; got != want {
 		t.Errorf("init.lua = %q, want %q", got, want)
 	}
