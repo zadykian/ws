@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/ubuntu/fault"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
 )
 
@@ -76,12 +77,12 @@ func HostWaits(m effect.Machine) (Waits, error) {
 }
 
 // Overdue returns a line for each wait of the machine that maxNights whole nights left, as faults,
-// and for each younger one, as notes.
-func (w Waits) Overdue(machine string, now time.Time) (faults, notes []string) {
+// and for each younger one, as notes. short is the machine in a fault's subject.
+func (w Waits) Overdue(machine, short string, now time.Time) (faults []fault.Fault, notes []string) {
 	for _, held := range []struct {
-		what string
+		name, what string
 		wait
-	}{{"an upgrade has waited", w.Upgrade}, {"a reboot has waited", w.Reboot}, {"the probe has failed for", w.Probe}} {
+	}{{"upgrade", "an upgrade has waited", w.Upgrade}, {"reboot", "a reboot has waited", w.Reboot}, {"probe", "the probe has failed for", w.Probe}} {
 		if held.Why == "" {
 			continue
 		}
@@ -91,7 +92,7 @@ func (w Waits) Overdue(machine string, now time.Time) (faults, notes []string) {
 		}
 		line := fmt.Sprintf("%s: %s %s: %s", machine, held.what, span, wire.Printable(held.Why))
 		if held.whole(now) >= maxNights {
-			faults = append(faults, line)
+			faults = append(faults, fault.Fault{Subject: short + ": " + held.name, Text: line})
 		} else {
 			notes = append(notes, line)
 		}

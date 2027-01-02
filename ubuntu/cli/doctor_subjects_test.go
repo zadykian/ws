@@ -1,0 +1,92 @@
+package cli
+
+import (
+	"os"
+	"path"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/pelletier/go-toml/v2"
+
+	"github.com/zadykian/ws/engine/core/effect/effecttest"
+	"github.com/zadykian/ws/ubuntu/fault"
+	"github.com/zadykian/ws/ubuntu/roles/base"
+	"github.com/zadykian/ws/ubuntu/roles/docker"
+)
+
+// doctorCheck is a check of a role's mise.host.toml.
+type doctorCheck struct {
+	Run  string `toml:"run"`
+	Hint string `toml:"hint"`
+}
+
+// doctorChecks are the checks of the doctor by their names, as the host's roles declare them.
+func doctorChecks(t *testing.T) map[string]doctorCheck {
+	t.Helper()
+	files, err := filepath.Glob(rolesDir + "/*/mise.host.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	checks := map[string]doctorCheck{}
+	for _, file := range files {
+		text, err := os.ReadFile(file) //nolint:gosec // G304: a role's own file
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Each file adds its tables to the map.
+		c := struct {
+			Doctor struct {
+				Checks map[string]doctorCheck `toml:"checks"`
+			} `toml:"doctor"`
+		}{}
+		if err := toml.Unmarshal(text, &c); err != nil {
+			t.Fatalf("%s: %v", file, err)
+		}
+		for name, check := range c.Doctor.Checks {
+			checks[name] = check
+		}
+	}
+	return checks
+}
+
+// The line of each check that covers several parts writes their subjects to the file of the check's
+// own name, which the notifier reads. Another name would fail nothing, and lose the subjects.
+func TestAChecksLineWritesItsSubjects(t *testing.T) {
+	t.Parallel()
+	const old = `{"upgrade":{"nights":3,"last":"2026-12-20T06:15:00Z","why":"main: make, pid 9"}}`
+	smart := effecttest.NewMachine()
+	smart.Results[smartShow] = effecttest.Result{Out: []byte("ConditionResult=yes\nConditionTimestampMonotonic=7\n")}
+	smart.Results["smartctl --scan -j"] = effecttest.Result{Out: []byte(`{"devices":[{"name":"/dev/sda","type":"sat"}]}`)}
+	smart.Results["smartctl -H -j -n standby -d sat /dev/sda"] = effecttest.Result{Out: []byte(`{"smart_status":{"passed":false}}`)}
+	snapshots := effecttest.NewMachine()
+	snapshots.Files[hostVars] = []byte(guestsFile)
+	snapshots.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[]`)}
+	nights := effecttest.NewMachine()
+	nights.Files[hostVars], nights.Files[bootIDFile] = []byte(guestsFile), []byte("one\n")
+	nights.Files[base.WaitsFile], nights.Files[docker.StoppedFile] = []byte(old), []byte("aaa store left-down\n")
+	nights.Starts = map[string]effecttest.Result{"incus exec lab -- sh -c ": {}}
+
+	checks := doctorChecks(t)
+	for name, c := range map[string]struct {
+		m    *effecttest.Machine
+		want string
+	}{
+		"disks-smart":     {smart, "/dev/sda\n"},
+		"disks-space":     {spaceHost("9", "40"), "/\nthe pool ws\n"},
+		"disks-snapshots": {snapshots, "lab\n"},
+		"reboot":          {nights, "host: upgrade\nhost: containers down\n"},
+	} {
+		args, ok := strings.CutPrefix(checks[name].Run, selfPath+" ")
+		if !ok {
+			t.Errorf("%s: its line %q runs no ws", name, checks[name].Run)
+			continue
+		}
+		p := fakeProcess()
+		p.Machine, p.Euid = c.m, 0
+		status, stdout, stderr := runWs(p, "", strings.Fields(args)...)
+		if got := string(c.m.Files[path.Join(fault.Dir, name)]); status != 1 || got != c.want {
+			t.Errorf("%s: status %d, stdout %q, stderr %q, subjects %q; want 1 and %q", name, status, stdout, stderr, got, c.want)
+		}
+	}
+}

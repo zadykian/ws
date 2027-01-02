@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/zadykian/ws/ubuntu/fault"
 	"github.com/zadykian/ws/ubuntu/work"
 )
 
@@ -66,21 +67,22 @@ func TestOverdueFailsAfterThreeWholeNights(t *testing.T) {
 	west := time.FixedZone("west", -5*60*60)
 	last := time.Date(2026, 12, 24, 22, 15, 0, 0, west)
 	for _, c := range []struct {
-		name          string
-		waits         Waits
-		now           time.Time
-		faults, notes []string
+		name   string
+		waits  Waits
+		now    time.Time
+		faults []fault.Fault
+		notes  []string
 	}{
 		{name: "nothing waits", now: last},
-		{"two nights", Waits{Upgrade: wait{2, last, "x"}}, last.AddDate(0, 0, 9), nil, []string{"main: an upgrade has waited 2 nights: x"}},
-		{"the third lasts", Waits{Upgrade: wait{3, last, "x"}}, last.Add(time.Hour), nil, []string{"main: an upgrade has waited 3 nights: x"}},
-		{"the third is over", Waits{Upgrade: wait{3, last, "x"}}, last.Add(2 * time.Hour), []string{"main: an upgrade has waited 3 nights: x"}, nil},
-		{"the fourth lasts", Waits{Reboot: wait{4, last, "x"}}, last.Add(time.Hour), []string{"main: a reboot has waited 4 nights: x"}, nil},
+		{"two nights", Waits{Upgrade: wait{2, last, "x"}}, last.AddDate(0, 0, 9), nil, []string{"the guest main: an upgrade has waited 2 nights: x"}},
+		{"the third lasts", Waits{Upgrade: wait{3, last, "x"}}, last.Add(time.Hour), nil, []string{"the guest main: an upgrade has waited 3 nights: x"}},
+		{"the third is over", Waits{Upgrade: wait{3, last, "x"}}, last.Add(2 * time.Hour), []fault.Fault{{Subject: "main: upgrade", Text: "the guest main: an upgrade has waited 3 nights: x"}}, nil},
+		{"the fourth lasts", Waits{Reboot: wait{4, last, "x"}}, last.Add(time.Hour), []fault.Fault{{Subject: "main: reboot", Text: "the guest main: a reboot has waited 4 nights: x"}}, nil},
 		{"each kind", Waits{Upgrade: wait{3, last, "a"}, Reboot: wait{1, last, "b"}, Probe: wait{3, last, "c\x1b[2J"}}, last.AddDate(0, 0, 1),
-			[]string{"main: an upgrade has waited 3 nights: a", "main: the probe has failed for 3 nights: c?[2J"},
-			[]string{"main: a reboot has waited 1 night: b"}},
+			[]fault.Fault{{Subject: "main: upgrade", Text: "the guest main: an upgrade has waited 3 nights: a"}, {Subject: "main: probe", Text: "the guest main: the probe has failed for 3 nights: c?[2J"}},
+			[]string{"the guest main: a reboot has waited 1 night: b"}},
 	} {
-		faults, notes := c.waits.Overdue("main", c.now)
+		faults, notes := c.waits.Overdue("the guest main", "main", c.now)
 		if !slices.Equal(faults, c.faults) || !slices.Equal(notes, c.notes) {
 			t.Errorf("%s: faults %q, notes %q; want %q and %q", c.name, faults, notes, c.faults, c.notes)
 		}

@@ -11,29 +11,13 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
-
-	"github.com/pelletier/go-toml/v2"
 )
 
 // gitProxyCheck gives the line of the doctor's check git-proxy, over the guests below dir and with
 // its retries a second apart.
 func gitProxyCheck(t *testing.T, dir string) string {
 	t.Helper()
-	text, err := os.ReadFile(rolesDir + "/gitproxy/mise.host.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var c struct {
-		Doctor struct {
-			Checks map[string]struct {
-				Run string `toml:"run"`
-			} `toml:"checks"`
-		} `toml:"doctor"`
-	}
-	if err := toml.Unmarshal(text, &c); err != nil {
-		t.Fatal(err)
-	}
-	run := c.Doctor.Checks["git-proxy"].Run
+	run := doctorChecks(t)["git-proxy"].Run
 	for _, part := range []string{"/run/ws/guests/", "--retry-delay 20 "} {
 		if strings.Count(run, part) != 1 {
 			t.Fatalf("the check's line holds %q other than once:\n%s", part, run)

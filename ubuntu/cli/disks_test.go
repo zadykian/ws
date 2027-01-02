@@ -83,6 +83,23 @@ func TestDisksSpaceHoldsEachFloor(t *testing.T) {
 	}
 }
 
+// A read that fails is a fault of its own part, and drops no fault of the other.
+func TestDisksSpaceKeepsAFaultBesideAFailedRead(t *testing.T) {
+	t.Parallel()
+	m := spaceHost("9", "200")
+	m.Results["zpool list -H -p -o size ws"] = effecttest.Result{Err: effecttest.ExitError(1)}
+	status, stdout, _ := runDisks(m, 0, "space")
+	if got := string(m.Files["/run/ws/doctor/disks-space"]); status != 1 || got != "/\nthe pool ws\n" || !strings.HasPrefix(stdout, "/ keeps 9% free, under ") {
+		t.Errorf("status %d, stdout %q, subjects %q; want both parts", status, stdout, got)
+	}
+	m = spaceHost("40", "40")
+	m.Results["stat -f -c %S %b %a /"] = effecttest.Result{Err: effecttest.ExitError(1)}
+	status, stdout, _ = runDisks(m, 0, "space")
+	if got := string(m.Files["/run/ws/doctor/disks-space"]); status != 1 || got != "/\nthe pool ws\n" || !strings.Contains(stdout, "unreserved space keeps 10% free") {
+		t.Errorf("status %d, stdout %q, subjects %q; want both parts", status, stdout, got)
+	}
+}
+
 // snapshots names each guest of the list with no fresh snapshot, and leaves out a fork.
 func TestDisksSnapshotsNamesAStaleGuest(t *testing.T) {
 	t.Parallel()

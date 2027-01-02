@@ -12,6 +12,7 @@ import (
 
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect"
+	"github.com/zadykian/ws/ubuntu/fault"
 	"github.com/zadykian/ws/ubuntu/roles/base"
 	"github.com/zadykian/ws/ubuntu/roles/docker"
 	"github.com/zadykian/ws/ubuntu/roles/fork/wire"
@@ -58,35 +59,36 @@ func upgradesCheck(p enginecli.Env) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			var faults, notes []string
+			var faults []fault.Fault
+			var notes []string
 			if !v.Base.NightlyUpgrades {
 				notes = append(notes, upgradesOff)
 			}
 			// With the switch off no night's run ends a wait, so an old one is a note and no fault.
 			now := time.Now()
-			held := func(machine string, w base.Waits) {
-				late, young := w.Overdue(machine, now)
+			held := func(machine, short string, w base.Waits) {
+				late, young := w.Overdue(machine, short, now)
 				if !v.Base.NightlyUpgrades {
-					late, young = nil, append(late, young...)
+					late, young = nil, append(fault.Texts(late), young...)
 				}
 				faults, notes = append(faults, late...), append(notes, young...)
 			}
-			held("this host", waits)
+			held("this host", "host", waits)
 			list, err := p.Machine.ReadFile(docker.StoppedFile)
 			if err != nil && !errors.Is(err, fs.ErrNotExist) {
 				return err
 			}
-			faults = append(faults, leftDown("this host", "host", list)...)
+			faults = append(faults, leftDown("this host", "host", "host", list)...)
 			for _, name := range v.Incus.GuestNames() {
 				waits, list, err := guestNights(c.Context(), p.Machine, name)
 				if err != nil {
 					notes = append(notes, fmt.Sprintf("the guest %s: no read of its nights: %v", name, err))
 					continue
 				}
-				held("the guest "+name, waits)
-				faults = append(faults, leftDown("the guest "+name, "guest", list)...)
+				held("the guest "+name, name, waits)
+				faults = append(faults, leftDown("the guest "+name, name, "guest", list)...)
 			}
-			return report(c.OutOrStdout(), faults, notes, "upgrades: none has waited three nights")
+			return report(c, p, "reboot", faults, notes, "upgrades: none has waited three nights")
 		},
 	}
 }
@@ -109,14 +111,14 @@ func guestNights(ctx context.Context, m effect.Machine, name string) (waits base
 }
 
 // leftDown returns a fault where the text of a machine's docker.StoppedFile holds a container that did
-// not start again.
-func leftDown(machine, side string, text []byte) []string {
+// not start again. short is the machine in its subject.
+func leftDown(machine, short, side string, text []byte) []fault.Fault {
 	names := docker.LeftDown(text)
 	if len(names) == 0 {
 		return nil
 	}
-	return []string{fmt.Sprintf("%s: Docker's upgrade left down %s: run ws ubuntu %s docker upgrade after there, which starts each or says why",
-		machine, wire.Printable(strings.Join(names, ", ")), side)}
+	return []fault.Fault{{Subject: short + ": containers down", Text: fmt.Sprintf("%s: Docker's upgrade left down %s: run ws ubuntu %s docker upgrade after there, which starts each or says why",
+		machine, wire.Printable(strings.Join(names, ", ")), side)}}
 }
 
 // newGuestUpgradesCmd returns ws ubuntu guest upgrades.
