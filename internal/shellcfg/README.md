@@ -61,8 +61,6 @@ guest, which takes no secret.
 ## Use
 
 Edit `starship.toml` or `atuin.toml`, and run each side's setup. Both sides run the versions of
-`tools.toml`, so that each file meets one set of keys. `make pins` bumps that file and each
-side's lock, or by hand, each side's `mise lock`, as
-[A new version](../../ubuntu/roles/lazygit/README.md#a-new-version) of lazygit runs it. `starship
-print-config` warns of a key it does not know and exits 0: CI's `host` and `client` jobs fail on
-its warning.
+`tools.toml`, so that each file meets one set of keys. `make pins` bumps that file, or
+you do ([A pin by hand](../../.tools/README.md#a-pin-by-hand)). `starship print-config` warns of a
+key it does not know and exits 0: CI's `host` and `client` jobs fail on its warning.

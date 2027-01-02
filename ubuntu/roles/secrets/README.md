@@ -137,14 +137,9 @@ more than `${NAME}` references.
 with `all_config_filenames` in fnox's `crates/fnox-core/src/config.rs`.
 
 The role's `mise.toml` links [`tools.toml`](../../../internal/fnox/tools.toml), the one pin of
-fnox, which the Mac's role links too, as both sides read one repository. `make pins` bumps it with
-each side's lock ([The pins](../../../.tools/README.md#the-pins)). To bump it by hand:
-
-1. Change its version in `tools.toml`.
-2. Write the locks again, in a container with git and mise:
-   `MISE_ENV=guest MISE_LOCKED=0 mise -C ubuntu/guest lock --platform linux-x64,linux-arm64`,
-   `MISE_ENV=host MISE_LOCKED=0 mise -C ubuntu/host lock --platform linux-x64,linux-arm64` and
-   `MISE_ENV=macos MISE_LOCKED=0 mise -C macos lock --platform macos-arm64`.
+fnox, which the Mac's role links too, as both sides read one repository. `make pins` bumps it
+([The pins](../../../.tools/README.md#the-pins)), or you do
+([A pin by hand](../../../.tools/README.md#a-pin-by-hand)).
 
 ## Limits
 

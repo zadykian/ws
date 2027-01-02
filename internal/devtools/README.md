@@ -10,10 +10,9 @@ too: `.tools/run` reads the version here, and the URL and SHA-256 from the guest
 
 ## Use
 
-`make pins` bumps it with each side's lock ([The pins](../../.tools/README.md#the-pins)). By hand,
-change the version in `tools.toml`, and lock each side again in a copy of the tree, as
-[The tools](../../ubuntu/roles/devtools/README.md#the-tools) says. Each side's links read the
-version by `tool`.
+`make pins` bumps it ([The pins](../../.tools/README.md#the-pins)), or you do
+([A pin by hand](../../.tools/README.md#a-pin-by-hand)). Each side's links read the version by
+`tool`.
 
 ## Limits
 

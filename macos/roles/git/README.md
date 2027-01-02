@@ -10,9 +10,10 @@ by a YubiKey's key, and gh is GitHub's credential command, so that a push takes 
 
 - Keep your own settings in `~/.gitconfig`. It includes ws's at its top, so that yours win where
   both set one, such as `user.email`.
-- `make pins` moves gh on, with the lock ([The pins](../../../.tools/README.md#the-pins)). By hand,
-  change its pin in [`mise.macos.toml`](mise.macos.toml) and lock it again with `MISE_LOCKED=0`.
-  The lock must hold the new release's URL and SHA-256, as gh's release lists them.
+- `make pins` moves gh on in [`mise.macos.toml`](mise.macos.toml)
+  ([The pins](../../../.tools/README.md#the-pins)), or you do
+  ([A pin by hand](../../../.tools/README.md#a-pin-by-hand)). Then the lock must hold the new
+  release's URL and SHA-256, as gh's release lists them.
 
 ### The signing key
 
