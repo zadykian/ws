@@ -8,13 +8,13 @@ import (
 )
 
 // sizes are the host's sizes that the pool holds: each guest's disk and Docker volume, then the
-// registry's two datasets.
+// mirrors' dataset.
 func (h Host) sizes() []Size {
 	var sizes []Size
 	for _, g := range h.Incus.Guests {
 		sizes = append(sizes, g.Disk, g.Docker)
 	}
-	return append(sizes, h.Registry.Mirror, h.Registry.Cache)
+	return append(sizes, h.Registry.Mirror)
 }
 
 const (
@@ -50,7 +50,7 @@ func (h Host) Sized(pool int64) Host {
 		guests[i].Disk, guests[i].Docker = g.Disk.text(pool), g.Docker.text(pool)
 	}
 	h.Incus.Guests = guests
-	h.Registry.Mirror, h.Registry.Cache = h.Registry.Mirror.text(pool), h.Registry.Cache.text(pool)
+	h.Registry.Mirror = h.Registry.Mirror.text(pool)
 	return h
 }
 

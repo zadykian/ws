@@ -14,15 +14,13 @@ import (
 )
 
 // Registry is the host's WS_REGISTRY: the pull-through mirrors of image registries that every
-// guest's Docker reads, and the writable registry for the guests' build cache.
+// guest's Docker reads.
 type Registry struct {
 	// Mirrors are the registries to mirror, each a DNS name, as ghcr.io. An empty list runs none.
 	Mirrors []string `yaml:"mirrors"`
 	// Mirror is the size of the mirrors' dataset in the pool, which it reserves. It takes a whole
 	// number of MiB, GiB or TiB, as 100GiB, or a share of the pool, as 5%.
 	Mirror Size `yaml:"mirror"`
-	// Cache is the size of the build cache's dataset, which it reserves too, in the form of Mirror.
-	Cache Size `yaml:"cache"`
 }
 
 // MirrorsFile names each mirror, with the address that a guest's Docker takes it at. The host
@@ -70,7 +68,7 @@ const dockerHub = "docker.io"
 
 // defaultRegistry mirrors the registries that images come from most.
 func defaultRegistry() Registry {
-	return Registry{Mirrors: []string{dockerHub, "ghcr.io", "mcr.microsoft.com"}, Mirror: "5%", Cache: "5%"}
+	return Registry{Mirrors: []string{dockerHub, "ghcr.io", "mcr.microsoft.com"}, Mirror: "5%"}
 }
 
 // Remote returns the URL of the upstream's registry.
@@ -84,9 +82,6 @@ func Remote(upstream string) string {
 // MirrorBytes returns the mirrors' dataset's size in bytes, as Host.Sized leaves it. A share that
 // no pool resolved, and a size that check refuses, give 0.
 func (r Registry) MirrorBytes() int64 { return r.Mirror.Bytes(0) }
-
-// CacheBytes returns the build cache's dataset's size in bytes, as MirrorBytes does the mirrors'.
-func (r Registry) CacheBytes() int64 { return r.Cache.Bytes(0) }
 
 // IsMirrorName reports whether name is a registry's name that WS_REGISTRY takes.
 func IsMirrorName(name string) bool { return mirrorName.MatchString(name) }
@@ -104,13 +99,8 @@ func (r Registry) check() error {
 			return fmt.Errorf("WS_REGISTRY mirrors holds %s twice", name)
 		}
 	}
-	for _, s := range []struct {
-		field string
-		size  Size
-	}{{"mirror", r.Mirror}, {"cache", r.Cache}} {
-		if !s.size.valid() {
-			return fmt.Errorf("WS_REGISTRY %s is %q: it takes a whole number of MiB, GiB or TiB that fits 63 bits of bytes, as 100GiB, or a share of the pool, as 5%%", s.field, s.size)
-		}
+	if !r.Mirror.valid() {
+		return fmt.Errorf("WS_REGISTRY mirror is %q: it takes a whole number of MiB, GiB or TiB that fits 63 bits of bytes, as 100GiB, or a share of the pool, as 5%%", r.Mirror)
 	}
 	return nil
 }

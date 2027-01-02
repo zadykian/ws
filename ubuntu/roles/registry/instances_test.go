@@ -13,8 +13,6 @@ import (
 	"github.com/zadykian/ws/ubuntu/values"
 )
 
-const cacheDropInDir = unitsDir + "/ws-registry@cache.service.d"
-
 var twoMirrors = values.Registry{Mirrors: []string{"docker.io", "ghcr.io"}, Mirror: "4GiB"}
 
 // A mirror's config names its upstream and its ports, holds no credential, and keeps its data below
@@ -40,35 +38,6 @@ func TestInstanceConfigOfGHCR(t *testing.T) {
 	}
 }
 
-// The build cache's config has no proxy, so that it takes a push, and its data is the mount's root.
-func TestInstanceConfigOfTheCacheHasNoProxy(t *testing.T) {
-	t.Parallel()
-	got := string(CacheConfig())
-	for _, want := range []string{"rootdirectory: /var/lib/registry/cache\n", "addr: 127.0.0.1:14400\n", "addr: 127.0.0.1:14500\n", "enabled: false\n", "version: 0.1\n"} {
-		if !strings.Contains(got, want) {
-			t.Errorf("the config lacks %q:\n%s", want, got)
-		}
-	}
-	for _, bad := range []string{"proxy", "remoteurl", "username", "password", "tls", "0.0.0.0", "secret"} {
-		if strings.Contains(got, bad) {
-			t.Errorf("the config holds %q:\n%s", bad, got)
-		}
-	}
-}
-
-// The build cache runs before the mirrors, whatever the list holds, and a list of none leaves it.
-func TestInstancesStartTheCache(t *testing.T) {
-	t.Parallel()
-	m, u := effecttest.NewMachine(), &effecttest.Units{}
-	rs, err := Instances(m, u, values.Registry{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got, want := resourcetest.Settle(t, rs), []string{"create directory " + ConfigDir + ", owner 0:0, mode 755", "create " + ConfigFile(CacheName), "create directory " + cacheDropInDir + ", owner 0:0, mode 755", "create " + cacheDropInDir + "/data.conf", "reload systemd's unit files", "enable " + Service(CacheName), "start " + Service(CacheName), "create " + values.MirrorsFile}; !slices.Equal(got, want) {
-		t.Errorf("changes %q, want %q", got, want)
-	}
-}
-
 func TestInstancesStartEachMirrorAndWriteTheFile(t *testing.T) {
 	t.Parallel()
 	m, u := effecttest.NewMachine(), &effecttest.Units{}
@@ -78,8 +47,7 @@ func TestInstancesStartEachMirrorAndWriteTheFile(t *testing.T) {
 	}
 	got := resourcetest.Settle(t, rs)
 	want := []string{
-		"create directory " + ConfigDir + ", owner 0:0, mode 755", "create " + ConfigFile("cache"),
-		"create directory " + cacheDropInDir + ", owner 0:0, mode 755", "create " + cacheDropInDir + "/data.conf", "reload systemd's unit files", "enable ws-registry@cache.service", "start ws-registry@cache.service",
+		"create directory " + ConfigDir + ", owner 0:0, mode 755",
 		"create " + ConfigFile("docker.io"), "enable ws-registry@docker.io.service", "start ws-registry@docker.io.service",
 		"create " + ConfigFile("ghcr.io"), "enable ws-registry@ghcr.io.service", "start ws-registry@ghcr.io.service", "create " + values.MirrorsFile,
 	}
@@ -136,22 +104,20 @@ func TestInstancesRestartAChangedOne(t *testing.T) {
 	}
 }
 
-// A mirror that the list lacks stops, and its config and data go. The build cache stays as it
-// stands, as its name is no mirror's.
+// A mirror that the list lacks stops, and its config and data go. A config whose name is
+// no mirror's stays.
 func TestInstancesStopAGoneOne(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	for _, f := range []string{ConfigFile("quay.io"), MirrorsMount + "/quay.io/x"} {
 		m.Files[f] = []byte("x")
 	}
-	m.Files[ConfigFile(CacheName)] = CacheConfig()
-	m.Files[cacheDropInDir+"/data.conf"] = cacheDropIn
+	m.Files[ConfigFile("other")] = []byte("x")
 	m.Files[values.MirrorsFile] = nil
-	m.Dirs[MirrorsMount+"/quay.io"], m.Dirs[ConfigDir], m.Dirs[cacheDropInDir] = 0o700, 0o755, 0o755
+	m.Dirs[MirrorsMount+"/quay.io"], m.Dirs[ConfigDir] = 0o700, 0o755
 	m.Dirs[unitsDir+"/multi-user.target.wants"] = 0o755
 	m.Links[unitsDir+"/multi-user.target.wants/ws-registry@quay.io.service"] = unitsDir + "/ws-registry@.service"
-	m.Links[unitsDir+"/multi-user.target.wants/ws-registry@cache.service"] = unitsDir + "/ws-registry@.service"
-	u := &effecttest.Units{States: map[string]effect.UnitState{Service("quay.io"): {Enabled: true, Active: true}, Service(CacheName): {Enabled: true, Active: true}}}
+	u := &effecttest.Units{States: map[string]effect.UnitState{Service("quay.io"): {Enabled: true, Active: true}}}
 	rs, err := Instances(m, u, values.Registry{})
 	if err != nil {
 		t.Fatal(err)
@@ -166,32 +132,8 @@ func TestInstancesStopAGoneOne(t *testing.T) {
 			t.Errorf("changes %q lack %q", got, w)
 		}
 	}
-	for _, c := range got {
-		if strings.Contains(c, CacheName) {
-			t.Errorf("a change touches the build cache: %q", c)
-		}
-	}
-	if _, ok := m.Files[ConfigFile(CacheName)]; !ok {
-		t.Error("cache.yml went")
-	}
-}
-
-// The cache's drop-in is part of its instance: a changed drop-in reloads systemd and restarts the
-// running cache once, and no other registry.
-func TestInstancesRestartTheCacheOnAChangedDropIn(t *testing.T) {
-	t.Parallel()
-	m, u := threeRunning(t)
-	m.Files[cacheDropInDir+"/data.conf"] = []byte("old\n")
-	u.States[Service(CacheName)] = effect.UnitState{Enabled: true, Active: true}
-	u.Calls = nil
-	rs, err := Instances(m, u, values.Registry{Mirrors: []string{"docker.io", "ghcr.io", "mcr.microsoft.com"}, Mirror: "4GiB"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	got := resourcetest.Settle(t, rs)
-	want := []string{"write " + cacheDropInDir + "/data.conf", "reload systemd's unit files", "note the owed restart of " + Service(CacheName), "restart " + Service(CacheName)}
-	if !slices.Equal(got, want) {
-		t.Errorf("changes %q, want %q", got, want)
+	if _, ok := m.Files[ConfigFile("other")]; !ok {
+		t.Error("other.yml went")
 	}
 }
 

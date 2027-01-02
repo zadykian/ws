@@ -40,23 +40,23 @@ func TestAShareIsWholeMiBOfThePool(t *testing.T) {
 func TestSharesOverWhatZFSReservesAreRefused(t *testing.T) {
 	t.Parallel()
 	data := "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.0.10, cpu: 4, memory: 8GiB, disk: 60%, docker: 30%}\n" +
-		"WS_REGISTRY: {mirror: 1%, cache: 5%}\n"
+		"WS_REGISTRY: {mirror: 6%}\n"
 	if _, err := ParseHost([]byte(data)); err != nil {
 		t.Errorf("shares of 96%% = %v, want them taken", err)
 	}
-	if _, err := ParseHost([]byte(strings.Replace(data, "mirror: 1%", "mirror: 2%", 1))); err == nil ||
+	if _, err := ParseHost([]byte(strings.Replace(data, "mirror: 6%", "mirror: 7%", 1))); err == nil ||
 		!strings.Contains(err.Error(), "give 97% of the pool in shares: keep the sum to 96% or under") {
 		t.Errorf("ParseHost = %v, want the sum of 97%% refused", err)
 	}
-	if _, err := ParseHost([]byte(strings.Replace(data, "cache: 5%", "cache: 8GiB", 1))); err != nil {
-		t.Errorf("shares of 91%% beside bytes = %v, want them taken", err)
+	if _, err := ParseHost([]byte(strings.Replace(data, "mirror: 6%", "mirror: 8GiB", 1))); err != nil {
+		t.Errorf("shares of 90%% beside bytes = %v, want them taken", err)
 	}
 }
 
 func TestSizesThatPassThePoolAreRefused(t *testing.T) {
 	t.Parallel()
 	data := "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.0.10, cpu: 4, memory: 8GiB, disk: 90GiB, docker: 25%}\n" +
-		"WS_REGISTRY: {mirror: 1GiB, cache: 1GiB}\n"
+		"WS_REGISTRY: {mirror: 2GiB}\n"
 	h, err := ParseHost([]byte(data))
 	if err != nil {
 		t.Fatal(err)
@@ -76,11 +76,11 @@ func TestSizesThatPassThePoolAreRefused(t *testing.T) {
 func TestSizedResolvesEachShareAndKeepsTheGuestsLoad(t *testing.T) {
 	t.Parallel()
 	data := "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.0.10, cpu: 4, memory: 8GiB, disk: 25%, docker: 8GiB}\n" +
-		"WS_REGISTRY: {mirror: 5%, cache: 1GiB}\n"
+		"WS_REGISTRY: {mirror: 5%}\n"
 	h := loadedHost(t, data, nil)
 	sized := h.Sized(100 << 30)
 	g := sized.Incus.Guests[0]
-	if g.Disk != "25600MiB" || g.Docker != "8GiB" || sized.Registry.Mirror != "5120MiB" || sized.Registry.CacheBytes() != 1<<30 {
+	if g.Disk != "25600MiB" || g.Docker != "8GiB" || sized.Registry.Mirror != "5120MiB" {
 		t.Errorf("sized: disk %q, docker %q, registry %+v", g.Disk, g.Docker, sized.Registry)
 	}
 	if _, err := g.Own(); err != nil {
@@ -96,7 +96,7 @@ func TestSizedResolvesEachShareAndKeepsTheGuestsLoad(t *testing.T) {
 func TestSizesInBytesOverWhatZFSReservesAreRefused(t *testing.T) {
 	t.Parallel()
 	h := loadedHost(t, "WS_INCUS_GUESTS:\n  - {name: lab, address: 10.99.0.10, cpu: 4, memory: 8GiB, disk: 60GiB, docker: 30GiB}\n"+
-		"WS_REGISTRY: {mirror: 2GiB, cache: 1GiB}\n", nil)
+		"WS_REGISTRY: {mirror: 3GiB}\n", nil)
 	if err := h.Fit(96 << 30); err == nil || !strings.Contains(err.Error(), "take 93.0 GiB, over the 92.0 GiB") {
 		t.Errorf("Fit of 96 GiB = %v, want 93 GiB refused", err)
 	}

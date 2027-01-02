@@ -1,5 +1,5 @@
-// Package registry keeps the host's registries: the datasets that hold the mirrors and the build
-// cache, and a unit for each registry.
+// Package registry keeps the host's registries, each a mirror of an upstream's: the dataset that
+// holds their data, and a unit for each.
 package registry
 
 import (
@@ -14,36 +14,26 @@ import (
 	"github.com/zadykian/ws/ubuntu/handles"
 )
 
-// Parent holds each registry's own dataset, Mirrors the mirrors' data and Cache the build cache's.
-// None is Incus's, though Incus keeps its own datasets in the same pool.
+// Parent holds the role's own dataset, and Mirrors the mirrors' data. Neither is Incus's, though
+// Incus keeps its own datasets in the same pool.
 const (
 	Parent  = "registry"
 	Mirrors = Parent + "/mirrors"
-	Cache   = Parent + "/cache"
 	// MirrorsMount holds a directory of each mirror's data.
 	MirrorsMount = "/var/lib/registry/mirrors"
-	// CacheMount is the build cache's registry root.
-	CacheMount = "/var/lib/registry/cache"
 )
 
 // property is a ZFS property and its value, as `zfs list -p` prints it.
 type property struct{ name, want string }
 
-// Datasets returns Parent, which holds no files, and the mirrors' and the build cache's datasets,
-// each a legacy mount that reserves its size, as a guest's disk does. The pool is Incus's, so it
-// stands before these.
-func Datasets(m effect.Machine, mirrorBytes, cacheBytes int64) []resource.Resource {
+// Datasets returns Parent, which holds no files, and the mirrors' dataset, a legacy mount which
+// reserves its size, as a guest's disk does. The pool is Incus's, so it stands before these.
+func Datasets(m effect.Machine, bytes int64) []resource.Resource {
+	size := strconv.FormatInt(bytes, 10)
 	return []resource.Resource{
 		dataset{m, handles.Pool + "/" + Parent, []property{{"canmount", "off"}, {"mountpoint", "none"}}},
-		sized(m, handles.Pool+"/"+Mirrors, mirrorBytes),
-		sized(m, handles.Pool+"/"+Cache, cacheBytes),
+		dataset{m, handles.Pool + "/" + Mirrors, []property{{"mountpoint", "legacy"}, {"refquota", size}, {"refreservation", size}}},
 	}
-}
-
-// sized is a legacy mount whose quota and reservation are both bytes.
-func sized(m effect.Machine, name string, bytes int64) dataset {
-	size := strconv.FormatInt(bytes, 10)
-	return dataset{m, name, []property{{"mountpoint", "legacy"}, {"refquota", size}, {"refreservation", size}}}
 }
 
 // dataset is a ZFS filesystem, made and kept with its properties.

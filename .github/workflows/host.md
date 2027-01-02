@@ -70,9 +70,9 @@ another SHA-256, which `80-idle` installs as the host's ws before a setup, as an
 ## The registry cases
 
 [registry_test.go](../../e2e/host/registry_test.go) and
-[registry_cache_test.go](../../e2e/host/registry_cache_test.go) run in `host`, after its fork of
-`review`, for the registry mirrors and the build cache's registry. The build cache's case empties
-the mirrors' mount last, as no later case reads them.
+[registry_wipe_test.go](../../e2e/host/registry_wipe_test.go) run in `host`, after its fork of
+`review`, for the registry mirrors and the wipe of their dataset. The wipe's cases come last, as
+they empty the mirrors' mount and no later case reads it.
 
 ## The Docker volume case
 
