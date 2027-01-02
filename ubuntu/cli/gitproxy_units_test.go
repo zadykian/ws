@@ -12,7 +12,6 @@ import (
 	enginecli "github.com/zadykian/ws/engine/cli"
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
-	"github.com/zadykian/ws/ubuntu/values"
 )
 
 const (
@@ -39,16 +38,6 @@ func gitProxyMachine(yml string) *effecttest.Machine {
 	return m
 }
 
-// valuesSpecs loads the host's specs from m's values, on systemd's units u.
-func valuesSpecs(t *testing.T, m *effecttest.Machine, u *effecttest.Units) []kind.Unit {
-	t.Helper()
-	h, err := values.LoadHost(m, hostVars)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return loadSpecs(t, kind.Env{M: m, U: u, Out: &effecttest.Out{}, Data: h, Side: "host", Self: selfPath})
-}
-
 // The git proxy stands, with its credentials and servers, before the guests' setups, which clone
 // through it, and after the guests' keys, whose `/run/ws/guests` it needs.
 func TestTheGitProxyComesBeforeTheGuests(t *testing.T) {
@@ -67,7 +56,7 @@ func TestTheGitProxyServesEveryGuest(t *testing.T) {
 	t.Parallel()
 	m, u := gitProxyMachine(gitProxyTwo), &effecttest.Units{}
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_REVIEW: {}\n")
-	specs := valuesSpecs(t, m, u)
+	specs := loadHost(t, kind.Env{M: m, U: u}, hostLoaded(t, m))
 	applyUnit(t, specs, "service/gitproxy")
 	applyUnit(t, specs, "service/gitproxy-daemon")
 	want := "[Socket]\nListenStream=/run/ws/guests/lab/git-proxy-gh.sock\nListenStream=/run/ws/guests/lab/git-proxy-git.sock\n" +
@@ -92,7 +81,7 @@ func TestTheGitProxyServesEveryGuest(t *testing.T) {
 		}
 	}
 	for _, name := range []string{"service/gitproxy", "service/gitproxy-daemon", "state/gitproxy-links"} {
-		if got := applyUnit(t, valuesSpecs(t, m, u), name); len(got) != 0 {
+		if got := applyUnit(t, loadHost(t, kind.Env{M: m, U: u}, hostLoaded(t, m)), name); len(got) != 0 {
 			t.Errorf("the second run of %s: %q, want nothing", name, got)
 		}
 	}
@@ -104,7 +93,7 @@ func TestTheGitProxyDialsTheFloorsOfAVPNThatIsOn(t *testing.T) {
 	const floors = "WS_VPN_FLOORS: [10.20.0.0/16, 10.30.0.0/16]\n"
 	for yml, allowed := range map[string]bool{guestsFile + vpnOn + floors + vpnResolver: true, guestsFile + floors + vpnResolver: false} {
 		m := gitProxyMachine(yml)
-		applyUnit(t, valuesSpecs(t, m, &effecttest.Units{}), "service/gitproxy")
+		applyUnit(t, loadHost(t, kind.Env{M: m}, hostLoaded(t, m)), "service/gitproxy")
 		const want = "\nIPAddressAllow=10.20.0.0/16 10.30.0.0/16\nEnvironment=\"WS_GIT_PROXY_ALLOW=10.20.0.0/16 10.30.0.0/16\"\n"
 		if got := string(m.Files[gitProxyServiceFile]); strings.Contains(got, want) != allowed || strings.Contains(got, "10.20.") != allowed {
 			t.Errorf("the VPN on %t: the service %q, want the floors %t", allowed, got, allowed)
@@ -118,9 +107,9 @@ func TestTheGitProxyFailsOnAGuestsBadFile(t *testing.T) {
 	t.Parallel()
 	m, u := gitProxyMachine(guestsFile), &effecttest.Units{}
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_REVIEW: {}\n")
-	applyUnit(t, valuesSpecs(t, m, u), "service/gitproxy")
+	applyUnit(t, loadHost(t, kind.Env{M: m, U: u}, hostLoaded(t, m)), "service/gitproxy")
 	m.Files["/etc/ws/guests/lab/values.yml"] = []byte("WS_REVIEW: {parallel: 0}\n")
-	specs := valuesSpecs(t, m, u)
+	specs := loadHost(t, kind.Env{M: m, U: u}, hostLoaded(t, m))
 	if _, err := planned(t, specs, "service/gitproxy"); err == nil || !strings.Contains(err.Error(), "WS_REVIEW.parallel is 0") {
 		t.Errorf("plan = %v, want the reason of lab's bad file", err)
 	}
@@ -139,7 +128,7 @@ func TestTheGitProxyRestartsOnWhatItLacks(t *testing.T) {
 		{"service/gitproxy-daemon", gitProxyAgeCheck, "/usr/local/bin/ws\nws-git-tokens left the store\n", "ws-git-proxy.service"},
 	} {
 		m, u := gitProxyMachine(guestsFile), &effecttest.Units{}
-		specs := valuesSpecs(t, m, u)
+		specs := loadHost(t, kind.Env{M: m, U: u}, hostLoaded(t, m))
 		applyUnit(t, specs, "service/gitproxy")
 		applyUnit(t, specs, "service/gitproxy-daemon")
 		u.Calls = nil
@@ -158,14 +147,14 @@ func TestTheGitProxyOfNoGuestIsGone(t *testing.T) {
 	m, u := gitProxyMachine(guestsFile), &effecttest.Units{}
 	units := []string{"service/gitproxy", "service/gitproxy-daemon", "state/gitproxy-links"}
 	for _, name := range units {
-		applyUnit(t, valuesSpecs(t, m, u), name)
+		applyUnit(t, loadHost(t, kind.Env{M: m, U: u}, hostLoaded(t, m)), name)
 	}
 	m.Files[hostVars] = []byte("WS_SLOT: 9\nWS_INCUS_GUESTS: []\n")
 	const links = "/etc/systemd/system/sockets.target.wants/ws-git-proxy.socket /etc/systemd/system/multi-user.target.wants/ws-git-proxy.service"
 	m.Starts[asRoot+"sh -c for l; do [ ! -L "] = effecttest.Result{Err: effecttest.ExitError(1)}
 	m.Results[asRoot+"rm -f -- "+links] = effecttest.Result{}
 	for _, name := range units {
-		applyUnit(t, valuesSpecs(t, m, u), name)
+		applyUnit(t, loadHost(t, kind.Env{M: m, U: u}, hostLoaded(t, m)), name)
 	}
 	for _, file := range []string{gitProxySocketFile, gitProxyServiceFile} {
 		if text, ok := m.Files[file]; ok {
