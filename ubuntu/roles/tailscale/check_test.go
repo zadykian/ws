@@ -11,7 +11,7 @@ import (
 
 // route is a host's slot, and floor a range of the VPN's, a documentation range.
 const (
-	route = "10.99.2.0/24"
+	route = "10.99.16.0/21"
 	floor = "198.51.100.0/24"
 )
 
@@ -56,7 +56,7 @@ func TestCheckPassesARunningNodeThatServesTheRoute(t *testing.T) {
 // An advertised route that the admin has not approved is missing from PrimaryRoutes.
 func TestCheckFailsARouteThatTheTailnetDoesNotServe(t *testing.T) {
 	t.Parallel()
-	problems, _, err := checkOf(t, `{"BackendState":"Running","Self":{"PrimaryRoutes":["10.99.3.0/24"],"ExitNodeOption":true}}`)
+	problems, _, err := checkOf(t, `{"BackendState":"Running","Self":{"PrimaryRoutes":["10.99.24.0/21"],"ExitNodeOption":true}}`)
 	want := []string{"the tailnet serves no route " + route + ": approve it in the admin console"}
 	if err != nil || !slices.Equal(problems, want) {
 		t.Errorf("Check = %q, %v; want %q", problems, err, want)

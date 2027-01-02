@@ -45,8 +45,8 @@ func TestParseStatusReadsSelfAndPeers(t *testing.T) {
 // PrimaryRoutes is read from Tailscale's own key, which lists an approved route alone.
 func TestParseStatusReadsTheRoutesThatTheNodeServes(t *testing.T) {
 	t.Parallel()
-	s, err := tailnet.ParseStatus([]byte(`{"BackendState":"Running","Self":{"PrimaryRoutes":["10.99.3.0/24"]}}`), nil)
-	if err != nil || len(s.Self.PrimaryRoutes) != 1 || s.Self.PrimaryRoutes[0] != "10.99.3.0/24" {
+	s, err := tailnet.ParseStatus([]byte(`{"BackendState":"Running","Self":{"PrimaryRoutes":["10.99.24.0/21"]}}`), nil)
+	if err != nil || len(s.Self.PrimaryRoutes) != 1 || s.Self.PrimaryRoutes[0] != "10.99.24.0/21" {
 		t.Errorf("ParseStatus = %+v, %v; want the route", s, err)
 	}
 }
@@ -90,8 +90,8 @@ func TestParsePrefsReadsTheTwoSettingsAndLeavesTheRestOptional(t *testing.T) {
 		t.Errorf("ParsePrefs = %+v, %v; want RouteAll alone and no host pref required", p, err)
 	}
 	p, err = tailnet.ParsePrefs([]byte(`{"RouteAll":false,"CorpDNS":true,"NetfilterMode":2,"NoSNAT":true,` +
-		`"AdvertiseRoutes":["10.99.3.0/24"],"AdvertiseTags":["tag:x"],"AutoUpdate":{"Apply":false}}`))
-	if err != nil || *p.NetfilterMode != 2 || !*p.NoSNAT || p.AdvertiseRoutes[0] != "10.99.3.0/24" ||
+		`"AdvertiseRoutes":["10.99.24.0/21"],"AdvertiseTags":["tag:x"],"AutoUpdate":{"Apply":false}}`))
+	if err != nil || *p.NetfilterMode != 2 || !*p.NoSNAT || p.AdvertiseRoutes[0] != "10.99.24.0/21" ||
 		p.AdvertiseTags[0] != "tag:x" || string(p.AutoUpdate.Apply) != "false" {
 		t.Errorf("ParsePrefs = %+v, %v", p, err)
 	}

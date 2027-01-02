@@ -13,8 +13,8 @@ import (
 
 // slotGuests are a host's values with two guests, in slot 9.
 const slotGuests = "WS_SLOT: 9\nWS_INCUS_GUESTS:\n" +
-	"  - {name: lab, address: 10.99.9.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n" +
-	"  - {name: build, address: 10.99.9.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}\n"
+	"  - {name: lab, address: 10.99.72.10, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}\n" +
+	"  - {name: build, address: 10.99.72.11, cpu: 2, memory: 4GiB, disk: 100GiB, docker: 100GiB}\n"
 
 // vpnResolver is the VPN's file, but its floors.
 const vpnResolver = "WS_VPN_DNS: 10.20.0.53\nWS_VPN_DOMAINS: [example.internal]\n"

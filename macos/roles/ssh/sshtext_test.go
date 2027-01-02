@@ -79,7 +79,7 @@ func TestTextRefusesAHostThatSSHLogsInAsAnotherUser(t *testing.T) {
 
 func TestTextRefusesAHostThatSSHReadsElsewhere(t *testing.T) {
 	t.Parallel()
-	for _, read := range []string{"hostname 10.99.7.1\nport 22", "hostname 203.0.113.7\nport 22",
+	for _, read := range []string{"hostname 10.99.56.1\nport 22", "hostname 203.0.113.7\nport 22",
 		"hostname 100.64.0.7\nport 22022", "hostname srv.local\nport 22"} {
 		m := textMachine()
 		m.Results["ssh -T -G -F /tmp/x/whole host.srv"] = effecttest.Result{Out: []byte("user root\n" + read + "\n")}

@@ -16,7 +16,7 @@ guest runs `ws ubuntu guest setup`, and reaches the host's services by its [hand
    WS_SLOT: 1
    WS_INCUS_GUESTS:
      - {name: main}
-     - {name: lab, address: 10.99.1.20, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
+     - {name: lab, address: 10.99.8.20, cpu: 4, memory: 8GiB, disk: 200GiB, docker: 100GiB}
    ```
 
    | Field | What it holds |
@@ -55,13 +55,13 @@ it: that name holds across a boot, where `/dev/sdb` may not.
 
 ### The host's slot
 
-`WS_SLOT`, 0 to 15 and 0 by default, is the host's slot H. Its guests' subnet is `10.99.H.0/24`, the
-bridge is at `10.99.H.1`, and a guest's one address is `10.99.H.G`. The host advertises the subnet
+`WS_SLOT`, 0 to 15 and 0 by default, is the host's slot H. The guests' subnet is `10.99.(8H).0/21`,
+as `10.99.16.0/21` for slot 2, and the bridge is at `10.99.(8H).1`. The host advertises the subnet
 ([tailscale](../tailscale/README.md#the-routes)), so each host of a tailnet takes a slot of its own.
 
 The setup refuses a slot that a route of the host overlaps: set another, in the Mac's file too
 ([The server's file](../../../macos/values/README.md#the-servers-file)), as the next add reads it. A
-LAN over the whole `10.99.0.0/20` leaves no slot. It refuses a changed slot or address of a guest
+LAN over the whole `10.99.0.0/17` leaves no slot. It refuses a changed slot or address of a guest
 that Incus holds too. Set the old one again, or unlist the guest, remove it and list it anew.
 
 ### The guests' names

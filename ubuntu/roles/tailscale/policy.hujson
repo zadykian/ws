@@ -6,11 +6,11 @@
 		"tag:ws-host": ["autogroup:admin"],
 	},
 
-	// A host advertises its slot, a /24 of 10.99.0.0/20, and offers itself as an exit node. The
+	// A host advertises its slot, a /21 of 10.99.0.0/17, and offers itself as an exit node. The
 	// policy approves both, as no other route: a VPN's floors wait for the console.
 	"autoApprovers": {
 		"routes": {
-			"10.99.0.0/20": ["tag:ws-host"],
+			"10.99.0.0/17": ["tag:ws-host"],
 		},
 		"exitNode": ["tag:ws-host"],
 	},

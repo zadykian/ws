@@ -35,9 +35,9 @@ func ingressBody(t *testing.T, in values.Incus) string {
 	return m.Inputs[0]
 }
 
-// guestAt is the guest name at the address 10.99.2.last, in slot 2.
+// guestAt is the guest name at the address 10.99.16.last, in slot 2.
 func guestAt(name string, last int) values.Guest {
-	return values.Guest{Name: name, Address: fmt.Sprintf("10.99.2.%d", last)}
+	return values.Guest{Name: name, Address: fmt.Sprintf("10.99.16.%d", last)}
 }
 
 // The bridge address reaches the bridge's subnet on every port, as ssh jumps to a guest and Caddy
@@ -46,8 +46,8 @@ func guestAt(name string, last int) values.Guest {
 func TestTheHostReachesEveryPortOfTheBridgesSubnet(t *testing.T) {
 	t.Parallel()
 	body := ingressBody(t, values.Incus{Slot: 2})
-	want := "    - action: allow\n      description: " + hostDescription + "\n      destination: 10.99.2.0/24\n" +
-		"      source: 10.99.2.1\n      state: enabled\n"
+	want := "    - action: allow\n      description: " + hostDescription + "\n      destination: 10.99.16.0/21\n" +
+		"      source: 10.99.16.1\n      state: enabled\n"
 	if !strings.Contains(body, want) || strings.Count(body, "action: allow") != 1 {
 		t.Errorf("the ACL lacks the bridge address's rule alone, with no protocol or port:\n%s", body)
 	}
@@ -68,7 +68,7 @@ func TestTheTailnetReachesEachListedGuestAndNoFork(t *testing.T) {
 	for _, r := range acl.Ingress {
 		got = append(got, r.Action+" "+r.Source+" "+r.Destination)
 	}
-	want := []string{"allow 10.99.2.1 10.99.2.0/24", "allow 100.64.0.0/10 10.99.2.10", "allow 100.64.0.0/10 10.99.2.11"}
+	want := []string{"allow 10.99.16.1 10.99.16.0/21", "allow 100.64.0.0/10 10.99.16.10", "allow 100.64.0.0/10 10.99.16.11"}
 	if !slices.Equal(got, want) {
 		t.Errorf("the ACL's rules are %q, want %q", got, want)
 	}

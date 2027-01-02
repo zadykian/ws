@@ -2,7 +2,6 @@ package values
 
 import (
 	"net/netip"
-	"strconv"
 	"strings"
 	"testing"
 )
@@ -118,13 +117,14 @@ func TestPlaceRefusesAHeldGuestOutsideTheHostsSlot(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err = h.Incus.Place(Held{Guests: map[string]netip.Addr{"main": netip.MustParseAddr("10.99.0.10")}, Taken: addrs("10.99.0.10")})
-	if err == nil || err.Error() != "WS_INCUS_GUESTS: Incus holds the guest main at 10.99.0.10, outside the host's slot 10.99.3.0/24. "+
+	if err == nil || err.Error() != "WS_INCUS_GUESTS: Incus holds the guest main at 10.99.0.10, outside the host's slot 10.99.24.0/21. "+
 		"Set the old WS_SLOT, or take the guest out of the list, run ws ubuntu host guests remove main and list it again" {
 		t.Errorf("Place = %v, want main refused with both ways out", err)
 	}
 }
 
-// A slot's .254 is its last host, so the pick stops there, short of the broadcast.
+// A slot's last host is the .254 of its last third octet, so the pick stops there, short of the
+// broadcast. It passes each .255 and .0 below as any other.
 func TestPlaceRefusesAFullBridge(t *testing.T) {
 	t.Parallel()
 	h, err := ParseHost([]byte("WS_INCUS_GUESTS:\n  - {name: main}\n  - {name: lab}\n"))
@@ -132,15 +132,16 @@ func TestPlaceRefusesAFullBridge(t *testing.T) {
 		t.Fatal(err)
 	}
 	var taken []string
-	for last := 10; last < 254; last++ {
-		taken = append(taken, "10.99.0."+strconv.Itoa(last))
+	last := netip.MustParseAddr("10.99.7.254")
+	for a := netip.MustParseAddr("10.99.0.10"); a != last; a = a.Next() {
+		taken = append(taken, a.String())
 	}
-	_, err = h.Incus.Place(Held{Taken: addrs(append(taken, "10.99.0.254")...)})
-	if err == nil || !strings.Contains(err.Error(), "no address of 10.99.0.0/24 is free from .10 for main: write one") {
+	_, err = h.Incus.Place(Held{Taken: addrs(append(taken, last.String())...)})
+	if err == nil || !strings.Contains(err.Error(), "no address of 10.99.0.0/21 is free from .10 for main: write one") {
 		t.Errorf("Place = %v, want a full bridge refused", err)
 	}
 	in, err := h.Incus.Place(Held{Taken: addrs(taken...)})
 	if err == nil || !strings.Contains(err.Error(), "for lab") {
-		t.Errorf("Place = %q, %v, want main on .254 and lab refused", addresses(in), err)
+		t.Errorf("Place = %q, %v, want main on 10.99.7.254 and lab refused", addresses(in), err)
 	}
 }

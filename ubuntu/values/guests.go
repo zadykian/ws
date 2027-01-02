@@ -258,8 +258,8 @@ func (g Guest) addressProblem(bridge netip.Prefix) string {
 		return fmt.Sprintf("address %s is not in the bridge's subnet %s.", ip, bridge.Masked())
 	case ip == bridge.Addr():
 		return fmt.Sprintf("address %s is the bridge's own address.", ip)
-	case ip.As4()[3] == 0 || ip.As4()[3] == 255:
-		return fmt.Sprintf("address %s ends in .%d, which is no host's in %s.", ip, ip.As4()[3], bridge.Masked())
+	case ip == bridge.Masked().Addr() || !bridge.Contains(ip.Next()):
+		return fmt.Sprintf("address %s is the first or the last of %s, and so no guest's.", ip, bridge.Masked())
 	}
 	return ""
 }

@@ -20,7 +20,7 @@ const (
 	// caddyPort is Caddy's own port, where the table sends a device's 443 and ports from 1024 up.
 	caddyPort = "444"
 	// bridgeAt is the host's address on the guests' bridge.
-	bridgeAt = "10.99.2.1"
+	bridgeAt = "10.99.16.1"
 	// stagingRoots are the roots of Let's Encrypt's staging, which signs Caddy's certificate here.
 	stagingRoots = "/opt/ws/.github/le-staging-roots.pem"
 	// readyz is SigNoz's API path that the UI's port serves, which SigNoz's route passes to.

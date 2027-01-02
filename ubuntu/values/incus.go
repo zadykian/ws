@@ -13,9 +13,9 @@ import (
 
 // Incus is roles/incus's keys, which a host reads alone.
 type Incus struct {
-	// Slot is the host's slot, whose /24 is the guests' subnet: the bridge takes its .1, and the
-	// host advertises it to the tailnet. It defaults to 0, as on the Mac: a second host of one Mac
-	// sets another.
+	// Slot is the host's slot H, whose /21 is the guests' subnet: the bridge is at 10.99.(8H).1, and the
+	// host advertises the subnet to the tailnet. It defaults to 0, as on the Mac: a second host of one
+	// Mac sets another.
 	Slot int `yaml:"WS_SLOT"`
 	// PoolSource is the device that the ZFS pool takes whole: a partition, as
 	// /dev/disk/by-partuuid/ID, or a whole disk, as /dev/disk/by-id/ID. Empty, the pool takes
@@ -61,11 +61,11 @@ func (i Incus) GuestNames() []string {
 	return names
 }
 
-// BridgeSubnet is the guests' subnet, as text for a template: 10.99.H.0/24, the whole of the host's
-// slot.
+// BridgeSubnet is the guests' subnet, as text for a template: the whole of the host's slot, as
+// 10.99.16.0/21 for slot 2.
 func (i Incus) BridgeSubnet() string { return i.HostSlot().Net().String() }
 
-// Bridge is the bridge's address in the host's slot, with the subnet's length: 10.99.H.1/24.
+// Bridge is the bridge's address in the host's slot, with the subnet's length, as 10.99.16.1/21.
 func (i Incus) Bridge() netip.Prefix {
 	return netip.PrefixFrom(i.BridgeIP(), i.HostSlot().Net().Bits())
 }
@@ -78,7 +78,7 @@ func (i Incus) HostSlot() slot.Slot {
 
 // BridgeIP is the bridge's own address, without its prefix length: what the host sends to a guest
 // from, and where Incus's dnsmasq answers the guests' names.
-func (i Incus) BridgeIP() netip.Addr { return i.HostSlot().At(1) }
+func (i Incus) BridgeIP() netip.Addr { return i.HostSlot().Net().Addr().Next() }
 
 // OwnPoolText is "yes" where WS_INCUS_POOL_SOURCE is unset, so that the pool takes ws-pool beside
 // root, and empty where it names a device. A spec's `set` reads it, as a `set` cannot be negated.

@@ -13,7 +13,7 @@ import (
 )
 
 // mainAt is main's address in the host's slot.
-const mainAt = "10.99.2.10"
+const mainAt = "10.99.16.10"
 
 // egress checks what main may reach after its cloud-init: the internet, but not the host or Azure's
 // services. A probe that must fail is paired with one that opens, as a drop proves nothing where
@@ -78,7 +78,7 @@ func noPeer(ctx context.Context) error {
 	}
 	sources := sourced.FindAllString(acl, -1)
 	slices.Sort(sources)
-	return e2e.Equal(strings.Join(slices.Compact(sources), "\n"), "source: 10.99.2.1")
+	return e2e.Equal(strings.Join(slices.Compact(sources), "\n"), "source: 10.99.16.1")
 }
 
 // hostAddr gives the host's address on its route to the internet, or "" where it has none.

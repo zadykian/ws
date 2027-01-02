@@ -91,7 +91,7 @@ func removable(m *copying, names ...string) {
 	}
 }
 
-// lifecycleHost is a service over the copying machine, with the bridge 10.99.0.1/24 and a's
+// lifecycleHost is a service over the copying machine, with the bridge 10.99.0.1/21 and a's
 // address reserved.
 func lifecycleHost(t *testing.T) (*Service, *copying, *fakeListen) {
 	t.Helper()
@@ -99,7 +99,7 @@ func lifecycleHost(t *testing.T) (*Service, *copying, *fakeListen) {
 	f := &fakeListen{}
 	svc := service(t, m.Machine, f)
 	svc.M = m
-	svc.limits = Limits{Running: 4, Total: 8, Depth: 3, Bridge: netip.MustParsePrefix("10.99.0.1/24"), Reserved: []netip.Addr{netip.MustParseAddr("10.99.0.10")}}
+	svc.limits = Limits{Running: 4, Total: 8, Depth: 3, Bridge: netip.MustParsePrefix("10.99.0.1/21"), Reserved: []netip.Addr{netip.MustParseAddr("10.99.0.10")}}
 	svc.Now = func() time.Time { return stampAt }
 	m.Results["incus config set a-2 "+KeyStopped+"=2026-12-05T11:00:00Z"] = effecttest.Result{}
 	m.Results[stopWrite("a-2", stampAt)] = effecttest.Result{}

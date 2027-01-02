@@ -22,10 +22,10 @@ func TestALANOverTheHostsSlotIsRefused(t *testing.T) {
 		t.Fatal("no unit state/incus-routes")
 		return nil
 	}
-	if err := plan(`[{"dst":"10.99.0.0/24","dev":"incusbr0","scope":"link"},{"dst":"10.99.1.0/24","dev":"eth0","scope":"link"}]`); err != nil {
+	if err := plan(`[{"dst":"10.99.0.0/21","dev":"incusbr0","scope":"link"},{"dst":"10.99.8.0/21","dev":"eth0","scope":"link"}]`); err != nil {
 		t.Errorf("with the bridge's own route: %v, want none", err)
 	}
-	want := "10.99.0.0/24 would overlap these routes: 10.99.0.0/16 dev eth0 table main. " +
+	want := "10.99.0.0/21 would overlap these routes: 10.99.0.0/16 dev eth0 table main. " +
 		"Set another WS_SLOT in the host's values and in the Mac's file of the server, or take the host off that network."
 	if err := plan(`[{"dst":"10.99.0.0/16","dev":"eth0","scope":"link"}]`); err == nil || err.Error() != want {
 		t.Errorf("on a LAN over the slot: %v, want %q", err, want)

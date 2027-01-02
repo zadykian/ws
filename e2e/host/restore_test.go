@@ -17,7 +17,7 @@ const (
 	// restoreBound bounds a stop, a restore or a start of review.
 	restoreBound = 5 * time.Minute
 	// reviewSSH is review's sshd, in the host's slot.
-	reviewSSH = "10.99.2.11:22"
+	reviewSSH = "10.99.16.11:22"
 )
 
 // restore takes two snapshots of review with a file between them, wrecks review, restores the
