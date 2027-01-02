@@ -2,6 +2,8 @@ package claudecfg
 
 import (
 	"context"
+	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -121,6 +123,54 @@ func TestUserSettingsAddsItsKeys(t *testing.T) {
 	m.Files[settingsPath] = []byte(written)
 	if got, err := s.Plan(context.Background()); err != nil || len(got) != 0 {
 		t.Fatalf("second plan: %v %v", got, err)
+	}
+}
+
+// The plan names a marketplace that the file lacks, and adds it in claude's form. One whose name the
+// file holds keeps its source, unmixed, and a second plan finds none due.
+func TestUserSettingsAddsTheMarketplacesItLacks(t *testing.T) {
+	t.Parallel()
+	m, s := newSettings("readonly")
+	s.Marketplaces = map[string]Source{
+		"held": {Source: "git", URL: "https://git.example.test/new.git", Ref: "v2"},
+		"new":  {Source: "git", URL: "https://git.example.test/p.git"},
+	}
+	m.Files[settingsPath] = []byte(`{"permissions":{"allow":["Read"],"deny":["Edit"]},
+		"extraKnownMarketplaces":{"held":{"source":{"source":"github","repo":"o/old"}}}}`)
+	got, err := s.Plan(t.Context())
+	if err != nil || len(got) != 1 || got[0].String() != "add to "+settingsPath+
+		" what it lacks: extraKnownMarketplaces.new.source.source, extraKnownMarketplaces.new.source.url" {
+		t.Fatalf("plan: %v %v; want the new marketplace alone", got, err)
+	}
+	if err := got[0].Apply(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	var written struct {
+		Marketplaces map[string]map[string]map[string]string `json:"extraKnownMarketplaces"`
+	}
+	if err := json.Unmarshal([]byte(m.Inputs[0]), &written); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]map[string]map[string]string{
+		"held": {"source": {"source": "github", "repo": "o/old"}},
+		"new":  {"source": {"source": "git", "url": "https://git.example.test/p.git"}},
+	}
+	if !reflect.DeepEqual(written.Marketplaces, want) {
+		t.Errorf("marketplaces = %v, want %v", written.Marketplaces, want)
+	}
+	m.Files[settingsPath] = []byte(m.Inputs[0])
+	if got, err := s.Plan(t.Context()); err != nil || len(got) != 0 {
+		t.Fatalf("second plan: %v %v", got, err)
+	}
+}
+
+func TestUserSettingsRefusesMarketplacesOfAnotherShape(t *testing.T) {
+	t.Parallel()
+	m, s := newSettings("readonly")
+	s.Marketplaces = map[string]Source{"new": {Source: "github", Repo: "o/r"}}
+	m.Files[settingsPath] = []byte(`{"extraKnownMarketplaces":["new"]}`)
+	if _, err := s.Plan(t.Context()); err == nil || !strings.Contains(err.Error(), settingsPath+" extraKnownMarketplaces is not") {
+		t.Errorf("plan: %v; want the file and the key named", err)
 	}
 }
 

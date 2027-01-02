@@ -1,13 +1,14 @@
 # claude's settings
 
 `internal/claudecfg` holds the user settings of claude that each side's claude role puts in
-`~/.claude/settings.json`: a permission set, the choices and the held keys. It holds the toolkit's
-plugins, and the facts that every session loads, too. So every project of the user, on a guest and
-on the Mac, starts with the same rules and plugins.
+`~/.claude/settings.json`: a permission set, the choices, which name the toolkit's plugins, and the
+held keys. It holds the facts that every session loads, too. So every project of the user, on a
+guest and on the Mac, starts with the same rules and plugins.
 
 ## Use
 
-1. Edit the source in `files/settings` or `files/toolkit.json`, and run the side's setup.
+1. Edit the source in `files/settings`, and run the side's setup. A plugin of the choices has its
+   directory in each side's unit `state/claude-plugins` too, or the roles' tests fail.
 2. To see what a run would add, run `ws ubuntu guest claude settings --check` on a guest, or
    `ws macos claude settings --check` on the Mac. It names each key it would add by its path, and
    no value, as the file may hold tokens.
@@ -54,10 +55,18 @@ and writes through a link.
 
 ### The toolkit
 
-`files/toolkit.json` names the marketplace `zadykian`, from GitHub's `zadykian/toolkit`, and its
-plugins. Each side's command adds the marketplace where claude lists none of that name, and
-installs each plugin at user scope that is not enabled there. None of it needs a claude login.
-claude clones the marketplace at its default branch, with no digest to check it against.
+Two keys of `files/settings/choices.json` have claude install the toolkit's plugins:
+`extraKnownMarketplaces` names the marketplace `zadykian`, from GitHub's `zadykian/toolkit`, and
+`enabledPlugins` turns on each plugin. A plugin that the user turned off stays off.
+
+Each side's unit `state/claude-plugins` starts claude once, with no session and no login, as claude
+installs in an interactive start alone by default. So the plugins are there before the first session
+and the first fork. The unit is due while the marketplace or a plugin has no directory, so a setup
+installs a plugin that the choices gain. Where the clone is older than the plugin, the run fails and
+names the command that updates it.
+
+claude clones the marketplace at its default branch, with no digest to check it against. By
+`autoUpdate`, a session fetches that branch again in the background.
 
 ### The rules
 
@@ -70,8 +79,9 @@ machine's files hold 60 lines at most, which the roles' tests sum.
 
 ## Limits
 
-- A marketplace of that name from another repository fails the run. A project that pins the
-  marketplace at a ref, as ws's own `.claude/settings.json` does, counts as the same source.
+- The user's key names no ref, and wins over a project's pin. So on a machine that ws set up, each
+  repository has the toolkit's plugins at the version that claude last fetched from its default
+  branch.
 - mise refuses a `settings.json` that is a link, and the bootstrap stops before ws's units. Put a
   copy of what the link named in its place, and run setup again. A file that is not JSON, as one
   with a comment, stops it too.

@@ -112,14 +112,14 @@ func TestTheChoicesHoldNoRule(t *testing.T) {
 	}
 }
 
-// The choices name one marketplace, and turn on plugins of it alone: claude loads none
+// The choices name the toolkit's marketplace alone, and turn on plugins of it alone: claude loads none
 // whose id names another.
 func TestTheChoicesTurnOnTheToolkitsPlugins(t *testing.T) {
 	t.Parallel()
 	_, choices := readPart(t, "choices.json")
 	markets, _ := choices["extraKnownMarketplaces"].(map[string]any)
-	if len(markets) != 1 {
-		t.Fatalf("the choices name %d marketplaces, want the toolkit's alone", len(markets))
+	if names := slices.Collect(maps.Keys(markets)); !slices.Equal(names, []string{Toolkit}) {
+		t.Fatalf("the choices name the marketplaces %q, want %s alone", names, Toolkit)
 	}
 	plugins, _ := choices["enabledPlugins"].(map[string]any)
 	if len(plugins) == 0 {

@@ -22,25 +22,30 @@ After a reboot, Rex brings each pane back as a shell, and
 ### Plugin marketplaces
 
 1. On the host, list the marketplaces in `/etc/ws/guests/GUEST/values.yml`
-   ([The values file](../frame/README.md#the-values-file)), none by default. Name each by its own
-   `marketplace.json`'s name and a source that `claude plugin marketplace add` takes:
+   ([The values file](../frame/README.md#the-values-file)), none by default. Give each by its own
+   `marketplace.json`'s name, with claude's `source` object, of `git` or `github`, which also takes
+   a `ref` and a `path`. The name `zadykian` is the toolkit's:
 
    ```yaml
    WS_CLAUDE_MARKETPLACES:
-     - name: acme-plugins
-       source: https://git.example.test/team/plugins.git
+     acme-plugins: {source: git, url: https://git.example.test/team/plugins.git}
+     other-plugins: {source: github, repo: OWNER/NAME}
    ```
 
 2. Run `ws ubuntu host setup` there.
 
-A git URL off GitHub ends in `.git`, as claude reads one without it as a hosted
-`marketplace.json`. A source that names a private server stays out of this repository. One behind
-the host's VPN is in reach of every guest ([The guests](../ikeward/README.md#the-guests)), and the
-host's git proxy adds its token ([Git's other servers](../gitproxy/README.md#gits-other-servers)).
+A source that names a private server stays out of this repository. One behind the host's VPN is in
+reach of every guest ([The guests](../ikeward/README.md#the-guests)), and the host's git proxy adds
+its token ([Git's other servers](../gitproxy/README.md#gits-other-servers)).
 
-The role adds marketplaces and never removes one, nor installs a plugin of the list. A name that
-claude already lists from another source fails the run: remove it first, by
-`claude plugin marketplace remove`.
+The role adds each marketplace to claude's settings, and one start of claude fetches it. A
+marketplace out of reach, or under a name that is not its own, fails the run. The role never removes
+one, nor installs a plugin of the list.
+
+A source changed in the values changes nothing while claude's settings hold the name. On the guest,
+run `claude plugin marketplace remove NAME`, then the host's setup again. The removal turns off the
+plugins that came from it. claude finds no marketplace there that it never fetched: delete that one's
+entry of `extraKnownMarketplaces` from `~/.claude/settings.json` by hand.
 
 ## Limits
 

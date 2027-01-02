@@ -5,10 +5,12 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
 	"github.com/zadykian/ws/engine/core/kind"
+	"github.com/zadykian/ws/internal/claudecfg/claudecfgtest"
 	"github.com/zadykian/ws/ubuntu/roles/rolestest"
 	"github.com/zadykian/ws/ubuntu/values"
 )
@@ -68,5 +70,33 @@ func TestClaudeInstallerRunsNothingWhereCurlFails(t *testing.T) {
 	out, err := runInstaller(t, `echo 'echo partial'; exit 22`)
 	if err == nil || out != "" {
 		t.Errorf("out %q, %v; want a failure and no part of the script run", out, err)
+	}
+}
+
+// The unit's start of claude installs the plugins, and fails where a marketplace or a plugin is not
+// there after it.
+func TestPluginsStartFetchesEachMarketplace(t *testing.T) {
+	t.Parallel()
+	claudecfgtest.PluginsStart(t, "units.toml.tmpl")
+}
+
+// The unit starts claude until each marketplace, the values' too, has a clone, and each plugin of the
+// toolkit its directory. So one that the values or the choices gain is due at the next setup.
+func TestPluginsAreDueUntilEachIsThere(t *testing.T) {
+	t.Parallel()
+	const plugins = "/root/.claude/plugins/"
+	m, us, _ := guest(t, "WS_CLAUDE_MARKETPLACES:\n  acme: {source: github, repo: acme/plugins}\n  b.c: {source: git, url: https://x.test/b.git}\n")
+	start := rolestest.Unit(t, us, "state/claude-plugins")
+	lacked := []string{"marketplaces/zadykian", "cache/zadykian/design", "cache/zadykian/docs", "cache/zadykian/flow",
+		"cache/zadykian/lean", "cache/zadykian/lint", "marketplaces/acme", "marketplaces/b.c"}
+	want := " sh /root/.claude/plugins " + strings.Join(lacked, " ") + " as root"
+	for _, dir := range lacked {
+		if got := rolestest.Changes(t, start); len(got) != 1 || !strings.HasSuffix(got[0], want) {
+			t.Errorf("without %s, changes = %q, want a start that looks for%s", dir, got, want)
+		}
+		m.Dirs[plugins+dir] = 0o755
+	}
+	if got := rolestest.Changes(t, start); len(got) != 0 {
+		t.Errorf("changes = %q, want none with each there", got)
 	}
 }

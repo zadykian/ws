@@ -67,8 +67,7 @@ The invariants a change to a role keeps, each with its check or its reason. The 
   change.
 - A plan applies nothing and shows how the machine differs. A step reads in its Plan, a GET
   included ([SigNoz's dashboards](../../ubuntu/roles/signoz/internal/dashboards/dashboards_plan.go)).
-  Where a dry run skips a step, a step beside it shows what the run would change
-  ([the toolkit's plan](../../internal/claudecfg/toolkit.go)).
+  Where a dry run skips a step, a step beside it shows what the run would change.
 - A role's test states dpkg's database by effecttest's package table, never by a `dpkg-query`
   line in Results, so that apt's read can change under it
   ([machine_dpkg.go](../../engine/core/effect/effecttest/machine_dpkg.go)).
