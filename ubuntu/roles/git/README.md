@@ -1,9 +1,8 @@
 # git
 
 The `git` role sets git up for root on every guest, with the Mac's settings. Each commit is signed
-by the host's key and credits the maintainer, and a push refuses a commit that breaks either rule.
-git reaches GitHub, and the servers of `WS_GIT_TOKENS`, through the host's git proxy, so no guest
-holds a token.
+by the host's key and credits the maintainer. git reaches GitHub, and the servers of
+`WS_GIT_TOKENS`, through the host's git proxy, so no guest holds a token.
 
 ## Use
 
@@ -66,6 +65,8 @@ tries again.
   exchange inside a workflow run.
 - `git verify-commit` trusts the host's key alone. It fails on a commit that another key signed,
   an older machine's say, though GitHub verifies it by the account's keys.
+- ws checks no commit before a push. Where a ruleset requires signed commits, GitHub refuses one that
+  is unsigned or signed by a key it does not know ([By hand](../../../README.md#by-hand)).
 - A guest holds no ssh key for GitHub
   ([A guest's key for GitHub](../../runbook.md#a-guests-key-for-github)).
 
@@ -85,22 +86,6 @@ repository's own.
 - A commit that claude makes holds claude's own trailers too, above the maintainer's
   ([Attribution](../claude/README.md#attribution)).
 
-### The push check
-
-A push from ws refuses a commit that no remote-tracking ref holds where it breaks a rule. The commit
-lacks a good signature, its signer is not its committer, or it lacks the trailer though its author
-is not the maintainer. The refusal names each commit and rule.
-
-- A commit that another remote's tracking refs hold passes. A fork's commit, fetched and merged,
-  goes out under a signed merge.
-- A commit that the Mac made and ws carries unchanged passes once a fetch from a named remote
-  tracks it. Else rebase it by `git rebase --force-rebase`, which signs it as ws.
-- A tag's own signature goes unchecked: the check reads the commit that the tag peels to.
-- The check stops a mistake, not a person. `git push --no-verify`, a push through GitHub's API, a
-  config that turns the hook off and a repository's `gpg.ssh.allowedSignersFile` skip it.
-  GitHub's ruleset refuses an unsigned push whatever the machine runs
-  ([By hand](../../../README.md#by-hand)).
-
 ### Git credentials
 
 git holds no token and no credential program. `/etc/ws/gitconfig` leads each form of GitHub's and
@@ -117,6 +102,6 @@ which adds the token. A remote keeps its URL, and `git remote -v` shows it as se
 
 ## See also
 
-- `ws ubuntu guest git --help`: the commands that the role's units and hooks run.
+- `ws ubuntu guest git --help`: the commands that the role's units and hook run.
 - [The Mac's git](../../../macos/roles/git/README.md): the same settings on the Mac.
 - [gitproxy](../gitproxy/README.md): the host's side of git's calls.

@@ -88,7 +88,7 @@ func TestBothSidesShareTheirGitConfig(t *testing.T) {
 	}
 }
 
-// The reviewer's hooks, routes and key are every guest's: its commits' author alone is its own.
+// The reviewer's hook, routes and key are every guest's: its commits' author alone is its own.
 func TestTheReviewerGuestKeepsEveryGuestsGitConfig(t *testing.T) {
 	t.Parallel()
 	guest, reviewer := guestSettings(t, ""), guestSettings(t, "WS_REVIEW: {}\n")

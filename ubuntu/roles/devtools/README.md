@@ -44,14 +44,6 @@ server starts by `env node`.
    alone, rather than `PGPASSWORD`, which every libpq client reads.
 3. To let code actions run statements, name the schemas in `db.allowStatementExecutionsAgainst`.
 
-### The signing key
-
-The Mac's `ws macos servers enroll` adds the key that signs a guest's commits to GitHub
-([A guest's signing key](../../runbook.md#a-guests-signing-key)).
-
-Until then GitHub shows the guest's commits as unverified, and the ruleset on `main` refuses
-them.
-
 ## Limits
 
 ### gh

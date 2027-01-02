@@ -34,7 +34,7 @@ it out of `WS_KEYS`, then delete its line there through sudo, and its key at
 
 GitHub verifies a commit by the signing keys of the committer's account, where setup adds the key
 ([The keys on GitHub](#the-keys-on-github)). Until then, GitHub shows the Mac's commits as
-unverified, and the ruleset on `main` refuses them.
+unverified, and a ruleset that requires signed commits refuses their push.
 
 ### gh
 

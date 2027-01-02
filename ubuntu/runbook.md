@@ -135,7 +135,7 @@ A device of the tailnet opens a guest's port as `https://GUEST.HOST.DOMAIN:PORT`
 
 A guest signs its commits by the host's agent, which holds its key
 ([Signing](roles/git/README.md#signing)). Until GitHub knows the key, the guest's commits show
-unverified, and the ruleset on `main` refuses them.
+unverified, and a ruleset that requires signed commits refuses their push.
 
 1. After a guest's first run, run `ws macos servers enroll NAME` on the Mac. It adds each
    guest's `/var/lib/ws/keys/guests/GUEST/sign.pub` the account lacks, titled `GUEST@NAME`, by gh.

@@ -215,8 +215,8 @@ A server's values are files on the host alone
 Secrets are never in this repository. Beside the steps above, these stay by hand, and on the Mac
 [the runbook's list](macos/runbook.md#what-stays-by-hand):
 
-- the ruleset on every branch of ws and ikeward, which requires signed commits
-  ([The push check](ubuntu/roles/git/README.md#the-push-check));
+- the ruleset on every branch of the public repositories, `ws`, `ikeward`, `pinward` and `toolkit`,
+  which requires signed commits ([Signing](ubuntu/roles/git/README.md#signing));
 - the setting "Allow GitHub Actions to create and approve pull requests" on GitHub, by which
   `pins.yml` opens the weekly pull request of the stale pins
   ([The pins](.github/workflows/README.md#the-pins));
