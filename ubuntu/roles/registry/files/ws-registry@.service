@@ -1,9 +1,8 @@
-# Written by github.com/zadykian/ws, whose next run replaces any change made here. One registry, an
-# instance by its name: a mirror's upstream, a pull-through proxy, which writes the mirrors' dataset
-# alone. cache, the writable registry of the build cache, narrows that by its drop-in. Each listens
-# on the host's loopback alone and holds no credential.
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. One mirror, an
+# instance by its upstream's name: a pull-through proxy, which writes the mirrors' dataset alone. It
+# listens on the host's loopback alone and holds no credential.
 [Unit]
-Description=Registry %i, a mirror of an upstream's or the build cache
+Description=Registry %i's mirror
 Documentation=https://github.com/zadykian/ws/blob/main/ubuntu/roles/registry/README.md
 After=network-online.target
 Wants=network-online.target

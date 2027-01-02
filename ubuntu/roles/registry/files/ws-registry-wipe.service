@@ -1,6 +1,6 @@
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
 [Unit]
-Description=Empty a registry's dataset that passes 80% of its quota
+Description=Empty the mirrors' dataset once it passes 80% of its quota
 Documentation=https://github.com/zadykian/ws/blob/main/ubuntu/roles/registry/README.md
 
 [Service]

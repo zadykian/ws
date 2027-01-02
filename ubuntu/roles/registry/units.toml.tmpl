@@ -9,18 +9,18 @@ strip = 0
 when = { side = "host" }
 
 [[tree.registry.archive]]
-version = "3.1.3"
+version = "3.1.5"
 url = "https://github.com/distribution/distribution/releases/download/v{version}/registry_{version}_linux_{arch}.tar.gz"
-sha256 = { amd64 = "f5aab6783c3cadcb8b9631a21455d7fd5c51cc19beccdac810231c39cc6c12be", arm64 = "4dedb612b0efc4f73aad69fe767fd9c912a91e7f40c0dd92e71ecc2c11963f32" }
+sha256 = { amd64 = "7f3a513972b879e16d3dda6f95699b71504c953f27516894c76c025472c1808b", arm64 = "05ca795bba490ffa4bd263282f208561432d4476c66282ce33f0e74792f4c8d2" }
 
-# The datasets reserve WS_REGISTRY's mirror and cache sizes, as a guest's disk does. They are
-# legacy mounts, so that a unit below mounts each.
+# The mirrors' dataset reserves WS_REGISTRY's mirror size, as a guest's disk does. Its mount is
+# legacy, so that the unit below mounts it.
 [state.registry-datasets]
 after = "tree/registry"
 run = { user = "root", command = ["{{ self }}", "ubuntu", "host", "registry", "datasets"], check = ["{{ self }}", "ubuntu", "host", "registry", "datasets", "--check"] }
 when = { side = "host" }
 
-# The pool is imported as Incus starts, so each mount waits for it.
+# The pool is imported as Incus starts, so the mount waits for it.
 [service.registry-mount]
 unit = "var-lib-registry-mirrors.mount"
 enabled = true
@@ -32,17 +32,6 @@ when = { side = "host" }
 path = "/etc/systemd/system/var-lib-registry-mirrors.mount"
 source = "files/var-lib-registry-mirrors.mount"
 
-[service.registry-cache-mount]
-unit = "var-lib-registry-cache.mount"
-enabled = true
-run = "running"
-after = "service/registry-mount"
-when = { side = "host" }
-
-[[service.registry-cache-mount.file]]
-path = "/etc/systemd/system/var-lib-registry-cache.mount"
-source = "files/var-lib-registry-cache.mount"
-
 # Each instance is part of the target, so one restart of it restarts them all. It restarts where a
 # running instance's binary is not the tree's, a deleted file then. The instances start below, once
 # their configs exist, so with none running the tree's binary is in force.
@@ -52,7 +41,7 @@ enabled = true
 run = "running"
 live = ["sh", "-c", "exe=$(for u in $(systemctl list-units --plain --no-legend --state=active 'ws-registry@*.service' | cut -d' ' -f1); do readlink /proc/$(systemctl show -P MainPID $u)/exe; done | sort -u); [ -n \"$exe\" ] || exe=$(readlink -f /usr/local/lib/ws/registry/registry); echo \"$exe\""]
 configured = ["readlink", "-f", "/usr/local/lib/ws/registry/registry"]
-after = "service/registry-cache-mount"
+after = "service/registry-mount"
 when = { side = "host" }
 
 [[service.registry.file]]

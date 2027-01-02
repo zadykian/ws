@@ -1,7 +1,6 @@
 package registry
 
 import (
-	_ "embed"
 	"errors"
 	"io/fs"
 	"path"
@@ -22,15 +21,10 @@ const (
 	instances = "ws-registry@"
 )
 
-// cacheDropIn goes beside the cache's config, so that its unit restarts once on either.
-//
-//go:embed files/ws-registry-cache.conf
-var cacheDropIn []byte
+// Service is the unit of the mirror of upstream.
+func Service(upstream string) string { return instances + upstream + ".service" }
 
-// Service is the unit of the registry that name gives: a mirror's upstream, or CacheName.
-func Service(name string) string { return instances + name + ".service" }
-
-// Instances returns the registries' configs and units, each enabled, running and restarted where
+// Instances returns the mirrors' configs and units, each enabled, running and restarted where
 // its config changes, and the file that names the mirrors for the guests. A mirror that the list
 // lacks goes, unit, data and config, before any start, as a new mirror takes a dropped one's port
 // where no other is free. The file for the guests comes last, so that a guest never reads a mirror
@@ -50,12 +44,6 @@ func Instances(m effect.Machine, u effect.Units, reg values.Registry) ([]resourc
 		rs = append(rs, systemd.Unit{M: m, U: u, Name: Service(up), Disabled: true, Run: systemd.Stopped},
 			file.Absent{M: m, Path: path.Join(MirrorsMount, up)}, file.Absent{M: m, Path: ConfigFile(up)})
 	}
-	cache := file.File{M: m, Path: ConfigFile(CacheName), Mode: 0o644, Content: CacheConfig()}
-	dropInDir := path.Join(unitsDir, Service(CacheName)+".d")
-	dropIn := file.File{M: m, Path: path.Join(dropInDir, "data.conf"), Mode: 0o644, Content: cacheDropIn}
-	rs = append(rs, cache, file.Dir{M: m, Path: dropInDir, Mode: 0o755, CreateOnly: true}, dropIn,
-		systemd.DaemonReload{U: u, Watch: []resource.Resource{dropIn}},
-		systemd.Unit{M: m, U: u, Name: Service(CacheName), Enabled: true, Run: systemd.Running, Watch: []resource.Resource{cache, dropIn}})
 	for i, mir := range named.Mirror {
 		conf := file.File{M: m, Path: ConfigFile(mir.Upstream), Mode: 0o644, Content: Config(mir.Upstream, numbers[i])}
 		rs = append(rs, conf, systemd.Unit{M: m, U: u, Name: Service(mir.Upstream), Enabled: true, Run: systemd.Running, Watch: []resource.Resource{conf}})
@@ -82,8 +70,7 @@ func Ports(m effect.Machine, reg values.Registry) (values.Mirrors, []int, error)
 
 // goneMirrors are the upstreams that a config, an enabled unit or a directory of data holds, and the
 // list lacks. The data is read too, so that a mirror whose removal failed after its config went is
-// still found. A name of another form is no mirror's: mirrors.toml, the writable registry's config
-// and any other file stay.
+// still found. A name of another form is no mirror's, so mirrors.toml and any other file stay.
 func goneMirrors(m effect.Machine, mirrors []string) ([]string, error) {
 	var found []string
 	for _, f := range []struct{ dir, prefix, suffix string }{

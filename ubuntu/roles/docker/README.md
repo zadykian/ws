@@ -112,5 +112,4 @@ after, also where the upgrade fails. An upgrade by hand passes the hook too.
 ## See also
 
 - `ws ubuntu guest docker --help`: the commands that the role's units and apt's hook run.
-- [The build cache](../registry/README.md#the-build-cache): a build's cache in the host's registry.
 - [The frame](../frame/README.md): how a role's mise files and units run.

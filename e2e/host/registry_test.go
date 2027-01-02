@@ -25,7 +25,6 @@ var registryMirrors = []struct{ upstream, image string }{
 // falls back to its upstream where its mirror is down, and a mirror takes no push
 // (.github/workflows/host.md#the-registry-cases).
 func mirrors(t *testing.T) {
-	const dir = "/var/lib/registry/mirrors"
 	for i, m := range registryMirrors {
 		port := 14401 + i
 		e2e.Check(t, m.upstream+"'s mirror runs and listens on its port alone", servesAlone("ws-registry@"+m.upstream+".service", port))
@@ -38,15 +37,15 @@ func mirrors(t *testing.T) {
 		e2e.Must(t, "main's second pull of "+m.image+" is served by "+m.upstream+"'s mirror", pulledTwice(i+1, m.image))
 	}
 	e2e.Check(t, "the mirrors' dataset is a ZFS mount, which holds each mirror's data", func(ctx context.Context) error {
-		if err := prints(ctx, "zfs", "findmnt", "-n", "-o", "FSTYPE", dir); err != nil {
+		if err := prints(ctx, "zfs", "findmnt", "-n", "-o", "FSTYPE", mirrorsDir); err != nil {
 			return err
 		}
-		r := e2e.Run(ctx, "find", dir+"/ghcr.io", "-mindepth", "1", "-maxdepth", "1")
+		r := e2e.Run(ctx, "find", mirrorsDir+"/ghcr.io", "-mindepth", "1", "-maxdepth", "1")
 		if err := r.Exits(0); err != nil {
 			return err
 		}
 		if r.Stdout == "" {
-			return fmt.Errorf("%s/ghcr.io holds nothing", dir)
+			return fmt.Errorf("%s/ghcr.io holds nothing", mirrorsDir)
 		}
 		return nil
 	})

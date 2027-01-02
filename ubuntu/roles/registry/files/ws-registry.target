@@ -1,7 +1,7 @@
-# Written by github.com/zadykian/ws, whose next run replaces any change made here. The registries'
+# Written by github.com/zadykian/ws, whose next run replaces any change made here. The mirrors'
 # one handle: each instance is part of it, so a restart of this target restarts them all.
 [Unit]
-Description=The registries, a mirror each and the build cache's
+Description=The mirrors of the image registries
 Documentation=https://github.com/zadykian/ws/blob/main/ubuntu/roles/registry/README.md
 
 [Install]

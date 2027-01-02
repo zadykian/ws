@@ -87,7 +87,7 @@ or a port alone:
 | `git-proxy-gh.sock`, `127.0.0.1:14380` | The git proxy, for gh and git, which adds the token. |
 | `fork.sock` | The fork service. |
 | `127.0.0.1:3142` | The apt cache. |
-| `127.0.0.1:14400` and up | The registries' build cache, then a mirror for each registry of `WS_REGISTRY`. |
+| `127.0.0.1:14401` and up | A mirror for each registry of `WS_REGISTRY`. |
 
 A host's run adds a handle to a guest that runs, and the guest needs no new image.
 
@@ -157,7 +157,7 @@ its plan, but the host's other units run. A missing file gives the guest its def
   unit to whole MiB of the pool's size by `zpool list`. ZFS keeps 1/32 of a pool that no quota
   reserves. So the values refuse shares over 96% in sum, and the unit sizes over the pool less that
   and 1 GiB. A guest's daily snapshots, kept two weeks, sit in the space that no guest reserves.
-- That space, 40% by the defaults, holds the shared volumes and the forks too. A full pool fails a
+- That space, 45% by the defaults, holds the shared volumes and the forks too. A full pool fails a
   snapshot, and a fork's or a shared volume's write, but none to a disk.
 
 ### The Docker volume
@@ -271,10 +271,8 @@ fork below it, which the service adds, and a host's run keeps.
 ### The links to the registries
 
 A mirror holds no credential and serves what its registry serves anonymously, so its port is open
-to any process of the guest. A registry taken out of `WS_REGISTRY` loses its device at the next run.
-Any process of any guest pushes to the build cache and pulls from it
-([registry](../registry/README.md#the-build-cache)). A fork's device is its parent's, so a fork's
-build warms its parent's next.
+to any process of the guest. A registry taken out of `WS_REGISTRY` loses its device at the next run
+([registry](../registry/README.md)).
 
 ### The image's files
 

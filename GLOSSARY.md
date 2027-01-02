@@ -124,12 +124,6 @@ a guest's Docker reads by a handle ([registry](ubuntu/roles/registry/README.md))
 credential.
 _Avoid_: cache, proxy
 
-**Build cache registry**:
-The one writable registry of a host, on its loopback. A guest's build pushes its images and
-BuildKit's cache there, and any guest reads them. It proxies nothing, so no mirror
-([registry](ubuntu/roles/registry/README.md#the-build-cache)).
-_Avoid_: mirror
-
 **Fleet key**:
 The age identity that every enrolled host holds, sealed by `systemd-creds`, which opens every value
 of `fnox.toml`. The Mac keeps it in the secrets' repository, sealed to the Nano and the backup alone

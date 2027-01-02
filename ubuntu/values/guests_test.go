@@ -229,11 +229,11 @@ func TestDefaultsCountInTheSharesSum(t *testing.T) {
 		n, _ := s.Share()
 		sum += n
 	}
-	if sum != 60 {
-		t.Errorf("the shares sum to %d%%, want 25+10 for main, 10+5 for lab and 5+5 for the registry", sum)
+	if sum != 55 {
+		t.Errorf("the shares sum to %d%%, want 25+10 for main, 10+5 for lab and 5 for the registry", sum)
 	}
 	data := "WS_INCUS_GUESTS:\n  - {name: main, address: 10.99.0.10, disk: 90%}\n"
-	if _, err := ParseHost([]byte(data)); err == nil || !strings.Contains(err.Error(), "give 110% of the pool") {
+	if _, err := ParseHost([]byte(data)); err == nil || !strings.Contains(err.Error(), "give 105% of the pool") {
 		t.Errorf("ParseHost = %v, want main's 90%% beside its default 10%% and the registry's refused", err)
 	}
 }

@@ -23,26 +23,26 @@ const (
 	freeDelay = time.Second
 )
 
-// Target is a registry dataset that the wipe watches: its mount, and the units that write to it.
+// Target is the dataset that the wipe watches: its mount, and the units that write to it.
 type Target struct {
 	Dataset string
 	Mount   string
 	Units   []string
 }
 
-// Targets returns the mirrors' dataset, with the unit of each mirror that file holds, and the build
-// cache's, with its unit. A mirror's data is never wiped alone: the dataset is the unit of space.
-func Targets(file values.Mirrors) []Target {
-	mirrors := Target{Dataset: handles.Pool + "/" + Mirrors, Mount: MirrorsMount}
+// TargetOf returns the mirrors' dataset, with the unit of each mirror that file holds. A mirror's
+// data is never wiped alone: the dataset is the unit of space.
+func TargetOf(file values.Mirrors) Target {
+	t := Target{Dataset: handles.Pool + "/" + Mirrors, Mount: MirrorsMount}
 	for _, mir := range file.Mirror {
-		mirrors.Units = append(mirrors.Units, Service(mir.Upstream))
+		t.Units = append(t.Units, Service(mir.Upstream))
 	}
-	return []Target{mirrors, {Dataset: handles.Pool + "/" + Cache, Mount: CacheMount, Units: []string{Service(CacheName)}}}
+	return t
 }
 
-// Wipe empties each registry dataset that holds more than Threshold percent of its quota. The
+// Wipe empties the mirrors' dataset once it holds more than Threshold percent of its quota. The
 // registry keeps no time of use, and its collect wants it read-only, so a full dataset goes whole
-// and the builds after it are cold.
+// and each mirror pulls again from its upstream.
 type Wipe struct {
 	M effect.Machine
 	U effect.Units
@@ -50,24 +50,19 @@ type Wipe struct {
 	Sleep func(ctx context.Context, d time.Duration) error
 }
 
-// Run wipes the targets that pass the mark and leaves the others. It stops a target's units first,
+// Run wipes the target where it passes the mark, and leaves it otherwise. It stops the units first,
 // as a registry keeps descriptors in memory, then empties the mount, which stays. It starts the
 // units again once the dataset is under the mark, and even where the removal or the wait failed.
-func (w Wipe) Run(ctx context.Context, out effect.Out, targets []Target) error {
-	var errs []error
-	for _, t := range targets {
-		held, quota, err := w.read(ctx, t.Dataset)
-		if err != nil {
-			errs = append(errs, err)
-			continue
-		}
-		if float64(held) <= float64(quota)*Threshold/100 {
-			continue
-		}
-		out.Say("%s holds %d of %d bytes, past %d%%: wiping it", t.Dataset, held, quota, Threshold)
-		errs = append(errs, w.empty(ctx, t))
+func (w Wipe) Run(ctx context.Context, out effect.Out, t Target) error {
+	held, quota, err := w.read(ctx, t.Dataset)
+	if err != nil {
+		return err
 	}
-	return errors.Join(errs...)
+	if float64(held) <= float64(quota)*Threshold/100 {
+		return nil
+	}
+	out.Say("%s holds %d of %d bytes, past %d%%: wiping it", t.Dataset, held, quota, Threshold)
+	return w.empty(ctx, t)
 }
 
 // read returns the bytes that the dataset's files refer to, which its refquota limits, and the
