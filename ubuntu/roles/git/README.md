@@ -53,9 +53,8 @@ tries again.
 
 - The guest's signing key is its host's. No file in the guest holds the private key, so a shell, a
   unit and claude sign alike, whatever agent their environment names.
-- The role does not register the key with GitHub
-  ([The signing key](../devtools/README.md#the-signing-key)). To revoke it, follow
-  [A guest's signing key](../../runbook.md#a-guests-signing-key).
+- The Mac's enroll adds the key to GitHub, not this role.
+  [A guest's signing key](../../runbook.md#a-guests-signing-key) gives the step, and how to revoke it.
 - A commit's author is the App's bot, `ws-author[bot]`, and its committer the maintainer. The
   reviewer guest's author is the reviewer App's bot, `ws-review[bot]`, as the host's git proxy acts
   as that App for it ([The reviewer's token](../gitproxy/README.md#the-reviewers-token)).

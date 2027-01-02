@@ -98,19 +98,6 @@ A change to the theme file keeps to Fresh's format, which fails with no error:
 - The file is strict JSON, with no header: a comment makes Fresh fall back to its default theme.
 - A colour is `[r, g, b]` alone, with no alpha: a hex string renders white.
 
-### Unproven
-
-The maintainer's trial from the Mac has yet to prove these:
-
-- the keys through Rex's app and server;
-- the terminal's keys, and the theme's italics;
-- the arm64 binary, and gopls with Fresh;
-- a worktree's trust;
-- `git commit` and `git rebase -i` waiting until Fresh quits, and a commit's message asking no
-  trust of the repository;
-- Fresh opening a file on the host, which holds no server;
-- `echo $EDITOR` printing `fresh` in Rex's pane, Zed's terminal and a fork's shell.
-
 ## See also
 
 - [Fresh on the Mac](../../../macos/roles/fresh/README.md): the same config and version on the Mac.

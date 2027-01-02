@@ -7,9 +7,10 @@ So a pull request's code never runs in the guest itself.
 
 ## Use
 
-The guest named `review` takes `WS_REVIEW` with no file. Its knobs are 5, 5 and 2 by default:
-`parallel`, the rounds that run at once on the host, `rounds`, a pull request's rounds, and
-`exchanges`, the replies a thread takes.
+One guest of a host at most takes `WS_REVIEW`: `review`, with no file, by default. Another takes it
+by its own `values.yml`, once `WS_REVIEW: null` in `/etc/ws/guests/review/values.yml` turns the
+default off. The key's three knobs are 5, 5 and 2 by default. `parallel` is the rounds that run at
+once on the host, `rounds` a pull request's rounds, and `exchanges` the replies a thread takes.
 
 ### Asking for a round
 
@@ -23,8 +24,9 @@ author, the maintainer runs it in any guest and answers the threads.
 - A call for a head whose round runs joins that round, and a call for a reviewed head prints its
   round. So a dropped connection loses no round: it exits 75, and a second call joins the round.
 - The service's own refusals exit 64 on a bad call, and 69 on a host with no reviewer guest or
-  no claude token. A guest with no fork service exits 69 too. The refusals exit 75 where the pull request's
-  fork is busy or the forks are at a cap, and 77 in the reviewer guest and its forks.
+  no claude token. The command exits 69 too on the host itself and in a guest with no fork service.
+  The refusals exit 75 where the pull request's fork is busy or the forks are at a cap, and 77 in
+  the reviewer guest and its forks.
 - The Mac's ws holds no such command: a session there is root on the host, within reach of the
   reviewer App's key.
 

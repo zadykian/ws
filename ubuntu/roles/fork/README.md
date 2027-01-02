@@ -19,7 +19,7 @@ once.
 4. Run `ws ubuntu guest fork remove NAME` once the fork's work is pushed. It refuses a fork that
    [runs a command](#a-command-in-a-fork), and the [guard](#the-guard) refuses one that holds work.
 
-The [claude role's skill](../claude/README.md#the-fork-skill) teaches an agent these commands.
+The [claude role's skill](../claude/README.md#the-skills) teaches an agent these commands.
 
 ### Reaching a fork by ssh
 
@@ -64,22 +64,15 @@ guess its own.
 
 ### Review rounds
 
-A guest that takes `WS_REVIEW` in its own `values.yml`, as the guest `review` does by default, is
-the reviewer guest, and the service runs the rounds of [R] in its forks
-([review](../review/README.md)). Any other guest or fork asks for
-one by the operation `review` with `OWNER/REPO#N`, as `ws ubuntu guest review round` does:
+The service runs the rounds of [R] in forks of the reviewer guest, for any other guest or fork
+that asks ([review](../review/README.md#asking-for-a-round)):
 
-1. The service refuses a pull request that does not read (64), and a host with no reviewer or
-   no claude token (69). It refuses the host's root, the reviewer and its forks (77).
-2. A round waits in line for one of `WS_REVIEW`'s `parallel` places.
-3. It runs `ws ubuntu guest review run OWNER/REPO#N` in the pull request's fork of the reviewer,
-   labelled `r-REPO-N-HASH`, made where missing.
-4. The reply holds the command's exit code and its output, cut at 512 KiB, with `?` for each
-   control character but the tab and the newline. Its standard error comes as notes.
-
-A pull request runs one round at a time. The calls that come while one runs join one round that
-waits for it, which answers at once where the first posted a review at the same head.
-A round's fork goes as any other does, its pull request open or closed ([Idle forks](#idle-forks)).
+- A round waits in line for one of `WS_REVIEW`'s `parallel` places.
+- It runs in the pull request's own fork, labelled `r-REPO-N-HASH`, made where missing.
+- The reply holds the output of [the round's command](../review/README.md#a-round), cut at 512 KiB,
+  with `?` for each control character but the tab and the newline. Its standard error comes as notes.
+- A pull request runs one round at a time. The calls that come while one runs join one round that
+  waits for it, which answers at once where the first posted a review at the same head.
 
 ### The host's maintenance
 
@@ -213,17 +206,9 @@ need neither, and a guest that runs Remote Control keeps a direct login.
 
 ### Lighter ways
 
-A fork copies the guest whole, its root filesystem and its uncommitted trees included. Each
-lighter way gave up part of that, or failed:
-
-- A systemd unit per session inside the guest, with its own netns, PID, `/tmp` and dockerd, copies
-  neither. A second dockerd in an unprivileged Incus guest is unproved.
-- A fork nested in a guest cannot snapshot the guest's own root by `zfs.delegate`.
-- VMs and microVMs would share the host's one GPU.
-- A hosted sandbox holds no live state, and costs USD 700 to 2,700 a month.
-
-A second dockerd always takes `--containerd-namespace`, or it works in the first daemon's `moby`
-namespace.
+A fork copies the guest whole, its root filesystem and its uncommitted trees included. A systemd
+unit for each session copies neither. A guest cannot snapshot its own root, so the host
+makes each fork. Virtual machines would share the host's one GPU.
 
 ## See also
 

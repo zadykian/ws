@@ -46,8 +46,8 @@ func sharedRules(t *testing.T) string {
 func lines(text string) int { return strings.Count(text, "\n") }
 
 // Two facts are tied to a value in code. The bot that a guest's calls and commits name is
-// internal/gitcfg's, and the address a port goes on is daemon.json's. The role's page lists the
-// others' sources.
+// internal/gitcfg's, and the address a port goes on is daemon.json's. The template's first
+// comment names the others' sources.
 func TestGuestRulesStateTheGuestsFacts(t *testing.T) {
 	t.Parallel()
 	daemon, err := os.ReadFile(filepath.Join("..", "docker", "files", "daemon.json.tmpl"))

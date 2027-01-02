@@ -130,60 +130,25 @@ It writes `ws-guest.md` from the guest's values. That file says the guest holds 
 names the App that its calls act as and the address a port goes on. It says that the host's agent
 signs, and that the forks share the tree.
 
-- A change to one of those facts changes `files/ws-guest.md.tmpl` in the same commit, and the
-  texts it gives in `testdata/`, which `rules_test.go` holds it to and Vale reads.
-  `rules_test.go` ties the App's bot and the address to the code. The other facts follow their
-  pages:
-  - no token: [gitproxy](../gitproxy/README.md), and no token where the host holds no App's key:
-    [The App's token](../gitproxy/README.md#the-apps-token);
-  - `ws-author` and `ws-review`: [The App's token](../gitproxy/README.md#the-apps-token) and
-    [The reviewer's token](../gitproxy/README.md#the-reviewers-token);
-  - the host's agent: [sshagent](../sshagent/README.md);
-  - the address: [Published ports](../docker/README.md#published-ports);
-  - the shared tree: `Shared` in `share.go`.
 - The files of one machine hold 60 lines at most, which `rules_test.go` sums, as each session
   loads them whole.
 - A fork inherits both by its clone.
 
-### The fork skill
+### The skills
 
-The skill tells an agent when to fork and how. A command that may break the machine runs in a
-fork, and so does a builder that needs its own ports or Docker
-([Running in a fork](../fork/README.md#running-in-a-fork)). The agent decides: no hook starts a
-fork, as claude has none on a workflow's start, and a subagent runs in its parent's process. The
-skill is ws's file, no marketplace's, as it names commands that a guest alone holds.
+- **`fork`**, on every guest: when to fork and how
+  ([Running in a fork](../fork/README.md#running-in-a-fork)). The agent decides: no hook starts a
+  fork, as claude has none on a workflow's start, and a subagent runs in its parent's process.
+  The skill is ws's file, no marketplace's, as it names commands that a guest alone holds.
+- **`review-round`**, on the reviewer guest alone: the rules of the reviewer [R] for
+  [a round](../review/README.md#a-round), which runs in a fork of that guest. claude starts it by its
+  name alone, never by its own choice, so an author's session never takes it.
+- **`review-ask`**, on every other guest: the author's rules for
+  [asking for a round](../review/README.md#asking-for-a-round). claude offers it by its description.
+  The service refuses the reviewer guest's forks, so that guest holds none.
 
-### The review-round skill
-
-The reviewer guest, whose own values take `WS_REVIEW`, holds a second skill, `review-round`: the
-rules of the reviewer [R] for one round of a pull request. A round's session in a fork of that
-guest runs it, and no other guest holds it.
-
-- [R] posts each finding it proves, lows included, as a thread of one review. It resolves the
-  threads whose fix or reason holds, and approves once none is open.
-- It tags `@zadykian` in a thread past the replies that `WS_REVIEW`'s `exchanges` allows, and
-  once on the pull request on its last round. It never asks for changes, pushes or merges.
-- claude starts it by its name alone, never by its own choice, so an author's session never
-  takes it.
-- A guest that drops `WS_REVIEW` keeps the file, as a unit that its `when` turns off removes
-  nothing ([kind](../../../engine/core/kind/README.md)).
-
-### The review-ask skill
-
-Every guest but the reviewer's holds the skill `review-ask`: the author [A]'s rules for asking [R]
-for rounds of its pull request ([Asking for a round](../review/README.md#asking-for-a-round)).
-
-- [A] marks the pull request ready, asks `@zadykian` for a review, and runs
-  `ws ubuntu guest review round` in the background.
-- It answers each open thread with its fix's commit or a counter-argument, and tags `@zadykian`
-  where unsure. It leaves a thread where [R] tagged `@zadykian` to the maintainer. Then it pushes
-  and asks again: [R] takes a new round at a new head alone, so answers with no commit end in a
-  tag of `@zadykian` on the pull request.
-- It stops once [R] approves, stops after its rounds or opens its review with `@zadykian`, and on
-  a round that failed or met claude's usage limit. It never resolves [R]'s threads, and it reads
-  the comments of the author's bot, [R] and `@zadykian` alone.
-- claude offers it by its description. The reviewer guest's forks would ask the service, which
-  refuses them, so that guest holds none. A guest that takes `WS_REVIEW` later keeps the file.
+A guest that takes or drops `WS_REVIEW` later keeps the file of the skill it held, as a unit that its
+`when` turns off removes nothing ([kind](../../../engine/core/kind/README.md)).
 
 ## See also
 
