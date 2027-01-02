@@ -118,7 +118,9 @@ own error.
    ([ws macos servers enroll](macos/roles/secrets/README.md#ws-macos-servers-enroll)).
 
    One client serves the fleet, so one host alone runs the VPN
-   ([The fleet's VPN](ubuntu/roles/ikeward/README.md#the-fleets-vpn)). On that one, add
+   ([The fleet's VPN](ubuntu/roles/ikeward/README.md#the-fleets-vpn)). On the Mac, first set its
+   profile and its values by `ws macos secrets set INPUT`, and remove the profile's plain files
+   ([The profile](ubuntu/roles/ikeward/README.md#the-profile)). On that one host, add
    `WS_VPN_ENABLED: true` to `/etc/ws/values.yml` by `ssh host.NAME`, and run `ws ubuntu host setup`.
    Then `ws ubuntu host ikeward status` must print `ikeward: the VPN is up`. Last, take the
    [two steps in Tailscale's console](ubuntu/roles/ikeward/README.md#the-relay).
