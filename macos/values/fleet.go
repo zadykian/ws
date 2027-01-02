@@ -169,12 +169,12 @@ func (f Fleet) Refused() error {
 	return errors.Join(all...)
 }
 
-// removable reports whether ws macos servers remove takes the server called name. It refuses the
-// Mac's last server, and any server while another that stays is refused.
+// removable reports whether ws macos servers remove takes the server called name. It refuses
+// one while another that stays is refused.
 func (f Fleet) removable(name string) bool {
 	f.Servers = f.whole
 	stays := f.Without(name)
-	return len(stays.Servers) > 0 && len(stays.Accepted()) == len(stays.Servers)
+	return len(stays.Accepted()) == len(stays.Servers)
 }
 
 // Refusal returns every refusal of the read once: servers/'s and each server's, in the words of its

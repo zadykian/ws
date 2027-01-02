@@ -149,9 +149,7 @@ is down. A new server gets the one line of its host's key until its enroll.
 - A later release of ws may bring a list that holds a server's name, which is rare. `ws macos setup`,
   in which `ws update` ends, then stops on the name, and so does each command for a server,
   `servers remove` too.
-  - Before such an update, remove the server, then add it under another name. Remove leaves
-    the Mac's last server: add the new one first, with another `--port` where it has the same
-    `--address`.
+  - Before such an update, remove the server, then add it under another name.
   - After it, `ws update --version` with the release before brings back a ws that takes the name.
 - No guest is named `host`, as `host.NAME` is the host's.
 - A connection ends after 180 s without word from the server. It takes all its sessions along, and

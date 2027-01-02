@@ -22,7 +22,7 @@ func newRemoveCmd(p enginecli.Env) *cobra.Command {
 		Short: "remove a server from the Mac",
 		Long: "It gives the fleet a new key, sent to each server left, which asks the Nano, and deletes the deploy key " +
 			"of NAME's host. Then it ends each ssh session open on NAME, and deletes the Mac's files of NAME. " +
-			"The argument is the consent: it asks nothing, and refuses the Mac's last server.",
+			"The argument is the consent: it asks nothing.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			// A Ctrl-C or a SIGTERM ends the context, not ws, so that remove still removes its clone.
@@ -47,10 +47,6 @@ func runRemove(c *cobra.Command, p enginecli.Env, name string, skip bool) error 
 	fleet := values.ReadFleet(p.Machine, dir)
 	if _, err := fleet.Lookup(name); err != nil {
 		return err
-	}
-	// With no server left, the bootstrap would take the Mac for a stray WS_SERVERS.
-	if len(fleet.Servers) == 1 {
-		return fmt.Errorf("%s is the Mac's one server, which remove leaves", name)
 	}
 	// The units below skip a server whose file ws refuses, so such a file stops the removal before
 	// it starts. NAME's own file is out of the count: a clash with it ends with the removal.

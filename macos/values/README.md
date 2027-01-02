@@ -56,7 +56,9 @@ takes no cloud-config has no written path.
 
 1. Run `ws macos servers remove NAME`. It changes nothing on the server, but ends the Mac's ssh
    sessions there ([One login to a machine](../roles/ssh/README.md#one-login-to-a-machine)). Where its
-   bootstrap fails, run `ws macos setup` to end the removal.
+   bootstrap fails, run `ws macos setup` to end the removal. Once the Mac's last server is gone,
+   `ws macos servers check` and the doctor's `servers` fail until you add a server and enroll it, as
+   before the first one.
 2. Make anew what the host opened, and delete its node of the tailnet and its public record
    ([After remove](../roles/secrets/README.md#after-remove)).
 3. At home, delete the router's rules for it ([The router](../../ubuntu/bare-metal.md#the-router)).
@@ -67,7 +69,7 @@ Once the home server stands, the cloud VM that came before it goes. Its provider
 so no value that the VM opened is made anew. VM is the VM's name:
 
 1. Add the home server and enroll it, by [the README's steps](../../README.md#a-new-server), its drill
-   included. `ws macos servers remove VM` refuses the Mac's last server, so the add comes first.
+   included.
 2. On the VM, push the branches of each guest, and of each fork that `ws ubuntu guest fork list`
    names there. The volume's end deletes them.
 3. Run `ws macos servers remove VM`. It must exit 0, and `ws macos values check` then names no fault.
@@ -92,7 +94,7 @@ so no value that the VM opened is made anew. VM is the VM's name:
     spellings of one address pass it.
 
   A refused file fails every unit's read. Its error names `ws macos servers remove NAME` only where
-  that runs: the Mac has another server, and none that stays is refused.
+  that runs: no server that stays is refused.
 
 ## See also
 
