@@ -1,8 +1,10 @@
 # A lost YubiKey
 
 What to do once the YubiKey is lost or stolen. Its key logs in as root everywhere, signs commits and
-opens the secrets. Its PINs block after three wrong tries. Take the first part the same day, and the
-others once a new card is at hand.
+opens the secrets. Its PINs block after three wrong tries. Where the Mac went with the card, do not
+count on them: pinward keeps the PIN on the Mac where its box was checked
+([The PIN's prompt](roles/devtools/README.md#the-pins-prompt)). Take the first part the same day, and
+the others once a new card is at hand.
 
 ## Use
 
@@ -43,10 +45,12 @@ You need no card for these steps. NAME is a server's name.
      `incus exec GUEST -- loginctl terminate-session ID`.
 6. At <https://github.com/settings/keys>, delete the card's signing key, titled by the card's name in
    `WS_KEYS`. Commits that GitHub verified by it stay verified.
-7. ws's own list names the lost card until step 5 of [the next part](#let-a-new-card-in) takes it
+7. ws's own list names the lost card until step 3 of [the next part](#let-a-new-card-in) takes it
    out by a release:
    - before step 3 there, run no `ws macos setup` on the Mac, no `ws update` and no `servers` command
-     that adds, enrolls or removes a server. Each adds the lost card's signing key to GitHub again;
+     that adds, enrolls or removes a server. Each adds the lost card's signing key to GitHub again,
+     but where `WS_KEYS` names the new card alone, as [that part](#let-a-new-card-in) says for a
+     release that fails;
    - add no server and reinstall none before the Mac runs that release, even with its `WS_KEYS` set.
      A new host takes ws's own list, so the lost card would log in there as root.
 
@@ -54,25 +58,30 @@ You need no card for these steps. NAME is a server's name.
 
 1. Make the new card's keys and set its touch, by steps 1 and 2 of
    [The YubiKey](runbook.md#the-yubikey). Print its key by the command of step 3 there.
-2. On each host, add the card to the `WS_KEYS` of `/etc/ws/values.yml` beside the iPad's, under a name
-   of its own, as `yubikey-5c-second`, and run `ws ubuntu host setup`.
-3. On the Mac, run setup with the new card's line, in place of AAAA. It offers the key to the servers,
-   trusts it for commits and adds it to GitHub as a signing key. Keep the variable in the shell of
-   each `ws macos` command until step 5, as ws's own list still names the lost card:
-
-   ```sh
-   export WS_KEYS='[{name: yubikey-5c-second, key: ssh-ed25519 AAAA..., card: true}]'
-   ws macos setup
-   ```
-
-4. Run `ssh -o ControlPath=none host.NAME`, which must log in with the new card's PIN and a touch.
-5. Put the new card in the lost one's place in ws's own list,
-   [loginkeys](../internal/loginkeys/loginkeys.go), by a release. Run `ws update` on the Mac, in a
-   new shell, and on each host. On each host, take the list of step 2 out of `values.yml` again, and
-   run `ws ubuntu host setup`, so that the host follows ws's list from then on.
+2. In a guest, logged in by the iPad, put the card in the lost one's place in ws's own list,
+   [loginkeys](../internal/loginkeys/loginkeys.go), under the same name, `yubikey-5c-nano`. Put its
+   fingerprint, which `ssh-keygen -lf FILE` prints, in `loginkeys_test.go` beside it. Land the pull
+   request on GitHub, and tag a release from the guest, whose own key signs both
+   ([Cutting a release](../.github/workflows/release.md#cutting-a-release)).
+3. Once the release is out, run `ws update` on the Mac, in a terminal, and then on each host, by the
+   iPad. The Mac then offers the new card to the servers, trusts it for commits and adds it to GitHub
+   as a signing key. A host refuses while work runs there: run it again once that ended.
+4. On each host that runs the new release, take the list of `WS_KEYS` out of `/etc/ws/values.yml`,
+   and run `ws ubuntu host setup`. Then `ws ubuntu host setup --plan` must exit 0.
+5. Run `ssh -o ControlPath=none host.NAME`, which must log in with the new card's PIN and a touch.
 6. On the Mac, delete the lost card's line in `/etc/ws/allowed_signers` through sudo, so that git
    there trusts no new commit of its key ([The signing key](roles/git/README.md#the-signing-key)).
-   GitHub's page of keys must not list the lost card's key.
+   Both lines end in the same name, and the new card's comes first. GitHub's page of keys must not
+   list the lost card's key.
+
+Keep this order: a host's own list, the iPad alone, must stay until that host runs the new release.
+ws's own list there names the lost card until then. With the host's list out sooner, any setup, as
+the hourly one after a change of the secrets, would let the lost card in again.
+
+Where a release fails, log the new card in without one. Add its line beside the iPad's in each host's
+list, and run `ws ubuntu host setup` there. On the Mac, set `WS_KEYS='[...]'` with its line for each
+`ws macos` command until the release, `ws macos setup` first, as ws's own list still names the lost
+card ([The cards' keys](roles/ssh/README.md#the-cards-keys)).
 
 ### Give the secrets a new card
 
@@ -117,7 +126,6 @@ puts another card in a started repository, so this goes by hand, after
 - Until a second YubiKey is bought, the iPad's key and a host's console are the only ways in once the
   card is lost. A second card in `WS_KEYS` logs in and signs beside the first, but the secrets take
   one card alone, `nano`.
-- With every card lost, no commit can be signed, so ws takes no release until a new card is let in.
 - The repository's history keeps the old values sealed to the lost card. Where somebody may know its
   PIN, make each value anew at its source. Then enroll each server again. Steps 1 and 2 of
   [After remove](roles/secrets/README.md#after-remove) are the same.
