@@ -21,11 +21,15 @@ var bridgeKind = object.Kind{
 	Keys:   []string{"description", "config"},
 }
 
-// Bridge is the managed bridge of the guests, whose DHCP hands out the resolvers of
-// WS_INCUS_BRIDGE_DNS, not the host's. It holds no ACL of ws's: each guest's NIC holds its own. A
-// drop in the network's chain would end a packet that the NIC's ACL allows. A name that another
-// network holds is refused, as an edit would turn it into the guests'. So is a changed subnet while
-// an instance is on the bridge (refuseMovedBridge).
+// guestDNS are the resolvers that the bridge's DHCP hands to the guests. They are public, as the
+// guests' egress ACL drops what goes to a private one.
+const guestDNS = "9.9.9.9,1.1.1.1"
+
+// Bridge is the managed bridge of the guests, whose DHCP hands out guestDNS, not the host's
+// resolvers. It holds no ACL of ws's: each guest's NIC holds its own. A drop in the network's chain
+// would end a packet that the NIC's ACL allows. A name that another network holds is refused, as an
+// edit would turn it into the guests'. So is a changed subnet while an instance is on the bridge
+// (refuseMovedBridge).
 func Bridge(m effect.Machine, v values.Incus) object.Object {
 	return object.Object{
 		M: m, Kind: bridgeKind, Name: BridgeName, Args: []string{"--type", "bridge"},
@@ -35,7 +39,7 @@ func Bridge(m effect.Machine, v values.Incus) object.Object {
 				"ipv4.address":    v.Bridge().String(),
 				"ipv4.nat":        "true",
 				"ipv6.address":    "none",
-				"dns.nameservers": strings.Join(v.BridgeDNS, ","),
+				"dns.nameservers": guestDNS,
 			},
 		},
 		Check: func(have map[string]any) error {
