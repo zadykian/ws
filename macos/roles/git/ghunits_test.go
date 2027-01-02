@@ -6,31 +6,21 @@ import (
 	"testing"
 
 	"github.com/zadykian/ws/engine/core/effect/effecttest"
-	"github.com/zadykian/ws/engine/core/kind"
 	"github.com/zadykian/ws/macos/facts"
+	"github.com/zadykian/ws/macos/roles/rolestest"
 )
 
 // ghUnits are the units that ask GitHub.
 var ghUnits = []string{"state/gh-login", "state/gh-sign-key"}
 
-func unitNamed(t *testing.T, units []kind.Unit, name string) kind.Unit {
-	t.Helper()
-	i := slices.IndexFunc(units, func(u kind.Unit) bool { return u.Name == name })
-	if i < 0 {
-		t.Fatalf("units %q lack %s", kind.Names(units), name)
-	}
-	return units[i]
-}
-
 // CI's Mac holds no login and no browser, so the units that ask GitHub are off there.
 func TestGhUnitsAreOffOnAVirtualMachine(t *testing.T) {
 	t.Parallel()
-	m, out := effecttest.NewMachine(), &effecttest.Out{}
-	units := loadUnits(t, m, facts.Mac{User: "v", Home: "/Users/v", VM: true}, out)
+	m := effecttest.NewMachine()
+	units, out := loadUnits(t, m, facts.Mac{User: "v", Home: "/Users/v", VM: true})
 	for _, name := range ghUnits {
-		p, err := unitNamed(t, units, name).Step.Plan(t.Context())
-		if err != nil || len(p.Changes) > 0 {
-			t.Errorf("%s: plan on a virtual machine = %v, %v; want none", name, p.Changes, err)
+		if got := rolestest.Changes(t, rolestest.Unit(t, units, name)); len(got) > 0 {
+			t.Errorf("%s: plan on a virtual machine = %q, want none", name, got)
 		}
 	}
 	for _, call := range m.Calls {
