@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 
 	"github.com/zadykian/ws/internal/e2e"
 )
@@ -91,42 +92,49 @@ func leaves(v map[string]any, at []string) func(yield func([]string, any) bool) 
 	}
 }
 
-// Toolkit holds where claude lists the toolkit's marketplace, and each of its plugins on at user
-// scope (internal/claudecfg/README.md#the-toolkit). claude runs in home, as the units run it. It
-// reads toolkit.json of the checkout tree.
+// Toolkit holds where a start of claude loads each of the toolkit's plugins from the user's settings,
+// and claude lists the marketplace (internal/claudecfg/README.md#the-toolkit). The start takes no
+// variable that has claude install, and comes first: claude plugin installs what the settings name.
+// It reads choices.json of the checkout tree.
 func Toolkit(ctx context.Context, claude, home, tree string) error {
-	list, err := os.ReadFile(filepath.Join(tree, "internal/claudecfg/files/toolkit.json")) //nolint:gosec // the tree's own file
+	list, err := os.ReadFile(filepath.Join(tree, "internal/claudecfg/files/settings/choices.json")) //nolint:gosec // the tree's own file
 	if err != nil {
 		return err
 	}
 	var want toolkit
 	if err := json.Unmarshal(list, &want); err != nil {
-		return fmt.Errorf("toolkit.json: %w", err)
+		return fmt.Errorf("choices.json: %w", err)
+	}
+	if len(want.Marketplaces) == 0 || len(want.Plugins) == 0 {
+		return errors.New("choices.json names no marketplace, or no plugin")
+	}
+	start := e2e.Cmd{Args: []string{claude, "--setting-sources", "user", "--no-session-persistence",
+		"--output-format", "stream-json", "--verbose", "-p", "/usage"}, Dir: home}.Run(ctx)
+	if err := start.Exits(0); err != nil {
+		return err
+	}
+	if err := want.loaded(start.Stdout); err != nil {
+		return err
 	}
 	markets := e2e.Cmd{Args: []string{claude, "plugin", "marketplace", "list", "--json"}, Dir: home}.Run(ctx)
 	if err := markets.Exits(0); err != nil {
 		return err
 	}
-	if err := want.listed(markets.Stdout); err != nil {
-		return err
-	}
-	plugins := e2e.Cmd{Args: []string{claude, "plugin", "list", "--json"}, Dir: home}.Run(ctx)
-	if err := plugins.Exits(0); err != nil {
-		return err
-	}
-	return want.on(plugins.Stdout)
+	return want.listed(markets.Stdout)
 }
 
-// toolkit is toolkit.json: the marketplace that claude adds, and the plugins it turns on from it.
+// toolkit is the part of choices.json that has claude fetch the marketplace, by its name, and turn
+// on its plugins, each as NAME@MARKETPLACE.
 type toolkit struct {
-	Marketplace struct {
-		Name   string `json:"name"`
-		Source string `json:"source"`
-	} `json:"marketplace"`
-	Plugins []string `json:"plugins"`
+	Marketplaces map[string]struct {
+		Source struct {
+			Repo string `json:"repo"`
+		} `json:"source"`
+	} `json:"extraKnownMarketplaces"`
+	Plugins map[string]bool `json:"enabledPlugins"`
 }
 
-// listed holds where claude plugin marketplace list --json names the marketplace from its source.
+// listed holds where claude plugin marketplace list --json names each marketplace from its source.
 func (k toolkit) listed(out string) error {
 	var markets []struct {
 		Name string `json:"name"`
@@ -135,37 +143,46 @@ func (k toolkit) listed(out string) error {
 	if err := json.Unmarshal([]byte(out), &markets); err != nil {
 		return fmt.Errorf("claude plugin marketplace list --json: %w", err)
 	}
+	repos := map[string]string{}
 	for _, m := range markets {
-		if m.Name == k.Marketplace.Name && m.Repo == k.Marketplace.Source {
-			return nil
-		}
-	}
-	return fmt.Errorf("claude lists no marketplace %s from %s: %s", k.Marketplace.Name, k.Marketplace.Source, out)
-}
-
-// on holds where claude plugin list --json names each plugin of the toolkit on at user scope.
-func (k toolkit) on(out string) error {
-	var plugins []plugin
-	if err := json.Unmarshal([]byte(out), &plugins); err != nil {
-		return fmt.Errorf("claude plugin list --json: %w", err)
+		repos[m.Name] = m.Repo
 	}
 	var errs []error
-	for _, name := range k.Plugins {
-		id := name + "@" + k.Marketplace.Name
-		if !slices.ContainsFunc(plugins, func(p plugin) bool {
-			return p.ID == id && p.Scope == "user" && p.Enabled
-		}) {
-			errs = append(errs, fmt.Errorf("claude lists no plugin %s on at user scope", id))
+	for _, name := range slices.Sorted(maps.Keys(k.Marketplaces)) {
+		if repo := k.Marketplaces[name].Source.Repo; repo == "" || repos[name] != repo {
+			errs = append(errs, fmt.Errorf("claude lists no marketplace %s from %q: %s", name, repo, out))
 		}
 	}
 	return errors.Join(errs...)
 }
 
-// plugin is an entry of claude plugin list --json.
+// loaded holds where the init line of a start's stream-json output names each plugin of the toolkit.
+func (k toolkit) loaded(out string) error {
+	for line := range strings.Lines(out) {
+		var l struct {
+			Subtype string   `json:"subtype"`
+			Plugins []plugin `json:"plugins"`
+		}
+		if err := json.Unmarshal([]byte(line), &l); err != nil {
+			return fmt.Errorf("claude's stream-json output: %w", err)
+		}
+		if l.Subtype != "init" {
+			continue
+		}
+		var errs []error
+		for _, id := range slices.Sorted(maps.Keys(k.Plugins)) {
+			if !slices.Contains(l.Plugins, plugin{Source: id}) {
+				errs = append(errs, fmt.Errorf("claude's start loaded no plugin %s", id))
+			}
+		}
+		return errors.Join(errs...)
+	}
+	return errors.New("claude's start printed no init line")
+}
+
+// plugin is an entry of the init line's plugins, whose source is NAME@MARKETPLACE.
 type plugin struct {
-	ID      string `json:"id"`
-	Scope   string `json:"scope"`
-	Enabled bool   `json:"enabled"`
+	Source string `json:"source"`
 }
 
 // object reads a JSON object from the file.

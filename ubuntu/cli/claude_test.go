@@ -24,48 +24,6 @@ func claudeProcess(values string) (*effecttest.Machine, func(args ...string) (in
 	}
 }
 
-// claudeAsRoot starts each command of claude's that ws runs as root.
-const claudeAsRoot = "env -i -C /root HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin env -u CLAUDE_CONFIG_DIR /root/.local/bin/claude plugin "
-
-// toolkitOn has root's claude list the toolkit's marketplace and the plugins given on, with the
-// marketplaces given after the toolkit's.
-func toolkitOn(m *effecttest.Machine, markets string, plugins ...string) {
-	m.Files["/root/.local/bin/claude"] = nil
-	m.Results[claudeAsRoot+"marketplace list --json"] = effecttest.Result{Out: []byte(`[{"name":"zadykian","repo":"zadykian/toolkit"}` + markets + "]")}
-	var on []string
-	for _, p := range plugins {
-		on = append(on, `{"id":"`+p+`@zadykian","scope":"user","enabled":true}`)
-	}
-	m.Results[claudeAsRoot+"list --json"] = effecttest.Result{Out: []byte("[" + strings.Join(on, ",") + "]")}
-}
-
-var toolkitPlugins = []string{"design", "docs", "flow", "lean", "lint"}
-
-// plugins' check names a marketplace of the values that claude lacks, and adds none.
-func TestClaudeCheckExitsOneWhereAChangeIsDue(t *testing.T) {
-	t.Parallel()
-	m, ws := claudeProcess("---\nWS_CLAUDE_MARKETPLACES:\n  - name: acme\n    source: acme/plugins\n")
-	toolkitOn(m, "", toolkitPlugins...)
-	status, stdout, stderr := ws("plugins", "--check")
-	if status != 1 || stdout != "" || !strings.Contains(stderr, "add the plugin marketplace acme from acme/plugins") {
-		t.Errorf("status = %d, stdout %q, stderr %q", status, stdout, stderr)
-	}
-	for _, c := range m.Calls {
-		if strings.Contains(c, "marketplace add") {
-			t.Errorf("--check ran %q", c)
-		}
-	}
-}
-
-func TestClaudeCheckExitsZeroWhenDone(t *testing.T) {
-	t.Parallel()
-	m, ws := claudeProcess("---\nWS_CLAUDE_MARKETPLACES:\n  - name: acme\n    source: acme/plugins\n")
-	toolkitOn(m, `,{"name":"acme","repo":"acme/plugins"}`, toolkitPlugins...)
-	if status, stdout, stderr := ws("plugins", "--check"); status != 0 || stdout != "" || stderr != "" {
-		t.Errorf("status = %d, stdout %q, stderr %q", status, stdout, stderr)
-	}
-}
-
 // settings writes root's file through root's account. claudecfg's tests hold what it writes.
 func TestClaudeSettingsWritesRootsFile(t *testing.T) {
 	t.Parallel()
@@ -76,27 +34,10 @@ func TestClaudeSettingsWritesRootsFile(t *testing.T) {
 	}
 }
 
-// plugins' check lists the toolkit's plugins as root, names the one claude lacks, and installs
-// none.
-func TestClaudePluginsCheckNamesAPluginMissing(t *testing.T) {
-	t.Parallel()
-	m, ws := claudeProcess("---\n")
-	toolkitOn(m, "", toolkitPlugins[:4]...)
-	status, _, stderr := ws("plugins", "--check")
-	if status != 1 || !strings.Contains(stderr, "install and enable the plugin lint@zadykian") || strings.Contains(stderr, "marketplace zadykian") {
-		t.Errorf("status = %d, stderr %q", status, stderr)
-	}
-	for _, c := range m.Calls {
-		if strings.Contains(c, " install ") {
-			t.Errorf("--check ran %q", c)
-		}
-	}
-}
-
 func TestClaudeCommandsReadTheValues(t *testing.T) {
 	t.Parallel()
 	p, _ := valuesProcess("---\nWS_NO_SUCH_KEY: 1\n")
-	for _, name := range []string{"settings", "telemetry", "plugins"} {
+	for _, name := range []string{"settings", "telemetry"} {
 		if status, _, stderr := runWs(p, "", "ubuntu", "guest", "claude", name, "--check"); status != 1 ||
 			!strings.Contains(stderr, "WS_NO_SUCH_KEY") {
 			t.Errorf("%s: status = %d, stderr %q", name, status, stderr)

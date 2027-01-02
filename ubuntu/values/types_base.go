@@ -15,14 +15,8 @@ type Base struct {
 type Claude struct {
 	// TelemetryEnv is the environment that sends claude's telemetry to the collector.
 	TelemetryEnv map[string]string `yaml:"WS_CLAUDE_TELEMETRY_ENV"`
-	// Marketplaces are the plugin marketplaces the role adds for the user.
-	Marketplaces []Marketplace `yaml:"WS_CLAUDE_MARKETPLACES"`
-}
-
-// Marketplace is a plugin marketplace: the name claude gives it and where it comes from.
-type Marketplace struct {
-	Name   string `yaml:"name,omitempty"`
-	Source string `yaml:"source,omitempty"`
+	// Marketplaces are those that claude fetches beside the toolkit's.
+	Marketplaces Marketplaces `yaml:"WS_CLAUDE_MARKETPLACES"`
 }
 
 // Docker is roles/docker's keys. A string left empty, and the quota and memory limits, follow
