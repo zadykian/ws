@@ -134,7 +134,7 @@ _Avoid_: shared key, group key, secrets key, vault key, master key
 `zadykian <me@zadykian.dev>`, the owner of `@zadykian`: each commit's author and committer on the
 Mac, and its committer and co-author on ws. A guest's `sign.pub` is a signing key on `@zadykian`,
 so GitHub verifies the commit
-([The signing key](ubuntu/roles/devtools/README.md#the-signing-key)).
+([A guest's signing key](ubuntu/runbook.md#a-guests-signing-key)).
 _Avoid_: committer address, bot address
 
 **App's bot**:
