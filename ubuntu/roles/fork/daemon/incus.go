@@ -84,3 +84,10 @@ func Instances(ctx context.Context, m effect.Machine) ([]Instance, error) {
 	defer cancel()
 	return incusrole.Instances(bounded, m)
 }
+
+// initOf is the incus role's Init within listLimit, as the role sets no bound.
+func initOf(ctx context.Context, m effect.Machine, name string) (int, error) {
+	bounded, cancel := context.WithTimeout(ctx, listLimit)
+	defer cancel()
+	return incusrole.Init(bounded, m, name)
+}

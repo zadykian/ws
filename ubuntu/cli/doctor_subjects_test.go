@@ -64,7 +64,7 @@ func TestAChecksLineWritesItsSubjects(t *testing.T) {
 	smart.Results["smartctl -H -j -n standby -d sat /dev/sda"] = effecttest.Result{Out: []byte(`{"smart_status":{"passed":false}}`)}
 	snapshots := effecttest.NewMachine()
 	snapshots.Files[hostVars] = []byte(guestsFile)
-	snapshots.Results["incus list --format json"] = effecttest.Result{Out: []byte(`[]`)}
+	snapshots.Results["incus list name=lab --format json"] = effecttest.Result{Out: []byte(`[]`)}
 	nights := effecttest.NewMachine()
 	nights.Files[hostVars], nights.Files[bootIDFile] = []byte(guestsFile), []byte("one\n")
 	nights.Files[base.WaitsFile], nights.Files[docker.StoppedFile] = []byte(old), []byte("aaa store left-down\n")

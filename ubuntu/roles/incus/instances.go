@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"time"
@@ -27,13 +28,8 @@ type Instance struct {
 	ExpandedDevices map[string]map[string]string `json:"expanded_devices"`
 	// LastUsed is the time of its last start, whoever made it.
 	LastUsed time.Time `json:"last_used_at"`
-	// CreatedAt is the time of its create, and Snapshots its disk's snapshots, oldest first.
-	CreatedAt time.Time  `json:"created_at"`
-	Snapshots []Snapshot `json:"snapshots"`
-	// State holds the PID on the host of a running instance's init.
-	State struct {
-		PID int `json:"pid"`
-	} `json:"state"`
+	// CreatedAt is the time of its create.
+	CreatedAt time.Time `json:"created_at"`
 	// Stopping marks an entry that the list gave in part, as incusd does while the instance stops.
 	// The rest is then the query's, whose Status is Running until the stop ends. Where the query
 	// failed too, the entry stays as listed: the Status Error, and no profile, config or device.
@@ -48,6 +44,17 @@ func (i Instance) holds(address string) bool {
 		}
 	}
 	return false
+}
+
+// Full is an instance with its snapshots and its state, which only a read of it alone gives.
+type Full struct {
+	Instance
+	// Snapshots are its disk's, oldest first.
+	Snapshots []Snapshot `json:"snapshots"`
+	// State holds the PID on the host of a running instance's init.
+	State struct {
+		PID int `json:"pid"`
+	} `json:"state"`
 }
 
 // Snapshot is a snapshot of an instance, by its own name.
@@ -82,11 +89,48 @@ func Instances(ctx context.Context, m effect.Machine) ([]Instance, error) {
 	return all, nil
 }
 
+// ReadFull reads the one instance of the name, and reports whether Incus holds it. An entry that
+// Incus gives in part is marked as Stopping and holds its name and status alone.
+func ReadFull(ctx context.Context, m effect.Machine, name string) (Full, bool, error) {
+	// The filter name=NAME matches the whole name, where a bare NAME matches each that starts with it.
+	out, err := m.Run(ctx, "incus", "list", "name="+name, "--format", "json")
+	if err != nil {
+		return Full{}, false, err
+	}
+	var all []Full
+	if err := json.Unmarshal(out, &all); err != nil {
+		return Full{}, false, fmt.Errorf("incus list name=%s: its output is no JSON array of instances: %w", name, err)
+	}
+	for _, one := range all {
+		if one.Name == name {
+			one.Stopping = inPart(one.Status, len(one.Config))
+			return one, true, nil
+		}
+	}
+	return Full{}, false, nil
+}
+
+// ErrPartial is Init's error of an instance that Incus gives in part, as that entry holds no PID.
+var ErrPartial = errors.New("incus cannot read it now, as while it stops")
+
+// Init returns the PID on the host of the instance's init, or 0 where it does not run or Incus lacks it.
+func Init(ctx context.Context, m effect.Machine, name string) (int, error) {
+	one, _, err := ReadFull(ctx, m, name)
+	if err == nil && one.Stopping {
+		err = fmt.Errorf("the instance %s: %w", name, ErrPartial)
+	}
+	return one.State.PID, err
+}
+
+// inPart reports whether Incus gave an entry in part: by its name and the status Error, with no key
+// of its config.
+func inPart(status string, keys int) bool { return status == "Error" && keys == 0 }
+
 // reread reads an instance again by its query, which renders no state, where the list gives it in
 // part. incusd lists one whose state it cannot render, as while it stops, by its name and the status
 // Error alone, with no key of its config. It returns the query's JSON, or nil for a whole entry.
 func reread(ctx context.Context, m effect.Machine, name, status string, keys int) ([]byte, error) {
-	if status != "Error" || keys > 0 {
+	if !inPart(status, keys) {
 		return nil, nil
 	}
 	out, err := m.Run(ctx, "incus", "query", "/1.0/instances/"+name)
@@ -124,19 +168,24 @@ const SnapshotAge = 48 * time.Hour
 
 // Stale names each guest of the list whose newest snapshot is older than SnapshotAge at now. A guest
 // with none is stale once its instance is that old, so a new guest passes till its first snapshot.
-// A guest that Incus lacks is a fault too. A fork takes no snapshot, and the list names none.
-func Stale(all []Instance, guests []string, now time.Time) []fault.Fault {
+// A guest that Incus lacks is a fault too, and so is one that it gives in part. A fork takes no
+// snapshot, and the list names none.
+func Stale(all []Full, guests []string, now time.Time) []fault.Fault {
 	var faults []fault.Fault
 	add := func(name, text string) {
 		faults = append(faults, fault.Fault{Subject: name, Text: name + ": " + text})
 	}
 	for _, name := range guests {
-		at := slices.IndexFunc(all, func(i Instance) bool { return i.Name == name })
+		at := slices.IndexFunc(all, func(i Full) bool { return i.Name == name })
 		if at < 0 {
 			add(name, "no instance")
 			continue
 		}
 		i := all[at]
+		if i.Stopping {
+			add(name, "incus cannot read its snapshots now, as while it stops: run again")
+			continue
+		}
 		newest := i.CreatedAt
 		for _, s := range i.Snapshots {
 			if s.CreatedAt.After(newest) {

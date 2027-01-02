@@ -51,21 +51,18 @@ func TestAStoppingGuestFailsTheRun(t *testing.T) {
 	}
 }
 
-// The fork service reads an instance's own devices, its expanded ones and its init's PID by this
-// list too.
-func TestInstancesReadTheDevicesAndThePID(t *testing.T) {
+// The fork service reads an instance's own devices and its expanded ones by this list too.
+func TestInstancesReadTheDevices(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
 	m.Results[guestList] = effecttest.Result{Out: []byte(`[{"name":"a","status":"Running",
-		"devices":{"fork-3":{"type":"disk"}},"expanded_devices":{"eth0":{"ipv4.address":"10.99.0.10"}},
-		"state":{"pid":4242}}]`)}
+		"devices":{"fork-3":{"type":"disk"}},"expanded_devices":{"eth0":{"ipv4.address":"10.99.0.10"}}}]`)}
 	all, err := Instances(t.Context(), m)
 	if err != nil || len(all) != 1 {
 		t.Fatalf("all = %v, err = %v, want a", all, err)
 	}
-	a := all[0]
-	if a.Devices["fork-3"]["type"] != "disk" || a.ExpandedDevices["eth0"]["ipv4.address"] != "10.99.0.10" || a.State.PID != 4242 {
-		t.Errorf("a = %+v, want its disk, its address and the PID 4242", a)
+	if a := all[0]; a.Devices["fork-3"]["type"] != "disk" || a.ExpandedDevices["eth0"]["ipv4.address"] != "10.99.0.10" {
+		t.Errorf("a = %+v, want its disk and its address", a)
 	}
 }
 
@@ -96,18 +93,18 @@ func TestStraysSkipAFork(t *testing.T) {
 }
 
 // A guest is stale where its newest snapshot, and its own create, are both past two days. A new
-// guest with none passes; a fork, which no list names, is left out.
+// guest with none passes.
 func TestStaleNamesTheGuestsWithNoFreshSnapshot(t *testing.T) {
 	t.Parallel()
 	now := time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)
 	ago := func(h int) time.Time { return now.Add(-time.Duration(h) * time.Hour) }
-	all := []Instance{
-		{Name: "fresh", CreatedAt: ago(500), Snapshots: []Snapshot{{Name: "snap0", CreatedAt: ago(400)}, {Name: "snap1", CreatedAt: ago(20)}}},
-		{Name: "old", CreatedAt: ago(500), Snapshots: []Snapshot{{Name: "snap0", CreatedAt: ago(72)}}},
-		{Name: "newborn", CreatedAt: ago(24)},
-		{Name: "orphan", CreatedAt: ago(72)},
-		{Name: "nil", CreatedAt: ago(10)},
-		{Name: "fresh-1", CreatedAt: ago(500), Config: map[string]string{handles.ParentKey: "fresh"}},
+	guest := func(name string, created int, snapshots ...Snapshot) Full {
+		return Full{Instance: Instance{Name: name, CreatedAt: ago(created)}, Snapshots: snapshots}
+	}
+	all := []Full{
+		guest("fresh", 500, Snapshot{Name: "snap0", CreatedAt: ago(400)}, Snapshot{Name: "snap1", CreatedAt: ago(20)}),
+		guest("old", 500, Snapshot{Name: "snap0", CreatedAt: ago(72)}),
+		guest("newborn", 24), guest("orphan", 72), guest("nil", 10),
 	}
 	got := Stale(all, []string{"fresh", "old", "newborn", "orphan", "nil", "gone"}, now)
 	want := []fault.Fault{
@@ -125,21 +122,47 @@ func TestStaleNamesTheGuestsWithNoFreshSnapshot(t *testing.T) {
 	}
 }
 
-// incus list holds an instance's create and its snapshots, which may be null.
-func TestInstancesReadTheSnapshots(t *testing.T) {
+// A full read gives the instance of that very name, with its create, its snapshots, which may be
+// null, and its init's PID. One that Incus lacks is not held, and a failed read is an error.
+func TestReadFullGivesOneInstancesSnapshotsAndPID(t *testing.T) {
 	t.Parallel()
 	m := effecttest.NewMachine()
-	m.Results[guestList] = effecttest.Result{Out: []byte(`[{"name":"a","created_at":"2026-12-01T10:00:00Z",
-		"snapshots":[{"name":"snap0","created_at":"2026-12-12T00:00:05.123Z"}]},{"name":"b","snapshots":null}]`)}
-	all, err := Instances(t.Context(), m)
-	if err != nil || len(all) != 2 {
-		t.Fatalf("all = %v, err = %v", all, err)
+	m.Results["incus list name=a --format json"] = effecttest.Result{Out: []byte(`[{"name":"A","state":{"pid":7}},
+		{"name":"a","status":"Running","created_at":"2026-12-01T10:00:00Z",
+		"snapshots":[{"name":"snap0","created_at":"2026-12-12T00:00:05.123Z"}],"state":{"pid":4242}}]`)}
+	m.Results["incus list name=b --format json"] = effecttest.Result{Out: []byte(`[{"name":"b","status":"Stopped","snapshots":null,"state":null}]`)}
+	m.Results["incus list name=gone --format json"] = effecttest.Result{Out: []byte(`[]`)}
+	m.Results["incus list name=bad --format json"] = effecttest.Result{Out: []byte("Error\n")}
+	a, held, err := ReadFull(t.Context(), m, "a")
+	if err != nil || !held || a.State.PID != 4242 || a.CreatedAt.Day() != 1 || len(a.Snapshots) != 1 || a.Snapshots[0].Name != "snap0" || a.Snapshots[0].CreatedAt.Day() != 12 {
+		t.Errorf("a = %+v, %v, %v, want its create, its snapshot and the PID 4242", a, held, err)
 	}
-	if a := all[0]; a.CreatedAt.Day() != 1 || len(a.Snapshots) != 1 || a.Snapshots[0].Name != "snap0" || a.Snapshots[0].CreatedAt.Day() != 12 {
-		t.Errorf("a = %+v, want its create and its snapshot", a)
+	if b, held, err := ReadFull(t.Context(), m, "b"); err != nil || !held || b.Snapshots != nil || b.State.PID != 0 {
+		t.Errorf("b = %+v, %v, %v, want it held with no snapshot and no PID", b, held, err)
 	}
-	if b := all[1]; b.Snapshots != nil {
-		t.Errorf("b's snapshots = %v, want none", b.Snapshots)
+	if one, held, err := ReadFull(t.Context(), m, "gone"); err != nil || held {
+		t.Errorf("gone = %+v, %v, %v, want none", one, held, err)
+	}
+	for _, name := range []string{"bad", "unanswered"} {
+		if pid, err := Init(t.Context(), m, name); err == nil {
+			t.Errorf("Init of %s = %d, want the read's error", name, pid)
+		}
+	}
+}
+
+// Incus gives an instance that stops in part, with neither its snapshots nor its create, so the check
+// names that and claims no age.
+func TestStaleNamesAGuestReadInPart(t *testing.T) {
+	t.Parallel()
+	m := effecttest.NewMachine()
+	m.Results["incus list name=lab --format json"] = effecttest.Result{Out: []byte(`[{"name":"lab","status":"Error"}]`)}
+	lab, held, err := ReadFull(t.Context(), m, "lab")
+	if err != nil || !held {
+		t.Fatalf("lab = %+v, %v, %v, want it held", lab, held, err)
+	}
+	want := []fault.Fault{{Subject: "lab", Text: "lab: incus cannot read its snapshots now, as while it stops: run again"}}
+	if got := Stale([]Full{lab}, []string{"lab"}, time.Now()); !slices.Equal(got, want) {
+		t.Errorf("stale = %q, want %q", got, want)
 	}
 }
 

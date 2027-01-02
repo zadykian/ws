@@ -8,10 +8,9 @@ import (
 )
 
 // listedStopping is i as incusd lists an instance whose stop is under way: its name and the status
-// Error alone. Its query answers with i less its state and snapshots, which that query leaves out.
+// Error alone. Its query answers with i.
 func listedStopping(t *testing.T, m *copying, i Instance) Instance {
 	t.Helper()
-	i.State.PID, i.Snapshots = 0, nil
 	one, err := json.Marshal(i)
 	if err != nil {
 		t.Fatal(err)

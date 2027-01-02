@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"maps"
@@ -23,13 +24,15 @@ func aptUpgrade(fork string) string {
 	return "/lxc.payload." + cgroupName(fork) + "/system.slice/apt-daily-upgrade.service"
 }
 
-// processes gives the machine a /proc with ws's own process and the init of each running fork.
+// processes gives the machine a /proc with ws's own process and the init of each running fork, whose
+// PID is the fork's id.
 func processes(m *effecttest.Machine, forks ...Instance) {
 	m.Dirs["/proc"], m.Links["/proc/self"] = 0o555, "900"
 	process(m, 900, "/usr/local/bin/ws", "/system.slice/ws-forks.service")
 	for _, f := range forks {
-		if f.State.PID > 0 {
-			process(m, f.State.PID, "/usr/lib/systemd/systemd", "/lxc.payload."+cgroupName(f.Name)+"/init.scope")
+		if id := ParseState(f.Config).ID; f.Status == "Running" {
+			initAt(m, f.Name, id)
+			process(m, id, "/usr/lib/systemd/systemd", "/lxc.payload."+cgroupName(f.Name)+"/init.scope")
 		}
 	}
 }
@@ -110,21 +113,34 @@ func TestUpkeepDuringTheCheckHolds(t *testing.T) {
 	}
 }
 
-// A read of the processes that fails holds the fork, and the journal says so once an idle, not each
-// sweep.
+// A read of the fork's init or of the processes that fails holds the fork, as does a fork that Incus
+// gives in part. The journal says so once an idle, not each sweep.
 func TestAFailedReadOfUpkeepHolds(t *testing.T) {
 	t.Parallel()
-	h := newIdleHost(t)
-	ends(h.m.Machine, 900002)
-	h.sweepAt(t, 0)
-	for at := time.Hour; at < time.Hour+10*time.Minute; at += time.Minute {
-		h.sweepAt(t, at)
-	}
-	if got := h.taken(); slices.Contains(got, "a-1") {
-		t.Errorf("stopped and deleted %q, want a-1 kept, as its processes do not read", got)
-	}
-	failed := slices.DeleteFunc(slices.Clone(h.logs), func(l string) bool { return !strings.Contains(l, "a check of a-1 failed") })
-	if len(failed) != 1 || !strings.Contains(failed[0], fs.ErrNotExist.Error()) {
-		t.Errorf("logs = %q, want one line of a-1's failed check in an idle", h.logs)
+	for name, tc := range map[string]struct {
+		breaks func(*idleHost)
+		want   string
+	}{
+		"no process of its init": {func(h *idleHost) { ends(h.m.Machine, 900002) }, fs.ErrNotExist.Error()},
+		"no answer of Incus": {func(h *idleHost) {
+			h.m.Results[readCommand("a-1")] = effecttest.Result{Err: errors.New("incusd is down")}
+		}, "incusd is down"},
+		"an entry in part": {func(h *idleHost) {
+			h.m.Results[readCommand("a-1")] = effecttest.Result{Out: []byte(`[{"name":"a-1","status":"Error"}]`)}
+		}, "the instance a-1: incus cannot read it now, as while it stops"},
+	} {
+		h := newIdleHost(t)
+		tc.breaks(h)
+		h.sweepAt(t, 0)
+		for at := time.Hour; at < time.Hour+10*time.Minute; at += time.Minute {
+			h.sweepAt(t, at)
+		}
+		if got := h.taken(); slices.Contains(got, "a-1") {
+			t.Errorf("%s: stopped and deleted %q, want a-1 kept", name, got)
+		}
+		failed := slices.DeleteFunc(slices.Clone(h.logs), func(l string) bool { return !strings.Contains(l, "a check of a-1 failed") })
+		if len(failed) != 1 || !strings.Contains(failed[0], tc.want) {
+			t.Errorf("%s: logs = %q, want one line of a-1's failed check in an idle, with %q", name, h.logs, tc.want)
+		}
 	}
 }

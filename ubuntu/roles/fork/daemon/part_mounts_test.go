@@ -46,10 +46,9 @@ func bornA2() Instance {
 // device, and its fork a-2.
 func mountsHost(t *testing.T) (*effecttest.Machine, Part) {
 	svc, m, _ := lifecycleHost(t)
-	a := guestA()
-	a.State.PID = aPID
-	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, a, bornA2())}
+	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, guestA(), bornA2())}
 	mountResults(m.Machine, "a-2", 900007, "a")
+	initAt(m.Machine, "a", aPID)
 	aShows(m.Machine)
 	part := mountsPart(svc)
 	svc.Parts = []Part{part}
@@ -204,7 +203,6 @@ func TestReconcileMountsNothingWhereTheAncestorShowsTheRoot(t *testing.T) {
 	t.Parallel()
 	m, part := mountsHost(t)
 	a := guestA()
-	a.State.PID = aPID
 	a.Devices["fork-7"] = shown("a-2")
 	m.Results[listCommand] = effecttest.Result{Out: instanceList(t, a, bornA2())}
 	aShows(m, "a-2")
@@ -265,7 +263,7 @@ func TestReconcileTakesDownAMountThatStayed(t *testing.T) {
 	for options, status := range map[string]string{"ro,nosuid,nodev,relatime": "Running", "rw,relatime": "Stopped"} {
 		m, part := mountsHost(t)
 		a := guestA()
-		a.Status, a.State.PID = status, aPID
+		a.Status = status
 		a.Devices["fork-7"] = shown("a-2")
 		m.Results[listCommand] = effecttest.Result{Out: instanceList(t, a, bornA2())}
 		m.Files[mountinfo] = []byte(mountLineOf("a-2", options))
