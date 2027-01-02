@@ -1,5 +1,5 @@
-// Package autoinstall writes the answers that set up a new host at its first boot: the installer's
-// user-data, or a cloud VM's cloud-config. The Mac writes them for a host, so the package names
+// Package autoinstall writes the answers that bring a new host to its first boot with ufw and ws: the
+// installer's user-data, or a cloud VM's cloud-config. The Mac writes them for a host, so the package names
 // neither side.
 package autoinstall
 
@@ -44,7 +44,7 @@ func ReleaseOf(version, sum string) (Release, error) {
 type Answers struct {
 	// Hostname is the host's name, and PasswordHash the bcrypt hash of root's console password.
 	Hostname, PasswordHash string
-	// Keys log root in from the first boot. Its setup then writes root's keys from Values, so a list
+	// Keys log root in from the first boot. The first setup writes root's keys from Values, so a list
 	// that is not ws's own goes there too, as WS_KEYS.
 	Keys loginkeys.List
 	// Values is the text of the host's /etc/ws/values.yml.
@@ -70,7 +70,7 @@ func UserData(r Release, a Answers) ([]byte, error) {
 }
 
 // CloudConfig returns a cloud VM's cloud-config: the installer's user-data at the top, and its late
-// commands first in runcmd, as no installer runs there.
+// commands in runcmd, as no installer runs there.
 func CloudConfig(r Release, a Answers) ([]byte, error) {
 	return render("machine", r, a, true)
 }

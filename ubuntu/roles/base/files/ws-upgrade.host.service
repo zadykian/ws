@@ -1,8 +1,8 @@
 # Written by github.com/zadykian/ws, whose next run replaces any change made here.
 [Unit]
 Description=Upgrade the host, and reboot it where due, where nothing works there
-# A fetch of the secrets that runs goes first, as it may run the host's setup and take dpkg's lock.
-After=network-online.target ws-secrets-fetch.service
+# A first setup or a fetch of the secrets that runs goes first, as it may take dpkg's lock.
+After=network-online.target ws-first-setup.service ws-secrets-fetch.service
 Wants=network-online.target
 
 [Service]

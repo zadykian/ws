@@ -1,6 +1,6 @@
 // Package metal holds the e2e test that installs a host as a real one is. Ubuntu's own installer
-// boots in QEMU from the one FAT stick that holds ws's answers too, and the first boot sets the host
-// up. It needs root, /dev/kvm and the programs that e2e.yml's job metal installs.
+// boots in QEMU from the one FAT stick that holds ws's answers too, and the line of ws macos servers
+// enroll sets the host up. It needs root, /dev/kvm and the programs that e2e.yml's job metal installs.
 package metal
 
 import (
@@ -20,8 +20,8 @@ import (
 const (
 	// sshPort is the loopback port that leads to the machine's sshd.
 	sshPort = "2222"
-	// installBound bounds the installer, and setupBound the first boot's setup, which takes 8 to 13.5
-	// minutes on a runner itself.
+	// installBound bounds the installer, and setupBound the first setup, which takes 8 to 13.5 minutes on a
+	// runner itself.
 	installBound = 40 * time.Minute
 	setupBound   = 40 * time.Minute
 	// bootBound bounds a boot until a login, and readBound a read of ws's that asks each guest.
@@ -39,7 +39,7 @@ var (
 	work = flag.String("work", "", "the directory of the machine's files, with 60 GiB free")
 )
 
-// TestCases installs a host by the real installer, sets it up by its first boot, and reboots it.
+// TestCases installs a host by the real installer, sets it up as enroll does, and reboots it.
 //
 //nolint:paralleltest // the cases follow one machine
 func TestCases(t *testing.T) {
@@ -79,8 +79,9 @@ func TestCases(t *testing.T) {
 	e2e.Must(t, "the stick's shim and GRUB boot the installer with Secure Boot on", m.bootInstaller)
 	e2e.Must(t, "the installer answers its two screens, installs and reboots", m.installs)
 	e2e.Must(t, "the installed host boots from its disk and takes ssh by the answers' key", m.bootHost)
-	e2e.Must(t, "the first boot's setup passes", m.firstBoot)
-	e2e.Check(t, "enroll's one login lasts through the first boot", func(context.Context) error { return m.dropped })
+	e2e.Must(t, "enroll's wait finds the first boot ended and ws there", m.enrolls(bootBound, firstBootLine))
+	e2e.Must(t, "the host pulls Docker Hub's images by Google's mirror", m.pullsByMirror)
+	e2e.Must(t, "enroll's first setup passes over one login", m.enrolls(setupBound, firstRunLine))
 	e2e.Check(t, "the host runs the answers' release", m.prints(*tag, "ws version"))
 	e2e.Check(t, "root is 124 GiB, its ext4 grown to it", m.prints("133143986176 grown", rootSize))
 	e2e.Check(t, "ws-pool holds the rest of the group, and the pool ws it", m.prints("0 ONLINE whole", poolSize))
@@ -95,7 +96,6 @@ func TestCases(t *testing.T) {
 	e2e.Must(t, "the host comes back from a reboot", m.reboots)
 	e2e.Check(t, "no stop timed out in the first boot, its reboot included", m.lateStops)
 	e2e.Check(t, "the agent runs after the reboot, and signs main's first request", m.mainSignsFrom("active"))
-	e2e.Check(t, "a second enroll still reads the first boot as one that passed", m.secondEnroll)
 	e2e.Check(t, "ws ubuntu host setup --plan leaves nothing to do", func(ctx context.Context) error {
 		return planLeft(m.on(ctx, m.left(readBound), "ws ubuntu host setup --plan"))
 	})
@@ -234,10 +234,11 @@ grep -h 'data from' /var/log/cloud-init.log`
 const installerLogs = `ls -lR /var/log/installer
 find /var/log/installer -type f \( -name '*.log' -o -name '*.txt' \) -exec tail -v -n 300 {} +`
 
-// hostLogs prints how the first boot went, what failed since, and what the doctor's checks read, as
-// the doctor drops their output.
+// hostLogs prints how the first boot and the first setup went, what failed since, and what the
+// doctor's checks read, as the doctor drops their output.
 const hostLogs = `cat /var/lib/cloud/data/status.json || true
 tail -n 400 /var/log/cloud-init-output.log
+journalctl --no-pager -n 400 -u ws-first-setup.service
 systemctl --no-pager --failed
 journalctl --no-pager -b -p warning | tail -n 200
 (cd /opt/ws/ubuntu/host && mise bootstrap services status; ws unit active) || true

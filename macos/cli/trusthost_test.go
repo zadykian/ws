@@ -220,9 +220,10 @@ func TestEnrollRefusesWhatTheHostAnswers(t *testing.T) { //nolint:paralleltest /
 		p, mac, _, _ := enrollFixture(t)
 		mac.Results[c.line] = c.answer
 		status, _, stderr := enrollWs(p, "")
-		if status != 1 || !strings.Contains(stderr, c.want) || cloned(mac.Calls) {
-			t.Errorf("%s: status = %d, stderr = %q, cloned = %v; want 1 and %q", c.name, status, stderr,
-				cloned(mac.Calls), c.want)
+		if status != 1 || !strings.Contains(stderr, c.want) || callAt(mac.Calls, " -X ") >= 0 ||
+			(callAt(mac.Calls, firstFollow) >= 0) != (c.line == deployLine) {
+			t.Errorf("%s: status = %d, stderr = %q, calls %q; want 1, %q, and no setup under a wrong hostname", c.name, status, stderr,
+				mac.Calls, c.want)
 		}
 	}
 }

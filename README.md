@@ -84,11 +84,7 @@ own error.
    - A cloud VM: reserve its address and make its pool's volume at the provider first. Run
      `ws macos servers add NAME --target cloud --address ADDRESS --port 22 --pool-source DEV`, DEV
      the volume's `/dev/disk/by-id/ID`, with another `--port` where the provider forwards one.
-2. Start the machine. Its first boot runs `ws ubuntu host setup` to the end: the pool, and the
-   guests `main` and `review` ([The pool](ubuntu/roles/incus/README.md#the-pool)). It has ended
-   once `cat /var/lib/cloud/data/result.json`, as root at the console, finds the file. It has passed
-   where that prints `"errors": []` and `/var/log/cloud-init-output.log` holds the setup's last line,
-   `the host is set up`. Step 4 waits for that end too.
+2. Start the machine. Its first boot ends with ufw on and ws installed, and nothing else set up.
    - A bare-metal server: eject the stick on the Mac, plug it into the server, and boot the installer
      from it by its default entry. It shows two screens and asks nothing else. At the network screen,
      a host on Wi-Fi joins by its name and password, and a wired one takes the default. At the storage
@@ -96,26 +92,36 @@ own error.
      ([The drive](ubuntu/bare-metal.md#the-drive)). Leave "Set up this disk as an LVM group" on and
      "Encrypt the LVM group with LUKS" off, as by default. An encrypted host would wait for a
      password at each boot. Confirm the erasure of that drive. At the end choose Reboot Now, and
-     pull the stick where the console asks for it. The first boot sizes root and the pool to the
-     drive. Where the installer shows an error, Ctrl-Z opens a shell, and `/var/log/installer` holds
-     its logs.
+     pull the stick where the console asks for it. The console must then show a login prompt. Where
+     the installer shows an error, Ctrl-Z opens a shell, and `/var/log/installer` holds its logs.
+     Mend the network, or wait for GitHub, and boot the stick again. The drive was erased already,
+     so nothing more is lost.
    - A cloud VM: paste the cloud-config that step 1 printed into the provider's form. Let in TCP
      22, or the `--port`, and UDP 41641 at the provider's firewall
-     ([The host's firewall](ubuntu/roles/security/README.md#the-hosts-firewall)). The pool takes
-     the `--pool-source` volume whole.
+     ([The host's firewall](ubuntu/roles/security/README.md#the-hosts-firewall)). On the Mac,
+     `nc -z -G 1 ADDRESS PORT` must then exit 0, PORT the `--port`.
 3. A bare-metal server: at the home router, pin the host's lease and forward PORT at PUBLIC to the
    host's 22 with NAT loopback ([The router](ubuntu/bare-metal.md#the-router)). Enroll reaches the
    host there, before it joins the tailnet. On the Mac, `nc -z -G 1 PUBLIC PORT` must exit 0 at
    home, and from another network, as a phone's hotspot. A cloud VM's port was let in at step 2.
 4. On the Mac, at a terminal with the Nano, run `ws macos servers enroll NAME`, which
-   must exit 0. It waits for the first boot, gives the host the fleet key and GitHub its keys, and
-   runs its setup under the secrets. On a new host that takes 20 to 40 minutes, and then the Mac's
-   sudo asks for you. Where nobody answered it, the last line says so: run `ws macos setup`
+   must exit 0. It asks you to compare the host key's fingerprint with the host's console, and for
+   the Nano's touch. Then it waits for the first boot, and shows each of two runs of the host's setup:
+   - The first takes 8 to 14 minutes. It makes the pool on root's drive, or on the whole volume of
+     `--pool-source`, and the guests `main` and `review`
+     ([The pool](ubuntu/roles/incus/README.md#the-pool)).
+   - The one under the secrets takes 20 to 40 minutes, once the host has the fleet key and GitHub the
+     host's deploy key.
+
+   Then the Mac's sudo asks for you. Where nobody answered it, the last line says so: run
+   `ws macos setup`. Where enroll fails, mend what it names and run it again
    ([ws macos servers enroll](macos/roles/secrets/README.md#ws-macos-servers-enroll)).
-   - The one host that runs the VPN: add `WS_VPN_ENABLED: true` to its `/etc/ws/values.yml` by
-     `ssh host.NAME` before enroll, as one client serves the fleet
-     ([The fleet's VPN](ubuntu/roles/ikeward/README.md#the-fleets-vpn)). ssh refuses the host until
-     you trust its key by hand ([A host's key](macos/runbook.md#a-hosts-key)).
+
+   One client serves the fleet, so one host alone runs the VPN
+   ([The fleet's VPN](ubuntu/roles/ikeward/README.md#the-fleets-vpn)). On that one, add
+   `WS_VPN_ENABLED: true` to `/etc/ws/values.yml` by `ssh host.NAME`, and run `ws ubuntu host setup`.
+   Then `ws ubuntu host ikeward status` must print `ikeward: the VPN is up`. Last, take the
+   [two steps in Tailscale's console](ubuntu/roles/ikeward/README.md#the-relay).
 5. Watch the host's first reboot ([The first reboot](ubuntu/bare-metal.md#the-first-reboot)). A
    cloud VM takes it too, by `reboot` as root. After it, `ws ubuntu host setup --plan` and
    `ws ubuntu host doctor` there must each exit 0, and `nvidia-smi` must print the GPU where the
@@ -142,17 +148,17 @@ the branches of the old VM's guests and forks. Before step 4, turn the old VM of
 on the Machines page of Tailscale's console. ssh tries the tailnet first, so enroll would pass on
 the old VM.
 
-At step 4, enroll says that the host's key changed, and asks you to compare the new one with the host's
-console. On `yes` it drops the old keys of the host and its guests from `~/.ssh/known_hosts`
-([ws macos servers enroll](macos/roles/secrets/README.md#ws-macos-servers-enroll)). At its end, it
-asks before it deletes the old guests' signing keys at GitHub. After it, delete the older node of that
-name on the Machines page of Tailscale's console. The reinstalled host joined as a new node, and a
-node under a tag never expires.
+At step 4, enroll says that the host's key changed, and asks you to compare the new one with the
+host's console. On `yes` it drops the old keys of the host and its guests from `~/.ssh/known_hosts`
+([ws macos servers enroll](macos/roles/secrets/README.md#ws-macos-servers-enroll)). After the first
+setup, it asks before it replaces the host's old deploy key at GitHub. At its end, it asks before it
+deletes the old guests' signing keys at GitHub. After it, delete the older node of that name on the
+Machines page of Tailscale's console. The reinstalled host joined as a new node, and a node under a
+tag never expires.
 
-Where the first boot fails, enroll names its log. A host that is not up yet stops enroll at the scan
-of its host key or at the first boot's wait: run it again once the host answers. Where ssh still
-fails, read the log and root's keys at the host's console
-([A first boot that failed](ubuntu/runbook.md#a-first-boot-that-failed)).
+A host that is not up yet stops enroll at the scan of its host key or at the first boot's wait: run
+it again once the host answers. Where ssh still fails, or the boot left no ws, go to the console
+([A host with no ssh or no ws](ubuntu/runbook.md#a-host-with-no-ssh-or-no-ws)).
 
 ### A new Mac
 

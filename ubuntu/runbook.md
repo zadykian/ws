@@ -7,28 +7,19 @@ machine and at the home router is on [its own page](bare-metal.md).
 
 ## Use
 
-### A first boot that failed
+### A host with no ssh or no ws
 
-`ws macos servers enroll NAME` stops where the host's first boot failed, and names its log. It says
-`cannot log in to NAME` where ssh cannot reach the host or log in: plug the card in, enroll again
-once the host answers, and else go to its console. On a cloud VM whose fetch of ws failed,
-cloud-init ran the next steps all the same, and runs none again at a reboot. At the console, a cloud
-VM's at its provider, log in as root by the password that `ws macos servers add NAME` asked for:
+`ws macos servers enroll NAME` stops before the first setup in two cases. Mend the one it names, and
+run it again. At the console, a cloud VM's at its provider, log in as root by the password that
+`ws macos servers add NAME` asked for.
 
-1. Read `/var/log/cloud-init-output.log`, and `/var/lib/cloud/data/result.json` for the step that
-   failed. `cloud-init status` says `disabled` on a host that Ubuntu's installer made, even while the
-   setup runs. A power cut or a reboot in the setup leaves no `result.json` on that host. A cloud VM
-   writes one with no error at its next boot, as it skips the steps that were cut. Its log then holds
-   no line `the host is set up`: go on at step 2.
-2. Where `ws` is missing, as where GitHub did not answer, run
-   `sh /var/lib/cloud/instance/scripts/runcmd`, which cloud-init wrote. It runs the first boot's
-   steps again: the firewall, the fetch of ws, `ws update` and the setup.
-3. Where ssh says `Permission denied` with the card in, root's file lacks the card's key. Add it on
-   the host ([SSH](roles/security/README.md#ssh)), and go on at step 5.
-4. Mend what the log names, such as a value in `/etc/ws/values.yml`, and run `ws ubuntu host setup`,
-   which must exit 0. Then run `reboot`, as enroll refuses a boot that failed until the next one.
-   Enroll still says of a bare-metal host that its first boot failed, and goes on.
-5. On the Mac, run `ws macos servers enroll NAME` again.
+- `cannot log in to NAME`: plug the card in, and wait for the host to answer. Where ssh says
+  `Permission denied` with the card in, root's file lacks the card's key: add it at the console
+  ([SSH](roles/security/README.md#ssh)).
+- `the first boot of NAME left no ws there`: a cloud VM's fetch of ws failed, as where GitHub did not
+  answer. Read `/var/log/cloud-init-output.log` there, by `ssh host.NAME` or at the console, and mend
+  what it names. Then run `sh /var/lib/cloud/instance/scripts/runcmd`, which must exit 0. It sets ufw
+  and fetches ws again, as no reboot does.
 
 ### The guests of a host
 
@@ -204,7 +195,9 @@ make every key anew:
 
 1. Remove `/var/lib/ws/keys`, `/var/lib/ws/secrets-key`, `/var/lib/ws/secrets`
    and `/etc/credstore.encrypted/ws-*`. Caddy stays up on the token it holds until it restarts.
-2. Run `ws ubuntu host setup`, which makes each key of `/var/lib/ws/keys` again.
+2. Run `ws ubuntu host setup`, which makes each key of `/var/lib/ws/keys` again. It must exit 0
+   before step 3, as enroll's setup of a host with no `/var/lib/ws/secrets` asks nothing of work that
+   runs.
 3. On the Mac, run `ws macos servers enroll NAME`, which sends the fleet key that
    `/var/lib/ws/secrets-key` held, takes the new deploy key, and runs the setup with the secrets.
 4. At its end, step 3's enroll asks before it deletes each guest's old signing key at GitHub. Push the

@@ -19,7 +19,6 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -107,9 +106,6 @@ func metal(releases, tag, sum, file string) (map[string][]byte, error) {
 	if user, err = fromRunner(user, releases, tag); err != nil {
 		return nil, err
 	}
-	if user, err = hubMirror(user); err != nil {
-		return nil, err
-	}
 	return map[string][]byte{"user-data": user, "meta-data": nil, "password": []byte(password)}, nil
 }
 
@@ -118,7 +114,7 @@ var runnerAddress = regexp.MustCompile(`^http://[0-9.]+:[0-9]+$`)
 
 // fromRunner has the answers install the release from releases, the runner's address over plain
 // HTTP, where ws's own name GitHub's. Each text must stand once, so that a change of ws's answers
-// fails here. The update after takes no address: install.sh left ws at this tag.
+// fails here.
 func fromRunner(user []byte, releases, tag string) ([]byte, error) {
 	if releases == "" {
 		return user, nil
@@ -139,32 +135,6 @@ func fromRunner(user []byte, releases, tag string) ([]byte, error) {
 		user = bytes.Replace(user, []byte(swap[0]), []byte(swap[1]), 1)
 	}
 	return user, nil
-}
-
-// hubHosts has Docker pull Docker Hub's images from Google's mirror first, as e2e/host's runner does
-// (.github/workflows/host.md#docker-hubs-limit).
-const hubHosts = `server = "https://registry-1.docker.io"
-
-[host."https://mirror.gcr.io"]
-  capabilities = ["pull", "referrers"]
-`
-
-// hubMirror adds the file of hubHosts to the first boot's files, which ws's answers hold none of.
-// The first boot pulls before anyone can log in, so no later step may write it.
-func hubMirror(user []byte) ([]byte, error) {
-	const list = "\n    write_files:\n"
-	head, tail, found := strings.Cut(string(user), list)
-	if !found || strings.Contains(tail, list) {
-		return nil, fmt.Errorf("the answers hold no single %q", strings.TrimSpace(list))
-	}
-	content, err := json.Marshal(hubHosts)
-	if err != nil {
-		return nil, err
-	}
-	return []byte(head + list + `      - path: /etc/docker/certs.d/docker.io/hosts.toml
-        owner: root:root
-        permissions: "0644"
-        content: ` + string(content) + "\n" + tail), nil
 }
 
 // write writes the files into dir, which it makes where none exists.

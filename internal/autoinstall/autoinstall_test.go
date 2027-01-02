@@ -34,8 +34,8 @@ type firstFile struct{ Path, Owner, Permissions, Content string }
 // firstFiles are the files that a host with the values takes at its first boot.
 func firstFiles(values string) []firstFile {
 	return []firstFile{
-		{"/root/.ssh/authorized_keys", "root:root", "0600", keyLine + "\n"},
 		{"/etc/ws/values.yml", "root:root", "0600", values},
+		{"/root/.ssh/authorized_keys", "root:root", "0600", keyLine + "\n"},
 	}
 }
 
@@ -82,19 +82,15 @@ func checkMachine(t *testing.T, m machine, values string) {
 		t.Errorf("chpasswd %+v; want root's hash, unexpired", m.Chpasswd)
 	}
 	if want := firstFiles(values); !slices.Equal(m.WriteFiles, want) {
-		t.Errorf("write_files %+v; want root's keys and the values, %+v", m.WriteFiles, want)
-	}
-	n := len(m.Runcmd)
-	if n < 2 || !slices.Equal(m.Runcmd[n-2], []string{"env", "HOME=/root", "ws", "update", "--version", tag}) ||
-		!slices.Equal(m.Runcmd[n-1], []string{"env", "HOME=/root", "ws", "ubuntu", "host", "setup"}) {
-		t.Errorf("runcmd %q; want ws update --version %s, then the host's setup, last", m.Runcmd, tag)
+		t.Errorf("write_files %+v; want the values, then root's keys, %+v", m.WriteFiles, want)
 	}
 }
 
-// checkFetch checks a fetch of install.sh: the tag's download, its sum, and one run of it.
+// checkFetch checks a fetch of install.sh: the tag's download, its sum, and one run of it, alone.
 func checkFetch(t *testing.T, script string) {
 	t.Helper()
-	if !strings.Contains(script, "curl -fsSL --proto =https --tlsv1.2 ") ||
+	if !strings.HasPrefix(script, "dir=$(mktemp -d)\n") || !strings.HasSuffix(script, "\nrm -rf \"$dir\"\n") ||
+		!strings.Contains(script, "curl -fsSL --proto =https --tlsv1.2 ") ||
 		!strings.Contains(script, "    https://github.com/zadykian/ws/releases/download/"+tag+"/install.sh\n") ||
 		!strings.Contains(script, `echo "`+stubSum+`  $dir/install.sh" | sha256sum -c -`) ||
 		!strings.Contains(script, "\nWS_VERSION="+tag+` sh "$dir/install.sh"`+"\n") {
@@ -147,14 +143,8 @@ func TestUserDataFillsTheAnswers(t *testing.T) {
 	}
 	checkFirewall(t, a.LateCommands[0][6], false)
 	checkFetch(t, a.LateCommands[1][6])
-	if len(a.UserData.Runcmd) != 2 {
-		t.Errorf("runcmd %q; want the update and the setup alone", a.UserData.Runcmd)
-	}
-	// The first boot's own commands leave ufw to the late commands and the security role.
-	for _, argv := range a.UserData.Runcmd {
-		if strings.Contains(strings.Join(argv, " "), "ufw") {
-			t.Errorf("the installer's first boot runs %q; want ufw set by the late commands alone", argv)
-		}
+	if a.UserData.Runcmd != nil {
+		t.Errorf("runcmd %q; want none, as the late commands do all before the first boot", a.UserData.Runcmd)
 	}
 	if !slices.Contains(a.Packages, "avahi-daemon") || !slices.Contains(a.Packages, "ufw") ||
 		!slices.Equal(a.InteractiveSections, []string{"storage", "network"}) {
@@ -191,11 +181,14 @@ func TestCloudConfigTakesTheAnswersAtTheTop(t *testing.T) {
 	if m.SSHPwauth == nil || *m.SSHPwauth {
 		t.Errorf("ssh_pwauth %v; want false", m.SSHPwauth)
 	}
-	if len(m.Runcmd) != 4 {
-		t.Fatalf("runcmd %q; want the firewall and the fetch before the update", m.Runcmd)
+	// One script under sh -e, so a failed step stops the rest.
+	const restart = "systemctl restart ufw\n"
+	if len(m.Runcmd) != 1 || len(m.Runcmd[0]) != 3 || !slices.Equal(m.Runcmd[0][:2], []string{"sh", "-ec"}) {
+		t.Fatalf("runcmd %q; want one sh -ec", m.Runcmd)
 	}
-	checkFirewall(t, m.Runcmd[0][2], true)
-	checkFetch(t, m.Runcmd[1][2])
+	firewall, fetch, _ := strings.Cut(m.Runcmd[0][2], restart)
+	checkFirewall(t, firewall+restart, true)
+	checkFetch(t, fetch)
 }
 
 func TestReleaseOfRefusesABuildOfNoRelease(t *testing.T) {

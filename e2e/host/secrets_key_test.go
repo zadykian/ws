@@ -57,7 +57,7 @@ func (w *secretsWork) key(t *testing.T) {
 		return e2e.Cmd{Args: []string{ws, "ubuntu", "host", "secrets-key", "fleet"},
 			Stdin: strings.NewReader(w.seeded.fleet + "\n")}.Run(ctx)
 	}
-	// Enroll sends the fleet key after the first boot, the identity on standard input alone.
+	// Enroll sends the fleet key after the first setup, the identity on standard input alone.
 	e2e.Must(t, "the fleet key seals", func(ctx context.Context) error { return secretsHidden(fleetKey(ctx)) })
 	e2e.Must(t, "the fleet key sent again is unchanged", func(ctx context.Context) error {
 		r := fleetKey(ctx)
