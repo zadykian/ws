@@ -22,16 +22,7 @@ func newClaudeCmd(p enginecli.Env) *cobra.Command {
 				return nil, err
 			}
 			return []resource.Resource{claude.Settings(p.Machine, home)}, nil
-		}),
-		enginecli.Procedure("plugins", "install and enable the toolkit's plugins that claude lacks",
-			"It installs at user scope, and does nothing where claude is missing.",
-			func(context.Context, effect.Out) ([]resource.Resource, error) {
-				home, err := userHome(p)
-				if err != nil {
-					return nil, err
-				}
-				return []resource.Resource{claude.Plugins(p.Machine, home)}, nil
-			}))
+		}))
 }
 
 func userHome(p enginecli.Env) (string, error) {

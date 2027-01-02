@@ -6,12 +6,17 @@ user = "{{ .User }}"
 command = ["{{ self }}", "macos", "claude", "settings"]
 check = ["{{ self }}", "macos", "claude", "settings", "--check"]
 
-# The toolkit's marketplace and plugins, the user's, by ws macos claude plugins. Without claude it
-# has nothing to do: the apps' run installs claude, then runs ws's units again, and this one sets
-# the plugins up. After the settings, so that the two writers of the file take turns.
+# The toolkit's plugins, which the settings name: one start of claude installs them, with no session
+# and no model. claude exits 0 without one too, so the command looks for each directory. The apps' run
+# brings claude after this run of ws's units, then runs them again, so the check passes without it.
 [state.claude-plugins]
 after = "state/claude-settings"
-run = { user = "{{ .User }}", command = ["{{ self }}", "macos", "claude", "plugins"], check = ["{{ self }}", "macos", "claude", "plugins", "--check"] }
+
+[state.claude-plugins.run]
+user = "{{ .User }}"
+path = ["/opt/homebrew/bin"]
+command = ["sh", "-c", 'env -u CLAUDE_CONFIG_DIR CLAUDE_CODE_SYNC_PLUGIN_INSTALL=1 claude --setting-sources user --no-session-persistence -p /usage </dev/null && p=$1 && shift && for d; do test -d "$p/$d" || { echo "claude has no $p/$d: once github.com answers, run claude plugin marketplace update, then setup again. Else mend extraKnownMarketplaces and enabledPlugins in ~/.claude/settings.json" >&2; exit 1; }; done', "sh", "{{ .Home }}/.claude/plugins", "marketplaces/zadykian", "cache/zadykian/design", "cache/zadykian/docs", "cache/zadykian/flow", "cache/zadykian/lean", "cache/zadykian/lint"]
+check = ["sh", "-c", 'test -x "$1" || exit 0; p=$2; shift 2; for d; do test -d "$p/$d" || exit 1; done', "sh", "/opt/homebrew/bin/claude", "{{ .Home }}/.claude/plugins", "marketplaces/zadykian", "cache/zadykian/design", "cache/zadykian/docs", "cache/zadykian/flow", "cache/zadykian/lean", "cache/zadykian/lint"]
 
 # The Mac's facts, which claude loads into each session beside the link of ws's rules. A file of
 # the user's own there stays, with a warning, and ws's comes once the user removes it.
